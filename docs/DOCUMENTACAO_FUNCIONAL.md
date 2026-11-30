@@ -12,10 +12,31 @@
   escolhido manualmente — não muda sozinho por marco/conclusão. Cliente novo
   nasce em Implantação. Cada fase seguinte tem seu grupo no menu lateral
   (Onboarding, Ongoing) com, por enquanto, só a lista dos clientes naquela
-  fase (mesmo formato da CRM → Clientes; clicar abre a Ficha). O controle
-  próprio de cada time (equivalente ao Controle de Implantação) é a próxima
-  etapa, ainda não implementada. A CRM → Clientes continua mostrando todas
-  as fases.
+  fase (mesmo formato da CRM → Clientes; clicar abre a Ficha). O grupo
+  Ongoing já tem também "Dashboard de Ongoing" (`/ongoing/dashboard`), por
+  enquanto só com a página vazia ("em construção"). O conteúdo dele, e o
+  controle próprio do Onboarding, ainda não estão implementados (a usuária
+  tirou o "Controle de Ongoing" em 2026-11-30). Mesma situação no grupo CRM,
+  que ganhou "Flags" (`/crm/flags`) e "Projetos" (`/crm/projetos`), e no
+  grupo Migração, que ganhou "Dashboard de Migração"
+  (`/migracao/dashboard`), todas ainda só com a página vazia. Ordem do menu
+  CRM: Dashboard, Clientes, NPS, Flags, Churn, Projetos. A CRM → Clientes
+  continua mostrando todas as fases.
+- **CRM → NPS** (`/crm/nps`): avaliações da Wootric do período escolhido
+  (último mês = 30 dias, últimos 3 meses = 90, último ano = 365; padrão:
+  último mês), mais recentes primeiro. Cartões de NPS, Detratores (0-6),
+  Passivos (7-8) e Promotores (9-10), com a variação em relação ao período
+  anterior de mesmo tamanho
+  (NPS em pontos, os demais em pontos percentuais). Os cartões também
+  filtram a lista: Detratores/Passivos/Promotores mostram só aquela
+  categoria, e NPS (ou clicar de novo no ativo) volta pra todas. Cada avaliação mostra
+  nota, comentário, e-mail, ID central, CSM, data e a avaliação anterior do
+  mesmo e-mail (ou "Primeira avaliação identificada para este usuário").
+  A Wootric não manda o nome da empresa: o título é o nome do cliente
+  quando o ID central bate com um cliente cadastrado (`codigo_idcentral`,
+  senão `idcentral`), e aí clicar abre a Ficha; senão aparece "Cliente não
+  encontrado". Lê da tabela local `wootric_avaliacoes`. Os botões de
+  "fechar" e "estou ciente / confirmar ciência" ficaram pra depois.
 - As fases são **sequenciais**: hoje o cliente entra por Implantação, vai pra
   Onboarding e depois Ongoing. Clientes antigos (de antes desse fluxo) podem
   ser cadastrados direto em Onboarding ou Ongoing — pelo "+ Adicionar
@@ -530,10 +551,14 @@ específico. Publicação e comentário podem marcar outro usuário com `@`
 
 ## Notificações (sininho)
 
-Sem pop-up/toast — só um contador de não lidas no sininho da topbar; a
-lista completa aparece ao abrir o painel, e cada notificação é marcada como
-lida ao ser clicada (ou todas de uma vez, pelo botão "Marcar todas como
-lidas"). Gera notificação quando:
+Sem pop-up/toast — só um contador de não lidas no sininho da topbar. O
+painel do sininho mostra só as 10 mais recentes, numa lista de altura fixa
+com rolagem. Embaixo fica sempre visível o "Ver todas as notificações", que
+abre a página Notificações (`/notificacoes`). A página traz todas, agrupadas
+por dia (Hoje, Ontem, data), com filtro Todas / Não lidas e "Carregar mais"
+(30 por vez, das mais novas pras mais antigas). Cada notificação é marcada
+como lida ao ser clicada (ou todas de uma vez, pelo botão "Marcar todas
+como lidas", no painel e na página). Gera notificação quando:
 
 - Alguém cria uma tarefa pra você (responsável).
 - Uma tarefa que você criou (delegou) é concluída ou cancelada pelo
@@ -550,7 +575,8 @@ tarefa pra si mesmo, curtir o próprio post).
 ## Equipe (página de cada funcionário)
 
 Menu lateral "Equipe" (`/equipe`): grade com todos os usuários (foto ou
-iniciais, nome e área), com busca por nome/área. Clicar abre a página da
+iniciais, nome, cargo e área/subárea), com busca por nome, área, subárea
+ou cargo. Clicar abre a página da
 pessoa (`/equipe/<usuario_id>`); clicar no nome do autor de uma publicação
 do Feed (ou de um comentário), ou num `@nome` marcado num post/comentário,
 também leva pra lá.
@@ -572,11 +598,26 @@ internet. Mostra:
 - Perfil do próprio usuário (nome, foto, telefone, aniversário), troca de
   senha, tema claro/escuro.
 - Perfis de acesso: `adm`, `analista`, `visualizacao`.
-- Área do usuário: `CS`, `Treinamento`, `Suporte` ou `Comercial` — usuário
-  com área `Comercial` entra no seletor de "Consultor Comercial" no cadastro
-  do cliente.
+- Área, subárea e cargo são campos separados:
+  - Área: `Comercial`, `Suporte`, `Treinamento`, `CS` ou `Financeiro`.
+  - Subárea (opcional, só nas áreas que têm): `Suporte` → `Hardware`;
+    `CS` → `Implantação`, `Onboarding` ou `Ongoing`. Quem não tem subárea
+    fica só com a área (ex.: Gestor de CS).
+  - Cargo: `Analista`, `Supervisor` ou `Gestor`. Por enquanto é só
+    informativo: as permissões continuam vindo do perfil de acesso. As
+    permissões por cargo estão planejadas, ainda sem regra definida.
+- Usuário com área `Comercial` entra no seletor de "Consultor Comercial" no
+  cadastro do cliente; usuário com área `CS` (qualquer subárea) entra no
+  seletor de Responsável (CSM).
 - Usuário pode estar ligado a um nome da lista de Responsável (CSM) dos
   clientes.
+- Configurações (só admin, pelo menu do avatar) abre primeiro uma tela com
+  três cartões: Usuários, Templates e Integrações (`/configuracoes`). Cada
+  um abre seu painel (`/configuracoes/admin`, `/templates`,
+  `/integracoes`), e "Voltar" de um painel retorna aos cartões.
+- A tabela de usuários ordena por qualquer coluna (Usuário, Tipo de acesso,
+  Área, Subárea, Cargo, Responsável): clique no cabeçalho alterna entre
+  crescente e decrescente. Valores vazios ficam sempre no fim.
 
 ## Auditoria e histórico (transversal a todos os módulos)
 

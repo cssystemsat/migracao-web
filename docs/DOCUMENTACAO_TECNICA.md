@@ -107,8 +107,13 @@
 ## Autenticação (duas camadas, não confundir)
 
 1. **Login da ferramenta** (`app_usuarios`/`usuarios`): quem pode usar este
-   sistema internamente, com perfil (`adm`/`analista`/`visualizacao`) e área
-   (`CS`/`Treinamento`/`Suporte`/`Comercial`).
+   sistema internamente, com perfil (`adm`/`analista`/`visualizacao`), que
+   é o que controla permissão, e três colunas separadas: `area`, `subarea`
+   (opcional) e `cargo` (só informativo por enquanto). Os valores válidos
+   ficam em `AREAS_USUARIO` (área → subáreas) e `CARGOS_USUARIO` no
+   `app.py`, com cópia igual no `static/script.js`. A validação passa por
+   `_ler_area_subarea_cargo`: valor antigo fora da lista é mantido enquanto
+   ninguém o troca, e subárea que não pertence à área é descartada.
 2. **Credencial SSX do cliente**: sessão/login na plataforma de rastreamento
    real (`BASE_URL = https://integration.systemsatx.com.br`), usada para
    autenticar operações (importação, consulta, comando) em nome de uma

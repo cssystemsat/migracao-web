@@ -96,9 +96,18 @@ class Usuario(Base):
     senha_hash: Mapped[str] = mapped_column()
 
     perfil: Mapped[str] = mapped_column(default="analista")  # "adm" | "analista" | "visualizacao"
-    # "CS" | "Treinamento" | "Suporte" | "Comercial" — usuário com area="Comercial"
-    # entra no select de Consultor Comercial no cadastro do cliente.
+    # Área / subárea / cargo separados (antes "CS - Implantação" era um texto
+    # só em `area`). Valores válidos em app.AREAS_USUARIO / CARGOS_USUARIO.
+    # area: "Comercial" | "Suporte" | "Treinamento" | "CS" | "Financeiro" —
+    # usuário com area="Comercial" entra no select de Consultor Comercial do
+    # cliente; area="CS" entra no select de Responsável (CSM).
     area: Mapped[str | None] = mapped_column(nullable=True)
+    # Opcional, depende da área: Suporte -> "Hardware"; CS -> "Implantação" |
+    # "Onboarding" | "Ongoing".
+    subarea: Mapped[str | None] = mapped_column(nullable=True)
+    # "Analista" | "Supervisor" | "Gestor" — por enquanto só informativo; as
+    # permissões continuam vindo de `perfil` (ver HISTORICO_DECISOES).
+    cargo: Mapped[str | None] = mapped_column(nullable=True)
 
     # Liga esse login a um nome da lista de Responsável dos clientes (CSM) —
     # texto livre porque nem todo CS listado tem conta no app (ver decisão

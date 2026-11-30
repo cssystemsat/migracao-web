@@ -65,9 +65,21 @@
             <span class="material-symbols-outlined sidebar-item-icone">groups</span>
             <span class="sidebar-item-texto">Clientes</span>
           </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-nps-crm" title="NPS">
+            <span class="material-symbols-outlined sidebar-item-icone">sentiment_satisfied</span>
+            <span class="sidebar-item-texto">NPS</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-flags-crm" title="Flags">
+            <span class="material-symbols-outlined sidebar-item-icone">flag</span>
+            <span class="sidebar-item-texto">Flags</span>
+          </button>
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-churn-crm" title="Churn">
             <span class="material-symbols-outlined sidebar-item-icone">trending_down</span>
             <span class="sidebar-item-texto">Churn</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-projetos-crm" title="Projetos">
+            <span class="material-symbols-outlined sidebar-item-icone">folder_open</span>
+            <span class="sidebar-item-texto">Projetos</span>
           </button>
         </div>
       </div>
@@ -99,6 +111,12 @@
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
         <div class="sidebar-subnav hidden" id="sidebar-subnav-{{ fase }}" role="group" aria-label="Páginas de {{ rotulo }}">
+          {% if fase == "ongoing" %}
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-ongoing" title="Dashboard de Ongoing">
+            <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
+            <span class="sidebar-item-texto">Dashboard de Ongoing</span>
+          </button>
+          {% endif %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-clientes-{{ fase }}" title="Clientes em {{ rotulo }}">
             <span class="material-symbols-outlined sidebar-item-icone">list</span>
             <span class="sidebar-item-texto">Clientes em {{ rotulo }}</span>
@@ -113,6 +131,10 @@
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
         <div class="sidebar-subnav hidden" id="sidebar-subnav-migracao" role="group" aria-label="Páginas de Migração">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-migracao" title="Dashboard de Migração">
+            <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
+            <span class="sidebar-item-texto">Dashboard de Migração</span>
+          </button>
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-migracao" title="Controle de Migração">
             <span class="material-symbols-outlined sidebar-item-icone">swap_horiz</span>
             <span class="sidebar-item-texto">Controle de Migração</span>
@@ -181,9 +203,9 @@
 
     <div id="sidebar-config" class="hidden" role="navigation" aria-label="Configurações de administrador">
       <div class="sidebar-secao-titulo">Configurações</div>
-      <button type="button" class="sidebar-item" id="config-nav-admin" title="Administração de Usuários">
+      <button type="button" class="sidebar-item" id="config-nav-admin" title="Usuários">
         <span class="material-symbols-outlined sidebar-item-icone">admin_panel_settings</span>
-        <span class="sidebar-item-texto">Administração de Usuários</span>
+        <span class="sidebar-item-texto">Usuários</span>
       </button>
       <button type="button" class="sidebar-item" id="config-nav-integracoes" title="Integrações">
         <span class="material-symbols-outlined sidebar-item-icone">cable</span>
@@ -230,6 +252,7 @@
             <button type="button" id="notif-ler-todas" class="notif-ler-todas">Marcar todas como lidas</button>
           </div>
           <div id="notif-lista" class="notif-lista"></div>
+          <button type="button" id="notif-ver-todas" class="notif-ver-todas">Ver todas as notificações</button>
         </div>
       </div>
       <span class="topbar-divisor"></span>
@@ -549,6 +572,28 @@
         </div>
       </section>
 
+      {# Páginas do time de Ongoing — por enquanto vazias, o conteúdo vem
+         depois (ver docs/HISTORICO_DECISOES.md). #}
+      <section id="tela-dashboard-migracao" class="panel hidden">
+        <div class="ongoing-em-construcao">
+          <div class="ficha-historico-vazio">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <p class="ficha-historico-vazio-titulo">Dashboard de Migração em construção</p>
+            <p class="ficha-historico-vazio-texto">Os indicadores das migrações vão aparecer aqui.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tela-dashboard-ongoing" class="panel hidden">
+        <div class="ongoing-em-construcao">
+          <div class="ficha-historico-vazio">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <p class="ficha-historico-vazio-titulo">Dashboard de Ongoing em construção</p>
+            <p class="ficha-historico-vazio-texto">Os indicadores do time de Ongoing vão aparecer aqui.</p>
+          </div>
+        </div>
+      </section>
+
       {% for fase, rotulo in [("onboarding", "Onboarding"), ("ongoing", "Ongoing")] %}
       <section id="tela-clientes-{{ fase }}" class="panel hidden">
         <div class="crm-clientes-filtros">
@@ -578,6 +623,67 @@
         </div>
       </section>
       {% endfor %}
+
+      {# Páginas novas da CRM — por enquanto vazias, o conteúdo vem depois. #}
+      <section id="tela-nps-crm" class="panel hidden">
+        <div class="nps-cabecalho">
+          <div class="nps-cabecalho-topo">
+            <div>
+              <h2 class="nps-titulo" id="nps-titulo">Avaliações NPS do último mês</h2>
+              <p class="nps-subtitulo" id="nps-subtitulo">Carregando...</p>
+            </div>
+            <div class="nps-periodo" role="group" aria-label="Período das avaliações">
+              <button type="button" class="nps-periodo-btn ativo" data-dias="30" aria-pressed="true">Último mês</button>
+              <button type="button" class="nps-periodo-btn" data-dias="90" aria-pressed="false">Últimos 3 meses</button>
+              <button type="button" class="nps-periodo-btn" data-dias="365" aria-pressed="false">Último ano</button>
+            </div>
+          </div>
+          <div class="nps-cartoes">
+            <button type="button" class="nps-cartao nps-cartao-nps nps-cartao-ativo" data-filtro="nps" title="Mostrar todas as avaliações" aria-pressed="true">
+              <span class="nps-cartao-rotulo">NPS</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-nps">–</strong><span class="nps-variacao" id="nps-var-nps"></span></div>
+              <small id="nps-sub-nps"></small>
+            </button>
+            <button type="button" class="nps-cartao nps-cartao-detratores" data-filtro="detratores" title="Mostrar só detratores" aria-pressed="false">
+              <span class="nps-cartao-rotulo">Detratores</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-detratores">–</strong><span class="nps-variacao" id="nps-var-detratores"></span></div>
+              <small id="nps-sub-detratores"></small>
+            </button>
+            <button type="button" class="nps-cartao nps-cartao-passivos" data-filtro="passivos" title="Mostrar só passivos" aria-pressed="false">
+              <span class="nps-cartao-rotulo">Passivos</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-passivos">–</strong><span class="nps-variacao" id="nps-var-passivos"></span></div>
+              <small id="nps-sub-passivos"></small>
+            </button>
+            <button type="button" class="nps-cartao nps-cartao-promotores" data-filtro="promotores" title="Mostrar só promotores" aria-pressed="false">
+              <span class="nps-cartao-rotulo">Promotores</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-promotores">–</strong><span class="nps-variacao" id="nps-var-promotores"></span></div>
+              <small id="nps-sub-promotores"></small>
+            </button>
+          </div>
+        </div>
+        <p id="nps-erro" class="feed-erro hidden"></p>
+        <div id="nps-lista" class="nps-lista"></div>
+      </section>
+
+      <section id="tela-flags-crm" class="panel hidden">
+        <div class="ongoing-em-construcao">
+          <div class="ficha-historico-vazio">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <p class="ficha-historico-vazio-titulo">Flags em construção</p>
+            <p class="ficha-historico-vazio-texto">As flags dos clientes vão aparecer aqui.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tela-projetos-crm" class="panel hidden">
+        <div class="ongoing-em-construcao">
+          <div class="ficha-historico-vazio">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            <p class="ficha-historico-vazio-titulo">Projetos em construção</p>
+            <p class="ficha-historico-vazio-texto">Os projetos vão aparecer aqui.</p>
+          </div>
+        </div>
+      </section>
 
       <section id="tela-churn-crm" class="panel churn-panel hidden">
         <div class="churn-topbar">
@@ -2307,6 +2413,21 @@
         </div>
       </section>
 
+      <section id="tela-notificacoes" class="panel hidden">
+        <div class="notif-pagina">
+          <div class="notif-pagina-topo">
+            <div class="notif-pagina-filtros" role="group" aria-label="Filtrar notificações">
+              <button type="button" class="notif-pagina-filtro ativo" data-filtro="todas">Todas</button>
+              <button type="button" class="notif-pagina-filtro" data-filtro="nao_lidas">Não lidas</button>
+            </div>
+            <button type="button" id="notif-pagina-ler-todas" class="btn-secondary">Marcar todas como lidas</button>
+          </div>
+          <p id="notif-pagina-erro" class="feed-erro hidden"></p>
+          <div id="notif-pagina-lista" class="notif-pagina-lista"></div>
+          <button type="button" id="notif-pagina-mais" class="btn-secondary notif-pagina-mais hidden">Carregar mais</button>
+        </div>
+      </section>
+
       <section id="tela-minha-conta" class="panel hidden">
         <div class="minha-conta-cabecalho">
           <div class="minha-conta-identificacao">
@@ -2353,7 +2474,36 @@
           </div>
         </div>
 
-        <div id="config-painel-admin">
+        <div id="config-painel-inicio" class="hidden">
+          <div class="area-cards" id="config-cards">
+            <button type="button" class="area-card card-config-usuarios" id="card-config-usuarios">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+                <h3 class="area-card-titulo">Usuários</h3>
+              </div>
+              <p class="area-card-desc">Cadastre e edite os usuários da ferramenta: tipo de acesso, área, subárea e cargo.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button type="button" class="area-card card-config-templates" id="card-config-templates">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg></span>
+                <h3 class="area-card-titulo">Templates</h3>
+              </div>
+              <p class="area-card-desc">Gerencie os modelos reutilizáveis de objetivos e suas sub-atividades.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button type="button" class="area-card card-config-integracoes" id="card-config-integracoes">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span>
+                <h3 class="area-card-titulo">Integrações</h3>
+              </div>
+              <p class="area-card-desc">Configuração das integrações com SSX, Wootric e Google Sheets.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="config-painel-admin" class="hidden">
           <p id="usuarios-erro" class="placeholder hidden" style="color:#b91c1c"></p>
           <div id="lista-usuarios" class="lista-credenciais"></div>
 
@@ -2367,15 +2517,9 @@
               <option value="analista" selected>Analista — opera só nos clientes da própria carteira</option>
               <option value="visualizacao">Visualização — só lê, nenhuma ação</option>
             </select>
-            <select id="usuario-area" title="Área do usuário na empresa — quem tem uma área de CS pode ter clientes na própria carteira">
-              <option value="">Sem área definida</option>
-              <option value="CS - Implantação">CS - Implantação</option>
-              <option value="CS - Onboarding">CS - Onboarding</option>
-              <option value="CS - Ongoing">CS - Ongoing</option>
-              <option value="Treinamento">Treinamento</option>
-              <option value="Suporte">Suporte</option>
-              <option value="Comercial">Comercial</option>
-            </select>
+            <select id="usuario-area" class="select-area-usuario" title="Área do usuário na empresa — quem é de CS pode ter clientes na própria carteira"></select>
+            <select id="usuario-subarea" class="select-subarea-usuario" title="Subárea (opcional — só existe pra algumas áreas)"></select>
+            <select id="usuario-cargo" class="select-cargo-usuario" title="Cargo do usuário"></select>
             <div class="form-credencial-botoes">
               <button type="submit" id="btn-salvar-usuario" class="btn-primary">Adicionar</button>
               <button type="button" id="btn-cancelar-edicao-usuario" class="btn-secondary hidden">Cancelar edição</button>
@@ -2392,15 +2536,9 @@
                 <option value="analista">Analista — opera só nos clientes da própria carteira</option>
                 <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
               </select>
-              <select id="usuarios-lote-area" title="Área desses usuários">
-                <option value="">Sem área definida</option>
-                <option value="CS - Implantação">CS - Implantação</option>
-                <option value="CS - Onboarding">CS - Onboarding</option>
-                <option value="CS - Ongoing">CS - Ongoing</option>
-                <option value="Treinamento">Treinamento</option>
-                <option value="Suporte">Suporte</option>
-                <option value="Comercial" selected>Comercial</option>
-              </select>
+              <select id="usuarios-lote-area" class="select-area-usuario" title="Área desses usuários"></select>
+              <select id="usuarios-lote-subarea" class="select-subarea-usuario" title="Subárea desses usuários (opcional)"></select>
+              <select id="usuarios-lote-cargo" class="select-cargo-usuario" title="Cargo desses usuários"></select>
               <button type="button" id="btn-usuarios-lote-criar" class="btn-primary">Criar usuários</button>
             </div>
             <p id="usuarios-lote-resultado" class="placeholder hidden"></p>

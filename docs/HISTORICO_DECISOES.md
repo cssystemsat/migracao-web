@@ -778,3 +778,19 @@ as que um passou pro outro, entre quem está vendo e a pessoa da página;
 ninguém vê tarefas entre dois terceiros. A foto sai por
 `/api/equipe/<id>/foto`, porque `/api/app-usuario/foto` serve só a do
 próprio usuário logado.
+
+## Área, subárea e cargo do usuário separados (2026-11-30)
+
+A pedido da usuária, o campo único `usuarios.area` (que misturava área e
+subárea, ex.: "CS - Implantação") virou três colunas: `area`, `subarea` e
+`cargo` (migração `e8c4a2f1b905`, que converte os valores antigos "CS - X"
+em area="CS" e subarea="X"). Áreas: Comercial, Suporte (subárea Hardware),
+Treinamento, CS (subáreas Implantação/Onboarding/Ongoing) e Financeiro.
+Subárea é opcional. Cargos: Analista, Supervisor, Gestor.
+
+O cargo **não substitui** o perfil de acesso (`adm`/`analista`/
+`visualizacao`). A usuária quer que o cargo dê permissões novas no futuro,
+mas deixou isso pra depois. Por enquanto o cargo só aparece no cadastro, na
+lista de usuários e na tela Equipe. O filtro `?area_prefix=CS` dos selects
+de Responsável segue igual: casa a área "CS" e também valores antigos que
+comecem com "CS".

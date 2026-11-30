@@ -55,20 +55,48 @@ def ja_existe(usuario_id, tipo, entidade_tipo, entidade_id):
         return existe is not None
 
 
-def listar(usuario_id, limite=NOTIFICACOES_PAGINA, somente_nao_lidas=False):
+def listar(usuario_id, limite=NOTIFICACOES_PAGINA, somente_nao_lidas=False, antes_de_id=None):
+    """Mais recentes primeiro. Paginação por cursor (`antes_de_id` = id da
+    última notificação já exibida), não por offset: notificação nova que
+    chega enquanto a pessoa rola a página não empurra nem duplica itens.
+    Ordena por id, que é auto-incremento e acompanha a ordem de criação.
+
+    Devolve (lista, tem_mais) — busca 1 a mais só pra saber se há próxima
+    página, sem um COUNT separado."""
     with obter_sessao_leitura() as sessao:
-        consulta = sessao.query(Notificacao).filter(Notificacao.usuario_id == usuario_id)
-        if somente_nao_lidas:
-            consulta = consulta.filter(Notificacao.lida.is_(False))
-        notificacoes = consulta.order_by(Notificacao.criado_em.desc()).limit(limite).all()
-        return [_notificacao_para_dict(n) for n in notificacoes]
+        return _listar(sessao, usuario_id, limite, somente_nao_lidas, antes_de_id)
+
+
+def _listar(sessao, usuario_id, limite, somente_nao_lidas, antes_de_id):
+    consulta = sessao.query(Notificacao).filter(Notificacao.usuario_id == usuario_id)
+    if somente_nao_lidas:
+        consulta = consulta.filter(Notificacao.lida.is_(False))
+    if antes_de_id:
+        consulta = consulta.filter(Notificacao.id < antes_de_id)
+    notificacoes = consulta.order_by(Notificacao.id.desc()).limit(limite + 1).all()
+    tem_mais = len(notificacoes) > limite
+    return [_notificacao_para_dict(n) for n in notificacoes[:limite]], tem_mais
+
+
+def _contar_nao_lidas(sessao, usuario_id):
+    return sessao.query(func.count(Notificacao.id)).filter(
+        Notificacao.usuario_id == usuario_id, Notificacao.lida.is_(False)
+    ).scalar()
+
+
+def listar_com_total_nao_lidas(usuario_id, limite=NOTIFICACOES_PAGINA, somente_nao_lidas=False, antes_de_id=None):
+    """listar() + contar_nao_lidas() numa sessão só — é o que a rota do
+    sininho/página precisa a cada chamada. Com o banco longe (Render, em
+    outra região), cada sessão separada custa viagens extras de ida e volta;
+    juntar as duas corta isso. Devolve (lista, tem_mais, total_nao_lidas)."""
+    with obter_sessao_leitura() as sessao:
+        lista, tem_mais = _listar(sessao, usuario_id, limite, somente_nao_lidas, antes_de_id)
+        return lista, tem_mais, _contar_nao_lidas(sessao, usuario_id)
 
 
 def contar_nao_lidas(usuario_id):
     with obter_sessao_leitura() as sessao:
-        return sessao.query(func.count(Notificacao.id)).filter(
-            Notificacao.usuario_id == usuario_id, Notificacao.lida.is_(False)
-        ).scalar()
+        return _contar_nao_lidas(sessao, usuario_id)
 
 
 def marcar_lida(notificacao_id, usuario_id):

@@ -18740,6 +18740,8 @@ const inputUsuarioNome = el("usuario-nome");
 const inputUsuarioSenha = el("usuario-senha");
 const inputUsuarioTipoAcesso = el("usuario-tipo-acesso");
 const inputUsuarioArea = el("usuario-area");
+const inputUsuarioSubarea = el("usuario-subarea");
+const inputUsuarioCargo = el("usuario-cargo");
 const inputUsuarioResponsavel = el("usuario-responsavel");
 const btnSalvarUsuario = el("btn-salvar-usuario");
 const btnCancelarEdicaoUsuario = el("btn-cancelar-edicao-usuario");
@@ -18747,8 +18749,60 @@ const usuarioFormTitulo = el("usuario-form-titulo");
 
 let usuariosCache = [];
 let editandoUsuarioId = null;
+// Ordenação da tabela de usuários: clique no cabeçalho alterna crescente/
+// decrescente (mesmo padrão th-ordenavel/seta-ordenacao das outras tabelas).
+let usuariosOrdem = { coluna: "usuario", dir: 1 };
+const USUARIOS_COLUNAS = [
+  { chave: "usuario", rotulo: "Usuário", valor: (u) => u.usuario },
+  { chave: "perfil", rotulo: "Tipo de acesso", valor: (u) => TIPO_ACESSO_LABELS[u.perfil] || u.perfil },
+  { chave: "area", rotulo: "Área", valor: (u) => u.area },
+  { chave: "subarea", rotulo: "Subárea", valor: (u) => u.subarea },
+  { chave: "cargo", rotulo: "Cargo", valor: (u) => u.cargo },
+  { chave: "nome_responsavel", rotulo: "Responsável", valor: (u) => u.nome_responsavel },
+];
 
 const TIPO_ACESSO_LABELS = { adm: "Administrador", analista: "Analista", visualizacao: "Visualização" };
+
+// Área -> subáreas (lista vazia = área sem subárea). Mesma lista do backend
+// (AREAS_USUARIO em app.py) — manter as duas iguais.
+const AREAS_USUARIO = {
+  Comercial: [],
+  Suporte: ["Hardware"],
+  Treinamento: [],
+  CS: ["Implantação", "Onboarding", "Ongoing"],
+  Financeiro: [],
+};
+const CARGOS_USUARIO = ["Analista", "Supervisor", "Gestor"];
+
+// Preenche um <select> com as opções + um "vazio". Valor atual fora da lista
+// (área/cargo antigo) entra como "(antiga)" — sem isso o select caía no vazio
+// e salvar apagava o valor do usuário.
+function preencherSelectUsuario(select, rotuloVazio, opcoes, valorAtual) {
+  select.innerHTML = "";
+  select.add(new Option(rotuloVazio, ""));
+  opcoes.forEach((o) => select.add(new Option(o, o)));
+  if (valorAtual && !opcoes.includes(valorAtual)) {
+    select.add(new Option(`${valorAtual} (antiga)`, valorAtual));
+  }
+  select.value = valorAtual || "";
+}
+
+function atualizarSelectSubareaUsuario(selArea, selSubarea, valorAtual = "") {
+  const subareas = AREAS_USUARIO[selArea.value] || [];
+  preencherSelectUsuario(selSubarea, subareas.length ? "Sem subárea" : "Área sem subárea", subareas, valorAtual);
+  selSubarea.disabled = !subareas.length && !valorAtual;
+}
+
+function montarSelectsAreaUsuario(selArea, selSubarea, selCargo, { area = "", subarea = "", cargo = "" } = {}) {
+  preencherSelectUsuario(selArea, "Sem área definida", Object.keys(AREAS_USUARIO), area);
+  atualizarSelectSubareaUsuario(selArea, selSubarea, subarea);
+  preencherSelectUsuario(selCargo, "Sem cargo definido", CARGOS_USUARIO, cargo);
+}
+
+// "CS - Implantação" / "Suporte" / "" — usado onde área e subárea aparecem juntas.
+function rotuloAreaUsuario(u) {
+  return [u.area, u.subarea].filter(Boolean).join(" - ");
+}
 
 // Erro dentro do próprio modal — mostrarErro() escreve na área principal, que
 // fica atrás do overlay, e a falha passava despercebida ("não faz nada").
@@ -18783,15 +18837,44 @@ function renderListaUsuarios() {
   const table = document.createElement("table");
   table.className = "tabela-credenciais";
   const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Usuário</th><th>Tipo de acesso</th><th>Área</th><th>Responsável</th><th></th></tr>";
+  const trHead = document.createElement("tr");
+  USUARIOS_COLUNAS.forEach((col) => {
+    const th = document.createElement("th");
+    th.textContent = col.rotulo;
+    th.className = "th-ordenavel";
+    th.title = "Clique para ordenar";
+    if (usuariosOrdem.coluna === col.chave) {
+      const seta = document.createElement("span");
+      seta.className = "seta-ordenacao";
+      seta.textContent = usuariosOrdem.dir === 1 ? " ▲" : " ▼";
+      th.appendChild(seta);
+    }
+    th.addEventListener("click", () => {
+      usuariosOrdem = usuariosOrdem.coluna === col.chave
+        ? { coluna: col.chave, dir: -usuariosOrdem.dir }
+        : { coluna: col.chave, dir: 1 };
+      renderListaUsuarios();
+    });
+    trHead.appendChild(th);
+  });
+  trHead.appendChild(document.createElement("th"));
+  thead.appendChild(trHead);
   table.appendChild(thead);
+
+  const colunaOrdem = USUARIOS_COLUNAS.find((c) => c.chave === usuariosOrdem.coluna) || USUARIOS_COLUNAS[0];
 
   const tbody = document.createElement("tbody");
   usuariosCache
     .slice()
-    // Doc sem "usuario" (ex.: criado à mão no console do Firestore) quebrava
-    // o sort e a lista inteira não aparecia.
-    .sort((a, b) => String(a.usuario || "").localeCompare(String(b.usuario || ""), "pt-BR"))
+    // Valor vazio sempre no fim, nas duas direções; empate desempata pelo
+    // login. String() porque doc sem "usuario" quebrava o sort.
+    .sort((a, b) => {
+      const va = String(colunaOrdem.valor(a) || "");
+      const vb = String(colunaOrdem.valor(b) || "");
+      if (!va !== !vb) return va ? -1 : 1;
+      return (va.localeCompare(vb, "pt-BR", { sensitivity: "base" }) * usuariosOrdem.dir)
+        || String(a.usuario || "").localeCompare(String(b.usuario || ""), "pt-BR");
+    })
     .forEach((u) => {
       const tr = document.createElement("tr");
 
@@ -18803,6 +18886,12 @@ function renderListaUsuarios() {
 
       const tdArea = document.createElement("td");
       tdArea.textContent = u.area || "-";
+
+      const tdSubarea = document.createElement("td");
+      tdSubarea.textContent = u.subarea || "-";
+
+      const tdCargo = document.createElement("td");
+      tdCargo.textContent = u.cargo || "-";
 
       const tdResponsavel = document.createElement("td");
       tdResponsavel.textContent = u.nome_responsavel || "-";
@@ -18826,6 +18915,8 @@ function renderListaUsuarios() {
       tr.appendChild(tdNome);
       tr.appendChild(tdTipoAcesso);
       tr.appendChild(tdArea);
+      tr.appendChild(tdSubarea);
+      tr.appendChild(tdCargo);
       tr.appendChild(tdResponsavel);
       tr.appendChild(tdAcoes);
       tbody.appendChild(tr);
@@ -18840,7 +18931,7 @@ function resetFormUsuario() {
   inputUsuarioSenha.placeholder = "Senha";
   inputUsuarioSenha.required = true;
   inputUsuarioTipoAcesso.value = "analista";
-  inputUsuarioArea.value = "";
+  montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo);
   btnSalvarUsuario.textContent = "Adicionar";
   btnCancelarEdicaoUsuario.classList.add("hidden");
   usuarioFormTitulo.textContent = "Adicionar usuário";
@@ -18852,15 +18943,7 @@ function abrirEdicaoUsuario(u) {
   inputUsuarioSenha.placeholder = "Senha (deixe em branco pra manter)";
   inputUsuarioSenha.required = false;
   inputUsuarioTipoAcesso.value = u.perfil || "analista";
-  // Área antiga fora da lista atual (ex.: "CS") não tem <option> — sem isso
-  // o select caía em "Sem área definida" e salvar apagava a área do usuário.
-  inputUsuarioArea.querySelectorAll("option[data-legado]").forEach((o) => o.remove());
-  if (u.area && ![...inputUsuarioArea.options].some((o) => o.value === u.area)) {
-    const opt = new Option(`${u.area} (antiga)`, u.area);
-    opt.dataset.legado = "1";
-    inputUsuarioArea.add(opt);
-  }
-  inputUsuarioArea.value = u.area || "";
+  montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo, u);
   inputUsuarioResponsavel.value = u.nome_responsavel || "";
   editandoUsuarioId = u.id;
   btnSalvarUsuario.textContent = "Salvar edição";
@@ -18870,6 +18953,8 @@ function abrirEdicaoUsuario(u) {
 }
 
 btnCancelarEdicaoUsuario.addEventListener("click", resetFormUsuario);
+montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo);
+inputUsuarioArea.addEventListener("change", () => atualizarSelectSubareaUsuario(inputUsuarioArea, inputUsuarioSubarea));
 
 formNovoUsuario.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -18878,6 +18963,8 @@ formNovoUsuario.addEventListener("submit", async (e) => {
     senha: inputUsuarioSenha.value,
     perfil: inputUsuarioTipoAcesso.value,
     area: inputUsuarioArea.value,
+    subarea: inputUsuarioSubarea.value,
+    cargo: inputUsuarioCargo.value,
     nome_responsavel: inputUsuarioResponsavel.value,
   };
   if (!payload.usuario) return;
@@ -18908,6 +18995,10 @@ const usuariosLotePainel = el("usuarios-lote-painel");
 const usuariosLoteNomes = el("usuarios-lote-nomes");
 const usuariosLotePerfil = el("usuarios-lote-perfil");
 const usuariosLoteArea = el("usuarios-lote-area");
+const usuariosLoteSubarea = el("usuarios-lote-subarea");
+const usuariosLoteCargo = el("usuarios-lote-cargo");
+montarSelectsAreaUsuario(usuariosLoteArea, usuariosLoteSubarea, usuariosLoteCargo, { area: "Comercial" });
+usuariosLoteArea.addEventListener("change", () => atualizarSelectSubareaUsuario(usuariosLoteArea, usuariosLoteSubarea));
 const btnUsuariosLoteCriar = el("btn-usuarios-lote-criar");
 const usuariosLoteResultado = el("usuarios-lote-resultado");
 
@@ -18931,7 +19022,13 @@ btnUsuariosLoteCriar.addEventListener("click", async () => {
     const r = await fetch("/api/app-usuarios/lote", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nomes, perfil: usuariosLotePerfil.value, area: usuariosLoteArea.value }),
+      body: JSON.stringify({
+        nomes,
+        perfil: usuariosLotePerfil.value,
+        area: usuariosLoteArea.value,
+        subarea: usuariosLoteSubarea.value,
+        cargo: usuariosLoteCargo.value,
+      }),
     });
     const data = await parseJsonResponse(r);
     if (!data.ok) return mostrarResultadoUsuariosLote(data.error || "Falha ao criar usuários.", true);
@@ -18983,6 +19080,11 @@ const notifDropdown = el("notif-dropdown");
 const notifBadge = el("notif-badge");
 const notifLista = el("notif-lista");
 const btnNotifLerTodas = el("notif-ler-todas");
+const btnNotifVerTodas = el("notif-ver-todas");
+// O sininho mostra só as mais recentes; o resto fica na página Notificações
+// ("Ver todas"), que carrega NOTIF_PAGINA_LIMITE por vez.
+const NOTIF_DROPDOWN_LIMITE = 10;
+const NOTIF_PAGINA_LIMITE = 30;
 
 const NOTIF_ENTIDADE_TELA = { tarefa: "minha-conta", post: "feed" };
 
@@ -18998,7 +19100,7 @@ function notifAtualizarBadge(total) {
 
 async function notifPolling() {
   try {
-    const r = await fetch("/api/notificacoes?limite=20");
+    const r = await fetch(`/api/notificacoes?limite=${NOTIF_DROPDOWN_LIMITE}`);
     const data = await parseJsonResponse(r);
     if (!data.ok) return;
     notifAtualizarBadge(data.total_nao_lidas || 0);
@@ -19017,33 +19119,37 @@ function notifRenderizarLista(notificacoes) {
     notifLista.appendChild(vazio);
     return;
   }
-  notificacoes.forEach((n) => {
-    const item = document.createElement("button");
-    item.type = "button";
-    item.className = "notif-item" + (n.lida ? "" : " notif-item-nao-lida");
-    const dot = document.createElement("span");
-    dot.className = "notif-item-dot";
-    const corpo = document.createElement("span");
-    corpo.className = "notif-item-corpo";
-    const texto = document.createElement("span");
-    texto.className = "notif-item-texto";
-    texto.textContent = n.texto;
-    const quando = document.createElement("span");
-    quando.className = "notif-item-quando";
-    quando.textContent = notifFormatarData(n.criado_em);
-    corpo.appendChild(texto);
-    corpo.appendChild(quando);
-    item.appendChild(dot);
-    item.appendChild(corpo);
-    item.addEventListener("click", () => notifClicarItem(n));
-    notifLista.appendChild(item);
-  });
+  notificacoes.forEach((n) => notifLista.appendChild(notifConstruirItem(n)));
+}
+
+// Mesmo item no sininho e na página Notificações.
+function notifConstruirItem(n) {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = "notif-item" + (n.lida ? "" : " notif-item-nao-lida");
+  const dot = document.createElement("span");
+  dot.className = "notif-item-dot";
+  const corpo = document.createElement("span");
+  corpo.className = "notif-item-corpo";
+  const texto = document.createElement("span");
+  texto.className = "notif-item-texto";
+  texto.textContent = n.texto;
+  const quando = document.createElement("span");
+  quando.className = "notif-item-quando";
+  quando.textContent = notifFormatarData(n.criado_em);
+  corpo.appendChild(texto);
+  corpo.appendChild(quando);
+  item.appendChild(dot);
+  item.appendChild(corpo);
+  item.addEventListener("click", () => notifClicarItem(n));
+  return item;
 }
 
 async function notifClicarItem(n) {
   notifDropdown.classList.add("hidden");
   if (!n.lida) {
     try { await fetch(`/api/notificacoes/${encodeURIComponent(n.id)}/ler`, { method: "POST" }); } catch (e) { /* não bloqueia navegação */ }
+    n.lida = true;
     notifPolling();
   }
   if (n.entidade_tipo === "post" && n.entidade_id) {
@@ -19079,6 +19185,144 @@ btnNotifLerTodas.addEventListener("click", async (e) => {
 notifPolling();
 setInterval(notifPolling, NOTIF_POLL_INTERVALO_MS);
 
+btnNotifVerTodas.addEventListener("click", (e) => {
+  e.stopPropagation();
+  notifDropdown.classList.add("hidden");
+  irParaTela("notificacoes");
+});
+
+// --- PÁGINA NOTIFICAÇÕES (/notificacoes) ---
+// Lista completa, agrupada por dia, com filtro Todas/Não lidas e "Carregar
+// mais" por cursor (antes_de_id = id da última já exibida).
+//
+// Trocar de filtro não espera o servidor: cada filtro guarda em cache o que
+// já carregou e mostra na hora ("Não lidas" sem cache sai da lista de
+// "Todas"); a busca no servidor roda por trás e só substitui a lista se
+// ainda for a mais recente (notifPaginaSeq) — clique rápido no meio de uma
+// busca não fica mais ignorado, e resposta atrasada não sobrescreve o filtro
+// atual. Os objetos são os mesmos nos dois caches, então marcar uma como lida
+// (notifClicarItem faz n.lida = true) já reflete nos dois.
+const notifPaginaLista = el("notif-pagina-lista");
+const btnNotifPaginaMais = el("notif-pagina-mais");
+const notifPaginaErro = el("notif-pagina-erro");
+let notifPaginaFiltro = "todas";
+let notifPaginaCache = { todas: null, nao_lidas: null };
+let notifPaginaSeq = 0;
+
+function notifRotuloDia(iso) {
+  const data = new Date(iso);
+  const hoje = new Date();
+  const ontem = new Date();
+  ontem.setDate(hoje.getDate() - 1);
+  const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
+  if (mesmoDia(data, hoje)) return "Hoje";
+  if (mesmoDia(data, ontem)) return "Ontem";
+  return data.toLocaleDateString("pt-BR", {
+    weekday: "long", day: "2-digit", month: "long",
+    year: data.getFullYear() === hoje.getFullYear() ? undefined : "numeric",
+  });
+}
+
+function notifPaginaEstado(filtro) {
+  if (notifPaginaCache[filtro]) return notifPaginaCache[filtro];
+  if (filtro === "nao_lidas" && notifPaginaCache.todas) {
+    // Ainda sem resposta do servidor pra "Não lidas": mostra as não lidas
+    // que já estão na lista de "Todas". "Carregar mais" fica escondido até
+    // o servidor responder (não dá pra saber se tem mais).
+    return { itens: notifPaginaCache.todas.itens, temMais: false };
+  }
+  return null;
+}
+
+function notifPaginaRenderizar() {
+  notifPaginaLista.innerHTML = "";
+  const estado = notifPaginaEstado(notifPaginaFiltro);
+  if (!estado) {
+    const carregando = document.createElement("p");
+    carregando.className = "placeholder";
+    carregando.textContent = "Carregando notificações...";
+    notifPaginaLista.appendChild(carregando);
+    btnNotifPaginaMais.classList.add("hidden");
+    return;
+  }
+  const itens = notifPaginaFiltro === "nao_lidas" ? estado.itens.filter((n) => !n.lida) : estado.itens;
+  if (!itens.length) {
+    notifPaginaLista.appendChild(construirFichaHistoricoVazio(
+      notifPaginaFiltro === "nao_lidas" ? "Nenhuma notificação não lida" : "Nenhuma notificação ainda",
+      notifPaginaFiltro === "nao_lidas" ? "Você está em dia." : "",
+    ));
+  }
+  let grupoAtual = null;
+  let rotuloAtual = "";
+  itens.forEach((n) => {
+    const rotulo = notifRotuloDia(n.criado_em);
+    if (rotulo !== rotuloAtual) {
+      rotuloAtual = rotulo;
+      grupoAtual = document.createElement("div");
+      grupoAtual.className = "notif-pagina-grupo";
+      const titulo = document.createElement("div");
+      titulo.className = "notif-pagina-grupo-titulo";
+      titulo.textContent = rotulo;
+      grupoAtual.appendChild(titulo);
+      notifPaginaLista.appendChild(grupoAtual);
+    }
+    grupoAtual.appendChild(notifConstruirItem(n));
+  });
+  btnNotifPaginaMais.classList.toggle("hidden", !estado.temMais);
+}
+
+async function carregarPaginaNotificacoes(continuar = false) {
+  const seq = ++notifPaginaSeq;
+  const filtro = notifPaginaFiltro;
+  notifPaginaErro.classList.add("hidden");
+  if (!continuar) notifPaginaRenderizar();
+  const params = new URLSearchParams({ limite: String(NOTIF_PAGINA_LIMITE) });
+  if (filtro === "nao_lidas") params.set("somente_nao_lidas", "1");
+  const anterior = notifPaginaCache[filtro];
+  const ultimo = continuar && anterior ? anterior.itens[anterior.itens.length - 1] : null;
+  if (ultimo) params.set("antes_de_id", String(ultimo.id));
+  btnNotifPaginaMais.disabled = continuar;
+  try {
+    const data = await parseJsonResponse(await fetch(`/api/notificacoes?${params.toString()}`));
+    if (seq !== notifPaginaSeq) return; // chegou outra busca depois desta
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar notificações.");
+    const novos = data.notificacoes || [];
+    notifPaginaCache[filtro] = {
+      itens: ultimo ? anterior.itens.concat(novos) : novos,
+      temMais: Boolean(data.tem_mais),
+    };
+    notifAtualizarBadge(data.total_nao_lidas || 0);
+    if (filtro === notifPaginaFiltro) notifPaginaRenderizar();
+  } catch (e) {
+    if (seq !== notifPaginaSeq) return;
+    notifPaginaErro.textContent = e.message;
+    notifPaginaErro.classList.remove("hidden");
+  } finally {
+    if (seq === notifPaginaSeq) btnNotifPaginaMais.disabled = false;
+  }
+}
+
+document.querySelectorAll(".notif-pagina-filtro").forEach((botao) => {
+  botao.addEventListener("click", () => {
+    if (botao.dataset.filtro === notifPaginaFiltro) return;
+    notifPaginaFiltro = botao.dataset.filtro;
+    document.querySelectorAll(".notif-pagina-filtro").forEach((b) => b.classList.toggle("ativo", b === botao));
+    carregarPaginaNotificacoes();
+  });
+});
+btnNotifPaginaMais.addEventListener("click", () => carregarPaginaNotificacoes(true));
+el("notif-pagina-ler-todas").addEventListener("click", async () => {
+  // Marca na tela antes da resposta, igual à troca de filtro.
+  Object.values(notifPaginaCache).forEach((c) => c && c.itens.forEach((n) => { n.lida = true; }));
+  notifAtualizarBadge(0);
+  notifPaginaRenderizar();
+  try {
+    await fetch("/api/notificacoes/ler-todas", { method: "POST" });
+  } catch (e) { /* recarrega igual, mostra o estado real */ }
+  notifPolling();
+  carregarPaginaNotificacoes();
+});
+
 const btnConfiguracoes = el("btn-configuracoes");
 if (btnConfiguracoes) {
   btnConfiguracoes.addEventListener("click", () => {
@@ -19092,16 +19336,21 @@ const sidebarConfig = el("sidebar-config");
 const configNavAdmin = el("config-nav-admin");
 const configNavIntegracoes = el("config-nav-integracoes");
 const configNavTemplates = el("config-nav-templates");
+const configPainelInicio = el("config-painel-inicio");
 const configPainelAdmin = el("config-painel-admin");
 const configPainelIntegracoes = el("config-painel-integracoes");
 const configPainelTemplates = el("config-painel-templates");
 
 // Painéis de Configurações navegáveis por URL (/configuracoes/<sub>) — mesmo
 // padrão de prefixo usado por Ferramentas Auxiliares (ver FERRAMENTAS_SUBTELAS
-// e resolverCaminho). "admin" é o padrão, sem sufixo na URL.
-const CONFIG_PAINEIS_VALIDOS = ["admin", "integracoes", "templates"];
+// e resolverCaminho). "inicio" (cards Usuários/Templates/Integrações) é o
+// padrão, sem sufixo na URL; "admin" é o painel de Usuários.
+const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates"];
+let configPainelAtual = "inicio";
 
 function mostrarConfigPainel(painel) {
+  configPainelAtual = painel;
+  configPainelInicio.classList.toggle("hidden", painel !== "inicio");
   configNavAdmin.classList.toggle("ativo", painel === "admin");
   configNavIntegracoes.classList.toggle("ativo", painel === "integracoes");
   configNavTemplates.classList.toggle("ativo", painel === "templates");
@@ -19115,6 +19364,9 @@ if (configNavAdmin) {
   configNavAdmin.addEventListener("click", () => irParaTela("configuracoes", { sub: "admin" }));
   configNavIntegracoes.addEventListener("click", () => irParaTela("configuracoes", { sub: "integracoes" }));
   configNavTemplates.addEventListener("click", () => irParaTela("configuracoes", { sub: "templates" }));
+  el("card-config-usuarios").addEventListener("click", () => irParaTela("configuracoes", { sub: "admin" }));
+  el("card-config-templates").addEventListener("click", () => irParaTela("configuracoes", { sub: "templates" }));
+  el("card-config-integracoes").addEventListener("click", () => irParaTela("configuracoes", { sub: "integracoes" }));
 }
 
 const formObjetivoTemplate = el("form-objetivo-template");
@@ -19985,11 +20237,17 @@ const TELAS_NAV = {
   "dashboard-crm": el("tela-dashboard-crm"),
   "clientes-crm": el("tela-clientes-crm"),
   "churn-crm": el("tela-churn-crm"),
+  "nps-crm": el("tela-nps-crm"),
+  "flags-crm": el("tela-flags-crm"),
+  "projetos-crm": el("tela-projetos-crm"),
   "clientes-onboarding": el("tela-clientes-onboarding"),
   "clientes-ongoing": el("tela-clientes-ongoing"),
+  "dashboard-ongoing": el("tela-dashboard-ongoing"),
+  "dashboard-migracao": el("tela-dashboard-migracao"),
   ferramentas: el("tela-ferramentas"),
   ficha: el("tela-ficha-cliente"),
   "minha-conta": el("tela-minha-conta"),
+  notificacoes: el("tela-notificacoes"),
   feed: el("tela-feed"),
   equipe: el("tela-equipe"),
   configuracoes: el("tela-configuracoes"),
@@ -20004,8 +20262,13 @@ const NAV_BOTOES = {
   "dashboard-crm": el("nav-sub-dashboard-crm"),
   "clientes-crm": el("nav-sub-clientes-crm"),
   "churn-crm": el("nav-sub-churn-crm"),
+  "nps-crm": el("nav-sub-nps-crm"),
+  "flags-crm": el("nav-sub-flags-crm"),
+  "projetos-crm": el("nav-sub-projetos-crm"),
   "clientes-onboarding": el("nav-sub-clientes-onboarding"),
   "clientes-ongoing": el("nav-sub-clientes-ongoing"),
+  "dashboard-ongoing": el("nav-sub-dashboard-ongoing"),
+  "dashboard-migracao": el("nav-sub-dashboard-migracao"),
 };
 // Telas que pertencem ao mesmo grupo do sidebar, mas não têm o mesmo nome do
 // grupo (ex.: "dashboard-implantacao" mora dentro do grupo "implantacao") —
@@ -20017,8 +20280,13 @@ const TELA_PARA_GRUPO_SIDEBAR = {
   "dashboard-crm": "crm",
   "clientes-crm": "crm",
   "churn-crm": "crm",
+  "nps-crm": "crm",
+  "flags-crm": "crm",
+  "projetos-crm": "crm",
   "clientes-onboarding": "onboarding",
   "clientes-ongoing": "ongoing",
+  "dashboard-ongoing": "ongoing",
+  "dashboard-migracao": "migracao",
   ferramentas: "ferramentas",
 };
 const NAV_BOTOES_FERRAMENTAS = {
@@ -20045,10 +20313,16 @@ const CAMINHO_POR_TELA = {
   "dashboard-crm": "/crm/dashboard",
   "clientes-crm": "/crm/clientes",
   "churn-crm": "/crm/churn",
+  "nps-crm": "/crm/nps",
+  "flags-crm": "/crm/flags",
+  "projetos-crm": "/crm/projetos",
   "clientes-onboarding": "/onboarding",
   "clientes-ongoing": "/ongoing",
+  "dashboard-ongoing": "/ongoing/dashboard",
+  "dashboard-migracao": "/migracao/dashboard",
   ferramentas: "/ferramentas",
   "minha-conta": "/minha-conta",
+  notificacoes: "/notificacoes",
   configuracoes: "/configuracoes",
 };
 const TELA_POR_CAMINHO_RAIZ = {
@@ -20061,10 +20335,16 @@ const TELA_POR_CAMINHO_RAIZ = {
   "/crm/dashboard": "dashboard-crm",
   "/crm/clientes": "clientes-crm",
   "/crm/churn": "churn-crm",
+  "/crm/nps": "nps-crm",
+  "/crm/flags": "flags-crm",
+  "/crm/projetos": "projetos-crm",
   "/onboarding": "clientes-onboarding",
   "/ongoing": "clientes-ongoing",
+  "/ongoing/dashboard": "dashboard-ongoing",
+  "/migracao/dashboard": "dashboard-migracao",
   "/ferramentas": "ferramentas",
   "/minha-conta": "minha-conta",
+  "/notificacoes": "notificacoes",
   "/configuracoes": "configuracoes",
 };
 
@@ -20344,11 +20624,17 @@ const TITULO_TOPBAR_POR_TELA = {
   "dashboard-crm": "Dashboard CRM",
   "clientes-crm": "Clientes",
   "churn-crm": "Churn",
+  "nps-crm": "NPS",
+  "flags-crm": "Flags",
+  "projetos-crm": "Projetos",
   "clientes-onboarding": "Clientes em Onboarding",
   "clientes-ongoing": "Clientes em Ongoing",
+  "dashboard-ongoing": "Dashboard de Ongoing",
+  "dashboard-migracao": "Dashboard de Migração",
   ferramentas: "Ferramentas Auxiliares",
   ficha: "Ficha do cliente",
   "minha-conta": "Minha conta",
+  notificacoes: "Notificações",
   configuracoes: "Configurações",
 };
 const TITULO_TOPBAR_POR_SUB = {
@@ -20397,7 +20683,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "configuracoes" && USUARIO_PERFIL_ATUAL !== "adm") tela = "dashboard";
 
   const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
-  const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "admin";
+  const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
   const abaFichaSolicitada = tela === "ficha"
     ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] ? opcoes.sub : (fichaAbaAtual || "geral"))
     : null;
@@ -20466,7 +20752,7 @@ function irParaTela(tela, opcoes) {
       ? caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada)
       : tela === "equipe" && opcoes.usuarioId ? `/equipe/${encodeURIComponent(opcoes.usuarioId)}`
       : novoSub ? `/ferramentas/${novoSub}`
-      : tela === "configuracoes" && novoSubConfig !== "admin" ? `/configuracoes/${novoSubConfig}`
+      : tela === "configuracoes" && novoSubConfig !== "inicio" ? `/configuracoes/${novoSubConfig}`
       : (CAMINHO_POR_TELA[tela] || "/");
     if (window.location.pathname !== caminho) {
       history.pushState({
@@ -20501,14 +20787,193 @@ function irParaTela(tela, opcoes) {
   if (tela === "dashboard-crm") carregarDashboardCrm();
   if (tela === "clientes-crm") carregarClientesCrm();
   if (tela === "churn-crm") carregarChurn();
+  if (tela === "nps-crm") carregarNpsCrm();
   if (tela === "clientes-onboarding") carregarClientesFase("onboarding");
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") carregarFeed();
   if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
   if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
+  if (tela === "notificacoes") carregarPaginaNotificacoes();
   if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig);
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
+}
+
+// --- CRM → NPS (avaliações da Wootric do período escolhido) ---
+// Lê /api/nps (tabela local wootric_avaliacoes; a sincronização com a
+// Wootric roda em segundo plano no servidor). Período: último mês (30 dias),
+// últimos 3 meses (90) ou último ano (365). Variação dos cartões = período
+// atual menos o período anterior de mesmo tamanho. Clicar numa avaliação de
+// cliente cadastrado abre a Ficha dele.
+const NPS_PERIODOS = {
+  30: { titulo: "do último mês", anterior: "ao mês anterior" },
+  90: { titulo: "dos últimos 3 meses", anterior: "aos 3 meses anteriores" },
+  365: { titulo: "do último ano", anterior: "ao ano anterior" },
+};
+let npsDias = 30;
+let npsSeq = 0; // descarta resposta atrasada quando o período muda no meio
+// Filtro pelos cartões de cima: "nps" = todas; senão só aquela categoria.
+// Roda no navegador sobre a lista já carregada (troca na hora).
+let npsAvaliacoes = [];
+let npsFiltro = "nps";
+const NPS_CATEGORIA = (score) => (score <= 6 ? "detratores" : score <= 8 ? "passivos" : "promotores");
+
+function npsClasseNota(score) {
+  if (score <= 6) return "nps-nota-detrator";
+  if (score <= 8) return "nps-nota-passivo";
+  return "";
+}
+
+function npsFormatarNumero(valor, casas = 1) {
+  return Number(valor).toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: casas });
+}
+
+// `melhorSeSobe`: true (NPS/promotores), false (detratores), null (passivos, neutro).
+function npsPintarVariacao(elemento, delta, sufixo, melhorSeSobe) {
+  elemento.className = "nps-variacao";
+  if (delta === null || delta === undefined || Number.isNaN(delta)) {
+    elemento.textContent = "";
+    return;
+  }
+  const arredondado = Math.round(delta * 10) / 10;
+  if (arredondado === 0) {
+    elemento.textContent = `= 0${sufixo}`;
+    elemento.classList.add("nps-variacao-neutra");
+    return;
+  }
+  const sobe = arredondado > 0;
+  elemento.textContent = `${sobe ? "↗ +" : "↘ "}${npsFormatarNumero(arredondado)}${sufixo}`;
+  elemento.title = `Comparado ${NPS_PERIODOS[npsDias].anterior}`;
+  if (melhorSeSobe === null) elemento.classList.add("nps-variacao-neutra");
+  else elemento.classList.add(sobe === melhorSeSobe ? "nps-variacao-boa" : "nps-variacao-ruim");
+}
+
+function npsRenderizarCartoes(atual, anterior) {
+  const temAnterior = anterior && anterior.total > 0;
+  el("nps-valor-nps").textContent = atual.nps === null ? "–" : String(atual.nps);
+  el("nps-sub-nps").textContent = `${atual.total} avaliações`;
+  npsPintarVariacao(el("nps-var-nps"), temAnterior && atual.nps !== null ? atual.nps - anterior.nps : null, "", true);
+  [["detratores", false], ["passivos", null], ["promotores", true]].forEach(([chave, melhorSeSobe]) => {
+    el(`nps-valor-${chave}`).textContent = String(atual[chave]);
+    el(`nps-sub-${chave}`).textContent = `${npsFormatarNumero(atual[`pct_${chave}`])}% do total`;
+    const delta = temAnterior && atual.total ? atual[`pct_${chave}`] - anterior[`pct_${chave}`] : null;
+    npsPintarVariacao(el(`nps-var-${chave}`), delta, " p.p.", melhorSeSobe);
+  });
+}
+
+function npsConstruirItem(a) {
+  const item = document.createElement(a.cliente ? "button" : "div");
+  if (a.cliente) {
+    item.type = "button";
+    item.title = "Abrir a Ficha do cliente";
+    item.addEventListener("click", () => irParaFicha(a.cliente.idcentral));
+  }
+  item.className = "nps-item";
+
+  const titulo = document.createElement("p");
+  titulo.className = "nps-item-titulo";
+  // Wootric não manda o nome da empresa — só dá pra mostrar o nome quando o
+  // ID central bate com um cliente cadastrado no app.
+  titulo.textContent = a.cliente ? a.cliente.nome : "Cliente não encontrado";
+  if (!a.cliente) titulo.classList.add("nps-item-titulo-sem-cliente");
+
+  const meta = document.createElement("p");
+  meta.className = "nps-item-meta";
+  const partes = [`ID central: ${a.idcentral}`];
+  if (a.email) partes.push(a.email);
+  if (a.cliente && a.cliente.csm) partes.push(`CSM: ${a.cliente.csm}`);
+  if (a.criado_em) {
+    partes.push(`Recebida em ${new Date(a.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}`);
+  }
+  meta.textContent = partes.join(" · ");
+
+  const nota = document.createElement("span");
+  nota.className = `nps-nota ${npsClasseNota(a.score)}`;
+  const estrela = document.createElement("span");
+  estrela.className = "material-symbols-outlined";
+  estrela.textContent = "star";
+  nota.append(estrela, document.createTextNode(`${a.score}/10`));
+
+  const texto = document.createElement("p");
+  texto.className = "nps-item-texto" + (a.texto ? "" : " nps-item-texto-vazio");
+  texto.textContent = a.texto || "O cliente não deixou comentário.";
+
+  item.append(titulo, meta, nota, texto);
+
+  if (a.email) {
+    const anterior = document.createElement("p");
+    anterior.className = "nps-item-anterior";
+    if (a.anterior) {
+      const dataAnterior = new Date(a.anterior.criado_em).toLocaleDateString("pt-BR");
+      const diff = a.score - a.anterior.score;
+      const variacao = diff === 0 ? "mesma nota" : `${diff > 0 ? "+" : ""}${diff} ponto${Math.abs(diff) === 1 ? "" : "s"}`;
+      anterior.textContent = `Avaliação anterior deste usuário: ${a.anterior.score}/10 em ${dataAnterior} (${variacao}).`;
+    } else {
+      anterior.textContent = "Primeira avaliação identificada para este usuário.";
+    }
+    item.appendChild(anterior);
+  }
+  return item;
+}
+
+function npsRenderizarLista() {
+  const lista = el("nps-lista");
+  const visiveis = npsFiltro === "nps" ? npsAvaliacoes : npsAvaliacoes.filter((a) => NPS_CATEGORIA(a.score) === npsFiltro);
+  document.querySelectorAll("#tela-nps-crm .nps-cartao").forEach((cartao) => {
+    const ativo = cartao.dataset.filtro === npsFiltro;
+    cartao.classList.toggle("nps-cartao-ativo", ativo);
+    cartao.setAttribute("aria-pressed", String(ativo));
+  });
+  el("nps-subtitulo").textContent = `${visiveis.length} ${visiveis.length === 1 ? "avaliação exibida" : "avaliações exibidas"} · mais recentes primeiro.`;
+  lista.innerHTML = "";
+  if (!visiveis.length) {
+    const rotulo = { nps: "", detratores: "de detratores ", passivos: "de passivos ", promotores: "de promotores " }[npsFiltro];
+    lista.appendChild(construirFichaHistoricoVazio(`Nenhuma avaliação ${rotulo}${NPS_PERIODOS[npsDias].titulo}`, ""));
+    return;
+  }
+  visiveis.forEach((a) => lista.appendChild(npsConstruirItem(a)));
+}
+
+document.querySelectorAll("#tela-nps-crm .nps-cartao").forEach((cartao) => {
+  cartao.addEventListener("click", () => {
+    // Clicar de novo no filtro ativo volta pra todas.
+    npsFiltro = cartao.dataset.filtro === npsFiltro ? "nps" : cartao.dataset.filtro;
+    npsRenderizarLista();
+  });
+});
+
+document.querySelectorAll("#tela-nps-crm .nps-periodo-btn").forEach((botao) => {
+  botao.addEventListener("click", () => {
+    const dias = Number(botao.dataset.dias);
+    if (dias === npsDias) return;
+    npsDias = dias;
+    carregarNpsCrm();
+  });
+});
+
+async function carregarNpsCrm() {
+  const seq = ++npsSeq;
+  const erro = el("nps-erro");
+  erro.classList.add("hidden");
+  el("nps-titulo").textContent = `Avaliações NPS ${NPS_PERIODOS[npsDias].titulo}`;
+  document.querySelectorAll("#tela-nps-crm .nps-periodo-btn").forEach((b) => {
+    const ativo = Number(b.dataset.dias) === npsDias;
+    b.classList.toggle("ativo", ativo);
+    b.setAttribute("aria-pressed", String(ativo));
+  });
+  el("nps-subtitulo").textContent = "Carregando...";
+  try {
+    const data = await parseJsonResponse(await fetch(`/api/nps?dias=${npsDias}`));
+    if (seq !== npsSeq) return;
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar as avaliações de NPS.");
+    npsAvaliacoes = data.avaliacoes || [];
+    npsRenderizarCartoes(data.atual, data.anterior);
+    npsRenderizarLista();
+  } catch (e) {
+    if (seq !== npsSeq) return;
+    erro.textContent = e.message;
+    erro.classList.remove("hidden");
+  }
 }
 
 function irParaFicha(idcentral) {
@@ -21222,11 +21687,16 @@ async function carregarListaEquipe() {
   }
 }
 
+// "Analista · CS - Implantação" — cargo e área juntos, o que tiver.
+function equipeRotuloCargoArea(u) {
+  return [u.cargo, rotuloAreaUsuario(u)].filter(Boolean).join(" · ") || "Sem área definida";
+}
+
 function renderizarGradeEquipe() {
   const grid = el("equipe-grid");
   const termo = el("equipe-busca").value.trim().toLowerCase();
   const filtrados = equipeUsuarios.filter((u) =>
-    !termo || `${u.nome} ${u.area}`.toLowerCase().includes(termo));
+    !termo || `${u.nome} ${u.area} ${u.subarea || ""} ${u.cargo || ""}`.toLowerCase().includes(termo));
   grid.innerHTML = "";
   if (!filtrados.length) {
     grid.innerHTML = '<p class="placeholder">Ninguém encontrado.</p>';
@@ -21244,7 +21714,7 @@ function renderizarGradeEquipe() {
     const nome = document.createElement("strong");
     nome.textContent = u.nome || "Usuário";
     const area = document.createElement("span");
-    area.textContent = u.area || "Sem área definida";
+    area.textContent = equipeRotuloCargoArea(u);
     info.append(nome, area);
     card.append(avatar, info);
     card.addEventListener("click", () => irParaPerfilEquipe(u.id));
@@ -21301,7 +21771,7 @@ function renderizarPerfilEquipe() {
   const { perfil, clientes, tarefas, eu_mesmo: euMesmo } = equipePerfilAtual;
   topbarTitulo.textContent = perfil.nome || "Equipe";
   el("equipe-perfil-nome").textContent = perfil.nome || perfil.usuario || "Usuário";
-  el("equipe-perfil-area").textContent = perfil.area || "Sem área definida";
+  el("equipe-perfil-area").textContent = equipeRotuloCargoArea(perfil);
   equipeMontarAvatar(el("equipe-perfil-avatar"), perfil);
   const primeiroNome = (perfil.nome || "").split(" ")[0] || "essa pessoa";
   document.querySelectorAll(".equipe-perfil-primeiro-nome").forEach((s) => { s.textContent = primeiroNome; });
@@ -21393,7 +21863,12 @@ NAV_BOTOES["dashboard-crm"].addEventListener("click", () => irParaTela("dashboar
 NAV_BOTOES["clientes-crm"].addEventListener("click", () => irParaTela("clientes-crm"));
 NAV_BOTOES["clientes-onboarding"].addEventListener("click", () => irParaTela("clientes-onboarding"));
 NAV_BOTOES["clientes-ongoing"].addEventListener("click", () => irParaTela("clientes-ongoing"));
+NAV_BOTOES["dashboard-ongoing"].addEventListener("click", () => irParaTela("dashboard-ongoing"));
+NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("dashboard-migracao"));
 NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
+NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
+NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
+NAV_BOTOES["projetos-crm"].addEventListener("click", () => irParaTela("projetos-crm"));
 
 const PREPARAR_FERRAMENTA_PARA_ABRIR = {
   "conversor-kml": limparConversor,
@@ -21492,7 +21967,12 @@ function destinoVoltar() {
   }
   if (telaNavAtual === "ficha") return { tela: fichaOrigem || "dashboard" };
   if (telaNavAtual === "minha-conta") return { tela: "dashboard" };
-  if (telaNavAtual === "configuracoes") return { tela: "dashboard" };
+  if (telaNavAtual === "notificacoes") return { tela: "dashboard" };
+  // Painel aberto (Usuários/Templates/Integrações) volta pros cards de
+  // Configurações; dos cards, volta pro Dashboard.
+  if (telaNavAtual === "configuracoes") {
+    return configPainelAtual !== "inicio" ? { tela: "configuracoes", sub: "inicio" } : { tela: "dashboard" };
+  }
   return null;
 }
 

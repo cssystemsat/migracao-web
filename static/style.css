@@ -993,7 +993,30 @@ table.tabela-credenciais th { background: var(--cinza-100); }
 }
 .notif-ler-todas { background: none; border: none; color: var(--azul); font-size: 0.75rem; font-weight: 600; cursor: pointer; padding: 0; }
 .notif-ler-todas:hover { text-decoration: underline; }
+/* Sininho mostra só as NOTIF_DROPDOWN_LIMITE mais recentes, com rolagem
+   interna; "Ver todas" fica fixo embaixo, fora da área que rola. */
 .notif-lista { max-height: 360px; overflow-y: auto; }
+.notif-ver-todas {
+  display: block; width: 100%; padding: 10px 13px; border: none; border-top: 1px solid var(--cinza-200);
+  background: var(--painel); color: var(--azul); font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center;
+}
+.notif-ver-todas:hover { background: var(--cinza-100); }
+
+/* Página "Notificações" (/notificacoes) — reaproveita .notif-item. */
+.notif-pagina { max-width: 760px; margin: 0 auto; }
+.notif-pagina-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.notif-pagina-filtros { display: inline-flex; gap: 4px; padding: 3px; background: var(--cinza-100); border-radius: 999px; }
+.notif-pagina-filtro {
+  border: none; background: none; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  color: var(--cinza-600, #4b5563); cursor: pointer;
+}
+.notif-pagina-filtro.ativo { background: var(--painel); color: var(--azul); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.notif-pagina-grupo { margin-bottom: 14px; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 2px); overflow: hidden; background: var(--painel); }
+.notif-pagina-grupo-titulo {
+  padding: 8px 13px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--cinza-500); background: var(--cinza-100); border-bottom: 1px solid var(--cinza-200);
+}
+.notif-pagina-mais { display: block; margin: 4px auto 0; }
 .notif-item {
   display: flex;
   align-items: flex-start;
@@ -2879,6 +2902,19 @@ table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef
 .card-ferr-quebrastring { --accent-card: var(--verde-escuro); }
 .card-ferr-validador { --accent-card: var(--amarelo-escuro); }
 .card-ferr-sync-planilha { --accent-card: var(--violeta); }
+/* Cards da tela inicial de Configurações (mesmo visual de Ferramentas Auxiliares). */
+.card-config-usuarios,
+.card-config-templates,
+.card-config-integracoes { padding-right: 26px; }
+.card-config-usuarios { --accent-card: var(--turquesa); }
+.card-config-templates { --accent-card: var(--laranja); }
+.card-config-integracoes { --accent-card: var(--violeta); }
+.card-config-usuarios .area-card-titulo,
+.card-config-templates .area-card-titulo,
+.card-config-integracoes .area-card-titulo { color: var(--accent-card); }
+table.tabela-credenciais th.th-ordenavel { cursor: pointer; user-select: none; }
+table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-200); }
+table.tabela-credenciais .seta-ordenacao { color: var(--azul); }
 .card-ferr-importacao .area-card-titulo,
 .card-ferr-comandos .area-card-titulo,
 .card-ferr-conversor .area-card-titulo,
@@ -4842,6 +4878,72 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 /* Estado vazio das áreas da Timeline/Histórico sem fonte de dados ainda
    (CS/Treinamento/Suporte/Comercial) — cartão discreto em vez de um
    parágrafo solto, consistente com o resto da aba. */
+/* CRM → NPS: avaliações da Wootric dos últimos 30 dias. */
+#tela-nps-crm { --nps-detrator: var(--vermelho); --nps-passivo: var(--laranja); --nps-promotor: var(--verde); }
+.nps-cabecalho {
+  padding: 18px 20px 16px; margin-bottom: 14px; border: 1px solid var(--cinza-200);
+  border-radius: calc(var(--radius) + 4px); background: color-mix(in srgb, var(--azul) 5%, var(--painel));
+}
+.nps-cabecalho-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nps-titulo { margin: 0; font-size: 1.15rem; }
+.nps-periodo { display: inline-flex; gap: 4px; padding: 3px; background: var(--cinza-100); border-radius: 999px; }
+.nps-periodo-btn {
+  border: none; background: none; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  color: var(--cinza-600, #4b5563); cursor: pointer;
+}
+.nps-periodo-btn.ativo { background: var(--painel); color: var(--azul); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.nps-subtitulo { margin: 4px 0 14px; color: var(--cinza-500); font-size: 0.82rem; }
+.nps-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+/* Os cartões também são o filtro da lista (NPS = todas). */
+.nps-cartao {
+  --nps-cor: var(--azul);
+  display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--nps-cor) 25%, var(--cinza-200));
+  border-radius: calc(var(--radius) + 2px); background: var(--painel);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.nps-cartao:hover { border-color: color-mix(in srgb, var(--nps-cor) 60%, var(--cinza-200)); }
+.nps-cartao-ativo {
+  border: 1px solid var(--nps-cor);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nps-cor) 30%, transparent);
+}
+.nps-cartao-detratores { --nps-cor: var(--nps-detrator); }
+.nps-cartao-passivos { --nps-cor: var(--nps-passivo); }
+.nps-cartao-promotores { --nps-cor: var(--nps-promotor); }
+.nps-cartao-rotulo { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--nps-cor); }
+.nps-cartao-nps .nps-cartao-rotulo { color: var(--cinza-600, var(--cinza-500)); }
+.nps-cartao-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 0; }
+.nps-cartao-linha strong { font-size: 1.5rem; }
+.nps-cartao small { color: var(--cinza-500); font-size: 0.72rem; }
+.nps-variacao { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.nps-variacao-boa { color: var(--verde); }
+.nps-variacao-ruim { color: var(--vermelho); }
+.nps-variacao-neutra { color: var(--cinza-500); }
+.nps-lista { display: flex; flex-direction: column; gap: 10px; }
+.nps-item {
+  display: block; width: 100%; text-align: left; font: inherit; color: inherit;
+  padding: 14px 16px; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 4px); background: var(--painel);
+}
+button.nps-item { cursor: pointer; }
+button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-100); }
+.nps-item-titulo { margin: 0; font-size: 0.98rem; font-weight: 700; }
+.nps-item-titulo-sem-cliente { color: var(--cinza-500); font-style: italic; }
+.nps-item-meta { margin: 3px 0 10px; font-size: 0.76rem; color: var(--cinza-500); }
+.nps-nota {
+  --nps-cor: var(--nps-promotor);
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+  color: var(--nps-cor); background: color-mix(in srgb, var(--nps-cor) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nps-cor) 30%, transparent);
+}
+.nps-nota .material-symbols-outlined { font-size: 15px; font-variation-settings: "FILL" 1; }
+.nps-nota-detrator { --nps-cor: var(--nps-detrator); }
+.nps-nota-passivo { --nps-cor: var(--nps-passivo); }
+.nps-item-texto { margin: 10px 0 0; font-size: 0.88rem; white-space: pre-wrap; }
+.nps-item-texto-vazio { color: var(--cinza-500); }
+.nps-item-anterior { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--cinza-200); font-size: 0.74rem; color: var(--cinza-500); }
+
+/* Páginas de Ongoing ainda sem conteúdo (Dashboard/Controle). */
+.ongoing-em-construcao { padding: 16px 0; }
 .ficha-historico-vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 38px 16px; color: var(--cinza-500); background: #fafbfc; border: 1px dashed var(--cinza-300); border-radius: calc(var(--radius) + 2px); }
 :root[data-theme="dark"] .ficha-historico-vazio { background: var(--cinza-100); }
 .ficha-historico-vazio svg { color: var(--cinza-300); }

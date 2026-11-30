@@ -27,6 +27,8 @@ def _usuario_para_dict(usuario, foto=None):
         "senha_hash": usuario.senha_hash,
         "perfil": usuario.perfil,
         "area": usuario.area,
+        "subarea": usuario.subarea,
+        "cargo": usuario.cargo,
         "nome_responsavel": usuario.nome_responsavel,
         "nome": usuario.nome,
         "sobrenome": usuario.sobrenome,
@@ -73,7 +75,7 @@ def contar_admins(excluir_id=None):
         return consulta.scalar()
 
 
-def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel=""):
+def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subarea=None, cargo=None):
     novo = Usuario(
         id=uuid.uuid4().hex,
         usuario=usuario,
@@ -81,6 +83,8 @@ def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel=""):
         senha_hash=generate_password_hash(senha),
         perfil=perfil,
         area=area or None,
+        subarea=subarea or None,
+        cargo=cargo or None,
         nome_responsavel=nome_responsavel,
     )
     with obter_sessao() as sessao:
@@ -161,6 +165,8 @@ def listar_usuarios():
                 "usuario": u.usuario,
                 "perfil": u.perfil,
                 "area": u.area or "",
+                "subarea": u.subarea or "",
+                "cargo": u.cargo or "",
                 "nome_responsavel": u.nome_responsavel,
             }
             for u in sessao.query(Usuario).all()
@@ -221,6 +227,8 @@ def listar_equipe():
                 "id": u.id,
                 "nome": _nome_exibicao(u),
                 "area": u.area or "",
+                "subarea": u.subarea or "",
+                "cargo": u.cargo or "",
                 "aniversario": u.aniversario or "",
                 "email": u.email or "",
                 "telefone": u.telefone_profissional or "",
@@ -243,6 +251,8 @@ def perfil_publico(usuario_id):
             "nome": _nome_exibicao(u),
             "usuario": u.usuario,
             "area": u.area or "",
+            "subarea": u.subarea or "",
+            "cargo": u.cargo or "",
             "aniversario": u.aniversario or "",
             "email": u.email or "",
             "telefone": u.telefone_profissional or "",

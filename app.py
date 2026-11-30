@@ -104,14 +104,48 @@ db = firestore.client()
 #
 # Cada usuário tem: usuário, hash de senha (nunca a senha em texto puro), um "perfil": adm
 # (acesso total, único que gerencia outros usuários), analista (opera só nos clientes da
-# própria carteira) ou visualizacao (só lê, nenhuma ação), e uma "area":
-# CS/Treinamento/Suporte/Comercial (quem tem area="Comercial" entra no select de Consultor
-# Comercial do cadastro do cliente). Sem nenhum usuário cadastrado ainda, a tela de login
+# própria carteira) ou visualizacao (só lê, nenhuma ação), e, separados: área, subárea
+# (opcional, depende da área) e cargo (ver AREAS_USUARIO/CARGOS_USUARIO). Quem tem
+# area="Comercial" entra no select de Consultor Comercial do cadastro do cliente; quem tem
+# area="CS" entra no select de Responsável (CSM). O cargo por enquanto é só informativo —
+# as permissões continuam vindo do perfil. Sem nenhum usuário cadastrado ainda, a tela de login
 # vira um assistente de primeiro acesso que cria o usuário administrador inicial.
 APP_USUARIOS_COLLECTION = "app_usuarios"
 PERFIS_USUARIO = ["adm", "analista", "visualizacao"]
 PERFIL_PADRAO = "analista"
-AREAS_USUARIO = ["CS - Implantação", "CS - Onboarding", "CS - Ongoing", "Treinamento", "Suporte", "Comercial"]
+# Área -> subáreas permitidas (lista vazia = área sem subárea). Mesma lista
+# está no front (AREAS_USUARIO em static/script.js) — manter as duas iguais.
+AREAS_USUARIO = {
+    "Comercial": [],
+    "Suporte": ["Hardware"],
+    "Treinamento": [],
+    "CS": ["Implantação", "Onboarding", "Ongoing"],
+    "Financeiro": [],
+}
+CARGOS_USUARIO = ["Analista", "Supervisor", "Gestor"]
+
+
+def _ler_area_subarea_cargo(data, atual=None):
+    """Valida área/subárea/cargo vindos do form. Valor fora da lista vira None,
+    exceto quando é o valor que o usuário já tinha (`atual`) — senão qualquer
+    edição apagava uma área antiga que saiu da lista. Subárea só vale se
+    pertencer à área escolhida."""
+    atual = atual or {}
+
+    def _campo(nome, validos):
+        valor = str(data.get(nome, atual.get(nome) or "")).strip()
+        if valor in validos or (valor and valor == (atual.get(nome) or "")):
+            return valor
+        return None
+
+    area = _campo("area", AREAS_USUARIO)
+    subarea = _campo("subarea", AREAS_USUARIO.get(area, []))
+    if subarea and area in AREAS_USUARIO and subarea not in AREAS_USUARIO[area]:
+        subarea = None
+    if not area:
+        subarea = None
+    cargo = _campo("cargo", CARGOS_USUARIO)
+    return area, subarea, cargo
 
 
 def _perfil_de_usuario(dados_usuario):
@@ -247,9 +281,9 @@ def listar_app_usuarios():
 def listar_app_usuarios_opcoes():
     """Versão enxuta de listar_app_usuarios pra popular dropdown: responsável de
     tarefa, ?area=Comercial pro Consultor Comercial do cliente, ou
-    ?area_prefix=CS pro Responsável (Implantação/Migração) — casa qualquer área
-    que comece com "CS" ("CS - Implantação"/"CS - Onboarding"/"CS - Ongoing"),
-    já que qualquer uma delas pode ter carteira própria. Não é admin-only como
+    ?area_prefix=CS pro Responsável (Implantação/Migração) — casa a área "CS"
+    (qualquer subárea) e também valores antigos tipo "CS - Implantação", já
+    que qualquer subárea de CS pode ter carteira própria. Não é admin-only como
     a rota acima, porque qualquer usuário logado precisa poder escolher, não só
     administradores."""
     area = request.args.get("area", "").strip()
@@ -268,9 +302,7 @@ def criar_app_usuario():
     perfil = str(data.get("perfil", "")).strip()
     if perfil not in PERFIS_USUARIO:
         perfil = PERFIL_PADRAO
-    area = str(data.get("area", "")).strip()
-    if area not in AREAS_USUARIO:
-        area = None
+    area, subarea, cargo = _ler_area_subarea_cargo(data)
     nome_responsavel = str(data.get("nome_responsavel", "")).strip()
     if not usuario or not senha:
         return jsonify(ok=False, error="Informe usuário e senha."), 400
@@ -278,9 +310,13 @@ def criar_app_usuario():
         return jsonify(ok=False, error="A senha deve ter pelo menos 4 caracteres."), 400
     if usuarios_sql.buscar_usuario(usuario):
         return jsonify(ok=False, error="Já existe um usuário com esse nome."), 400
-    novo = usuarios_sql.criar_usuario(usuario, senha, perfil=perfil, area=area, nome_responsavel=nome_responsavel)
+    novo = usuarios_sql.criar_usuario(
+        usuario, senha, perfil=perfil, area=area, subarea=subarea, cargo=cargo,
+        nome_responsavel=nome_responsavel,
+    )
     return jsonify(ok=True, usuario=dict(
         id=novo["id"], usuario=novo["usuario"], perfil=novo["perfil"], area=novo["area"] or "",
+        subarea=novo["subarea"] or "", cargo=novo["cargo"] or "",
         nome_responsavel=novo["nome_responsavel"],
     ))
 
@@ -312,9 +348,7 @@ def criar_app_usuarios_lote():
     perfil = str(data.get("perfil", "")).strip()
     if perfil not in PERFIS_USUARIO:
         perfil = "visualizacao"
-    area = str(data.get("area", "")).strip()
-    if area not in AREAS_USUARIO:
-        area = None
+    area, subarea, cargo = _ler_area_subarea_cargo(data)
 
     criados = []
     for nome in nomes:
@@ -325,7 +359,8 @@ def criar_app_usuarios_lote():
             candidato = f"{base}{sufixo}"
             sufixo += 1
         novo = usuarios_sql.criar_usuario(
-            candidato, secrets.token_urlsafe(12), perfil=perfil, area=area, nome_responsavel=nome,
+            candidato, secrets.token_urlsafe(12), perfil=perfil, area=area, subarea=subarea,
+            cargo=cargo, nome_responsavel=nome,
         )
         criados.append({"usuario": novo["usuario"], "nome_responsavel": nome})
     return jsonify(ok=True, criados=criados)
@@ -346,12 +381,9 @@ def editar_app_usuario(usuario_id):
     novo_perfil = str(data.get("perfil", perfil_atual)).strip()
     if novo_perfil not in PERFIS_USUARIO:
         novo_perfil = perfil_atual
-    nova_area = str(data.get("area", atual.get("area") or "")).strip()
-    # Área antiga fora da lista atual (ex.: "CS") continua valendo enquanto
-    # ninguém trocar — senão qualquer edição do usuário apagava a área dele.
-    if nova_area not in AREAS_USUARIO and nova_area != (atual.get("area") or ""):
-        nova_area = None
-    nova_area = nova_area or None
+    # Área/subárea antigas fora da lista atual continuam valendo enquanto
+    # ninguém trocar — ver _ler_area_subarea_cargo.
+    nova_area, nova_subarea, novo_cargo = _ler_area_subarea_cargo(data, atual)
     novo_responsavel = str(data.get("nome_responsavel", atual.get("nome_responsavel", ""))).strip()
 
     if not novo_nome:
@@ -373,6 +405,8 @@ def editar_app_usuario(usuario_id):
         "usuario_norm": novo_nome.lower(),
         "perfil": novo_perfil,
         "area": nova_area,
+        "subarea": nova_subarea,
+        "cargo": novo_cargo,
         "nome_responsavel": novo_responsavel,
     }
     # Update parcial (só os atributos passados) — ao contrário do antigo doc_ref.set()
@@ -391,6 +425,7 @@ def editar_app_usuario(usuario_id):
 
     return jsonify(ok=True, usuario=dict(
         id=usuario_id, usuario=novo_nome, perfil=novo_perfil, area=nova_area or "",
+        subarea=nova_subarea or "", cargo=novo_cargo or "",
         nome_responsavel=novo_responsavel,
     ))
 
@@ -1205,6 +1240,18 @@ def tela_clientes_ongoing():
     return _renderizar_shell()
 
 
+# Dashboard do time de Ongoing — por enquanto só a página vazia.
+@app.route("/migracao/dashboard")
+def tela_dashboard_migracao():
+    return _renderizar_shell()
+
+
+@app.route("/ongoing/dashboard")
+def tela_dashboard_ongoing():
+    return _renderizar_shell()
+
+
+
 @app.route("/crm/dashboard")
 def tela_dashboard_crm():
     return _renderizar_shell()
@@ -1220,8 +1267,29 @@ def tela_churn_crm():
     return _renderizar_shell()
 
 
+# NPS, Flags e Projetos da CRM — por enquanto só a página vazia.
+@app.route("/crm/nps")
+def tela_nps_crm():
+    return _renderizar_shell()
+
+
+@app.route("/crm/flags")
+def tela_flags_crm():
+    return _renderizar_shell()
+
+
+@app.route("/crm/projetos")
+def tela_projetos_crm():
+    return _renderizar_shell()
+
+
 @app.route("/ferramentas")
 def tela_ferramentas():
+    return _renderizar_shell()
+
+
+@app.route("/notificacoes")
+def tela_notificacoes():
     return _renderizar_shell()
 
 
@@ -3715,6 +3783,19 @@ def listar_avaliacoes_wootric_cliente(cliente_id):
     return jsonify(ok=True, avaliacoes=avaliacoes)
 
 
+@app.route("/api/nps", methods=["GET"])
+def painel_nps():
+    """Página CRM → NPS: avaliações da Wootric dos últimos `dias` (padrão 30)
+    + métricas do período e do anterior. Mesmo racional da Ficha: lê só da
+    tabela local e dispara a sincronização em segundo plano, sem esperar."""
+    try:
+        dias = min(max(int(request.args.get("dias") or 30), 1), 365)
+    except ValueError:
+        return jsonify(ok=False, error="Parâmetro inválido."), 400
+    _disparar_sync_wootric_em_segundo_plano()
+    return jsonify(ok=True, **wootric_sql.painel_nps(dias))
+
+
 # --- NOTIFICAÇÕES (sininho) ---
 # Sem pop-up de propósito (decisão do usuário) — só acumula no contador de
 # não lidas até a pessoa abrir o painel. `notificacoes_sql.criar_notificacao`
@@ -3808,10 +3889,15 @@ def listar_notificacoes():
         return jsonify(ok=False, error="Não autenticado."), 401
     _disparar_verificacao_prazos_em_segundo_plano()
     somente_nao_lidas = request.args.get("somente_nao_lidas") == "1"
-    limite = min(max(int(request.args.get("limite", notificacoes_sql.NOTIFICACOES_PAGINA) or 0), 1), 100)
-    notificacoes = notificacoes_sql.listar(usuario_id, limite=limite, somente_nao_lidas=somente_nao_lidas)
-    total_nao_lidas = notificacoes_sql.contar_nao_lidas(usuario_id)
-    return jsonify(ok=True, notificacoes=notificacoes, total_nao_lidas=total_nao_lidas)
+    try:
+        limite = min(max(int(request.args.get("limite") or notificacoes_sql.NOTIFICACOES_PAGINA), 1), 100)
+        antes_de_id = int(request.args.get("antes_de_id") or 0) or None
+    except ValueError:
+        return jsonify(ok=False, error="Parâmetro inválido."), 400
+    notificacoes, tem_mais, total_nao_lidas = notificacoes_sql.listar_com_total_nao_lidas(
+        usuario_id, limite=limite, somente_nao_lidas=somente_nao_lidas, antes_de_id=antes_de_id,
+    )
+    return jsonify(ok=True, notificacoes=notificacoes, total_nao_lidas=total_nao_lidas, tem_mais=tem_mais)
 
 
 @app.route("/api/notificacoes/<int:notificacao_id>/ler", methods=["POST"])
