@@ -1235,6 +1235,11 @@ def tela_clientes_onboarding():
     return _renderizar_shell()
 
 
+@app.route("/onboarding/dashboard")
+def tela_dashboard_onboarding():
+    return _renderizar_shell()
+
+
 @app.route("/ongoing")
 def tela_clientes_ongoing():
     return _renderizar_shell()
@@ -2277,6 +2282,10 @@ def editar_cliente(cliente_id):
     # Implantação (e nos KPIs dela) sem ninguém pedir.
     if "tem_implantacao" not in data:
         dados["tem_implantacao"] = atual["tem_implantacao"]
+    # Voltar a fase pra Implantação desfaz o "implantado" (implantado nunca
+    # fica na fase Implantação — ver salvar_implantado_cliente).
+    if dados["estagio"] == ESTAGIO_CLIENTE_PADRAO and atual["estagio"] != ESTAGIO_CLIENTE_PADRAO and atual.get("implantado"):
+        dados.update({"implantado": False, "implantado_em": "", "implantado_por": ""})
     mudancas = diff_campos(atual, dados, ROTULOS_CLIENTE)
     try:
         cliente = clientes_sql.atualizar_cliente(cliente_id, dados)
@@ -2392,7 +2401,7 @@ def salvar_marcos_cliente(cliente_id):
     partes = [f"{m.replace('marco-', 'Marco ')} concluído" for m in marcos_recem_concluidos]
     partes += [f"{m.replace('marco-', 'Marco ')} reaberto" for m in IMPLANTACAO_MARCOS if m in antes - depois]
     if etapa == "concluido" and etapa_antes != "concluido":
-        partes.append("Implantação concluída (5 marcos)")
+        partes.append("Marcos concluídos (5 marcos)")
     eventos_removidos = _sincronizar_eventos_marcos(
         cliente_id,
         marcos_concluidos,
@@ -2420,7 +2429,7 @@ def salvar_marcos_cliente(cliente_id):
     if etapa == "concluido" and etapa_antes != "concluido":
         _registrar_evento_automatico_cliente(
             cliente_id,
-            "Implantação concluída (5 marcos)",
+            "Marcos concluídos (5 marcos)",
             origem_tipo="implantacao",
             origem_id="concluido",
         )
@@ -3001,11 +3010,17 @@ def salvar_implantado_cliente(cliente_id):
         "implantado_em": time.strftime("%Y-%m-%d") if implantado else "",
         "implantado_por": (session.get("app_usuario_responsavel") or session.get("app_usuario_nome", "")) if implantado else "",
     }
+    # Implantado não pode ficar na fase Implantação (fases são sequenciais):
+    # ligar o switch leva o cliente pra Onboarding.
+    titulo = "Cliente marcado como implantado" if implantado else "Cliente desmarcado como implantado"
+    if implantado and (doc_atual_dict.get("estagio") or ESTAGIO_CLIENTE_PADRAO) == ESTAGIO_CLIENTE_PADRAO:
+        campos["estagio"] = "onboarding"
+        titulo += " (fase de vida → Onboarding)"
     clientes_sql.atualizar_cliente(cliente_id, campos)
     registrar_acao(
         acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
         entidade_nome=doc_atual_dict.get("cliente", ""),
-        titulo="Cliente marcado como implantado" if implantado else "Cliente desmarcado como implantado",
+        titulo=titulo,
         cliente_id=cliente_id, idcentral=doc_atual_dict.get("idcentral", ""),
         cliente_nome=doc_atual_dict.get("cliente", ""),
     )
@@ -3091,6 +3106,7 @@ CAMPOS_SYNC_PLANILHA = [
     ("cidade", "Cidade"),
     ("estado", "Estado"),
     ("valor_contrato", "Valor de contrato"),
+    ("codigo_idcentral", "Código IdCentral"),
 ]
 
 # Marcos da aba Onboarding: "OK" = concluído; data ou vazio = pendente (a
@@ -3230,8 +3246,12 @@ def _linha_planilha_para_dados(row):
     if estado not in SIGLAS_ESTADOS_BRASIL:
         estado = ""
 
+    # IdCentral = nome da central no padrão SSX_ (1ª coluna da planilha, sem
+    # cabeçalho útil); o número da coluna "Id central" é o Código IdCentral
+    # (usado por Wootric/SSXDesk). Até 2026-12-01 o número ia pro IdCentral.
     return {
-        "idcentral": str(row.get(COLUNAS_PLANILHA_CS["idcentral"], "")).strip(),
+        "idcentral": str(row.iloc[0] if len(row) else "").strip(),
+        "codigo_idcentral": str(row.get(COLUNAS_PLANILHA_CS["idcentral"], "")).strip(),
         "cliente": str(row.get(COLUNAS_PLANILHA_CS["cliente"], "")).strip(),
         "csm": str(row.get(COLUNAS_PLANILHA_CS["csm"], "")).strip(),
         "data_entrada": _parse_data_planilha(row.get(COLUNAS_PLANILHA_CS["data_entrada"], "")),
@@ -3253,8 +3273,14 @@ def _montar_relatorio_sync_planilha():
     df = _buscar_planilha_cs()
     primeira_coluna = df.columns[0] if len(df.columns) else None
 
+    todos_clientes = clientes_sql.listar_clientes()
     clientes_por_idcentral = {
-        c["idcentral"]: (c["id"], c) for c in clientes_sql.listar_clientes() if c["idcentral"]
+        c["idcentral"]: (c["id"], c) for c in todos_clientes if c["idcentral"]
+    }
+    # Fallback pelo número (Código IdCentral) — evita criar ficha duplicada
+    # quando o nome SSX_ do app difere do da planilha.
+    clientes_por_codigo = {
+        c["codigo_idcentral"]: (c["id"], c) for c in todos_clientes if c.get("codigo_idcentral")
     }
 
     itens = []
@@ -3276,6 +3302,8 @@ def _montar_relatorio_sync_planilha():
         }
 
         existente = clientes_por_idcentral.get(novo["idcentral"])
+        if existente is None and novo["codigo_idcentral"]:
+            existente = clientes_por_codigo.get(novo["codigo_idcentral"])
         if existente is None:
             mudancas = [
                 {"campo": campo, "rotulo": rotulo, "de": "", "para": novo[campo]}
@@ -5245,8 +5273,8 @@ def _carregar_dashboard_implantacao(data_de=None, data_ate=None):
         periodo_ate=data_ate.isoformat() if data_ate else None,
         total_implantacao=total_implantacao,
         implantacao_ativos=implantacao_ativos,
-        # "Implantações concluídas" pelos MARCOS (regra oficial de todo o
-        # sistema, ver Cliente.etapa) — não confundir com
+        # "Implantações concluídas" pelo switch "Implantado" (regra oficial
+        # de todo o sistema desde 2026-12-01, ver Cliente.implantado) — não confundir com
         # implantacoes_concluidas_por_objetivos (métrica nova, só deste
         # dashboard, calculada em objetivos_sql.estatisticas_dashboard_implantacao).
         implantacao_concluidos=total_implantacao - implantacao_ativos,

@@ -248,7 +248,10 @@ class ObjetivosTemplatesPermissoesTest(unittest.TestCase):
         self.listar = patch.object(objetivos_sql, "listar_templates", return_value=[])
         self.salvar = patch.object(objetivos_sql, "salvar_template", return_value={"id": 1, "nome": "Modelo", "itens": []})
         self.auditar = patch.object(app, "registrar_acao")
-        for item in (self.buscar, self.listar, self.salvar, self.auditar):
+        # Abrir os objetivos cria o objetivo universal "IMPLANTAÇÃO" se faltar
+        # (toca o banco) — fora do escopo destes testes, que mocam o resto.
+        self.universal = patch.object(objetivos_sql, "criar_objetivo_universal_para_cliente")
+        for item in (self.buscar, self.listar, self.salvar, self.auditar, self.universal):
             item.start()
             self.addCleanup(item.stop)
         self.client = app.app.test_client()
@@ -300,7 +303,11 @@ class ObjetivosTemplatesPermissoesTest(unittest.TestCase):
             "ordem": 0,
             "itens": [{"id": 13, "texto": "Configurar câmera", "feito": False, "ordem": 0}],
         }]
-        with patch.object(objetivos_sql, "salvar_objetivos", return_value=salvos) as salvar_objetivos:
+        with (
+            patch.object(objetivos_sql, "listar_objetivos", return_value=[]),
+            patch.object(objetivos_sql, "salvar_objetivos", return_value=salvos) as salvar_objetivos,
+            patch.object(app.cliente_eventos_sql, "sincronizar_eventos_objetivos_pendentes", return_value=False),
+        ):
             resposta = self.client.put(
                 "/api/clientes/12/objetivos-implantacao-detalhados",
                 json=payload,

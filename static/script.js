@@ -1005,7 +1005,9 @@ const IMPLANTACAO_ETAPA_LABELS = {
   "marco-3": "Marco 3 (60 dias)",
   "marco-4": "Marco 4 (120 dias)",
   "marco-5": "Marco 5 (180 dias)",
-  "concluido": "100% Implantados",
+  // Fim dos marcos = fim do onboarding, NÃO da implantação (essa é só o
+  // switch "Implantado"). Próximo passo é Ongoing, por enquanto manual.
+  "concluido": "Marcos concluídos",
 };
 const IMPLANTACAO_ETAPAS_ORDEM = ["marco-1", "marco-2", "marco-3", "marco-4", "marco-5", "concluido"];
 
@@ -1212,7 +1214,9 @@ function montarCardMarcos(c) {
 function construirKanbanMarcos(clientes) {
   const board = document.createElement("div");
   board.className = "kmarcos-board";
-  IMPLANTACAO_MARCOS.forEach((marco) => {
+  // Última coluna "Concluídos": cliente com os 5 marcos fica aqui até
+  // alguém mudar a fase dele pra Ongoing (manual, por enquanto).
+  [...IMPLANTACAO_MARCOS, "concluido"].forEach((marco) => {
     const doMarco = clientes.filter((c) => (c.etapa || "marco-1") === marco);
     const coluna = document.createElement("div");
     coluna.className = "kmarcos-coluna";
@@ -1225,7 +1229,7 @@ function construirKanbanMarcos(clientes) {
     linhaTitulo.className = "kmarcos-coluna-linha";
     const titulo = document.createElement("h2");
     titulo.className = "kmarcos-coluna-titulo";
-    titulo.textContent = IMPLANTACAO_ETAPA_LABELS[marco];
+    titulo.textContent = marco === "concluido" ? "Concluídos" : IMPLANTACAO_ETAPA_LABELS[marco];
     const contagem = document.createElement("span");
     contagem.className = "kmarcos-coluna-contagem";
     contagem.textContent = String(doMarco.length);
@@ -1247,7 +1251,7 @@ function construirKanbanMarcos(clientes) {
     if (doMarco.length === 0) {
       const vazio = document.createElement("div");
       vazio.className = "kmarcos-vazio";
-      vazio.textContent = "Nenhum cliente neste marco";
+      vazio.textContent = marco === "concluido" ? "Nenhum cliente com os marcos concluídos" : "Nenhum cliente neste marco";
       lista.appendChild(vazio);
     }
     doMarco.forEach((c) => lista.appendChild(montarCardMarcos(c)));
@@ -1312,19 +1316,21 @@ const implantadosBusca = el("implantados-busca");
 const implantadosLista = el("implantados-lista");
 
 function clientesImplantados() {
-  return implantacaoClientesCache.filter((c) => c.etapa === "concluido" && !c.em_churn);
+  // "Implantado" = switch manual (saída do implantador), não os marcos —
+  // marcos são progresso do onboarding, controlados pelo CS.
+  return implantacaoClientesCache.filter((c) => c.implantado && !c.em_churn);
 }
 
 function renderizarListaImplantados() {
   const filtro = implantadosBusca.value.trim().toLowerCase();
   const todos = clientesImplantados();
   // Mais recente primeiro; quem concluiu antes da data começar a ser gravada
-  // (sem concluido_em) vai pro fim, em ordem alfabética.
+  // (sem implantado_em) vai pro fim, em ordem alfabética.
   const lista = todos
     .filter((c) => !filtro || (c.cliente || "").toLowerCase().includes(filtro) || (c.idcentral || "").toLowerCase().includes(filtro))
     .sort((a, b) => {
-      const da = a.concluido_em || "";
-      const db = b.concluido_em || "";
+      const da = a.implantado_em || "";
+      const db = b.implantado_em || "";
       if (da !== db) return db.localeCompare(da);
       return (a.cliente || "").localeCompare(b.cliente || "", "pt-BR");
     });
@@ -1334,7 +1340,7 @@ function renderizarListaImplantados() {
   if (lista.length === 0) {
     const vazio = document.createElement("p");
     vazio.className = "kmarcos-vazio";
-    vazio.textContent = todos.length === 0 ? "Nenhum cliente concluiu os 5 marcos ainda." : "Nenhum cliente encontrado com esse filtro.";
+    vazio.textContent = todos.length === 0 ? "Nenhum cliente marcado como implantado ainda." : "Nenhum cliente encontrado com esse filtro.";
     implantadosLista.appendChild(vazio);
     return;
   }
@@ -1354,7 +1360,7 @@ function renderizarListaImplantados() {
   lista.forEach((c) => {
     const tr = document.createElement("tr");
     tr.className = "tabela-implantados-linha";
-    const dataBR = formatarDataBRSimples(c.concluido_em);
+    const dataBR = formatarDataBRSimples(c.implantado_em);
     [c.idcentral || "-", c.cliente || "(sem nome)", c.csm || "-", dataBR || "sem data registrada"].forEach((valor, i) => {
       const td = document.createElement("td");
       td.textContent = valor;
@@ -1436,7 +1442,7 @@ function iniciarResizeObjetivo(e, th, tds) {
 // ordemClienteDir/onClickOrdenarCliente controlam a ordenação A-Z da coluna Cliente
 // (a ordem padrão da lista continua sendo por Última ação, vinda do backend).
 function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, onClickOrdenarCliente) {
-  const headers = ["IdCentral", "Cliente", "Data de entrada", "Objetivo", "Valor de contrato", "Última ação", "Etapa", "Responsável", ""];
+  const headers = ["IdCentral", "Cliente", "Fase", "Data de entrada", "Objetivo", "Valor de contrato", "Última ação", "Etapa", "Responsável", ""];
   const table = document.createElement("table");
   table.className = "tabela-saida tabela-implantacao-clientes";
 
@@ -1489,7 +1495,9 @@ function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, on
     tr.title = "Clique para ver a linha do tempo";
     tr.addEventListener("click", () => abrirClienteOuFicha(c, abrirTimelineImplantacao));
     const etapaLabel = IMPLANTACAO_ETAPA_LABELS[c.etapa] || IMPLANTACAO_ETAPA_LABELS["marco-1"];
-    [c.idcentral, c.cliente, formatarDataBRSimples(c.data_entrada), c.objetivo, formatarMoedaBRL(c.valor_contrato), c.ultima_acao, etapaLabel, c.csm].forEach((v, i) => {
+    // "Fase": Implantação faz parte do onboarding — a coluna diferencia (2026-12-01).
+    const faseLabel = { implantacao: "Implantação", onboarding: "Onboarding", ongoing: "Ongoing" }[c.estagio] || "Implantação";
+    [c.idcentral, c.cliente, faseLabel, formatarDataBRSimples(c.data_entrada), c.objetivo, formatarMoedaBRL(c.valor_contrato), c.ultima_acao, etapaLabel, c.csm].forEach((v, i) => {
       const td = document.createElement("td");
       td.textContent = v === null || v === undefined || v === "" ? "-" : String(v);
       if (headers[i] === "Objetivo") {
@@ -1629,7 +1637,9 @@ async function mostrarTabelaImplantacaoClientes() {
   function atualizarConteudo() {
     tabelaContainer.innerHTML = "";
     if (implantacaoView === "kanban") {
-      const emAndamento = clientesFiltrados().filter((c) => c.etapa !== "concluido");
+      // Todos entram no board — quem concluiu os marcos fica na coluna
+      // "Concluídos" (antes saía do Kanban).
+      const emAndamento = clientesFiltrados();
       let noBoard = emAndamento;
       if (implantacaoFiltroStatus) {
         noBoard = noBoard.filter((c) => clienteAtrasadoNoMarco(c) === (implantacaoFiltroStatus === "atrasado"));
@@ -1827,7 +1837,6 @@ function abrirModalNovoCliente(estagio) {
 // em que a pessoa está (antes era sempre a da Implantação).
 async function recarregarListaClientesTelaAtual() {
   if (telaNavAtual === "clientes-crm") return carregarClientesCrm();
-  if (telaNavAtual === "clientes-onboarding") return carregarClientesFase("onboarding");
   if (telaNavAtual === "clientes-ongoing") return carregarClientesFase("ongoing");
   return carregarImplantacaoClientes();
 }
@@ -20188,7 +20197,6 @@ sidebarToggle.addEventListener("click", () => {
 });
 
 const SIDEBAR_GRUPOS = {
-  implantacao: { botao: el("sidebar-grupo-implantacao"), submenu: el("sidebar-subnav-implantacao") },
   migracao: { botao: el("sidebar-grupo-migracao"), submenu: el("sidebar-subnav-migracao") },
   crm: { botao: el("sidebar-grupo-crm"), submenu: el("sidebar-subnav-crm") },
   onboarding: { botao: el("sidebar-grupo-onboarding"), submenu: el("sidebar-subnav-onboarding") },
@@ -20234,6 +20242,7 @@ Object.entries(SIDEBAR_GRUPOS).forEach(([nome, grupo]) => {
 const TELAS_NAV = {
   dashboard: el("tela-dashboard"),
   "dashboard-implantacao": el("tela-dashboard-implantacao"),
+  "dashboard-onboarding": el("tela-dashboard-onboarding"),
   implantacao: el("tela-saida-wrapper"),
   migracao: el("tela-saida-wrapper"),
   "dashboard-crm": el("tela-dashboard-crm"),
@@ -20242,7 +20251,6 @@ const TELAS_NAV = {
   "nps-crm": el("tela-nps-crm"),
   "flags-crm": el("tela-flags-crm"),
   "projetos-crm": el("tela-projetos-crm"),
-  "clientes-onboarding": el("tela-clientes-onboarding"),
   "clientes-ongoing": el("tela-clientes-ongoing"),
   "dashboard-ongoing": el("tela-dashboard-ongoing"),
   "dashboard-migracao": el("tela-dashboard-migracao"),
@@ -20259,6 +20267,7 @@ const NAV_BOTOES = {
   feed: el("nav-feed"),
   equipe: el("nav-equipe"),
   "dashboard-implantacao": el("nav-sub-dashboard-implantacao"),
+  "dashboard-onboarding": el("nav-sub-dashboard-onboarding"),
   implantacao: el("nav-sub-implantacao"),
   migracao: el("nav-sub-migracao"),
   "dashboard-crm": el("nav-sub-dashboard-crm"),
@@ -20267,7 +20276,6 @@ const NAV_BOTOES = {
   "nps-crm": el("nav-sub-nps-crm"),
   "flags-crm": el("nav-sub-flags-crm"),
   "projetos-crm": el("nav-sub-projetos-crm"),
-  "clientes-onboarding": el("nav-sub-clientes-onboarding"),
   "clientes-ongoing": el("nav-sub-clientes-ongoing"),
   "dashboard-ongoing": el("nav-sub-dashboard-ongoing"),
   "dashboard-migracao": el("nav-sub-dashboard-migracao"),
@@ -20276,8 +20284,10 @@ const NAV_BOTOES = {
 // grupo (ex.: "dashboard-implantacao" mora dentro do grupo "implantacao") —
 // usado só pra manter o submenu certo expandido/ativo (ver SIDEBAR_GRUPOS).
 const TELA_PARA_GRUPO_SIDEBAR = {
-  "dashboard-implantacao": "implantacao",
-  implantacao: "implantacao",
+  // Implantação mora dentro do grupo Onboarding (2026-12-01).
+  "dashboard-implantacao": "onboarding",
+  "dashboard-onboarding": "onboarding",
+  implantacao: "onboarding",
   migracao: "migracao",
   "dashboard-crm": "crm",
   "clientes-crm": "crm",
@@ -20285,7 +20295,6 @@ const TELA_PARA_GRUPO_SIDEBAR = {
   "nps-crm": "crm",
   "flags-crm": "crm",
   "projetos-crm": "crm",
-  "clientes-onboarding": "onboarding",
   "clientes-ongoing": "ongoing",
   "dashboard-ongoing": "ongoing",
   "dashboard-migracao": "migracao",
@@ -20310,6 +20319,7 @@ const CAMINHO_POR_TELA = {
   feed: "/feed",
   equipe: "/equipe",
   "dashboard-implantacao": "/implantacao/dashboard",
+  "dashboard-onboarding": "/onboarding/dashboard",
   implantacao: "/implantacao",
   migracao: "/migracao",
   "dashboard-crm": "/crm/dashboard",
@@ -20318,7 +20328,6 @@ const CAMINHO_POR_TELA = {
   "nps-crm": "/crm/nps",
   "flags-crm": "/crm/flags",
   "projetos-crm": "/crm/projetos",
-  "clientes-onboarding": "/onboarding",
   "clientes-ongoing": "/ongoing",
   "dashboard-ongoing": "/ongoing/dashboard",
   "dashboard-migracao": "/migracao/dashboard",
@@ -20332,6 +20341,7 @@ const TELA_POR_CAMINHO_RAIZ = {
   "/feed": "feed",
   "/equipe": "equipe",
   "/implantacao/dashboard": "dashboard-implantacao",
+  "/onboarding/dashboard": "dashboard-onboarding",
   "/implantacao": "implantacao",
   "/migracao": "migracao",
   "/crm/dashboard": "dashboard-crm",
@@ -20340,7 +20350,9 @@ const TELA_POR_CAMINHO_RAIZ = {
   "/crm/nps": "nps-crm",
   "/crm/flags": "flags-crm",
   "/crm/projetos": "projetos-crm",
-  "/onboarding": "clientes-onboarding",
+  // Lista "Clientes em Onboarding" saiu (o Controle de Marcos já tem a visão
+  // em lista, com coluna Fase) — URL antiga cai lá.
+  "/onboarding": "implantacao",
   "/ongoing": "clientes-ongoing",
   "/ongoing/dashboard": "dashboard-ongoing",
   "/migracao/dashboard": "dashboard-migracao",
@@ -20570,7 +20582,7 @@ async function renderizarBuscaGlobal() {
     nome.textContent = c.cliente || "(sem nome)";
     const meta = document.createElement("span");
     meta.className = "busca-global-meta";
-    const etapa = c.etapa === "concluido" ? "Implantado" : nomeCurtoEtapaImplantacao(c.etapa || "marco-1");
+    const etapa = c.implantado ? "Implantado" : nomeCurtoEtapaImplantacao(c.etapa || "marco-1");
     meta.textContent = [c.idcentral ? `ID ${c.idcentral}` : "sem IdCentral", etapa].join(" · ");
     item.appendChild(nome);
     item.appendChild(meta);
@@ -20621,7 +20633,8 @@ const TITULO_TOPBAR_POR_TELA = {
   feed: "Feed",
   equipe: "Equipe",
   "dashboard-implantacao": "Dashboard de Implantação",
-  implantacao: "Controle de Implantação",
+  "dashboard-onboarding": "Dashboard de Onboarding",
+  implantacao: "Controle de Marcos",
   migracao: "Controle de Migração",
   "dashboard-crm": "Dashboard CRM",
   "clientes-crm": "Clientes",
@@ -20629,7 +20642,6 @@ const TITULO_TOPBAR_POR_TELA = {
   "nps-crm": "NPS",
   "flags-crm": "Flags",
   "projetos-crm": "Projetos",
-  "clientes-onboarding": "Clientes em Onboarding",
   "clientes-ongoing": "Clientes em Ongoing",
   "dashboard-ongoing": "Dashboard de Ongoing",
   "dashboard-migracao": "Dashboard de Migração",
@@ -20782,15 +20794,15 @@ function irParaTela(tela, opcoes) {
   marcarTelaListaCompacta(tela === "implantacao" || tela === "migracao");
   atualizarTituloTopbar(tela, novoSub);
   atualizarSidebarVoltar();
-  if (tela === "implantacao") { atualizarSaidaHeader("Controle de Implantação", false); carregarImplantacaoClientes(); }
+  if (tela === "implantacao") { atualizarSaidaHeader("Controle de Marcos", false); carregarImplantacaoClientes(); }
   if (tela === "migracao") { atualizarSaidaHeader("Controle de Migração", false); carregarClientesMigracao(); }
   if (tela === "dashboard") carregarDashboardNovo();
   if (tela === "dashboard-implantacao") carregarDashboardImplantacao();
+  if (tela === "dashboard-onboarding") carregarDashboardOnboarding();
   if (tela === "dashboard-crm") carregarDashboardCrm();
   if (tela === "clientes-crm") carregarClientesCrm();
   if (tela === "churn-crm") carregarChurn();
   if (tela === "nps-crm") carregarNpsCrm();
-  if (tela === "clientes-onboarding") carregarClientesFase("onboarding");
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") carregarFeed();
   if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
@@ -21859,11 +21871,11 @@ el("sidebar-marca-btn").addEventListener("click", () => {
 });
 NAV_BOTOES.dashboard.addEventListener("click", () => irParaTela("dashboard"));
 NAV_BOTOES["dashboard-implantacao"].addEventListener("click", () => irParaTela("dashboard-implantacao"));
+NAV_BOTOES["dashboard-onboarding"].addEventListener("click", () => irParaTela("dashboard-onboarding"));
 NAV_BOTOES.implantacao.addEventListener("click", () => irParaTela("implantacao"));
 NAV_BOTOES.migracao.addEventListener("click", () => irParaTela("migracao"));
 NAV_BOTOES["dashboard-crm"].addEventListener("click", () => irParaTela("dashboard-crm"));
 NAV_BOTOES["clientes-crm"].addEventListener("click", () => irParaTela("clientes-crm"));
-NAV_BOTOES["clientes-onboarding"].addEventListener("click", () => irParaTela("clientes-onboarding"));
 NAV_BOTOES["clientes-ongoing"].addEventListener("click", () => irParaTela("clientes-ongoing"));
 NAV_BOTOES["dashboard-ongoing"].addEventListener("click", () => irParaTela("dashboard-ongoing"));
 NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("dashboard-migracao"));
@@ -22199,14 +22211,8 @@ async function carregarDashboardNovo() {
 
     const insights = el("dashboard-insights");
     insights.innerHTML = "";
-    // Atrasados/Parados/Tempo nos marcos/Funil são de marcos — só quem usa
-    // marcos (ver clienteUsaMarcos); antes entrava todo cliente, inclusive os
-    // que nem têm aba Marcos (ex.: entrada direta em Ongoing).
-    const clientesMarcos = clientes.filter(clienteUsaMarcos);
-    insights.appendChild(renderDashboardAtrasados(clientesMarcos));
-    insights.appendChild(renderDashboardParados(clientesMarcos));
-    insights.appendChild(renderDashboardTempoMarcos(clientesMarcos));
-    insights.appendChild(renderDashboardFunil(clientesMarcos));
+    // Atrasados/Parados/Tempo nos marcos/Funil são de marcos = onboarding:
+    // moraram pro Dashboard de Onboarding (carregarDashboardOnboarding).
     insights.appendChild(renderDashboardFlags(clientes));
     insights.appendChild(renderDashboardVeiculosStatus(data));
   } catch (err) {
@@ -22721,7 +22727,7 @@ const DI_FAIXAS_ENVELHECIMENTO = [
 // Faixas de tempo em implantação dos clientes ATIVOS — são só classificação
 // por tempo, não indicam atraso por si (ver docs/DOCUMENTACAO_FUNCIONAL.md).
 function renderDiEnvelhecimentoCarteira(clientes) {
-  const ativos = clientes.filter((c) => c.etapa !== "concluido" && c.data_entrada);
+  const ativos = clientes.filter((c) => !c.implantado && c.data_entrada);
   const card = document.createElement("div");
   card.className = "insight-card";
   const h = document.createElement("h3");
@@ -23033,6 +23039,10 @@ async function carregarClientesCrm() {
 // pra começar a mover clientes pra fase certa (campo "Fase de vida" do
 // cadastro = `estagio`).
 const clientesFaseFiltrosPreparados = new Set();
+
+function clienteNaListaDaFase(c, fase) {
+  return c.estagio === fase;
+}
 let clientesFaseCache = [];
 
 function renderClientesFaseTabela(fase) {
@@ -23040,7 +23050,7 @@ function renderClientesFaseTabela(fase) {
   const csm = el(`${fase}-clientes-filtro-csm`).value;
   const vendedor = el(`${fase}-clientes-filtro-vendedor`).value;
   const filtrados = clientesFaseCache.filter((c) => {
-    if (c.estagio !== fase) return false;
+    if (!clienteNaListaDaFase(c, fase)) return false;
     if (csm && (c.csm || "") !== csm) return false;
     if (vendedor && (c.vendedor || "") !== vendedor) return false;
     if (busca) {
@@ -23068,7 +23078,7 @@ function renderClientesFaseTabela(fase) {
   el(`${fase}-clientes-vazio`).classList.toggle("hidden", filtrados.length > 0);
 }
 
-["onboarding", "ongoing"].forEach((fase) => {
+["ongoing"].forEach((fase) => {
   el(`${fase}-clientes-adicionar`).addEventListener("click", () => abrirModalNovoCliente(fase));
 });
 
@@ -23078,7 +23088,7 @@ async function carregarClientesFase(fase) {
     const data = await parseJsonResponse(r);
     if (!data.ok) return;
     clientesFaseCache = (data.clientes || []).filter((c) => !c.em_churn);
-    const daFase = clientesFaseCache.filter((c) => c.estagio === fase);
+    const daFase = clientesFaseCache.filter((c) => clienteNaListaDaFase(c, fase));
     crmPopularSelectDistinto(el(`${fase}-clientes-filtro-csm`), daFase.map((c) => c.csm), "Todos os CS");
     crmPopularSelectDistinto(el(`${fase}-clientes-filtro-vendedor`), daFase.map((c) => c.vendedor), "Todos os comerciais");
     if (!clientesFaseFiltrosPreparados.has(fase)) {
@@ -23549,7 +23559,7 @@ function clientesComMarcoAtrasado(clientes) {
     .sort((a, b) => b.diasAtraso - a.diasAtraso);
 }
 
-// "Implantações paradas": sem atividade há mais de DIAS_IMPLANTACAO_PARADA dias.
+// "Onboarding parado" (marcos são do onboarding): sem atividade há mais de DIAS_IMPLANTACAO_PARADA dias.
 function renderDashboardParados(clientes) {
   const parados = clientes
     .filter(clienteParado)
@@ -23558,12 +23568,12 @@ function renderDashboardParados(clientes) {
   const card = document.createElement("div");
   card.className = "insight-card";
   const h = document.createElement("h3");
-  h.textContent = `Implantações paradas (sem atividade há mais de ${DIAS_IMPLANTACAO_PARADA} dias)`;
+  h.textContent = `Onboarding parado (sem atividade há mais de ${DIAS_IMPLANTACAO_PARADA} dias)`;
   card.appendChild(h);
   if (!parados.length) {
     const p = document.createElement("p");
     p.className = "placeholder";
-    p.textContent = "Nenhuma implantação parada no momento.";
+    p.textContent = "Nenhum cliente parado no onboarding no momento.";
     card.appendChild(p);
     return card;
   }
@@ -23593,7 +23603,7 @@ function renderDashboardParados(clientes) {
     const resto = parados.length - LIMITE_VISIVEL;
     const mais = document.createElement("div");
     mais.className = "lista-atrasados-mais";
-    mais.textContent = resto === 1 ? "+ 1 outra implantação parada" : `+ ${resto} outras implantações paradas`;
+    mais.textContent = resto === 1 ? "+ 1 outro cliente parado" : `+ ${resto} outros clientes parados`;
     card.appendChild(mais);
   }
   return card;
@@ -23750,7 +23760,7 @@ function renderDashboardFunil(clientes) {
   const card = document.createElement("div");
   card.className = "insight-card";
   const h = document.createElement("h3");
-  h.textContent = "Funil de Implantação";
+  h.textContent = "Funil do Onboarding (marcos)";
   card.appendChild(h);
 
   const contagem = {};
@@ -23762,6 +23772,27 @@ function renderDashboardFunil(clientes) {
 
   card.appendChild(construirBarraDistribuicao(IMPLANTACAO_ETAPAS_ORDEM, MARCO_COR, contagem, clientes.length, IMPLANTACAO_ETAPA_LABELS));
   return card;
+}
+
+// Dashboard de Onboarding: blocos de marcos (atraso, parados, tempo, funil).
+// Só quem usa marcos (clienteUsaMarcos) — entrada direta em Ongoing não tem.
+async function carregarDashboardOnboarding() {
+  const insights = el("dashboard-onboarding-insights");
+  insights.innerHTML = '<p class="placeholder">Carregando...</p>';
+  try {
+    const r = await fetch("/api/clientes");
+    const data = await parseJsonResponse(r);
+    insights.innerHTML = "";
+    if (!data.ok) return;
+    const clientesMarcos = (data.clientes || []).filter((c) => !c.em_churn && clienteUsaMarcos(c));
+    insights.appendChild(renderDashboardAtrasados(clientesMarcos));
+    insights.appendChild(renderDashboardParados(clientesMarcos));
+    insights.appendChild(renderDashboardTempoMarcos(clientesMarcos));
+    insights.appendChild(renderDashboardFunil(clientesMarcos));
+  } catch (err) {
+    insights.innerHTML = "";
+    console.error(err);
+  }
 }
 
 function renderDashboardFlags(clientes) {
@@ -24872,7 +24903,7 @@ function coletarFichaAlertas(implantacao, migracao) {
     // Mesma regra do selo "Parado" do Kanban (clienteParado).
     if (clienteParado(implantacao)) {
       alertas.push({
-        rotulo: "Implantação parada",
+        rotulo: "Onboarding parado",
         texto: `Sem atividade há ${diasSemAtividade(implantacao)} dias`,
         severidade: "amarelo",
       });

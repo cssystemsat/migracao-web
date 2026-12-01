@@ -125,8 +125,8 @@ def listar_clientes():
 
 
 def contar_clientes_implantacao():
-    """Total de clientes com implantação e quantos ainda estão ativos (etapa
-    != "concluido") — usado pelo card "Implantação" do /api/dashboard.
+    """Total de clientes com implantação e quantos ainda estão ativos (switch
+    "implantado" desligado — desde 2026-12-01 não depende mais dos marcos) — usado pelo card "Implantação" do /api/dashboard.
     Substitui a contagem que lia direto do Firestore (coleção legada
     IMPLANTACAO_CLIENTES_COLLECTION, sem cliente novo desde a virada pra
     Postgres — ficava parada/errada). `tem_implantacao` filtra fora os
@@ -140,7 +140,7 @@ def contar_clientes_implantacao():
         )
         concluidos = (
             sessao.query(func.count(Cliente.id))
-            .filter(Cliente.tem_implantacao.is_(True), Cliente.etapa == "concluido", _filtro_ativo())
+            .filter(Cliente.tem_implantacao.is_(True), Cliente.implantado.is_(True), _filtro_ativo())
             .scalar() or 0
         )
     return total, total - concluidos
@@ -359,16 +359,16 @@ def contar_clientes_implantacao_iniciados(data_de=None, data_ate=None):
 
 
 def tempo_medio_implantacao():
-    """Dias corridos entre `data_entrada` e `concluido_em`, só dos clientes já
-    implantados (os dois campos são "AAAA-MM-DD" — ver Cliente). Clientes sem
+    """Dias corridos entre `data_entrada` e `implantado_em` (data do switch
+    "Implantado"), só dos clientes já implantados (os dois campos são "AAAA-MM-DD" — ver Cliente). Clientes sem
     uma das duas datas (implantados antes de `concluido_em` existir, ver
     salvar_marcos_cliente em app.py) ficam fora da média, não zerados."""
     from datetime import date
 
     with obter_sessao_leitura() as sessao:
         linhas = (
-            sessao.query(Cliente.data_entrada, Cliente.concluido_em)
-            .filter(Cliente.tem_implantacao.is_(True), Cliente.etapa == "concluido")
+            sessao.query(Cliente.data_entrada, Cliente.implantado_em)
+            .filter(Cliente.tem_implantacao.is_(True), Cliente.implantado.is_(True))
             .all()
         )
     dias = []

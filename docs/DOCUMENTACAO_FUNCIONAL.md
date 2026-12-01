@@ -59,6 +59,9 @@
   Migração) não usa marcos: sem aba Marcos, sem tag de atraso e fora dos
   blocos de marcos do Dashboard (Atrasados, Parados, Tempo nos marcos,
   Funil). Regra centralizada em `clienteUsaMarcos` (static/script.js).
+- **Cliente implantado nunca fica na fase Implantação.** Ligar o switch
+  "Implantado" passa o cliente pra Onboarding; voltar a fase pra Implantação
+  desliga o switch.
 - **Cliente em Onboarding ou Ongoing é sempre implantado.** Ao criar ou
   salvar um cliente nessas fases, o backend marca "implantado" sozinho (com
   data, quem e registro na auditoria). O switch "Cliente implantado?" fica
@@ -167,9 +170,9 @@ KPIs:
   antes da data de conclusão existir (legado) conta na quantidade mas fica
   fora das médias de tempo — a tela avisa quantos são.
 - **"Implantação concluída (por objetivos)"**: métrica própria desta tela —
-  cliente com pelo menos 1 objetivo e todos concluídos. É DIFERENTE da
-  "Implantação concluída" pelos marcos (`Cliente.etapa`), que continua sendo
-  a regra oficial em todo o resto do sistema — ver
+  cliente com pelo menos 1 objetivo e todos concluídos. É DIFERENTE do
+  "implantado" oficial, que desde 2026-12-01 é só o switch "Implantado"
+  (marcos são do onboarding e não concluem implantação) — ver
   `docs/HISTORICO_DECISOES.md`.
 - Envelhecimento da carteira: clientes ativos agrupados por dias em
   implantação (até 15 / 16–30 / 31–60 / 61–90 / mais de 90) — classificação
@@ -230,7 +233,15 @@ indicadores de duração/prazo do dashboard sempre recalculam a partir do valor
 atual desse campo. Ver `docs/HISTORICO_DECISOES.md` para o antes/depois dessa
 regra.
 
-## Controle de Implantação
+## Controle de Marcos (ex-Controle de Implantação)
+
+Desde 2026-12-01 fica no grupo **Onboarding** do menu, junto com o
+Dashboard de Implantação e o Dashboard de Onboarding (blocos de marcos:
+atraso, onboarding parado, tempo nos marcos, funil). Não há lista separada de
+"Clientes em Onboarding": a visão em lista do Controle de Marcos tem a
+coluna "Fase" (Implantação/Onboarding/Ongoing). O Kanban tem
+a coluna "Concluídos" para quem fechou os 5 marcos ("Marcos concluídos" —
+não significa implantado; a passagem pra Ongoing é manual).
 
 - Cadastro de clientes em implantação: ID Central, dados do cliente,
   responsável (CSM), consultor comercial, etc.
@@ -265,7 +276,11 @@ regra.
   em TODO cliente de Implantação, inclusive os cadastrados antes dessa
   mudança — backfill preguiçoso ao abrir a ficha pela primeira vez depois
   dela (ver `docs/HISTORICO_DECISOES.md`).
-- Lista de clientes implantados (separada da lista "em andamento").
+- Lista de clientes implantados (separada da lista "em andamento"). Desde
+  2026-12-01 "implantado" é **só o switch "Cliente implantado?"** (saída do
+  implantador), em todo o sistema; os marcos são progresso do onboarding,
+  controlados pelo CS, e não definem mais quem é implantado. Ver
+  HISTORICO_DECISOES.md.
 - Importação de clientes em lote por planilha (preview antes de confirmar).
 - Credencial da SSX do cliente, para autenticar operações na plataforma em
   nome dele quando necessário.
@@ -276,6 +291,9 @@ regra.
   do tempo dos boletos" (colunas "43 - 1" … "54 - 12" da aba Onboarding; mês
   atual contado da data de entrada). O stepper de progresso continua no
   painel "Visão Geral".
+- Sincronizar Planilha: **IdCentral** = nome SSX_ (1ª coluna da aba
+  Onboarding); **Código IdCentral** = número da coluna "Id central". Cliente
+  existente é encontrado pelo IdCentral ou, se não, pelo Código.
 - Sincronizar Planilha atualiza também os marcos (2026-12-01): colunas
   "37 - Marco 1" … "41 - Marco 5" da aba Onboarding; "OK" = concluído, data
   ou vazio = pendente. A planilha manda (marco sem "OK" é reaberto). Marco

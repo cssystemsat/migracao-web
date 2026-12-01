@@ -127,6 +127,7 @@ def sincronizar_eventos_marcos(cliente_id, marcos_concluidos, implantacao_conclu
     }
     if not implantacao_concluida:
         titulos_legados.add("Implantação concluída (5 marcos)")
+        titulos_legados.add("Marcos concluídos (5 marcos)")
 
     with obter_sessao() as sessao:
         eventos = sessao.query(ClienteEvento).filter(

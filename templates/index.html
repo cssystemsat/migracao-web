@@ -83,47 +83,46 @@
           </button>
         </div>
       </div>
+      {# Onboarding engloba a Implantação (2026-12-01): correm em paralelo e
+         os marcos são do onboarding. Ongoing segue em grupo próprio. #}
       <div class="sidebar-grupo">
-        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-implantacao" data-sidebar-group="implantacao" aria-controls="sidebar-subnav-implantacao" aria-expanded="false" title="Expandir ou recolher Implantação">
-          <span class="material-symbols-outlined sidebar-item-icone">tune</span>
-          <span class="sidebar-item-texto">Implantação</span>
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-onboarding" data-sidebar-group="onboarding" aria-controls="sidebar-subnav-onboarding" aria-expanded="false" title="Expandir ou recolher Onboarding">
+          <span class="material-symbols-outlined sidebar-item-icone">how_to_reg</span>
+          <span class="sidebar-item-texto">Onboarding</span>
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
-        <div class="sidebar-subnav hidden" id="sidebar-subnav-implantacao" role="group" aria-label="Páginas de Implantação">
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-onboarding" role="group" aria-label="Páginas de Onboarding">
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-implantacao" title="Dashboard de Implantação">
             <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
             <span class="sidebar-item-texto">Dashboard de Implantação</span>
           </button>
-          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-implantacao" title="Controle de Implantação">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-onboarding" title="Dashboard de Onboarding">
+            <span class="material-symbols-outlined sidebar-item-icone">insights</span>
+            <span class="sidebar-item-texto">Dashboard de Onboarding</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-implantacao" title="Controle de Marcos">
             <span class="material-symbols-outlined sidebar-item-icone">checklist</span>
-            <span class="sidebar-item-texto">Controle de Implantação</span>
+            <span class="sidebar-item-texto">Controle de Marcos</span>
           </button>
         </div>
       </div>
-      {# Onboarding e Ongoing: um grupo por time, como Implantação/Migração.
-         Por enquanto só a lista de clientes na fase — o controle próprio de
-         cada time vem depois (ver docs/HISTORICO_DECISOES.md). #}
-      {% for fase, rotulo, icone in [("onboarding", "Onboarding", "how_to_reg"), ("ongoing", "Ongoing", "autorenew")] %}
       <div class="sidebar-grupo">
-        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-{{ fase }}" data-sidebar-group="{{ fase }}" aria-controls="sidebar-subnav-{{ fase }}" aria-expanded="false" title="Expandir ou recolher {{ rotulo }}">
-          <span class="material-symbols-outlined sidebar-item-icone">{{ icone }}</span>
-          <span class="sidebar-item-texto">{{ rotulo }}</span>
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-ongoing" data-sidebar-group="ongoing" aria-controls="sidebar-subnav-ongoing" aria-expanded="false" title="Expandir ou recolher Ongoing">
+          <span class="material-symbols-outlined sidebar-item-icone">autorenew</span>
+          <span class="sidebar-item-texto">Ongoing</span>
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
-        <div class="sidebar-subnav hidden" id="sidebar-subnav-{{ fase }}" role="group" aria-label="Páginas de {{ rotulo }}">
-          {% if fase == "ongoing" %}
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-ongoing" role="group" aria-label="Páginas de Ongoing">
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-ongoing" title="Dashboard de Ongoing">
             <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
             <span class="sidebar-item-texto">Dashboard de Ongoing</span>
           </button>
-          {% endif %}
-          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-clientes-{{ fase }}" title="Clientes em {{ rotulo }}">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-clientes-ongoing" title="Clientes em Ongoing">
             <span class="material-symbols-outlined sidebar-item-icone">list</span>
-            <span class="sidebar-item-texto">Clientes em {{ rotulo }}</span>
+            <span class="sidebar-item-texto">Clientes em Ongoing</span>
           </button>
         </div>
       </div>
-      {% endfor %}
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-migracao" data-sidebar-group="migracao" aria-controls="sidebar-subnav-migracao" aria-expanded="false" title="Expandir ou recolher Migração">
           <span class="material-symbols-outlined sidebar-item-icone">sync_alt</span>
@@ -584,6 +583,10 @@
         </div>
       </section>
 
+      <section id="tela-dashboard-onboarding" class="panel hidden">
+        <div id="dashboard-onboarding-insights" class="dashboard-insights"></div>
+      </section>
+
       <section id="tela-dashboard-ongoing" class="panel hidden">
         <div class="ongoing-em-construcao">
           <div class="ficha-historico-vazio">
@@ -594,7 +597,7 @@
         </div>
       </section>
 
-      {% for fase, rotulo in [("onboarding", "Onboarding"), ("ongoing", "Ongoing")] %}
+      {% for fase, rotulo in [("ongoing", "Ongoing")] %}
       <section id="tela-clientes-{{ fase }}" class="panel hidden">
         <div class="crm-clientes-filtros">
           <input type="search" id="{{ fase }}-clientes-busca" class="crm-clientes-busca" placeholder="Buscar por nome ou IdCentral...">

@@ -39,8 +39,12 @@ class ContarClientesImplantacaoTest(unittest.TestCase):
         with self.session_local() as db:
             db.add_all([
                 Cliente(idcentral="1", cliente="Ana", tem_implantacao=True, etapa="marco-1"),
-                Cliente(idcentral="2", cliente="Bruno", tem_implantacao=True, etapa="concluido"),
-                Cliente(idcentral="3", cliente="Carla", tem_implantacao=True, etapa="concluido"),
+                # "Implantado" vem do switch, não dos marcos (2026-12-01):
+                # Bruno tem marco pendente mas é implantado; Carla concluiu os
+                # marcos mas o switch está desligado, então continua ativa.
+                Cliente(idcentral="2", cliente="Bruno", tem_implantacao=True, etapa="marco-4", implantado=True),
+                Cliente(idcentral="3", cliente="Carla", tem_implantacao=True, etapa="concluido", implantado=True),
+                Cliente(idcentral="5", cliente="Eva", tem_implantacao=True, etapa="concluido", implantado=False),
                 # Cliente só de migração (sem par em Implantação) nunca conta aqui.
                 Cliente(idcentral="4", cliente="Daniel", tem_implantacao=False, etapa="marco-1"),
             ])
@@ -52,8 +56,8 @@ class ContarClientesImplantacaoTest(unittest.TestCase):
 
     def test_total_e_ativos_excluem_cliente_sem_implantacao(self):
         total, ativos = clientes_sql.contar_clientes_implantacao()
-        self.assertEqual(total, 3)
-        self.assertEqual(ativos, 1)
+        self.assertEqual(total, 4)
+        self.assertEqual(ativos, 2)
 
     def test_cliente_com_churn_nao_conta(self):
         with self.session_local() as db:
@@ -61,8 +65,8 @@ class ContarClientesImplantacaoTest(unittest.TestCase):
             db.add(ClienteChurn(cliente_id=ana.id, data_saida="2026-11-20"))
             db.commit()
         total, ativos = clientes_sql.contar_clientes_implantacao()
-        self.assertEqual(total, 2)
-        self.assertEqual(ativos, 0)
+        self.assertEqual(total, 3)
+        self.assertEqual(ativos, 1)
 
 
 if __name__ == "__main__":

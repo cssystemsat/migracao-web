@@ -3146,7 +3146,7 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 .kmarcos-flag-red { --kmarcos-flag-cor: #dc2626; }
 .kmarcos-flag-black { --kmarcos-flag-cor: #1f2937; }
 
-.kmarcos-board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, minmax(160px, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 5px; }
+.kmarcos-board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(160px, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 5px; }
 .kmarcos-coluna { display: flex; flex-direction: column; min-height: 0; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 8px 6px 6px 8px; }
 .kmarcos-coluna-cabecalho { flex-shrink: 0; padding: 0 2px 6px 0; }
 .kmarcos-coluna-linha { display: flex; align-items: center; justify-content: space-between; gap: 5px; }

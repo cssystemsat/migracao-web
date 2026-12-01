@@ -834,3 +834,77 @@ que **não vira acontecimento na Timeline**, além do acontecimento normal.
   composer fixo embaixo) e do modal de acontecimento (Setor e Tag viraram
   chips coloridos, Responsável já vem preenchido com o usuário logado,
   rodapé com Cancelar/Registrar).
+
+## "Implantado" vem só do switch; marcos viram progresso do onboarding (2026-12-01)
+
+Novo modelo de trabalho: cada cliente em implantação tem em paralelo um
+**implantador** (equipe de implantação) e um **CS de onboarding** (Ana/Lucas).
+O switch "Implantado" marca a saída do implantador como responsável; os
+marcos passam a ser controlados pelo CS do onboarding.
+
+Por isso, tudo que significava "cliente implantado" e ainda lia
+`Cliente.etapa == "concluido"` passou a ler `Cliente.implantado`:
+lista/modal "Clientes implantados" (data = `implantado_em`), card
+"Implantação" e "Implantações concluídas" dos dashboards
+(`contar_clientes_implantacao`), tempo médio de implantação
+(`data_entrada` → `implantado_em`), rótulo "Implantado" da busca global e
+"Envelhecimento da carteira" (ativos = switch desligado).
+
+Continuam pelos marcos (são progresso do onboarding, não "implantado"):
+Kanban de marcos e suas estatísticas, stepper/legenda de prazo, alertas e
+contagem de atraso, "Etapa" na Ficha, distribuição por marco no Dashboard.
+
+Ajuste de dados no mesmo dia: os 84 clientes de Ana/Lucas sem o switch foram
+marcados como implantados (`implantado_em` = 2026-12-01, `implantado_por` =
+"Ajuste em massa (Ana/Lucas)", com auditoria), sem mexer nos marcos.
+
+## Implantado nunca fica na fase Implantação (2026-12-01)
+
+Complemento da regra Onboarding/Ongoing = implantado: o inverso também vale.
+Ligar o switch "Implantado" com o cliente em Implantação leva a fase de vida
+pra **Onboarding** (`salvar_implantado_cliente`, auditoria com
+"(fase de vida → Onboarding)"); voltar a fase pra Implantação na edição do
+cliente desliga o switch (limpa `implantado_em`/`implantado_por`).
+Ajuste de dados: os 84 clientes de Ana/Lucas marcados como implantados no
+mesmo dia foram movidos pra Onboarding (auditoria "Fase de vida → Onboarding
+(cliente implantado)"); marcos não mudaram.
+
+## IdCentral = nome SSX_, Código IdCentral = número (2026-12-01)
+
+A Sincronizar Planilha gravava o número da coluna "Id central" no campo
+IdCentral. Correto: **IdCentral** = nome da central no padrão `SSX_...`
+(1ª coluna da aba Onboarding) e **Código IdCentral** = o número (usado pra
+Wootric/SSXDesk). O sync agora lê assim e casa cliente existente pelo
+IdCentral e, se não achar, pelo Código IdCentral.
+
+Ajuste de dados: 132 clientes tiveram os dois campos corrigidos; 8 estavam
+duplicados (ficha manual com SSX_ + ficha criada pelo sync com o número —
+Gbrast, Tremix, Jesat, NET.COM, RLF, Numpe, Rastrotrack, TURN ONE): os dados
+da planilha foram copiados pra ficha manual (que tinha histórico/migração/
+credencial) e a duplicada, que só tinha o objetivo automático, foi apagada.
+Backup antes do ajuste em `backups/2026-12-01_idcentral/clientes_antes.json`.
+Complemento: "Implantações paradas" do Dashboard de Implantação ignora
+cliente implantado (switch). Tudo que é de marco (marco atrasado, contagem
+de atrasados, selos do Kanban/Ficha) continua igual — decisão da usuária.
+
+## Marcos = onboarding; Implantação dentro do grupo Onboarding (2026-12-01)
+
+- Concluir os 5 marcos **não** conclui implantação: rótulo "Marcos
+  concluídos" (era "100% Implantados"), evento "Marcos concluídos (5
+  marcos)" (era "Implantação concluída (5 marcos)"). Próximo passo seria
+  Ongoing, mas a mudança de fase continua manual.
+- Kanban do Controle de Marcos ganhou a coluna "Concluídos" (antes quem
+  concluía saía do board).
+- Blocos de marcos (marco em atraso, "Onboarding parado", tempo nos marcos,
+  "Funil do Onboarding") saíram do Dashboard geral e foram pro novo
+  **Dashboard de Onboarding** (`/onboarding/dashboard`). Alerta da Ficha
+  "Implantação parada" virou "Onboarding parado". O filtro que escondia
+  implantados de "parados" foi desfeito (implantado parado nos marcos é
+  problema de onboarding).
+- Menu: o grupo "Implantação" foi unificado no grupo **Onboarding**
+  (Dashboard de Implantação, Dashboard de Onboarding, Controle de Marcos —
+  ex-"Controle de Implantação", mesma URL `/implantacao` —, Clientes em
+  Onboarding). A lista "Clientes em Onboarding" saiu do menu (a visão em
+  lista do Controle de Marcos já cumpre esse papel e ganhou a coluna
+  "Fase"); a URL `/onboarding` abre o Controle de Marcos.
+- Pendente: campo Implantador separado do CS de onboarding.
