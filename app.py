@@ -2020,11 +2020,14 @@ MIGRACAO_ETAPA_PADRAO = "analise"
 
 
 # --- CLIENTES (lista única, Postgres — ver clientes_sql.py) ---
-# Cada cliente tem um "estagio" (Implantação -> Onboarding -> Ongoing,
-# sequencial, um só por vez). Migração NÃO é um estágio — é uma condição
-# paralela com histórico de tentativas (ver "migracoes_sql.py").
-ESTAGIOS_CLIENTE = ["implantacao", "onboarding", "ongoing"]
-ESTAGIO_CLIENTE_PADRAO = "implantacao"
+# Cada cliente tem um "estagio" = fase de vida (Onboarding -> Ongoing,
+# sequencial, um só por vez). Desde 2026-12-01 a Implantação NÃO é mais
+# fase: é uma trilha paralela ao onboarding (switch `implantado` + campo
+# `implantador`). "implantacao" só existe em dado antigo e é lido como
+# Onboarding. Migração também não é estágio — é condição paralela com
+# histórico de tentativas (ver "migracoes_sql.py").
+ESTAGIOS_CLIENTE = ["onboarding", "ongoing"]
+ESTAGIO_CLIENTE_PADRAO = "onboarding"
 
 # Campos complementares (só aparecem na tela de Editar/Configurar, não no
 # cadastro rápido de "Criar Cliente").
@@ -2071,7 +2074,8 @@ ROTULOS_CLIENTE = {
     "data_entrada": "Data de entrada",
     "objetivo": "Objetivo",
     "valor_contrato": "Valor do contrato",
-    "csm": "CSM",
+    "csm": "CS de onboarding",
+    "implantador": "Implantador",
     "estagio": "Fase de vida",
     "fase_entrada": "Fase de entrada",
     "momento": "Momento do cliente",
@@ -2099,7 +2103,7 @@ def _dados_cliente(data):
     if etapa not in IMPLANTACAO_ETAPAS:
         etapa = IMPLANTACAO_ETAPA_PADRAO
     estagio = str(data.get("estagio", "")).strip()
-    if estagio not in ESTAGIOS_CLIENTE:
+    if estagio not in ESTAGIOS_CLIENTE:  # inclui o legado "implantacao"
         estagio = ESTAGIO_CLIENTE_PADRAO
     momento = str(data.get("momento", "")).strip()
     if momento not in MOMENTO_CLIENTE_OPCOES:
@@ -2127,6 +2131,7 @@ def _dados_cliente(data):
         "descricao_implantacao": str(data.get("descricao_implantacao", "")).strip(),
         "valor_contrato": valor_contrato,
         "csm": str(data.get("csm", "")).strip(),
+        "implantador": str(data.get("implantador", "")).strip(),
         "etapa": etapa,
         # Só é escrito de verdade pelo endpoint de marcos (PUT .../marcos) —
         # aqui o padrão é [] num cliente novo; editar_cliente restaura o
@@ -2190,11 +2195,11 @@ def listar_clientes():
     return jsonify(ok=True, clientes=_cache_api_obter("clientes", clientes_sql.listar_clientes))
 
 
-# Cliente em Onboarding ou Ongoing já está implantado (regra da usuária,
-# 2026-11-26): as fases são sequenciais e essas duas vêm depois da
-# Implantação. Aplicado no backend (criar/editar cliente), então vale pra
-# qualquer tela; e desmarcar "implantado" nessas fases é recusado.
-FASES_SEMPRE_IMPLANTADO = ("onboarding", "ongoing")
+# Cliente em Ongoing já está implantado: Ongoing vem depois do onboarding,
+# que corre em paralelo à implantação. Onboarding NÃO trava mais o switch
+# (desde 2026-12-01 a implantação é trilha paralela). Aplicado no backend
+# (criar/editar cliente); desmarcar "implantado" em Ongoing é recusado.
+FASES_SEMPRE_IMPLANTADO = ("ongoing",)
 ROTULOS_FASE = {"implantacao": "Implantação", "onboarding": "Onboarding", "ongoing": "Ongoing"}
 
 
@@ -2223,12 +2228,12 @@ def criar_cliente():
     dados = _dados_cliente(data)
     if dados is None:
         return jsonify(ok=False, error="Informe o IdCentral do cliente."), 400
-    # Cliente que já nasce em Onboarding/Ongoing (cadastrado direto nessas
-    # listas, antes do processo de Implantação existir) não passou por
+    # Cliente que já nasce em Ongoing (cliente antigo) não passa por
     # Implantação: tem_implantacao=False tira ele do Controle/Dashboard e de
     # todos os KPIs de Implantação (que filtram por esse campo) e evita o
     # objetivo universal "IMPLANTAÇÃO" (ver clientes_sql.criar_cliente).
-    if dados["estagio"] != ESTAGIO_CLIENTE_PADRAO:
+    # Em Onboarding a implantação corre em paralelo (tem_implantacao=True).
+    if dados["estagio"] == "ongoing":
         dados["tem_implantacao"] = False
     # Fase de entrada = fase escolhida na criação; nunca mais muda (o PUT de
     # edição não mexe nela). Ver clientes_sql.fases_entrada_que_contam.
@@ -2271,7 +2276,7 @@ def editar_cliente(cliente_id):
     # apagaria o texto.
     dados["descricao_implantacao"] = atual["descricao_implantacao"]
     # Fase de vida (estagio): só muda quando o payload manda o campo —
-    # _dados_cliente() cai no padrão "implantacao" quando ele falta, e
+    # _dados_cliente() cai no padrão "onboarding" quando ele falta, e
     # qualquer cliente de outro lugar que não mande o campo devolveria um
     # cliente de Onboarding/Ongoing pra Implantação sem ninguém pedir.
     if "estagio" not in data:
@@ -2282,10 +2287,9 @@ def editar_cliente(cliente_id):
     # Implantação (e nos KPIs dela) sem ninguém pedir.
     if "tem_implantacao" not in data:
         dados["tem_implantacao"] = atual["tem_implantacao"]
-    # Voltar a fase pra Implantação desfaz o "implantado" (implantado nunca
-    # fica na fase Implantação — ver salvar_implantado_cliente).
-    if dados["estagio"] == ESTAGIO_CLIENTE_PADRAO and atual["estagio"] != ESTAGIO_CLIENTE_PADRAO and atual.get("implantado"):
-        dados.update({"implantado": False, "implantado_em": "", "implantado_por": ""})
+    # Implantador só muda quando o payload manda o campo (mesma armadilha).
+    if "implantador" not in data:
+        dados["implantador"] = atual.get("implantador", "")
     mudancas = diff_campos(atual, dados, ROTULOS_CLIENTE)
     try:
         cliente = clientes_sql.atualizar_cliente(cliente_id, dados)
@@ -2999,7 +3003,7 @@ def salvar_implantado_cliente(cliente_id):
     if not implantado and doc_atual_dict.get("estagio") in FASES_SEMPRE_IMPLANTADO:
         return jsonify(ok=False, error=(
             f"Cliente em {ROTULOS_FASE.get(doc_atual_dict['estagio'])} já é implantado — pra desmarcar, "
-            "volte a fase de vida dele pra Implantação."
+            "volte a fase de vida dele pra Onboarding."
         )), 400
     if implantado == bool(doc_atual_dict.get("implantado")):
         return jsonify(ok=True, implantado=implantado,
@@ -3010,12 +3014,12 @@ def salvar_implantado_cliente(cliente_id):
         "implantado_em": time.strftime("%Y-%m-%d") if implantado else "",
         "implantado_por": (session.get("app_usuario_responsavel") or session.get("app_usuario_nome", "")) if implantado else "",
     }
-    # Implantado não pode ficar na fase Implantação (fases são sequenciais):
-    # ligar o switch leva o cliente pra Onboarding.
+    # Switch independente da fase (implantação é trilha paralela ao
+    # onboarding desde 2026-12-01). Dado antigo ainda na fase legada
+    # "implantacao" é normalizado pra Onboarding aqui.
     titulo = "Cliente marcado como implantado" if implantado else "Cliente desmarcado como implantado"
-    if implantado and (doc_atual_dict.get("estagio") or ESTAGIO_CLIENTE_PADRAO) == ESTAGIO_CLIENTE_PADRAO:
-        campos["estagio"] = "onboarding"
-        titulo += " (fase de vida → Onboarding)"
+    if doc_atual_dict.get("estagio") not in ESTAGIOS_CLIENTE:
+        campos["estagio"] = ESTAGIO_CLIENTE_PADRAO
     clientes_sql.atualizar_cliente(cliente_id, campos)
     registrar_acao(
         acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
@@ -5148,7 +5152,12 @@ def dashboard_crm_indicadores():
     # tela não precisa de dado ao segundo, e evita recontar tudo a cada abertura.
     return jsonify(ok=True, **_cache_api_obter(
         "dashboard-crm",
-        lambda: clientes_sql.estatisticas_dashboard_crm(ESTAGIOS_CLIENTE, ESTAGIO_CLIENTE_PADRAO),
+        lambda: {
+            **clientes_sql.estatisticas_dashboard_crm(ESTAGIOS_CLIENTE, ESTAGIO_CLIENTE_PADRAO),
+            # "Em implantação" deixou de ser fase (2026-12-01): agora é quem
+            # tem a trilha de implantação com o switch desligado.
+            "em_implantacao": clientes_sql.contar_clientes_implantacao()[1],
+        },
         ttl=300,
     ))
 

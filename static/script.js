@@ -864,7 +864,9 @@ const infoImplantacaoClienteImplantado = el("implantacao-cliente-implantado-info
 
 // Onboarding/Ongoing = sempre implantado (regra do backend, ver
 // _garantir_implantado_por_fase em app.py) — o switch fica travado em "Sim".
-const FASES_SEMPRE_IMPLANTADO = ["onboarding", "ongoing"];
+// Só Ongoing trava o switch: em Onboarding a implantação corre em paralelo
+// (trilha própria desde 2026-12-01).
+const FASES_SEMPRE_IMPLANTADO = ["ongoing"];
 
 function atualizarCampoImplantado(cliente) {
   const travado = !!cliente && FASES_SEMPRE_IMPLANTADO.includes(cliente.estagio);
@@ -1442,7 +1444,7 @@ function iniciarResizeObjetivo(e, th, tds) {
 // ordemClienteDir/onClickOrdenarCliente controlam a ordenação A-Z da coluna Cliente
 // (a ordem padrão da lista continua sendo por Última ação, vinda do backend).
 function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, onClickOrdenarCliente) {
-  const headers = ["IdCentral", "Cliente", "Fase", "Data de entrada", "Objetivo", "Valor de contrato", "Última ação", "Etapa", "Responsável", ""];
+  const headers = ["IdCentral", "Cliente", "Implantação", "Data de entrada", "Objetivo", "Valor de contrato", "Última ação", "Etapa", "Responsável", ""];
   const table = document.createElement("table");
   table.className = "tabela-saida tabela-implantacao-clientes";
 
@@ -1495,8 +1497,8 @@ function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, on
     tr.title = "Clique para ver a linha do tempo";
     tr.addEventListener("click", () => abrirClienteOuFicha(c, abrirTimelineImplantacao));
     const etapaLabel = IMPLANTACAO_ETAPA_LABELS[c.etapa] || IMPLANTACAO_ETAPA_LABELS["marco-1"];
-    // "Fase": Implantação faz parte do onboarding — a coluna diferencia (2026-12-01).
-    const faseLabel = { implantacao: "Implantação", onboarding: "Onboarding", ongoing: "Ongoing" }[c.estagio] || "Implantação";
+    // Trilha de implantação, paralela ao onboarding (2026-12-01).
+    const faseLabel = c.implantado ? "Implantado" : `Em andamento${c.implantador ? ` · ${c.implantador}` : ""}`;
     [c.idcentral, c.cliente, faseLabel, formatarDataBRSimples(c.data_entrada), c.objetivo, formatarMoedaBRL(c.valor_contrato), c.ultima_acao, etapaLabel, c.csm].forEach((v, i) => {
       const td = document.createElement("td");
       td.textContent = v === null || v === undefined || v === "" ? "-" : String(v);
@@ -1557,7 +1559,7 @@ async function mostrarTabelaImplantacaoClientes() {
   const btnAdicionar = document.createElement("button");
   btnAdicionar.className = "btn-primary";
   btnAdicionar.textContent = "+ Adicionar cliente";
-  btnAdicionar.addEventListener("click", () => abrirModalNovoCliente("implantacao"));
+  btnAdicionar.addEventListener("click", () => abrirModalNovoCliente("onboarding"));
   toolbar.appendChild(btnAdicionar);
 
   const btnImportarPlanilha = document.createElement("button");
@@ -1768,7 +1770,8 @@ async function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
   inputImplantacaoClienteNome.value = cliente ? cliente.cliente : "";
   inputImplantacaoClienteData.value = cliente ? cliente.data_entrada || "" : "";
   await popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, cliente ? cliente.csm || "" : "", "area_prefix=CS");
-  inputImplantacaoClienteEstagio.value = cliente ? (cliente.estagio || "implantacao") : (opcoes.estagio || "implantacao");
+  inputImplantacaoClienteEstagio.value = normalizarFase(cliente ? cliente.estagio : opcoes.estagio);
+  await popularSelectUsuariosPorArea(el("implantacao-cliente-implantador"), cliente ? cliente.implantador || "" : "", "area_prefix=CS");
   btnSalvarImplantacaoCliente.textContent = cliente ? "Salvar edição" : "Adicionar";
 
   // Cadastro rápido (criar) só mostra o essencial; campos complementares só
@@ -1850,6 +1853,7 @@ formImplantacaoCliente.addEventListener("submit", async (e) => {
     objetivo: inputImplantacaoClienteObjetivo.value.trim(),
     valor_contrato: inputImplantacaoClienteValor.value,
     csm: inputImplantacaoClienteCsm.value.trim(),
+    implantador: el("implantacao-cliente-implantador").value.trim(),
     estagio: inputImplantacaoClienteEstagio.value,
     momento: inputImplantacaoClienteMomento.value,
     flag: inputImplantacaoClienteFlag.value,
@@ -21819,7 +21823,7 @@ function renderizarPerfilEquipe() {
     const nome = document.createElement("strong");
     nome.textContent = c.cliente || c.idcentral;
     const sub = document.createElement("span");
-    const papeis = (c.papeis || []).map((p) => (p === "comercial" ? "Comercial" : "Responsável"));
+    const papeis = (c.papeis || []).map((p) => ({ comercial: "Comercial", implantador: "Implantador" })[p] || "CS");
     sub.textContent = [
       CRM_ESTAGIO_LABELS[c.estagio] || c.estagio,
       [c.cidade, c.estado].filter(Boolean).join("/"),
@@ -22769,8 +22773,13 @@ function renderDiEnvelhecimentoCarteira(clientes) {
 }
 
 // --- CRM: Dashboard CRM e lista de Clientes (todos os estágios) ---
-const CRM_ESTAGIO_ORDEM = ["implantacao", "onboarding", "ongoing"];
-const CRM_ESTAGIO_LABELS = { implantacao: "Implantação", onboarding: "Onboarding", ongoing: "Ongoing" };
+// Fase de vida: só Onboarding -> Ongoing desde 2026-12-01 (Implantação virou
+// trilha paralela). "implantacao" de dado antigo é lido como Onboarding.
+const CRM_ESTAGIO_ORDEM = ["onboarding", "ongoing"];
+const CRM_ESTAGIO_LABELS = { onboarding: "Onboarding", ongoing: "Ongoing" };
+function normalizarFase(estagio) {
+  return CRM_ESTAGIO_LABELS[estagio] ? estagio : "onboarding";
+}
 const CRM_ESTAGIO_CORES = {
   implantacao: "var(--amarelo-escuro)",
   onboarding: "var(--violeta)",
@@ -22815,7 +22824,7 @@ async function carregarDashboardCrm() {
     if (!data.ok) return;
 
     el("tile-crm-total").textContent = data.total ?? "–";
-    el("tile-crm-implantacao").textContent = data.por_estagio?.implantacao ?? "–";
+    el("tile-crm-implantacao").textContent = data.em_implantacao ?? "–";
     el("tile-crm-onboarding").textContent = data.por_estagio?.onboarding ?? "–";
     el("tile-crm-ongoing").textContent = data.por_estagio?.ongoing ?? "–";
     ajustarValorMoedaTile(el("tile-crm-valor-contrato"), formatarMoedaBRL(data.valor_contrato_total));
@@ -22952,7 +22961,7 @@ function renderClientesCrmTabela() {
   const vendedor = el("crm-clientes-filtro-vendedor").value;
 
   const filtrados = crmClientesCache.filter((c) => {
-    if (etapa && c.estagio !== etapa) return false;
+    if (etapa && normalizarFase(c.estagio) !== etapa) return false;
     if (csm && (c.csm || "") !== csm) return false;
     if (vendedor && (c.vendedor || "") !== vendedor) return false;
     if (busca) {
@@ -22981,8 +22990,8 @@ function renderClientesCrmTabela() {
     tdVendedor.textContent = c.vendedor || "—";
     const tdEtapa = document.createElement("td");
     const tagEtapa = document.createElement("span");
-    tagEtapa.className = `tag-resumo tag-estagio-${c.estagio || "implantacao"}`;
-    tagEtapa.textContent = CRM_ESTAGIO_LABELS[c.estagio] || c.estagio || "—";
+    tagEtapa.className = `tag-resumo tag-estagio-${normalizarFase(c.estagio)}`;
+    tagEtapa.textContent = CRM_ESTAGIO_LABELS[normalizarFase(c.estagio)];
     tdEtapa.appendChild(tagEtapa);
     const tdEstado = document.createElement("td");
     tdEstado.textContent = c.estado || "—";
@@ -23003,7 +23012,7 @@ function renderClientesCrmTabela() {
 // "+ Adicionar cliente" da CRM > Clientes: fase = filtro de etapa escolhido
 // na lista (sem filtro, Implantação, o padrão).
 el("crm-clientes-adicionar").addEventListener("click", () => {
-  abrirModalNovoCliente(el("crm-clientes-filtro-etapa").value || "implantacao");
+  abrirModalNovoCliente(el("crm-clientes-filtro-etapa").value || "onboarding");
 });
 
 async function carregarClientesCrm() {
@@ -25846,6 +25855,7 @@ function valoresFichaCadastro(c, migracaoAtiva) {
     data_entrada: c.data_entrada || "",
     persona: c.persona || "",
     csm: c.csm || "",
+    implantador: c.implantador || "",
     vendedor: c.vendedor || "",
     decisor_nome: c.decisor_nome || "",
     decisor_whatsapp: c.decisor_whatsapp || "",
@@ -25856,7 +25866,7 @@ function valoresFichaCadastro(c, migracaoAtiva) {
     estado: c.estado || "",
     cidade: c.cidade || "",
     implantado: c.implantado ? "sim" : "nao",
-    estagio: c.estagio || "implantacao",
+    estagio: normalizarFase(c.estagio),
   };
 }
 
@@ -25917,6 +25927,7 @@ async function salvarFichaCadastro() {
     objetivo: v.objetivo.trim(),
     valor_contrato: v.valor_contrato,
     csm: v.csm.trim(),
+    implantador: v.implantador.trim(),
     momento: v.momento,
     flag: v.flag,
     vendedor: v.vendedor.trim(),
@@ -26290,13 +26301,14 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
     },
     {
       chave: "fase_entrada", rotulo: "Fase de entrada", tipo: "leitura",
-      exibir: () => CRM_ESTAGIO_LABELS[implantacao.fase_entrada] || implantacao.fase_entrada || "",
+      exibir: () => ({ implantacao: "Implantação", ...CRM_ESTAGIO_LABELS })[implantacao.fase_entrada] || implantacao.fase_entrada || "",
     },
     { chave: "persona", rotulo: "Persona", tipo: "select", opcoes: opcoesDoSelectModal(inputImplantacaoClientePersona) },
   ], valores, emEdicao));
 
   principal.appendChild(construirFichaCadastroSecao("Relacionamento", [
-    { chave: "csm", rotulo: "Responsável (CSM)", tipo: "usuario", query: "area_prefix=CS" },
+    { chave: "implantador", rotulo: "Implantador", tipo: "usuario", query: "area_prefix=CS" },
+    { chave: "csm", rotulo: "CS de onboarding", tipo: "usuario", query: "area_prefix=CS" },
     { chave: "vendedor", rotulo: "Consultor Comercial", tipo: "usuario", query: "area=Comercial" },
     { chave: "decisor_nome", rotulo: "Nome do Decisor", tipo: "texto" },
     { chave: "decisor_whatsapp", rotulo: "WhatsApp do Decisor", tipo: "tel", placeholder: "(00) 00000-0000" },
@@ -30254,7 +30266,7 @@ function renderListaAdicionarMigracao() {
     const nome = document.createElement("strong");
     nome.textContent = c.cliente || "(sem nome)";
     const sub = document.createElement("span");
-    sub.textContent = `IdCentral ${c.idcentral}${c.estagio ? ` · ${CRM_ESTAGIO_LABELS[c.estagio] || c.estagio}` : ""}`;
+    sub.textContent = `IdCentral ${c.idcentral} · ${CRM_ESTAGIO_LABELS[normalizarFase(c.estagio)]}`;
     textos.append(nome, sub);
     item.appendChild(textos);
     if (ativo) {

@@ -72,6 +72,8 @@ def _cliente_para_dict(c):
         "valor_contrato": float(c.valor_contrato),
         "responsavel_usuario_id": c.responsavel_usuario_id,
         "csm": c.csm_nome,
+        "implantador_usuario_id": c.implantador_usuario_id,
+        "implantador": c.implantador_nome,
         "vendedor_usuario_id": c.vendedor_usuario_id,
         "vendedor": c.vendedor_nome,
         "etapa": c.etapa,
@@ -209,6 +211,10 @@ def _aplicar_campos(alvo, campos):
         responsavel_usuario_id, csm_nome = resolver_responsavel(campos.pop("csm"))
         campos["responsavel_usuario_id"] = responsavel_usuario_id
         campos["csm_nome"] = csm_nome
+    if "implantador" in campos:
+        implantador_usuario_id, implantador_nome = resolver_responsavel(campos.pop("implantador"))
+        campos["implantador_usuario_id"] = implantador_usuario_id
+        campos["implantador_nome"] = implantador_nome
     if "vendedor" in campos:
         vendedor_usuario_id, vendedor_nome = resolver_responsavel(campos.pop("vendedor"))
         campos["vendedor_usuario_id"] = vendedor_usuario_id
@@ -428,7 +434,11 @@ def listar_clientes_do_usuario(usuario_id):
     with obter_sessao_leitura() as sessao:
         clientes = (
             sessao.query(Cliente)
-            .filter((Cliente.responsavel_usuario_id == usuario_id) | (Cliente.vendedor_usuario_id == usuario_id))
+            .filter(
+                (Cliente.responsavel_usuario_id == usuario_id)
+                | (Cliente.vendedor_usuario_id == usuario_id)
+                | (Cliente.implantador_usuario_id == usuario_id)
+            )
             .filter(_filtro_ativo())
             .all()
         )
@@ -439,6 +449,8 @@ def listar_clientes_do_usuario(usuario_id):
                 papeis.append("responsavel")
             if c.vendedor_usuario_id == usuario_id:
                 papeis.append("comercial")
+            if c.implantador_usuario_id == usuario_id:
+                papeis.append("implantador")
             lista.append({
                 "id": c.id, "idcentral": c.idcentral, "cliente": c.cliente,
                 "estagio": c.estagio, "cidade": c.cidade, "estado": c.estado, "papeis": papeis,

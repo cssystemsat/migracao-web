@@ -908,3 +908,25 @@ de atrasados, selos do Kanban/Ficha) continua igual — decisão da usuária.
   lista do Controle de Marcos já cumpre esse papel e ganhou a coluna
   "Fase"); a URL `/onboarding` abre o Controle de Marcos.
 - Pendente: campo Implantador separado do CS de onboarding.
+
+## Fase de vida x trilha de Implantação (2026-12-01)
+
+Implantação deixa de ser fase de vida. Dois eixos independentes:
+- **Fase de vida** (`estagio`): Onboarding → Ongoing, do CS de onboarding
+  (`csm`), acompanhada pelos marcos. Passagem pra Ongoing é manual.
+- **Trilha de Implantação**: switch `implantado` (Em andamento / Implantado)
+  + campo novo **Implantador** (`implantador_usuario_id`/`implantador_nome`,
+  migração `b3e9f4a1c7d2`). No futuro a conclusão pode vir dos objetivos.
+
+Regras: cliente novo nasce em Onboarding com implantação em andamento
+(`tem_implantacao=True`); só quem nasce em Ongoing fica sem trilha de
+implantação e já implantado. O switch é livre em Onboarding e travado
+("sempre implantado") só em Ongoing. Saíram os remendos "ligar switch →
+Onboarding" e "voltar pra Implantação desliga o switch". Valor legado
+`estagio="implantacao"` é lido como Onboarding. `fase_entrada` continua
+existindo, só pra tirar clientes antigos das métricas de
+implantação/onboarding (decisão da usuária).
+
+Par fixo implantador → CS: Duda → Ana Modesto, João → Lucas. Ajuste dos 56
+clientes ainda na fase legada: script fora do repo (scratchpad), roda junto
+com a publicação.

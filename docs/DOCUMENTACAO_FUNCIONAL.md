@@ -59,14 +59,16 @@
   Migração) não usa marcos: sem aba Marcos, sem tag de atraso e fora dos
   blocos de marcos do Dashboard (Atrasados, Parados, Tempo nos marcos,
   Funil). Regra centralizada em `clienteUsaMarcos` (static/script.js).
-- **Cliente implantado nunca fica na fase Implantação.** Ligar o switch
-  "Implantado" passa o cliente pra Onboarding; voltar a fase pra Implantação
-  desliga o switch.
-- **Cliente em Onboarding ou Ongoing é sempre implantado.** Ao criar ou
-  salvar um cliente nessas fases, o backend marca "implantado" sozinho (com
-  data, quem e registro na auditoria). O switch "Cliente implantado?" fica
-  travado em "Sim" nessas fases; pra desmarcar, a fase de vida tem que
-  voltar pra Implantação.
+- **Fase de vida e Implantação são independentes (2026-12-01).** Fase de
+  vida = Onboarding → Ongoing (CS de onboarding, marcos). Implantação =
+  trilha paralela com o switch "Implantado" e o campo **Implantador**. O
+  cliente tem dois responsáveis: Implantador e CS de onboarding. Não existe
+  mais a fase "Implantação" (dado antigo é lido como Onboarding).
+- **Cliente em Ongoing é sempre implantado.** Ao criar ou
+  salvar um cliente em Ongoing, o backend marca "implantado" sozinho (com
+  data, quem e registro na auditoria). O switch fica travado em "Sim" em
+  Ongoing; pra desmarcar, a fase de vida tem que voltar pra Onboarding. Em
+  Onboarding o switch é livre.
 - **Implantação e Migração são processos paralelos e independentes**, não um
   sub-estágio um do outro. Um cliente pode estar em qualquer etapa de
   relacionamento e, paralelamente, ter ou não um processo de Migração.

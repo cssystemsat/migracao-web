@@ -207,9 +207,18 @@ class Cliente(Base):
         ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True
     )
     vendedor_nome: Mapped[str] = mapped_column(default="")
+    # Implantador: responsável pela trilha de Implantação, em paralelo ao CS
+    # de onboarding (responsavel_usuario_id/csm_nome). Ver
+    # docs/HISTORICO_DECISOES.md (2026-12-01).
+    implantador_usuario_id: Mapped[str | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    implantador_nome: Mapped[str] = mapped_column(default="")
 
     etapa: Mapped[str] = mapped_column(default="marco-1")
-    estagio: Mapped[str] = mapped_column(default="implantacao")
+    # Fase de vida: só "onboarding" -> "ongoing" desde 2026-12-01 (a
+    # Implantação virou trilha paralela: switch `implantado` + implantador).
+    estagio: Mapped[str] = mapped_column(default="onboarding")
     # Fase de vida em que o cliente ENTROU (nunca muda depois da criação) —
     # cliente antigo que entra direto em Onboarding/Ongoing não conta nos
     # dados das fases anteriores (ver clientes_sql.fases_entrada_que_contam).

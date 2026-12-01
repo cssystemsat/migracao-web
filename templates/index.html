@@ -540,7 +540,6 @@
           <input type="search" id="crm-clientes-busca" class="crm-clientes-busca" placeholder="Buscar por nome ou IdCentral...">
           <select id="crm-clientes-filtro-etapa">
             <option value="">Todas as etapas</option>
-            <option value="implantacao">Implantação</option>
             <option value="onboarding">Onboarding</option>
             <option value="ongoing">Ongoing</option>
           </select>
@@ -2844,7 +2843,13 @@
             <input type="date" id="implantacao-cliente-data">
           </label>
           <label class="campo-migracao">
-            <span>Responsável</span>
+            <span>Implantador</span>
+            <select id="implantacao-cliente-implantador">
+              <option value="">Selecione...</option>
+            </select>
+          </label>
+          <label class="campo-migracao">
+            <span>CS de onboarding</span>
             <select id="implantacao-cliente-csm">
               <option value="">Selecione...</option>
             </select>
@@ -2852,7 +2857,6 @@
           <label class="campo-migracao">
             <span>Fase de vida</span>
             <select id="implantacao-cliente-estagio">
-              <option value="implantacao">Implantação</option>
               <option value="onboarding">Onboarding</option>
               <option value="ongoing">Ongoing</option>
             </select>
