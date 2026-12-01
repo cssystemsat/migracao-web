@@ -75,7 +75,8 @@ def contar_admins(excluir_id=None):
         return consulta.scalar()
 
 
-def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subarea=None, cargo=None):
+def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subarea=None, cargo=None,
+                  nome="", sobrenome="", senha_provisoria=False):
     novo = Usuario(
         id=uuid.uuid4().hex,
         usuario=usuario,
@@ -86,6 +87,9 @@ def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subare
         subarea=subarea or None,
         cargo=cargo or None,
         nome_responsavel=nome_responsavel,
+        nome=nome or "",
+        sobrenome=sobrenome or "",
+        senha_provisoria=bool(senha_provisoria),
     )
     with obter_sessao() as sessao:
         sessao.add(novo)
@@ -121,7 +125,16 @@ def atualizar_senha(usuario_id, senha_nova):
         if not alvo:
             return False
         alvo.senha_hash = generate_password_hash(senha_nova)
+        alvo.senha_provisoria = False  # a própria pessoa trocou
         return True
+
+
+def senha_e_provisoria(usuario_id):
+    if not usuario_id:
+        return False
+    with obter_sessao_leitura() as sessao:
+        alvo = sessao.get(Usuario, usuario_id)
+        return bool(alvo and alvo.senha_provisoria)
 
 
 def atualizar_perfil_pessoal(usuario_id, campos):
@@ -168,12 +181,18 @@ def listar_usuarios():
                 "subarea": u.subarea or "",
                 "cargo": u.cargo or "",
                 "nome_responsavel": u.nome_responsavel,
+                "nome": u.nome or "",
+                "sobrenome": u.sobrenome or "",
+                "senha_provisoria": bool(u.senha_provisoria),
             }
             for u in sessao.query(Usuario).all()
         ]
 
 
-def listar_usuarios_opcoes(area="", area_prefix=""):
+def listar_usuarios_opcoes(area="", area_prefix="", subareas=None):
+    """`subareas` (lista) filtra pela subárea — ex.: CS de Onboarding não
+    aparece onde só cabe CS de Ongoing (2026-12-01)."""
+    subareas = {s.strip().lower() for s in (subareas or []) if s.strip()}
     with obter_sessao_leitura() as sessao:
         lista = []
         for u in sessao.query(Usuario).all():
@@ -181,6 +200,8 @@ def listar_usuarios_opcoes(area="", area_prefix=""):
             if area and area_usuario != area:
                 continue
             if area_prefix and not area_usuario.startswith(area_prefix):
+                continue
+            if subareas and (u.subarea or "").strip().lower() not in subareas:
                 continue
             lista.append({"id": u.id, "nome": (u.nome_responsavel or u.usuario or "")})
         lista.sort(key=lambda x: x["nome"].lower())

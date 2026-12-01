@@ -5136,3 +5136,27 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .ficha-subabas-navegador .ficha-subaba:not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 35%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
 .ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
 .ficha-subabas-navegador .ficha-subaba:not(.ativo) + .ficha-subaba:not(.ativo)::after { display: none; }
+
+/* Senha provisória (2026-12-01) */
+.minha-senha-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius); background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.85rem; line-height: 1.45; }
+.usuario-tag-senha-provisoria { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 600; }
+
+/* Modal de usuário (2026-12-01): campos um embaixo do outro */
+.modal-usuario { width: min(520px, 94vw); }
+.modal-usuario .form-credencial { display: flex; flex-direction: column; gap: 8px; }
+.modal-usuario .form-credencial > input, .modal-usuario .form-credencial > select { width: 100%; margin: 0; }
+.modal-usuario #usuarios-lote-painel .form-credencial-botoes { flex-wrap: wrap; }
+
+.usuario-senha-linha { display: flex; gap: 6px; }
+.usuario-senha-linha input { flex: 1; margin: 0; }
+.usuario-senha-linha button { width: auto; margin: 0; white-space: nowrap; }
+
+/* Equipe dividida por setor (2026-12-01) */
+.equipe-setores { display: flex; flex-direction: column; gap: 20px; }
+.equipe-setor-titulo { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--cinza-200); font-size: 1rem; font-weight: 700; color: var(--cinza-900); }
+.equipe-setor-titulo small { padding: 0 8px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-500); font-size: 0.72rem; font-weight: 700; line-height: 18px; }
+
+/* Filtros do NPS (2026-12-01) */
+.nps-filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.nps-filtros input { flex: 1 1 280px; max-width: 420px; margin: 0; }
+.nps-filtros select { width: auto; margin: 0; }

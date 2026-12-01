@@ -288,7 +288,9 @@ def listar_app_usuarios_opcoes():
     administradores."""
     area = request.args.get("area", "").strip()
     area_prefix = request.args.get("area_prefix", "").strip()
-    lista = usuarios_sql.listar_usuarios_opcoes(area=area, area_prefix=area_prefix)
+    # ?subarea=Onboarding,Implantação — separado por vírgula.
+    subareas = [s for s in request.args.get("subarea", "").split(",") if s.strip()]
+    lista = usuarios_sql.listar_usuarios_opcoes(area=area, area_prefix=area_prefix, subareas=subareas)
     return jsonify(ok=True, usuarios=lista)
 
 
@@ -304,6 +306,8 @@ def criar_app_usuario():
         perfil = PERFIL_PADRAO
     area, subarea, cargo = _ler_area_subarea_cargo(data)
     nome_responsavel = str(data.get("nome_responsavel", "")).strip()
+    nome = str(data.get("nome", "")).strip()
+    sobrenome = str(data.get("sobrenome", "")).strip()
     if not usuario or not senha:
         return jsonify(ok=False, error="Informe usuário e senha."), 400
     if len(senha) < 4:
@@ -312,7 +316,7 @@ def criar_app_usuario():
         return jsonify(ok=False, error="Já existe um usuário com esse nome."), 400
     novo = usuarios_sql.criar_usuario(
         usuario, senha, perfil=perfil, area=area, subarea=subarea, cargo=cargo,
-        nome_responsavel=nome_responsavel,
+        nome_responsavel=nome_responsavel, nome=nome, sobrenome=sobrenome, senha_provisoria=True,
     )
     return jsonify(ok=True, usuario=dict(
         id=novo["id"], usuario=novo["usuario"], perfil=novo["perfil"], area=novo["area"] or "",
@@ -360,7 +364,7 @@ def criar_app_usuarios_lote():
             sufixo += 1
         novo = usuarios_sql.criar_usuario(
             candidato, secrets.token_urlsafe(12), perfil=perfil, area=area, subarea=subarea,
-            cargo=cargo, nome_responsavel=nome,
+            cargo=cargo, nome_responsavel=nome, senha_provisoria=True,
         )
         criados.append({"usuario": novo["usuario"], "nome_responsavel": nome})
     return jsonify(ok=True, criados=criados)
@@ -408,6 +412,8 @@ def editar_app_usuario(usuario_id):
         "subarea": nova_subarea,
         "cargo": novo_cargo,
         "nome_responsavel": novo_responsavel,
+        "nome": str(data.get("nome", atual.get("nome", "")) or "").strip(),
+        "sobrenome": str(data.get("sobrenome", atual.get("sobrenome", "")) or "").strip(),
     }
     # Update parcial (só os atributos passados) — ao contrário do antigo doc_ref.set()
     # do Firestore, não precisa recopiar nome/sobrenome/aniversario/telefone/email pra
@@ -415,6 +421,8 @@ def editar_app_usuario(usuario_id):
     # toca a foto, que fica em tabela própria.
     if nova_senha:
         campos["senha_hash"] = generate_password_hash(nova_senha)
+        # Admin definiu/restaurou a senha: vira provisória até a pessoa trocar.
+        campos["senha_provisoria"] = True
 
     usuarios_sql.atualizar_usuario(usuario_id, **campos)
 
@@ -1183,6 +1191,7 @@ def _renderizar_shell(ficha_abas_iniciais=None):
         app_usuario=session.get("app_usuario_nome"),
         app_usuario_id=session.get("app_usuario_id", ""),
         app_usuario_perfil=session.get("app_usuario_perfil", "adm"),
+        app_usuario_senha_provisoria=usuarios_sql.senha_e_provisoria(session.get("app_usuario_id")),
         app_usuario_responsavel=session.get("app_usuario_responsavel", ""),
         app_usuario_tem_foto=session.get("app_usuario_tem_foto", False),
         app_usuario_foto_versao=session.get("app_usuario_foto_versao", 0),

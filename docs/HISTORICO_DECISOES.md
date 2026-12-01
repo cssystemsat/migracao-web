@@ -975,3 +975,10 @@ Script guardado em `backups/2026-12-01_sync_ongoing/importar_friccao.py`
 - Acontecimento pode ser editado no Detalhado (lápis) e na Timeline; ao salvar com mudança, grava `editado_em`/`editado_por` (migração c6f2a8d4e913) e a mensagem mostra "(editado)" com data e autor no hover.
 - Ajustes automáticos do sistema (ex.: data de marco) não marcam como editado. Chamados/Wootric/migração seguem só leitura.
 - Tentativa de deixar o Detalhado mais denso (cabeçalho compacto, filtros, layout sem cartão) foi desfeita a pedido da usuária — o visual do Detalhado e do cabeçalho fica como estava.
+
+## 2026-12-01 — CS vinculado ao usuário, subárea filtra listas, senha provisória
+- O nome de CS/implantador no cliente vincula ao usuário pelo **Nome de exibição** (`nome_responsavel`), sem acento/maiúscula. Ajustados: ana → "Ana Modesto", luiz.felipe → "Luiz Felipe" (Ongoing), jpsotelino → "João"; clientes revinculados. Micaele ganha usuário (CS/Ongoing).
+- Listas de CS respeitam a subárea: Controle de Marcos = Implantação + Onboarding; campo CS do cliente = Onboarding (ou Ongoing se o cliente está em Ongoing); Implantador = Implantação.
+- Botão "Implantados" saiu do Controle de Marcos; card "Atenção" saiu da Visão Geral.
+- Cadastro de usuário em modal, com Nome, Sobrenome, Nome de exibição e Usuário.
+- Senha definida/restaurada pelo admin é **provisória** (`usuarios.senha_provisoria`, migração d7a3b9e1f524): no acesso o app sugere trocar (dá pra adiar na sessão); vira pessoal quando a própria pessoa troca. Admin nunca vê a senha, só restaura.

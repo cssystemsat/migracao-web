@@ -20,7 +20,7 @@
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body data-usuario-id="{{ app_usuario_id }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}">
+<body data-usuario-id="{{ app_usuario_id }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}" data-senha-provisoria="{{ '1' if app_usuario_senha_provisoria else '' }}">
   <nav class="sidebar" id="sidebar">
     <div class="sidebar-topo-linha">
       <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true">
@@ -667,6 +667,10 @@
               <small id="nps-sub-promotores"></small>
             </button>
           </div>
+        </div>
+        <div class="nps-filtros">
+          <input type="search" id="nps-busca" placeholder="Buscar cliente, IdCentral, e-mail ou comentário...">
+          <select id="nps-filtro-csm"><option value="">Todos os responsáveis</option></select>
         </div>
         <p id="nps-erro" class="feed-erro hidden"></p>
         <div id="nps-lista" class="nps-lista"></div>
@@ -2385,10 +2389,10 @@
       <section id="tela-equipe" class="panel hidden">
         <div id="equipe-lista-view">
           <div class="equipe-busca">
-            <input type="search" id="equipe-busca" placeholder="Buscar por nome ou área">
+            <input type="search" id="equipe-busca" placeholder="Buscar por nome ou setor">
           </div>
           <p id="equipe-erro" class="feed-erro hidden"></p>
-          <div id="equipe-grid" class="equipe-grid"></div>
+          <div id="equipe-grid" class="equipe-setores"></div>
         </div>
         <div id="equipe-perfil-view" class="hidden">
           <button type="button" id="equipe-voltar" class="equipe-voltar">← Equipe</button>
@@ -2515,42 +2519,9 @@
           <p id="usuarios-erro" class="placeholder hidden" style="color:#b91c1c"></p>
           <div id="lista-usuarios" class="lista-credenciais"></div>
 
-          <h4 class="form-credencial-titulo" id="usuario-form-titulo">Adicionar usuário</h4>
-          <form id="form-novo-usuario" class="form-credencial">
-            <input type="text" id="usuario-nome" placeholder="Usuário" required>
-            <input type="password" id="usuario-senha" placeholder="Senha (deixe em branco pra manter, ao editar)">
-            <input type="text" id="usuario-responsavel" placeholder="Nome de exibição (opcional)" title="Como esse login aparece nos selects de Responsável/Consultor Comercial — se vazio, usa o nome de usuário.">
-            <select id="usuario-tipo-acesso" title="Define o que esse login pode fazer no app">
-              <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
-              <option value="analista" selected>Analista — opera só nos clientes da própria carteira</option>
-              <option value="visualizacao">Visualização — só lê, nenhuma ação</option>
-            </select>
-            <select id="usuario-area" class="select-area-usuario" title="Área do usuário na empresa — quem é de CS pode ter clientes na própria carteira"></select>
-            <select id="usuario-subarea" class="select-subarea-usuario" title="Subárea (opcional — só existe pra algumas áreas)"></select>
-            <select id="usuario-cargo" class="select-cargo-usuario" title="Cargo do usuário"></select>
-            <div class="form-credencial-botoes">
-              <button type="submit" id="btn-salvar-usuario" class="btn-primary">Adicionar</button>
-              <button type="button" id="btn-cancelar-edicao-usuario" class="btn-secondary hidden">Cancelar edição</button>
-            </div>
-          </form>
+          <button type="button" id="btn-abrir-novo-usuario" class="btn-primary" style="margin-top:12px;">+ Adicionar usuário</button>
 
-          <button type="button" id="btn-usuarios-lote-toggle" class="btn-secondary" style="margin-top:8px;">Adicionar vários de uma vez</button>
-          <div id="usuarios-lote-painel" class="hidden" style="margin-top:12px;">
-            <p class="placeholder">Cole um nome por linha (ex.: a lista do Comercial). Login e senha são gerados automaticamente — essas pessoas não conseguem entrar na ferramenta até um admin editar o usuário e definir uma senha.</p>
-            <textarea id="usuarios-lote-nomes" rows="6" placeholder="João da Silva&#10;Maria Souza" style="width:100%;"></textarea>
-            <div class="form-credencial-botoes" style="margin-top:8px;">
-              <select id="usuarios-lote-perfil" title="Perfil de acesso pros usuários criados">
-                <option value="visualizacao" selected>Visualização — só lê, nenhuma ação</option>
-                <option value="analista">Analista — opera só nos clientes da própria carteira</option>
-                <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
-              </select>
-              <select id="usuarios-lote-area" class="select-area-usuario" title="Área desses usuários"></select>
-              <select id="usuarios-lote-subarea" class="select-subarea-usuario" title="Subárea desses usuários (opcional)"></select>
-              <select id="usuarios-lote-cargo" class="select-cargo-usuario" title="Cargo desses usuários"></select>
-              <button type="button" id="btn-usuarios-lote-criar" class="btn-primary">Criar usuários</button>
-            </div>
-            <p id="usuarios-lote-resultado" class="placeholder hidden"></p>
-          </div>
+          <button type="button" id="btn-usuarios-lote-toggle" class="btn-secondary" style="margin-top:12px;">Adicionar vários de uma vez</button>
         </div>
 
         <div id="config-painel-integracoes" class="hidden">
@@ -2731,6 +2702,68 @@
     </div>
   </div>
 
+  <!-- Modal de criar/editar usuário (2026-12-01) — antes o form ficava solto na página. -->
+  <div id="overlay-usuario" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="usuario-form-titulo">
+      <div class="modal-header">
+        <h3 id="usuario-form-titulo">Adicionar usuário</h3>
+        <button type="button" id="usuario-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+              <form id="form-novo-usuario" class="form-credencial">
+                <input type="text" id="usuario-primeiro-nome" placeholder="Nome" title="Nome da pessoa">
+                <input type="text" id="usuario-sobrenome" placeholder="Sobrenome" title="Sobrenome da pessoa">
+                <input type="text" id="usuario-responsavel" placeholder="Nome de exibição" title="Como a pessoa aparece nos clientes (CS, Implantador, Comercial) — tem que ser IGUAL ao nome que aparece no cliente/planilha pra vincular. Se vazio, usa o usuário.">
+                <input type="text" id="usuario-nome" placeholder="Usuário (login)" required>
+                <div class="usuario-senha-linha">
+                <input type="password" id="usuario-senha" placeholder="Senha (deixe em branco pra manter, ao editar)">
+                <button type="button" id="btn-usuario-senha-padrao" class="btn-secondary" title="Preenche a senha padrão 123456 — fica como provisória e a pessoa é convidada a trocar no primeiro acesso">Senha padrão</button>
+              </div>
+                <select id="usuario-tipo-acesso" title="Define o que esse login pode fazer no app">
+                  <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
+                  <option value="analista" selected>Analista — opera só nos clientes da própria carteira</option>
+                  <option value="visualizacao">Visualização — só lê, nenhuma ação</option>
+                </select>
+                <select id="usuario-area" class="select-area-usuario" title="Área do usuário na empresa — quem é de CS pode ter clientes na própria carteira"></select>
+                <select id="usuario-subarea" class="select-subarea-usuario" title="Subárea (opcional — só existe pra algumas áreas)"></select>
+                <select id="usuario-cargo" class="select-cargo-usuario" title="Cargo do usuário"></select>
+                <div class="form-credencial-botoes">
+                  <button type="submit" id="btn-salvar-usuario" class="btn-primary">Adicionar</button>
+                  <button type="button" id="btn-cancelar-edicao-usuario" class="btn-secondary hidden">Cancelar edição</button>
+                </div>
+              </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal "Adicionar vários de uma vez" (2026-12-01). -->
+  <div id="overlay-usuarios-lote" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="usuarios-lote-titulo">
+      <div class="modal-header">
+        <h3 id="usuarios-lote-titulo">Adicionar vários usuários</h3>
+        <button type="button" id="usuarios-lote-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+              <div id="usuarios-lote-painel">
+                <p class="placeholder">Cole um nome por linha (ex.: a lista do Comercial). Login e senha são gerados automaticamente — essas pessoas não conseguem entrar na ferramenta até um admin editar o usuário e definir uma senha.</p>
+                <textarea id="usuarios-lote-nomes" rows="6" placeholder="João da Silva&#10;Maria Souza" style="width:100%;"></textarea>
+                <div class="form-credencial-botoes" style="margin-top:8px;">
+                  <select id="usuarios-lote-perfil" title="Perfil de acesso pros usuários criados">
+                    <option value="visualizacao" selected>Visualização — só lê, nenhuma ação</option>
+                    <option value="analista">Analista — opera só nos clientes da própria carteira</option>
+                    <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
+                  </select>
+                  <select id="usuarios-lote-area" class="select-area-usuario" title="Área desses usuários"></select>
+                  <select id="usuarios-lote-subarea" class="select-subarea-usuario" title="Subárea desses usuários (opcional)"></select>
+                  <select id="usuarios-lote-cargo" class="select-cargo-usuario" title="Cargo desses usuários"></select>
+                  <button type="button" id="btn-usuarios-lote-criar" class="btn-primary">Criar usuários</button>
+                </div>
+                <p id="usuarios-lote-resultado" class="placeholder hidden"></p>
+              </div>
+      </div>
+    </div>
+  </div>
+
   <div id="overlay-minha-senha" class="overlay hidden">
     <div class="modal">
       <div class="modal-header">
@@ -2738,11 +2771,17 @@
         <button id="minha-senha-fechar" class="btn-secondary">Fechar</button>
       </div>
       <div class="modal-body">
+        <div id="minha-senha-aviso-provisoria" class="minha-senha-aviso hidden">
+          <strong>Bem-vindo(a)!</strong> Você está usando uma senha provisória, definida pelo administrador.
+          Sugerimos trocar agora por uma senha pessoal — só você vai saber qual é (o administrador não vê a sua senha,
+          só consegue restaurar uma nova se você esquecer).
+        </div>
         <form id="form-minha-senha" class="form-credencial">
           <input type="password" id="minha-senha-atual" placeholder="Senha atual" required>
           <input type="password" id="minha-senha-nova" placeholder="Nova senha" required>
           <div class="form-credencial-botoes">
             <button type="submit" id="btn-salvar-minha-senha" class="btn-primary">Salvar</button>
+            <button type="button" id="minha-senha-depois" class="btn-secondary hidden">Agora não</button>
           </div>
         </form>
         <p id="minha-senha-msg" class="placeholder"></p>

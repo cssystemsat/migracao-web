@@ -114,6 +114,11 @@ class Usuario(Base):
     # 6.4 do schema_relacional_alvo_v3).
     nome_responsavel: Mapped[str] = mapped_column(default="")
 
+    # Senha definida/restaurada por um admin (2026-12-01): no próximo acesso o
+    # app sugere trocar por uma senha pessoal. Vira False quando a própria
+    # pessoa troca a senha.
+    senha_provisoria: Mapped[bool] = mapped_column(default=False, server_default="false")
+
     # Campos de "Minha Conta".
     nome: Mapped[str] = mapped_column(default="")
     sobrenome: Mapped[str] = mapped_column(default="")

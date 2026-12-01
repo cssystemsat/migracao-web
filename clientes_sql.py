@@ -27,13 +27,19 @@ def resolver_responsavel(nome):
     nome = (nome or "").strip()
     if not nome:
         return None, ""
+    # Casa sem acento/maiúscula (2026-12-01): "Joao" da planilha acha o
+    # usuário "João" — senão o cliente ficava sem vínculo com o login.
+    import unicodedata
+
+    def _n(t):
+        return unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().strip().lower()
+
+    alvo = _n(nome)
     with obter_sessao_leitura() as sessao:
-        usuario = (
-            sessao.query(Usuario)
-            .filter(func.lower(Usuario.nome_responsavel) == nome.lower())
-            .first()
-        )
-        return (usuario.id, nome) if usuario else (None, nome)
+        for usuario in sessao.query(Usuario).filter(Usuario.nome_responsavel != "").all():
+            if _n(usuario.nome_responsavel) == alvo:
+                return usuario.id, nome
+        return None, nome
 
 
 # Fases de vida, em ordem (Implantação -> Onboarding -> Ongoing). Regra pros

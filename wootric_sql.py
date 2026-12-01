@@ -188,6 +188,10 @@ def painel_nps(dias=30, agora=None):
                     "nome": cliente.cliente,
                     "idcentral": cliente.idcentral,
                     "csm": cliente.csm_nome or "",
+                    "implantador": cliente.implantador_nome or "",
+                    # pra regra "em implantação, o responsável é o implantador"
+                    "tem_implantacao": cliente.tem_implantacao,
+                    "implantado": cliente.implantado,
                 } if cliente else None,
                 "anterior": {"score": anterior[1], "criado_em": _iso_utc(anterior[0])} if anterior else None,
             })

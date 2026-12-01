@@ -1581,7 +1581,8 @@ async function mostrarTabelaImplantacaoClientes() {
   optTodos.value = "";
   optTodos.textContent = "Todos os responsáveis";
   selectFiltroCsm.appendChild(optTodos);
-  (await buscarUsuariosOpcoes("area_prefix=CS")).forEach((u) => {
+  // Só quem atua aqui: implantadores e CS de onboarding (Ongoing fica de fora).
+  (await buscarUsuariosOpcoes("area_prefix=CS&subarea=Implantação,Onboarding")).forEach((u) => {
     const opt = document.createElement("option");
     opt.value = u.nome;
     opt.textContent = u.nome;
@@ -1602,12 +1603,7 @@ async function mostrarTabelaImplantacaoClientes() {
   segView.appendChild(btnViewLista);
   toolbar.appendChild(segView);
 
-  const btnImplantados = document.createElement("button");
-  btnImplantados.type = "button";
-  btnImplantados.className = "btn-secondary btn-ver-implantados";
-  btnImplantados.textContent = `✓ Implantados (${clientesImplantados().length})`;
-  btnImplantados.addEventListener("click", abrirModalImplantados);
-  toolbar.appendChild(btnImplantados);
+  // Botão "Implantados" removido (2026-12-01) — a usuária não usa essa info aqui.
 
   wrapper.appendChild(toolbar);
 
@@ -1689,6 +1685,17 @@ async function mostrarTabelaImplantacaoClientes() {
 // Busca a lista enxuta de usuários (Gerenciar Usuários) filtrada por área —
 // "area=Comercial" (exato) ou "area_prefix=CS" (casa CS - Implantação/
 // Onboarding/Ongoing, qualquer uma delas pode ter carteira própria).
+// CS do cliente conforme a fase de vida (2026-12-01): Ongoing só lista CS
+// de Ongoing; o resto, CS de Onboarding.
+// Trocou a fase no modal de cliente: refaz a lista de CS da fase nova.
+inputImplantacaoClienteEstagio.addEventListener("change", () => {
+  popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, inputImplantacaoClienteCsm.value, queryCsDaFase(inputImplantacaoClienteEstagio.value));
+});
+
+function queryCsDaFase(fase) {
+  return normalizarFase(fase) === "ongoing" ? "area_prefix=CS&subarea=Ongoing" : "area_prefix=CS&subarea=Onboarding";
+}
+
 async function buscarUsuariosOpcoes(queryString) {
   try {
     const r = await fetch(`/api/app-usuarios/opcoes?${queryString}`);
@@ -1769,9 +1776,9 @@ async function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
   wrapImplantacaoClienteCodigoIdcentral.classList.toggle("hidden", !cliente);
   inputImplantacaoClienteNome.value = cliente ? cliente.cliente : "";
   inputImplantacaoClienteData.value = cliente ? cliente.data_entrada || "" : "";
-  await popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, cliente ? cliente.csm || "" : "", "area_prefix=CS");
   inputImplantacaoClienteEstagio.value = normalizarFase(cliente ? cliente.estagio : opcoes.estagio);
-  await popularSelectUsuariosPorArea(el("implantacao-cliente-implantador"), cliente ? cliente.implantador || "" : "", "area_prefix=CS");
+  await popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, cliente ? cliente.csm || "" : "", queryCsDaFase(inputImplantacaoClienteEstagio.value));
+  await popularSelectUsuariosPorArea(el("implantacao-cliente-implantador"), cliente ? cliente.implantador || "" : "", "area_prefix=CS&subarea=Implantação");
   btnSalvarImplantacaoCliente.textContent = cliente ? "Salvar edição" : "Adicionar";
 
   // Cadastro rápido (criar) só mostra o essencial; campos complementares só
@@ -18767,6 +18774,8 @@ const inputUsuarioArea = el("usuario-area");
 const inputUsuarioSubarea = el("usuario-subarea");
 const inputUsuarioCargo = el("usuario-cargo");
 const inputUsuarioResponsavel = el("usuario-responsavel");
+const inputUsuarioPrimeiroNome = el("usuario-primeiro-nome");
+const inputUsuarioSobrenome = el("usuario-sobrenome");
 const btnSalvarUsuario = el("btn-salvar-usuario");
 const btnCancelarEdicaoUsuario = el("btn-cancelar-edicao-usuario");
 const usuarioFormTitulo = el("usuario-form-titulo");
@@ -18777,12 +18786,13 @@ let editandoUsuarioId = null;
 // decrescente (mesmo padrão th-ordenavel/seta-ordenacao das outras tabelas).
 let usuariosOrdem = { coluna: "usuario", dir: 1 };
 const USUARIOS_COLUNAS = [
+  { chave: "nome", rotulo: "Nome e sobrenome", valor: (u) => [u.nome, u.sobrenome].filter(Boolean).join(" ") },
+  { chave: "nome_responsavel", rotulo: "Nome de exibição", valor: (u) => u.nome_responsavel },
   { chave: "usuario", rotulo: "Usuário", valor: (u) => u.usuario },
   { chave: "perfil", rotulo: "Tipo de acesso", valor: (u) => TIPO_ACESSO_LABELS[u.perfil] || u.perfil },
   { chave: "area", rotulo: "Área", valor: (u) => u.area },
   { chave: "subarea", rotulo: "Subárea", valor: (u) => u.subarea },
   { chave: "cargo", rotulo: "Cargo", valor: (u) => u.cargo },
-  { chave: "nome_responsavel", rotulo: "Responsável", valor: (u) => u.nome_responsavel },
 ];
 
 const TIPO_ACESSO_LABELS = { adm: "Administrador", analista: "Analista", visualizacao: "Visualização" };
@@ -18902,8 +18912,18 @@ function renderListaUsuarios() {
     .forEach((u) => {
       const tr = document.createElement("tr");
 
+      const tdNomeCompleto = document.createElement("td");
+      tdNomeCompleto.textContent = [u.nome, u.sobrenome].filter(Boolean).join(" ") || "-";
+
       const tdNome = document.createElement("td");
       tdNome.textContent = u.usuario || "(sem nome)";
+      if (u.senha_provisoria) {
+        const tag = document.createElement("span");
+        tag.className = "usuario-tag-senha-provisoria";
+        tag.textContent = "senha provisória";
+        tag.title = "Senha definida pelo admin — a pessoa ainda não trocou pela senha pessoal.";
+        tdNome.append(" ", tag);
+      }
 
       const tdTipoAcesso = document.createElement("td");
       tdTipoAcesso.textContent = TIPO_ACESSO_LABELS[u.perfil] || u.perfil;
@@ -18936,12 +18956,13 @@ function renderListaUsuarios() {
       tdAcoes.appendChild(btnEditar);
       tdAcoes.appendChild(btnExcluir);
 
+      tr.appendChild(tdNomeCompleto);
+      tr.appendChild(tdResponsavel);
       tr.appendChild(tdNome);
       tr.appendChild(tdTipoAcesso);
       tr.appendChild(tdArea);
       tr.appendChild(tdSubarea);
       tr.appendChild(tdCargo);
-      tr.appendChild(tdResponsavel);
       tr.appendChild(tdAcoes);
       tbody.appendChild(tr);
     });
@@ -18959,7 +18980,25 @@ function resetFormUsuario() {
   btnSalvarUsuario.textContent = "Adicionar";
   btnCancelarEdicaoUsuario.classList.add("hidden");
   usuarioFormTitulo.textContent = "Adicionar usuário";
+  inputUsuarioSenha.type = "password";
+  overlayUsuario.classList.add("hidden");
 }
+
+// Modal de criar/editar usuário (2026-12-01).
+// Senha padrão (provisória — a pessoa é convidada a trocar no 1º acesso).
+el("btn-usuario-senha-padrao").addEventListener("click", () => {
+  inputUsuarioSenha.value = "123456";
+  inputUsuarioSenha.type = "text"; // mostra pro admin ver o que foi preenchido
+});
+inputUsuarioSenha.addEventListener("input", () => { inputUsuarioSenha.type = "password"; });
+const overlayUsuario = el("overlay-usuario");
+el("btn-abrir-novo-usuario").addEventListener("click", () => {
+  resetFormUsuario();
+  overlayUsuario.classList.remove("hidden");
+  inputUsuarioPrimeiroNome.focus();
+});
+el("usuario-modal-fechar").addEventListener("click", resetFormUsuario);
+overlayUsuario.addEventListener("keydown", (e) => { if (e.key === "Escape") resetFormUsuario(); });
 
 function abrirEdicaoUsuario(u) {
   inputUsuarioNome.value = u.usuario;
@@ -18969,11 +19008,15 @@ function abrirEdicaoUsuario(u) {
   inputUsuarioTipoAcesso.value = u.perfil || "analista";
   montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo, u);
   inputUsuarioResponsavel.value = u.nome_responsavel || "";
+  inputUsuarioPrimeiroNome.value = u.nome || "";
+  inputUsuarioSobrenome.value = u.sobrenome || "";
   editandoUsuarioId = u.id;
   btnSalvarUsuario.textContent = "Salvar edição";
   btnCancelarEdicaoUsuario.classList.remove("hidden");
   usuarioFormTitulo.textContent = "Editar usuário";
-  inputUsuarioNome.focus();
+  btnCancelarEdicaoUsuario.classList.add("hidden");
+  overlayUsuario.classList.remove("hidden");
+  inputUsuarioPrimeiroNome.focus();
 }
 
 btnCancelarEdicaoUsuario.addEventListener("click", resetFormUsuario);
@@ -18990,6 +19033,8 @@ formNovoUsuario.addEventListener("submit", async (e) => {
     subarea: inputUsuarioSubarea.value,
     cargo: inputUsuarioCargo.value,
     nome_responsavel: inputUsuarioResponsavel.value,
+    nome: inputUsuarioPrimeiroNome.value,
+    sobrenome: inputUsuarioSobrenome.value,
   };
   if (!payload.usuario) return;
   if (!editandoUsuarioId && !payload.senha) return;
@@ -19002,7 +19047,7 @@ formNovoUsuario.addEventListener("submit", async (e) => {
       body: JSON.stringify(payload),
     });
     const data = await parseJsonResponse(r);
-    if (!data.ok) return mostrarErroUsuarios(data.error || "Falha ao salvar usuário.");
+    if (!data.ok) return alert(data.error || "Falha ao salvar usuário."); // modal aberto: erro em cima dele
     mostrarErroUsuarios("");
     resetFormUsuario();
     await carregarAppUsuarios();
@@ -19033,10 +19078,15 @@ function mostrarResultadoUsuariosLote(msg, erro) {
   usuariosLoteResultado.classList.toggle("hidden", !msg);
 }
 
+// Abre em modal (2026-12-01), igual ao "Adicionar usuário".
+const overlayUsuariosLote = el("overlay-usuarios-lote");
 btnUsuariosLoteToggle.addEventListener("click", () => {
-  usuariosLotePainel.classList.toggle("hidden");
   mostrarResultadoUsuariosLote("");
+  overlayUsuariosLote.classList.remove("hidden");
+  usuariosLoteNomes.focus();
 });
+el("usuarios-lote-fechar").addEventListener("click", () => overlayUsuariosLote.classList.add("hidden"));
+overlayUsuariosLote.addEventListener("keydown", (e) => { if (e.key === "Escape") overlayUsuariosLote.classList.add("hidden"); });
 
 btnUsuariosLoteCriar.addEventListener("click", async () => {
   const nomes = usuariosLoteNomes.value.split("\n").map((n) => n.trim()).filter(Boolean);
@@ -19698,6 +19748,24 @@ function abrirMinhaSenha() {
 el("btn-minha-conta-senha").addEventListener("click", abrirMinhaSenha);
 el("minha-senha-fechar").addEventListener("click", () => overlayMinhaSenha.classList.add("hidden"));
 
+// Senha provisória (definida/restaurada pelo admin): sugere trocar no
+// primeiro acesso — uma vez por sessão do navegador, dá pra adiar.
+(function sugerirTrocaSenhaProvisoria() {
+  if (document.body.dataset.senhaProvisoria !== "1") return;
+  if (sessionStorage.getItem("senhaProvisoriaAdiada") === "1") return;
+  formMinhaSenha.reset();
+  minhaSenhaMsg.textContent = "";
+  el("minha-senha-aviso-provisoria").classList.remove("hidden");
+  el("minha-senha-depois").classList.remove("hidden");
+  overlayMinhaSenha.classList.remove("hidden");
+  inputMinhaSenhaAtual.placeholder = "Senha atual (a provisória)";
+  inputMinhaSenhaAtual.focus();
+})();
+el("minha-senha-depois").addEventListener("click", () => {
+  sessionStorage.setItem("senhaProvisoriaAdiada", "1");
+  overlayMinhaSenha.classList.add("hidden");
+});
+
 el("btn-minha-conta").addEventListener("click", () => {
   appMenuDropdown.classList.add("hidden");
   irParaTela("minha-conta");
@@ -19727,6 +19795,9 @@ formMinhaSenha.addEventListener("submit", async (e) => {
       return;
     }
     formMinhaSenha.reset();
+    document.body.dataset.senhaProvisoria = "";
+    el("minha-senha-aviso-provisoria").classList.add("hidden");
+    el("minha-senha-depois").classList.add("hidden");
     minhaSenhaMsg.textContent = "Senha alterada com sucesso.";
     minhaSenhaMsg.style.color = "";
   } catch (err) {
@@ -20908,7 +20979,9 @@ function npsConstruirItem(a) {
   meta.className = "nps-item-meta";
   const partes = [`ID central: ${a.idcentral}`];
   if (a.email) partes.push(a.email);
-  if (a.cliente && a.cliente.csm) partes.push(`CSM: ${a.cliente.csm}`);
+  if (a.cliente && responsavelExibido(a.cliente)) {
+    partes.push(`${emImplantacao(a.cliente) ? "Implantador" : "CS"}: ${responsavelExibido(a.cliente)}`);
+  }
   if (a.criado_em) {
     partes.push(`Recebida em ${new Date(a.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}`);
   }
@@ -20943,9 +21016,76 @@ function npsConstruirItem(a) {
   return item;
 }
 
+// Filtros por CS e busca de cliente (2026-12-01). Com algum deles ativo, os
+// cartões são recalculados só com as avaliações filtradas (sem variação vs.
+// período anterior, que vem pronta do servidor sem filtro).
+let npsFiltroCsm = "";
+let npsBusca = "";
+let npsResumoServidor = null;
+
+function npsNormalizar(t) {
+  return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+
+function npsAvaliacoesFiltradas() {
+  const termo = npsNormalizar(npsBusca.trim());
+  return npsAvaliacoes.filter((a) => {
+    // Responsável = mesma regra do resto do app: em implantação é o
+    // implantador; depois, o CS.
+    if (npsFiltroCsm && responsavelExibido(a.cliente) !== npsFiltroCsm) return false;
+    if (!termo) return true;
+    return npsNormalizar([a.cliente && a.cliente.nome, a.idcentral, a.email, a.texto].join(" ")).includes(termo);
+  });
+}
+
+function npsAtualizarCartoesFiltrados() {
+  if (!npsResumoServidor) return;
+  if (!npsFiltroCsm && !npsBusca.trim()) {
+    npsRenderizarCartoes(npsResumoServidor.atual, npsResumoServidor.anterior);
+    return;
+  }
+  const base = npsAvaliacoesFiltradas();
+  const total = base.length;
+  const conta = (cat) => base.filter((a) => NPS_CATEGORIA(a.score) === cat).length;
+  const det = conta("detratores"), pas = conta("passivos"), pro = conta("promotores");
+  const pct = (n) => (total ? (n * 100) / total : 0);
+  npsRenderizarCartoes({
+    total, detratores: det, passivos: pas, promotores: pro,
+    pct_detratores: pct(det), pct_passivos: pct(pas), pct_promotores: pct(pro),
+    nps: total ? Math.round(pct(pro) - pct(det)) : null,
+  }, null);
+}
+
+function npsPopularFiltroCsm() {
+  const sel = el("nps-filtro-csm");
+  const nomes = [...new Set(npsAvaliacoes.map((a) => responsavelExibido(a.cliente)).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
+  sel.innerHTML = '<option value="">Todos os responsáveis</option>';
+  nomes.forEach((n) => {
+    const o = document.createElement("option");
+    o.value = n;
+    o.textContent = n;
+    sel.appendChild(o);
+  });
+  if (npsFiltroCsm && !nomes.includes(npsFiltroCsm)) npsFiltroCsm = "";
+  sel.value = npsFiltroCsm;
+}
+
+el("nps-filtro-csm").addEventListener("change", (e) => {
+  npsFiltroCsm = e.target.value;
+  npsAtualizarCartoesFiltrados();
+  npsRenderizarLista();
+});
+el("nps-busca").addEventListener("input", (e) => {
+  npsBusca = e.target.value;
+  npsAtualizarCartoesFiltrados();
+  npsRenderizarLista();
+});
+
 function npsRenderizarLista() {
   const lista = el("nps-lista");
-  const visiveis = npsFiltro === "nps" ? npsAvaliacoes : npsAvaliacoes.filter((a) => NPS_CATEGORIA(a.score) === npsFiltro);
+  const base = npsAvaliacoesFiltradas();
+  const visiveis = npsFiltro === "nps" ? base : base.filter((a) => NPS_CATEGORIA(a.score) === npsFiltro);
   document.querySelectorAll("#tela-nps-crm .nps-cartao").forEach((cartao) => {
     const ativo = cartao.dataset.filtro === npsFiltro;
     cartao.classList.toggle("nps-cartao-ativo", ativo);
@@ -20994,7 +21134,9 @@ async function carregarNpsCrm() {
     if (seq !== npsSeq) return;
     if (!data.ok) throw new Error(data.error || "Falha ao carregar as avaliações de NPS.");
     npsAvaliacoes = data.avaliacoes || [];
-    npsRenderizarCartoes(data.atual, data.anterior);
+    npsResumoServidor = { atual: data.atual, anterior: data.anterior };
+    npsPopularFiltroCsm();
+    npsAtualizarCartoesFiltrados();
     npsRenderizarLista();
   } catch (e) {
     if (seq !== npsSeq) return;
@@ -21729,7 +21871,35 @@ function renderizarGradeEquipe() {
     grid.innerHTML = '<p class="placeholder">Ninguém encontrado.</p>';
     return;
   }
+  // Divisão por setor (2026-12-01): uma seção por área, sem subárea.
+  const ordemSetor = ["CS", "Comercial", "Suporte", "Treinamento", "Financeiro"];
+  const setorDe = (u) => u.area || "Sem setor";
+  const grupos = new Map();
   filtrados.forEach((u) => {
+    const k = setorDe(u);
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(u);
+  });
+  const posicao = (k) => (ordemSetor.includes(k) ? ordemSetor.indexOf(k) : (k === "Sem setor" ? 999 : 500));
+  [...grupos.keys()].sort((a, b) => posicao(a) - posicao(b) || a.localeCompare(b, "pt-BR")).forEach((setor) => {
+    const secao = document.createElement("section");
+    secao.className = "equipe-setor";
+    const titulo = document.createElement("h3");
+    titulo.className = "equipe-setor-titulo";
+    titulo.innerHTML = `<span></span><small>${grupos.get(setor).length}</small>`;
+    titulo.firstChild.textContent = setor;
+    const gradeSetor = document.createElement("div");
+    gradeSetor.className = "equipe-grid";
+    secao.append(titulo, gradeSetor);
+    grid.appendChild(secao);
+    grupos.get(setor)
+      .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"))
+      .forEach((u) => gradeSetor.appendChild(equipeMontarCard(u)));
+  });
+}
+
+function equipeMontarCard(u) {
+  {
     const card = document.createElement("button");
     card.type = "button";
     card.className = "equipe-card";
@@ -21745,8 +21915,8 @@ function renderizarGradeEquipe() {
     info.append(nome, area);
     card.append(avatar, info);
     card.addEventListener("click", () => irParaPerfilEquipe(u.id));
-    grid.appendChild(card);
-  });
+    return card;
+  }
 }
 
 function equipeLinhaContato(icone, rotulo, valor, href, extra) {
@@ -26414,8 +26584,11 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
   ], valores, emEdicao));
 
   principal.appendChild(construirFichaCadastroSecao("Relacionamento", [
-    { chave: "implantador", rotulo: "Implantador", tipo: "usuario", query: "area_prefix=CS" },
-    { chave: "csm", rotulo: "CS de onboarding", tipo: "usuario", query: "area_prefix=CS" },
+    { chave: "implantador", rotulo: "Implantador", tipo: "usuario", query: "area_prefix=CS&subarea=Implantação" },
+    {
+      chave: "csm", rotulo: normalizarFase(implantacao.estagio) === "ongoing" ? "CS de ongoing" : "CS de onboarding",
+      tipo: "usuario", query: queryCsDaFase(implantacao.estagio),
+    },
     { chave: "vendedor", rotulo: "Consultor Comercial", tipo: "usuario", query: "area=Comercial" },
     { chave: "decisor_nome", rotulo: "Nome do Decisor", tipo: "texto" },
     { chave: "decisor_whatsapp", rotulo: "WhatsApp do Decisor", tipo: "tel", placeholder: "(00) 00000-0000" },
@@ -26585,33 +26758,48 @@ function construirFichaLinhaBoletos(implantacao, dp) {
 }
 let fichaSubAbaAtual = "geral";
 
-function construirFichaSubAbas(ativa) {
+// Componente de abas (estilo aba de navegador) — 2026-12-01. TODA barra de
+// sub-abas do app usa este componente: mudou o visual/comportamento aqui,
+// muda em todos os lugares. `abas` = [[chave, rótulo, ícone?], ...];
+// `aoTrocar(chave)` só é chamado quando a aba clicada não é a ativa.
+function construirAbasNavegador(abas, ativa, aoTrocar) {
   const nav = document.createElement("div");
-  // Visual de aba de navegador (2026-12-01) — só nas sub-abas da Visão Geral.
   nav.className = "ficha-subabas ficha-subabas-navegador";
   nav.setAttribute("role", "tablist");
-  FICHA_SUB_ABAS.forEach(([chave, rotulo]) => {
+  abas.forEach(([chave, rotulo, nomeIcone]) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ficha-subaba" + (chave === ativa ? " ativo" : "");
-    const icone = document.createElement("span");
-    icone.className = "material-symbols-outlined ficha-subaba-icone";
-    icone.setAttribute("aria-hidden", "true");
-    icone.textContent = FICHA_SUB_ABAS_ICONE[chave] || "tab";
+    if (nomeIcone) {
+      const icone = document.createElement("span");
+      icone.className = "material-symbols-outlined ficha-subaba-icone";
+      icone.setAttribute("aria-hidden", "true");
+      icone.textContent = nomeIcone;
+      btn.appendChild(icone);
+    }
     const texto = document.createElement("span");
     texto.textContent = rotulo;
-    btn.append(icone, texto);
+    btn.appendChild(texto);
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(chave === ativa));
     btn.addEventListener("click", () => {
-      if (chave === fichaSubAbaAtual) return;
-      if (!confirmarDescartarFichaCadastro()) return;
-      fichaSubAbaAtual = chave;
-      mostrarFichaAba("geral");
+      if (chave !== ativa) aoTrocar(chave);
     });
     nav.appendChild(btn);
   });
   return nav;
+}
+
+function construirFichaSubAbas(ativa) {
+  return construirAbasNavegador(
+    FICHA_SUB_ABAS.map(([chave, rotulo]) => [chave, rotulo, FICHA_SUB_ABAS_ICONE[chave]]),
+    ativa,
+    (chave) => {
+      if (!confirmarDescartarFichaCadastro()) return;
+      fichaSubAbaAtual = chave;
+      mostrarFichaAba("geral");
+    },
+  );
 }
 
 // --- Aba Timeline (Histórico da Ficha) ---
@@ -28025,30 +28213,14 @@ const FICHA_HISTORICO_AREAS_ICONE = {
 };
 
 function construirFichaHistoricoAbas(ativa) {
-  const nav = document.createElement("div");
-  nav.className = "ficha-subabas ficha-subabas-navegador";
-  nav.setAttribute("role", "tablist");
-  FICHA_HISTORICO_AREAS.forEach(([chave, rotulo]) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "ficha-subaba" + (chave === ativa ? " ativo" : "");
-    const icone = document.createElement("span");
-    icone.className = "material-symbols-outlined ficha-subaba-icone";
-    icone.setAttribute("aria-hidden", "true");
-    icone.textContent = FICHA_HISTORICO_AREAS_ICONE[chave] || "tab";
-    const texto = document.createElement("span");
-    texto.textContent = rotulo;
-    btn.append(icone, texto);
-    btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", String(chave === ativa));
-    btn.addEventListener("click", () => {
-      if (chave === fichaHistoricoAreaAtual) return;
+  return construirAbasNavegador(
+    FICHA_HISTORICO_AREAS.map(([chave, rotulo]) => [chave, rotulo, FICHA_HISTORICO_AREAS_ICONE[chave]]),
+    ativa,
+    (chave) => {
       fichaHistoricoAreaAtual = chave;
       mostrarFichaAba("historico");
-    });
-    nav.appendChild(btn);
-  });
-  return nav;
+    },
+  );
 }
 
 // Sub-aba "Suporte" combina acontecimentos manuais com chamados concluídos e
@@ -28321,8 +28493,7 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
 
   // Atenção/Pendências — concentra tudo que precisa de ação num só lugar, em
   // vez de espalhado pela tela. Sem nenhuma pendência, o card nem aparece.
-  const alertasCard = construirFichaAlertasCard(implantacao, migracao);
-  if (alertasCard) wrap.appendChild(alertasCard);
+  // Card "Atenção" removido da Visão Geral a pedido da usuária (2026-12-01).
 
   if (implantacao) {
     wrap.appendChild(construirFichaContatosSecao(implantacao));
@@ -30056,24 +30227,17 @@ async function recarregarFichaNaMigracao(idcentral, subAba) {
 }
 
 function construirFichaMigracaoSubAbas(ativa, totalHistorico) {
-  const nav = document.createElement("div");
-  nav.className = "ficha-subabas";
-  nav.setAttribute("role", "tablist");
-  [["ativa", "Ativa"], ["historico", `Histórico${totalHistorico ? ` (${totalHistorico})` : ""}`]].forEach(([chave, rotulo]) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "ficha-subaba" + (chave === ativa ? " ativo" : "");
-    btn.textContent = rotulo;
-    btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", String(chave === ativa));
-    btn.addEventListener("click", () => {
-      if (chave === fichaMigracaoSubAba) return;
+  return construirAbasNavegador(
+    [
+      ["ativa", "Ativa", "sync_alt"],
+      ["historico", `Histórico${totalHistorico ? ` (${totalHistorico})` : ""}`, "history"],
+    ],
+    ativa,
+    (chave) => {
       fichaMigracaoSubAba = chave;
       mostrarFichaAba("migracao");
-    });
-    nav.appendChild(btn);
-  });
-  return nav;
+    },
+  );
 }
 
 function construirFichaMigracao(implantacao, migracao, migracoes) {

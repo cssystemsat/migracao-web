@@ -339,3 +339,6 @@ aplicação.
   `requirements.txt` — uma atualização automática dessas libs já quebrou
   produção com erro "Invalid database id (default)". Não atualizar essas
   libs sem testar a aplicação de ponta a ponta.
+
+## Componente de abas (2026-12-01)
+Toda barra de sub-abas usa `construirAbasNavegador(abas, ativa, aoTrocar)` em `static/script.js` (visual de aba de navegador, classes `.ficha-subabas-navegador`/`.ficha-subaba` no style.css). Hoje: Visão Geral, Histórico e Migração da Ficha. Não criar barra de abas à mão — mudanças de visual vão no componente e valem pra todos.
