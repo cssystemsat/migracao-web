@@ -1867,7 +1867,9 @@ def excluir_modelo_comando(comando_id):
 # automaticamente aos eventos sintéticos de avaliação da Wootric — ver
 # construirEventosSinteticosWootric em script.js. Ordem precisa bater com
 # IMPLANTACAO_SETORES em script.js.
-IMPLANTACAO_SETORES = ["Implantação", "Migração", "Suporte", "Comercial", "Treinamento", "Financeiro", "NPS"]
+# "CS" (2026-12-01): acompanhamento do CS de onboarding/ongoing — era
+# "CSM" na aba Fricção da planilha.
+IMPLANTACAO_SETORES = ["Implantação", "CS", "Migração", "Suporte", "Comercial", "Treinamento", "Financeiro", "NPS"]
 # Tag opcional do acontecimento — colore a bolinha na Timeline da Ficha
 # (aba Histórico). Mesma lista/cores do "Acompanhamento de cliente" do
 # kanban_dashboard_dev, replicada aqui pra manter o mesmo formato visual.
@@ -1878,6 +1880,8 @@ IMPLANTACAO_SETORES = ["Implantação", "Migração", "Suporte", "Comercial", "T
 EVENTO_TAGS = [
     "Operação", "Migração", "Fricção", "Sugestão de desenvolvimento", "Travamento", "Problema",
     "Comercial", "Treinamento", "Financeiro",
+    # 2026-12-01 (vindas da aba Fricção da planilha)
+    "Contato ativo", "Contato passivo", "Risco de cancelamento", "Novo projeto",
 ]
 # Etapas oficiais do Kanban de Implantação (Fase 1 só usa o campo pra guardar/exibir;
 # a visão em Kanban propriamente dita é de uma fase seguinte).
@@ -3095,6 +3099,36 @@ COLUNAS_PLANILHA_CS = {
     "valor_contrato": "55 - Valor de contrato",
 }
 
+# Aba "ongoing" da mesma planilha (2026-12-01): clientes antigos, já em
+# Ongoing. Cabeçalhos diferentes da aba Onboarding; campo que não existe
+# nesta aba (momento, valor de contrato, marcos) fica de fora do mapa — o
+# sync não mexe nele (nem cria, nem sobrescreve).
+PLANILHA_CS_ONGOING_URL = (
+    "https://docs.google.com/spreadsheets/d/1EJnd8R_3dSSBn9ERl3nRcYcBZWJJiI16tkuaT026Hhc"
+    "/export?format=csv&gid=1152476970"
+)
+COLUNAS_PLANILHA_ONGOING = {
+    "cliente": "2 - Cliente",
+    "csm": "CS",
+    "data_entrada": "4 - Entrada",
+    "flag": "15 - Flag",
+    "idcentral": "ID central",
+    "vendedor": "vendedor",
+    "vendedor_alt": "Vendedor farm",
+    "persona": "Persona real",
+    "objetivo": "Objetivos do cliente",
+    "decisor_nome": "Decisor",
+    "decisor_whatsapp": "Contato",
+    "cidade": "Cidade",
+    "estado": "Estado",
+}
+# (aba, url, mapa de colunas) — a Onboarding vem primeiro e tem prioridade:
+# cliente que aparece nas duas fica com a linha da Onboarding.
+ABAS_PLANILHA_CS = [
+    ("onboarding", PLANILHA_CS_URL, COLUNAS_PLANILHA_CS),
+    ("ongoing", PLANILHA_CS_ONGOING_URL, COLUNAS_PLANILHA_ONGOING),
+]
+
 # (campo, rótulo de exibição) — na ordem que aparece no relatório de mudanças.
 CAMPOS_SYNC_PLANILHA = [
     ("cliente", "Cliente"),
@@ -3111,7 +3145,14 @@ CAMPOS_SYNC_PLANILHA = [
     ("estado", "Estado"),
     ("valor_contrato", "Valor de contrato"),
     ("codigo_idcentral", "Código IdCentral"),
+    ("implantador", "Implantador"),
 ]
+
+# Na planilha, a coluna de CS traz o IMPLANTADOR enquanto o cliente está em
+# implantação (Duda/João). Par fixo implantador -> CS de onboarding
+# (decisão da usuária, 2026-12-01): o nome vai pro Implantador e o CS vira o
+# par. Chave = nome em minúsculas, sem acento.
+PAR_IMPLANTADOR_CS = {"duda": "Ana Modesto", "joao": "Lucas"}
 
 # Marcos da aba Onboarding: "OK" = concluído; data ou vazio = pendente (a
 # data é o prazo, não a conclusão). A planilha manda — mesmo racional dos
@@ -3128,6 +3169,8 @@ COLUNAS_PLANILHA_MARCOS = {
 # (coluna, rótulo curto da prévia) — último boleto + boletos do 1º ao 12º mês.
 COLUNAS_PLANILHA_BOLETOS = [("6 - Ultimo boleto", "último")] + [
     (f"{42 + n} - {n}", f"{n}º mês") for n in range(1, 13)
+] + [
+    (str(n), f"{n}º mês") for n in range(1, 13)  # aba ongoing: cabeçalho "1".."12"
 ]
 
 
@@ -3223,59 +3266,76 @@ def _parse_valor_planilha(txt):
     return -valor if negativo else valor
 
 
-def _buscar_planilha_cs():
-    r = requests.get(PLANILHA_CS_URL, timeout=20)
+def _buscar_planilha_cs(url=PLANILHA_CS_URL):
+    r = requests.get(url, timeout=20)
     r.raise_for_status()
     return pd.read_csv(io.BytesIO(r.content), dtype=str, keep_default_na=False)
 
 
-def _linha_planilha_para_dados(row):
+def _linha_planilha_para_dados(row, colunas=None):
     """Já devolve os valores normalizados/validados do jeito que _dados_cliente()
     também validaria (mesma regra de enum pra flag/persona/estado) — se isso não
     for feito aqui, um valor inválido na planilha (ex.: UF "BH", que não é sigla
     de estado) bateria diferente na hora de CRIAR (passa por _dados_cliente, vira
     "") do que na hora de ATUALIZAR (ia direto pro Firestore, ficava "BH") e o
-    item nunca saía do relatório de sincronização — sempre "mudou" de novo."""
-    vendedor = str(row.get(COLUNAS_PLANILHA_CS["vendedor"], "")).strip()
-    if not vendedor:
-        vendedor = str(row.get(COLUNAS_PLANILHA_CS["vendedor_alt"], "")).strip()
+    item nunca saía do relatório de sincronização — sempre "mudou" de novo.
 
-    flag = str(row.get(COLUNAS_PLANILHA_CS["flag"], "")).strip()
+    `colunas` = mapa da aba (padrão: Onboarding). Campo sem coluna na aba vai
+    em `_ausentes` e o sync não mexe nele."""
+    colunas = colunas or COLUNAS_PLANILHA_CS
+
+    def col(chave):
+        nome = colunas.get(chave)
+        return str(row.get(nome, "")).strip() if nome else ""
+
+    vendedor = col("vendedor") or col("vendedor_alt")
+    flag = col("flag")
     if flag not in FLAG_CLIENTE_OPCOES:
         flag = ""
-    persona = str(row.get(COLUNAS_PLANILHA_CS["persona"], "")).strip()
+    persona = col("persona")
     if persona not in PERSONA_CLIENTE_OPCOES:
         persona = ""
-    estado = str(row.get(COLUNAS_PLANILHA_CS["estado"], "")).strip().upper()
+    estado = col("estado").upper()
     if estado not in SIGLAS_ESTADOS_BRASIL:
         estado = ""
 
     # IdCentral = nome da central no padrão SSX_ (1ª coluna da planilha, sem
     # cabeçalho útil); o número da coluna "Id central" é o Código IdCentral
     # (usado por Wootric/SSXDesk). Até 2026-12-01 o número ia pro IdCentral.
+    csm = col("csm")
+    implantador = ""
+    par = PAR_IMPLANTADOR_CS.get(_normalizar_texto_planilha(csm))
+    if par:
+        implantador, csm = csm, par
+
     return {
         "idcentral": str(row.iloc[0] if len(row) else "").strip(),
-        "codigo_idcentral": str(row.get(COLUNAS_PLANILHA_CS["idcentral"], "")).strip(),
-        "cliente": str(row.get(COLUNAS_PLANILHA_CS["cliente"], "")).strip(),
-        "csm": str(row.get(COLUNAS_PLANILHA_CS["csm"], "")).strip(),
-        "data_entrada": _parse_data_planilha(row.get(COLUNAS_PLANILHA_CS["data_entrada"], "")),
-        "momento": _mapear_momento_planilha(row.get(COLUNAS_PLANILHA_CS["momento"], "")),
+        "codigo_idcentral": col("idcentral"),
+        "cliente": col("cliente"),
+        "csm": csm,
+        "implantador": implantador,
+        "data_entrada": _parse_data_planilha(col("data_entrada")),
+        "momento": _mapear_momento_planilha(col("momento")),
         "flag": flag,
         "vendedor": vendedor,
         "persona": persona,
-        "objetivo": str(row.get(COLUNAS_PLANILHA_CS["objetivo"], "")).strip(),
-        "decisor_nome": str(row.get(COLUNAS_PLANILHA_CS["decisor_nome"], "")).strip(),
-        "decisor_whatsapp": str(row.get(COLUNAS_PLANILHA_CS["decisor_whatsapp"], "")).strip(),
-        "cidade": str(row.get(COLUNAS_PLANILHA_CS["cidade"], "")).strip(),
+        "objetivo": col("objetivo"),
+        "decisor_nome": col("decisor_nome"),
+        "decisor_whatsapp": col("decisor_whatsapp"),
+        "cidade": col("cidade"),
         "estado": estado,
-        "valor_contrato": _parse_valor_planilha(row.get(COLUNAS_PLANILHA_CS["valor_contrato"], "")),
+        "valor_contrato": _parse_valor_planilha(col("valor_contrato")),
         "marcos_concluidos": _marcos_da_linha_planilha(row),
+        # Implantador só é mexido quando a planilha traz um implantador na
+        # coluna de CS — senão não apaga o que já está no app.
+        "_ausentes": {c for c, _ in CAMPOS_SYNC_PLANILHA
+                      if c not in ("codigo_idcentral", "implantador") and c not in colunas}
+                     | (set() if implantador else {"implantador"}),
     }
 
 
 def _montar_relatorio_sync_planilha():
-    df = _buscar_planilha_cs()
-    primeira_coluna = df.columns[0] if len(df.columns) else None
+    abas = [(aba, _buscar_planilha_cs(url), colunas) for aba, url, colunas in ABAS_PLANILHA_CS]
 
     todos_clientes = clientes_sql.listar_clientes()
     clientes_por_idcentral = {
@@ -3290,14 +3350,16 @@ def _montar_relatorio_sync_planilha():
     itens = []
     sem_idcentral = []
     vistos = set()
-    for _, row in df.iterrows():
-        novo = _linha_planilha_para_dados(row)
+    linhas = [(aba, df, colunas, row) for aba, df, colunas in abas for _, row in df.iterrows()]
+    for aba, df, colunas, row in linhas:
+        primeira_coluna = df.columns[0] if len(df.columns) else None
+        novo = _linha_planilha_para_dados(row, colunas)
         if not novo["idcentral"]:
             if novo["cliente"]:
                 sem_idcentral.append(novo["cliente"])
             continue
         if novo["idcentral"] in vistos:
-            continue  # Id central duplicado na planilha - fica só a primeira ocorrência
+            continue  # já veio de outra linha/aba — fica a primeira (Onboarding tem prioridade)
         vistos.add(novo["idcentral"])
 
         linha_raw = {
@@ -3313,22 +3375,33 @@ def _montar_relatorio_sync_planilha():
                 {"campo": campo, "rotulo": rotulo, "de": "", "para": novo[campo]}
                 for campo, rotulo in CAMPOS_SYNC_PLANILHA if novo[campo]
             ]
+            if aba == "ongoing":
+                mudancas.insert(0, {"campo": "estagio", "rotulo": "Fase de vida", "de": "", "para": "Ongoing"})
             if novo["marcos_concluidos"]:
                 mudancas.append({"campo": "marcos_concluidos", "rotulo": "Marcos concluídos",
                                  "de": "", "para": _rotulo_marcos(novo["marcos_concluidos"])})
             itens.append({
-                "idcentral": novo["idcentral"], "cliente": novo["cliente"], "cliente_id": None,
+                "idcentral": novo["idcentral"], "cliente": novo["cliente"], "cliente_id": None, "aba": aba,
                 "acao": "criar", "mudancas": mudancas, "novo": novo, "linha_raw": linha_raw,
             })
             continue
 
         cliente_id, dados_atuais = existente
+        if aba == "ongoing" and dados_atuais.get("estagio") != "ongoing":
+            continue  # aba ongoing só atualiza quem já está em Ongoing no app
         mudancas = []
         for campo, rotulo in CAMPOS_SYNC_PLANILHA:
+            if campo in novo["_ausentes"]:
+                continue  # coluna não existe nesta aba — não mexe
             valor_novo = novo[campo]
             if campo == "momento" and not valor_novo:
                 continue  # rótulo não reconhecido na planilha - não mexe no que já tá no app
             valor_atual = dados_atuais.get(campo, 0.0 if campo == "valor_contrato" else "")
+            if campo == "valor_contrato" and not valor_novo and valor_atual:
+                # Planilha zerada/vazia não apaga valor já cadastrado no app
+                # (2026-12-01: vários "R$ 0,00" com boletos preenchidos).
+                novo["_ausentes"].add("valor_contrato")
+                continue
             if campo == "valor_contrato":
                 diferente = round(float(valor_atual or 0), 2) != round(float(valor_novo or 0), 2)
             else:
@@ -3359,14 +3432,14 @@ def _montar_relatorio_sync_planilha():
 
         if mudancas:
             itens.append({
-                "idcentral": novo["idcentral"], "cliente": novo["cliente"], "cliente_id": cliente_id,
+                "idcentral": novo["idcentral"], "cliente": novo["cliente"], "cliente_id": cliente_id, "aba": aba,
                 "acao": "atualizar", "mudancas": mudancas, "novo": novo, "linha_raw": linha_raw,
             })
 
     return {
         "itens": itens,
         "sem_idcentral": sem_idcentral,
-        "total_linhas": int(len(df)),
+        "total_linhas": int(sum(len(df) for _, df, _ in abas)),
         "resumo": {
             "criar": sum(1 for i in itens if i["acao"] == "criar"),
             "atualizar": sum(1 for i in itens if i["acao"] == "atualizar"),
@@ -3436,6 +3509,16 @@ def _aplicar_itens_sync_planilha(itens):
                                    "motivo": "IdCentral inválido."})
                 continue
             dados["dados_planilha"] = item["linha_raw"]
+            if item.get("aba") == "ongoing":
+                # Cliente antigo, entra direto em Ongoing: sem trilha de
+                # implantação, já implantado (sem data — não é implantação
+                # nova), fase de entrada Ongoing (fora das métricas de
+                # implantação/onboarding).
+                dados.update({
+                    "estagio": "ongoing", "tem_implantacao": False, "fase_entrada": "ongoing",
+                    "implantado": True, "implantado_em": "",
+                    "implantado_por": "Sincronizar Planilha (aba ongoing)",
+                })
             if novo.get("marcos_concluidos"):
                 dados.update(_campos_marcos_da_planilha({}, novo["marcos_concluidos"]))
             try:
@@ -3447,7 +3530,8 @@ def _aplicar_itens_sync_planilha(itens):
             existentes.add(novo["idcentral"])
             criados += 1
         else:
-            campos = {c: novo[c] for c in campos_chaves if not (c == "momento" and not novo[c])}
+            campos = {c: novo[c] for c in campos_chaves
+                      if c not in novo["_ausentes"] and not (c == "momento" and not novo[c])}
             campos["dados_planilha"] = item["linha_raw"]
             mudou_marcos = any(m["campo"] == "marcos_concluidos" for m in item["mudancas"])
             if mudou_marcos:

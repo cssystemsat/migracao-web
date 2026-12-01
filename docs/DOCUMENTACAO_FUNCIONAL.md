@@ -293,6 +293,9 @@ não significa implantado; a passagem pra Ongoing é manual).
   do tempo dos boletos" (colunas "43 - 1" … "54 - 12" da aba Onboarding; mês
   atual contado da data de entrada). O stepper de progresso continua no
   painel "Visão Geral".
+- Sincronizar Planilha lê as abas **Onboarding** e **ongoing** (Onboarding tem
+  prioridade; ongoing cria clientes em Ongoing, já implantados, sem trilha de
+  implantação). Ver HISTORICO_DECISOES.md.
 - Sincronizar Planilha: **IdCentral** = nome SSX_ (1ª coluna da aba
   Onboarding); **Código IdCentral** = número da coluna "Id central". Cliente
   existente é encontrado pelo IdCentral ou, se não, pelo Código.

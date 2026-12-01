@@ -1209,7 +1209,7 @@ function montarCardMarcos(c) {
   }
   if (linhaDados.childElementCount) card.appendChild(linhaDados);
 
-  card.appendChild(linhaCardMarcos("pessoa", c.csm || "Sem responsável"));
+  card.appendChild(linhaCardMarcos("pessoa", responsavelExibido(c) || "Sem responsável"));
   return card;
 }
 
@@ -1499,7 +1499,7 @@ function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, on
     const etapaLabel = IMPLANTACAO_ETAPA_LABELS[c.etapa] || IMPLANTACAO_ETAPA_LABELS["marco-1"];
     // Trilha de implantação, paralela ao onboarding (2026-12-01).
     const faseLabel = c.implantado ? "Implantado" : `Em andamento${c.implantador ? ` · ${c.implantador}` : ""}`;
-    [c.idcentral, c.cliente, faseLabel, formatarDataBRSimples(c.data_entrada), c.objetivo, formatarMoedaBRL(c.valor_contrato), c.ultima_acao, etapaLabel, c.csm].forEach((v, i) => {
+    [c.idcentral, c.cliente, faseLabel, formatarDataBRSimples(c.data_entrada), c.objetivo, formatarMoedaBRL(c.valor_contrato), c.ultima_acao, etapaLabel, responsavelExibido(c)].forEach((v, i) => {
       const td = document.createElement("td");
       td.textContent = v === null || v === undefined || v === "" ? "-" : String(v);
       if (headers[i] === "Objetivo") {
@@ -1579,7 +1579,7 @@ async function mostrarTabelaImplantacaoClientes() {
   selectFiltroCsm.className = "implantacao-filtro-csm";
   const optTodos = document.createElement("option");
   optTodos.value = "";
-  optTodos.textContent = "Todos os CSMs";
+  optTodos.textContent = "Todos os responsáveis";
   selectFiltroCsm.appendChild(optTodos);
   (await buscarUsuariosOpcoes("area_prefix=CS")).forEach((u) => {
     const opt = document.createElement("option");
@@ -1631,7 +1631,7 @@ async function mostrarTabelaImplantacaoClientes() {
       filtrados = filtrados.filter((c) => normalizarBusca(`${c.cliente || ""} ${c.idcentral || ""}`).includes(filtro));
     }
     if (implantacaoFiltroCsm) {
-      filtrados = filtrados.filter((c) => c.csm === implantacaoFiltroCsm);
+      filtrados = filtrados.filter((c) => c.csm === implantacaoFiltroCsm || c.implantador === implantacaoFiltroCsm);
     }
     return filtrados;
   }
@@ -2590,7 +2590,7 @@ btnImportarClientesConfirmar.addEventListener("click", async () => {
 // --- LINHA DO TEMPO DO CLIENTE EM IMPLANTAÇÃO ---
 // 4 setores fixos, cada um com cards de acontecimento (título/descrição/data/responsável)
 // ordenados cronologicamente. A ordem aqui precisa bater com IMPLANTACAO_SETORES no app.py.
-const IMPLANTACAO_SETORES = ["Implantação", "Migração", "Suporte", "Comercial", "Treinamento", "Financeiro", "NPS"];
+const IMPLANTACAO_SETORES = ["Implantação", "CS", "Migração", "Suporte", "Comercial", "Treinamento", "Financeiro", "NPS"];
 
 // Tag opcional do acontecimento (cores do "Acompanhamento de cliente" do
 // kanban_dashboard_dev — replicado aqui pra manter o mesmo formato visual na
@@ -2613,6 +2613,10 @@ const EVENTO_TAGS = [
   ["Comercial", "#1D4ED8"],
   ["Treinamento", "#0D9488"],
   ["Financeiro", "#B45309"],
+  ["Contato ativo", "#0EA5E9"],
+  ["Contato passivo", "#7DD3FC"],
+  ["Risco de cancelamento", "#DC2626"],
+  ["Novo projeto", "#8B5CF6"],
   ["Suporte", "#6D28D9"],
   ["NPS", "#DB2777"],
 ];
@@ -2636,6 +2640,7 @@ const EVENTO_TAGS_FILTRAVEIS = EVENTO_TAGS.filter(([nome]) => !EVENTO_TAGS_OCULT
 // nunca dessincronizam porque não tem 2 definições de cor pra manter juntas.
 const IMPLANTACAO_SETOR_COR = {
   "Implantação": "var(--amarelo-escuro)",
+  "CS": "var(--violeta)",
   "Migração": EVENTO_TAG_COR["Migração"],
   "Suporte": EVENTO_TAG_COR["Suporte"],
   "Comercial": EVENTO_TAG_COR["Comercial"],
@@ -2658,6 +2663,10 @@ const EVENTO_TAG_CHIP = {
   "Comercial": { bg: "#DBEAFE", fg: "#1D4ED8" },
   "Treinamento": { bg: "#CCFBF1", fg: "#0F766E" },
   "Financeiro": { bg: "#FEF3C7", fg: "#92400E" },
+  "Contato ativo": { bg: "#E0F2FE", fg: "#0369A1" },
+  "Contato passivo": { bg: "#F0F9FF", fg: "#0C4A6E" },
+  "Risco de cancelamento": { bg: "#FEE2E2", fg: "#991B1B" },
+  "Novo projeto": { bg: "#EDE9FE", fg: "#5B21B6" },
   "Suporte": { bg: "#EDE9FE", fg: "#6D28D9" },
   "NPS": { bg: "#FCE7F3", fg: "#BE185D" },
 };
@@ -22780,6 +22789,22 @@ const CRM_ESTAGIO_LABELS = { onboarding: "Onboarding", ongoing: "Ongoing" };
 function normalizarFase(estagio) {
   return CRM_ESTAGIO_LABELS[estagio] ? estagio : "onboarding";
 }
+// Exibição (decisão da usuária, 2026-12-01): enquanto a implantação está em
+// andamento, a fase mostrada é "Implantação" (sobrepõe Onboarding) e o
+// responsável mostrado é o implantador. No banco a fase continua Onboarding.
+function emImplantacao(c) {
+  return !!c && c.tem_implantacao !== false && !c.implantado;
+}
+function chaveFaseExibida(c) {
+  return emImplantacao(c) ? "implantacao" : normalizarFase(c && c.estagio);
+}
+function faseExibida(c) {
+  return emImplantacao(c) ? "Implantação" : CRM_ESTAGIO_LABELS[normalizarFase(c && c.estagio)];
+}
+function responsavelExibido(c) {
+  if (!c) return "";
+  return emImplantacao(c) ? (c.implantador || c.csm || "") : (c.csm || "");
+}
 const CRM_ESTAGIO_CORES = {
   implantacao: "var(--amarelo-escuro)",
   onboarding: "var(--violeta)",
@@ -22825,14 +22850,21 @@ async function carregarDashboardCrm() {
 
     el("tile-crm-total").textContent = data.total ?? "–";
     el("tile-crm-implantacao").textContent = data.em_implantacao ?? "–";
-    el("tile-crm-onboarding").textContent = data.por_estagio?.onboarding ?? "–";
+    // Em implantação sobrepõe Onboarding na exibição — tira do tile/barra.
+    const emImpl = data.em_implantacao || 0;
+    const porFaseExibida = {
+      implantacao: emImpl,
+      onboarding: Math.max((data.por_estagio?.onboarding || 0) - emImpl, 0),
+      ongoing: data.por_estagio?.ongoing || 0,
+    };
+    el("tile-crm-onboarding").textContent = data.por_estagio ? porFaseExibida.onboarding : "–";
     el("tile-crm-ongoing").textContent = data.por_estagio?.ongoing ?? "–";
     ajustarValorMoedaTile(el("tile-crm-valor-contrato"), formatarMoedaBRL(data.valor_contrato_total));
 
     const barraWrap = el("crm-barra-estagio");
     barraWrap.innerHTML = "";
     barraWrap.appendChild(construirBarraDistribuicao(
-      CRM_ESTAGIO_ORDEM, CRM_ESTAGIO_CORES, data.por_estagio || {}, data.total || 0, CRM_ESTAGIO_LABELS
+      ["implantacao", ...CRM_ESTAGIO_ORDEM], CRM_ESTAGIO_CORES, porFaseExibida, data.total || 0, { implantacao: "Implantação", ...CRM_ESTAGIO_LABELS }
     ));
 
     const rankingCsm = el("crm-ranking-csm");
@@ -22873,7 +22905,7 @@ function renderCrmMapa(estagio) {
   document.querySelectorAll(".crm-mapa-aba").forEach((btn) => {
     btn.classList.toggle("ativa", btn.dataset.estagio === estagio);
   });
-  el("crm-mapa-titulo").textContent = `Distribuição — ${CRM_ESTAGIO_LABELS[estagio] || "Geral"}`;
+  el("crm-mapa-titulo").textContent = `Distribuição — ${({ implantacao: "Implantação", ...CRM_ESTAGIO_LABELS })[estagio] || "Geral"}`;
 
   const contagens = crmMapaPorUfCache[estagio] || {};
   const ufs = Object.keys(contagens);
@@ -22904,13 +22936,15 @@ function renderCrmMapa(estagio) {
     bolha.title = `${uf}: ${qtd} cliente${qtd === 1 ? "" : "s"}`;
     bolha.addEventListener("click", () => {
       irParaTela("clientes-crm");
-      // O filtro de etapa da lista só entende implantacao/onboarding/ongoing
-      // — "geral" (aba Geral do mapa) não filtra etapa, só mostra o estado
-      // clicado em todos os estágios. Reaproveita a busca livre (que já
-      // procura em c.estado) em vez de criar um filtro de UF dedicado.
+      // "geral" (aba Geral do mapa) não filtra etapa. O estado vai pro
+      // filtro próprio de Estado (antes ia pra busca livre, que também
+      // casava nome de cliente — ex.: "MG" em "MG SETEL"). Fica pendente
+      // até a lista carregar as opções de estado.
+      crmFiltroEstadoPendente = uf;
       setTimeout(() => {
         el("crm-clientes-filtro-etapa").value = estagio === "geral" ? "" : estagio;
-        el("crm-clientes-busca").value = uf;
+        el("crm-clientes-busca").value = "";
+        aplicarFiltroEstadoPendenteCrm();
         renderClientesCrmTabela();
       }, 0);
     });
@@ -22954,15 +22988,82 @@ function crmPopularSelectDistinto(selectEl, valores, placeholder) {
   if ([...selectEl.options].some((o) => o.value === atual)) selectEl.value = atual;
 }
 
+// Ordenação por coluna da tabela CRM → Clientes: clicar no cabeçalho ordena
+// A→Z; clicar de novo inverte. Sem coluna escolhida, segue a ordem da API.
+let crmClientesOrdem = { coluna: "", dir: 1 };
+const CRM_ORDEM_ETAPA = { implantacao: 0, onboarding: 1, ongoing: 2 };
+function crmBoletoNumero(c) {
+  const bruto = ((c.dados_planilha || {})["6 - Ultimo boleto"] || "").trim();
+  if (!bruto || bruto === "-") return null;
+  const n = Number(bruto.replace(/[^\d,-]/g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+}
+const CRM_ORDEM_VALOR = {
+  cliente: (c) => c.cliente || "",
+  idcentral: (c) => c.idcentral || "",
+  responsavel: (c) => responsavelExibido(c),
+  vendedor: (c) => c.vendedor || "",
+  etapa: (c) => CRM_ORDEM_ETAPA[chaveFaseExibida(c)],
+  estado: (c) => c.estado || "",
+  boleto: crmBoletoNumero,
+};
+function compararCrmClientes(a, b) {
+  const { coluna, dir } = crmClientesOrdem;
+  const va = CRM_ORDEM_VALOR[coluna](a);
+  const vb = CRM_ORDEM_VALOR[coluna](b);
+  const vazioA = va === null || va === undefined || va === "";
+  const vazioB = vb === null || vb === undefined || vb === "";
+  if (vazioA || vazioB) return vazioA === vazioB ? 0 : (vazioA ? 1 : -1); // vazio sempre no fim
+  const r = typeof va === "number" && typeof vb === "number"
+    ? va - vb
+    : String(va).localeCompare(String(vb), "pt-BR", { numeric: true, sensitivity: "base" });
+  return r * dir;
+}
+document.querySelectorAll("[data-crm-ordem]").forEach((th) => {
+  th.addEventListener("click", () => {
+    const coluna = th.dataset.crmOrdem;
+    crmClientesOrdem = crmClientesOrdem.coluna === coluna
+      ? { coluna, dir: -crmClientesOrdem.dir }
+      : { coluna, dir: 1 };
+    renderClientesCrmTabela();
+  });
+});
+function atualizarSetasCrmClientes() {
+  document.querySelectorAll("[data-crm-ordem]").forEach((th) => {
+    th.querySelector(".seta-ordenacao")?.remove();
+    if (th.dataset.crmOrdem === crmClientesOrdem.coluna) {
+      const seta = document.createElement("span");
+      seta.className = "seta-ordenacao";
+      seta.textContent = crmClientesOrdem.dir === 1 ? " ▲" : " ▼";
+      th.appendChild(seta);
+    }
+  });
+}
+
+let crmFiltroEstadoPendente = "";
+function aplicarFiltroEstadoPendenteCrm() {
+  if (!crmFiltroEstadoPendente) return;
+  const sel = el("crm-clientes-filtro-estado");
+  if (![...sel.options].some((o) => o.value === crmFiltroEstadoPendente)) {
+    const opt = document.createElement("option");
+    opt.value = crmFiltroEstadoPendente;
+    opt.textContent = crmFiltroEstadoPendente;
+    sel.appendChild(opt);
+  }
+  sel.value = crmFiltroEstadoPendente;
+}
+
 function renderClientesCrmTabela() {
   const busca = el("crm-clientes-busca").value.trim().toLowerCase();
+  const estado = el("crm-clientes-filtro-estado").value;
   const etapa = el("crm-clientes-filtro-etapa").value;
   const csm = el("crm-clientes-filtro-csm").value;
   const vendedor = el("crm-clientes-filtro-vendedor").value;
 
   const filtrados = crmClientesCache.filter((c) => {
-    if (etapa && normalizarFase(c.estagio) !== etapa) return false;
-    if (csm && (c.csm || "") !== csm) return false;
+    if (etapa && chaveFaseExibida(c) !== etapa) return false;
+    if (estado && (c.estado || "") !== estado) return false;
+    if (csm && responsavelExibido(c) !== csm) return false;
     if (vendedor && (c.vendedor || "") !== vendedor) return false;
     if (busca) {
       const alvo = `${c.cliente || ""} ${c.idcentral || ""} ${c.estado || ""}`.toLowerCase();
@@ -22970,6 +23071,8 @@ function renderClientesCrmTabela() {
     }
     return true;
   });
+  if (crmClientesOrdem.coluna) filtrados.sort(compararCrmClientes);
+  atualizarSetasCrmClientes();
 
   const corpo = el("crm-clientes-corpo");
   corpo.innerHTML = "";
@@ -22985,13 +23088,13 @@ function renderClientesCrmTabela() {
     const tdIdcentral = document.createElement("td");
     tdIdcentral.textContent = c.idcentral || "—";
     const tdCsm = document.createElement("td");
-    tdCsm.textContent = c.csm || "—";
+    tdCsm.textContent = responsavelExibido(c) || "—";
     const tdVendedor = document.createElement("td");
     tdVendedor.textContent = c.vendedor || "—";
     const tdEtapa = document.createElement("td");
     const tagEtapa = document.createElement("span");
-    tagEtapa.className = `tag-resumo tag-estagio-${normalizarFase(c.estagio)}`;
-    tagEtapa.textContent = CRM_ESTAGIO_LABELS[normalizarFase(c.estagio)];
+    tagEtapa.className = `tag-resumo tag-estagio-${chaveFaseExibida(c)}`;
+    tagEtapa.textContent = faseExibida(c);
     tdEtapa.appendChild(tagEtapa);
     const tdEstado = document.createElement("td");
     tdEstado.textContent = c.estado || "—";
@@ -23024,13 +23127,17 @@ async function carregarClientesCrm() {
     // aparece na página Churn).
     crmClientesCache = (data.clientes || []).filter((c) => !c.em_churn);
 
-    crmPopularSelectDistinto(el("crm-clientes-filtro-csm"), crmClientesCache.map((c) => c.csm), "Todos os CS");
+    crmPopularSelectDistinto(el("crm-clientes-filtro-estado"), crmClientesCache.map((c) => c.estado), "Todos os estados");
+    aplicarFiltroEstadoPendenteCrm();
+    crmFiltroEstadoPendente = "";
+    crmPopularSelectDistinto(el("crm-clientes-filtro-csm"), crmClientesCache.map(responsavelExibido), "Todos os responsáveis");
     crmPopularSelectDistinto(el("crm-clientes-filtro-vendedor"), crmClientesCache.map((c) => c.vendedor), "Todos os comerciais");
 
     if (!crmClientesFiltrosPreparados) {
       crmClientesFiltrosPreparados = true;
       el("crm-clientes-busca").addEventListener("input", renderClientesCrmTabela);
       el("crm-clientes-filtro-etapa").addEventListener("change", renderClientesCrmTabela);
+      el("crm-clientes-filtro-estado").addEventListener("change", renderClientesCrmTabela);
       el("crm-clientes-filtro-csm").addEventListener("change", renderClientesCrmTabela);
       el("crm-clientes-filtro-vendedor").addEventListener("change", renderClientesCrmTabela);
     }
@@ -23598,7 +23705,7 @@ function renderDashboardParados(clientes) {
     nome.textContent = c.cliente || c.idcentral || "(sem nome)";
     const etapaSpan = document.createElement("span");
     etapaSpan.className = "lista-atrasados-etapa";
-    etapaSpan.textContent = `${nomeCurtoEtapaImplantacao(c.etapa)}${c.csm ? ` · ${c.csm}` : ""}`;
+    etapaSpan.textContent = `${nomeCurtoEtapaImplantacao(c.etapa)}${responsavelExibido(c) ? ` · ${responsavelExibido(c)}` : ""}`;
     nome.appendChild(etapaSpan);
     const diasSpan = document.createElement("span");
     diasSpan.className = "lista-atrasados-dias lista-parados-dias";
@@ -24831,11 +24938,11 @@ function construirFichaLinhaContato(implantacao) {
 
   linha.appendChild(construirCardContato({
     icone: "pessoa",
-    rotulo: "CSM",
-    valor: implantacao.csm,
+    rotulo: emImplantacao(implantacao) ? "Implantador" : "CS de onboarding",
+    valor: responsavelExibido(implantacao),
     vazio: "não definido",
     detalhes: [],
-    whatsapp: implantacao.csm_whatsapp,
+    whatsapp: emImplantacao(implantacao) ? "" : implantacao.csm_whatsapp,
     accent: "azul",
   }));
   linha.appendChild(construirCardContato({
@@ -25329,7 +25436,7 @@ function construirFichaResumoCard(implantacao, migracao) {
     const gridId = document.createElement("div");
     gridId.className = "info-grid";
     gridId.appendChild(criarInfoItem("IdCentral", implantacao.idcentral));
-    gridId.appendChild(criarInfoItem("Responsável (CSM)", implantacao.csm));
+    gridId.appendChild(criarInfoItem(emImplantacao(implantacao) ? "Implantador" : "CS de onboarding", responsavelExibido(implantacao)));
     card.appendChild(gridId);
 
     // Resto é da jornada de Implantação (data de entrada, objetivo, valor de
@@ -26297,7 +26404,7 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
     {
       chave: "estagio", rotulo: "Fase de vida", tipo: "select", semVazio: true,
       opcoes: Object.entries(CRM_ESTAGIO_LABELS).map(([value, label]) => ({ value, label })),
-      exibir: (v) => CRM_ESTAGIO_LABELS[v] || v,
+      exibir: (v) => (emImplantacao(implantacao) ? "Implantação" : (CRM_ESTAGIO_LABELS[v] || v)),
     },
     {
       chave: "fase_entrada", rotulo: "Fase de entrada", tipo: "leitura",
@@ -26453,7 +26560,8 @@ function construirFichaLinhaBoletos(implantacao, dp) {
   const grid = document.createElement("div");
   grid.className = "fin-boletos-grid";
   for (let n = 1; n <= 12; n++) {
-    const bruto = dp[FICHA_BOLETO_COLUNA_MES(n)];
+    // Aba Onboarding: "43 - 1"…; aba ongoing: "1"…"12".
+    const bruto = dp[FICHA_BOLETO_COLUNA_MES(n)] || dp[String(n)];
     const valor = bruto && bruto !== "-" ? bruto : "—";
     const item = document.createElement("div");
     item.className = "fin-boleto" + (n === mesAtual ? " atual" : "");
@@ -28199,7 +28307,7 @@ function construirFichaImplantacao(implantacao, migracao) {
   // do marco ("Marco 1"), sem o nome — pedido da usuária pra enxugar os cards.
   grid.appendChild(criarInfoItem("Etapa", implantacao.etapa === "concluido"
     ? IMPLANTACAO_ETAPA_LABELS.concluido : String(implantacao.etapa || "").replace("marco-", "Marco ")));
-  grid.appendChild(criarInfoItem("Responsável", implantacao.csm));
+  grid.appendChild(criarInfoItem("Responsável", responsavelExibido(implantacao)));
   const itemScore = criarInfoItem("Score de implantação", "Carregando...");
   grid.appendChild(itemScore);
   fetch(`/api/clientes/${implantacao.id}/diagnostico-prontidao`)
@@ -30266,7 +30374,7 @@ function renderListaAdicionarMigracao() {
     const nome = document.createElement("strong");
     nome.textContent = c.cliente || "(sem nome)";
     const sub = document.createElement("span");
-    sub.textContent = `IdCentral ${c.idcentral} · ${CRM_ESTAGIO_LABELS[normalizarFase(c.estagio)]}`;
+    sub.textContent = `IdCentral ${c.idcentral} · ${faseExibida(c)}`;
     textos.append(nome, sub);
     item.appendChild(textos);
     if (ativo) {

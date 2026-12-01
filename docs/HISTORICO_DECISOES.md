@@ -930,3 +930,43 @@ implantação/onboarding (decisão da usuária).
 Par fixo implantador → CS: Duda → Ana Modesto, João → Lucas. Ajuste dos 56
 clientes ainda na fase legada: script fora do repo (scratchpad), roda junto
 com a publicação.
+Complemento (mesmo dia): **na exibição**, cliente com implantação em
+andamento (`tem_implantacao` e switch desligado) aparece com fase
+"Implantação" (sobrepõe Onboarding) e responsável = implantador (cai no CS
+se não houver implantador). No banco a fase continua Onboarding. Regra
+centralizada em `emImplantacao`/`faseExibida`/`responsavelExibido`
+(static/script.js); vale pra CRM (lista, filtros, tiles/barra), Controle de
+Marcos (card, lista, filtro), busca global, dashboards e Ficha.
+Complemento: o mapa por estado do Dashboard CRM também usa a fase exibida
+(aba nova "Implantação"); clicar numa bolinha preenche o filtro próprio de
+Estado da lista CRM → Clientes (antes ia pra busca livre e casava nomes).
+A tabela CRM → Clientes ordena por qualquer coluna (clique no cabeçalho).
+
+## Sincronizar Planilha lê também a aba "ongoing" (2026-12-01)
+
+- Lê as abas Onboarding (gid 0) e ongoing (gid 1152476970), cada uma com
+  seu mapa de colunas (`ABAS_PLANILHA_CS`). Onboarding tem prioridade:
+  cliente que aparece nas duas fica com a linha da Onboarding. A aba
+  ongoing só cria clientes novos e só atualiza quem já está em Ongoing.
+- Cliente criado pela aba ongoing: fase Ongoing, `tem_implantacao=False`,
+  `fase_entrada="ongoing"`, implantado sem data (fora das métricas de
+  implantação/onboarding). Campos que a aba não tem (momento, valor de
+  contrato, marcos) não são criados nem sobrescritos; serão preparados
+  depois e ressincronizados (decisão da usuária).
+- Coluna de CS com Duda/João (implantador) vai pro **Implantador** e o CS
+  vira o par (Duda → Ana Modesto, João → Lucas).
+- Valor de contrato zerado/vazio na planilha não apaga valor já cadastrado.
+- Primeira carga: 271 clientes de Ongoing criados (backup em
+  `backups/2026-12-01_sync_ongoing/`). Ficaram de fora 3 linhas sem nome
+  SSX_ (TURN ONE na Onboarding — já cadastrada à mão — e 2 SAT PLUS).
+
+## Aba "Fricção" da planilha → Timeline (importação única, 2026-12-01)
+
+Cada linha virou um acontecimento (Histórico/Timeline) do cliente cujo nome
+bate exatamente com a coluna "Central". Setor "CSM" → setor novo **CS**;
+tags novas **Contato ativo, Contato passivo, Risco de cancelamento, Novo
+projeto**. Eventos marcados com `origem_tipo="planilha_friccao"` + hash da
+linha (rodar de novo não duplica). 461 de 494 importados (122 clientes); 33
+registros de 11 nomes sem cliente correspondente ficaram pra revisão manual.
+Script guardado em `backups/2026-12-01_sync_ongoing/importar_friccao.py`
+(fora do git). Não faz parte da Sincronizar Planilha (decisão da usuária).

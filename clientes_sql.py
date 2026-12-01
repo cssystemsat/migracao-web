@@ -304,20 +304,26 @@ def estatisticas_dashboard_crm(valores_estagio, padrao_estagio):
             sessao.query(func.coalesce(func.sum(Cliente.valor_contrato), 0)).filter(_filtro_ativo()).scalar() or 0
         )
         linhas_uf = (
-            sessao.query(Cliente.estagio, Cliente.estado, func.count(Cliente.id))
+            sessao.query(Cliente.estagio, Cliente.estado, Cliente.tem_implantacao, Cliente.implantado,
+                         func.count(Cliente.id))
             .filter(_filtro_ativo())
-            .group_by(Cliente.estagio, Cliente.estado)
+            .group_by(Cliente.estagio, Cliente.estado, Cliente.tem_implantacao, Cliente.implantado)
             .all()
         )
     por_csm = {(nome or "Sem CS definido"): qtd for nome, qtd in por_csm.items()}
     por_vendedor = {(nome or "Sem comercial definido"): qtd for nome, qtd in por_vendedor.items()}
 
-    por_uf = {v: {} for v in valores_estagio}
+    # Mapa usa a fase EXIBIDA (igual à lista do CRM): implantação em
+    # andamento aparece como "implantacao", não como Onboarding.
+    por_uf = {v: {} for v in ["implantacao", *valores_estagio]}
     por_uf["geral"] = {}
-    for estagio, estado, qtd in linhas_uf:
+    for estagio, estado, tem_implantacao, implantado, qtd in linhas_uf:
         if not estado:
             continue
-        estagio = estagio if estagio in valores_estagio else padrao_estagio
+        if tem_implantacao and not implantado:
+            estagio = "implantacao"
+        else:
+            estagio = estagio if estagio in valores_estagio else padrao_estagio
         por_uf.setdefault(estagio, {})
         por_uf[estagio][estado] = por_uf[estagio].get(estado, 0) + qtd
         por_uf["geral"][estado] = por_uf["geral"].get(estado, 0) + qtd

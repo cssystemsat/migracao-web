@@ -508,6 +508,7 @@
 
         <div class="insight-card crm-mapa-card">
           <div class="crm-mapa-abas" role="tablist" aria-label="Filtrar mapa por etapa">
+            <button type="button" class="crm-mapa-aba" data-estagio="implantacao">Implantação</button>
             <button type="button" class="crm-mapa-aba" data-estagio="onboarding">Onboarding</button>
             <button type="button" class="crm-mapa-aba" data-estagio="ongoing">Ongoing</button>
             <button type="button" class="crm-mapa-aba ativa" data-estagio="geral">Geral</button>
@@ -540,8 +541,12 @@
           <input type="search" id="crm-clientes-busca" class="crm-clientes-busca" placeholder="Buscar por nome ou IdCentral...">
           <select id="crm-clientes-filtro-etapa">
             <option value="">Todas as etapas</option>
+            <option value="implantacao">Implantação</option>
             <option value="onboarding">Onboarding</option>
             <option value="ongoing">Ongoing</option>
+          </select>
+          <select id="crm-clientes-filtro-estado">
+            <option value="">Todos os estados</option>
           </select>
           <select id="crm-clientes-filtro-csm">
             <option value="">Todos os CS</option>
@@ -555,13 +560,13 @@
           <table class="tabela-saida crm-clientes-tabela">
             <thead>
               <tr>
-                <th>Cliente</th>
-                <th>IdCentral</th>
-                <th>CS responsável</th>
-                <th>Comercial responsável</th>
-                <th>Etapa atual</th>
-                <th>Estado</th>
-                <th>Boleto</th>
+                <th class="th-ordenavel" data-crm-ordem="cliente">Cliente</th>
+                <th class="th-ordenavel" data-crm-ordem="idcentral">IdCentral</th>
+                <th class="th-ordenavel" data-crm-ordem="responsavel">Responsável</th>
+                <th class="th-ordenavel" data-crm-ordem="vendedor">Comercial responsável</th>
+                <th class="th-ordenavel" data-crm-ordem="etapa">Etapa atual</th>
+                <th class="th-ordenavel" data-crm-ordem="estado">Estado</th>
+                <th class="th-ordenavel" data-crm-ordem="boleto">Boleto</th>
               </tr>
             </thead>
             <tbody id="crm-clientes-corpo"></tbody>
@@ -3116,6 +3121,7 @@
             <span>Setor</span>
             <select id="implantacao-evento-setor">
               <option value="Implantação">Implantação</option>
+              <option value="CS">CS</option>
               <option value="Migração">Migração</option>
               <option value="Suporte">Suporte</option>
               <option value="Comercial">Comercial</option>
@@ -3137,6 +3143,10 @@
               <option value="Comercial">Comercial</option>
               <option value="Treinamento">Treinamento</option>
               <option value="Financeiro">Financeiro</option>
+              <option value="Contato ativo">Contato ativo</option>
+              <option value="Contato passivo">Contato passivo</option>
+              <option value="Risco de cancelamento">Risco de cancelamento</option>
+              <option value="Novo projeto">Novo projeto</option>
             </select>
           </label>
           <label class="campo-migracao">
@@ -3190,6 +3200,7 @@
             <legend class="acontecimento-rotulo">Setor <em>*</em></legend>
             <div class="acontecimento-chips" id="ficha-chat-evento-setores">
               <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Implantação" checked><span>Implantação</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="CS"><span>CS</span></label>
               <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Migração"><span>Migração</span></label>
               <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Suporte"><span>Suporte</span></label>
               <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Comercial"><span>Comercial</span></label>
@@ -3212,6 +3223,10 @@
               <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Comercial"><span>Comercial</span></label>
               <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Treinamento"><span>Treinamento</span></label>
               <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Financeiro"><span>Financeiro</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Contato ativo"><span>Contato ativo</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Contato passivo"><span>Contato passivo</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Risco de cancelamento"><span>Risco de cancelamento</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Novo projeto"><span>Novo projeto</span></label>
             </div>
           </fieldset>
 

@@ -1439,6 +1439,7 @@ table.tabela-saida tr.linha-clicavel:hover td { background: #ede9fe; }
 .timeline-setor-vazio { color: var(--cinza-500); font-size: 0.82rem; margin: 0; }
 
 .timeline-setor[data-setor="Implantação"] .timeline-setor-nome { color: var(--amarelo-escuro); }
+.timeline-setor[data-setor="CS"] .timeline-setor-nome { color: var(--violeta); }
 .timeline-setor[data-setor="Migração"] .timeline-setor-nome { color: var(--violeta); }
 .timeline-setor[data-setor="Suporte"] .timeline-setor-nome { color: var(--turquesa); }
 .timeline-setor[data-setor="Comercial"] .timeline-setor-nome { color: var(--azul); }
