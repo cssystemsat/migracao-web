@@ -26511,16 +26511,23 @@ const FICHA_SUB_ABAS = [
   ["informacoes", "Informações do Cliente"],
   ["financeiro", "Financeiro"],
 ];
+const FICHA_SUB_ABAS_ICONE = { geral: "dashboard", informacoes: "badge", financeiro: "payments" };
 
 // Sub-aba "Financeiro" da Visão Geral: reúne o que já existe de dado
 // financeiro do cliente (valor de contrato do cadastro + indicadores da
 // planilha de CS). Não cria campo novo — só agrupa.
 function construirFichaFinanceiro(implantacao) {
+  // Mesmo padrão das outras sub-abas da Visão Geral (2026-12-01): um cartão
+  // por bloco, título dentro de cada cartão, sem título de página.
+  const wrap = document.createElement("div");
+  // Título da seção FORA do cartão, igual "Contatos Essenciais da Conta"
+  // (Visão Geral) e "Ficha cadastral" (Informações).
+  const titulo = document.createElement("div");
+  titulo.className = "ficha-contatos-secao-titulo";
+  titulo.innerHTML = "<h3>Financeiro</h3>";
+  wrap.appendChild(titulo);
   const card = document.createElement("div");
   card.className = "ficha-painel";
-  const h = document.createElement("h3");
-  h.textContent = "Financeiro";
-  card.appendChild(h);
   const dp = (implantacao && implantacao.dados_planilha) || {};
   const valorUtil = (v) => (v && v !== "-" ? v : null);
   const itens = [
@@ -26533,8 +26540,12 @@ function construirFichaFinanceiro(implantacao) {
   grid.className = "info-grid";
   itens.forEach(([label, valor]) => grid.appendChild(criarInfoItem(label, valor || "—")));
   card.appendChild(grid);
-  card.appendChild(construirFichaLinhaBoletos(implantacao, dp));
-  return card;
+  wrap.appendChild(card);
+  const cardBoletos = document.createElement("div");
+  cardBoletos.className = "ficha-painel";
+  cardBoletos.appendChild(construirFichaLinhaBoletos(implantacao, dp));
+  wrap.appendChild(cardBoletos);
+  return wrap;
 }
 
 // Coluna da planilha de CS (aba Onboarding, dados_planilha) com o boleto de
@@ -26546,7 +26557,7 @@ function construirFichaLinhaBoletos(implantacao, dp) {
   bloco.className = "fin-boletos";
   const topo = document.createElement("div");
   topo.className = "fin-boletos-topo";
-  topo.innerHTML = "<h4>Linha do tempo dos boletos</h4><span>1º ao 12º mês</span>";
+  topo.innerHTML = "<h3>Linha do tempo dos boletos</h3><span>1º ao 12º mês</span>";
   bloco.appendChild(topo);
 
   // Mês atual = meses corridos desde a entrada do cliente (1-indexado).
@@ -26576,13 +26587,20 @@ let fichaSubAbaAtual = "geral";
 
 function construirFichaSubAbas(ativa) {
   const nav = document.createElement("div");
-  nav.className = "ficha-subabas";
+  // Visual de aba de navegador (2026-12-01) — só nas sub-abas da Visão Geral.
+  nav.className = "ficha-subabas ficha-subabas-navegador";
   nav.setAttribute("role", "tablist");
   FICHA_SUB_ABAS.forEach(([chave, rotulo]) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ficha-subaba" + (chave === ativa ? " ativo" : "");
-    btn.textContent = rotulo;
+    const icone = document.createElement("span");
+    icone.className = "material-symbols-outlined ficha-subaba-icone";
+    icone.setAttribute("aria-hidden", "true");
+    icone.textContent = FICHA_SUB_ABAS_ICONE[chave] || "tab";
+    const texto = document.createElement("span");
+    texto.textContent = rotulo;
+    btn.append(icone, texto);
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(chave === ativa));
     btn.addEventListener("click", () => {
@@ -27396,6 +27414,9 @@ function corFichaChatEvento(ev) {
   return ev.tag ? (EVENTO_TAG_COR[ev.tag] || EVENTO_TAG_COR_PADRAO) : (IMPLANTACAO_SETOR_COR[ev.setor] || "var(--cinza-300)");
 }
 
+// Callback de "editar" do chat — só o Detalhado liga (ver renderFichaDetalhado).
+let fichaChatAoEditarEvento = null;
+
 function construirFichaChatMensagem(ev) {
   const bolha = document.createElement("div");
   bolha.className = "ficha-chat-mensagem" + (ev.sintetico ? " sintetico" : "");
@@ -27434,6 +27455,27 @@ function construirFichaChatMensagem(ev) {
     sinteticoSpan.className = "ficha-chat-mensagem-sintetico-rotulo";
     sinteticoSpan.textContent = ev.sinteticoRotulo || "registrado no cadastro de migração";
     topo.appendChild(sinteticoSpan);
+  }
+  // Acontecimento editado (2026-12-01): marca + quando/quem no hover.
+  if (ev.editado_em) {
+    const ed = document.createElement("span");
+    ed.className = "ficha-chat-mensagem-editado";
+    const quando = new Date(ev.editado_em);
+    const txt = Number.isNaN(quando.getTime()) ? "" : `${quando.toLocaleDateString("pt-BR")} ${horaLocalDe(ev.editado_em)}`;
+    ed.textContent = "(editado)";
+    ed.title = `Editado em ${txt}${ev.editado_por ? ` por ${ev.editado_por}` : ""}`;
+    topo.appendChild(ed);
+  }
+  if (!ev.sintetico && ev.id && fichaChatAoEditarEvento && podeOperarFicha()) {
+    const btnEditar = document.createElement("button");
+    btnEditar.type = "button";
+    btnEditar.className = "ficha-chat-mensagem-editar";
+    btnEditar.title = "Editar acontecimento";
+    btnEditar.setAttribute("aria-label", "Editar acontecimento");
+    btnEditar.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>';
+    const cb = fichaChatAoEditarEvento;
+    btnEditar.addEventListener("click", () => cb(ev));
+    topo.appendChild(btnEditar);
   }
   bolha.appendChild(topo);
 
@@ -27628,7 +27670,9 @@ const inputFichaChatEventoData = el("ficha-chat-evento-data");
 const inputFichaChatEventoResponsavel = el("ficha-chat-evento-responsavel");
 const textareaFichaChatEventoDescricao = el("ficha-chat-evento-descricao");
 const btnSalvarFichaChatEvento = el("btn-salvar-ficha-chat-evento");
+const fichaChatEventoTextoBotaoSalvar = btnSalvarFichaChatEvento.textContent;
 let fichaChatEventoImplantacaoAtual = null;
+let fichaChatEventoEditandoId = null;
 
 el("ficha-chat-evento-setores").querySelectorAll("input").forEach((input) => {
   input.parentElement.style.setProperty("--chip-cor", IMPLANTACAO_SETOR_COR[input.value] || "var(--cinza-500)");
@@ -27642,9 +27686,27 @@ function valorRadioFichaChatEvento(nome) {
   return marcado ? marcado.value : "";
 }
 
-function abrirModalFichaChatEvento(implantacao) {
+function abrirModalFichaChatEvento(implantacao, evento = null) {
   fichaChatEventoImplantacaoAtual = implantacao;
+  fichaChatEventoEditandoId = evento ? evento.id : null;
   formFichaChatEvento.reset();
+  el("ficha-chat-evento-modal-titulo").textContent = evento ? "Editar acontecimento" : "Novo acontecimento";
+  btnSalvarFichaChatEvento.textContent = evento ? "Salvar alterações" : fichaChatEventoTextoBotaoSalvar;
+  if (evento) {
+    const marcar = (nome, valor) => {
+      const input = [...formFichaChatEvento.querySelectorAll(`input[name="${nome}"]`)].find((i) => i.value === (valor || ""));
+      if (input) input.checked = true;
+    };
+    marcar("ficha-chat-evento-setor", evento.setor);
+    marcar("ficha-chat-evento-tag", evento.tag);
+    inputFichaChatEventoTitulo.value = evento.titulo || "";
+    textareaFichaChatEventoDescricao.value = evento.descricao || "";
+    inputFichaChatEventoData.value = evento.data || "";
+    inputFichaChatEventoResponsavel.value = evento.responsavel || "";
+    overlayFichaChatEvento.classList.remove("hidden");
+    inputFichaChatEventoTitulo.focus();
+    return;
+  }
   inputFichaChatEventoData.value = dataLocalIsoDe(Date.now());
   inputFichaChatEventoResponsavel.value = document.body.dataset.usuarioResponsavel || "";
   overlayFichaChatEvento.classList.remove("hidden");
@@ -27675,8 +27737,9 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
   if (!payload.titulo) return;
   btnSalvarFichaChatEvento.disabled = true;
   try {
-    const r = await fetch(`/api/clientes/${fichaChatEventoImplantacaoAtual.id}/eventos`, {
-      method: "POST",
+    const base = `/api/clientes/${fichaChatEventoImplantacaoAtual.id}/eventos`;
+    const r = await fetch(fichaChatEventoEditandoId ? `${base}/${fichaChatEventoEditandoId}` : base, {
+      method: fichaChatEventoEditandoId ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
@@ -27720,6 +27783,7 @@ function renderFichaDetalhado(card, implantacao) {
 
   const soComentarios = fichaDetalhadoFiltro === "comentarios";
   const soAcontecimentos = fichaDetalhadoFiltro === "acontecimentos";
+  fichaChatAoEditarEvento = (ev) => abrirModalFichaChatEvento(implantacao, ev);
   renderFichaChat(
     card._fichaChatLista,
     soComentarios ? [] : eventos,
@@ -27732,6 +27796,7 @@ function renderFichaDetalhado(card, implantacao) {
         : "Registre um acontecimento ou escreva um comentário no campo abaixo.",
     }
   );
+  fichaChatAoEditarEvento = null;
 }
 
 async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
@@ -27793,7 +27858,8 @@ function construirFichaDetalhadoComposer(card, implantacao) {
   btnAcontecimento.title = "Registrar um acontecimento (entra na Timeline)";
   btnAcontecimento.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg><span>Acontecimento</span>';
   btnAcontecimento.addEventListener("click", () => abrirModalFichaChatEvento(implantacao));
-  acoes.appendChild(btnAcontecimento);
+  // Fora do balão do comentário (2026-12-01): vai ao lado, ver construirFichaDetalhadoChat.
+  composer._btnAcontecimento = btnAcontecimento;
 
   const btnEnviar = document.createElement("button");
   btnEnviar.type = "submit";
@@ -27919,7 +27985,11 @@ function construirFichaDetalhadoChat(implantacao) {
   card._fichaChatLista = chat;
 
   if (podeOperarFicha()) {
-    card.appendChild(construirFichaDetalhadoComposer(card, implantacao));
+    const composer = construirFichaDetalhadoComposer(card, implantacao);
+    // Botão "Acontecimento" na barra de cima, à direita (fora do balão).
+    composer._btnAcontecimento.classList.add("ficha-detalhado-btn-acontecimento");
+    toolbar.appendChild(composer._btnAcontecimento);
+    card.appendChild(composer);
   }
 
   if (fichaTimelineClienteIdCache === implantacao.id && fichaComentariosClienteId === implantacao.id) {
@@ -27948,15 +28018,27 @@ const FICHA_HISTORICO_AREAS = [
 let fichaHistoricoAreaAtual = "timeline";
 let fichaSuporteFiltroCategoria = "";
 
+// Visual de aba de navegador (2026-12-01), mesmo padrão da Visão Geral.
+const FICHA_HISTORICO_AREAS_ICONE = {
+  timeline: "timeline", detalhado: "forum", cs: "support_agent", treinamento: "school",
+  suporte: "headset_mic", comercial: "storefront", financeiro: "payments", nps: "star",
+};
+
 function construirFichaHistoricoAbas(ativa) {
   const nav = document.createElement("div");
-  nav.className = "ficha-subabas";
+  nav.className = "ficha-subabas ficha-subabas-navegador";
   nav.setAttribute("role", "tablist");
   FICHA_HISTORICO_AREAS.forEach(([chave, rotulo]) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ficha-subaba" + (chave === ativa ? " ativo" : "");
-    btn.textContent = rotulo;
+    const icone = document.createElement("span");
+    icone.className = "material-symbols-outlined ficha-subaba-icone";
+    icone.setAttribute("aria-hidden", "true");
+    icone.textContent = FICHA_HISTORICO_AREAS_ICONE[chave] || "tab";
+    const texto = document.createElement("span");
+    texto.textContent = rotulo;
+    btn.append(icone, texto);
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(chave === ativa));
     btn.addEventListener("click", () => {
@@ -28156,7 +28238,7 @@ function construirFichaHistorico(implantacao, migracao) {
     wrap.appendChild(construirFichaDetalhadoChat(implantacao));
   } else if (fichaHistoricoAreaAtual === "cs") {
     const migracoes = construirEventosSinteticosMigracao((fichaClienteAtual && fichaClienteAtual.migracoes) || []);
-    wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["Implantação", "Migração"], "CS", false, migracoes));
+    wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["CS", "Implantação", "Migração"], "CS", false, migracoes));
   } else if (fichaHistoricoAreaAtual === "comercial") {
     wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["Comercial"], "Comercial"));
   } else if (fichaHistoricoAreaAtual === "suporte") {

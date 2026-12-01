@@ -970,3 +970,8 @@ linha (rodar de novo não duplica). 461 de 494 importados (122 clientes); 33
 registros de 11 nomes sem cliente correspondente ficaram pra revisão manual.
 Script guardado em `backups/2026-12-01_sync_ongoing/importar_friccao.py`
 (fora do git). Não faz parte da Sincronizar Planilha (decisão da usuária).
+
+## 2026-12-01 — Acontecimento editável com marca de edição
+- Acontecimento pode ser editado no Detalhado (lápis) e na Timeline; ao salvar com mudança, grava `editado_em`/`editado_por` (migração c6f2a8d4e913) e a mensagem mostra "(editado)" com data e autor no hover.
+- Ajustes automáticos do sistema (ex.: data de marco) não marcam como editado. Chamados/Wootric/migração seguem só leitura.
+- Tentativa de deixar o Detalhado mais denso (cabeçalho compacto, filtros, layout sem cartão) foi desfeita a pedido da usuária — o visual do Detalhado e do cabeçalho fica como estava.

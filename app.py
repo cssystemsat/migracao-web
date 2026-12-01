@@ -3891,7 +3891,9 @@ def editar_evento_cliente(cliente_id, evento_id):
     dados = _dados_implantacao_evento(data)
     if dados is None:
         return jsonify(ok=False, error="Informe o setor e o título."), 400
-    evento = cliente_eventos_sql.editar_evento(cliente_id, evento_id, dados)
+    evento = cliente_eventos_sql.editar_evento(
+        cliente_id, evento_id, dados, editado_por=session.get("app_usuario_nome", "") or "Usuário",
+    )
     if not evento:
         return jsonify(ok=False, error="Acontecimento não encontrado."), 404
     cliente_eventos_sql.recalcular_ultima_acao(cliente_id)

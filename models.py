@@ -458,6 +458,10 @@ class ClienteEvento(Base):
     tag: Mapped[str] = mapped_column(default="")
     origem_tipo: Mapped[str | None] = mapped_column(nullable=True)
     origem_id: Mapped[str | None] = mapped_column(nullable=True)
+    # Última edição (2026-12-01): acontecimento pode ser alterado, mas fica
+    # marcado quando e por quem.
+    editado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    editado_por: Mapped[str] = mapped_column(default="")
 
     __table_args__ = (
         Index("ix_cliente_eventos_timeline", "cliente_id", "data"),

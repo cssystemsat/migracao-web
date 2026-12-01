@@ -68,6 +68,8 @@ def _evento_para_dict(e):
         "data": e.data,
         "responsavel": e.responsavel,
         "tag": e.tag,
+        "editado_em": e.editado_em.isoformat() if e.editado_em else None,
+        "editado_por": e.editado_por or "",
     }
 
 
@@ -174,13 +176,22 @@ def atualizar_datas_eventos_marcos(cliente_id, datas_por_marco):
         return alterado
 
 
-def editar_evento(cliente_id, evento_id, dados):
+def editar_evento(cliente_id, evento_id, dados, editado_por=None):
+    """`editado_por` informado = edição feita por uma pessoa: se algo mudou,
+    marca editado_em/editado_por. Ajustes automáticos não passam e não marcam."""
     with obter_sessao() as sessao:
         alvo = sessao.get(ClienteEvento, evento_id)
         if not alvo or alvo.cliente_id != cliente_id:
             return None
+        mudou = False
         for campo, valor in dados.items():
-            setattr(alvo, campo, valor)
+            if getattr(alvo, campo) != valor:
+                setattr(alvo, campo, valor)
+                mudou = True
+        if mudou and editado_por is not None:
+            from datetime import datetime
+            alvo.editado_em = datetime.now(timezone.utc)
+            alvo.editado_por = editado_por
         return _evento_para_dict(alvo)
 
 
