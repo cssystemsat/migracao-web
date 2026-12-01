@@ -456,6 +456,22 @@ class ClienteEvento(Base):
     )
 
 
+class ClienteComentario(Base):
+    """Comentário livre no Histórico → Detalhado da Ficha. Diferente de
+    ClienteEvento (acontecimento), comentário NÃO entra na Timeline, nas abas
+    por setor nem na "última ação" do cliente — é só conversa/anotação
+    interna. Autor é sempre o usuário logado (nunca texto livre)."""
+
+    __tablename__ = "cliente_comentarios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
+    texto: Mapped[str] = mapped_column(Text)
+    autor_id: Mapped[str] = mapped_column(default="")
+    autor_nome: Mapped[str] = mapped_column(default="")
+    criado_em: Mapped[datetime] = mapped_column(default=_agora)
+
+
 class WootricAvaliacao(Base):
     """Avaliação de NPS da Wootric, persistida localmente — evita bater na
     API da Wootric a cada abertura de Ficha (ver wootric_api.py/
@@ -480,6 +496,36 @@ class WootricAvaliacao(Base):
 
     criado_em_wootric: Mapped[datetime] = mapped_column(index=True)
     sincronizado_em: Mapped[datetime] = mapped_column(default=_agora)
+
+
+class ClienteChurn(Base):
+    """Churn (cancelamento) do cliente — 1:1 com Cliente; sem linha = cliente
+    ativo. Preparado pra página CRM → Churn ler direto do banco: hoje ela
+    junta isto com a aba "CHURNS" da planilha de CS (ver listar_churn em
+    app.py, CHURN_LER_PLANILHA), e o objetivo é a planilha sair.
+
+    Só guarda o que é do cancelamento em si; persona, CSM, vendedor, data de
+    entrada etc. vêm do próprio Cliente (sem duplicar). Cliente com churn sai
+    das listas e contagens de cliente ativo (ver clientes_sql._filtro_ativo),
+    mas continua existindo — a Ficha segue acessível. Ainda não há tela pra
+    registrar (decisão da usuária em 2026-11-30: só preparar); as funções
+    ficam em clientes_sql.registrar_churn/remover_churn."""
+
+    __tablename__ = "cliente_churn"
+
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), primary_key=True)
+
+    data_saida: Mapped[str] = mapped_column()  # "AAAA-MM-DD", igual às outras datas do Cliente
+    tipo: Mapped[str] = mapped_column(default="")
+    motivo_cancelamento: Mapped[str] = mapped_column(Text, default="")
+    motivo_cliente: Mapped[str] = mapped_column(Text, default="")
+    motivo_csm: Mapped[str] = mapped_column(Text, default="")
+    motivo_financeiro: Mapped[str] = mapped_column(Text, default="")
+    motivo_comercial: Mapped[str] = mapped_column(Text, default="")
+    boleto_valor: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+
+    registrado_em: Mapped[str] = mapped_column(default="")
+    registrado_por: Mapped[str] = mapped_column(default="")
 
 
 class ClienteDocumento(Base):

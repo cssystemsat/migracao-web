@@ -727,6 +727,7 @@
         </div>
 
         <div class="churn-conteudo">
+          <p id="churn-aviso" class="feed-erro hidden" role="status"></p>
           <div class="churn-kpis" id="churn-kpis">
             <div class="churn-kpi-card" style="--kpi-cor: var(--vermelho);">
               <div class="churn-kpi-label" id="churn-kpi-cancelamentos-label">Cancelamentos</div>
@@ -3152,62 +3153,82 @@
   <!-- Registrar acontecimento a partir da Timeline ou Detalhado (Histórico) —
        mesmos campos do modal acima, só que com Setor (lá o setor já vem do
        contexto de qual "+" foi clicado; aqui não tem esse contexto). -->
+  <!-- Modal "Novo acontecimento" (Histórico da Ficha: Timeline e Detalhado).
+       Acontecimento entra na Timeline; comentário (só texto, sem esse modal)
+       é escrito direto no composer do Detalhado e não entra na Timeline.
+       Setor/Tag são chips (radio) — as cores vêm do JS
+       (IMPLANTACAO_SETOR_COR/EVENTO_TAG_COR), única fonte de verdade. -->
   <div id="overlay-ficha-chat-evento" class="overlay hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3>Adicionar acontecimento</h3>
-        <button id="ficha-chat-evento-modal-fechar" class="btn-secondary">Fechar</button>
+    <div class="modal modal-acontecimento" role="dialog" aria-modal="true" aria-labelledby="ficha-chat-evento-modal-titulo">
+      <div class="modal-header modal-acontecimento-header">
+        <div class="modal-acontecimento-header-texto">
+          <span class="modal-acontecimento-icone" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg></span>
+          <div>
+            <h3 id="ficha-chat-evento-modal-titulo">Novo acontecimento</h3>
+            <p class="modal-subtitulo">Entra na Timeline e no Detalhado do cliente.</p>
+          </div>
+        </div>
+        <button type="button" id="ficha-chat-evento-modal-fechar" class="modal-acontecimento-fechar" aria-label="Fechar">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
       </div>
-      <div class="modal-body">
-        <form id="form-ficha-chat-evento" class="form-migracao">
-          <label class="campo-migracao">
-            <span>Título</span>
-            <input type="text" id="ficha-chat-evento-titulo" required>
+      <form id="form-ficha-chat-evento" class="modal-acontecimento-form">
+        <div class="modal-body modal-acontecimento-corpo">
+          <label class="acontecimento-campo">
+            <span class="acontecimento-rotulo">Título <em>*</em></span>
+            <input type="text" id="ficha-chat-evento-titulo" required maxlength="200" placeholder="Ex.: Reunião de alinhamento com o decisor">
           </label>
-          <div class="ficha-chat-composer-linha">
-            <label class="campo-migracao">
-              <span>Setor</span>
-              <select id="ficha-chat-evento-setor" required>
-                <option value="Implantação">Implantação</option>
-                <option value="Migração">Migração</option>
-                <option value="Suporte">Suporte</option>
-                <option value="Comercial">Comercial</option>
-                <option value="Treinamento">Treinamento</option>
-                <option value="Financeiro">Financeiro</option>
-                <option value="NPS">NPS</option>
-              </select>
-            </label>
-            <label class="campo-migracao">
-              <span>Tag</span>
-              <select id="ficha-chat-evento-tag">
-                <option value="">Sem tag</option>
-                <option value="Operação">Operação</option>
-                <option value="Migração">Migração</option>
-                <option value="Fricção">Fricção</option>
-                <option value="Sugestão de desenvolvimento">Sugestão de desenvolvimento</option>
-                <option value="Travamento">Travamento</option>
-                <option value="Problema">Problema</option>
-                <option value="Comercial">Comercial</option>
-                <option value="Treinamento">Treinamento</option>
-                <option value="Financeiro">Financeiro</option>
-              </select>
-            </label>
-            <label class="campo-migracao">
-              <span>Data</span>
+
+          <fieldset class="acontecimento-campo">
+            <legend class="acontecimento-rotulo">Setor <em>*</em></legend>
+            <div class="acontecimento-chips" id="ficha-chat-evento-setores">
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Implantação" checked><span>Implantação</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Migração"><span>Migração</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Suporte"><span>Suporte</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Comercial"><span>Comercial</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Treinamento"><span>Treinamento</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="Financeiro"><span>Financeiro</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-setor" value="NPS"><span>NPS</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="acontecimento-campo">
+            <legend class="acontecimento-rotulo">Tag <span class="acontecimento-opcional">opcional</span></legend>
+            <div class="acontecimento-chips" id="ficha-chat-evento-tags">
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="" checked><span>Sem tag</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Operação"><span>Operação</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Migração"><span>Migração</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Fricção"><span>Fricção</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Sugestão de desenvolvimento"><span>Sugestão de desenvolvimento</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Travamento"><span>Travamento</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Problema"><span>Problema</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Comercial"><span>Comercial</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Treinamento"><span>Treinamento</span></label>
+              <label class="acontecimento-chip"><input type="radio" name="ficha-chat-evento-tag" value="Financeiro"><span>Financeiro</span></label>
+            </div>
+          </fieldset>
+
+          <div class="acontecimento-linha">
+            <label class="acontecimento-campo">
+              <span class="acontecimento-rotulo">Data</span>
               <input type="date" id="ficha-chat-evento-data">
             </label>
-            <label class="campo-migracao">
-              <span>Responsável</span>
-              <input type="text" id="ficha-chat-evento-responsavel">
+            <label class="acontecimento-campo">
+              <span class="acontecimento-rotulo">Responsável</span>
+              <input type="text" id="ficha-chat-evento-responsavel" placeholder="Quem conduziu">
             </label>
           </div>
-          <label class="campo-migracao">
-            <span>Descrição</span>
-            <textarea id="ficha-chat-evento-descricao" rows="3"></textarea>
+
+          <label class="acontecimento-campo">
+            <span class="acontecimento-rotulo">Descrição <span class="acontecimento-opcional">opcional</span></span>
+            <textarea id="ficha-chat-evento-descricao" rows="4" placeholder="O que aconteceu, combinados, próximos passos..."></textarea>
           </label>
-          <button type="submit" id="btn-salvar-ficha-chat-evento" class="btn-primary">Adicionar acontecimento</button>
-        </form>
-      </div>
+        </div>
+        <div class="modal-acontecimento-rodape">
+          <button type="button" id="ficha-chat-evento-cancelar" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="btn-salvar-ficha-chat-evento" class="btn-primary">Registrar acontecimento</button>
+        </div>
+      </form>
     </div>
   </div>
 

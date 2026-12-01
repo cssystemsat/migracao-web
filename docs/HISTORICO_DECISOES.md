@@ -794,3 +794,43 @@ mas deixou isso pra depois. Por enquanto o cargo só aparece no cadastro, na
 lista de usuários e na tela Equipe. O filtro `?area_prefix=CS` dos selects
 de Responsável segue igual: casa a área "CS" e também valores antigos que
 comecem com "CS".
+
+## Churn preparado pra vir do banco (2026-11-30)
+
+A usuária quer que a página de Churn seja alimentada pelos clientes do app
+quando eles virarem churn, e não pela planilha. Decisões dela:
+
+- **Fonte:** por enquanto a página continua lendo a planilha, junto com os
+  churns do app; o destino é ler só do banco (`CHURN_LER_PLANILHA` em
+  `app.py` desliga a planilha). Mesmo cliente nos dois = vale o do app.
+- **Cliente com churn sai das listas ativas** (Implantação, fases, CRM →
+  Clientes, Dashboard CRM, carteira) e não conta mais como ativo; a Ficha
+  continua acessível.
+- **Só preparar:** tabela `cliente_churn` + funções de registrar/desfazer,
+  sem botão na tela ainda.
+
+Tabela própria (1:1) em vez de colunas em `clientes` ou de um estágio
+"churn": `estagio` continua dizendo em que fase o cliente estava quando
+saiu, e nenhuma das listas/filtros que já usam `ESTAGIOS_CLIENTE` precisou
+mudar de significado.
+
+
+## Comentário × acontecimento no Histórico → Detalhado (2026-11-30)
+
+A usuária pediu pra, no Detalhado da Ficha, poder escrever um comentário
+que **não vira acontecimento na Timeline**, além do acontecimento normal.
+
+- **Tabela própria** (`cliente_comentarios`) em vez de uma coluna `tipo` em
+  `cliente_eventos`: assim a Timeline, as abas por setor, o modal antigo de
+  linha do tempo e `recalcular_ultima_acao` continuam lendo `/eventos` sem
+  precisar filtrar nada — não tem como um comentário vazar pra Timeline por
+  esquecimento.
+- Comentário não tem setor/tag/data manual: é só texto, com autor (usuário
+  logado) e hora automáticos. Não conta como "última ação" do cliente.
+- Excluir: só o autor ou um admin (mesma regra dos comentários do Feed). Sem
+  edição por enquanto.
+- Junto veio a repaginação visual do Detalhado (filtro Tudo/Acontecimentos/
+  Comentários, faixa de cor nos cartões, comentário em balão com avatar,
+  composer fixo embaixo) e do modal de acontecimento (Setor e Tag viraram
+  chips coloridos, Responsável já vem preenchido com o usuário logado,
+  rodapé com Cancelar/Registrar).

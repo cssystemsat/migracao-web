@@ -106,8 +106,19 @@ contrário de Implantação/Migração, que olham só o processo específico).
   Onboarding e ongoing aparecem aqui só como o nome da etapa — ainda não têm
   um controle próprio (equivalente ao Controle de Implantação) por trás; ver
   decisão acima e `docs/HISTORICO_DECISOES.md`.
-- **Churn** (`/crm/churn`): lê a aba "CHURNS" da mesma planilha de CS
-  (`/api/churn`, cache de 5 min) — KPIs (cancelamentos no período, média de
+- **Churn** (`/crm/churn`): junta duas fontes, no mesmo formato — os
+  churns registrados no app (tabela `cliente_churn`, sem cache) e a aba
+  "CHURNS" da mesma planilha de CS (cache de 5 min). O objetivo é ler só do
+  banco: a planilha fica enquanto for necessária e sai trocando
+  `CHURN_LER_PLANILHA` pra `False` em `app.py`. Mesmo cliente nos dois (mesmo
+  ID central, comparando com `idcentral` e `codigo_idcentral`) = vale o do
+  app. Se a planilha não puder ser lida, a página mostra só os do app, com um
+  aviso. Cliente com churn sai das listas e contagens de cliente ativo
+  (Controle de Implantação, listas de fase, CRM → Clientes, Dashboard CRM,
+  cards de Implantação, carteira na Equipe); a busca global e a Ficha
+  continuam achando ele. Ainda não há tela pra registrar churn — as funções
+  `registrar_churn`/`remover_churn` (em `clientes_sql.py`) estão prontas pro
+  botão da Ficha. KPIs (cancelamentos no período, média de
   tempo de casa, cliente mais antigo, total de boletos), 3 gráficos de barra
   (tempo de casa/tipo/persona), tabela filtrável (período com atalhos ou
   seleção manual de mês/ano, cliente, CSM, vendedor, persona) e exportar
@@ -225,6 +236,18 @@ regra.
   responsável (CSM), consultor comercial, etc.
 - Linha do tempo (histórico) do cliente, com modal em tela cheia: eventos
   manuais, ações de auditoria e tarefas aparecem numa mesma timeline.
+- **Histórico → Detalhado: comentário × acontecimento.** No Detalhado dá
+  pra registrar dois tipos de coisa:
+  - *Acontecimento* (botão "Acontecimento" → modal com Título, Setor, Tag,
+    Data, Responsável e Descrição): entra na Timeline, nas abas por setor e
+    atualiza a "última ação" do cliente — igual sempre foi.
+  - *Comentário* (campo de texto fixo embaixo do Detalhado, Ctrl+Enter
+    envia): anotação interna, **não vira acontecimento** — aparece só no
+    Detalhado, com autor e hora, e não mexe na Timeline, nas abas por setor
+    nem na "última ação". Só quem comentou ou um admin exclui; perfil
+    visualização não vê o campo.
+  - Um filtro no topo do Detalhado alterna Tudo / Acontecimentos /
+    Comentários.
 - Motivo de atraso: campo explícito quando a implantação não está andando.
 - Objetivos de Implantação com sub-atividades: administradores gerenciam
   modelos em Configurações → Templates de Objetivos; analistas e
@@ -247,6 +270,21 @@ regra.
 - Credencial da SSX do cliente, para autenticar operações na plataforma em
   nome dele quando necessário.
 - E-mail de boas-vindas.
+- Sub-aba "Financeiro" da Visão Geral da Ficha (substituiu "Progresso &
+  Marcos" em 2026-12-01): só leitura, agrupa Valor de contrato (cadastro) e
+  Último boleto / Consumo / Delta uso x paga (planilha de CS), mais a "Linha
+  do tempo dos boletos" (colunas "43 - 1" … "54 - 12" da aba Onboarding; mês
+  atual contado da data de entrada). O stepper de progresso continua no
+  painel "Visão Geral".
+- Sincronizar Planilha atualiza também os marcos (2026-12-01): colunas
+  "37 - Marco 1" … "41 - Marco 5" da aba Onboarding; "OK" = concluído, data
+  ou vazio = pendente. A planilha manda (marco sem "OK" é reaberto). Marco
+  concluído pela planilha fica sem data de conclusão e não cria evento na
+  Timeline; marco reaberto remove o evento, como no checklist.
+- Sincronizar Planilha também detecta mudança de boleto (último boleto e
+  "43 - 1" … "54 - 12") e de qualquer outra coluna guardada em
+  dados_planilha, mesmo sem mudança nos campos do cadastro (antes a linha só
+  era regravada junto com outra mudança).
 - Documentos do cliente (sub-aba "Informações do Cliente" da Ficha): PDF da
   ficha de entrada assinada e do contrato, um de cada por cliente (enviar de
   novo substitui o anterior). Guardado em tabela própria (`cliente_documentos`),

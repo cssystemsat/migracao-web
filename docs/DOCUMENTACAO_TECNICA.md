@@ -104,6 +104,29 @@
   (`construirSecaoDiagnosticoProntidao`), mesmo padrão lazy-load do painel
   de impedimentos.
 
+- **Churn do cliente** (`cliente_churn`, migração `f1c7d3a9e204`): 1:1 com
+  `clientes` (`ON DELETE CASCADE`); sem linha = cliente ativo. Guarda só o
+  que é do cancelamento (data de saída "AAAA-MM-DD", tipo, 4 motivos,
+  `boleto_valor`, quem registrou e quando); o resto vem do Cliente.
+  `clientes_sql._filtro_ativo()` é o filtro único de "cliente ativo" usado
+  nas contagens e listas; contagens históricas (tempo médio de implantação,
+  implantações iniciadas no período) não usam. `listar_clientes` devolve
+  `em_churn` pras telas de lista esconderem. `listar_churns` devolve as
+  linhas no mesmo formato de `_linha_churn_para_dict` (planilha), e
+  `/api/churn` junta as duas fontes.
+
+- **Comentários do Histórico → Detalhado** (`cliente_comentarios`,
+  migração `a7d2e5c9f318`, funções em `cliente_eventos_sql.py`): tabela
+  própria, separada de `cliente_eventos` (acontecimentos), pra que nenhum
+  consumidor de `/api/clientes/<id>/eventos` (Timeline, abas por setor,
+  modal antigo de linha do tempo, `recalcular_ultima_acao`) precise filtrar
+  comentário. Rotas `GET/POST /api/clientes/<id>/comentarios` e
+  `DELETE /api/clientes/<id>/comentarios/<cid>` (POST/DELETE com
+  `requer_operador`; excluir só autor ou `adm`). Autor vem da sessão;
+  `criado_em` é UTC e sai com offset (`+00:00`) pro navegador converter.
+  No front, `renderFichaChat` aceita comentários opcionais e intercala com
+  os acontecimentos (no mesmo dia, acontecimentos primeiro).
+
 ## Autenticação (duas camadas, não confundir)
 
 1. **Login da ferramenta** (`app_usuarios`/`usuarios`): quem pode usar este

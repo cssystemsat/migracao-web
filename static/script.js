@@ -1312,7 +1312,7 @@ const implantadosBusca = el("implantados-busca");
 const implantadosLista = el("implantados-lista");
 
 function clientesImplantados() {
-  return implantacaoClientesCache.filter((c) => c.etapa === "concluido");
+  return implantacaoClientesCache.filter((c) => c.etapa === "concluido" && !c.em_churn);
 }
 
 function renderizarListaImplantados() {
@@ -1614,7 +1614,9 @@ async function mostrarTabelaImplantacaoClientes() {
     // marco, não tem o que mostrar nesse Kanban. implantacaoClientesCache
     // continua completo (sem esse filtro) pra busca global da topbar achar
     // esse cliente e cair na Ficha dele.
-    let filtrados = implantacaoClientesCache.filter((c) => c.tem_implantacao !== false);
+    // Cliente com churn (em_churn) também sai — ele passa a constar só na
+    // página CRM → Churn.
+    let filtrados = implantacaoClientesCache.filter((c) => c.tem_implantacao !== false && !c.em_churn);
     if (filtro) {
       filtrados = filtrados.filter((c) => normalizarBusca(`${c.cliente || ""} ${c.idcentral || ""}`).includes(filtro));
     }
@@ -23003,7 +23005,9 @@ async function carregarClientesCrm() {
     const r = await fetch("/api/clientes");
     const data = await parseJsonResponse(r);
     if (!data.ok) return;
-    crmClientesCache = data.clientes || [];
+    // Cliente com churn não entra na lista de clientes ativos da CRM (ele
+    // aparece na página Churn).
+    crmClientesCache = (data.clientes || []).filter((c) => !c.em_churn);
 
     crmPopularSelectDistinto(el("crm-clientes-filtro-csm"), crmClientesCache.map((c) => c.csm), "Todos os CS");
     crmPopularSelectDistinto(el("crm-clientes-filtro-vendedor"), crmClientesCache.map((c) => c.vendedor), "Todos os comerciais");
@@ -23073,7 +23077,7 @@ async function carregarClientesFase(fase) {
     const r = await fetch("/api/clientes");
     const data = await parseJsonResponse(r);
     if (!data.ok) return;
-    clientesFaseCache = data.clientes || [];
+    clientesFaseCache = (data.clientes || []).filter((c) => !c.em_churn);
     const daFase = clientesFaseCache.filter((c) => c.estagio === fase);
     crmPopularSelectDistinto(el(`${fase}-clientes-filtro-csm`), daFase.map((c) => c.csm), "Todos os CS");
     crmPopularSelectDistinto(el(`${fase}-clientes-filtro-vendedor`), daFase.map((c) => c.vendedor), "Todos os comerciais");
@@ -23384,7 +23388,13 @@ async function carregarChurn() {
     const r = await fetch("/api/churn");
     const data = await parseJsonResponse(r);
     if (!data.ok) return;
+    // Registros = churns do app + linhas da planilha (enquanto ela for lida,
+    // ver CHURN_LER_PLANILHA em app.py), já no mesmo formato. `aviso` vem
+    // quando a planilha não pôde ser lida — a página mostra só os do app.
     churnDataCache = data.registros || [];
+    const aviso = el("churn-aviso");
+    aviso.textContent = data.aviso || "";
+    aviso.classList.toggle("hidden", !data.aviso);
 
     crmPopularSelectDistinto(el("churn-filtro-csm"), churnDataCache.map((c) => c.csm), "Todos");
     crmPopularSelectDistinto(el("churn-filtro-vendedor"), churnDataCache.map((c) => c.vendedor), "Todos");
@@ -26349,8 +26359,68 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
 const FICHA_SUB_ABAS = [
   ["geral", "Visão Geral"],
   ["informacoes", "Informações do Cliente"],
-  ["progresso", "Progresso & Marcos"],
+  ["financeiro", "Financeiro"],
 ];
+
+// Sub-aba "Financeiro" da Visão Geral: reúne o que já existe de dado
+// financeiro do cliente (valor de contrato do cadastro + indicadores da
+// planilha de CS). Não cria campo novo — só agrupa.
+function construirFichaFinanceiro(implantacao) {
+  const card = document.createElement("div");
+  card.className = "ficha-painel";
+  const h = document.createElement("h3");
+  h.textContent = "Financeiro";
+  card.appendChild(h);
+  const dp = (implantacao && implantacao.dados_planilha) || {};
+  const valorUtil = (v) => (v && v !== "-" ? v : null);
+  const itens = [
+    ["Valor de contrato", implantacao && Number(implantacao.valor_contrato) ? formatarMoeda(implantacao.valor_contrato) : null],
+    ["Último boleto", valorUtil(dp["6 - Ultimo boleto"])],
+    ["Consumo", valorUtil(dp["57 - consumo"])],
+    ["Delta uso x paga", valorUtil(dp["Delta Uso x paga"])],
+  ];
+  const grid = document.createElement("div");
+  grid.className = "info-grid";
+  itens.forEach(([label, valor]) => grid.appendChild(criarInfoItem(label, valor || "—")));
+  card.appendChild(grid);
+  card.appendChild(construirFichaLinhaBoletos(implantacao, dp));
+  return card;
+}
+
+// Coluna da planilha de CS (aba Onboarding, dados_planilha) com o boleto de
+// cada um dos 12 primeiros meses: cabeçalhos "43 - 1" … "54 - 12".
+const FICHA_BOLETO_COLUNA_MES = (n) => `${42 + n} - ${n}`;
+
+function construirFichaLinhaBoletos(implantacao, dp) {
+  const bloco = document.createElement("div");
+  bloco.className = "fin-boletos";
+  const topo = document.createElement("div");
+  topo.className = "fin-boletos-topo";
+  topo.innerHTML = "<h4>Linha do tempo dos boletos</h4><span>1º ao 12º mês</span>";
+  bloco.appendChild(topo);
+
+  // Mês atual = meses corridos desde a entrada do cliente (1-indexado).
+  let mesAtual = null;
+  const entrada = implantacao && implantacao.data_entrada ? new Date(implantacao.data_entrada) : null;
+  if (entrada && !isNaN(entrada)) {
+    const hoje = new Date();
+    mesAtual = (hoje.getFullYear() - entrada.getFullYear()) * 12 + (hoje.getMonth() - entrada.getMonth()) + 1;
+  }
+
+  const grid = document.createElement("div");
+  grid.className = "fin-boletos-grid";
+  for (let n = 1; n <= 12; n++) {
+    const bruto = dp[FICHA_BOLETO_COLUNA_MES(n)];
+    const valor = bruto && bruto !== "-" ? bruto : "—";
+    const item = document.createElement("div");
+    item.className = "fin-boleto" + (n === mesAtual ? " atual" : "");
+    item.innerHTML = `<span class="fin-boleto-mes">${n}º mês</span><strong></strong>${n === mesAtual ? '<span class="fin-boleto-tag">atual</span>' : ""}`;
+    item.querySelector("strong").textContent = valor;
+    grid.appendChild(item);
+  }
+  bloco.appendChild(grid);
+  return bloco;
+}
 let fichaSubAbaAtual = "geral";
 
 function construirFichaSubAbas(ativa) {
@@ -27178,6 +27248,9 @@ function corFichaChatEvento(ev) {
 function construirFichaChatMensagem(ev) {
   const bolha = document.createElement("div");
   bolha.className = "ficha-chat-mensagem" + (ev.sintetico ? " sintetico" : "");
+  // Faixa de cor à esquerda do cartão = mesma cor da bolinha do rail
+  // (Tag primeiro, senão Setor) — ajuda a bater o olho no tipo do registro.
+  bolha.style.setProperty("--ficha-chat-acento", corFichaChatEvento(ev));
 
   const topo = document.createElement("div");
   topo.className = "ficha-chat-mensagem-topo";
@@ -27228,7 +27301,7 @@ function construirFichaChatMensagem(ev) {
   if (ev.responsavel) {
     const resp = document.createElement("p");
     resp.className = "ficha-chat-mensagem-responsavel";
-    resp.textContent = `— ${ev.responsavel}`;
+    resp.textContent = ev.responsavel;
     bolha.appendChild(resp);
   }
 
@@ -27254,6 +27327,101 @@ function construirFichaChatItem(ev) {
   return item;
 }
 
+// --- Comentários (Histórico → Detalhado) ---
+// Comentário é anotação interna: mora em /api/clientes/<id>/comentarios
+// (tabela própria), aparece SÓ no Detalhado e nunca vira acontecimento —
+// não entra na Timeline, nas abas por setor nem na "última ação" do cliente.
+let fichaComentariosClienteId = null;
+let fichaComentariosCache = [];
+
+async function obterFichaComentarios(clienteId, forcarRecarga) {
+  if (!forcarRecarga && fichaComentariosClienteId === clienteId) return fichaComentariosCache;
+  const r = await fetch(`/api/clientes/${encodeURIComponent(clienteId)}/comentarios`);
+  const data = await parseJsonResponse(r);
+  if (!data.ok) throw new Error(data.error || "falha ao carregar comentários");
+  fichaComentariosClienteId = clienteId;
+  fichaComentariosCache = data.comentarios || [];
+  return fichaComentariosCache;
+}
+
+// "AAAA-MM-DD" no fuso do navegador — é o que agrupa o comentário sob o
+// divisor de data certo (criado_em vem em UTC do backend).
+function dataLocalIsoDe(valor) {
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return "";
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function horaLocalDe(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function construirFichaComentarioItem(c, aoExcluir) {
+  const item = document.createElement("div");
+  item.className = "ficha-chat-item ficha-chat-item-comentario";
+
+  const rail = document.createElement("div");
+  rail.className = "ficha-chat-rail";
+  const ponto = document.createElement("span");
+  ponto.className = "ficha-chat-rail-ponto comentario";
+  rail.appendChild(ponto);
+  item.appendChild(rail);
+
+  const bolha = document.createElement("div");
+  bolha.className = "ficha-comentario";
+
+  const avatar = document.createElement("span");
+  avatar.className = "ficha-comentario-avatar";
+  avatar.textContent = iniciaisNome(c.autor_nome) || "?";
+  avatar.setAttribute("aria-hidden", "true");
+  bolha.appendChild(avatar);
+
+  const conteudo = document.createElement("div");
+  conteudo.className = "ficha-comentario-conteudo";
+
+  const topo = document.createElement("div");
+  topo.className = "ficha-comentario-topo";
+  const autor = document.createElement("span");
+  autor.className = "ficha-comentario-autor";
+  autor.textContent = c.autor_nome || "Usuário";
+  topo.appendChild(autor);
+  const rotulo = document.createElement("span");
+  rotulo.className = "ficha-comentario-rotulo";
+  rotulo.textContent = "comentou";
+  topo.appendChild(rotulo);
+  const hora = document.createElement("time");
+  hora.className = "ficha-comentario-hora";
+  hora.dateTime = c.criado_em;
+  hora.textContent = horaLocalDe(c.criado_em);
+  hora.title = formatarDataHoraChamado(c.criado_em);
+  topo.appendChild(hora);
+
+  if (c.pode_excluir && aoExcluir) {
+    const btnExcluir = document.createElement("button");
+    btnExcluir.type = "button";
+    btnExcluir.className = "ficha-comentario-excluir";
+    btnExcluir.title = "Excluir comentário";
+    btnExcluir.setAttribute("aria-label", "Excluir comentário");
+    btnExcluir.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
+    btnExcluir.addEventListener("click", () => aoExcluir(c, btnExcluir));
+    topo.appendChild(btnExcluir);
+  }
+  conteudo.appendChild(topo);
+
+  const texto = document.createElement("p");
+  texto.className = "ficha-comentario-texto";
+  texto.textContent = c.texto;
+  conteudo.appendChild(texto);
+
+  bolha.appendChild(conteudo);
+  item.appendChild(bolha);
+  return item;
+}
+
 function construirFichaChatDivisorData(dataIso) {
   const divisor = document.createElement("div");
   divisor.className = "ficha-chat-divisor";
@@ -27266,74 +27434,89 @@ function construirFichaChatDivisorData(dataIso) {
 // Rola pro final só depois do nó estar de verdade no documento (scrollHeight
 // de um elemento ainda desconectado vem zerado) — por isso o rAF, tanto na
 // primeira montagem quanto depois de registrar um acontecimento novo.
-function renderFichaChat(container, eventos) {
+//
+// `comentarios` (opcional, só o Detalhado passa) entram misturados com os
+// acontecimentos: no mesmo dia, acontecimentos (que só têm data) vêm antes
+// e os comentários depois, na ordem da hora em que foram escritos.
+function renderFichaChat(container, eventos, comentarios = [], opcoes = {}) {
   container.innerHTML = "";
-  if (!eventos.length) {
+  const itens = (eventos || []).map((ev) => ({
+    dia: ev.data || "", chave: `${ev.data || ""} 0`, montar: () => construirFichaChatItem(ev),
+  })).concat((comentarios || []).map((c) => {
+    const dia = dataLocalIsoDe(c.criado_em);
+    return { dia, chave: `${dia} 1 ${c.criado_em}`, montar: () => construirFichaComentarioItem(c, opcoes.aoExcluirComentario) };
+  }));
+  if (!itens.length) {
     container.appendChild(construirFichaHistoricoVazio(
-      "Nenhum acontecimento ainda",
-      'Clique em "Adicionar acontecimento" para registrar o primeiro.'
+      opcoes.vazioTitulo || "Nenhum acontecimento ainda",
+      opcoes.vazioTexto || 'Clique em "Adicionar acontecimento" para registrar o primeiro.'
     ));
     return;
   }
+  itens.sort((a, b) => a.chave.localeCompare(b.chave));
   // Mensagens do mesmo dia ficam juntas sob um só divisor de data (igual
   // chat de verdade) — cada mensagem individual não repete mais a data.
   let dataAnterior = null;
-  eventos.forEach((ev) => {
-    const dataDoEvento = ev.data || "";
-    if (dataDoEvento !== dataAnterior) {
-      container.appendChild(construirFichaChatDivisorData(dataDoEvento));
-      dataAnterior = dataDoEvento;
+  itens.forEach((it) => {
+    if (it.dia !== dataAnterior) {
+      container.appendChild(construirFichaChatDivisorData(it.dia));
+      dataAnterior = it.dia;
     }
-    container.appendChild(construirFichaChatItem(ev));
+    container.appendChild(it.montar());
   });
   requestAnimationFrame(() => { container.scrollTop = container.scrollHeight; });
 }
 
-async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
-  const chatEl = card._fichaChatLista;
-  chatEl.innerHTML = '<p class="placeholder">Carregando...</p>';
-  try {
-    const eventosReais = await obterFichaTimelineEventos(implantacao.id, forcarRecarga);
-    const migracoes = (fichaClienteAtual && fichaClienteAtual.migracoes) || [];
-    const chamadosConcluidos = fichaChamadosConcluidosAtuais(implantacao.id);
-    const avaliacoesWootric = fichaWootricAtuaisValidas(implantacao.id);
-    renderFichaChat(chatEl, montarFichaChatEventos(eventosReais, migracoes, chamadosConcluidos, avaliacoesWootric));
-  } catch (err) {
-    mostrarErroEmNode(chatEl, String(err));
-  }
-}
-
-// --- Modal "Adicionar acontecimento" compartilhado pela Timeline e Detalhado ---
-// O formulário é compartilhado entre Timeline e Detalhado, e o setor é
-// selecionado no próprio modal.
+// --- Modal "Novo acontecimento" compartilhado pela Timeline e Detalhado ---
+// Setor e Tag são chips (radio) no próprio modal; a cor de cada chip vem de
+// IMPLANTACAO_SETOR_COR/EVENTO_TAG_COR (mesma cor da Timeline).
 const overlayFichaChatEvento = el("overlay-ficha-chat-evento");
 const formFichaChatEvento = el("form-ficha-chat-evento");
 const inputFichaChatEventoTitulo = el("ficha-chat-evento-titulo");
-const selectFichaChatEventoSetor = el("ficha-chat-evento-setor");
-const selectFichaChatEventoTag = el("ficha-chat-evento-tag");
 const inputFichaChatEventoData = el("ficha-chat-evento-data");
 const inputFichaChatEventoResponsavel = el("ficha-chat-evento-responsavel");
 const textareaFichaChatEventoDescricao = el("ficha-chat-evento-descricao");
 const btnSalvarFichaChatEvento = el("btn-salvar-ficha-chat-evento");
 let fichaChatEventoImplantacaoAtual = null;
 
+el("ficha-chat-evento-setores").querySelectorAll("input").forEach((input) => {
+  input.parentElement.style.setProperty("--chip-cor", IMPLANTACAO_SETOR_COR[input.value] || "var(--cinza-500)");
+});
+el("ficha-chat-evento-tags").querySelectorAll("input").forEach((input) => {
+  input.parentElement.style.setProperty("--chip-cor", (input.value && EVENTO_TAG_COR[input.value]) || EVENTO_TAG_COR_PADRAO);
+});
+
+function valorRadioFichaChatEvento(nome) {
+  const marcado = formFichaChatEvento.querySelector(`input[name="${nome}"]:checked`);
+  return marcado ? marcado.value : "";
+}
+
 function abrirModalFichaChatEvento(implantacao) {
   fichaChatEventoImplantacaoAtual = implantacao;
   formFichaChatEvento.reset();
-  inputFichaChatEventoData.value = new Date().toISOString().slice(0, 10);
+  inputFichaChatEventoData.value = dataLocalIsoDe(Date.now());
+  inputFichaChatEventoResponsavel.value = document.body.dataset.usuarioResponsavel || "";
   overlayFichaChatEvento.classList.remove("hidden");
   inputFichaChatEventoTitulo.focus();
 }
 
-el("ficha-chat-evento-modal-fechar").addEventListener("click", () => overlayFichaChatEvento.classList.add("hidden"));
+function fecharModalFichaChatEvento() {
+  overlayFichaChatEvento.classList.add("hidden");
+}
+
+el("ficha-chat-evento-modal-fechar").addEventListener("click", fecharModalFichaChatEvento);
+el("ficha-chat-evento-cancelar").addEventListener("click", fecharModalFichaChatEvento);
+overlayFichaChatEvento.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fecharModalFichaChatEvento();
+});
 
 formFichaChatEvento.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!fichaChatEventoImplantacaoAtual) return;
   const payload = {
-    setor: selectFichaChatEventoSetor.value,
+    setor: valorRadioFichaChatEvento("ficha-chat-evento-setor"),
     titulo: inputFichaChatEventoTitulo.value.trim(),
-    tag: selectFichaChatEventoTag.value,
+    tag: valorRadioFichaChatEvento("ficha-chat-evento-tag"),
     descricao: textareaFichaChatEventoDescricao.value.trim(),
     data: inputFichaChatEventoData.value,
     responsavel: inputFichaChatEventoResponsavel.value.trim(),
@@ -27351,7 +27534,7 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
     // Cache da Timeline fica desatualizada com o evento novo — força
     // recarregar na próxima vez que qualquer uma das duas abas for aberta.
     invalidarCacheFichaTimeline(fichaChatEventoImplantacaoAtual.id);
-    overlayFichaChatEvento.classList.add("hidden");
+    fecharModalFichaChatEvento();
     if (fichaAbaAtual === "historico") mostrarFichaAba("historico");
   } catch (err) {
     alert(`Erro ao registrar: ${String(err)}`);
@@ -27359,6 +27542,170 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
     btnSalvarFichaChatEvento.disabled = false;
   }
 });
+
+// --- Aba Detalhado: filtro Tudo/Acontecimentos/Comentários + composer ---
+const FICHA_DETALHADO_FILTROS = [
+  ["tudo", "Tudo"],
+  ["acontecimentos", "Acontecimentos"],
+  ["comentarios", "Comentários"],
+];
+let fichaDetalhadoFiltro = "tudo";
+
+function podeOperarFicha() {
+  return document.body.dataset.usuarioPerfil !== "visualizacao";
+}
+
+function renderFichaDetalhado(card, implantacao) {
+  const migracoes = (fichaClienteAtual && fichaClienteAtual.migracoes) || [];
+  const eventos = montarFichaChatEventos(
+    fichaTimelineClienteIdCache === implantacao.id ? fichaTimelineEventosCache : [], migracoes,
+    fichaChamadosConcluidosAtuais(implantacao.id), fichaWootricAtuaisValidas(implantacao.id)
+  );
+  const comentarios = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
+
+  card._fichaDetalhadoContadores.tudo.textContent = String(eventos.length + comentarios.length);
+  card._fichaDetalhadoContadores.acontecimentos.textContent = String(eventos.length);
+  card._fichaDetalhadoContadores.comentarios.textContent = String(comentarios.length);
+
+  const soComentarios = fichaDetalhadoFiltro === "comentarios";
+  const soAcontecimentos = fichaDetalhadoFiltro === "acontecimentos";
+  renderFichaChat(
+    card._fichaChatLista,
+    soComentarios ? [] : eventos,
+    soAcontecimentos ? [] : comentarios,
+    {
+      aoExcluirComentario: (c, btn) => excluirFichaComentario(card, implantacao, c, btn),
+      vazioTitulo: soComentarios ? "Nenhum comentário ainda" : "Nada registrado ainda",
+      vazioTexto: soComentarios
+        ? "Escreva no campo abaixo — comentários ficam só aqui, fora da Timeline."
+        : "Registre um acontecimento ou escreva um comentário no campo abaixo.",
+    }
+  );
+}
+
+async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
+  const chatEl = card._fichaChatLista;
+  chatEl.innerHTML = '<p class="placeholder">Carregando...</p>';
+  try {
+    await Promise.all([
+      obterFichaTimelineEventos(implantacao.id, forcarRecarga),
+      obterFichaComentarios(implantacao.id, forcarRecarga),
+    ]);
+    renderFichaDetalhado(card, implantacao);
+  } catch (err) {
+    mostrarErroEmNode(chatEl, String(err));
+  }
+}
+
+async function excluirFichaComentario(card, implantacao, comentario, btn) {
+  if (!confirm("Excluir este comentário?")) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch(`/api/clientes/${implantacao.id}/comentarios/${comentario.id}`, { method: "DELETE" });
+    const data = await parseJsonResponse(r);
+    if (!data.ok) {
+      btn.disabled = false;
+      return alert(`Erro ao excluir: ${data.error || "falha desconhecida"}`);
+    }
+    if (fichaComentariosClienteId === implantacao.id) {
+      fichaComentariosCache = fichaComentariosCache.filter((c) => c.id !== comentario.id);
+    }
+    renderFichaDetalhado(card, implantacao);
+  } catch (err) {
+    btn.disabled = false;
+    alert(`Erro ao excluir: ${String(err)}`);
+  }
+}
+
+function construirFichaDetalhadoComposer(card, implantacao) {
+  const composer = document.createElement("form");
+  composer.className = "ficha-comentario-composer";
+
+  const textarea = document.createElement("textarea");
+  textarea.className = "ficha-comentario-composer-texto";
+  textarea.rows = 1;
+  textarea.maxLength = 4000;
+  textarea.placeholder = "Escreva um comentário… (não entra na Timeline)";
+  textarea.setAttribute("aria-label", "Novo comentário");
+  composer.appendChild(textarea);
+
+  const acoes = document.createElement("div");
+  acoes.className = "ficha-comentario-composer-acoes";
+  const dica = document.createElement("span");
+  dica.className = "ficha-comentario-composer-dica";
+  dica.textContent = "Ctrl + Enter para enviar";
+  acoes.appendChild(dica);
+
+  const btnAcontecimento = document.createElement("button");
+  btnAcontecimento.type = "button";
+  btnAcontecimento.className = "btn-secondary ficha-comentario-composer-btn";
+  btnAcontecimento.title = "Registrar um acontecimento (entra na Timeline)";
+  btnAcontecimento.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg><span>Acontecimento</span>';
+  btnAcontecimento.addEventListener("click", () => abrirModalFichaChatEvento(implantacao));
+  acoes.appendChild(btnAcontecimento);
+
+  const btnEnviar = document.createElement("button");
+  btnEnviar.type = "submit";
+  btnEnviar.className = "btn-primary ficha-comentario-composer-btn";
+  btnEnviar.disabled = true;
+  btnEnviar.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Comentar</span>';
+  acoes.appendChild(btnEnviar);
+  composer.appendChild(acoes);
+
+  // Cresce com o texto até um limite (depois rola dentro do próprio campo).
+  let enviando = false;
+  const ajustarAltura = () => {
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
+    btnEnviar.disabled = enviando || !textarea.value.trim();
+  };
+  textarea.addEventListener("input", ajustarAltura);
+  textarea.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      composer.requestSubmit();
+    }
+  });
+
+  composer.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const texto = textarea.value.trim();
+    if (!texto || enviando) return;
+    enviando = true;
+    btnEnviar.disabled = true;
+    textarea.disabled = true;
+    try {
+      const r = await fetch(`/api/clientes/${implantacao.id}/comentarios`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ texto }),
+      });
+      const data = await parseJsonResponse(r);
+      if (!data.ok) {
+        alert(`Erro ao comentar: ${data.error || "falha desconhecida"}`);
+        return;
+      }
+      if (fichaComentariosClienteId === implantacao.id) fichaComentariosCache = fichaComentariosCache.concat([data.comentario]);
+      textarea.value = "";
+      // Quem acabou de comentar quer ver o comentário — sai do filtro
+      // "Acontecimentos" se estiver nele.
+      if (fichaDetalhadoFiltro === "acontecimentos") {
+        fichaDetalhadoFiltro = "tudo";
+        card._fichaDetalhadoMarcarFiltro();
+      }
+      renderFichaDetalhado(card, implantacao);
+    } catch (err) {
+      alert(`Erro ao comentar: ${String(err)}`);
+    } finally {
+      enviando = false;
+      textarea.disabled = false;
+      ajustarAltura();
+      textarea.focus();
+    }
+  });
+
+  return composer;
+}
 
 function construirFichaDetalhadoChat(implantacao) {
   const card = document.createElement("div");
@@ -27372,23 +27719,60 @@ function construirFichaDetalhadoChat(implantacao) {
     return card;
   }
 
+  const toolbar = document.createElement("div");
+  toolbar.className = "ficha-detalhado-toolbar";
+  const filtros = document.createElement("div");
+  filtros.className = "ficha-detalhado-filtros";
+  filtros.setAttribute("role", "tablist");
+  card._fichaDetalhadoContadores = {};
+  const botoesFiltro = {};
+  FICHA_DETALHADO_FILTROS.forEach(([chave, rotulo]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ficha-detalhado-filtro";
+    btn.setAttribute("role", "tab");
+    const texto = document.createElement("span");
+    texto.textContent = rotulo;
+    const contador = document.createElement("span");
+    contador.className = "ficha-detalhado-filtro-contador";
+    contador.textContent = "–";
+    btn.append(texto, contador);
+    btn.addEventListener("click", () => {
+      if (fichaDetalhadoFiltro === chave) return;
+      fichaDetalhadoFiltro = chave;
+      card._fichaDetalhadoMarcarFiltro();
+      renderFichaDetalhado(card, implantacao);
+    });
+    card._fichaDetalhadoContadores[chave] = contador;
+    botoesFiltro[chave] = btn;
+    filtros.appendChild(btn);
+  });
+  card._fichaDetalhadoMarcarFiltro = () => {
+    Object.entries(botoesFiltro).forEach(([chave, btn]) => {
+      btn.classList.toggle("ativo", chave === fichaDetalhadoFiltro);
+      btn.setAttribute("aria-selected", String(chave === fichaDetalhadoFiltro));
+    });
+  };
+  card._fichaDetalhadoMarcarFiltro();
+  toolbar.appendChild(filtros);
+
+  const legenda = document.createElement("div");
+  legenda.className = "ficha-detalhado-legenda";
+  legenda.innerHTML = '<span><i class="ficha-detalhado-legenda-ponto"></i>Acontecimento · entra na Timeline</span><span><i class="ficha-detalhado-legenda-ponto comentario"></i>Comentário · só aqui</span>';
+  toolbar.appendChild(legenda);
+  card.appendChild(toolbar);
+
   const chat = document.createElement("div");
   chat.className = "ficha-chat-lista";
   card.appendChild(chat);
   card._fichaChatLista = chat;
 
-  const btnNovoEvento = document.createElement("button");
-  btnNovoEvento.type = "button";
-  btnNovoEvento.className = "btn-primary ficha-chat-btn-novo";
-  btnNovoEvento.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg><span>Adicionar acontecimento</span>';
-  btnNovoEvento.addEventListener("click", () => abrirModalFichaChatEvento(implantacao));
-  card.appendChild(btnNovoEvento);
+  if (podeOperarFicha()) {
+    card.appendChild(construirFichaDetalhadoComposer(card, implantacao));
+  }
 
-  if (fichaTimelineClienteIdCache === implantacao.id) {
-    const migracoes = (fichaClienteAtual && fichaClienteAtual.migracoes) || [];
-    const chamadosConcluidos = fichaChamadosConcluidosAtuais(implantacao.id);
-    const avaliacoesWootric = fichaWootricAtuaisValidas(implantacao.id);
-    renderFichaChat(chat, montarFichaChatEventos(fichaTimelineEventosCache, migracoes, chamadosConcluidos, avaliacoesWootric));
+  if (fichaTimelineClienteIdCache === implantacao.id && fichaComentariosClienteId === implantacao.id) {
+    renderFichaDetalhado(card, implantacao);
   } else {
     chat.innerHTML = '<p class="placeholder">Carregando...</p>';
     carregarFichaDetalhadoChat(implantacao, false, card);
@@ -27691,16 +28075,8 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
     wrap.appendChild(construirFichaOperacionalCard(idcentral, implantacao, credencialConfigurada, credencialLogin));
     return wrap;
   }
-  if (subAba === "progresso") {
-    const progresso = construirFichaProgressoCard(implantacao, migracao);
-    if (progresso) {
-      wrap.appendChild(progresso);
-    } else {
-      const p = document.createElement("p");
-      p.className = "placeholder";
-      p.textContent = "Sem progresso para mostrar.";
-      wrap.appendChild(p);
-    }
+  if (subAba === "financeiro") {
+    wrap.appendChild(construirFichaFinanceiro(implantacao));
     return wrap;
   }
 

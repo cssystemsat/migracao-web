@@ -3093,6 +3093,59 @@ CAMPOS_SYNC_PLANILHA = [
     ("valor_contrato", "Valor de contrato"),
 ]
 
+# Marcos da aba Onboarding: "OK" = concluído; data ou vazio = pendente (a
+# data é o prazo, não a conclusão). A planilha manda — mesmo racional dos
+# demais campos —: marco sem "OK" é reaberto no app.
+COLUNAS_PLANILHA_MARCOS = {
+    "marco-1": "37 - Marco 1",
+    "marco-2": "38 - Marco 2",
+    "marco-3": "39 - Marco 3",
+    "marco-4": "40 - Marco 4",
+    "marco-5": "41 - Marco 5",
+}
+
+
+# (coluna, rótulo curto da prévia) — último boleto + boletos do 1º ao 12º mês.
+COLUNAS_PLANILHA_BOLETOS = [("6 - Ultimo boleto", "último")] + [
+    (f"{42 + n} - {n}", f"{n}º mês") for n in range(1, 13)
+]
+
+
+def _marcos_da_linha_planilha(row):
+    """Lista de marcos com "OK" na linha, ou None se a planilha não tiver as
+    colunas de marco (aí o sync não mexe nos marcos)."""
+    if not all(col in row.index for col in COLUNAS_PLANILHA_MARCOS.values()):
+        return None
+    return [m for m, col in COLUNAS_PLANILHA_MARCOS.items()
+            if str(row.get(col, "")).strip().upper() == "OK"]
+
+
+def _rotulo_marcos(marcos):
+    nomes = [m.replace("marco-", "Marco ") for m in IMPLANTACAO_MARCOS if m in (marcos or [])]
+    return ", ".join(nomes) if nomes else "Nenhum"
+
+
+def _campos_marcos_da_planilha(atual, marcos_ok):
+    """Campos do cliente a gravar quando a planilha muda os marcos. Marco
+    concluído pela planilha fica sem data de conclusão (a planilha só tem
+    "OK") — mesmo tratamento das conclusões antigas, pra não inflar TTV nem
+    "implantados no mês" com a data do sync."""
+    marcos = [m for m in IMPLANTACAO_MARCOS if m in marcos_ok]
+    etapa = _etapa_a_partir_dos_marcos(marcos)
+    campos = {
+        "marcos_concluidos": marcos,
+        "marcos_concluidos_manual": marcos,
+        "marcos_concluidos_em": {
+            m: d for m, d in (atual.get("marcos_concluidos_em") or {}).items() if m in marcos
+        },
+        "etapa": etapa,
+    }
+    if etapa != "concluido" and (atual.get("etapa") or IMPLANTACAO_ETAPA_PADRAO) == "concluido":
+        campos["concluido_em"] = ""
+        campos["concluido_por"] = ""
+    return campos
+
+
 SYNC_PLANILHA_CACHE = {}
 SYNC_PLANILHA_LOCK = threading.Lock()
 
@@ -3192,6 +3245,7 @@ def _linha_planilha_para_dados(row):
         "cidade": str(row.get(COLUNAS_PLANILHA_CS["cidade"], "")).strip(),
         "estado": estado,
         "valor_contrato": _parse_valor_planilha(row.get(COLUNAS_PLANILHA_CS["valor_contrato"], "")),
+        "marcos_concluidos": _marcos_da_linha_planilha(row),
     }
 
 
@@ -3227,6 +3281,9 @@ def _montar_relatorio_sync_planilha():
                 {"campo": campo, "rotulo": rotulo, "de": "", "para": novo[campo]}
                 for campo, rotulo in CAMPOS_SYNC_PLANILHA if novo[campo]
             ]
+            if novo["marcos_concluidos"]:
+                mudancas.append({"campo": "marcos_concluidos", "rotulo": "Marcos concluídos",
+                                 "de": "", "para": _rotulo_marcos(novo["marcos_concluidos"])})
             itens.append({
                 "idcentral": novo["idcentral"], "cliente": novo["cliente"], "cliente_id": None,
                 "acao": "criar", "mudancas": mudancas, "novo": novo, "linha_raw": linha_raw,
@@ -3246,6 +3303,27 @@ def _montar_relatorio_sync_planilha():
                 diferente = str(valor_atual or "").strip() != str(valor_novo or "").strip()
             if diferente:
                 mudancas.append({"campo": campo, "rotulo": rotulo, "de": valor_atual, "para": valor_novo})
+
+        marcos_novos = novo["marcos_concluidos"]
+        marcos_atuais = dados_atuais.get("marcos_concluidos") or []
+        if marcos_novos is not None and set(marcos_novos) != set(marcos_atuais):
+            mudancas.append({"campo": "marcos_concluidos", "rotulo": "Marcos concluídos",
+                             "de": _rotulo_marcos(marcos_atuais), "para": _rotulo_marcos(marcos_novos)})
+
+        # Boletos e demais colunas só existem em dados_planilha (linha crua).
+        # Antes, ela só era regravada se algum campo do cadastro mudasse —
+        # boleto novo sozinho ficava velho no app.
+        raw_atual = dados_atuais.get("dados_planilha") or {}
+        boletos_mudados = [
+            rotulo for col, rotulo in COLUNAS_PLANILHA_BOLETOS
+            if str(raw_atual.get(col, "")).strip() != str(linha_raw.get(col, "")).strip()
+        ]
+        if boletos_mudados:
+            mudancas.append({"campo": "boletos", "rotulo": "Boletos",
+                             "de": "", "para": "Atualizado: " + ", ".join(boletos_mudados)})
+        elif not mudancas and raw_atual != linha_raw:
+            mudancas.append({"campo": "dados_planilha", "rotulo": "Indicadores da planilha",
+                             "de": "", "para": "Atualizados"})
 
         if mudancas:
             itens.append({
@@ -3326,6 +3404,8 @@ def _aplicar_itens_sync_planilha(itens):
                                    "motivo": "IdCentral inválido."})
                 continue
             dados["dados_planilha"] = item["linha_raw"]
+            if novo.get("marcos_concluidos"):
+                dados.update(_campos_marcos_da_planilha({}, novo["marcos_concluidos"]))
             try:
                 clientes_sql.criar_cliente(dados)
             except clientes_sql.IdCentralEmUsoError:
@@ -3337,10 +3417,22 @@ def _aplicar_itens_sync_planilha(itens):
         else:
             campos = {c: novo[c] for c in campos_chaves if not (c == "momento" and not novo[c])}
             campos["dados_planilha"] = item["linha_raw"]
+            mudou_marcos = any(m["campo"] == "marcos_concluidos" for m in item["mudancas"])
+            if mudou_marcos:
+                atual = clientes_sql.buscar_cliente_por_id(item["cliente_id"]) or {}
+                campos.update(_campos_marcos_da_planilha(atual, novo["marcos_concluidos"]))
             if clientes_sql.atualizar_cliente(item["cliente_id"], campos) is None:
                 ignorados.append({"idcentral": novo["idcentral"], "cliente": novo["cliente"],
                                    "motivo": "Cliente foi removido nesse meio tempo."})
                 continue
+            if mudou_marcos:
+                # Marco reaberto pela planilha tira o "Marco N concluído" da
+                # Timeline (igual ao checklist). Conclusão pela planilha não
+                # cria evento — num sync em massa encheria a Timeline com a
+                # data de hoje.
+                if _sincronizar_eventos_marcos(item["cliente_id"], campos["marcos_concluidos"],
+                                               campos["etapa"] == "concluido"):
+                    cliente_eventos_sql.recalcular_ultima_acao(item["cliente_id"])
             atualizados += 1
 
     return criados, atualizados, ignorados
@@ -3473,9 +3565,36 @@ def _carregar_churn_registros():
     return registros
 
 
+# Transição planilha -> banco: hoje a página junta a aba "CHURNS" (histórico)
+# com os churns registrados no app (models.ClienteChurn). Quando a planilha
+# não for mais necessária, é só trocar pra False — a página passa a ler só do
+# banco, sem outra mudança.
+CHURN_LER_PLANILHA = True
+
+
 @app.route("/api/churn")
 def listar_churn():
-    return jsonify(ok=True, registros=_cache_api_obter("churn", _carregar_churn_registros, ttl=300))
+    """Churns do app (sempre, sem cache — registrou, aparece) + linhas da
+    planilha (cache de 5 min) enquanto CHURN_LER_PLANILHA. Mesmo cliente nos
+    dois (mesmo ID central, comparando com idcentral e codigo_idcentral do
+    app) = vale o do app. Planilha fora do ar não derruba a página: devolve
+    só os do app, com `aviso`."""
+    registros_app = clientes_sql.listar_churns()
+    aviso = ""
+    registros_planilha = []
+    if CHURN_LER_PLANILHA:
+        try:
+            registros_planilha = _cache_api_obter("churn_planilha", _carregar_churn_registros, ttl=300)
+        except Exception as e:  # rede/Google fora do ar — página segue com o que tem
+            aviso = f"Não foi possível ler a planilha de churn agora ({type(e).__name__})."
+    chaves_app = set()
+    for r in registros_app:
+        chaves_app.update(k for k in (r["idcentral"], r["codigo_idcentral"]) if k)
+    planilha = [
+        dict(r, origem="planilha") for r in registros_planilha
+        if not (r.get("idcentral") and r["idcentral"] in chaves_app)
+    ]
+    return jsonify(ok=True, registros=registros_app + planilha, aviso=aviso)
 
 
 CHURN_EXPORT_COLUNAS = [
@@ -3668,6 +3787,55 @@ def excluir_evento_cliente(cliente_id, evento_id):
     if not cliente_eventos_sql.excluir_evento(cliente_id, evento_id):
         return jsonify(ok=False, error="Acontecimento não encontrado."), 404
     cliente_eventos_sql.recalcular_ultima_acao(cliente_id)
+    return jsonify(ok=True)
+
+
+# --- Comentários do Histórico → Detalhado ---
+# Diferente de acontecimento (/eventos): comentário é anotação interna, não
+# entra na Timeline, nas abas por setor nem em ultima_acao do cliente — por
+# isso mora em tabela própria e NÃO chama recalcular_ultima_acao.
+COMENTARIO_CLIENTE_MAX = 4000
+
+
+def _comentario_cliente_pode_excluir(autor_id):
+    return session.get("app_usuario_id", "") == autor_id or session.get("app_usuario_perfil") == "adm"
+
+
+@app.route("/api/clientes/<int:cliente_id>/comentarios", methods=["GET"])
+def listar_comentarios_cliente(cliente_id):
+    if not cliente_eventos_sql.cliente_existe(cliente_id):
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    comentarios = cliente_eventos_sql.listar_comentarios(cliente_id)
+    for c in comentarios:
+        c["pode_excluir"] = _comentario_cliente_pode_excluir(c["autor_id"])
+    return jsonify(ok=True, comentarios=comentarios)
+
+
+@app.route("/api/clientes/<int:cliente_id>/comentarios", methods=["POST"])
+@requer_operador
+def criar_comentario_cliente(cliente_id):
+    if not cliente_eventos_sql.cliente_existe(cliente_id):
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    data = request.get_json(force=True) or {}
+    texto = str(data.get("texto", "")).strip()
+    if not texto or len(texto) > COMENTARIO_CLIENTE_MAX:
+        return jsonify(ok=False, error=f"Escreva o comentário (até {COMENTARIO_CLIENTE_MAX} caracteres)."), 400
+    comentario = cliente_eventos_sql.criar_comentario(
+        cliente_id, texto, session.get("app_usuario_id", ""), session.get("app_usuario_nome", "")
+    )
+    comentario["pode_excluir"] = True
+    return jsonify(ok=True, comentario=comentario)
+
+
+@app.route("/api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>", methods=["DELETE"])
+@requer_operador
+def excluir_comentario_cliente(cliente_id, comentario_id):
+    comentario = cliente_eventos_sql.buscar_comentario(cliente_id, comentario_id)
+    if not comentario:
+        return jsonify(ok=False, error="Comentário não encontrado."), 404
+    if not _comentario_cliente_pode_excluir(comentario["autor_id"]):
+        return jsonify(ok=False, error="Só quem comentou (ou um admin) pode excluir."), 403
+    cliente_eventos_sql.excluir_comentario(cliente_id, comentario_id)
     return jsonify(ok=True)
 
 

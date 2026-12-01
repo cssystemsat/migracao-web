@@ -9,13 +9,14 @@ planilha de CS. O dropdown da tela manda o NOME (não o id — confirmado em
 static/script.js, popularSelectUsuariosPorArea: `opt.value = u.nome`), então
 hoje só o caminho "resolver por nome" é exercido de verdade.
 """
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func
+from sqlalchemy import func, select
 
 import objetivos_sql
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, Migracao, Usuario
+from models import Cliente, ClienteChurn, Migracao, Usuario
 
 
 class IdCentralEmUsoError(Exception):
@@ -48,6 +49,15 @@ FASES_VIDA_ORDEM = ["implantacao", "onboarding", "ongoing"]
 def fases_entrada_que_contam(fase):
     """Valores de `fase_entrada` que contam nos dados da `fase` dada."""
     return FASES_VIDA_ORDEM[: FASES_VIDA_ORDEM.index(fase) + 1]
+
+
+def _filtro_ativo():
+    """Cliente sem churn registrado. Usado nas listas e contagens de cliente
+    ATIVO (dashboards, Implantação, carteira) — quem virou churn sai delas e
+    passa a contar só na página de Churn (decisão da usuária, 2026-11-30).
+    Contagens históricas (ex. tempo médio de implantação, implantações
+    iniciadas no período) NÃO usam isto: o cliente passou por lá de verdade."""
+    return Cliente.id.not_in(select(ClienteChurn.cliente_id))
 
 
 def _cliente_para_dict(c):
@@ -103,8 +113,13 @@ def listar_clientes():
         # é o que decide se a Ficha mostra a aba Migração, e vem já na lista
         # pra lateral da Ficha nascer certa (ver abasFichaDoCliente no JS).
         com_migracao = {cid for (cid,) in sessao.query(Migracao.cliente_id).distinct()}
+        # "em_churn": as telas de lista ativa (Implantação, fases, CRM →
+        # Clientes) escondem esses; a busca global continua achando, pra
+        # Ficha seguir acessível.
+        em_churn = {cid for (cid,) in sessao.query(ClienteChurn.cliente_id)}
     for c in lista:
         c["tem_migracoes"] = c["id"] in com_migracao
+        c["em_churn"] = c["id"] in em_churn
     lista.sort(key=lambda c: c["ultima_acao_data"], reverse=True)
     return lista
 
@@ -118,10 +133,14 @@ def contar_clientes_implantacao():
     clientes que só têm migração (criados pela tela de Migração, sem par em
     Implantação)."""
     with obter_sessao_leitura() as sessao:
-        total = sessao.query(func.count(Cliente.id)).filter(Cliente.tem_implantacao.is_(True)).scalar() or 0
+        total = (
+            sessao.query(func.count(Cliente.id))
+            .filter(Cliente.tem_implantacao.is_(True), _filtro_ativo())
+            .scalar() or 0
+        )
         concluidos = (
             sessao.query(func.count(Cliente.id))
-            .filter(Cliente.tem_implantacao.is_(True), Cliente.etapa == "concluido")
+            .filter(Cliente.tem_implantacao.is_(True), Cliente.etapa == "concluido", _filtro_ativo())
             .scalar() or 0
         )
     return total, total - concluidos
@@ -247,7 +266,12 @@ def contar_por_estagio(valores, padrao):
     # 1 SELECT só (ver mesmo ajuste em migracoes_sql._contar_por_coluna):
     # `estagio` nunca é NULL, então o total é a soma dos grupos.
     with obter_sessao_leitura() as sessao:
-        linhas = dict(sessao.query(Cliente.estagio, func.count(Cliente.id)).group_by(Cliente.estagio).all())
+        linhas = dict(
+            sessao.query(Cliente.estagio, func.count(Cliente.id))
+            .filter(_filtro_ativo())
+            .group_by(Cliente.estagio)
+            .all()
+        )
     total = sum(linhas.values())
     contagem = {v: linhas.get(v, 0) for v in valores}
     contagem[padrao] = contagem.get(padrao, 0) + sum(c for v, c in linhas.items() if v not in valores)
@@ -263,14 +287,19 @@ def estatisticas_dashboard_crm(valores_estagio, padrao_estagio):
     por_estagio, total = contar_por_estagio(valores_estagio, padrao_estagio)
     with obter_sessao_leitura() as sessao:
         por_csm = dict(
-            sessao.query(Cliente.csm_nome, func.count(Cliente.id)).group_by(Cliente.csm_nome).all()
+            sessao.query(Cliente.csm_nome, func.count(Cliente.id))
+            .filter(_filtro_ativo()).group_by(Cliente.csm_nome).all()
         )
         por_vendedor = dict(
-            sessao.query(Cliente.vendedor_nome, func.count(Cliente.id)).group_by(Cliente.vendedor_nome).all()
+            sessao.query(Cliente.vendedor_nome, func.count(Cliente.id))
+            .filter(_filtro_ativo()).group_by(Cliente.vendedor_nome).all()
         )
-        valor_contrato_total = sessao.query(func.coalesce(func.sum(Cliente.valor_contrato), 0)).scalar() or 0
+        valor_contrato_total = (
+            sessao.query(func.coalesce(func.sum(Cliente.valor_contrato), 0)).filter(_filtro_ativo()).scalar() or 0
+        )
         linhas_uf = (
             sessao.query(Cliente.estagio, Cliente.estado, func.count(Cliente.id))
+            .filter(_filtro_ativo())
             .group_by(Cliente.estagio, Cliente.estado)
             .all()
         )
@@ -304,7 +333,7 @@ def contar_por_etapa_implantacao(valores, padrao):
     with obter_sessao_leitura() as sessao:
         linhas = dict(
             sessao.query(Cliente.etapa, func.count(Cliente.id))
-            .filter(Cliente.tem_implantacao.is_(True))
+            .filter(Cliente.tem_implantacao.is_(True), _filtro_ativo())
             .group_by(Cliente.etapa)
             .all()
         )
@@ -372,6 +401,7 @@ def listar_clientes_implantacao_atrasados():
                 Cliente.tem_implantacao.is_(True),
                 Cliente.etapa != "concluido",
                 Cliente.motivo_atraso.isnot(None),
+                _filtro_ativo(),
             )
             .scalar() or 0
         )
@@ -399,6 +429,7 @@ def listar_clientes_do_usuario(usuario_id):
         clientes = (
             sessao.query(Cliente)
             .filter((Cliente.responsavel_usuario_id == usuario_id) | (Cliente.vendedor_usuario_id == usuario_id))
+            .filter(_filtro_ativo())
             .all()
         )
         lista = []
@@ -414,3 +445,117 @@ def listar_clientes_do_usuario(usuario_id):
             })
     lista.sort(key=lambda c: (c["cliente"] or "").lower())
     return lista
+
+
+# --- Churn (cancelamento) do cliente ---
+# Preparado pra página CRM → Churn ler direto do banco (ver models.ClienteChurn).
+# Ainda sem rota/tela pra registrar — quando o botão da Ficha existir, ele
+# chama registrar_churn/remover_churn.
+
+CAMPOS_CHURN = (
+    "data_saida", "tipo", "motivo_cancelamento", "motivo_cliente", "motivo_csm",
+    "motivo_financeiro", "motivo_comercial", "boleto_valor",
+)
+
+
+def registrar_churn(cliente_id, campos, usuario_nome=""):
+    """Cria ou atualiza o churn do cliente. `campos`: chaves de CAMPOS_CHURN
+    (data_saida "AAAA-MM-DD" obrigatória; boleto_valor número ou None).
+    Devolve False se o cliente não existe."""
+    data_saida = str(campos.get("data_saida") or "").strip()
+    date.fromisoformat(data_saida)  # ValueError se vier fora do formato
+    with obter_sessao() as sessao:
+        if not sessao.get(Cliente, cliente_id):
+            return False
+        churn = sessao.get(ClienteChurn, cliente_id) or ClienteChurn(cliente_id=cliente_id, data_saida=data_saida)
+        for campo in CAMPOS_CHURN:
+            if campo not in campos:
+                continue
+            valor = campos[campo]
+            if campo == "boleto_valor":
+                valor = Decimal(str(valor)) if valor not in (None, "") else None
+            else:
+                valor = str(valor or "").strip()
+            setattr(churn, campo, valor)
+        churn.registrado_em = datetime.now().isoformat(timespec="seconds")
+        churn.registrado_por = usuario_nome or ""
+        sessao.add(churn)
+        return True
+
+
+def remover_churn(cliente_id):
+    """Desfaz o churn (cliente volta a ser ativo). Devolve se havia churn."""
+    with obter_sessao() as sessao:
+        churn = sessao.get(ClienteChurn, cliente_id)
+        if not churn:
+            return False
+        sessao.delete(churn)
+        return True
+
+
+def _iso_para_br(iso):
+    partes = str(iso or "").split("-")
+    return f"{partes[2]}/{partes[1]}/{partes[0]}" if len(partes) == 3 else ""
+
+
+def _meses_entre(inicio_iso, fim_iso):
+    try:
+        inicio, fim = date.fromisoformat(inicio_iso), date.fromisoformat(fim_iso)
+    except (TypeError, ValueError):
+        return 0
+    meses = (fim.year - inicio.year) * 12 + (fim.month - inicio.month)
+    if fim.day < inicio.day:
+        meses -= 1
+    return max(meses, 0)
+
+
+def _formatar_brl(valor):
+    texto = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return f"R$ {texto}"
+
+
+def listar_churns():
+    """Churns registrados no app, no MESMO formato que a página de Churn já
+    usa pras linhas da planilha (ver _linha_churn_para_dict em app.py) — a
+    página não precisa saber de onde veio cada linha. `origem` = "app";
+    `codigo_idcentral` vai junto pra app.py tirar da planilha a linha
+    repetida do mesmo cliente."""
+    with obter_sessao_leitura() as sessao:
+        linhas = (
+            sessao.query(ClienteChurn, Cliente)
+            .join(Cliente, Cliente.id == ClienteChurn.cliente_id)
+            .order_by(ClienteChurn.data_saida.desc())
+            .all()
+        )
+        registros = []
+        for churn, c in linhas:
+            boleto_valor = float(churn.boleto_valor) if churn.boleto_valor is not None else None
+            registros.append({
+                "id": f"app-{c.id}",
+                "origem": "app",
+                "cliente_id": c.id,
+                "nome": c.cliente,
+                "tipo": churn.tipo,
+                "persona": c.persona,
+                "situacao": "Cancelado",
+                "decisor": c.decisor_nome,
+                "numero": c.decisor_whatsapp,
+                "data_entrada": _iso_para_br(c.data_entrada),
+                "data_saida": _iso_para_br(churn.data_saida),
+                "data_saida_iso": churn.data_saida,
+                "meses_casa": _meses_entre(c.data_entrada, churn.data_saida),
+                "objetivo": c.objetivo,
+                "csm": c.csm_nome,
+                "vendedor": c.vendedor_nome,
+                "motivo_cancelamento": churn.motivo_cancelamento,
+                "motivo_cliente": churn.motivo_cliente,
+                "motivo_csm": churn.motivo_csm,
+                "motivo_financeiro": churn.motivo_financeiro,
+                "motivo_comercial": churn.motivo_comercial,
+                "boleto": _formatar_brl(boleto_valor) if boleto_valor is not None else "",
+                "boleto_valor": boleto_valor,
+                "idcentral": c.idcentral,
+                "codigo_idcentral": c.codigo_idcentral or "",
+            })
+    return registros
+

@@ -1,6 +1,62 @@
-"""Acesso SQL a ClienteEvento (timeline por setor da Ficha)."""
+"""Acesso SQL a ClienteEvento (timeline por setor da Ficha) e
+ClienteComentario (comentários do Histórico → Detalhado)."""
+from datetime import timezone
+
 from db_sql import obter_sessao
-from models import Cliente, ClienteEvento
+from models import Cliente, ClienteComentario, ClienteEvento
+
+
+# --- Comentários (Histórico → Detalhado; não entram na Timeline) ---
+
+def _comentario_para_dict(c):
+    criado_em = c.criado_em
+    if criado_em.tzinfo is None:
+        # Coluna sem fuso devolve naive — o valor gravado é UTC (_agora);
+        # explicita o offset pro navegador converter pro horário local.
+        criado_em = criado_em.replace(tzinfo=timezone.utc)
+    return {
+        "id": c.id,
+        "texto": c.texto,
+        "autor_id": c.autor_id,
+        "autor_nome": c.autor_nome,
+        "criado_em": criado_em.isoformat(),
+    }
+
+
+def listar_comentarios(cliente_id):
+    with obter_sessao() as sessao:
+        comentarios = (
+            sessao.query(ClienteComentario)
+            .filter(ClienteComentario.cliente_id == cliente_id)
+            .order_by(ClienteComentario.criado_em)
+            .all()
+        )
+        return [_comentario_para_dict(c) for c in comentarios]
+
+
+def criar_comentario(cliente_id, texto, autor_id, autor_nome):
+    novo = ClienteComentario(cliente_id=cliente_id, texto=texto, autor_id=autor_id, autor_nome=autor_nome)
+    with obter_sessao() as sessao:
+        sessao.add(novo)
+        sessao.flush()
+        return _comentario_para_dict(novo)
+
+
+def buscar_comentario(cliente_id, comentario_id):
+    with obter_sessao() as sessao:
+        c = sessao.get(ClienteComentario, comentario_id)
+        if not c or c.cliente_id != cliente_id:
+            return None
+        return _comentario_para_dict(c)
+
+
+def excluir_comentario(cliente_id, comentario_id):
+    with obter_sessao() as sessao:
+        alvo = sessao.get(ClienteComentario, comentario_id)
+        if not alvo or alvo.cliente_id != cliente_id:
+            return False
+        sessao.delete(alvo)
+        return True
 
 
 def _evento_para_dict(e):

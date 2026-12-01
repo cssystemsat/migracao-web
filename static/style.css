@@ -4792,8 +4792,8 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
    .ficha-chat-lista), o painel inteiro da Ficha trava na altura da tela e
    só o container dos acontecimentos rola — sem isso a página inteira
    também rolava (max-height: 68vh do chat virava um segundo scroll) e o
-   botão "Adicionar acontecimento" ficava solto no fim do conteúdo em vez
-   de travado embaixo. As outras abas da Ficha (Visão Geral, Marcos,
+   composer de comentário do Detalhado ficava solto no fim do conteúdo em
+   vez de travado embaixo. As outras abas da Ficha (Visão Geral, Marcos,
    Timeline etc.) não ganham essa classe e continuam rolando a página
    normalmente — Timeline é um board de colunas, não uma lista. */
 #tela-ficha-cliente.ficha-historico-detalhado-ativo {
@@ -4832,12 +4832,11 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
   min-height: 0;
   max-height: none;
 }
-#tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-chat-btn-novo { flex-shrink: 0; }
 #tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-detalhado-card > .ficha-historico-vazio { flex: 1; min-height: 0; }
 
-.ficha-chat-divisor { display: flex; align-items: center; gap: 8px; margin: 2px 0; color: var(--cinza-500); }
+.ficha-chat-divisor { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; color: var(--cinza-500); }
 .ficha-chat-divisor::before, .ficha-chat-divisor::after { content: ""; flex: 1; height: 1px; background: var(--cinza-200); }
-.ficha-chat-divisor span { flex-shrink: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.03em; color: var(--cinza-500); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 999px; padding: 2px 10px; }
+.ficha-chat-divisor span { flex-shrink: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; color: var(--cinza-500); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 999px; padding: 2px 10px; }
 
 /* Cada mensagem é "rail" (linha vertical contínua + bolinha, estilo timeline
    clássica) + o cartão em si. A linha nasce/termina na bolinha de cada grupo
@@ -4850,29 +4849,105 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .ficha-chat-item:has(+ .ficha-chat-divisor) .ficha-chat-rail::before,
 .ficha-chat-item:last-child .ficha-chat-rail::before { bottom: calc(100% - 14px); }
 .ficha-chat-rail-ponto { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--painel); box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.1); z-index: 1; }
+/* Comentário: bolinha vazada (não é marco na linha do tempo, é conversa). */
+.ficha-chat-rail-ponto.comentario { background: var(--painel); border: 2px solid var(--cinza-300); box-shadow: none; width: 9px; height: 9px; }
 
-.ficha-chat-mensagem { flex: 1; min-width: 0; background: var(--painel); border: 1px solid #e5e7eb; border-radius: calc(var(--radius) + 2px); padding: 11px 13px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
-.ficha-chat-mensagem.sintetico { border-style: dashed; background: var(--painel); box-shadow: none; }
-.ficha-chat-mensagem-topo { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 5px; font-size: 0.7rem; color: var(--cinza-500); }
-.ficha-chat-mensagem-setor { padding: 2px 6px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-weight: 600; border: 1px solid var(--cinza-200); }
-.ficha-chat-mensagem-tag { padding: 2px 6px; border-radius: 999px; font-weight: 700; }
-.ficha-chat-mensagem-tipo { padding: 2px 6px; border-radius: 999px; font-weight: 700; }
+/* Acontecimento: cartão com faixa de cor à esquerda (cor da Tag/Setor, a
+   mesma da bolinha do rail — --ficha-chat-acento vem do JS). */
+.ficha-chat-mensagem { flex: 1; min-width: 0; background: var(--painel); border: 1px solid var(--cinza-200); border-left: 3px solid var(--ficha-chat-acento, var(--cinza-300)); border-radius: calc(var(--radius) + 2px); padding: 10px 13px 11px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: box-shadow 0.15s ease; }
+.ficha-chat-mensagem:hover { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08); }
+.ficha-chat-mensagem.sintetico { border-style: dashed; border-left-style: solid; box-shadow: none; }
+.ficha-chat-mensagem-topo { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; font-size: 0.7rem; color: var(--cinza-500); }
+.ficha-chat-mensagem-setor { padding: 2px 7px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-weight: 600; border: 1px solid var(--cinza-200); }
+.ficha-chat-mensagem-tag { padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+.ficha-chat-mensagem-tipo { padding: 2px 7px; border-radius: 999px; font-weight: 700; }
 .ficha-chat-mensagem-tipo[data-tipo="chamado"] { background: #dbeafe; color: #1d4ed8; }
 .ficha-chat-mensagem-tipo[data-tipo="atendimento"] { background: #ccfbf1; color: #0f766e; }
 .ficha-chat-mensagem-tipo[data-tipo="registrado"] { background: #dcfce7; color: #15803d; }
 .ficha-chat-mensagem-sintetico-rotulo { font-style: italic; }
-.ficha-chat-mensagem-titulo { margin: 0 0 3px; font-weight: 700; font-size: 0.95rem; color: var(--cinza-900); }
-.ficha-chat-mensagem-descricao { margin: 0; font-size: 0.85rem; color: var(--cinza-700); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
-.ficha-chat-mensagem-responsavel { margin: 5px 0 0; font-size: 0.74rem; color: var(--cinza-500); font-style: italic; }
+.ficha-chat-mensagem-titulo { margin: 0 0 3px; font-weight: 700; font-size: 0.93rem; color: var(--cinza-900); line-height: 1.35; }
+.ficha-chat-mensagem-descricao { margin: 0; font-size: 0.85rem; color: var(--cinza-700); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.ficha-chat-mensagem-responsavel { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; padding-top: 7px; border-top: 1px dashed var(--cinza-200); font-size: 0.74rem; color: var(--cinza-500); }
+.ficha-chat-mensagem-responsavel::before { content: ""; width: 12px; height: 12px; flex-shrink: 0; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E") center / contain no-repeat; }
 
-/* Botão "Adicionar acontecimento" — fica logo abaixo do chat, já visível ao
-   abrir a aba (sem precisar rolar). O formulário em si mora no modal
-   overlay-ficha-chat-evento (ficha-chat-composer-linha é a grade de campos
-   dentro dele: Setor/Tag/Data/Responsável). */
-.ficha-chat-btn-novo { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; }
-.ficha-chat-composer-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+/* Comentário (só no Detalhado, não entra na Timeline): balão de conversa
+   com avatar de iniciais — visualmente diferente do cartão de acontecimento
+   pra ninguém confundir um com o outro. */
+.ficha-comentario { flex: 1; min-width: 0; display: flex; gap: 9px; align-items: flex-start; padding: 2px 0; }
+.ficha-comentario-avatar { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em; color: var(--azul-escuro); background: color-mix(in srgb, var(--azul) 14%, var(--painel)); }
+.ficha-comentario-conteudo { flex: 1; min-width: 0; background: color-mix(in srgb, var(--azul) 5%, var(--painel)); border: 1px solid color-mix(in srgb, var(--azul) 14%, var(--cinza-200)); border-radius: 4px 12px 12px 12px; padding: 7px 11px 8px; }
+.ficha-comentario-topo { display: flex; align-items: baseline; gap: 5px; margin-bottom: 2px; font-size: 0.74rem; }
+.ficha-comentario-autor { font-weight: 700; color: var(--cinza-900); }
+.ficha-comentario-rotulo { color: var(--cinza-500); }
+.ficha-comentario-hora { color: var(--cinza-500); font-variant-numeric: tabular-nums; }
+.ficha-comentario-hora::before { content: "·"; margin-right: 5px; }
+.ficha-comentario-excluir { margin-left: auto; align-self: center; width: auto; padding: 3px; background: none; color: var(--cinza-500); border-radius: 5px; opacity: 0; transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease; display: inline-flex; }
+.ficha-comentario:hover .ficha-comentario-excluir, .ficha-comentario-excluir:focus-visible { opacity: 1; }
+.ficha-comentario-excluir:hover:not(:disabled) { background: #fee2e2; color: var(--vermelho); }
+@media (hover: none) { .ficha-comentario-excluir { opacity: 1; } }
+.ficha-comentario-texto { margin: 0; font-size: 0.86rem; color: var(--cinza-700); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+
+/* Topo do Detalhado: filtro segmentado Tudo/Acontecimentos/Comentários
+   (com contador) + legenda explicando a diferença entre os dois tipos. */
+.ficha-detalhado-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; flex-shrink: 0; }
+.ficha-detalhado-filtros { display: inline-flex; gap: 2px; padding: 3px; background: var(--cinza-100); border: 1px solid var(--cinza-200); border-radius: 9px; }
+.ficha-detalhado-filtro { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; margin: 0; background: none; color: var(--cinza-700); font-size: 0.8rem; font-weight: 500; border-radius: 7px; }
+.ficha-detalhado-filtro:hover:not(:disabled) { background: var(--cinza-200); color: var(--cinza-900); }
+.ficha-detalhado-filtro.ativo { background: var(--painel); color: var(--cinza-900); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1); }
+.ficha-detalhado-filtro-contador { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--cinza-200); color: var(--cinza-700); font-size: 0.68rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.ficha-detalhado-filtro.ativo .ficha-detalhado-filtro-contador { background: var(--azul); color: var(--branco); }
+.ficha-detalhado-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.72rem; color: var(--cinza-500); }
+.ficha-detalhado-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.ficha-detalhado-legenda-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--amarelo-escuro); }
+.ficha-detalhado-legenda-ponto.comentario { background: var(--painel); border: 2px solid var(--cinza-300); width: 6px; height: 6px; }
+
+/* Composer do Detalhado: campo de comentário (cresce com o texto) + botões
+   "Acontecimento" (abre o modal) e "Comentar". */
+.ficha-comentario-composer { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 8px 12px; background: var(--painel); border: 1px solid var(--cinza-300); border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.ficha-comentario-composer:focus-within { border-color: var(--azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 15%, transparent); }
+.ficha-comentario-composer-texto { width: 100%; min-height: 24px; max-height: 160px; resize: none; border: none; outline: none; padding: 4px 0; background: transparent; color: var(--cinza-900); font: inherit; font-size: 0.88rem; line-height: 1.5; }
+.ficha-comentario-composer-acoes { display: flex; align-items: center; gap: 6px; }
+.ficha-comentario-composer-dica { margin-right: auto; font-size: 0.7rem; color: var(--cinza-500); }
+.ficha-comentario-composer-btn { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; }
 @media (max-width: 480px) {
-  .ficha-chat-composer-linha { grid-template-columns: 1fr; }
+  .ficha-comentario-composer-dica { display: none; }
+  .ficha-detalhado-legenda { display: none; }
+}
+
+/* Modal "Novo acontecimento" — cabeçalho com ícone + subtítulo, Setor e Tag
+   como chips coloridos (radio; --chip-cor vem do JS), rodapé fixo com
+   Cancelar/Registrar. */
+.modal-acontecimento { max-width: 600px; overflow: hidden; }
+.modal-acontecimento-header { padding: 14px 16px; }
+.modal-acontecimento-header-texto { display: flex; align-items: center; gap: 11px; }
+.modal-acontecimento-header h3 { font-size: 1.02rem; }
+.modal-acontecimento-icone { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--amarelo-escuro); background: color-mix(in srgb, var(--amarelo) 14%, var(--painel)); }
+.modal-acontecimento-fechar { width: auto; padding: 6px; margin: 0; display: inline-flex; background: none; color: var(--cinza-500); border-radius: 7px; }
+.modal-acontecimento-fechar:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.modal-acontecimento-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.modal-acontecimento-corpo { display: flex; flex-direction: column; gap: 15px; padding: 16px; }
+.acontecimento-campo { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: none; min-width: 0; }
+.acontecimento-rotulo { padding: 0; font-size: 0.76rem; font-weight: 600; color: var(--cinza-700); }
+.acontecimento-rotulo em { font-style: normal; color: var(--vermelho); }
+.acontecimento-opcional { margin-left: 4px; font-weight: 400; color: var(--cinza-500); }
+.acontecimento-campo input[type="text"],
+.acontecimento-campo input[type="date"],
+.acontecimento-campo textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--cinza-300); border-radius: 8px; background: var(--painel); color: var(--cinza-900); font: inherit; font-size: 0.88rem; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.acontecimento-campo textarea { resize: vertical; min-height: 84px; line-height: 1.5; }
+.acontecimento-campo input:focus, .acontecimento-campo textarea:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 15%, transparent); }
+.acontecimento-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.acontecimento-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.acontecimento-chip { position: relative; display: inline-flex; cursor: pointer; }
+.acontecimento-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.acontecimento-chip span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--cinza-200); border-radius: 999px; background: var(--painel); color: var(--cinza-700); font-size: 0.79rem; font-weight: 500; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; user-select: none; }
+.acontecimento-chip span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--chip-cor, var(--cinza-500)); flex-shrink: 0; }
+.acontecimento-chip:hover span { border-color: var(--cinza-300); background: var(--cinza-100); }
+.acontecimento-chip input:checked + span { border-color: var(--chip-cor); background: color-mix(in srgb, var(--chip-cor) 12%, var(--painel)); color: var(--cinza-900); font-weight: 600; }
+.acontecimento-chip input:focus-visible + span { outline: 2px solid var(--azul); outline-offset: 2px; }
+.modal-acontecimento-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--cinza-200); background: var(--cinza-100); flex-shrink: 0; }
+.modal-acontecimento-rodape button { width: auto; margin: 0; padding: 8px 14px; font-size: 0.85rem; font-weight: 600; }
+@media (max-width: 480px) {
+  .acontecimento-linha { grid-template-columns: 1fr; }
 }
 
 /* Estado vazio das áreas da Timeline/Histórico sem fonte de dados ainda
@@ -4989,3 +5064,17 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .equipe-link:hover { text-decoration: underline; }
 .feed-mencao { color: var(--azul); font-weight: 600; text-decoration: none; }
 .feed-mencao:hover { text-decoration: underline; }
+
+/* Ficha > Financeiro: linha do tempo dos boletos (12 primeiros meses) */
+.fin-boletos { margin-top: 16px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+.fin-boletos-topo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.fin-boletos-topo h4 { margin: 0; font-size: 14px; }
+.fin-boletos-topo span { font-size: 12px; color: #6b7280; }
+.fin-boletos-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.fin-boleto { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid #e5e7eb; border-radius: 6px; background: #f9fafb; font-size: 12px; }
+.fin-boleto-mes { color: #6b7280; }
+.fin-boleto strong { font-size: 13px; color: #111827; }
+.fin-boleto.atual { border-color: #2563eb; background: #eff6ff; }
+.fin-boleto.atual .fin-boleto-mes, .fin-boleto.atual strong { color: #1d4ed8; }
+.fin-boleto-tag { font-size: 11px; color: #2563eb; }
+@media (max-width: 700px) { .fin-boletos-grid { grid-template-columns: repeat(3, 1fr); } }

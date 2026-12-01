@@ -5,7 +5,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 import clientes_sql
-from models import Base, Cliente
+from models import Base, Cliente, ClienteChurn
 
 
 class ContarClientesImplantacaoTest(unittest.TestCase):
@@ -15,7 +15,8 @@ class ContarClientesImplantacaoTest(unittest.TestCase):
 
     def setUp(self):
         self.engine = create_engine("sqlite:///:memory:", future=True)
-        Base.metadata.create_all(self.engine, tables=[Cliente.__table__])
+        # cliente_churn também: as contagens de ativo excluem quem virou churn.
+        Base.metadata.create_all(self.engine, tables=[Cliente.__table__, ClienteChurn.__table__])
         self.session_local = sessionmaker(bind=self.engine, future=True, expire_on_commit=False)
 
         @contextmanager
@@ -53,6 +54,15 @@ class ContarClientesImplantacaoTest(unittest.TestCase):
         total, ativos = clientes_sql.contar_clientes_implantacao()
         self.assertEqual(total, 3)
         self.assertEqual(ativos, 1)
+
+    def test_cliente_com_churn_nao_conta(self):
+        with self.session_local() as db:
+            ana = db.query(Cliente).filter_by(idcentral="1").one()
+            db.add(ClienteChurn(cliente_id=ana.id, data_saida="2026-11-20"))
+            db.commit()
+        total, ativos = clientes_sql.contar_clientes_implantacao()
+        self.assertEqual(total, 2)
+        self.assertEqual(ativos, 0)
 
 
 if __name__ == "__main__":
