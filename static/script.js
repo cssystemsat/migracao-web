@@ -1570,16 +1570,16 @@ async function mostrarTabelaImplantacaoClientes() {
 
   // Filtro local (só esconde cards/linhas desta tela) — diferente da busca da
   // topbar, que é "ir para o cliente" e abre a Ficha.
-  toolbar.appendChild(criarCampoFiltroLista(implantacaoFiltroTexto, (valor) => {
+  const campoBuscaImplantacao = criarCampoFiltroLista(implantacaoFiltroTexto, (valor) => {
     implantacaoFiltroTexto = valor;
     atualizarConteudo();
-  }));
+  });
 
   const selectFiltroCsm = document.createElement("select");
   selectFiltroCsm.className = "implantacao-filtro-csm";
   const optTodos = document.createElement("option");
   optTodos.value = "";
-  optTodos.textContent = "Todos os responsáveis";
+  optTodos.textContent = "Todos";
   selectFiltroCsm.appendChild(optTodos);
   // Só quem atua aqui: implantadores e CS de onboarding (Ongoing fica de fora).
   (await buscarUsuariosOpcoes("area_prefix=CS&subarea=Implantação,Onboarding")).forEach((u) => {
@@ -1589,7 +1589,6 @@ async function mostrarTabelaImplantacaoClientes() {
     selectFiltroCsm.appendChild(opt);
   });
   selectFiltroCsm.value = implantacaoFiltroCsm;
-  toolbar.appendChild(selectFiltroCsm);
 
   const segView = document.createElement("div");
   segView.className = "segmentado";
@@ -1601,7 +1600,11 @@ async function mostrarTabelaImplantacaoClientes() {
   btnViewLista.textContent = "Lista";
   segView.appendChild(btnViewKanban);
   segView.appendChild(btnViewLista);
-  toolbar.appendChild(segView);
+  montarBarraFiltrosToolbar(toolbar, [
+    campoBuscaImplantacao,
+    filtroCampo("Responsável", selectFiltroCsm),
+    filtroCampo("Visualização", segView),
+  ]);
 
   // Botão "Implantados" removido (2026-12-01) — a usuária não usa essa info aqui.
 
@@ -2318,7 +2321,7 @@ function criarAdicionarInline(chave, rotulo, placeholder, maxLength, onAdicionar
   if (marcoAdicionando !== chave) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "btn-adicionar-inline";
+    btn.className = "btn-add-inline btn-sm";
     btn.textContent = `+ ${rotulo}`;
     btn.addEventListener("click", () => abrirAdicionarInline(chave));
     wrap.appendChild(btn);
@@ -3154,16 +3157,16 @@ async function mostrarTabelaMigracao() {
   btnAdicionarCliente.addEventListener("click", abrirModalAdicionarMigracao);
   toolbar.appendChild(btnAdicionarCliente);
 
-  toolbar.appendChild(criarCampoFiltroLista(migracaoFiltroTexto, (valor) => {
+  const campoBuscaMigracao = criarCampoFiltroLista(migracaoFiltroTexto, (valor) => {
     migracaoFiltroTexto = valor;
     atualizarConteudo();
-  }));
+  });
 
   const selectFiltroCs = document.createElement("select");
   selectFiltroCs.className = "toolbar-filtro-responsavel";
   const optTodosCs = document.createElement("option");
   optTodosCs.value = "";
-  optTodosCs.textContent = "Todos os responsáveis";
+  optTodosCs.textContent = "Todos";
   selectFiltroCs.appendChild(optTodosCs);
   (await buscarUsuariosOpcoes("area_prefix=CS")).forEach((u) => {
     const opt = document.createElement("option");
@@ -3172,7 +3175,6 @@ async function mostrarTabelaMigracao() {
     selectFiltroCs.appendChild(opt);
   });
   selectFiltroCs.value = migracaoFiltroCs;
-  toolbar.appendChild(selectFiltroCs);
 
   const segView = document.createElement("div");
   segView.className = "segmentado";
@@ -3184,7 +3186,11 @@ async function mostrarTabelaMigracao() {
   btnViewLista.textContent = "Lista";
   segView.appendChild(btnViewKanban);
   segView.appendChild(btnViewLista);
-  toolbar.appendChild(segView);
+  montarBarraFiltrosToolbar(toolbar, [
+    campoBuscaMigracao,
+    filtroCampo("Responsável", selectFiltroCs),
+    filtroCampo("Visualização", segView),
+  ]);
 
   wrapper.appendChild(toolbar);
 
@@ -4401,7 +4407,7 @@ function renderTabelaVeiculosMigracao(clienteId, veiculosDaPagina) {
     tdAcoes.appendChild(btnEnviar);
 
     const btnExcluirLinha = document.createElement("button");
-    btnExcluirLinha.className = "btn-enviar-icone btn-excluir-linha";
+    btnExcluirLinha.className = "btn-danger-outline btn-icon btn-sm btn-excluir-linha";
     btnExcluirLinha.textContent = "🗑";
     btnExcluirLinha.title = "Excluir esse veículo";
     btnExcluirLinha.addEventListener("click", async () => {
@@ -4412,7 +4418,7 @@ function renderTabelaVeiculosMigracao(clienteId, veiculosDaPagina) {
     tdAcoes.appendChild(btnExcluirLinha);
 
     const btnAdicionarLinha = document.createElement("button");
-    btnAdicionarLinha.className = "btn-enviar-icone btn-adicionar-linha";
+    btnAdicionarLinha.className = "btn-add-icon btn-icon btn-sm btn-adicionar-linha";
     btnAdicionarLinha.textContent = "+";
     btnAdicionarLinha.title = "Adicionar nova linha";
     btnAdicionarLinha.addEventListener("click", () => {
@@ -4574,7 +4580,7 @@ function renderChipsStatusVeiculos() {
   opcoes.forEach(([valor, rotulo, qtd]) => {
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.className = "veiculo-chip-status";
+    chip.className = "veiculo-chip-status filtro-chip";
     if (valor) chip.classList.add(`chip-${valor.toLowerCase().replace(/\s+/g, "-")}`);
     if (veiculosMigracaoFiltroStatus === valor) chip.classList.add("ativo");
     chip.textContent = `${rotulo} (${qtd})`;
@@ -12190,7 +12196,7 @@ function renderAtalhosExclusaoResultado() {
   toolbarInferior.className = "convcli-toolbar-validar atalhos-exclusao-toolbar-inferior";
   const btnExcluir = document.createElement("button");
   btnExcluir.type = "button";
-  btnExcluir.className = "btn-aviso-risco atalhos-exclusao-btn-excluir";
+  btnExcluir.className = "btn-danger btn-sm atalhos-exclusao-btn-excluir";
   btnExcluir.textContent = `Excluir selecionados (${atalhosExclusaoSelecionados.size})`;
   btnExcluir.disabled = atalhosExclusaoSelecionados.size === 0;
   atalhosExclusaoBtnExcluirEl = btnExcluir;
@@ -18750,6 +18756,8 @@ const USUARIOS_COLUNAS = [
   { chave: "area", rotulo: "Área", valor: (u) => u.area },
   { chave: "subarea", rotulo: "Subárea", valor: (u) => u.subarea },
   { chave: "cargo", rotulo: "Cargo", valor: (u) => u.cargo },
+  { chave: "ultimo_acesso", rotulo: "Último acesso", valor: (u) => u.ultimo_acesso },
+  { chave: "ativo", rotulo: "Ativo", valor: (u) => (u.ativo === false ? "Inativo" : "Ativo") },
 ];
 
 const TIPO_ACESSO_LABELS = { adm: "Administrador", analista: "Analista", visualizacao: "Visualização" };
@@ -18897,6 +18905,31 @@ function renderListaUsuarios() {
       const tdResponsavel = document.createElement("td");
       tdResponsavel.textContent = u.nome_responsavel || "-";
 
+      const tdUltimoAcesso = document.createElement("td");
+      tdUltimoAcesso.className = "usuario-ultimo-acesso";
+      if (u.ultimo_acesso) {
+        tdUltimoAcesso.textContent = usuarioRotuloUltimoAcesso(u.ultimo_acesso);
+        tdUltimoAcesso.title = feedFormatarData(u.ultimo_acesso);
+        if (presencaOnline.has(u.id) && u.ativo !== false) tdUltimoAcesso.classList.add("online");
+      } else {
+        tdUltimoAcesso.textContent = "Nunca acessou";
+        tdUltimoAcesso.classList.add("nunca");
+      }
+
+      const tdAtivo = document.createElement("td");
+      const sw = document.createElement("label");
+      sw.className = "switch-tema";
+      sw.title = u.ativo === false ? "Desativado — clique para reativar" : "Ativo — clique para desativar";
+      const swInput = document.createElement("input");
+      swInput.type = "checkbox";
+      swInput.checked = u.ativo !== false;
+      const swTrilho = document.createElement("span");
+      swTrilho.className = "switch-tema-trilho";
+      sw.append(swInput, swTrilho);
+      swInput.addEventListener("change", () => alternarAtivoUsuario(u, swInput));
+      tdAtivo.appendChild(sw);
+      if (u.ativo === false) tr.classList.add("usuario-inativo");
+
       const tdAcoes = document.createElement("td");
       tdAcoes.className = "acoes-credencial";
 
@@ -18920,11 +18953,48 @@ function renderListaUsuarios() {
       tr.appendChild(tdArea);
       tr.appendChild(tdSubarea);
       tr.appendChild(tdCargo);
+      tr.appendChild(tdUltimoAcesso);
+      tr.appendChild(tdAtivo);
       tr.appendChild(tdAcoes);
       tbody.appendChild(tr);
     });
   table.appendChild(tbody);
   listaUsuarios.appendChild(table);
+}
+
+// "Online agora" / "há 12 min" / "há 3 dias" / "há 2 meses".
+function usuarioRotuloUltimoAcesso(iso) {
+  const seg = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (seg < 180) return "Online agora";
+  if (seg < 3600) return `há ${Math.floor(seg / 60)} min`;
+  if (seg < 86400) return `há ${Math.floor(seg / 3600)} h`;
+  const dias = Math.floor(seg / 86400);
+  if (dias < 60) return dias === 1 ? "ontem" : `há ${dias} dias`;
+  return `há ${Math.floor(dias / 30)} meses`;
+}
+
+async function alternarAtivoUsuario(u, input) {
+  const ativo = input.checked;
+  if (!ativo && !confirm(`Desativar ${u.nome_responsavel || u.usuario}? A pessoa não consegue mais entrar e some das listas de responsável e menções. O histórico é mantido.`)) {
+    input.checked = true;
+    return;
+  }
+  input.disabled = true;
+  try {
+    const r = await fetch(`/api/app-usuarios/${encodeURIComponent(u.id)}/ativo`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ativo }),
+    });
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "Falha ao alterar o status.");
+    u.ativo = ativo;
+    mentionUsuariosCache = null;
+    mostrarErroUsuarios("");
+    renderListaUsuarios();
+  } catch (e) {
+    input.checked = !ativo;
+    input.disabled = false;
+    mostrarErroUsuarios(e.message);
+  }
 }
 
 function resetFormUsuario() {
@@ -20530,17 +20600,108 @@ function normalizarBusca(texto) {
 // lista da tela atual. Ícone de funil de propósito, pra não parecer a busca
 // da topbar (que é "ir para o cliente").
 function criarCampoFiltroLista(valorInicial, aoMudar) {
-  const wrap = document.createElement("label");
-  wrap.className = "filtro-lista";
-  wrap.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg>';
   const input = document.createElement("input");
-  input.type = "text";
-  input.placeholder = "Filtrar clientes…";
+  input.type = "search";
+  input.placeholder = "Nome ou IdCentral…";
   input.value = valorInicial || "";
   input.addEventListener("input", () => aoMudar(input.value));
-  wrap.appendChild(input);
-  return wrap;
+  const campo = filtroCampo("Filtrar", input);
+  campo.classList.add("filtro-busca");
+  return campo;
 }
+
+// --- Barra de filtros padrão (2026-12-02) — ver bloco "Barra de filtros"
+// no style.css. Só visual: cada tela mantém os próprios filtros.
+function filtroCampo(rotulo, controle) {
+  const campo = document.createElement(controle.tagName === "DIV" ? "div" : "label");
+  campo.className = "filtro";
+  const span = document.createElement("span");
+  span.className = "filtro-rotulo";
+  span.textContent = rotulo;
+  campo.append(span, controle);
+  return campo;
+}
+
+// Barras de Implantação/Migração: filtros à esquerda (com rótulo em cima),
+// botões que já estavam na toolbar vão pra .filtros-acoes à direita.
+function montarBarraFiltrosToolbar(toolbar, campos) {
+  const acoes = document.createElement("div");
+  acoes.className = "filtros-acoes";
+  Array.from(toolbar.children).forEach((filho) => acoes.appendChild(filho));
+  toolbar.classList.add("filtros");
+  campos.forEach((c) => toolbar.appendChild(c));
+  toolbar.appendChild(acoes);
+  filtrosAtualizarEstado(toolbar);
+}
+
+// Controles que contam como "filtro": select/input/checkbox dentro de um
+// .filtro ou .filtro-check (fora do combobox pesquisável, que tem estado
+// próprio). Chips não entram no "Limpar" — cada tela controla os seus.
+function filtrosControles(barra) {
+  return Array.from(barra.querySelectorAll(".filtro > select, .filtro > input, .filtro-check > input[type=checkbox]"));
+}
+
+function filtroControleAtivo(ctrl) {
+  if (ctrl.type === "checkbox") return ctrl.checked;
+  if (ctrl.tagName === "SELECT") {
+    const temVazio = Array.from(ctrl.options).some((o) => o.value === "");
+    return temVazio ? ctrl.value !== "" : ctrl.selectedIndex > 0;
+  }
+  return String(ctrl.value || "").trim() !== "";
+}
+
+function filtrosAtualizarEstado(barra) {
+  if (!barra) return;
+  let algumAtivo = false;
+  filtrosControles(barra).forEach((ctrl) => {
+    const ativo = filtroControleAtivo(ctrl);
+    algumAtivo = algumAtivo || ativo;
+    (ctrl.closest(".filtro-check") || ctrl.closest(".filtro")).classList.toggle("ativo", ativo);
+  });
+  let limpar = barra.querySelector(":scope > .filtros-limpar, :scope > .filtros-acoes > .filtros-limpar");
+  if (!limpar && algumAtivo) {
+    limpar = document.createElement("button");
+    limpar.type = "button";
+    limpar.className = "btn-ghost filtros-limpar";
+    limpar.innerHTML = '<span class="material-symbols-outlined">filter_alt_off</span>Limpar filtros';
+    limpar.addEventListener("click", () => filtrosLimpar(barra));
+    const acoes = barra.querySelector(":scope > .filtros-acoes");
+    if (acoes) acoes.prepend(limpar); else barra.appendChild(limpar);
+  }
+  if (limpar) limpar.classList.toggle("hidden", !algumAtivo);
+}
+
+function filtrosLimpar(barra) {
+  filtrosControles(barra).forEach((ctrl) => {
+    if (!filtroControleAtivo(ctrl)) return;
+    if (ctrl.type === "checkbox") ctrl.checked = false;
+    else if (ctrl.tagName === "SELECT") {
+      const vazio = Array.from(ctrl.options).find((o) => o.value === "");
+      if (vazio) ctrl.value = ""; else ctrl.selectedIndex = 0;
+    } else ctrl.value = "";
+    // Dispara os mesmos eventos de quando a pessoa mexe — cada tela refiltra
+    // com o handler que já tem.
+    ctrl.dispatchEvent(new Event("input", { bubbles: true }));
+    ctrl.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  filtrosAtualizarEstado(barra);
+}
+
+document.addEventListener("input", (e) => filtrosAtualizarEstado(e.target.closest && e.target.closest(".filtros")));
+document.addEventListener("change", (e) => filtrosAtualizarEstado(e.target.closest && e.target.closest(".filtros")));
+// Valores definidos por código (estado salvo, selects populados depois) não
+// disparam evento: revarre as barras visíveis quando a tela muda.
+(function filtrosObservar() {
+  let pendente = false;
+  new MutationObserver(() => {
+    if (pendente) return;
+    pendente = true;
+    requestAnimationFrame(() => {
+      pendente = false;
+      document.querySelectorAll(".filtros").forEach((b) => { if (b.offsetParent) filtrosAtualizarEstado(b); });
+    });
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+})();
 
 // --- BUSCA GLOBAL DA TOPBAR: "ir para o cliente" ---
 // Em qualquer tela: digita, aparece uma lista de clientes, Enter/clique abre a
@@ -21319,6 +21480,96 @@ function feedIniciais(nome) {
   return (partes[0][0] + (partes.length > 1 ? partes[partes.length - 1][0] : "")).toUpperCase();
 }
 
+// Cor fixa por pessoa (hash do nome), estilo Slack/Facebook.
+const FEED_CORES_AVATAR = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#16a34a", "#0891b2", "#4f46e5", "#b45309", "#0d9488", "#be123c"];
+function feedCorAvatar(nome) {
+  let h = 0;
+  for (const ch of String(nome || "?")) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return FEED_CORES_AVATAR[h % FEED_CORES_AVATAR.length];
+}
+
+// Ids de quem tem foto de perfil (vem de /api/equipe, campo tem_foto) —
+// carregado uma vez por abertura do Feed, pra só pedir a imagem de quem tem
+// (sem 404 pra quem não tem).
+let feedUsuariosComFoto = new Set();
+
+async function feedCarregarFotos() {
+  try {
+    const data = await parseJsonResponse(await fetch("/api/equipe"));
+    if (data && data.ok) feedUsuariosComFoto = new Set((data.usuarios || []).filter((u) => u.tem_foto).map((u) => u.id));
+  } catch (e) { /* sem foto: ficam as iniciais */ }
+}
+
+// Iniciais coloridas por padrão; se a pessoa tem foto, a foto cobre as
+// iniciais (que voltam sozinhas se a imagem falhar).
+function feedCriarAvatar(nome, classeExtra, usuarioId) {
+  const avatar = document.createElement("div");
+  avatar.className = "feed-avatar" + (classeExtra ? " " + classeExtra : "");
+  avatar.textContent = feedIniciais(nome);
+  avatar.style.background = feedCorAvatar(nome);
+  if (usuarioId && feedUsuariosComFoto.has(usuarioId)) {
+    const img = document.createElement("img");
+    img.className = "feed-avatar-foto";
+    img.src = `/api/equipe/${encodeURIComponent(usuarioId)}/foto`;
+    img.alt = nome || "";
+    img.loading = "lazy";
+    img.addEventListener("error", () => img.remove());
+    avatar.appendChild(img);
+  }
+  return avatar;
+}
+
+// "agora", "há 5 min", "há 3 h", "ontem às 14:20", "12/11 às 09:00".
+function feedTempoRelativo(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const seg = Math.round((Date.now() - d.getTime()) / 1000);
+  if (seg < 60) return "agora";
+  if (seg < 3600) return `há ${Math.floor(seg / 60)} min`;
+  const hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const dia = feedChaveDia(iso);
+  if (dia === feedChaveDia(new Date().toISOString())) return seg < 6 * 3600 ? `há ${Math.floor(seg / 3600)} h` : `hoje às ${hora}`;
+  const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
+  if (dia === feedChaveDia(ontem.toISOString())) return `ontem às ${hora}`;
+  const opts = { day: "2-digit", month: "2-digit" };
+  if (d.getFullYear() !== new Date().getFullYear()) opts.year = "numeric";
+  return `${d.toLocaleDateString("pt-BR", opts)} às ${hora}`;
+}
+
+function feedChaveDia(iso) {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+function feedRotuloDia(iso) {
+  const chave = feedChaveDia(iso);
+  if (chave === feedChaveDia(new Date().toISOString())) return "Hoje";
+  const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
+  if (chave === feedChaveDia(ontem.toISOString())) return "Ontem";
+  const r = new Date(iso).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  return r.charAt(0).toUpperCase() + r.slice(1);
+}
+
+// Separadores "Hoje / Ontem / data" entre os posts, refeitos a cada mudança
+// da lista (carga, publicação, exclusão).
+function feedAtualizarSeparadores() {
+  feedLista.querySelectorAll(".feed-dia").forEach((s) => s.remove());
+  let ultimo = null;
+  feedLista.querySelectorAll(".feed-post").forEach((card) => {
+    const iso = card.dataset.criadoEm;
+    if (!iso) return;
+    const chave = feedChaveDia(iso);
+    if (chave === ultimo) return;
+    ultimo = chave;
+    const sep = document.createElement("div");
+    sep.className = "feed-dia";
+    const rot = document.createElement("span");
+    rot.textContent = feedRotuloDia(iso);
+    sep.appendChild(rot);
+    card.before(sep);
+  });
+}
+
 function feedPostsNaTela() {
   return feedLista.querySelectorAll(".feed-post").length;
 }
@@ -21335,15 +21586,22 @@ function feedCriarCard(post) {
   const card = document.createElement("article");
   card.className = "feed-post";
   card.dataset.id = post.id;
+  if (post.criado_em) card.dataset.criadoEm = post.criado_em;
 
   const ehSasha = post.tipo === "aniversario";
   if (ehSasha) card.classList.add("feed-post-aniversario");
 
   const cabecalho = document.createElement("header");
   cabecalho.className = "feed-post-cabecalho";
-  const avatar = document.createElement("div");
-  avatar.className = ehSasha ? "feed-avatar feed-avatar-robo" : "feed-avatar";
-  avatar.textContent = ehSasha ? "🤖" : feedIniciais(post.autor_nome);
+  let avatar;
+  if (ehSasha) {
+    avatar = document.createElement("div");
+    avatar.className = "feed-avatar feed-avatar-grande feed-avatar-robo";
+    avatar.textContent = "🤖";
+  } else {
+    avatar = feedCriarAvatar(post.autor_nome, "feed-avatar-grande", post.autor_id);
+    if (post.autor_id) avatar.dataset.presencaId = post.autor_id;
+  }
   const meta = document.createElement("div");
   meta.className = "feed-post-meta";
   const autor = document.createElement("strong");
@@ -21354,7 +21612,8 @@ function feedCriarCard(post) {
     autor.addEventListener("click", () => irParaPerfilEquipe(post.autor_id));
   }
   const detalhe = document.createElement("span");
-  detalhe.textContent = feedFormatarData(post.criado_em);
+  detalhe.textContent = feedTempoRelativo(post.criado_em);
+  detalhe.title = feedFormatarData(post.criado_em);
   meta.append(autor, detalhe);
   cabecalho.append(avatar, meta);
   if (post.pode_excluir) {
@@ -21390,6 +21649,16 @@ function feedCriarCard(post) {
     galeria.appendChild(link);
   });
 
+  // Linha de contadores (estilo Facebook): só aparece quando há algo.
+  const resumo = document.createElement("div");
+  resumo.className = "feed-post-resumo";
+  const resumoCurtidas = document.createElement("span");
+  resumoCurtidas.className = "feed-resumo-curtidas";
+  const resumoComentarios = document.createElement("button");
+  resumoComentarios.type = "button";
+  resumoComentarios.className = "feed-resumo-comentarios";
+  resumo.append(resumoCurtidas, resumoComentarios);
+
   const acoes = document.createElement("footer");
   acoes.className = "feed-post-acoes";
   const btnCurtir = document.createElement("button");
@@ -21398,15 +21667,21 @@ function feedCriarCard(post) {
   const btnComentar = document.createElement("button");
   btnComentar.type = "button";
   btnComentar.className = "feed-acao feed-acao-comentar";
+  btnComentar.innerHTML = '<span class="material-symbols-outlined">chat_bubble</span> Comentar';
   acoes.append(btnCurtir, btnComentar);
 
   const areaComentarios = document.createElement("div");
   areaComentarios.className = "feed-comentarios hidden";
 
   function pintarAcoes() {
-    btnCurtir.classList.toggle("ativo", !!post.curtido_por_mim);
-    btnCurtir.textContent = `♥ ${post.curtidas_total}`;
-    btnComentar.textContent = `💬 ${post.comentarios_total}`;
+    const curtido = !!post.curtido_por_mim;
+    btnCurtir.classList.toggle("ativo", curtido);
+    btnCurtir.innerHTML = `<span class="material-symbols-outlined${curtido ? " preenchido" : ""}">favorite</span> ${curtido ? "Curtido" : "Curtir"}`;
+    const nCurt = post.curtidas_total || 0;
+    const nCom = post.comentarios_total || 0;
+    resumoCurtidas.innerHTML = nCurt ? `<span class="feed-resumo-coracao">♥</span> ${nCurt}` : "";
+    resumoComentarios.textContent = nCom ? `${nCom} comentário${nCom > 1 ? "s" : ""}` : "";
+    resumo.classList.toggle("hidden", !nCurt && !nCom);
   }
   pintarAcoes();
 
@@ -21420,9 +21695,13 @@ function feedCriarCard(post) {
       feedMostrarErro(e.message);
     }
   });
-  btnComentar.addEventListener("click", () => feedAlternarComentarios(post, areaComentarios, pintarAcoes));
+  btnComentar.addEventListener("click", () => {
+    feedAlternarComentarios(post, areaComentarios, pintarAcoes);
+    areaComentarios.querySelector(".feed-comentario-input")?.focus();
+  });
+  resumoComentarios.addEventListener("click", () => feedAlternarComentarios(post, areaComentarios, pintarAcoes));
 
-  card.append(cabecalho, texto, galeria, acoes, areaComentarios);
+  card.append(cabecalho, texto, galeria, resumo, acoes, areaComentarios);
   if (feedComentariosAbertos.has(post.id)) feedAbrirComentarios(post, areaComentarios, pintarAcoes);
   return card;
 }
@@ -21433,6 +21712,7 @@ async function feedExcluirPost(postId, card) {
     await feedRequisicao(`/api/feed/${encodeURIComponent(postId)}`, { method: "DELETE" });
     feedComentariosAbertos.delete(postId);
     card.remove();
+    feedAtualizarSeparadores();
     feedMostrarVazio();
   } catch (e) {
     feedMostrarErro(e.message);
@@ -21467,9 +21747,10 @@ function feedAbrirComentarios(post, area, pintarAcoes) {
     campoWrapper.appendChild(input);
     const enviar = document.createElement("button");
     enviar.type = "submit";
-    enviar.className = "btn-primary feed-comentario-enviar";
-    enviar.textContent = "Enviar";
-    form.append(campoWrapper, enviar);
+    enviar.className = "feed-comentario-enviar";
+    enviar.title = "Enviar comentário";
+    enviar.innerHTML = '<span class="material-symbols-outlined">send</span>';
+    form.append(feedCriarAvatar(document.body.dataset.usuarioResponsavel || "Eu", "feed-avatar-pequeno", USUARIO_ID_ATUAL), campoWrapper, enviar);
     area.append(lista, form);
     attachMentionAutocomplete(input);
 
@@ -21512,6 +21793,12 @@ async function feedCarregarComentarios(post, area, pintarAcoes) {
     data.comentarios.forEach((c) => {
       const linha = document.createElement("div");
       linha.className = "feed-comentario";
+      const corpo = document.createElement("div");
+      corpo.className = "feed-comentario-corpo";
+      const balao = document.createElement("div");
+      balao.className = "feed-comentario-balao";
+      const rodape = document.createElement("div");
+      rodape.className = "feed-comentario-rodape";
       const autor = document.createElement("strong");
       autor.textContent = c.autor_nome || "Usuário";
       if (c.autor_id) {
@@ -21523,14 +21810,20 @@ async function feedCarregarComentarios(post, area, pintarAcoes) {
       texto.className = "feed-comentario-texto";
       feedPreencherTextoComMencoes(texto, c.texto);
       const quando = document.createElement("small");
-      quando.textContent = feedFormatarData(c.criado_em);
-      linha.append(autor, texto, quando);
+      quando.textContent = feedTempoRelativo(c.criado_em);
+      quando.title = feedFormatarData(c.criado_em);
+      balao.append(autor, texto);
+      rodape.appendChild(quando);
+      corpo.append(balao, rodape);
+      const avatarComentario = feedCriarAvatar(c.autor_nome, "feed-avatar-pequeno", c.autor_id);
+      if (c.autor_id) avatarComentario.dataset.presencaId = c.autor_id;
+      linha.append(avatarComentario, corpo);
       if (c.pode_excluir) {
         const excluir = document.createElement("button");
         excluir.type = "button";
-        excluir.className = "feed-acao-excluir";
+        excluir.className = "feed-comentario-excluir";
         excluir.title = "Excluir comentário";
-        excluir.textContent = "×";
+        excluir.textContent = "Excluir";
         excluir.addEventListener("click", async () => {
           if (!confirm("Excluir este comentário?")) return;
           try {
@@ -21542,10 +21835,11 @@ async function feedCarregarComentarios(post, area, pintarAcoes) {
             feedMostrarErro(e.message);
           }
         });
-        linha.appendChild(excluir);
+        rodape.appendChild(excluir);
       }
       lista.appendChild(linha);
     });
+    presencaPintar();
   } catch (e) {
     feedMostrarErro(e.message);
   }
@@ -21571,6 +21865,8 @@ async function feedCarregar({ reiniciar = false } = {}) {
     data.posts.forEach((post) => feedLista.appendChild(feedCriarCard(post)));
     if (data.posts.length) feedCursor = data.posts[data.posts.length - 1].criado_em;
     feedMais.classList.toggle("hidden", data.posts.length < Number(params.get("limite") || FEED_PAGINA_CLIENTE));
+    feedAtualizarSeparadores();
+    presencaPintar();
     feedMostrarVazio();
     feedMostrarErro("");
   } catch (e) {
@@ -21682,10 +21978,14 @@ feedTexto.addEventListener("paste", (ev) => {
 async function carregarFeed() {
   const podePublicar = document.body.dataset.usuarioPerfil !== "visualizacao";
   feedComposer.classList.toggle("hidden", !podePublicar);
+  const avatarComposer = el("feed-composer-avatar");
+  const meuNome = document.body.dataset.usuarioResponsavel || "Eu";
+  avatarComposer.replaceChildren(...feedCriarAvatar(meuNome, "", USUARIO_ID_ATUAL).childNodes);
+  avatarComposer.style.background = feedCorAvatar(meuNome);
   feedCursor = null;
   // Lista de usuários antes de desenhar os posts, pra os @nomes já nascerem
   // como link (ver feedPreencherTextoComMencoes).
-  await mentionCarregarUsuarios();
+  await Promise.all([mentionCarregarUsuarios(), feedCarregarFotos()]);
   await feedCarregar({ reiniciar: true });
   if (feedPostParaFocar) {
     const alvo = feedPostParaFocar;
@@ -21711,6 +22011,7 @@ async function feedFocarPost(postId, abrirComentarios) {
       const vazio = feedLista.querySelector(".feed-vazio");
       if (vazio) vazio.remove();
       feedLista.prepend(card);
+      feedAtualizarSeparadores();
     } catch (e) {
       feedMostrarErro("Não foi possível abrir essa publicação — pode ter sido removida.");
       return;
@@ -21745,10 +22046,17 @@ feedComposer.addEventListener("submit", async (ev) => {
     const vazio = feedLista.querySelector(".feed-vazio");
     if (vazio) vazio.remove();
     feedLista.prepend(feedCriarCard(data.post));
+    feedAtualizarSeparadores();
   } catch (e) {
     feedMostrarErro(e.message);
   } finally {
     feedPublicar.disabled = false;
+  }
+});
+feedTexto.addEventListener("keydown", (ev) => {
+  if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
+    ev.preventDefault();
+    feedComposer.requestSubmit();
   }
 });
 feedMais.addEventListener("click", () => feedCarregar());
@@ -21832,7 +22140,7 @@ function equipeRotuloCargoArea(u) {
 function renderizarGradeEquipe() {
   const grid = el("equipe-grid");
   const termo = el("equipe-busca").value.trim().toLowerCase();
-  const filtrados = equipeUsuarios.filter((u) =>
+  const filtrados = equipeUsuarios.filter((u) => u.ativo !== false).filter((u) =>
     !termo || `${u.nome} ${u.area} ${u.subarea || ""} ${u.cargo || ""}`.toLowerCase().includes(termo));
   grid.innerHTML = "";
   if (!filtrados.length) {
@@ -21864,6 +22172,7 @@ function renderizarGradeEquipe() {
       .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"))
       .forEach((u) => gradeSetor.appendChild(equipeMontarCard(u)));
   });
+  presencaPintar();
 }
 
 function equipeMontarCard(u) {
@@ -21873,6 +22182,7 @@ function equipeMontarCard(u) {
     card.className = "equipe-card";
     const avatar = document.createElement("div");
     avatar.className = "equipe-avatar";
+    avatar.dataset.presencaId = u.id;
     equipeMontarAvatar(avatar, u);
     const info = document.createElement("div");
     info.className = "equipe-card-info";
@@ -23635,7 +23945,7 @@ function churnRenderChipsMeses() {
   wrap.innerHTML = "";
   const botaoTodos = document.createElement("button");
   botaoTodos.type = "button";
-  botaoTodos.className = `churn-chip${todosSelecionados ? " ativo" : ""}`;
+  botaoTodos.className = `churn-chip filtro-chip${todosSelecionados ? " ativo" : ""}`;
   botaoTodos.textContent = "Todos";
   botaoTodos.addEventListener("click", () => {
     churnSelectedMonths = new Set(CHURN_MESES_LABELS.map((_, i) => i + 1));
@@ -23650,7 +23960,7 @@ function churnRenderChipsMeses() {
     const mes = i + 1;
     const botao = document.createElement("button");
     botao.type = "button";
-    botao.className = `churn-chip${churnSelectedMonths.has(mes) ? " ativo" : ""}`;
+    botao.className = `churn-chip filtro-chip${churnSelectedMonths.has(mes) ? " ativo" : ""}`;
     botao.textContent = label;
     botao.addEventListener("click", () => {
       const todos = churnSelectedMonths.size === CHURN_MESES_LABELS.length;
@@ -26453,7 +26763,7 @@ function construirFichaDocumentoLinha(implantacao, tipo, rotulo, meta) {
     if (meta) {
       const btnRemover = document.createElement("button");
       btnRemover.type = "button";
-      btnRemover.className = "btn-secondary btn-documento-remover";
+      btnRemover.className = "btn-danger-outline btn-sm";
       btnRemover.textContent = "Remover";
       btnRemover.addEventListener("click", () => removerDocumentoFicha(implantacao, tipo, rotulo));
       acoes.appendChild(btnRemover);
@@ -29456,7 +29766,7 @@ function construirCartaoObjetivo(item, podeEditar) {
       inputItem.setAttribute("aria-label", `Nova sub-atividade para ${item.nome}`);
       const adicionarItem = document.createElement("button");
       adicionarItem.type = "submit";
-      adicionarItem.className = "btn-adicionar-inline";
+      adicionarItem.className = "btn-add-inline btn-sm";
       adicionarItem.textContent = "Adicionar etapa";
       formItem.append(inputItem, adicionarItem);
       formItem.addEventListener("submit", (event) => {
@@ -29870,7 +30180,7 @@ function construirFormNovoImpedimento(item, corpo) {
 
   const adicionar = document.createElement("button");
   adicionar.type = "submit";
-  adicionar.className = "btn-adicionar-inline";
+  adicionar.className = "btn-add-inline btn-sm";
   adicionar.textContent = "Registrar impedimento";
 
   form.append(responsabilidadeSelect, categoriaSelect, descricaoInput, dataInicioInput, adicionar);
@@ -31318,3 +31628,45 @@ history.replaceState({
 atualizarSidebarVoltar();
 
 atualizarStatus();
+
+// --- Presença (quem está online agora) — 2026-12-02 ---
+// Heartbeat a cada 60s com a aba visível; o servidor grava o último acesso
+// (before_request) e devolve os ids online. Elementos com data-presenca-id
+// ganham a bolinha verde (classe "esta-online").
+var presencaOnline = new Set(); // var: evita TDZ se algo pintar antes desta linha
+var presencaTimer = null;
+
+function presencaPintar() {
+  document.querySelectorAll("[data-presenca-id]").forEach((n) => {
+    n.classList.toggle("esta-online", presencaOnline.has(n.dataset.presencaId));
+  });
+  const contador = document.getElementById("feed-online");
+  if (contador) {
+    const n = presencaOnline.size;
+    contador.textContent = `${n} online`;
+    contador.classList.toggle("hidden", !n);
+    const nomes = (mentionUsuariosCache || []).filter((u) => presencaOnline.has(u.id)).map((u) => u.nome);
+    contador.title = nomes.length ? "Online agora: " + nomes.join(", ") : "";
+  }
+}
+
+async function presencaAtualizar() {
+  if (document.hidden) return;
+  try {
+    const r = await fetch("/api/presenca");
+    if (r.status === 401) { window.location.href = "/login-app"; return; }
+    const data = await r.json();
+    if (data && data.ok) {
+      presencaOnline = new Set(data.online || []);
+      presencaPintar();
+    }
+  } catch (e) { /* rede instável: tenta de novo no próximo ciclo */ }
+}
+
+function presencaIniciar() {
+  presencaAtualizar();
+  clearInterval(presencaTimer);
+  presencaTimer = setInterval(presencaAtualizar, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) presencaAtualizar(); });
+}
+presencaIniciar();

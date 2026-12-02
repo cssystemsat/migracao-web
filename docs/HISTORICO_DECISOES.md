@@ -1025,3 +1025,42 @@ supervisores acompanharem as tarefas da equipe.
 - Próximo passo combinado: componentes únicos de quadro de tarefas, botões e
   formulários — o redesign visual que a usuária vai fazer já nasce nesses
   componentes.
+
+## 2026-12-02 — Controle de usuários ativos e presença online
+
+- `usuarios.ativo` (bool, default true) e `usuarios.ultimo_acesso`
+  (timestamptz), migração `d9f4b2e7a1c3`. Desativar em vez de excluir:
+  o histórico (tarefas, posts, auditoria) guarda o id solto e continua
+  legível.
+- "Último acesso" e o switch Ativo ficam em Configurações > Usuários (só
+  admin), a pedido da usuária. O "online agora" é visível a todos.
+- Presença sem WebSocket: o `before_request` grava `ultimo_acesso` no
+  máximo a cada 45s por sessão (controle no cookie, `app_presenca_em`) e o
+  navegador chama `GET /api/presenca` a cada 60s com a aba visível. Online =
+  sinal nos últimos 3 min. Custo: ~1 UPDATE/min por aba aberta.
+- O mesmo UPDATE checa `ativo`: sessão de quem foi desativado cai em até
+  45s (API responde 401, página volta pro login). Id inexistente no banco
+  não derruba a sessão (mantém o comportamento anterior).
+
+## 2026-12-02 — Botão primário no padrão do Stitch
+
+- `.btn-primary` passou de verde (`--verde #15803d`) para o padrão do projeto
+  Stitch "Padrão de Botão de Adicionar — CRM" (id 2870052751203256181):
+  teal `--brand #009688`, hover `#00796B` (no tema escuro o hover clareia
+  para `#14A899`), raio 8px, 40px de altura, 14px/500, sombra leve, anel de
+  foco e leve "afundar" ao clicar. Tokens novos: `--brand`, `--brand-hover`,
+  `--brand-ring`.
+- Mantidos de propósito no `.btn-primary`: `width: 100%` e `margin-top`
+  (dezenas de formulários/modais dependem disso). Contextos compactos que já
+  sobrescreviam o padding ganharam `min-height` 36px/32px.
+- Os CTAs "Nova Tarefa" da Ficha, que tinham azul próprio, passaram a usar o
+  mesmo primário.
+- `--verde` continua existindo para outros usos (status, badges).
+- Na mesma data, aplicado o modelo completo "Sistema Unificado de Botões"
+  (ver DOCUMENTACAO_TECNICA, "Componente de botões"): primário passou a
+  `width: auto` + `.btn-block` só no login; secundário virou branco com
+  borda; criados `.btn-danger`, `.btn-danger-outline`, `.btn-ghost`,
+  `.btn-add-inline`, `.btn-add-icon` e os modificadores de tamanho.
+  "Excluir veículos" virou danger; "Importar via API" e "Verificar na SSX"
+  viraram primários. Menu rápido (split) do Stitch ficou de fora: o app não
+  tem hoje um "adicionar" com vários tipos de registro.

@@ -609,6 +609,11 @@ específico. Publicação e comentário podem marcar outro usuário com `@`
   "Imagem" ou colando (Ctrl+V) no campo de texto. Texto fica opcional quando
   há imagem. As imagens são redimensionadas no navegador (lado maior até
   1600px) antes de enviar; GIF vai como está. Clicar abre em tamanho real.
+- Visual de grupo/canal (desde 2026-12-02): cabeçalho "Mural da equipe",
+  avatar colorido por pessoa, horário relativo ("há 5 min", "ontem às
+  14:20"; a data completa aparece ao passar o mouse), separadores por dia
+  (Hoje / Ontem / data), barra Curtir/Comentar e comentários em balão.
+  Ctrl+Enter publica.
 
 ## Notificações (sininho)
 
@@ -697,6 +702,22 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
 - A tabela de usuários ordena por qualquer coluna (Usuário, Tipo de acesso,
   Área, Subárea, Cargo, Responsável): clique no cabeçalho alterna entre
   crescente e decrescente. Valores vazios ficam sempre no fim.
+- Controle de usuários ativos (2026-12-02, só admin, em Configurações >
+  Usuários):
+  - Coluna **Último acesso**: "Online agora", "há 12 min", "há 3 dias" ou
+    "Nunca acessou" (a data completa aparece ao passar o mouse). Serve pra
+    ver quem não está usando a ferramenta.
+  - Switch **Ativo**: usuário desativado não consegue entrar (mensagem
+    "Este usuário está desativado"), perde a sessão aberta em até ~1 minuto e
+    some dos seletores de responsável/consultor, das menções `@`, da tela
+    Equipe e do post de aniversário. Nada é apagado: tarefas, posts e
+    auditoria continuam com o nome dele. Não é possível desativar a si mesmo
+    nem o último administrador ativo. Desativar é o caminho indicado para
+    quem saiu da empresa (Excluir continua existindo, mas apaga o login).
+- **Online agora** (visível para todos): bolinha verde no avatar (Feed e
+  comentários) e anel verde na tela Equipe para quem deu sinal nos últimos 3
+  minutos; o cabeçalho do Feed mostra "N online" (nomes ao passar o mouse).
+  O navegador avisa o servidor a cada 60s enquanto a aba está visível.
 
 ## Auditoria e histórico (transversal a todos os módulos)
 

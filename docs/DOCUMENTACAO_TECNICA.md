@@ -360,3 +360,84 @@ aplicação.
 
 ## Componente de abas (2026-12-01)
 Toda barra de sub-abas usa `construirAbasNavegador(abas, ativa, aoTrocar)` em `static/script.js` (visual de aba de navegador, classes `.ficha-subabas-navegador`/`.ficha-subaba` no style.css). Hoje: Visão Geral, Histórico e Migração da Ficha. Não criar barra de abas à mão — mudanças de visual vão no componente e valem pra todos.
+
+## Componente de botões (2026-12-02)
+
+Padrão único vindo do Stitch (projeto 2870052751203256181, tela "Sistema
+Unificado de Botões — Systemsat CRM"). Definido no topo de
+`static/style.css` (bloco "Sistema Unificado de Botões"). Todo botão novo
+usa **um papel + modificadores**, nunca classe de cor avulsa.
+
+| Papel | Quando usar |
+|---|---|
+| `.btn-primary` | Faz/conclui (Salvar, Enviar, Importar). **1 por tela ou modal.** Teal `--brand`. |
+| `.btn-secondary` | Navega/auxilia/desiste (Fechar, Cancelar, Limpar). Branco com borda. |
+| `.btn-danger` | Destrutiva (Excluir). Vermelho. |
+| `.btn-danger-outline` | Destrutiva leve ou "seguir mesmo assim" (Remover documento, Baixar tudo mesmo assim). |
+| `.btn-ghost` | Ações discretas repetidas em listas/cards. |
+| `.btn-add-inline` | "+ Adicionar …" dentro de listas/detalhes. O "+ Adicionar" principal de uma tela é `.btn-primary` com ícone. |
+| `.btn-add-icon` | Adicionar só com ícone (usar com `.btn-icon`). |
+
+Modificadores: `.btn-sm` (26px), padrão 32px, `.btn-lg` (38px), `.btn-icon`
+(quadrado), `.btn-block` (largura total — login e modais estreitos). Todos os
+papéis já trazem a base (Inter 13px, raio 6px, `width: auto`, `margin: 0`,
+estados de hover/foco/clique/desabilitado); `.carregando` mostra cursor de
+espera.
+
+Escala centralizada em variáveis no `:root` (`--btn-h`, `--btn-h-sm`,
+`--btn-h-lg`, `--btn-px*`, `--btn-fs*`, `--btn-radius`, `--btn-icone`).
+O Stitch desenhou em 40px; reduzido para 32px (2026-12-02) para ficar na
+mesma altura dos campos e filtros da plataforma — mudar a escala é só mexer
+nessas variáveis, nunca em regra de contexto.
+
+- Botão direto dentro de `<form>`/`.modal-body` ganha `margin-top: 13px`
+  automático; dentro de `<td>` fica compacto (26px).
+- Removidas: `.btn-aviso-risco`, `.btn-aviso-erro-cancelar`,
+  `.btn-adicionar-linha`, `.btn-adicionar-inline`, `.btn-documento-remover`.
+- Ainda existem estilos de contexto antigos (`.xxx .btn-primary { padding… }`)
+  que só ajustam tamanho; podem ser trocados por `.btn-sm` aos poucos.
+
+## Componente de barra de filtros (2026-12-02)
+
+Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
+"Barra de filtros" no fim de `static/style.css` + helpers em `script.js`
+(`filtroCampo`, `montarBarraFiltrosToolbar`, `filtrosAtualizarEstado`,
+`filtrosLimpar`).
+
+```html
+<div class="filtros">
+  <label class="filtro filtro-busca"><span class="filtro-rotulo">Buscar</span><input type="search"></label>
+  <label class="filtro"><span class="filtro-rotulo">CS</span><select><option value="">Todos</option>…</select></label>
+  <div class="filtro"><span class="filtro-rotulo">Status</span><div class="filtro-chips"><button class="filtro-chip ativo">…</button></div></div>
+  <label class="filtro-check"><input type="checkbox"><span>Só as que eu criei</span></label>
+  <div class="filtros-acoes"><span class="filtros-contagem">12</span> <button class="btn-primary">…</button></div>
+</div>
+```
+
+- Rótulo sempre **em cima** do campo (decisão da usuária), em maiúsculas
+  pequenas; campos com 32px (mesma escala dos botões). Opção vazia dos selects
+  é só "Todos"/"Todas" — o rótulo já diz do quê.
+- Filtro ativo (select ≠ opção vazia, busca preenchida, checkbox marcado)
+  fica em teal e aparece "Limpar filtros" (`.btn-ghost`) no início de
+  `.filtros-acoes`. Limpar dispara `input`/`change` nos controles, então cada
+  tela refiltra com os handlers que já tinha. Chips e o combobox pesquisável
+  do Quadro de tarefas ficam fora do Limpar (estado próprio).
+- Valores definidos por código são detectados por um MutationObserver que
+  revarre as barras visíveis.
+- Aplicado em: Clientes (CRM e fases), NPS, Flags, Quadro de tarefas, Churn,
+  Equipe, Notificações, Central de tarefas, Veículos da migração e barras de
+  Implantação/Migração. Fora: filtro de coluna estilo Excel das tabelas e as
+  abas de status da Central de tarefas.
+
+## Escala de espaçamento (2026-12-02)
+
+Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
+`--esp-3` 12px · `--esp-4` 16px · `--esp-5` 24px · `--esp-6` 32px.
+
+- 4 = rótulo ↔ campo · 8 = itens lado a lado (botões, chips) ·
+  12 = entre campos/grupos · 16 = entre blocos (barra de filtros → tabela,
+  Kanban, lista) · 24/32 = entre seções.
+- Regra nova usa só essas variáveis. Valores soltos antigos (10/11/13px)
+  vão sendo trocados conforme cada tela for revisada.
+- Barra de filtros dentro de um painel com moldura (Flags, Churn, Central
+  de tarefas) fica sem margem própria — o padding do painel dá o respiro.
