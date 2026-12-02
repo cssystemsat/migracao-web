@@ -131,6 +131,15 @@ class Usuario(Base):
     # isso nullable em vez de default="" como os outros campos de texto.
     aniversario_post_em: Mapped[str | None] = mapped_column(nullable=True, default=None)
 
+    # Controle de usuários ativos (2026-12-02). Conta desativada não loga,
+    # cai da sessão em até ~1 min e some dos selects/menções — o histórico
+    # (tarefas, posts, auditoria) continua apontando pro id normalmente.
+    ativo: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # Atualizado a cada requisição (com intervalo mínimo, ver
+    # app._registrar_presenca) e pelo heartbeat do navegador — serve tanto
+    # pro "Último acesso" (Configurações > Usuários) quanto pro "online agora".
+    ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
 
 class UsuarioFoto(Base):
     """Extensão 1:1 de Usuario, só pra foto de perfil (ver docstring de

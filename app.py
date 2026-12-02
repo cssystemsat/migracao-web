@@ -217,6 +217,33 @@ def exigir_login_app():
             session.clear()
             return redirect(url_for("login_app"))
         _sessao_login_app(usuario_doc)
+    return _registrar_presenca()
+
+
+# Intervalo mínimo entre gravações de ultimo_acesso pela mesma sessão — o
+# heartbeat do navegador (60s, ver presencaIniciar em script.js) passa por
+# aqui também, então 45s garante ~1 UPDATE por minuto por sessão.
+PRESENCA_INTERVALO_SEG = 45
+
+
+def _registrar_presenca():
+    """Atualiza "último acesso" e, no mesmo passo, derruba a sessão de quem
+    foi desativado (efeito em até PRESENCA_INTERVALO_SEG)."""
+    agora = time.time()
+    if agora - float(session.get("app_presenca_em") or 0) < PRESENCA_INTERVALO_SEG:
+        return None
+    try:
+        ativo = usuarios_sql.registrar_acesso(session.get("app_usuario_id"))
+    except Exception:
+        app.logger.exception("Falha ao registrar presença")
+        return None
+    if ativo is False:
+        session.clear()
+        if request.path.startswith("/api/"):
+            return jsonify(ok=False, error="Sua conta foi desativada. Fale com um administrador."), 401
+        return redirect(url_for("login_app"))
+    session["app_presenca_em"] = agora
+    return None
 
 
 @app.route("/login-app", methods=["GET", "POST"])
@@ -252,9 +279,13 @@ def login_app():
         else:
             doc = usuarios_sql.buscar_usuario(usuario) if usuario else None
             if doc and check_password_hash(doc["senha_hash"], senha):
-                _sessao_login_app(doc)
-                return redirect(url_for("index"))
-            erro = "Usuário ou senha incorretos."
+                if not doc.get("ativo", True):
+                    erro = "Este usuário está desativado. Fale com um administrador."
+                else:
+                    _sessao_login_app(doc)
+                    return redirect(url_for("index"))
+            else:
+                erro = "Usuário ou senha incorretos."
 
     return render_template("login_app.html", erro=erro, app_version=APP_VERSION, modo_setup=modo_setup)
 
@@ -436,6 +467,32 @@ def editar_app_usuario(usuario_id):
         subarea=nova_subarea or "", cargo=novo_cargo or "",
         nome_responsavel=novo_responsavel,
     ))
+
+
+@app.route("/api/app-usuarios/<usuario_id>/ativo", methods=["PUT"])
+def ativar_desativar_app_usuario(usuario_id):
+    """Switch "Ativo" em Configurações > Usuários (só admin). Desativar não
+    apaga nada — só bloqueia login e tira a pessoa dos selects/menções."""
+    if not _sou_admin():
+        return jsonify(ok=False, error="Apenas administradores podem gerenciar usuários."), 403
+    ativo = bool((request.get_json(silent=True) or {}).get("ativo"))
+    atual = usuarios_sql.buscar_usuario_por_id(usuario_id)
+    if not atual:
+        return jsonify(ok=False, error="Usuário não encontrado."), 404
+    if not ativo:
+        if usuario_id == session.get("app_usuario_id"):
+            return jsonify(ok=False, error="Você não pode desativar o próprio usuário."), 400
+        if _perfil_de_usuario(atual) == "adm" and usuarios_sql.contar_admins_ativos(excluir_id=usuario_id) == 0:
+            return jsonify(ok=False, error="Precisa existir pelo menos um administrador ativo."), 400
+    usuarios_sql.definir_ativo(usuario_id, ativo)
+    return jsonify(ok=True, ativo=ativo)
+
+
+@app.route("/api/presenca", methods=["GET"])
+def presenca():
+    """Heartbeat do navegador (o before_request já gravou o acesso) + ids de
+    quem está online agora — visível pra todos os logados."""
+    return jsonify(ok=True, online=usuarios_sql.usuarios_online())
 
 
 @app.route("/api/app-usuarios/<usuario_id>", methods=["DELETE"])

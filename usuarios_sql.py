@@ -11,6 +11,7 @@ funções de usuário único (buscar_usuario/buscar_usuario_por_id), nunca nas
 listagens em massa, pra não carregar esse blob onde não precisa.
 """
 import uuid
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func
 from werkzeug.security import generate_password_hash
@@ -36,6 +37,7 @@ def _usuario_para_dict(usuario, foto=None):
         "telefone_profissional": usuario.telefone_profissional,
         "email": usuario.email,
         "aniversario_post_em": usuario.aniversario_post_em,
+        "ativo": usuario.ativo is not False,
         "foto": foto or "",
     }
 
@@ -184,6 +186,8 @@ def listar_usuarios():
                 "nome": u.nome or "",
                 "sobrenome": u.sobrenome or "",
                 "senha_provisoria": bool(u.senha_provisoria),
+                "ativo": u.ativo is not False,
+                "ultimo_acesso": u.ultimo_acesso.isoformat() if u.ultimo_acesso else "",
             }
             for u in sessao.query(Usuario).all()
         ]
@@ -195,7 +199,7 @@ def listar_usuarios_opcoes(area="", area_prefix="", subareas=None):
     subareas = {s.strip().lower() for s in (subareas or []) if s.strip()}
     with obter_sessao_leitura() as sessao:
         lista = []
-        for u in sessao.query(Usuario).all():
+        for u in sessao.query(Usuario).filter(Usuario.ativo.is_(True)).all():
             area_usuario = u.area or ""
             if area and area_usuario != area:
                 continue
@@ -222,7 +226,7 @@ def telefones_profissionais_por_nome():
 def usuarios_aniversariantes_hoje(hoje_mm_dd):
     """Sem foto — só usada pra montar o post do feed."""
     with obter_sessao_leitura() as sessao:
-        usuarios = sessao.query(Usuario).filter(Usuario.aniversario == hoje_mm_dd).all()
+        usuarios = sessao.query(Usuario).filter(Usuario.aniversario == hoje_mm_dd, Usuario.ativo.is_(True)).all()
         return [_usuario_para_dict(u) for u in usuarios]
 
 
@@ -254,6 +258,7 @@ def listar_equipe():
                 "email": u.email or "",
                 "telefone": u.telefone_profissional or "",
                 "tem_foto": u.id in com_foto,
+                "ativo": u.ativo is not False,
             }
             for u in sessao.query(Usuario).all()
         ]
@@ -279,3 +284,52 @@ def perfil_publico(usuario_id):
             "telefone": u.telefone_profissional or "",
             "tem_foto": sessao.get(UsuarioFoto, u.id) is not None,
         }
+
+
+# --- Controle de usuários ativos / presença (2026-12-02) ---
+
+# Quem deu sinal (requisição ou heartbeat) nesse intervalo conta como online.
+ONLINE_JANELA = timedelta(minutes=3)
+
+
+def registrar_acesso(usuario_id):
+    """Grava ultimo_acesso=agora e devolve True (ativo), False (desativado)
+    ou None (id não encontrado — não derruba a sessão, igual ao
+    comportamento de antes). Chamado com intervalo mínimo pelo
+    before_request (ver app._registrar_presenca)."""
+    if not usuario_id:
+        return None
+    with obter_sessao() as sessao:
+        alvo = sessao.get(Usuario, usuario_id)
+        if not alvo:
+            return None
+        if alvo.ativo is False:
+            return False
+        alvo.ultimo_acesso = datetime.now(timezone.utc)
+        return True
+
+
+def usuarios_online():
+    limite = datetime.now(timezone.utc) - ONLINE_JANELA
+    with obter_sessao_leitura() as sessao:
+        return [
+            uid for (uid,) in sessao.query(Usuario.id)
+            .filter(Usuario.ativo.is_(True), Usuario.ultimo_acesso >= limite)
+        ]
+
+
+def definir_ativo(usuario_id, ativo):
+    with obter_sessao() as sessao:
+        alvo = sessao.get(Usuario, usuario_id)
+        if not alvo:
+            return False
+        alvo.ativo = bool(ativo)
+        return True
+
+
+def contar_admins_ativos(excluir_id=None):
+    with obter_sessao_leitura() as sessao:
+        consulta = sessao.query(func.count(Usuario.id)).filter(Usuario.perfil == "adm", Usuario.ativo.is_(True))
+        if excluir_id:
+            consulta = consulta.filter(Usuario.id != excluir_id)
+        return consulta.scalar()
