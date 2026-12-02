@@ -29,3 +29,7 @@ debug_*.png
 
 # Configuração pessoal de editor/ferramentas.
 .vscode/
+
+# Stitch (ferramenta de design local).
+.stitch/
+.stitch.json
