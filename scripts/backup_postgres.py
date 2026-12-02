@@ -3,7 +3,7 @@ JSON dentro de backups/, versionado no git. Serve de rede de segurança caso a
 conta do Render seja perdida: os dados ficam salvos no próprio projeto.
 
 Uso:
-    python backup_postgres.py
+    python -m scripts.backup_postgres
 
 Lê DATABASE_URL do .env/ambiente (ver db_sql.py). Para fazer backup do banco
 de PRODUÇÃO a partir da sua máquina local, aponte DATABASE_URL para a
@@ -19,7 +19,7 @@ from sqlalchemy import inspect
 from db_sql import engine
 from models import Base
 
-BACKUP_DIR = Path(__file__).parent / "backups"
+BACKUP_DIR = Path(__file__).resolve().parent.parent / "backups"
 
 # Guardam senha cifrada de sistema externo (credenciais) — não entram no
 # backup versionado pra não deixar segredo na história do git.

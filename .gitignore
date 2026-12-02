@@ -19,3 +19,13 @@ local_dev.db
 # Variáveis de ambiente locais (DATABASE_URL com senha, etc.) — cada máquina
 # tem o seu, nunca deve ir pro repo.
 .env
+
+# Backups gerados pelos scripts (contêm dados de cliente) — ficam só local.
+backups/
+
+# Logs e prints de depuração locais.
+*.log
+debug_*.png
+
+# Configuração pessoal de editor/ferramentas.
+.vscode/

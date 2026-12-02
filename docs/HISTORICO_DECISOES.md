@@ -1010,3 +1010,18 @@ supervisores acompanharem as tarefas da equipe.
   único, pra não mexer em `concluida`/`resultado`, que o resto do app usa.
   O booleano só vale para tarefas abertas: concluir ou reabrir zera o
   campo. Arrastar para essa coluna usa `POST /api/tarefas/<id>/andamento`.
+
+## 2026-12-02 — Organização do repositório para trabalho em dupla
+
+- Scripts manuais saíram da raiz para `scripts/` (`dev/`, `migracoes_unicas/`),
+  rodando com `python -m scripts.<nome>` a partir da raiz. Módulos importados
+  pelo `app.py` (`*_sql.py`, `conversor_*.py`) continuam na raiz por ora —
+  virar pacote mexe em muitos imports de um app em produção; fica para um
+  passo próprio.
+- `backups/` deixou de ser versionado (contém dados de cliente); logs, prints
+  de debug e `.vscode/` entraram no `.gitignore`.
+- Criado `CONTRIBUTING.md`: `main` = produção, branch por tarefa, PR revisado
+  pela dupla, regra de migração Alembic (uma pessoa aplica em produção).
+- Próximo passo combinado: componentes únicos de quadro de tarefas, botões e
+  formulários — o redesign visual que a usuária vai fazer já nasce nesses
+  componentes.

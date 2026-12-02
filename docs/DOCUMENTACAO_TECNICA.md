@@ -300,7 +300,8 @@ operações demoradas.
 
 ## Ambiente de desenvolvimento local
 
-- `dev_offline_preview.py` sobe o Flask com um Firestore **falso** em
+- `scripts/dev/run_local.py` sobe o app com o `.env` (produção — cuidado).
+- `scripts/dev/dev_offline_preview.py` sobe o Flask com um Firestore **falso** em
   memória — serve para testar layout/fluxo de tela sem gastar cota real do
   Firestore nem depender de credencial de produção.
 - `app.config["TEMPLATES_AUTO_RELOAD"] = True` — template é relido do disco
@@ -309,20 +310,37 @@ operações demoradas.
 
 ## Scripts de migração de dados (uso único, não rotineiro)
 
-- `migrar_clientes.py` — copia `implantacao_clientes` para `clientes`
+- `scripts/migracoes_unicas/migrar_clientes.py` — copia `implantacao_clientes` para `clientes`
   (cópia aditiva, idempotente, não apaga a coleção antiga).
-- `migrar_migracao_para_clientes.py` — move `migracao_clientes` para dentro
+- `scripts/migracoes_unicas/migrar_migracao_para_clientes.py` — move `migracao_clientes` para dentro
   de `clientes/<id>/migracoes/<id>`.
-- `migrar_usuarios_para_postgres.py` — migra login de `app_usuarios`
+- `scripts/migracoes_unicas/migrar_usuarios_para_postgres.py` — migra login de `app_usuarios`
   (Firestore) para `usuarios` (Postgres). **Não rodar em produção** até o
   Postgres do servidor da empresa existir.
-- `limpar_migracao_orfa.py` — **ação destrutiva real**: apaga da coleção
+- `scripts/migracoes_unicas/limpar_migracao_orfa.py` — **ação destrutiva real**: apaga da coleção
   antiga `migracao_clientes` os registros sem `idcentral` correspondente em
   `clientes`. Só atinge órfãos; nunca roda sem conferência prévia.
 
 Esses scripts documentam fases de uma reestruturação de dados já aplicada
 (ver `docs/HISTORICO_DECISOES.md`) — não são parte do fluxo normal da
 aplicação.
+
+## Organização de pastas e scripts
+
+- Raiz: `app.py`, `models.py`, `db_sql.py` e os módulos que o app importa
+  (`*_sql.py`, `conversor_*.py`, integrações `ssx*`, `wootric*`).
+- `scripts/` — ferramentas rodadas à mão, **sempre a partir da raiz** com
+  `python -m scripts.<nome>` (assim os imports de `db_sql`/`models`
+  funcionam):
+  - `scripts/backup_postgres.py`, `scripts/sincronizar_municipios_ibge.py`
+    — manutenção recorrente.
+  - `scripts/dev/` — servidor local e modo offline.
+  - `scripts/migracoes_unicas/` — scripts de uso único (inclui
+    `zerar_dados_cliente.py`, destrutivo).
+- `backups/` — gerado localmente pelos scripts; **não vai pro git** (contém
+  dados de cliente).
+- Fluxo de trabalho em dupla (branches, commits, migrações): ver
+  `CONTRIBUTING.md`.
 
 ## Observações de infraestrutura
 

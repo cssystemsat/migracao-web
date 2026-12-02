@@ -35,7 +35,7 @@ from google.cloud.firestore import ArrayRemove, ArrayUnion, Increment
 
 MODO_UM_CLIENTE = "--um-cliente" in sys.argv
 ARQUIVO_DADOS = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
     ".dados_offline_um_cliente.json" if MODO_UM_CLIENTE else ".dados_offline.json",
 )
 
