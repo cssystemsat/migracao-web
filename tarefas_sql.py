@@ -25,6 +25,8 @@ def _tarefa_para_dict(t):
         "resultado": t.resultado,
         "resultado_descricao": t.resultado_descricao,
         "finalizada_por_nome": t.finalizada_por_nome,
+        "publica": bool(t.publica),
+        "em_andamento": bool(t.em_andamento),
     }
 
 
@@ -45,6 +47,13 @@ def listar_minhas_e_criadas(usuario_id):
         tarefas = sessao.query(Tarefa).filter(
             (Tarefa.responsavel_id == usuario_id) | (Tarefa.criado_por == usuario_id)
         ).all()
+        return [_tarefa_para_dict(t) for t in tarefas]
+
+
+def listar_publicas():
+    """Quadro de tarefas (Equipe): só as marcadas como públicas."""
+    with obter_sessao() as sessao:
+        tarefas = sessao.query(Tarefa).filter(Tarefa.publica.is_(True)).all()
         return [_tarefa_para_dict(t) for t in tarefas]
 
 
@@ -88,6 +97,7 @@ def concluir_tarefa(tarefa_id, resultado, descricao, finalizada_por_nome, conclu
         if not alvo:
             return None
         alvo.concluida = True
+        alvo.em_andamento = False
         alvo.concluida_em = concluida_em
         alvo.resultado = resultado
         alvo.resultado_descricao = descricao
@@ -101,10 +111,20 @@ def reabrir_tarefa(tarefa_id):
         if not alvo:
             return None
         alvo.concluida = False
+        alvo.em_andamento = False
         alvo.concluida_em = ""
         alvo.resultado = ""
         alvo.resultado_descricao = ""
         alvo.finalizada_por_nome = ""
+        return _tarefa_para_dict(alvo)
+
+
+def definir_em_andamento(tarefa_id, em_andamento):
+    with obter_sessao() as sessao:
+        alvo = sessao.get(Tarefa, tarefa_id)
+        if not alvo:
+            return None
+        alvo.em_andamento = bool(em_andamento)
         return _tarefa_para_dict(alvo)
 
 

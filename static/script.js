@@ -2682,20 +2682,8 @@ const overlayImplantacaoTimeline = el("overlay-implantacao-timeline");
 const implantacaoTimelineTitulo = el("implantacao-timeline-titulo");
 const implantacaoTimelineSetores = el("implantacao-timeline-setores");
 
-const overlayImplantacaoEvento = el("overlay-implantacao-evento");
-const formImplantacaoEvento = el("form-implantacao-evento");
-const implantacaoEventoModalTitulo = el("implantacao-evento-modal-titulo");
-const inputImplantacaoEventoTitulo = el("implantacao-evento-titulo");
-const inputImplantacaoEventoSetor = el("implantacao-evento-setor");
-const inputImplantacaoEventoTag = el("implantacao-evento-tag");
-const inputImplantacaoEventoDescricao = el("implantacao-evento-descricao");
-const inputImplantacaoEventoData = el("implantacao-evento-data");
-const inputImplantacaoEventoResponsavel = el("implantacao-evento-responsavel");
-const btnSalvarImplantacaoEvento = el("btn-salvar-implantacao-evento");
-
 let implantacaoTimelineClienteAtual = null;
 let implantacaoTimelineEventosCache = [];
-let implantacaoEventoEditandoId = null;
 
 async function abrirTimelineImplantacao(cliente) {
   implantacaoTimelineClienteAtual = cliente;
@@ -2836,54 +2824,23 @@ function renderTimelineSetores() {
   });
 }
 
+// Todos os pontos de "registrar acontecimento" usam o mesmo modal
+// "Novo acontecimento" do Histórico Detalhado (abrirModalFichaChatEvento) —
+// um só padrão de formulário. Aqui só pré-seleciona o setor e recarrega a
+// Linha do tempo/lista de implantação depois de salvar.
 function abrirModalImplantacaoEvento(setor, evento) {
-  implantacaoEventoEditandoId = evento ? evento.id : null;
-  implantacaoEventoModalTitulo.textContent = evento ? "Editar acontecimento" : "Adicionar acontecimento";
-  inputImplantacaoEventoSetor.value = evento ? evento.setor : setor;
-  inputImplantacaoEventoTitulo.value = evento ? evento.titulo : "";
-  inputImplantacaoEventoTag.value = evento ? evento.tag || "" : "";
-  inputImplantacaoEventoDescricao.value = evento ? evento.descricao || "" : "";
-  inputImplantacaoEventoData.value = evento ? evento.data || "" : "";
-  inputImplantacaoEventoResponsavel.value = evento ? evento.responsavel || "" : "";
-  btnSalvarImplantacaoEvento.textContent = evento ? "Salvar edição" : "Adicionar";
-  overlayImplantacaoEvento.classList.remove("hidden");
-  inputImplantacaoEventoTitulo.focus();
+  const cliente = implantacaoTimelineClienteAtual;
+  if (!cliente) return;
+  abrirModalFichaChatEvento(cliente, evento, {
+    setor,
+    aoSalvar: async () => {
+      if (!overlayImplantacaoTimeline.classList.contains("hidden")) await carregarImplantacaoEventos();
+      await carregarImplantacaoClientes();
+    },
+  });
 }
 
-el("implantacao-evento-modal-fechar").addEventListener("click", () => overlayImplantacaoEvento.classList.add("hidden"));
-
-formImplantacaoEvento.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!implantacaoTimelineClienteAtual || !inputImplantacaoEventoSetor.value) return;
-  const payload = {
-    setor: inputImplantacaoEventoSetor.value,
-    titulo: inputImplantacaoEventoTitulo.value.trim(),
-    tag: inputImplantacaoEventoTag.value,
-    descricao: inputImplantacaoEventoDescricao.value.trim(),
-    data: inputImplantacaoEventoData.value,
-    responsavel: inputImplantacaoEventoResponsavel.value.trim(),
-  };
-  if (!payload.titulo) return;
-  try {
-    const clienteId = implantacaoTimelineClienteAtual.id;
-    const url = implantacaoEventoEditandoId
-      ? `/api/clientes/${clienteId}/eventos/${implantacaoEventoEditandoId}`
-      : `/api/clientes/${clienteId}/eventos`;
-    const method = implantacaoEventoEditandoId ? "PUT" : "POST";
-    const r = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao salvar: ${data.error || "falha desconhecida"}`);
-    overlayImplantacaoEvento.classList.add("hidden");
-    await carregarImplantacaoEventos();
-    await carregarImplantacaoClientes();
-  } catch (err) {
-    alert(`Erro ao salvar: ${String(err)}`);
-  }
-});
+el("btn-add-implantacao-evento").addEventListener("click", () => abrirModalImplantacaoEvento("Implantação", null));
 
 el("implantacao-timeline-fechar").addEventListener("click", () => overlayImplantacaoTimeline.classList.add("hidden"));
 
@@ -20286,6 +20243,7 @@ const SIDEBAR_GRUPOS = {
   onboarding: { botao: el("sidebar-grupo-onboarding"), submenu: el("sidebar-subnav-onboarding") },
   ongoing: { botao: el("sidebar-grupo-ongoing"), submenu: el("sidebar-subnav-ongoing") },
   ferramentas: { botao: el("sidebar-grupo-ferramentas"), submenu: el("sidebar-subnav-ferramentas") },
+  equipe: { botao: el("sidebar-grupo-equipe"), submenu: el("sidebar-subnav-equipe") },
 };
 
 // Grupos do sidebar (CRM, Implantação, Onboarding...) NÃO lembram mais se
@@ -20344,12 +20302,14 @@ const TELAS_NAV = {
   notificacoes: el("tela-notificacoes"),
   feed: el("tela-feed"),
   equipe: el("tela-equipe"),
+  "quadro-tarefas": el("tela-quadro-tarefas"),
   configuracoes: el("tela-configuracoes"),
 };
 const NAV_BOTOES = {
   dashboard: el("nav-dashboard"),
   feed: el("nav-feed"),
   equipe: el("nav-equipe"),
+  "quadro-tarefas": el("nav-sub-quadro-tarefas"),
   "dashboard-implantacao": el("nav-sub-dashboard-implantacao"),
   "dashboard-onboarding": el("nav-sub-dashboard-onboarding"),
   implantacao: el("nav-sub-implantacao"),
@@ -20383,6 +20343,8 @@ const TELA_PARA_GRUPO_SIDEBAR = {
   "dashboard-ongoing": "ongoing",
   "dashboard-migracao": "migracao",
   ferramentas: "ferramentas",
+  equipe: "equipe",
+  "quadro-tarefas": "equipe",
 };
 const NAV_BOTOES_FERRAMENTAS = {
   overview: el("nav-tool-ferramentas"),
@@ -20402,6 +20364,7 @@ const CAMINHO_POR_TELA = {
   dashboard: "/",
   feed: "/feed",
   equipe: "/equipe",
+  "quadro-tarefas": "/equipe/tarefas",
   "dashboard-implantacao": "/implantacao/dashboard",
   "dashboard-onboarding": "/onboarding/dashboard",
   implantacao: "/implantacao",
@@ -20424,6 +20387,7 @@ const TELA_POR_CAMINHO_RAIZ = {
   "/": "dashboard",
   "/feed": "feed",
   "/equipe": "equipe",
+  "/equipe/tarefas": "quadro-tarefas",
   "/implantacao/dashboard": "dashboard-implantacao",
   "/onboarding/dashboard": "dashboard-onboarding",
   "/implantacao": "implantacao",
@@ -20514,6 +20478,7 @@ function resolverCaminho(caminho) {
       sub: FICHA_ABA_POR_SEGMENTO[segmento] || "geral",
     };
   }
+  if (caminho === "/equipe/tarefas") return { tela: "quadro-tarefas" };
   const mEquipe = caminho.match(/^\/equipe\/([^/]+)$/);
   if (mEquipe) return { tela: "equipe", usuarioId: decodeURIComponent(mEquipe[1]) };
   const mFerramentas = caminho.match(/^\/ferramentas\/([^/]+)$/);
@@ -20715,7 +20680,8 @@ const topbarTitulo = el("topbar-titulo");
 const TITULO_TOPBAR_POR_TELA = {
   dashboard: "Dashboard",
   feed: "Feed",
-  equipe: "Equipe",
+  equipe: "Pessoas",
+  "quadro-tarefas": "Quadro de tarefas",
   "dashboard-implantacao": "Dashboard de Implantação",
   "dashboard-onboarding": "Dashboard de Onboarding",
   implantacao: "Controle de Marcos",
@@ -20887,9 +20853,11 @@ function irParaTela(tela, opcoes) {
   if (tela === "clientes-crm") carregarClientesCrm();
   if (tela === "churn-crm") carregarChurn();
   if (tela === "nps-crm") carregarNpsCrm();
+  if (tela === "flags-crm") carregarFlagsCrm();
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") carregarFeed();
   if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
+  if (tela === "quadro-tarefas") carregarQuadroTarefas();
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
   if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
   if (tela === "notificacoes") carregarPaginaNotificacoes();
@@ -22037,6 +22005,7 @@ function renderizarPerfilEquipe() {
 }
 
 NAV_BOTOES.equipe.addEventListener("click", () => irParaTela("equipe"));
+NAV_BOTOES["quadro-tarefas"].addEventListener("click", () => irParaTela("quadro-tarefas"));
 el("equipe-busca").addEventListener("input", renderizarGradeEquipe);
 el("equipe-voltar").addEventListener("click", () => irParaTela("equipe"));
 el("equipe-mostrar-concluidas").addEventListener("change", () => {
@@ -22065,6 +22034,220 @@ NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("das
 NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
 NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
 NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
+// --- FLAGS (CRM) — quadro de tratativa dos clientes com flag (2026-12-01) ---
+// Cliente aparece aqui quando tem Yellow/Red/Black Flag. A coluna é o
+// `flag_status` (vazio = Nova Flag); arrastar muda o status; clicar no
+// problema abre o modal de problema/prazo.
+const FLAGS_COLUNAS = [
+  ["nova", "Nova Flag", "#f59e0b"],
+  ["plano", "Plano de ação feito", "#0ea5e9"],
+  ["tratativa", "Em tratativa", "#8b5cf6"],
+  ["escalonar", "Precisa escalonar", "#f43f5e"],
+  ["fora_setor", "Fora do setor", "#64748b"],
+  ["resolvida", "Resolvida", "#10b981"],
+];
+const FLAGS_BADGE = { "Yellow Flag": "yellow", "Red Flag": "red", "Black Flag": "black" };
+let flagsClientes = [];
+let flagsEditando = null;
+
+const flagStatusDe = (c) => c.flag_status || "nova";
+
+async function carregarFlagsCrm() {
+  const erro = el("flags-erro");
+  erro.classList.add("hidden");
+  try {
+    const data = await parseJsonResponse(await fetch("/api/clientes"));
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar os clientes.");
+    flagsClientes = (data.clientes || []).filter((c) => !c.em_churn && FLAGS_BADGE[c.flag]);
+    const popular = (id, valores, todos) => {
+      const sel = el(id);
+      const atual = sel.value;
+      sel.innerHTML = `<option value="">${todos}</option>`;
+      [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")).forEach((v) => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = v;
+        sel.appendChild(o);
+      });
+      sel.value = [...sel.options].some((o) => o.value === atual) ? atual : "";
+    };
+    popular("flags-filtro-csm", flagsClientes.map(responsavelExibido), "Todos os CSMs");
+    popular("flags-filtro-persona", flagsClientes.map((c) => c.persona), "Todas as personas");
+    const selStatus = el("flags-filtro-status");
+    if (selStatus.options.length <= 1) {
+      FLAGS_COLUNAS.forEach(([v, r]) => {
+        const o = document.createElement("option");
+        o.value = v;
+        o.textContent = r;
+        selStatus.appendChild(o);
+      });
+    }
+    renderizarFlags();
+  } catch (e) {
+    erro.textContent = e.message;
+    erro.classList.remove("hidden");
+  }
+}
+
+function flagsFiltrados() {
+  const csm = el("flags-filtro-csm").value;
+  const flag = el("flags-filtro-flag").value;
+  const persona = el("flags-filtro-persona").value;
+  const status = el("flags-filtro-status").value;
+  const fase = el("flags-filtro-fase").value;
+  return flagsClientes.filter((c) =>
+    (!fase || normalizarFase(c.estagio) === fase)
+    && (!csm || responsavelExibido(c) === csm)
+    && (!flag || c.flag === flag)
+    && (!persona || c.persona === persona)
+    && (!status || flagStatusDe(c) === status));
+}
+
+function flagsMontarCartao(c) {
+  const card = document.createElement("div");
+  card.className = "flags-card";
+  card.draggable = podeOperarFicha();
+  card.dataset.id = c.id;
+  card.addEventListener("dragstart", (e) => {
+    e.dataTransfer.setData("text/plain", String(c.id));
+    card.classList.add("arrastando");
+  });
+  card.addEventListener("dragend", () => card.classList.remove("arrastando"));
+
+  const topo = document.createElement("div");
+  topo.className = "flags-card-topo";
+  const nome = document.createElement("button");
+  nome.type = "button";
+  nome.className = "flags-card-nome";
+  nome.textContent = c.cliente;
+  nome.title = "Abrir a Ficha do cliente";
+  nome.addEventListener("click", () => irParaFicha(c.idcentral));
+  const badge = document.createElement("span");
+  badge.className = `flags-badge flags-badge-${FLAGS_BADGE[c.flag]}`;
+  badge.textContent = c.flag.replace(" Flag", "");
+  topo.append(nome, badge);
+
+  const problema = document.createElement("button");
+  problema.type = "button";
+  problema.className = "flags-card-problema" + (c.flag_problema ? "" : " vazio");
+  problema.textContent = c.flag_problema || "Clique para registrar o problema.";
+  problema.addEventListener("click", () => abrirModalFlag(c));
+
+  const info = document.createElement("div");
+  info.className = "flags-card-info";
+  const linha = (icone, texto) => {
+    const p = document.createElement("p");
+    p.innerHTML = `<span class="material-symbols-outlined"></span><span></span>`;
+    p.firstChild.textContent = icone;
+    p.lastChild.textContent = texto;
+    return p;
+  };
+  info.appendChild(linha("payments", Number(c.valor_contrato) ? formatarMoeda(c.valor_contrato) : "—"));
+  info.appendChild(linha("person", `CSM: ${responsavelExibido(c) || "-"}`));
+  const comercial = linha("", `Comercial: ${c.vendedor || "-"}`);
+  comercial.classList.add("sem-icone");
+  info.appendChild(comercial);
+
+  card.append(topo, problema, info);
+  if (c.flag_prazo) {
+    const prazo = document.createElement("p");
+    prazo.className = "flags-card-prazo";
+    prazo.innerHTML = '<span class="material-symbols-outlined">calendar_month</span><span></span>';
+    prazo.lastChild.textContent = `Prazo: ${formatarDataBRSimples(c.flag_prazo)}`;
+    card.appendChild(prazo);
+  }
+  return card;
+}
+
+function renderizarFlags() {
+  const board = el("flags-board");
+  const visiveis = flagsFiltrados();
+  el("flags-contagem").textContent = `${visiveis.length} de ${flagsClientes.length} cards`;
+  board.innerHTML = "";
+  FLAGS_COLUNAS.forEach(([chave, rotulo, cor]) => {
+    const doStatus = visiveis.filter((c) => flagStatusDe(c) === chave)
+      .sort((a, b) => a.cliente.localeCompare(b.cliente, "pt-BR"));
+    const col = document.createElement("section");
+    col.className = "flags-coluna";
+    col.style.setProperty("--flags-cor", cor);
+    const cab = document.createElement("header");
+    cab.className = "flags-coluna-cabecalho";
+    cab.innerHTML = "<h3></h3><span></span>";
+    cab.firstChild.textContent = rotulo;
+    cab.lastChild.textContent = String(doStatus.length);
+    const lista = document.createElement("div");
+    lista.className = "flags-coluna-lista";
+    doStatus.forEach((c) => lista.appendChild(flagsMontarCartao(c)));
+    if (!doStatus.length) lista.innerHTML = '<p class="flags-vazio">Nenhum cliente</p>';
+    col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("alvo"); });
+    col.addEventListener("dragleave", () => col.classList.remove("alvo"));
+    col.addEventListener("drop", (e) => {
+      e.preventDefault();
+      col.classList.remove("alvo");
+      const c = flagsClientes.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
+      if (c && flagStatusDe(c) !== chave) salvarFlag(c, { status: chave });
+    });
+    col.append(cab, lista);
+    board.appendChild(col);
+  });
+}
+
+async function salvarFlag(c, payload) {
+  try {
+    const data = await parseJsonResponse(await fetch(`/api/clientes/${c.id}/flag-tratativa`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }));
+    if (!data.ok) return alert(data.error || "Falha ao salvar.");
+    Object.assign(c, {
+      flag_status: data.cliente.flag_status, flag_problema: data.cliente.flag_problema, flag_prazo: data.cliente.flag_prazo,
+    });
+    renderizarFlags();
+    return true;
+  } catch (e) {
+    alert(String(e));
+  }
+}
+
+function abrirModalFlag(c) {
+  flagsEditando = c;
+  el("flag-modal-titulo").textContent = `${c.cliente} · ${c.flag}`;
+  const sel = el("flag-status");
+  sel.innerHTML = "";
+  FLAGS_COLUNAS.forEach(([v, r]) => {
+    const o = document.createElement("option");
+    o.value = v;
+    o.textContent = r;
+    sel.appendChild(o);
+  });
+  sel.value = flagStatusDe(c);
+  el("flag-problema").value = c.flag_problema || "";
+  el("flag-prazo").value = c.flag_prazo || "";
+  const somenteLeitura = !podeOperarFicha();
+  ["flag-status", "flag-problema", "flag-prazo", "flag-salvar"].forEach((id) => { el(id).disabled = somenteLeitura; });
+  el("overlay-flag").classList.remove("hidden");
+  el("flag-problema").focus();
+}
+
+el("form-flag").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!flagsEditando) return;
+  const ok = await salvarFlag(flagsEditando, {
+    status: el("flag-status").value, problema: el("flag-problema").value, prazo: el("flag-prazo").value,
+  });
+  if (ok) el("overlay-flag").classList.add("hidden");
+});
+el("flag-modal-fechar").addEventListener("click", () => el("overlay-flag").classList.add("hidden"));
+el("overlay-flag").addEventListener("keydown", (e) => { if (e.key === "Escape") el("overlay-flag").classList.add("hidden"); });
+el("flag-abrir-ficha").addEventListener("click", () => {
+  el("overlay-flag").classList.add("hidden");
+  if (flagsEditando) irParaFicha(flagsEditando.idcentral);
+});
+["flags-filtro-fase", "flags-filtro-csm", "flags-filtro-flag", "flags-filtro-persona", "flags-filtro-status"].forEach((id) =>
+  el(id).addEventListener("change", renderizarFlags));
+el("flags-atualizar").addEventListener("click", carregarFlagsCrm);
+
 NAV_BOTOES["projetos-crm"].addEventListener("click", () => irParaTela("projetos-crm"));
 
 const PREPARAR_FERRAMENTA_PARA_ABRIR = {
@@ -24270,8 +24453,8 @@ function atualizarRotuloFinalizar() {
     : "Descrição (opcional)";
 }
 
-function pedirResultadoTarefa() {
-  formTarefaFinalizar.querySelector('input[value="concluida"]').checked = true;
+function pedirResultadoTarefa(resultadoInicial = "concluida") {
+  formTarefaFinalizar.querySelector(`input[value="${resultadoInicial}"]`).checked = true;
   tarefaFinalizarDescricao.value = "";
   tarefaFinalizarErro.classList.add("hidden");
   atualizarRotuloFinalizar();
@@ -24302,10 +24485,10 @@ formTarefaFinalizar.addEventListener("submit", (e) => {
   fecharFinalizar({ resultado, descricao });
 });
 
-async function alternarConclusaoTarefa(id, concluida, aoMudar) {
+async function alternarConclusaoTarefa(id, concluida, aoMudar, resultadoInicial) {
   let corpo = null;
   if (concluida) {
-    corpo = await pedirResultadoTarefa();
+    corpo = await pedirResultadoTarefa(resultadoInicial);
     if (!corpo) return false;
   }
   try {
@@ -24472,6 +24655,8 @@ async function abrirModalTarefa(opcoes) {
   el("tarefa-descricao").value = tarefa ? (tarefa.descricao || "") : "";
   el("tarefa-data-limite").value = tarefa ? tarefa.data_limite : "";
   tarefaModalTitulo.textContent = tarefa ? "Editar tarefa" : "Nova tarefa";
+  // Nova tarefa nasce pública; editando, mantém o que a tarefa já tem.
+  el("tarefa-publica").checked = tarefa ? !!tarefa.publica : true;
 
   await garantirOpcoesResponsavel();
   tarefaResponsavelSelect.value = tarefa ? tarefa.responsavel_id : USUARIO_ID_ATUAL;
@@ -24520,6 +24705,7 @@ el("form-tarefa").addEventListener("submit", async (e) => {
     descricao: el("tarefa-descricao").value.trim(),
     data_limite: el("tarefa-data-limite").value,
     responsavel_id: tarefaResponsavelSelect.value,
+    publica: el("tarefa-publica").checked,
   };
 
   try {
@@ -24542,6 +24728,206 @@ el("form-tarefa").addEventListener("submit", async (e) => {
     tarefaErro.classList.remove("hidden");
   }
 });
+
+// --- QUADRO DE TAREFAS (Equipe) ---
+// Kanban das tarefas PÚBLICAS (tarefas.publica), visível a todo usuário
+// logado — pros supervisores acompanharem a equipe. Colunas = status que a
+// tarefa já tem (pendente / concluída / cancelada); arrastar usa as mesmas
+// rotas de concluir/reabrir (cancelar pede o motivo no modal de finalizar).
+// Visual reaproveita o kanban das Flags (flags-board/flags-coluna/flags-card).
+const QUADRO_TAREFAS_COLUNAS = [
+  ["pendente", "Pendentes", "#3b82f6"],
+  ["andamento", "Em andamento", "#f59e0b"],
+  ["concluida", "Concluídas", "#16a34a"],
+  ["cancelada", "Canceladas", "#94a3b8"],
+];
+let quadroTarefas = [];
+// Área do responsável vem do cadastro atual dele (/api/equipe), não fica
+// gravada na tarefa — se a pessoa mudar de área, o filtro acompanha.
+let quadroTarefasAreaPorUsuario = {};
+let quadroTarefasUsuarios = [];
+// Responsável / Criada por: combobox pesquisável (digita e filtra a pessoa).
+// Campo vazio = todos.
+const comboQuadroResponsavel = criarComboboxPesquisavel("Todos — digite um nome");
+const comboQuadroCriador = criarComboboxPesquisavel("Todos — digite um nome");
+el("quadro-tarefas-filtro-responsavel").appendChild(comboQuadroResponsavel.wrap);
+el("quadro-tarefas-filtro-criador").appendChild(comboQuadroCriador.wrap);
+[comboQuadroResponsavel, comboQuadroCriador].forEach((combo) => {
+  combo.aoSelecionar = () => renderizarQuadroTarefas();
+  // Apagar o texto volta pra "todos".
+  combo.input.addEventListener("input", () => { if (!combo.input.value) renderizarQuadroTarefas(); });
+  combo.input.addEventListener("blur", () => setTimeout(renderizarQuadroTarefas, 160));
+});
+
+function statusQuadroTarefa(t) {
+  if (!t.concluida) return t.em_andamento ? "andamento" : "pendente";
+  return resultadoTarefa(t) === "cancelada" ? "cancelada" : "concluida";
+}
+
+// opcoes: lista de [valor, rótulo]. Mostra todos os usuários/áreas, não só
+// quem tem tarefa no quadro (pedido da usuária).
+function preencherFiltroQuadroTarefas(select, opcoes, rotuloTodos = "Todos") {
+  const atual = select.value;
+  select.innerHTML = "";
+  select.appendChild(new Option(rotuloTodos, ""));
+  opcoes.forEach(([valor, rotulo]) => select.appendChild(new Option(rotulo, valor)));
+  if ([...select.options].some((o) => o.value === atual)) select.value = atual;
+}
+
+async function carregarQuadroTarefas() {
+  const erro = el("quadro-tarefas-erro");
+  erro.classList.add("hidden");
+  try {
+    const data = await parseJsonResponse(await fetch("/api/tarefas?publicas=1"));
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar as tarefas.");
+    quadroTarefas = data.tarefas || [];
+    const equipe = await parseJsonResponse(await fetch("/api/equipe"));
+    quadroTarefasUsuarios = (equipe && equipe.usuarios) || [];
+    quadroTarefasAreaPorUsuario = Object.fromEntries(quadroTarefasUsuarios.map((u) => [u.id, u.area || ""]));
+  } catch (e) {
+    erro.textContent = String(e.message || e);
+    erro.classList.remove("hidden");
+    quadroTarefas = [];
+  }
+  const areas = [...new Set(quadroTarefasUsuarios.map((u) => u.area).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, "pt-BR")).map((a) => [a, a]);
+  const pessoas = quadroTarefasUsuarios.map((u) => [u.id, u.nome || "(sem nome)"]);
+  preencherFiltroQuadroTarefas(el("quadro-tarefas-filtro-area"), areas, "Todas");
+  const opcoesPessoas = pessoas.map(([value, label]) => ({ value, label }));
+  [comboQuadroResponsavel, comboQuadroCriador].forEach((combo) => {
+    const atual = combo.valor;
+    combo.setOpcoes(opcoesPessoas);
+    if (atual) combo.setValor(atual);
+  });
+  renderizarQuadroTarefas();
+}
+
+function quadroTarefasMontarCartao(t) {
+  const card = document.createElement("div");
+  card.className = "flags-card";
+  // Só o responsável pela tarefa move o card (pedido da usuária).
+  const podeMover = podeOperarFicha() && t.responsavel_id === USUARIO_ID_ATUAL;
+  card.draggable = podeMover;
+  if (!podeMover) {
+    card.title = "Só o responsável pela tarefa pode mudar o status";
+    card.classList.add("bloqueado");
+  }
+  card.addEventListener("dragstart", (e) => {
+    // Bloqueia também o arrasto "nativo" (texto/imagem de dentro do card).
+    if (!podeMover) { e.preventDefault(); return; }
+    e.dataTransfer.setData("text/plain", String(t.id));
+    card.classList.add("arrastando");
+  });
+  card.addEventListener("dragend", () => card.classList.remove("arrastando"));
+  card.addEventListener("click", () => abrirDetalhesTarefa(t, carregarQuadroTarefas));
+
+  const topo = document.createElement("div");
+  topo.className = "flags-card-topo";
+  const titulo = document.createElement("span");
+  titulo.className = "flags-card-nome quadro-tarefas-card-titulo";
+  titulo.textContent = t.titulo;
+  topo.appendChild(titulo);
+  const st = statusTarefa(t);
+  if (!t.concluida && st.classe === "atrasado") {
+    const badge = document.createElement("span");
+    badge.className = "flags-badge flags-badge-red";
+    badge.textContent = st.texto;
+    topo.appendChild(badge);
+  }
+  card.appendChild(topo);
+
+  if (t.descricao) {
+    const desc = document.createElement("p");
+    desc.className = "quadro-tarefas-descricao";
+    desc.textContent = t.descricao;
+    card.appendChild(desc);
+  }
+
+  const info = document.createElement("div");
+  info.className = "flags-card-info";
+  const linha = (icone, texto) => {
+    const p = document.createElement("p");
+    p.innerHTML = '<span class="material-symbols-outlined"></span><span></span>';
+    p.firstChild.textContent = icone;
+    p.lastChild.textContent = texto;
+    return p;
+  };
+  info.appendChild(linha("person", `Responsável: ${t.responsavel_nome || "-"}`));
+  info.appendChild(linha("calendar_month", `Prazo: ${formatarDataBRSimples(t.data_limite) || "-"}`));
+  if (t.cliente_nome) info.appendChild(linha("domain", t.cliente_nome));
+  if (t.criado_por_nome) info.appendChild(linha("edit", `Criada por ${t.criado_por_nome}`));
+  card.appendChild(info);
+  return card;
+}
+
+function renderizarQuadroTarefas() {
+  const board = el("quadro-tarefas-board");
+  const resp = comboQuadroResponsavel.valor;
+  const criador = comboQuadroCriador.valor;
+  const area = el("quadro-tarefas-filtro-area").value;
+  const visiveis = quadroTarefas.filter((t) =>
+    (!area || quadroTarefasAreaPorUsuario[t.responsavel_id] === area)
+    && (!resp || t.responsavel_id === resp) && (!criador || t.criado_por === criador));
+  el("quadro-tarefas-contagem").textContent = `${visiveis.length} de ${quadroTarefas.length} tarefas`;
+  board.innerHTML = "";
+  QUADRO_TAREFAS_COLUNAS.forEach(([chave, rotulo, cor]) => {
+    const doStatus = visiveis.filter((t) => statusQuadroTarefa(t) === chave)
+      .sort((a, b) => String(a.data_limite || "").localeCompare(String(b.data_limite || "")));
+    const col = document.createElement("section");
+    col.className = "flags-coluna";
+    col.style.setProperty("--flags-cor", cor);
+    const cab = document.createElement("header");
+    cab.className = "flags-coluna-cabecalho";
+    cab.innerHTML = "<h3></h3><span></span>";
+    cab.firstChild.textContent = rotulo;
+    cab.lastChild.textContent = String(doStatus.length);
+    const lista = document.createElement("div");
+    lista.className = "flags-coluna-lista";
+    doStatus.forEach((t) => lista.appendChild(quadroTarefasMontarCartao(t)));
+    if (!doStatus.length) lista.innerHTML = '<p class="flags-vazio">Nenhuma tarefa</p>';
+    col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("alvo"); });
+    col.addEventListener("dragleave", () => col.classList.remove("alvo"));
+    col.addEventListener("drop", (e) => {
+      e.preventDefault();
+      col.classList.remove("alvo");
+      const t = quadroTarefas.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
+      if (t) moverTarefaNoQuadro(t, chave);
+    });
+    col.append(cab, lista);
+    board.appendChild(col);
+  });
+}
+
+async function moverTarefaNoQuadro(t, destino) {
+  const origem = statusQuadroTarefa(t);
+  if (origem === destino || t.responsavel_id !== USUARIO_ID_ATUAL) return;
+  if (destino === "pendente" || destino === "andamento") {
+    // A rota de andamento já reabre a tarefa se ela estava encerrada.
+    try {
+      const data = await parseJsonResponse(await fetch(`/api/tarefas/${t.id}/andamento`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ em_andamento: destino === "andamento" }),
+      }));
+      if (!data.ok) alert(`Erro: ${data.error || "falha desconhecida"}`);
+    } catch (err) {
+      alert(`Erro: ${String(err)}`);
+    }
+    carregarQuadroTarefas();
+    return;
+  }
+  // Entre concluída e cancelada: reabre e encerra de novo com o desfecho novo.
+  if (origem === "concluida" || origem === "cancelada") {
+    const ok = await alternarConclusaoTarefa(t.id, false, null);
+    if (!ok) return;
+  }
+  const ok = await alternarConclusaoTarefa(t.id, true, carregarQuadroTarefas, destino);
+  if (!ok) carregarQuadroTarefas();
+}
+
+el("quadro-tarefas-filtro-area").addEventListener("change", renderizarQuadroTarefas);
+el("quadro-tarefas-atualizar").addEventListener("click", carregarQuadroTarefas);
+el("quadro-tarefas-nova").addEventListener("click", () => abrirModalTarefa({ aoSalvar: carregarQuadroTarefas }));
 
 // --- FICHA DO CLIENTE (Fase 3a) ---
 // Junta o cliente de Implantação e o de Migração pelo IdCentral (endpoint
@@ -27861,6 +28247,7 @@ const btnSalvarFichaChatEvento = el("btn-salvar-ficha-chat-evento");
 const fichaChatEventoTextoBotaoSalvar = btnSalvarFichaChatEvento.textContent;
 let fichaChatEventoImplantacaoAtual = null;
 let fichaChatEventoEditandoId = null;
+let fichaChatEventoAoSalvar = null;
 
 el("ficha-chat-evento-setores").querySelectorAll("input").forEach((input) => {
   input.parentElement.style.setProperty("--chip-cor", IMPLANTACAO_SETOR_COR[input.value] || "var(--cinza-500)");
@@ -27874,8 +28261,9 @@ function valorRadioFichaChatEvento(nome) {
   return marcado ? marcado.value : "";
 }
 
-function abrirModalFichaChatEvento(implantacao, evento = null) {
+function abrirModalFichaChatEvento(implantacao, evento = null, opcoes = {}) {
   fichaChatEventoImplantacaoAtual = implantacao;
+  fichaChatEventoAoSalvar = opcoes.aoSalvar || null;
   fichaChatEventoEditandoId = evento ? evento.id : null;
   formFichaChatEvento.reset();
   el("ficha-chat-evento-modal-titulo").textContent = evento ? "Editar acontecimento" : "Novo acontecimento";
@@ -27894,6 +28282,10 @@ function abrirModalFichaChatEvento(implantacao, evento = null) {
     overlayFichaChatEvento.classList.remove("hidden");
     inputFichaChatEventoTitulo.focus();
     return;
+  }
+  if (opcoes.setor) {
+    const inputSetor = [...formFichaChatEvento.querySelectorAll('input[name="ficha-chat-evento-setor"]')].find((i) => i.value === opcoes.setor);
+    if (inputSetor) inputSetor.checked = true;
   }
   inputFichaChatEventoData.value = dataLocalIsoDe(Date.now());
   inputFichaChatEventoResponsavel.value = document.body.dataset.usuarioResponsavel || "";
@@ -27937,6 +28329,7 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
     // recarregar na próxima vez que qualquer uma das duas abas for aberta.
     invalidarCacheFichaTimeline(fichaChatEventoImplantacaoAtual.id);
     fecharModalFichaChatEvento();
+    if (fichaChatEventoAoSalvar) await fichaChatEventoAoSalvar();
     if (fichaAbaAtual === "historico") mostrarFichaAba("historico");
   } catch (err) {
     alert(`Erro ao registrar: ${String(err)}`);

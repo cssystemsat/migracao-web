@@ -982,3 +982,31 @@ Script guardado em `backups/2026-12-01_sync_ongoing/importar_friccao.py`
 - Botão "Implantados" saiu do Controle de Marcos; card "Atenção" saiu da Visão Geral.
 - Cadastro de usuário em modal, com Nome, Sobrenome, Nome de exibição e Usuário.
 - Senha definida/restaurada pelo admin é **provisória** (`usuarios.senha_provisoria`, migração d7a3b9e1f524): no acesso o app sugere trocar (dá pra adiar na sessão); vira pessoal quando a própria pessoa troca. Admin nunca vê a senha, só restaura.
+
+## Grupo Equipe no menu, Quadro de tarefas e tarefa pública/privada (2026-12-02)
+
+A pedido da usuária, "Equipe" virou um grupo do menu lateral com duas
+páginas: **Pessoas** (a antiga tela Equipe, lista de funcionários, URL
+`/equipe`) e **Quadro de tarefas** (`/equipe/tarefas`), um kanban para os
+supervisores acompanharem as tarefas da equipe.
+
+- Nova coluna `tarefas.publica` (migração `b4d9f2a7c815`). Tarefas que já
+  existiam ficaram **privadas**, para nada passar a aparecer sem
+  consentimento. Tarefas novas nascem **públicas** (o checkbox do formulário
+  vem marcado). Editar uma tarefa sem enviar o campo não muda a
+  visibilidade.
+- O Quadro mostra só as tarefas públicas e é visível a **todo usuário
+  logado** (decisão da usuária). Isso flexibiliza a regra da tela Equipe de
+  2026-11-27 ("ninguém vê tarefas entre dois terceiros"): a regra continua
+  valendo para as tarefas privadas. Tornar a tarefa pública é a forma de
+  liberá-la.
+- As colunas são os status que já existem: Pendentes, Concluídas e
+  Canceladas. Arrastar um cartão usa as rotas de concluir/reabrir. Mover para
+  Canceladas pede o motivo no mesmo modal de finalizar tarefa. O cargo
+  (Supervisor/Gestor) ainda não dá nenhuma permissão.
+- O visual reaproveita o componente de kanban das Flags.
+- A coluna **Em andamento** foi pedida logo depois. Virou o booleano
+  `tarefas.em_andamento` (migração `c6e1a8d4f293`) e não um campo de status
+  único, pra não mexer em `concluida`/`resultado`, que o resto do app usa.
+  O booleano só vale para tarefas abertas: concluir ou reabrir zera o
+  campo. Arrastar para essa coluna usa `POST /api/tarefas/<id>/andamento`.

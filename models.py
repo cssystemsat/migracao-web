@@ -230,6 +230,11 @@ class Cliente(Base):
     fase_entrada: Mapped[str] = mapped_column(default="implantacao", server_default="implantacao")
     momento: Mapped[str] = mapped_column(default="")
     flag: Mapped[str] = mapped_column(default="")
+    # Tratativa da flag (página Flags, 2026-12-01): coluna do quadro, problema
+    # registrado e prazo ("AAAA-MM-DD"). Status vazio = "Nova Flag".
+    flag_status: Mapped[str] = mapped_column(default="", server_default="")
+    flag_problema: Mapped[str] = mapped_column(Text, default="", server_default="")
+    flag_prazo: Mapped[str] = mapped_column(default="", server_default="")
     persona: Mapped[str] = mapped_column(default="")
 
     decisor_nome: Mapped[str] = mapped_column(default="")
@@ -727,6 +732,17 @@ class Tarefa(Base):
     resultado: Mapped[str] = mapped_column(default="")
     resultado_descricao: Mapped[str] = mapped_column(Text, default="")
     finalizada_por_nome: Mapped[str] = mapped_column(default="")
+
+    # Pública = aparece no Quadro de tarefas (Equipe), visível a todo usuário
+    # logado. Privada = só responsável/criador/Ficha do cliente. Tarefas
+    # antigas ficaram privadas na migração; novas nascem públicas (padrão do
+    # formulário). Ver HISTORICO_DECISOES.
+    publica: Mapped[bool] = mapped_column(default=False, index=True)
+
+    # Em andamento = tarefa aberta que alguém já começou (coluna própria no
+    # Quadro de tarefas). Só faz sentido com concluida=False: concluir ou
+    # reabrir zera o campo.
+    em_andamento: Mapped[bool] = mapped_column(default=False)
 
 
 class Credencial(Base):

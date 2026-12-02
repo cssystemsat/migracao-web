@@ -633,9 +633,9 @@ como lidas", no painel e na página). Gera notificação quando:
 Quem gera o evento nunca recebe notificação do próprio evento (ex.: criar
 tarefa pra si mesmo, curtir o próprio post).
 
-## Equipe (página de cada funcionário)
+## Equipe → Pessoas (página de cada funcionário)
 
-Menu lateral "Equipe" (`/equipe`): grade com todos os usuários (foto ou
+Grupo "Equipe" do menu lateral, página "Pessoas" (`/equipe`): grade com todos os usuários (foto ou
 iniciais, nome, cargo e área/subárea), com busca por nome, área, subárea
 ou cargo. Clicar abre a página da
 pessoa (`/equipe/<usuario_id>`); clicar no nome do autor de uma publicação
@@ -653,6 +653,24 @@ internet. Mostra:
   você (pendentes; as concluídas aparecem com "Mostrar concluídas"). Na
   própria página esse bloco some, porque as suas tarefas ficam em Minha
   conta.
+
+## Equipe → Quadro de tarefas
+
+Página "Quadro de tarefas" (`/equipe/tarefas`): kanban com as tarefas
+marcadas como **públicas**, para os supervisores acompanharem a equipe.
+Qualquer usuário logado vê. As colunas são Pendentes, Em andamento,
+Concluídas e Canceladas. Arrastar o cartão muda o status, e só o **responsável** pela
+tarefa consegue arrastar o cartão dela (na rota de "em andamento" essa trava
+também vale no servidor). Mover para Canceladas pede o motivo.
+Clicar no cartão abre os detalhes da tarefa. Há filtros por Área (a área
+atual do responsável, do cadastro dele), por Responsável e por quem criou a
+tarefa, e as tarefas atrasadas recebem um selo vermelho.
+O botão "Nova tarefa" abre o mesmo formulário de tarefa do resto do app.
+
+No formulário de tarefa, o checkbox **Pública** vem marcado nas tarefas
+novas. Desmarcado, a tarefa fica privada: só aparece para o responsável,
+para quem criou e na Ficha do cliente. As tarefas criadas antes de
+2026-12-02 ficaram privadas.
 
 ## Minha conta / Gerenciar usuários
 

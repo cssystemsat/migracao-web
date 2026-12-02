@@ -46,10 +46,23 @@
         <span class="material-symbols-outlined sidebar-item-icone">dynamic_feed</span>
         <span class="sidebar-item-texto">Feed</span>
       </button>
-      <button type="button" class="sidebar-item" id="nav-equipe" title="Equipe">
-        <span class="material-symbols-outlined sidebar-item-icone">badge</span>
-        <span class="sidebar-item-texto">Equipe</span>
-      </button>
+      <div class="sidebar-grupo">
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-equipe" data-sidebar-group="equipe" aria-controls="sidebar-subnav-equipe" aria-expanded="false" title="Expandir ou recolher Equipe">
+          <span class="material-symbols-outlined sidebar-item-icone">badge</span>
+          <span class="sidebar-item-texto">Equipe</span>
+          <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
+        </button>
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-equipe" role="group" aria-label="Páginas da Equipe">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-equipe" title="Pessoas">
+            <span class="material-symbols-outlined sidebar-item-icone">group</span>
+            <span class="sidebar-item-texto">Pessoas</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-quadro-tarefas" title="Quadro de tarefas">
+            <span class="material-symbols-outlined sidebar-item-icone">view_kanban</span>
+            <span class="sidebar-item-texto">Quadro de tarefas</span>
+          </button>
+        </div>
+      </div>
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-crm" data-sidebar-group="crm" aria-controls="sidebar-subnav-crm" aria-expanded="false" title="Expandir ou recolher CRM">
           <span class="material-symbols-outlined sidebar-item-icone">groups</span>
@@ -677,13 +690,25 @@
       </section>
 
       <section id="tela-flags-crm" class="panel hidden">
-        <div class="ongoing-em-construcao">
-          <div class="ficha-historico-vazio">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-            <p class="ficha-historico-vazio-titulo">Flags em construção</p>
-            <p class="ficha-historico-vazio-texto">As flags dos clientes vão aparecer aqui.</p>
+        <div class="flags-topo">
+          <div class="flags-filtros">
+            <span class="flags-filtros-rotulo"><span class="material-symbols-outlined">filter_alt</span>Filtros</span>
+            <label class="flags-select"><span>Fase</span><select id="flags-filtro-fase">
+              <option value="">Onboarding e Ongoing</option><option value="onboarding">Onboarding</option><option value="ongoing">Ongoing</option>
+            </select></label>
+            <label class="flags-select"><span>CSM</span><select id="flags-filtro-csm"><option value="">Todos os CSMs</option></select></label>
+            <label class="flags-select"><span>Flag</span><select id="flags-filtro-flag">
+              <option value="">Todas as flags</option><option value="Yellow Flag">Yellow</option><option value="Red Flag">Red</option><option value="Black Flag">Black</option>
+            </select></label>
+            <label class="flags-select"><span>Persona</span><select id="flags-filtro-persona"><option value="">Todas as personas</option></select></label>
+            <label class="flags-select"><span>Status</span><select id="flags-filtro-status"><option value="">Todos os status</option></select></label>
+            <span class="flags-contagem" id="flags-contagem">–</span>
+            <button type="button" class="btn-secondary flags-atualizar" id="flags-atualizar"><span class="material-symbols-outlined">sync</span>Atualizar flags</button>
           </div>
+          <div class="flags-legenda"><span>Kanban compartilhado · Yellow, Red e Black</span><span>Arraste o cartão pra mudar o status</span></div>
         </div>
+        <p id="flags-erro" class="feed-erro hidden"></p>
+        <div class="flags-board" id="flags-board"></div>
       </section>
 
       <section id="tela-projetos-crm" class="panel hidden">
@@ -2386,6 +2411,26 @@
         </div>
       </section>
 
+      <!-- Quadro de tarefas (Equipe): kanban das tarefas PÚBLICAS, visível a
+           todo usuário logado. Reaproveita o componente de kanban das Flags
+           (flags-topo/flags-board/flags-coluna/flags-card). -->
+      <section id="tela-quadro-tarefas" class="panel hidden">
+        <div class="flags-topo">
+          <div class="flags-filtros">
+            <span class="flags-filtros-rotulo"><span class="material-symbols-outlined">filter_alt</span>Filtros</span>
+            <label class="flags-select"><span>Área</span><select id="quadro-tarefas-filtro-area"><option value="">Todas</option></select></label>
+            <label class="flags-select quadro-tarefas-filtro-pessoa"><span>Responsável</span><span id="quadro-tarefas-filtro-responsavel" class="quadro-tarefas-combo-wrap"></span></label>
+            <label class="flags-select quadro-tarefas-filtro-pessoa"><span>Criada por</span><span id="quadro-tarefas-filtro-criador" class="quadro-tarefas-combo-wrap"></span></label>
+            <span class="flags-contagem" id="quadro-tarefas-contagem">–</span>
+            <button type="button" class="btn-secondary flags-atualizar" id="quadro-tarefas-atualizar"><span class="material-symbols-outlined">sync</span>Atualizar</button>
+            <button type="button" class="btn-primary flags-atualizar" id="quadro-tarefas-nova"><span class="material-symbols-outlined">add</span>Nova tarefa</button>
+          </div>
+          <div class="flags-legenda"><span>Só tarefas marcadas como públicas</span><span>Arraste o cartão pra mudar o status</span></div>
+        </div>
+        <p id="quadro-tarefas-erro" class="feed-erro hidden"></p>
+        <div class="flags-board quadro-tarefas-board" id="quadro-tarefas-board"></div>
+      </section>
+
       <section id="tela-equipe" class="panel hidden">
         <div id="equipe-lista-view">
           <div class="equipe-busca">
@@ -2760,6 +2805,27 @@
                 </div>
                 <p id="usuarios-lote-resultado" class="placeholder hidden"></p>
               </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Problema / prazo da flag (página Flags, 2026-12-01) -->
+  <div id="overlay-flag" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="flag-modal-titulo">
+      <div class="modal-header">
+        <h3 id="flag-modal-titulo">Flag</h3>
+        <button type="button" id="flag-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-flag" class="form-credencial">
+          <label class="flags-campo"><span>Status</span><select id="flag-status"></select></label>
+          <label class="flags-campo"><span>Problema</span><textarea id="flag-problema" rows="5" maxlength="4000" placeholder="Descreva o problema do cliente..."></textarea></label>
+          <label class="flags-campo"><span>Prazo</span><input type="date" id="flag-prazo"></label>
+          <div class="form-credencial-botoes">
+            <button type="submit" class="btn-primary" id="flag-salvar">Salvar</button>
+            <button type="button" class="btn-secondary" id="flag-abrir-ficha">Abrir ficha do cliente</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -3144,68 +3210,6 @@
     </div>
   </div>
 
-  <div id="overlay-implantacao-evento" class="overlay hidden">
-    <div class="modal">
-      <div class="modal-header">
-        <h3 id="implantacao-evento-modal-titulo">Adicionar acontecimento</h3>
-        <button id="implantacao-evento-modal-fechar" class="btn-secondary">Fechar</button>
-      </div>
-      <div class="modal-body">
-        <form id="form-implantacao-evento" class="form-migracao">
-          <label class="campo-migracao">
-            <span>Título</span>
-            <input type="text" id="implantacao-evento-titulo" required>
-          </label>
-          <label class="campo-migracao">
-            <span>Setor</span>
-            <select id="implantacao-evento-setor">
-              <option value="Implantação">Implantação</option>
-              <option value="CS">CS</option>
-              <option value="Migração">Migração</option>
-              <option value="Suporte">Suporte</option>
-              <option value="Comercial">Comercial</option>
-              <option value="Treinamento">Treinamento</option>
-              <option value="Financeiro">Financeiro</option>
-              <option value="NPS">NPS</option>
-            </select>
-          </label>
-          <label class="campo-migracao">
-            <span>Tag</span>
-            <select id="implantacao-evento-tag">
-              <option value="">Sem tag</option>
-              <option value="Operação">Operação</option>
-              <option value="Migração">Migração</option>
-              <option value="Fricção">Fricção</option>
-              <option value="Sugestão de desenvolvimento">Sugestão de desenvolvimento</option>
-              <option value="Travamento">Travamento</option>
-              <option value="Problema">Problema</option>
-              <option value="Comercial">Comercial</option>
-              <option value="Treinamento">Treinamento</option>
-              <option value="Financeiro">Financeiro</option>
-              <option value="Contato ativo">Contato ativo</option>
-              <option value="Contato passivo">Contato passivo</option>
-              <option value="Risco de cancelamento">Risco de cancelamento</option>
-              <option value="Novo projeto">Novo projeto</option>
-            </select>
-          </label>
-          <label class="campo-migracao">
-            <span>Descrição</span>
-            <textarea id="implantacao-evento-descricao" rows="3"></textarea>
-          </label>
-          <label class="campo-migracao">
-            <span>Data</span>
-            <input type="date" id="implantacao-evento-data">
-          </label>
-          <label class="campo-migracao">
-            <span>Responsável</span>
-            <input type="text" id="implantacao-evento-responsavel">
-          </label>
-          <button type="submit" id="btn-salvar-implantacao-evento" class="btn-primary">Adicionar</button>
-        </form>
-      </div>
-    </div>
-  </div>
-
   <!-- Registrar acontecimento a partir da Timeline ou Detalhado (Histórico) —
        mesmos campos do modal acima, só que com Setor (lá o setor já vem do
        contexto de qual "+" foi clicado; aqui não tem esse contexto). -->
@@ -3424,6 +3428,10 @@
           <label class="campo-migracao">
             <span>Responsável</span>
             <select id="tarefa-responsavel"></select>
+          </label>
+          <label class="tarefa-visibilidade">
+            <input type="checkbox" id="tarefa-publica">
+            <span><strong>Pública</strong> · aparece no Quadro de tarefas da Equipe. Desmarcada, só você, o responsável e a Ficha do cliente veem.</span>
           </label>
           <p id="tarefa-erro" class="placeholder hidden" style="color: var(--vermelho);"></p>
           <button type="submit" id="btn-salvar-tarefa" class="btn-primary">Salvar</button>

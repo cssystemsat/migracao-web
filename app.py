@@ -3003,6 +3003,31 @@ def api_diagnostico_prontidao(cliente_id):
     return jsonify(ok=True, diagnostico=diagnostico)
 
 
+# Página Flags (2026-12-01): colunas do quadro de tratativa de flags.
+FLAG_STATUS_OPCOES = ["nova", "plano", "tratativa", "escalonar", "fora_setor", "resolvida"]
+
+
+@app.route("/api/clientes/<int:cliente_id>/flag-tratativa", methods=["PUT"])
+def salvar_flag_tratativa(cliente_id):
+    if not _posso_operar():
+        return jsonify(ok=False, error="Perfil de visualização não pode alterar."), 403
+    data = request.get_json(force=True) or {}
+    campos = {}
+    if "status" in data:
+        status = str(data.get("status") or "").strip()
+        if status not in FLAG_STATUS_OPCOES:
+            return jsonify(ok=False, error="Status inválido."), 400
+        campos["flag_status"] = "" if status == "nova" else status
+    if "problema" in data:
+        campos["flag_problema"] = str(data.get("problema") or "").strip()[:4000]
+    if "prazo" in data:
+        campos["flag_prazo"] = str(data.get("prazo") or "").strip()[:10]
+    cliente = clientes_sql.atualizar_cliente(cliente_id, campos)
+    if not cliente:
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    return jsonify(ok=True, cliente=cliente)
+
+
 @app.route("/api/clientes/<int:cliente_id>/implantado", methods=["PUT"])
 def salvar_implantado_cliente(cliente_id):
     """Switch "Implantado" — decisão da equipe, de propósito independente dos
@@ -4237,6 +4262,8 @@ def _dados_tarefa(data):
         "titulo": titulo,
         "descricao": str(data.get("descricao", "")).strip(),
         "data_limite": data_limite,
+        # Ausente no payload = pública (padrão do formulário novo).
+        "publica": bool(data.get("publica", True)),
     }
 
 
@@ -4247,6 +4274,7 @@ ROTULOS_TAREFA = {
     "data_limite": "Data limite",
     "responsavel_nome": "Responsável",
     "cliente_nome": "Cliente vinculado",
+    "publica": "Pública",
 }
 
 
@@ -4257,6 +4285,7 @@ def listar_tarefas():
     cliente_id_raw = request.args.get("cliente_id", "").strip()
     apenas_minhas = request.args.get("apenas_minhas") == "1"
     minhas_e_criadas = request.args.get("minhas_e_criadas") == "1"
+    publicas = request.args.get("publicas") == "1"
     usuario_id = session.get("app_usuario_id", "")
     if cliente_id_raw:
         if not cliente_id_raw.isdigit():
@@ -4266,8 +4295,11 @@ def listar_tarefas():
         lista = tarefas_sql.listar_apenas_minhas(usuario_id)
     elif minhas_e_criadas:
         lista = tarefas_sql.listar_minhas_e_criadas(usuario_id)
+    elif publicas:
+        # Quadro de tarefas (Equipe): visível a todo usuário logado.
+        lista = tarefas_sql.listar_publicas()
     else:
-        return jsonify(ok=False, error="Informe cliente_id, apenas_minhas=1 ou minhas_e_criadas=1."), 400
+        return jsonify(ok=False, error="Informe cliente_id, apenas_minhas=1, minhas_e_criadas=1 ou publicas=1."), 400
     lista.sort(key=lambda t: (bool(t.get("concluida")), t.get("data_limite", "")))
     return jsonify(ok=True, tarefas=lista)
 
@@ -4336,6 +4368,9 @@ def editar_tarefa(tarefa_id):
     dados = _dados_tarefa(data)
     if dados is None:
         return jsonify(ok=False, error="Informe o título e uma data limite válida."), 400
+    # Edição sem o campo não mexe na visibilidade (não vira pública sozinha).
+    if "publica" not in data:
+        dados.pop("publica", None)
 
     responsavel_id = str(data.get("responsavel_id", "")).strip()
     if responsavel_id:
@@ -4431,6 +4466,32 @@ def reabrir_tarefa(tarefa_id):
         cliente_nome=dados_atuais.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
     )
     return jsonify(ok=True)
+
+
+@app.route("/api/tarefas/<int:tarefa_id>/andamento", methods=["POST"])
+@requer_operador
+def tarefa_em_andamento(tarefa_id):
+    """Marca/desmarca "Em andamento" (Quadro de tarefas). Tarefa encerrada é
+    reaberta antes, pra nunca ficar concluída e em andamento ao mesmo tempo."""
+    dados_atuais = tarefas_sql.buscar_tarefa(tarefa_id)
+    if not dados_atuais:
+        return jsonify(ok=False, error="Tarefa não encontrada."), 404
+    # Mover no Quadro de tarefas é exclusivo do responsável.
+    if dados_atuais.get("responsavel_id") != session.get("app_usuario_id", ""):
+        return jsonify(ok=False, error="Só o responsável pela tarefa pode mudar o status dela."), 403
+    em_andamento = bool((request.get_json(silent=True) or {}).get("em_andamento", True))
+    if dados_atuais.get("concluida"):
+        tarefas_sql.reabrir_tarefa(tarefa_id)
+    tarefa = tarefas_sql.definir_em_andamento(tarefa_id, em_andamento)
+    if em_andamento != bool(dados_atuais.get("em_andamento")) or dados_atuais.get("concluida"):
+        registrar_acao(
+            acao="editar", entidade_tipo="tarefa", entidade_id=tarefa_id,
+            entidade_nome=dados_atuais.get("titulo", ""),
+            titulo="Tarefa em andamento" if em_andamento else "Tarefa voltou para pendente",
+            cliente_id=dados_atuais.get("cliente_id") or None, idcentral=dados_atuais.get("idcentral", ""),
+            cliente_nome=dados_atuais.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
+        )
+    return jsonify(ok=True, tarefa=tarefa)
 
 
 @app.route("/api/tarefas/<int:tarefa_id>", methods=["DELETE"])
