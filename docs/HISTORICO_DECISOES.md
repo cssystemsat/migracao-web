@@ -1064,3 +1064,16 @@ supervisores acompanharem as tarefas da equipe.
   "Excluir veículos" virou danger; "Importar via API" e "Verificar na SSX"
   viraram primários. Menu rápido (split) do Stitch ficou de fora: o app não
   tem hoje um "adicionar" com vários tipos de registro.
+
+## 2026-12-02 — Troca de senha provisória obrigatória, em tela própria
+
+- Antes (2026-12-01): ao entrar com senha provisória o app sugeria trocar num
+  modal e dava pra **adiar** na sessão. Agora a troca é **obrigatória** e
+  acontece antes de acessar a plataforma, em `/trocar-senha`, com o mesmo
+  fundo/cartão do login (referência visual enviada pela usuária).
+- Pede só nova senha + confirmação (a pessoa acabou de entrar com a
+  provisória). Mínimo 4 caracteres e precisa ser diferente da provisória.
+- Enquanto `session["app_trocar_senha"]` estiver ligado, o `before_request`
+  manda qualquer página pra `/trocar-senha` e responde 403 nas APIs. A seta
+  de voltar faz logout. Sessão aberta antes da mudança com senha provisória
+  cai na mesma tela ao abrir qualquer página.

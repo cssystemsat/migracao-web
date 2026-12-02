@@ -19775,23 +19775,8 @@ function abrirMinhaSenha() {
 el("btn-minha-conta-senha").addEventListener("click", abrirMinhaSenha);
 el("minha-senha-fechar").addEventListener("click", () => overlayMinhaSenha.classList.add("hidden"));
 
-// Senha provisória (definida/restaurada pelo admin): sugere trocar no
-// primeiro acesso — uma vez por sessão do navegador, dá pra adiar.
-(function sugerirTrocaSenhaProvisoria() {
-  if (document.body.dataset.senhaProvisoria !== "1") return;
-  if (sessionStorage.getItem("senhaProvisoriaAdiada") === "1") return;
-  formMinhaSenha.reset();
-  minhaSenhaMsg.textContent = "";
-  el("minha-senha-aviso-provisoria").classList.remove("hidden");
-  el("minha-senha-depois").classList.remove("hidden");
-  overlayMinhaSenha.classList.remove("hidden");
-  inputMinhaSenhaAtual.placeholder = "Senha atual (a provisória)";
-  inputMinhaSenhaAtual.focus();
-})();
-el("minha-senha-depois").addEventListener("click", () => {
-  sessionStorage.setItem("senhaProvisoriaAdiada", "1");
-  overlayMinhaSenha.classList.add("hidden");
-});
+// Senha provisória: troca obrigatória em /trocar-senha, antes de entrar
+// (ver trocar_senha_app em app.py) — não passa mais por este modal.
 
 el("btn-minha-conta").addEventListener("click", () => {
   appMenuDropdown.classList.add("hidden");
@@ -19822,7 +19807,6 @@ formMinhaSenha.addEventListener("submit", async (e) => {
       return;
     }
     formMinhaSenha.reset();
-    document.body.dataset.senhaProvisoria = "";
     el("minha-senha-aviso-provisoria").classList.add("hidden");
     el("minha-senha-depois").classList.add("hidden");
     minhaSenhaMsg.textContent = "Senha alterada com sucesso.";

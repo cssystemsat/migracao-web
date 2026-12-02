@@ -681,6 +681,10 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
 
 - Perfil do próprio usuário (nome, foto, telefone, aniversário), troca de
   senha, tema claro/escuro.
+- Senha definida ou restaurada por um admin é provisória. Ao entrar com ela,
+  a pessoa cai na tela "Alterar senha" (mesmo fundo do login) e só acessa a
+  plataforma depois de definir uma senha nova (mínimo 4 caracteres, diferente
+  da provisória). A seta de voltar sai e retorna ao login.
 - Perfis de acesso: `adm`, `analista`, `visualizacao`.
 - Área, subárea e cargo são campos separados:
   - Área: `Comercial`, `Suporte`, `Treinamento`, `CS` ou `Financeiro`.

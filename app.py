@@ -208,6 +208,12 @@ def exigir_login_app():
         return
     if not session.get("app_ok"):
         return redirect(url_for("login_app"))
+    # Senha provisória (2026-12-02): troca obrigatória antes de entrar na
+    # plataforma — tudo redireciona pra /trocar-senha até a pessoa trocar.
+    if session.get("app_trocar_senha") and request.endpoint != "trocar_senha_app":
+        if request.path.startswith("/api/"):
+            return jsonify(ok=False, error="Troque a senha provisória antes de continuar."), 403
+        return redirect(url_for("trocar_senha_app"))
     # Sessão aberta antes da v4.0 só tem "app_usuario_admin" (sem perfil) —
     # sem isso o admin logado desde antes do deploy vira não-admin até sair e
     # entrar de novo. Recarrega do Postgres uma vez e completa a sessão.
@@ -283,11 +289,44 @@ def login_app():
                     erro = "Este usuário está desativado. Fale com um administrador."
                 else:
                     _sessao_login_app(doc)
+                    if doc.get("senha_provisoria"):
+                        session["app_trocar_senha"] = True
+                        return redirect(url_for("trocar_senha_app"))
                     return redirect(url_for("index"))
             else:
                 erro = "Usuário ou senha incorretos."
 
     return render_template("login_app.html", erro=erro, app_version=APP_VERSION, modo_setup=modo_setup)
+
+
+@app.route("/trocar-senha", methods=["GET", "POST"])
+def trocar_senha_app():
+    """Tela de troca obrigatória da senha provisória (mesmo fundo do login),
+    antes de acessar a plataforma. A senha atual não é pedida: a pessoa
+    acabou de entrar com ela."""
+    usuario_id = session.get("app_usuario_id")
+    if not session.get("app_trocar_senha"):
+        return redirect(url_for("index"))
+    erro = None
+    if request.method == "POST":
+        nova = request.form.get("senha_nova", "")
+        confirmar = request.form.get("confirmar_senha", "")
+        atual = usuarios_sql.buscar_usuario_por_id(usuario_id)
+        if not atual:
+            session.clear()
+            return redirect(url_for("login_app"))
+        if len(nova) < 4:
+            erro = "A nova senha deve ter pelo menos 4 caracteres."
+        elif nova != confirmar:
+            erro = "As senhas não conferem."
+        elif check_password_hash(atual["senha_hash"], nova):
+            erro = "A nova senha precisa ser diferente da provisória."
+        else:
+            usuarios_sql.atualizar_senha(usuario_id, nova)
+            session.pop("app_trocar_senha", None)
+            return redirect(url_for("index"))
+    return render_template("trocar_senha_app.html", erro=erro, app_version=APP_VERSION,
+                           nome=session.get("app_usuario_responsavel") or session.get("app_usuario_nome", ""))
 
 
 @app.route("/logout-app")
@@ -298,6 +337,7 @@ def logout_app():
     session.pop("app_usuario_perfil", None)
     session.pop("app_usuario_responsavel", None)
     session.pop("app_usuario_tem_foto", None)
+    session.pop("app_trocar_senha", None)
     return redirect(url_for("login_app"))
 
 
@@ -1242,13 +1282,15 @@ def requisicao_padrao(endpoint, payload, token, timeout=20, retries=0):
 
 
 def _renderizar_shell(ficha_abas_iniciais=None):
+    if usuarios_sql.senha_e_provisoria(session.get("app_usuario_id")):
+        session["app_trocar_senha"] = True
+        return redirect(url_for("trocar_senha_app"))
     return render_template(
         "index.html",
         app_version=APP_VERSION,
         app_usuario=session.get("app_usuario_nome"),
         app_usuario_id=session.get("app_usuario_id", ""),
         app_usuario_perfil=session.get("app_usuario_perfil", "adm"),
-        app_usuario_senha_provisoria=usuarios_sql.senha_e_provisoria(session.get("app_usuario_id")),
         app_usuario_responsavel=session.get("app_usuario_responsavel", ""),
         app_usuario_tem_foto=session.get("app_usuario_tem_foto", False),
         app_usuario_foto_versao=session.get("app_usuario_foto_versao", 0),

@@ -1412,6 +1412,26 @@ table.tabela-credenciais th { background: var(--cinza-100); }
 }
 .cartao-acesso .btn-primary { margin-top: 0; }
 
+/* Troca obrigatória da senha provisória (/trocar-senha) — mesmo fundo e
+   cartão do login, texto alinhado à esquerda (referência enviada pela
+   usuária em 2026-12-02). */
+.cartao-trocar-senha { max-width: 340px; padding: var(--esp-5); text-align: left; }
+.trocar-senha-topo { display: flex; align-items: center; gap: var(--esp-3); margin-bottom: var(--esp-5); }
+.trocar-senha-voltar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; margin-left: calc(-1 * var(--esp-2));
+  border-radius: 50%; color: var(--cinza-500); text-decoration: none;
+  transition: background-color .15s, color .15s;
+}
+.trocar-senha-voltar:hover { background: var(--cinza-100); color: var(--cinza-900); }
+.cartao-acesso h1.trocar-senha-titulo { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--cinza-900); }
+.trocar-senha-texto { margin-bottom: var(--esp-5); color: var(--cinza-700); font-size: 0.95rem; line-height: 1.45; }
+.trocar-senha-texto p { margin: 0 0 var(--esp-3); }
+.trocar-senha-texto p:last-child { margin-bottom: 0; }
+.cartao-trocar-senha input { height: 40px; margin-bottom: var(--esp-3); }
+.cartao-trocar-senha .btn-primary { margin-top: var(--esp-2); }
+.cartao-trocar-senha .acesso-erro { margin: 0 0 var(--esp-3); }
+
 table.tabela-saida tr.linha-clicavel { cursor: pointer; }
 table.tabela-saida tr.linha-clicavel:hover td { background: #ede9fe; }
 

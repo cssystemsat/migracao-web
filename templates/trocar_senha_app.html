@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alterar senha — Migração {{ app_version }}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="tela-acesso">
+    <div class="particulas-tech" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <form method="post" class="cartao-acesso cartao-trocar-senha">
+      <div class="trocar-senha-topo">
+        <a href="{{ url_for('logout_app') }}" class="trocar-senha-voltar" title="Sair e voltar ao login" aria-label="Sair e voltar ao login">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+        </a>
+        <h1 class="trocar-senha-titulo">Alterar senha</h1>
+      </div>
+
+      <div class="trocar-senha-texto">
+        <p>{% if nome %}Olá, {{ nome }}! {% endif %}Para ativar seu usuário é necessário trocar a senha.</p>
+        <p>Por favor, informe uma nova senha.</p>
+      </div>
+
+      {% if erro %}<p class="acesso-erro">{{ erro }}</p>{% endif %}
+      <input type="password" name="senha_nova" placeholder="Nova senha" autocomplete="new-password" minlength="4" autofocus required>
+      <input type="password" name="confirmar_senha" placeholder="Confirmar nova senha" autocomplete="new-password" minlength="4" required>
+      <button type="submit" class="btn-primary btn-block">Salvar e entrar</button>
+    </form>
+  </div>
+</body>
+</html>

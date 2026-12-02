@@ -38,6 +38,7 @@ def _usuario_para_dict(usuario, foto=None):
         "email": usuario.email,
         "aniversario_post_em": usuario.aniversario_post_em,
         "ativo": usuario.ativo is not False,
+        "senha_provisoria": bool(usuario.senha_provisoria),
         "foto": foto or "",
     }
 
