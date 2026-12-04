@@ -20407,7 +20407,6 @@ const NAV_BOTOES_FERRAMENTAS = {
   "quebra-string": el("nav-tool-quebra-string"),
 };
 const sidebarRaiz = el("sidebar-raiz");
-const sidebarCliente = el("sidebar-cliente");
 
 // Cada tela raiz tem sua própria URL (o Flask serve o mesmo HTML nas rotas —
 // quem decide o que aparece é este arquivo, lendo/escrevendo a URL). A Ficha
@@ -20464,13 +20463,21 @@ const TELA_POR_CAMINHO_RAIZ = {
   "/configuracoes": "configuracoes",
 };
 
+// Abas da Ficha, na ordem da barra (2026-12-04). A aba "marcos" tem rótulo
+// "Onboarding" e URL /onboarding; /marcos continua abrindo ela (links salvos).
+const FICHA_ABAS = ["geral", "informacoes", "implantacao", "marcos", "migracao", "projetos", "financeiro", "historico"];
 const FICHA_ABA_POR_SEGMENTO = {
   "visao-geral": "geral",
+  informacoes: "informacoes",
   implantacao: "implantacao",
-  marcos: "marcos",
+  marcos: "marcos", // rota antiga — fica ANTES de "onboarding" pra não ser a canônica
+  onboarding: "marcos",
   migracao: "migracao",
+  projetos: "projetos",
+  financeiro: "financeiro",
   historico: "historico",
 };
+// Segmento canônico de cada aba (o último que aparece acima ganha).
 const FICHA_SEGMENTO_POR_ABA = Object.fromEntries(
   Object.entries(FICHA_ABA_POR_SEGMENTO).map(([segmento, aba]) => [aba, segmento])
 );
@@ -20552,7 +20559,15 @@ let ferramentasSubAtual = null;
 // pelo botão Voltar da Ficha pra retornar pra lá em vez de sempre cair no
 // Dashboard. Guardado também no pushState pra sobreviver ao Voltar/Avançar
 // do navegador.
-let fichaOrigem = "dashboard";
+// De qual tela a Ficha foi aberta — é a que fica destacada na lateral e pra
+// onde o "Clientes" do breadcrumb volta. Ficha aberta por link direto (sem
+// tela anterior no app) conta como vinda de CRM → Clientes.
+const FICHA_ORIGEM_PADRAO = "clientes-crm";
+let fichaOrigem = FICHA_ORIGEM_PADRAO;
+
+function telaNavDestacadaNaFicha() {
+  return NAV_BOTOES[fichaOrigem] ? fichaOrigem : FICHA_ORIGEM_PADRAO;
+}
 
 // Componente padrão: a tela de login avulso (Importação/Consulta) não deve
 // deixar essa autenticação viva depois que a pessoa sai da tela — dispara o
@@ -20916,7 +20931,7 @@ function irParaTela(tela, opcoes) {
   const entrandoNaImportacaoConsulta = tela === "ferramentas" && novoSub === "importacao-consulta"
     && !(telaNavAtual === "ferramentas" && ferramentasSubAtual === "importacao-consulta");
 
-  if (tela === "ficha") fichaOrigem = opcoes.origem || fichaOrigem || "dashboard";
+  if (tela === "ficha") fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
 
   telaNavAtual = tela;
   ferramentasSubAtual = novoSub;
@@ -20932,9 +20947,12 @@ function irParaTela(tela, opcoes) {
     TELAS_NAV.implantacao.classList.remove("hidden");
   }
   if (tela === "ferramentas") mostrarFerramentasSub(novoSub);
+  // Na Ficha, a lateral não muda: fica destacada a lista de onde a Ficha foi
+  // aberta (ver telaNavDestacadaNaFicha).
+  const telaDestacada = tela === "ficha" ? telaNavDestacadaNaFicha() : tela;
   Object.entries(NAV_BOTOES).forEach(([nome, botao]) => {
     if (!botao) return;
-    const ativo = nome === tela;
+    const ativo = nome === telaDestacada;
     botao.classList.toggle("ativo", ativo);
     if (ativo) botao.setAttribute("aria-current", "page"); else botao.removeAttribute("aria-current");
   });
@@ -20944,16 +20962,19 @@ function irParaTela(tela, opcoes) {
     botao.classList.toggle("ativo", ativo);
     if (ativo) botao.setAttribute("aria-current", "page"); else botao.removeAttribute("aria-current");
   });
+  const grupoDestacado = TELA_PARA_GRUPO_SIDEBAR[telaDestacada] || telaDestacada;
   Object.entries(SIDEBAR_GRUPOS).forEach(([nome, grupo]) => {
-    const ativo = nome === (TELA_PARA_GRUPO_SIDEBAR[tela] || tela);
+    const ativo = nome === grupoDestacado;
     grupo.botao.classList.toggle("ativo", ativo);
   });
+  // Abrindo a Ficha, o grupo da lista de origem fica aberto pra o item
+  // destacado aparecer (não fecha nenhum outro que o usuário abriu).
+  if (tela === "ficha" && SIDEBAR_GRUPOS[grupoDestacado]) definirGrupoSidebar(grupoDestacado, true);
 
   const naFicha = tela === "ficha";
-  // A navegação geral permanece disponível em todas as telas; na Ficha, ela
-  // convive com a navegação contextual do cliente. Em Configurações, idem
-  // com o bloco "Administração do sistema / Integrações".
-  sidebarCliente.classList.toggle("hidden", !naFicha);
+  // A lateral só tem navegação global e não muda ao entrar num cliente — as
+  // seções da Ficha são abas dentro dela (#ficha-abas, 2026-12-04). Em
+  // Configurações continua o bloco "Administração do sistema / Integrações".
   sidebarConfig.classList.toggle("hidden", tela !== "configuracoes");
 
   if (!opcoes.semHistorico) {
@@ -21261,7 +21282,11 @@ async function carregarNpsCrm() {
 function irParaFicha(idcentral) {
   if (!idcentral) return;
   if (telaNavAtual === "ficha" && fichaClienteAtual?.idcentral !== String(idcentral) && !podeSairDaAbaFicha()) return;
-  const origem = ["implantacao", "migracao", "minha-conta"].includes(telaNavAtual) ? telaNavAtual : "dashboard";
+  // Origem = a tela de onde veio (qualquer uma da lateral, ou Minha conta);
+  // de outra Ficha, mantém a origem dela; sem tela conhecida, CRM → Clientes.
+  const origem = telaNavAtual === "ficha" ? fichaOrigem
+    : (NAV_BOTOES[telaNavAtual] || telaNavAtual === "minha-conta") ? telaNavAtual
+    : FICHA_ORIGEM_PADRAO;
   irParaTela("ficha", { idcentral, origem, sub: "geral" });
 }
 
@@ -22652,7 +22677,8 @@ function destinoVoltar() {
 
 function atualizarSidebarVoltar() {
   const destino = destinoVoltar();
-  const naTelaInicial = telaNavAtual === "dashboard";
+  // Na Ficha o "Voltar" some: o breadcrumb "Clientes / NOME" já faz isso.
+  const naTelaInicial = telaNavAtual === "dashboard" || telaNavAtual === "ficha";
   sidebarVoltar.classList.toggle("sidebar-voltar-invisivel", naTelaInicial);
   sidebarVoltar.setAttribute("aria-hidden", String(naTelaInicial));
   sidebarVoltar.tabIndex = naTelaInicial ? -1 : 0;
@@ -22676,12 +22702,12 @@ sidebarVoltar.addEventListener("click", () => {
   irParaTela(destino?.tela || "dashboard", { sub: destino?.sub });
 });
 
-// "Clientes" no breadcrumb da topbar (só aparece na Ficha) volta pro
-// Dashboard — mesmo destino do "Voltar" quando a Ficha foi aberta direto.
+// "Clientes" no breadcrumb da topbar (só aparece na Ficha) volta pra tela de
+// onde a Ficha foi aberta (link direto = CRM → Clientes).
 topbarBreadcrumbRaiz.addEventListener("click", (ev) => {
   ev.preventDefault();
   if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela("dashboard");
+  irParaTela(telaNavAtual === "ficha" ? (fichaOrigem || FICHA_ORIGEM_PADRAO) : "dashboard");
 });
 
 // --- SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app) ---
@@ -22841,10 +22867,10 @@ window.addEventListener("popstate", (e) => {
 function podeSairDaAbaFicha() {
   if (fichaAbaAtual === "marcos") return confirmarDescartarMarcos();
   if (fichaAbaAtual === "implantacao") return confirmarDescartarObjetivosImplantacao();
-  if (fichaAbaAtual === "geral") return confirmarDescartarFichaCadastro();
+  if (fichaAbaAtual === "informacoes") return confirmarDescartarFichaCadastro();
   return true;
 }
-["geral", "implantacao", "marcos", "migracao", "historico"].forEach((aba) => {
+FICHA_ABAS.forEach((aba) => {
   el(`ficha-aba-${aba}`).addEventListener("click", () => {
     // Clicar de novo em "Marcos" re-renderizaria a aba e perderia o rascunho.
     if (aba === fichaAbaAtual && aba === "marcos") return;
@@ -25366,55 +25392,125 @@ function construirFichaTagsResumo(implantacao) {
 // opções — Nova tarefa (modal de tarefa) e Registrar evento (abre a mesma
 // Linha do tempo de Implantação usada em abrirTimelineImplantacao, pra não
 // duplicar a lógica de acontecimentos por setor).
-function construirFichaNovaTarefaDropdown(implantacao) {
+// Liga um botão a um menu suspenso do cabeçalho da Ficha: clique abre/fecha,
+// clique fora fecha. O listener do documento se desliga sozinho quando o
+// cabeçalho é redesenhado (wrap saiu da página).
+function ligarMenuCabecalhoFicha(wrap, btn, menu) {
+  btn.setAttribute("aria-haspopup", "menu");
+  btn.setAttribute("aria-expanded", "false");
+  const definirAberto = (aberto) => {
+    menu.classList.toggle("hidden", !aberto);
+    btn.setAttribute("aria-expanded", String(aberto));
+  };
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    definirAberto(menu.classList.contains("hidden"));
+  });
+  const aoClicarFora = (e) => {
+    if (!wrap.isConnected) { document.removeEventListener("click", aoClicarFora); return; }
+    if (!menu.classList.contains("hidden") && !wrap.contains(e.target)) definirAberto(false);
+  };
+  document.addEventListener("click", aoClicarFora);
+  return () => definirAberto(false);
+}
+
+function criarItemMenuCabecalhoFicha(rotulo, aoClicar, classeExtra = "") {
+  const item = document.createElement("button");
+  item.type = "button";
+  item.className = `app-menu-item ${classeExtra}`.trim();
+  item.setAttribute("role", "menuitem");
+  item.textContent = rotulo;
+  item.addEventListener("click", aoClicar);
+  return item;
+}
+
+// "Adicionar" do cabeçalho da Ficha — o lugar de CRIAR coisas pro cliente
+// (2026-12-04). Itens que ainda não funcionam (Novo projeto) não aparecem.
+function construirFichaNovaTarefaDropdown(implantacao, migracaoAtiva) {
   const wrap = document.createElement("div");
   wrap.className = "ficha-header-nova-tarefa-wrap";
 
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "btn-primary ficha-header-nova-tarefa";
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg><span>Adicionar</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ficha-header-nova-tarefa-seta"><path d="M6 9l6 6 6-6"></path></svg>';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span>Adicionar</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ficha-header-nova-tarefa-seta"><path d="M6 9l6 6 6-6"></path></svg>';
 
   const menu = document.createElement("div");
   menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";
+  menu.setAttribute("role", "menu");
+  const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
 
-  const itemTarefa = document.createElement("button");
-  itemTarefa.type = "button";
-  itemTarefa.className = "app-menu-item";
-  itemTarefa.textContent = "Nova tarefa";
-  itemTarefa.addEventListener("click", () => {
-    menu.classList.add("hidden");
+  menu.appendChild(criarItemMenuCabecalhoFicha("Nova tarefa", () => {
+    fechar();
     abrirModalTarefa({
       clienteId: implantacao.id,
       aoSalvar: () => mostrarFichaAba(fichaAbaAtual),
     });
-  });
+  }));
 
-  const itemEvento = document.createElement("button");
-  itemEvento.type = "button";
-  itemEvento.className = "app-menu-item";
-  itemEvento.textContent = "Registrar evento";
-  itemEvento.addEventListener("click", () => {
-    menu.classList.add("hidden");
-    // Reaproveita o mesmo modal "Adicionar acontecimento" da Linha do tempo
-    // (abrirModalImplantacaoEvento) — o evento criado aqui cai direto no
-    // histórico/timeline do cliente, sem precisar abrir a timeline inteira.
-    implantacaoTimelineClienteAtual = implantacao;
-    abrirModalImplantacaoEvento("Implantação", null);
-  });
+  // Mesma janela "Novo acontecimento" do Histórico (antes este item abria a
+  // janela antiga da linha do tempo de Implantação — unificado em 2026-12-04).
+  menu.appendChild(criarItemMenuCabecalhoFicha("Adicionar acontecimento", () => {
+    fechar();
+    abrirModalFichaChatEvento(implantacao);
+  }));
 
-  menu.appendChild(itemTarefa);
-  menu.appendChild(itemEvento);
+  // Só uma migração ativa por cliente — com uma em andamento, o item some.
+  // Mesmo fluxo do botão "Iniciar migração" da aba Migração.
+  if (!migracaoAtiva) {
+    menu.appendChild(criarItemMenuCabecalhoFicha("Iniciar migração", async () => {
+      fechar();
+      if (!confirm(`Iniciar uma nova migração para "${implantacao.cliente}"?`)) return;
+      try {
+        await iniciarMigracaoParaCliente(implantacao.id);
+        await recarregarFichaNaMigracao(implantacao.idcentral, "ativa");
+      } catch (err) {
+        alert(`Erro ao iniciar migração: ${String(err.message || err)}`);
+      }
+    }));
+  }
 
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    menu.classList.toggle("hidden");
-  });
-  document.addEventListener("click", (e) => {
-    if (!menu.classList.contains("hidden") && !wrap.contains(e.target)) {
-      menu.classList.add("hidden");
-    }
-  });
+  wrap.appendChild(btn);
+  wrap.appendChild(menu);
+  return wrap;
+}
+
+// "⋯" (mais ações) do cabeçalho da Ficha, ao lado do lápis (2026-12-04).
+// Ações de uso comum; "Registrar cancelamento" entra aqui como último item
+// (vermelho, depois de um divisor, nunca pro perfil Visualização) quando o
+// formulário de churn estiver pronto — até lá, não aparece.
+function construirFichaMaisAcoes(idcentral) {
+  const wrap = document.createElement("div");
+  wrap.className = "ficha-header-nova-tarefa-wrap";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-engrenagem-pagina ficha-engrenagem";
+  btn.title = "Mais ações";
+  btn.setAttribute("aria-label", btn.title);
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>';
+
+  const menu = document.createElement("div");
+  menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";
+  menu.setAttribute("role", "menu");
+  const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
+
+  // Confirma no próprio item ("Copiado") e fecha o menu logo depois.
+  const itemCopiar = (rotulo, obterTexto) => {
+    const item = criarItemMenuCabecalhoFicha(rotulo, async () => {
+      try {
+        await navigator.clipboard.writeText(obterTexto());
+        item.textContent = "Copiado";
+        setTimeout(() => { fechar(); item.textContent = rotulo; }, 700);
+      } catch (err) {
+        fechar();
+        alert(`Não foi possível copiar: ${String(err.message || err)}`);
+      }
+    });
+    return item;
+  };
+  menu.appendChild(itemCopiar("Copiar link da ficha", () => window.location.href));
+  menu.appendChild(itemCopiar("Copiar IdCentral", () => String(idcentral)));
 
   wrap.appendChild(btn);
   wrap.appendChild(menu);
@@ -25450,8 +25546,10 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
     const acoes = document.createElement("div");
     acoes.className = "ficha-header-acoes";
     acoes.appendChild(construirFichaEngrenagem(implantacao, migracao));
-    if (implantacao) {
-      acoes.appendChild(construirFichaNovaTarefaDropdown(implantacao));
+    if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral));
+    // "Adicionar" cria coisas — não aparece pro perfil Visualização.
+    if (implantacao && podeOperarFicha()) {
+      acoes.appendChild(construirFichaNovaTarefaDropdown(implantacao, migracao));
     }
     topo.appendChild(acoes);
   }
@@ -26506,7 +26604,7 @@ function construirFichaProgressoCard(implantacao, migracao) {
       const btnMarcos = document.createElement("button");
       btnMarcos.type = "button";
       btnMarcos.className = "btn-link-inline";
-      btnMarcos.textContent = "Abrir marcos →";
+      btnMarcos.textContent = "Abrir onboarding →";
       btnMarcos.addEventListener("click", () => mostrarFichaAba("marcos"));
       atual.appendChild(btnMarcos);
       bloco.appendChild(atual);
@@ -26667,7 +26765,7 @@ async function enviarDocumentoFicha(implantacao, tipo, rotulo, arquivo) {
       const data = await parseJsonResponse(r);
       if (!data.ok) return alert(`Erro ao enviar "${rotulo}": ${data.error || "falha desconhecida"}`);
       fichaClienteAtual.documentos = { ...(fichaClienteAtual.documentos || {}), [tipo]: data.documento };
-      mostrarFichaAba("geral");
+      mostrarFichaAba(fichaAbaAtual);
     } catch (err) {
       alert(`Erro ao enviar "${rotulo}": ${String(err)}`);
     }
@@ -26685,7 +26783,7 @@ async function removerDocumentoFicha(implantacao, tipo, rotulo) {
     const documentos = { ...(fichaClienteAtual.documentos || {}) };
     delete documentos[tipo];
     fichaClienteAtual.documentos = documentos;
-    mostrarFichaAba("geral");
+    mostrarFichaAba(fichaAbaAtual);
   } catch (err) {
     alert(`Erro ao remover: ${String(err)}`);
   }
@@ -26855,14 +26953,14 @@ function entrarEdicaoFichaCadastro(implantacao, migracoes) {
   fichaCadastroEdicao = {
     clienteId: implantacao.id, valores, original: { ...valores }, migracaoAtiva, salvando: false,
   };
-  mostrarFichaAba("geral");
+  mostrarFichaAba(fichaAbaAtual);
 }
 
 function cancelarEdicaoFichaCadastro() {
   if (fichaCadastroEdicao?.salvando) return;
   if (fichaCadastroAlterado() && !confirm("Descartar as alterações feitas na ficha cadastral?")) return;
   fichaCadastroEdicao = null;
-  mostrarFichaAba("geral");
+  mostrarFichaAba(fichaAbaAtual);
 }
 
 async function salvarFichaCadastro() {
@@ -26872,7 +26970,7 @@ async function salvarFichaCadastro() {
   if (!v.idcentral.trim()) return alert("Informe o IdCentral do cliente.");
   if (!fichaCadastroAlterado()) {
     fichaCadastroEdicao = null;
-    mostrarFichaAba("geral");
+    mostrarFichaAba(fichaAbaAtual);
     return;
   }
   // Mesmo payload do formulário do modal (formImplantacaoCliente) — o PUT
@@ -26897,7 +26995,7 @@ async function salvarFichaCadastro() {
     estagio: v.estagio,
   };
   ed.salvando = true;
-  mostrarFichaAba("geral");
+  mostrarFichaAba(fichaAbaAtual);
   try {
     const r = await fetch(`/api/clientes/${ed.clienteId}`, {
       method: "PUT",
@@ -26916,14 +27014,14 @@ async function salvarFichaCadastro() {
     }
     fichaCadastroEdicao = null;
     // idcentral recém-salvo (um admin pode ter trocado nesta edição).
-    await carregarFichaCliente(data.cliente.idcentral, "geral");
+    await carregarFichaCliente(data.cliente.idcentral, fichaAbaAtual);
   } catch (err) {
     alert(`Erro ao salvar: ${String(err)}`);
   } finally {
     // Erro: continua em modo edição, com o rascunho intacto, pra tentar de novo.
     if (fichaCadastroEdicao === ed) {
       ed.salvando = false;
-      mostrarFichaAba("geral");
+      mostrarFichaAba(fichaAbaAtual);
     }
   }
 }
@@ -27359,12 +27457,6 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
 // Sub-abas acima do nome do cliente, dentro da Visão Geral. Cada uma mostra um
 // recorte: "Geral" é o painel completo; as outras separam o que é cadastro e
 // andamento (Histórico tem aba própria no sidebar, fora da Visão Geral).
-const FICHA_SUB_ABAS = [
-  ["geral", "Visão Geral"],
-  ["informacoes", "Informações do Cliente"],
-  ["financeiro", "Financeiro"],
-];
-const FICHA_SUB_ABAS_ICONE = { geral: "dashboard", informacoes: "badge", financeiro: "payments" };
 
 // Sub-aba "Financeiro" da Visão Geral: reúne o que já existe de dado
 // financeiro do cliente (valor de contrato do cadastro + indicadores da
@@ -27436,7 +27528,6 @@ function construirFichaLinhaBoletos(implantacao, dp) {
   bloco.appendChild(grid);
   return bloco;
 }
-let fichaSubAbaAtual = "geral";
 
 // Componente de abas (estilo aba de navegador) — 2026-12-01. TODA barra de
 // sub-abas do app usa este componente: mudou o visual/comportamento aqui,
@@ -27470,17 +27561,6 @@ function construirAbasNavegador(abas, ativa, aoTrocar) {
   return nav;
 }
 
-function construirFichaSubAbas(ativa) {
-  return construirAbasNavegador(
-    FICHA_SUB_ABAS.map(([chave, rotulo]) => [chave, rotulo, FICHA_SUB_ABAS_ICONE[chave]]),
-    ativa,
-    (chave) => {
-      if (!confirmarDescartarFichaCadastro()) return;
-      fichaSubAbaAtual = chave;
-      mostrarFichaAba("geral");
-    },
-  );
-}
 
 // --- Aba Timeline (Histórico da Ficha) ---
 // "Caminho do cliente" em zigue-zague, mesmo formato do Acompanhamento de
@@ -29153,7 +29233,6 @@ function atualizarFichaAposSegundoPlano(tipo, areasHistorico) {
 
 function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialConfigurada, credencialLogin, subAba = "geral", documentos, migracoes) {
   const wrap = document.createElement("div");
-  wrap.appendChild(construirFichaSubAbas(subAba));
 
   if (subAba === "informacoes") {
     // Ficha cadastral (CRM/ERP) com modo edição — ver construirFichaCadastro.
@@ -29165,10 +29244,6 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
     }
     wrap.appendChild(construirFichaResumoCard(implantacao, migracao));
     wrap.appendChild(construirFichaOperacionalCard(idcentral, implantacao, credencialConfigurada, credencialLogin));
-    return wrap;
-  }
-  if (subAba === "financeiro") {
-    wrap.appendChild(construirFichaFinanceiro(implantacao));
     return wrap;
   }
 
@@ -29245,8 +29320,21 @@ function construirFichaImplantacao(implantacao, migracao) {
   grid.appendChild(criarInfoItemStatusImplantacao(implantacao));
   // IdCentral já aparece na tag do cabeçalho da Ficha; Etapa só com o número
   // do marco ("Marco 1"), sem o nome — pedido da usuária pra enxugar os cards.
-  grid.appendChild(criarInfoItem("Etapa", implantacao.etapa === "concluido"
-    ? IMPLANTACAO_ETAPA_LABELS.concluido : String(implantacao.etapa || "").replace("marco-", "Marco ")));
+  const itemEtapa = criarInfoItem("Etapa", implantacao.etapa === "concluido"
+    ? IMPLANTACAO_ETAPA_LABELS.concluido : String(implantacao.etapa || "").replace("marco-", "Marco "));
+  // Os marcos moram na aba Onboarding — atalho direto pra ela.
+  const valorEtapa = itemEtapa.querySelector(".info-item-valor");
+  if (valorEtapa && clienteUsaMarcos(implantacao)) {
+    const linkOnboarding = document.createElement("button");
+    linkOnboarding.type = "button";
+    linkOnboarding.className = "btn-link-inline";
+    linkOnboarding.textContent = "Ver onboarding →";
+    linkOnboarding.addEventListener("click", () => {
+      if (podeSairDaAbaFicha()) mostrarFichaAba("marcos");
+    });
+    valorEtapa.append(" ", linkOnboarding);
+  }
+  grid.appendChild(itemEtapa);
   grid.appendChild(criarInfoItem("Responsável", responsavelExibido(implantacao)));
   const itemScore = criarInfoItem("Score de implantação", "Carregando...");
   grid.appendChild(itemScore);
@@ -29278,6 +29366,19 @@ function construirFichaImplantacao(implantacao, migracao) {
   wrap.appendChild(construirPainelDiagnosticoProntidao());
   wrap.appendChild(construirPainelObjetivosImplantacao());
   return wrap;
+}
+
+// Aba Projetos — só a estrutura (2026-12-04). A aba fica oculta até existir
+// o cadastro de projetos (ver abasFichaDoCliente); aí aqui entram os cartões
+// dos projetos ativos + Histórico dos encerrados, no modelo da Migração.
+function construirFichaProjetos() {
+  const card = document.createElement("div");
+  card.className = "ficha-painel";
+  card.appendChild(construirFichaHistoricoVazio(
+    "Nenhum projeto",
+    "Os projetos desse cliente vão aparecer aqui.",
+  ));
+  return card;
 }
 
 // Texto livre da aba Implantação — o que está sendo implantado para esse
@@ -31357,7 +31458,7 @@ el("adicionar-migracao-fechar").addEventListener("click", () => overlayAdicionar
 function marcarFichaAbaAtiva(id, ativo) {
   const botao = el(id);
   botao.classList.toggle("ativo", ativo);
-  if (ativo) botao.setAttribute("aria-current", "page"); else botao.removeAttribute("aria-current");
+  botao.setAttribute("aria-selected", String(ativo));
 }
 
 function atualizarUrlAbaFicha(aba, substituir) {
@@ -31408,10 +31509,13 @@ function mostrarFichaAba(aba, opcoes = {}) {
   );
   if (!fichaClienteAtual) return;
   const { idcentral, implantacao, migracao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
-  if (aba === "geral") corpo.appendChild(construirFichaVisaoGeral(idcentral, implantacao, migracao, credencial_configurada, credencial_login, fichaSubAbaAtual, documentos, migracoes));
+  // Visão geral e Informações usam a mesma função (eram sub-abas dela).
+  if (aba === "geral" || aba === "informacoes") corpo.appendChild(construirFichaVisaoGeral(idcentral, implantacao, migracao, credencial_configurada, credencial_login, aba, documentos, migracoes));
   if (aba === "implantacao") corpo.appendChild(construirFichaImplantacao(implantacao, migracao));
   if (aba === "marcos") corpo.appendChild(construirFichaMarcos(implantacao, migracao));
   if (aba === "migracao") corpo.appendChild(construirFichaMigracao(implantacao, migracao, migracoes));
+  if (aba === "projetos") corpo.appendChild(construirFichaProjetos());
+  if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));
   if (aba === "historico") corpo.appendChild(construirFichaHistorico(implantacao, migracao));
 }
 
@@ -31427,18 +31531,24 @@ function mostrarFichaAba(aba, opcoes = {}) {
 // `temMigracoes`: da Ficha (lista "migracoes") ou da lista de clientes
 // ("tem_migracoes"); desconhecido = false (a aba aparece quando /api/ficha
 // confirmar, nunca aparece errada).
+// Projetos: só pra quem tem ou já teve projeto — ainda não existe tabela de
+// projetos, então por enquanto fica oculta pra todos (estrutura pronta).
 function abasFichaDoCliente(c, temMigracoes) {
   return {
     implantacao: !!c && c.tem_implantacao !== false,
     marcos: clienteUsaMarcos(c),
     migracao: !!c && !!temMigracoes,
+    projetos: false,
   };
 }
 
+// Abas que podem sumir conforme o cliente (as outras aparecem sempre).
+const FICHA_ABAS_OPCIONAIS = ["implantacao", "marcos", "migracao", "projetos"];
+
 function aplicarAbasFicha(abas) {
-  el("ficha-aba-implantacao").classList.toggle("hidden", !abas.implantacao);
-  el("ficha-aba-marcos").classList.toggle("hidden", !abas.marcos);
-  el("ficha-aba-migracao").classList.toggle("hidden", !abas.migracao);
+  FICHA_ABAS_OPCIONAIS.forEach((aba) => {
+    el(`ficha-aba-${aba}`).classList.toggle("hidden", !abas[aba]);
+  });
 }
 
 // Abas já conhecidas desse cliente sem esperar a API: Ficha aberta antes,
@@ -31460,7 +31570,7 @@ function abasFichaConhecidas(idcentral) {
 }
 
 function marcarAbasSidebarFicha(aba) {
-  ["geral", "implantacao", "marcos", "migracao", "historico"].forEach((a) => {
+  FICHA_ABAS.forEach((a) => {
     marcarFichaAbaAtiva(`ficha-aba-${a}`, a === aba);
   });
 }
@@ -31470,7 +31580,7 @@ function aplicarVisibilidadeAbasFicha(data) {
   // em Onboarding (ver clienteUsaMarcos). Migração: quem tem ou já teve.
   const abas = abasFichaDoCliente(data.implantacao, (data.migracoes || []).length > 0);
   aplicarAbasFicha(abas);
-  return !abas.implantacao;
+  return abas;
 }
 
 let fichaClienteCarregamentoToken = 0;
@@ -31478,7 +31588,6 @@ let fichaClienteCarregamentoToken = 0;
 async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
   const carregamentoToken = ++fichaClienteCarregamentoToken;
   fichaClienteAtual = null;
-  el("ficha-sidebar-nome").textContent = "Carregando...";
   const cabecalho = el("ficha-cliente-cabecalho");
   cabecalho.innerHTML = "";
   const corpo = el("ficha-cliente-corpo");
@@ -31496,7 +31605,6 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     const data = await parseJsonResponse(r);
     if (carregamentoToken !== fichaClienteCarregamentoToken) return;
     if (!data.ok) {
-      el("ficha-sidebar-nome").textContent = "Não encontrado";
       el("ficha-aba-migracao").classList.add("hidden");
       fichaClienteCache.delete(idcentral);
       mostrarErroEmNode(corpo, data.error || "Cliente não encontrado.");
@@ -31506,23 +31614,18 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     fichaClienteAtual = data;
     fichaClienteCache.set(idcentral, data);
     const nome = (data.implantacao && data.implantacao.cliente) || (data.migracao && data.migracao.nome) || idcentral;
-    el("ficha-sidebar-nome").textContent = `${nome} (#${idcentral})`;
     topbarTitulo.textContent = `${nome} (#${idcentral})`;
     // Nome do cliente + engrenagem fica fora do conteúdo que troca a cada aba
     // (não é mais reconstruído em toda mostrarFichaAba) — menos repetição,
     // menos espaço de título ocupado em cada aba.
     cabecalho.innerHTML = "";
     cabecalho.appendChild(construirFichaHeader(data.implantacao, data.migracao, true));
-    const semImplantacao = aplicarVisibilidadeAbasFicha(data);
+    const abasDoCliente = aplicarVisibilidadeAbasFicha(data);
     const rotaAtual = resolverCaminho(window.location.pathname);
     const abaAtual = rotaAtual.tela === "ficha" && rotaAtual.idcentral === String(idcentral)
       ? rotaAtual.sub
       : aba;
-    const abasEscondidas = [
-      ...(semImplantacao ? ["implantacao"] : []),
-      ...(clienteUsaMarcos(data.implantacao) ? [] : ["marcos"]),
-      ...((data.migracoes || []).length ? [] : ["migracao"]),
-    ];
+    const abasEscondidas = FICHA_ABAS_OPCIONAIS.filter((a) => !abasDoCliente[a]);
     const abaFinal = abasEscondidas.includes(abaAtual) ? "geral" : abaAtual;
     // Chamados (ssxdesk) e NPS (Wootric) em segundo plano, disparados ANTES
     // do render: assim a Visão Geral já nasce com os cartões em "Carregando..."

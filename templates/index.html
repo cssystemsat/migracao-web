@@ -182,36 +182,6 @@
       </div>
     </div>
 
-    <div id="sidebar-cliente" class="hidden" role="navigation" aria-label="Contexto operacional do cliente">
-      <div class="sidebar-cliente-card">
-        <div class="sidebar-cliente-topo">
-          <span class="sidebar-cliente-rotulo">Cliente em foco</span>
-          <span class="sidebar-cliente-ativo">Ativo</span>
-        </div>
-        <div class="sidebar-cliente-nome" id="ficha-sidebar-nome"></div>
-      </div>
-      <div class="sidebar-secao-titulo">Contexto operacional</div>
-      <button type="button" class="sidebar-item" id="ficha-aba-geral" title="Visão Geral">
-        <span class="material-symbols-outlined sidebar-item-icone">space_dashboard</span>
-        <span class="sidebar-item-texto">Visão Geral</span>
-      </button>
-      <button type="button" class="sidebar-item hidden" id="ficha-aba-implantacao" title="Implantação">
-        <span class="material-symbols-outlined sidebar-item-icone">rocket_launch</span>
-        <span class="sidebar-item-texto">Implantação</span>
-      </button>
-      <button type="button" class="sidebar-item hidden" id="ficha-aba-marcos" title="Marcos">
-        <span class="material-symbols-outlined sidebar-item-icone">flag</span>
-        <span class="sidebar-item-texto">Marcos</span>
-      </button>
-      <button type="button" class="sidebar-item hidden" id="ficha-aba-migracao" title="Migração">
-        <span class="material-symbols-outlined sidebar-item-icone">swap_horiz</span>
-        <span class="sidebar-item-texto">Migração</span>
-      </button>
-      <button type="button" class="sidebar-item" id="ficha-aba-historico" title="Histórico">
-        <span class="material-symbols-outlined sidebar-item-icone">history</span>
-        <span class="sidebar-item-texto">Histórico</span>
-      </button>
-    </div>
 
     <div id="sidebar-config" class="hidden" role="navigation" aria-label="Configurações de administrador">
       <div class="sidebar-secao-titulo">Configurações</div>
@@ -2386,6 +2356,36 @@
 
       <section id="tela-ficha-cliente" class="panel hidden">
         <div id="ficha-cliente-cabecalho"></div>
+      <!-- Abas da Ficha: um nível só, logo abaixo do cabeçalho (2026-12-04 —
+           antes ficavam na lateral, no bloco "Contexto operacional"). Mesmo
+           visual de construirAbasNavegador (script.js); os ids ficha-aba-*
+           são os que mostrarFichaAba/aplicarAbasFicha já usam. -->
+      <div id="ficha-abas" class="ficha-subabas ficha-subabas-navegador" role="tablist" aria-label="Seções da ficha do cliente">
+        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-geral">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">space_dashboard</span><span>Visão geral</span>
+        </button>
+        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-informacoes">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">badge</span><span>Informações</span>
+        </button>
+        <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-implantacao">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">rocket_launch</span><span>Implantação</span>
+        </button>
+        <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-marcos">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">flag</span><span>Onboarding</span>
+        </button>
+        <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-migracao">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">swap_horiz</span><span>Migração</span>
+        </button>
+        <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-projetos">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">work</span><span>Projetos</span>
+        </button>
+        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-financeiro">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">payments</span><span>Financeiro</span>
+        </button>
+        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-historico">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">history</span><span>Histórico</span>
+        </button>
+      </div>
         <div id="ficha-cliente-corpo"></div>
       </section>
 
