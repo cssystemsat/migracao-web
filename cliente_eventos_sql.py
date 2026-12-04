@@ -3,12 +3,15 @@ ClienteComentario (comentários do Histórico → Detalhado)."""
 from datetime import timezone
 
 from db_sql import obter_sessao
-from models import Cliente, ClienteComentario, ClienteEvento
+from models import Cliente, ClienteComentario, ClienteEvento, Usuario
 
 
 # --- Comentários (Histórico → Detalhado; não entram na Timeline) ---
 
-def _comentario_para_dict(c):
+def _comentario_para_dict(c, autor_area=None):
+    """`autor_area`: área ATUAL de quem escreveu (usuarios.area) — é o setor
+    da nota nos chips do Histórico → Detalhado. None = autor sem área (ou
+    removido): a nota só aparece em "Todos"."""
     criado_em = c.criado_em
     if criado_em.tzinfo is None:
         # Coluna sem fuso devolve naive — o valor gravado é UTC (_agora);
@@ -20,7 +23,15 @@ def _comentario_para_dict(c):
         "autor_id": c.autor_id,
         "autor_nome": c.autor_nome,
         "criado_em": criado_em.isoformat(),
+        "autor_area": autor_area,
     }
+
+
+def _area_do_autor(sessao, autor_id):
+    if not autor_id:
+        return None
+    usuario = sessao.get(Usuario, autor_id)
+    return usuario.area if usuario else None
 
 
 def listar_comentarios(cliente_id):
@@ -31,7 +42,11 @@ def listar_comentarios(cliente_id):
             .order_by(ClienteComentario.criado_em)
             .all()
         )
-        return [_comentario_para_dict(c) for c in comentarios]
+        ids_autores = {c.autor_id for c in comentarios if c.autor_id}
+        areas = dict(
+            sessao.query(Usuario.id, Usuario.area).filter(Usuario.id.in_(ids_autores)).all()
+        ) if ids_autores else {}
+        return [_comentario_para_dict(c, areas.get(c.autor_id)) for c in comentarios]
 
 
 def criar_comentario(cliente_id, texto, autor_id, autor_nome):
@@ -39,7 +54,7 @@ def criar_comentario(cliente_id, texto, autor_id, autor_nome):
     with obter_sessao() as sessao:
         sessao.add(novo)
         sessao.flush()
-        return _comentario_para_dict(novo)
+        return _comentario_para_dict(novo, _area_do_autor(sessao, autor_id))
 
 
 def buscar_comentario(cliente_id, comentario_id):
@@ -47,7 +62,7 @@ def buscar_comentario(cliente_id, comentario_id):
         c = sessao.get(ClienteComentario, comentario_id)
         if not c or c.cliente_id != cliente_id:
             return None
-        return _comentario_para_dict(c)
+        return _comentario_para_dict(c, _area_do_autor(sessao, c.autor_id))
 
 
 def excluir_comentario(cliente_id, comentario_id):

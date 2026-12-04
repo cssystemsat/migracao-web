@@ -1077,3 +1077,51 @@ supervisores acompanharem as tarefas da equipe.
   manda qualquer página pra `/trocar-senha` e responde 403 nas APIs. A seta
   de voltar faz logout. Sessão aberta antes da mudança com senha provisória
   cai na mesma tela ao abrir qualquer página.
+
+## 2026-12-04 — Ficha do cliente: navegação em um nível só
+
+Pedido da usuária: a ficha tinha 3 níveis de navegação empilhados (lateral
+geral + bloco "Contexto operacional" + abas dentro de cada item), com nomes
+repetidos ("Visão Geral" 2x, "Financeiro" com dois sentidos) e abas que eram
+só filtros. Reorganizado antes de construir Churn e Projetos, pra que nasçam
+no lugar certo. Só front + uma regra no servidor; nada no banco.
+
+- **Regra geral:** lateral só com navegação global e nunca muda; a ficha tem
+  UM nível de abas, uma por assunto; dentro de uma aba só filtros e troca de
+  visualização.
+- **Lateral:** destaca a lista de origem (link direto = CRM → Clientes);
+  breadcrumb "Clientes" volta pra ela (antes ia pro Dashboard).
+- **Implantação e Onboarding separadas** (a proposta de juntar foi
+  recusada): Implantação = status, etapa, score, e-mail, descrição,
+  diagnóstico e objetivos; Onboarding = os 5 marcos (antiga aba Marcos). A
+  chave interna continua `marcos`; URL nova `/onboarding`, `/marcos`
+  continua valendo.
+- **Projetos:** aba pronta mas oculta pra todos até existir o cadastro
+  (próxima etapa: vários projetos ativos ao mesmo tempo, cartões compactos,
+  Histórico só leitura, no modelo da Migração).
+- **Sem botão desabilitado/placeholder:** "Novo projeto" e "Registrar
+  cancelamento" só aparecem quando funcionarem. O "⋯" foi pra produção com
+  Copiar link / Copiar IdCentral; "Abrir no SSX" e "Exportar ficha" ficaram
+  pra depois (não há link do SSX por cliente nem exportação pronta).
+- **Uma janela só de acontecimento:** o "Adicionar" do cabeçalho abre a
+  mesma do Histórico (antes abria a janela antiga da linha do tempo).
+- **Histórico:** as 6 abas de setor eram filtros sobre o mesmo conjunto que
+  o Detalhado já juntava (chamados têm setor Suporte, Wootric setor NPS,
+  migração automática setor Migração), então viraram filtro de setor sem perder
+  dado. Tipo ficou só Tudo/Acontecimentos/Notas, sem Chamados/NPS, pra não
+  repetir os chips. O botão "Setor" da Timeline saiu (ela fica só com Tags).
+  Ajuste pedido no teste: Detalhado em formato chat (antigo em cima, caixa
+  no rodapé, um scroll só), setor como lista suspensa (não chips) e todos
+  os filtros numa linha — conferido em janela 1366x768.
+- **"Comentário" → "Nota"** só na tela e só na ficha (Feed e o comentário do
+  cliente no NPS continuam "comentário"). A nota herda a **área atual** do
+  autor (`usuarios.area`, devolvida como `autor_area` pela API de
+  comentários) — se a pessoa muda de área, as notas antigas mudam de chip;
+  aceito pra não mexer no banco.
+- **Próxima etapa (5):** painel lateral "Notas (N)" no cabeçalho, sobre
+  qualquer aba, lendo/gravando as mesmas notas. Já preparado:
+  `salvarNotaFicha` e `fichaNotasMudaram` (script.js) são o ponto único de
+  gravação/aviso.
+- **Teste local sem risco:** `scripts/dev/copiar_producao_para_sqlite.py`
+  copia a produção (conexão só-leitura, sem tabelas de credenciais) pra um
+  SQLite fora do projeto e do OneDrive; o arquivo deve ser apagado depois.

@@ -56,7 +56,7 @@
   Implantação **ou entrou direto em Onboarding** — este usa os 5 marcos, com
   prazo contado da data de entrada (cliente antigo aparece atrasado, por
   decisão da usuária). Quem entrou direto em Ongoing (ou existe só pela
-  Migração) não usa marcos: sem aba Marcos, sem tag de atraso e fora dos
+  Migração) não usa marcos: sem aba Onboarding (marcos), sem tag de atraso e fora dos
   blocos de marcos do Dashboard (Atrasados, Parados, Tempo nos marcos,
   Funil). Regra centralizada em `clienteUsaMarcos` (static/script.js).
 - **Fase de vida e Implantação são independentes (2026-12-01).** Fase de
@@ -131,6 +131,50 @@ contrário de Implantação/Migração, que olham só o processo específico).
   interno (ver `docs/HISTORICO_DECISOES.md`) — sem o botão de análise por IA
   nem edição de motivo/persona/boleto (que escreveriam na planilha), fora do
   escopo combinado nesta rodada.
+
+## Ficha do cliente — navegação (2026-12-04)
+
+- **Lateral só com navegação global**, igual em todas as telas: abrir um
+  cliente não muda a lateral. Fica destacada a lista de onde a Ficha foi
+  aberta (Ficha aberta por link direto = CRM → Clientes), e o "Clientes" do
+  breadcrumb volta pra essa lista. Não há mais o bloco "Contexto
+  operacional" nem o "Voltar" da lateral na Ficha.
+- **Cabeçalho:** nome, IdCentral e tags; lápis (editar cadastro); **"⋯"**
+  (mais ações: Copiar link da ficha, Copiar IdCentral — "Registrar
+  cancelamento" entra aqui, por último e em vermelho, quando o churn tiver
+  formulário); **"Adicionar"** (Nova tarefa, Adicionar acontecimento,
+  Iniciar migração — só sem migração ativa). "Adicionar" não aparece pro
+  perfil Visualização. Item que ainda não funciona não aparece.
+- **Abas, um nível só** (dentro de uma aba não há outras abas, só filtros e
+  troca de visualização), nesta ordem: Visão geral · Informações ·
+  Implantação (só quem tem implantação) · Onboarding (os 5 marcos; quem usa
+  marcos) · Migração (quem tem ou teve) · Projetos (quem tem ou teve —
+  ainda sem cadastro, então oculta) · Financeiro · Histórico.
+- **URL por aba:** `/cliente/<IdCentral>/<aba>` (`visao-geral`,
+  `informacoes`, `implantacao`, `onboarding`, `migracao`, `projetos`,
+  `financeiro`, `historico`); `/marcos` (antiga) abre Onboarding. Voltar do
+  navegador troca de aba. A regra de quais abas aparecem existe no servidor
+  (`_abas_ficha_do_cliente`, app.py) e no JS (`abasFichaDoCliente`) —
+  mudar as duas juntas.
+- **Histórico:** seletor [Timeline | Detalhado].
+  - *Timeline:* "Caminho do cliente", com filtro de Tags.
+  - *Detalhado:* história completa — acontecimentos registrados,
+    automáticos de migração, chamados/atendimentos do SSXDesk, avaliações
+    NPS da Wootric e notas — em formato chat: mais antigo em cima, mais
+    recente embaixo, abrindo já no fim. Ocupa a altura da janela e só a
+    lista rola. Caixa de escrita fixa no rodapé (1 linha, cresce até ~5):
+    [Registrar acontecimento] (abre o modal com o texto digitado na
+    descrição) e [Salvar nota] (Ctrl+Enter). Filtros numa linha só, junto
+    do [Timeline | Detalhado]: tipo (Tudo / Acontecimentos / Notas —
+    "Acontecimentos" = registrados + automáticos; chamados e NPS só em
+    "Tudo" e no setor), setor em lista suspensa (Todos, CS =
+    CS+Implantação+Migração, Treinamento, Suporte, Comercial, Financeiro,
+    NPS; com Suporte aparece Chamado / Atendimento / Registrado), Tags
+    (mesmo filtro da Timeline), Atualizar e ⓘ (legenda acontecimento ×
+    nota). Na aba Histórico o cabeçalho do cliente fica mais baixo.
+  - *Nota* (no banco, "comentário") entra no chip da **área atual de quem
+    escreveu** (cadastro do usuário); autor sem área só aparece em "Todos".
+    Com filtro de tag ou do Suporte, notas somem (não têm tag/categoria).
 
 ## Dashboard de Implantação
 
@@ -249,18 +293,14 @@ não significa implantado; a passagem pra Ongoing é manual).
   responsável (CSM), consultor comercial, etc.
 - Linha do tempo (histórico) do cliente, com modal em tela cheia: eventos
   manuais, ações de auditoria e tarefas aparecem numa mesma timeline.
-- **Histórico → Detalhado: comentário × acontecimento.** No Detalhado dá
-  pra registrar dois tipos de coisa:
-  - *Acontecimento* (botão "Acontecimento" → modal com Título, Setor, Tag,
-    Data, Responsável e Descrição): entra na Timeline, nas abas por setor e
-    atualiza a "última ação" do cliente — igual sempre foi.
-  - *Comentário* (campo de texto fixo embaixo do Detalhado, Ctrl+Enter
-    envia): anotação interna, **não vira acontecimento** — aparece só no
-    Detalhado, com autor e hora, e não mexe na Timeline, nas abas por setor
-    nem na "última ação". Só quem comentou ou um admin exclui; perfil
-    visualização não vê o campo.
-  - Um filtro no topo do Detalhado alterna Tudo / Acontecimentos /
-    Comentários.
+- **Histórico → Detalhado: nota × acontecimento** (estrutura da aba em
+  "Ficha do cliente — navegação"):
+  - *Acontecimento* (modal com Título, Setor, Tag, Data, Responsável e
+    Descrição): entra na Timeline e atualiza a "última ação" do cliente.
+  - *Nota* (antes chamada "comentário" na tela): anotação interna, **não
+    vira acontecimento** — aparece só no Detalhado, com autor, dia e hora, e
+    não mexe na Timeline nem na "última ação". Só quem escreveu ou um admin
+    exclui; perfil visualização não vê a caixa de escrita.
 - Motivo de atraso: campo explícito quando a implantação não está andando.
 - Objetivos de Implantação com sub-atividades: administradores gerenciam
   modelos em Configurações → Templates de Objetivos; analistas e
@@ -287,7 +327,7 @@ não significa implantado; a passagem pra Ongoing é manual).
 - Credencial da SSX do cliente, para autenticar operações na plataforma em
   nome dele quando necessário.
 - E-mail de boas-vindas.
-- Sub-aba "Financeiro" da Visão Geral da Ficha (substituiu "Progresso &
+- Aba "Financeiro" da Ficha (era sub-aba da Visão Geral; substituiu "Progresso &
   Marcos" em 2026-12-01): só leitura, agrupa Valor de contrato (cadastro) e
   Último boleto / Consumo / Delta uso x paga (planilha de CS), mais a "Linha
   do tempo dos boletos" (colunas "43 - 1" … "54 - 12" da aba Onboarding; mês
@@ -308,12 +348,12 @@ não significa implantado; a passagem pra Ongoing é manual).
   "43 - 1" … "54 - 12") e de qualquer outra coluna guardada em
   dados_planilha, mesmo sem mudança nos campos do cadastro (antes a linha só
   era regravada junto com outra mudança).
-- Documentos do cliente (sub-aba "Informações do Cliente" da Ficha): PDF da
+- Documentos do cliente (aba "Informações" da Ficha): PDF da
   ficha de entrada assinada e do contrato, um de cada por cliente (enviar de
   novo substitui o anterior). Guardado em tabela própria (`cliente_documentos`),
   não na linha do cliente — mantém a consulta do cadastro leve mesmo com
   PDFs anexados (ver `docs/DOCUMENTACAO_TECNICA.md`).
-- Ficha cadastral (sub-aba "Informações do Cliente" da Visão Geral da Ficha):
+- Ficha cadastral (aba "Informações" da Ficha, antes sub-aba da Visão Geral):
   cadastro do cliente no formato CRM/ERP, com as mesmas seções e campos do
   formulário de cadastro (inclusive Fase de vida, em Identificação) — Identificação, Relacionamento, Contrato & momento,
   Localização — mais Situação da implantação (calculada, só leitura) e
@@ -321,11 +361,11 @@ não significa implantado; a passagem pra Ongoing é manual).
   com contatos rápidos (WhatsApp), completude do cadastro (12 campos
   principais, só informativo — nenhum é obrigatório além do IdCentral),
   Documentos e Credencial SSX (a credencial fica só aqui, não aparece mais
-  na sub-aba Visão Geral). Abre em modo leitura; o botão "Editar" põe a
+  na Visão geral). Abre em modo leitura; o botão "Editar" põe a
   página inteira em modo edição e "Salvar alterações" grava tudo de uma vez
   (sem edição por campo/seção). IdCentral e Código IdCentral continuam só
   para administrador. "Migração" aparece só leitura (em andamento ou
-  nenhuma) — não é mais campo do cadastro. Sair da sub-aba/aba/cliente com alteração não salva
+  nenhuma) — não é mais campo do cadastro. Sair da aba/cliente com alteração não salva
   pede confirmação. A descrição da implantação continua na aba Implantação.
 
 ### Jornada de ativação (primeiros 30 dias) — virou checklist do objetivo universal

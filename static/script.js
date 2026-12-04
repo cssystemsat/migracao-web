@@ -27926,6 +27926,52 @@ function atualizarTimelineCaminhoVisual(container) {
   });
 }
 
+// ResizeObserver do "Caminho do cliente": um por contêiner, criado antes do
+// primeiro desenho (inclusive do adiado) e mantido entre re-renders.
+function observarLarguraTimelineCaminho(container) {
+  // Redesenha o traçado sempre que o container mudar de tamanho — inclusive
+  // ao recolher/expandir o sidebar retrátil, que muda a largura da área de
+  // conteúdo e, por consequência, a posição de cada bolinha. Observer é
+  // criado uma única vez por container (guardado nele mesmo) e sobrevive a
+  // re-renders (filtro de tag/setor, por exemplo), já que container.innerHTML
+  // = "" não apaga propriedades JS do próprio elemento.
+  if (typeof ResizeObserver !== "undefined" && !container._cobrinhaResizeObserver) {
+    const ro = new ResizeObserver(() => {
+      // Bloqueio de reentrância: um reflow completo (innerHTML = "" +
+      // reconstrução) pode por si só mudar a altura do container e,
+      // por tabela, fazer a barra de rolagem aparecer/desaparecer — o que
+      // dispara ESTE MESMO observer de novo. Sem essa trava, isso oscila
+      // indefinidamente e congela a aba inteira (foi o que travou o
+      // carregamento do SSXDesk). Ignora qualquer notificação que chegue
+      // enquanto um reflow nosso ainda está assentando.
+      if (container._cobrinhaReflowTravado) return;
+      const larguraAtual = container.getBoundingClientRect().width;
+      const itensPorLinhaAtual = calcularFichaTimelineItensPorLinha(larguraAtual);
+      // Só refaz a distribuição inteira se a largura mudou o bastante (> 40px
+      // — bem maior que uma barra de rolagem, ~15-17px) E isso de fato muda
+      // quantos acontecimentos cabem por linha. Resize pequeno só redesenha
+      // o traçado por cima do layout atual.
+      // "??" e não "||": largura 0 guardada é valor, não ausência.
+      const larguraAnterior = container._cobrinhaLarguraRender ?? larguraAtual;
+      const mudouBastante = Math.abs(larguraAtual - larguraAnterior) > 40;
+      if (mudouBastante && itensPorLinhaAtual !== container._cobrinhaItensPorLinha && container._cobrinhaArgsRender) {
+        container._cobrinhaReflowTravado = true;
+        const a = container._cobrinhaArgsRender;
+        renderFichaTimelineCaminho(container, a.contadorEl, a.eventosTodos, a.tagsExcluidas, a.setoresExcluidos, a.dataEntrada);
+        // Duas animation frames pra deixar o layout (e uma eventual
+        // barra de rolagem) assentar antes de voltar a reagir a resize.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          container._cobrinhaReflowTravado = false;
+        }));
+      } else {
+        atualizarTimelineCaminhoVisual(container);
+      }
+    });
+    ro.observe(container);
+    container._cobrinhaResizeObserver = ro;
+  }
+}
+
 // Monta o "Caminho do cliente": linhas de N eventos em zigue-zague (linha par
 // → esquerda pra direita, ímpar → invertida), com o marcador "Início" antes
 // do primeiro evento, um badge de dias entre cada par de eventos consecutivos
@@ -27949,6 +27995,24 @@ function renderFichaTimelineCaminho(container, contadorEl, eventosTodos, tagsExc
     .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
 
   contadorEl.textContent = `${eventos.length} acontecimento${eventos.length === 1 ? "" : "s"}`;
+
+  // Sem largura = ainda fora da página ou oculto (ex.: cartão montado antes
+  // de entrar no DOM, com os dados em cache). Antes disso caía no padrão de
+  // 4 por linha e ficava preso nele — por isso o formato mudava conforme o
+  // caminho até a aba. Agora espera: o observer (abaixo) ou o próximo frame
+  // desenham assim que houver largura real.
+  observarLarguraTimelineCaminho(container);
+  if (!container.isConnected || container.getBoundingClientRect().width <= 0) {
+    container._cobrinhaPendente = true;
+    requestAnimationFrame(() => {
+      if (container._cobrinhaPendente && container.isConnected && container.getBoundingClientRect().width > 0) {
+        const a = container._cobrinhaArgsRender;
+        renderFichaTimelineCaminho(container, a.contadorEl, a.eventosTodos, a.tagsExcluidas, a.setoresExcluidos, a.dataEntrada);
+      }
+    });
+    return;
+  }
+  container._cobrinhaPendente = false;
 
   // Largura real do container ANTES de reconstruir o conteúdo (innerHTML =
   // "" não muda a largura, já que ela vem do pai via flex column / block,
@@ -28053,48 +28117,8 @@ function renderFichaTimelineCaminho(container, contadorEl, eventosTodos, tagsExc
   });
 
   atualizarTimelineCaminhoVisual(container);
-
-  // Redesenha o traçado sempre que o container mudar de tamanho — inclusive
-  // ao recolher/expandir o sidebar retrátil, que muda a largura da área de
-  // conteúdo e, por consequência, a posição de cada bolinha. Observer é
-  // criado uma única vez por container (guardado nele mesmo) e sobrevive a
-  // re-renders (filtro de tag/setor, por exemplo), já que container.innerHTML
-  // = "" não apaga propriedades JS do próprio elemento.
-  if (typeof ResizeObserver !== "undefined" && !container._cobrinhaResizeObserver) {
-    const ro = new ResizeObserver(() => {
-      // Bloqueio de reentrância: um reflow completo (innerHTML = "" +
-      // reconstrução) pode por si só mudar a altura do container e,
-      // por tabela, fazer a barra de rolagem aparecer/desaparecer — o que
-      // dispara ESTE MESMO observer de novo. Sem essa trava, isso oscila
-      // indefinidamente e congela a aba inteira (foi o que travou o
-      // carregamento do SSXDesk). Ignora qualquer notificação que chegue
-      // enquanto um reflow nosso ainda está assentando.
-      if (container._cobrinhaReflowTravado) return;
-      const larguraAtual = container.getBoundingClientRect().width;
-      const itensPorLinhaAtual = calcularFichaTimelineItensPorLinha(larguraAtual);
-      // Só refaz a distribuição inteira se a largura mudou o bastante (> 40px
-      // — bem maior que uma barra de rolagem, ~15-17px) E isso de fato muda
-      // quantos acontecimentos cabem por linha. Resize pequeno só redesenha
-      // o traçado por cima do layout atual.
-      const larguraAnterior = container._cobrinhaLarguraRender || larguraAtual;
-      const mudouBastante = Math.abs(larguraAtual - larguraAnterior) > 40;
-      if (mudouBastante && itensPorLinhaAtual !== container._cobrinhaItensPorLinha && container._cobrinhaArgsRender) {
-        container._cobrinhaReflowTravado = true;
-        const a = container._cobrinhaArgsRender;
-        renderFichaTimelineCaminho(container, a.contadorEl, a.eventosTodos, a.tagsExcluidas, a.setoresExcluidos, a.dataEntrada);
-        // Duas animation frames pra deixar o layout (e uma eventual
-        // barra de rolagem) assentar antes de voltar a reagir a resize.
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          container._cobrinhaReflowTravado = false;
-        }));
-      } else {
-        atualizarTimelineCaminhoVisual(container);
-      }
-    });
-    ro.observe(container);
-    container._cobrinhaResizeObserver = ro;
-  }
 }
+
 
 async function carregarFichaTimeline(implantacao, forcarRecarga, card) {
   const contadorEl = card._fichaTimelineContador;
@@ -28133,7 +28157,8 @@ function construirFichaHistoricoVazio(titulo, texto) {
   return vazio;
 }
 
-function construirFichaTimelineCard(implantacao) {
+// `barra`: linha de controles do Histórico (ver construirFichaHistorico).
+function construirFichaTimelineCard(implantacao, barra) {
   const card = document.createElement("div");
   card.className = "ficha-painel";
 
@@ -28145,9 +28170,11 @@ function construirFichaTimelineCard(implantacao) {
     return card;
   }
 
-  const toolbar = document.createElement("div");
-  toolbar.className = "ficha-timeline-toolbar";
-
+  // Controles na barra única do Histórico, no mesmo padrão do Detalhado
+  // (2026-12-04): Adicionar acontecimento + Tags + Atualizar + ⓘ à direita.
+  // A legenda de cores das tags fica no topo do cartão, como antes.
+  const legendaWrap = document.createElement("div");
+  legendaWrap.className = "ficha-timeline-toolbar";
   const legenda = document.createElement("div");
   legenda.className = "ficha-timeline-legenda";
   const legendaTitulo = document.createElement("span");
@@ -28164,22 +28191,8 @@ function construirFichaTimelineCard(implantacao) {
     item.appendChild(document.createTextNode(nome));
     legenda.appendChild(item);
   });
-  toolbar.appendChild(legenda);
-
-  const acoes = document.createElement("div");
-  acoes.className = "ficha-timeline-toolbar-acoes";
-
-  const btnAtualizar = document.createElement("button");
-  btnAtualizar.type = "button";
-  btnAtualizar.className = "btn-secondary";
-  btnAtualizar.innerHTML = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg><span>Atualizar</span>';
-  btnAtualizar.addEventListener("click", () => carregarFichaTimeline(implantacao, true, card));
-  acoes.appendChild(btnAtualizar);
-
-  // Filtros "por exclusão" (estilo AutoFiltro do Excel) — Tags e Setor,
-  // independentes entre si (ver construirFiltroExcelCheckbox). Sempre
-  // redesenha com eventos reais + chamados sintéticos juntos (mesma lista
-  // que alimenta o render inicial), senão o filtro "esquece" os chamados.
+  legendaWrap.appendChild(legenda);
+  card.appendChild(legendaWrap);
   const rerenderTimelineFiltrada = () => {
     const chamadosAtuais = construirEventosSinteticosChamados(fichaChamadosConcluidosGeralAtuais(implantacao.id));
     const wootricAtuais = construirEventosSinteticosWootric(fichaWootricAtuaisValidas(implantacao.id));
@@ -28191,19 +28204,22 @@ function construirFichaTimelineCard(implantacao) {
   };
   const opcoesTags = EVENTO_TAGS_FILTRAVEIS.map(([nome, cor]) => [nome, nome, cor])
     .concat([[FICHA_TIMELINE_SEM_TAG, "(Sem tag)", EVENTO_TAG_COR_PADRAO]]);
-  acoes.appendChild(construirFiltroExcelCheckbox("Tags", opcoesTags, fichaTimelineTagsExcluidas, rerenderTimelineFiltrada));
-  const opcoesSetores = IMPLANTACAO_SETORES.map((nome) => [nome, nome, IMPLANTACAO_SETOR_COR[nome]]);
-  acoes.appendChild(construirFiltroExcelCheckbox("Setor", opcoesSetores, fichaTimelineSetoresExcluidos, rerenderTimelineFiltrada));
-
-  const btnAdicionar = document.createElement("button");
-  btnAdicionar.type = "button";
-  btnAdicionar.className = "btn-secondary";
-  btnAdicionar.textContent = "Adicionar acontecimento";
-  btnAdicionar.addEventListener("click", () => abrirModalFichaChatEvento(implantacao));
-  acoes.appendChild(btnAdicionar);
-
-  toolbar.appendChild(acoes);
-  card.appendChild(toolbar);
+  const direita = document.createElement("div");
+  direita.className = "ficha-historico-topo-direita";
+  if (podeOperarFicha()) {
+    const btnAdicionar = document.createElement("button");
+    btnAdicionar.type = "button";
+    btnAdicionar.className = "btn-secondary";
+    btnAdicionar.textContent = "Adicionar acontecimento";
+    btnAdicionar.addEventListener("click", () => abrirModalFichaChatEvento(implantacao));
+    direita.appendChild(btnAdicionar);
+  }
+  direita.appendChild(construirFiltroExcelCheckbox("Tags", opcoesTags, fichaTimelineTagsExcluidas, rerenderTimelineFiltrada));
+  direita.appendChild(construirBotaoAtualizarHistorico(() => carregarFichaTimeline(implantacao, true, card)));
+  direita.appendChild(construirInfoHistorico(
+    "Timeline: acontecimentos registrados, chamados do SSXDesk e avaliações NPS, em ordem de data. Notas não aparecem aqui."
+  ));
+  barra.appendChild(direita);
 
   const corpo = document.createElement("div");
   corpo.className = "ficha-timeline-corpo";
@@ -28365,21 +28381,18 @@ function corFichaChatEvento(ev) {
 // Callback de "editar" do chat — só o Detalhado liga (ver renderFichaDetalhado).
 let fichaChatAoEditarEvento = null;
 
+// Cartão compacto do acontecimento (2026-12-04), em 2 linhas:
+//   1) tag + título (negrito) + data à direita (+ editado / lápis)
+//   2) autor · setor · origem (importado…) · descrição (1 linha)
+// A descrição fica cortada; clicar no cartão mostra ela inteira.
 function construirFichaChatMensagem(ev) {
   const bolha = document.createElement("div");
   bolha.className = "ficha-chat-mensagem" + (ev.sintetico ? " sintetico" : "");
-  // Faixa de cor à esquerda do cartão = mesma cor da bolinha do rail
-  // (Tag primeiro, senão Setor) — ajuda a bater o olho no tipo do registro.
+  // Faixa de cor à esquerda = cor da tag (senão a do setor).
   bolha.style.setProperty("--ficha-chat-acento", corFichaChatEvento(ev));
 
-  const topo = document.createElement("div");
-  topo.className = "ficha-chat-mensagem-topo";
-
-  const setorSpan = document.createElement("span");
-  setorSpan.className = "ficha-chat-mensagem-setor";
-  setorSpan.textContent = ev.setor || "—";
-  topo.appendChild(setorSpan);
-
+  const linha1 = document.createElement("div");
+  linha1.className = "ficha-chat-mensagem-linha1";
   if (ev.tag) {
     const chip = EVENTO_TAG_CHIP[ev.tag];
     const tagSpan = document.createElement("span");
@@ -28387,24 +28400,13 @@ function construirFichaChatMensagem(ev) {
     tagSpan.style.backgroundColor = chip ? chip.bg : "var(--cinza-100)";
     tagSpan.style.color = chip ? chip.fg : "var(--cinza-700)";
     tagSpan.textContent = ev.tag;
-    topo.appendChild(tagSpan);
+    linha1.appendChild(tagSpan);
   }
-
-  if (ev.tipoHistorico) {
-    const tipoSpan = document.createElement("span");
-    tipoSpan.className = "ficha-chat-mensagem-tipo";
-    tipoSpan.dataset.tipo = ev.tipoHistorico.chave;
-    tipoSpan.textContent = ev.tipoHistorico.rotulo;
-    topo.appendChild(tipoSpan);
-  }
-
-  if (ev.sintetico && !ev.tipoHistorico) {
-    const sinteticoSpan = document.createElement("span");
-    sinteticoSpan.className = "ficha-chat-mensagem-sintetico-rotulo";
-    sinteticoSpan.textContent = ev.sinteticoRotulo || "registrado no cadastro de migração";
-    topo.appendChild(sinteticoSpan);
-  }
-  // Acontecimento editado (2026-12-01): marca + quando/quem no hover.
+  const titulo = document.createElement("span");
+  titulo.className = "ficha-chat-mensagem-titulo";
+  titulo.textContent = ev.titulo;
+  titulo.title = ev.titulo || "";
+  linha1.appendChild(titulo);
   if (ev.editado_em) {
     const ed = document.createElement("span");
     ed.className = "ficha-chat-mensagem-editado";
@@ -28412,7 +28414,14 @@ function construirFichaChatMensagem(ev) {
     const txt = Number.isNaN(quando.getTime()) ? "" : `${quando.toLocaleDateString("pt-BR")} ${horaLocalDe(ev.editado_em)}`;
     ed.textContent = "(editado)";
     ed.title = `Editado em ${txt}${ev.editado_por ? ` por ${ev.editado_por}` : ""}`;
-    topo.appendChild(ed);
+    linha1.appendChild(ed);
+  }
+  if (ev.data) {
+    const dataSpan = document.createElement("time");
+    dataSpan.className = "ficha-chat-mensagem-data";
+    dataSpan.dateTime = ev.data;
+    dataSpan.textContent = formatarDataBRSimples(ev.data);
+    linha1.appendChild(dataSpan);
   }
   if (!ev.sintetico && ev.id && fichaChatAoEditarEvento && podeOperarFicha()) {
     const btnEditar = document.createElement("button");
@@ -28422,30 +28431,33 @@ function construirFichaChatMensagem(ev) {
     btnEditar.setAttribute("aria-label", "Editar acontecimento");
     btnEditar.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>';
     const cb = fichaChatAoEditarEvento;
-    btnEditar.addEventListener("click", () => cb(ev));
-    topo.appendChild(btnEditar);
+    btnEditar.addEventListener("click", (e) => { e.stopPropagation(); cb(ev); });
+    linha1.appendChild(btnEditar);
   }
-  bolha.appendChild(topo);
+  bolha.appendChild(linha1);
 
-  const titulo = document.createElement("p");
-  titulo.className = "ficha-chat-mensagem-titulo";
-  titulo.textContent = ev.titulo;
-  bolha.appendChild(titulo);
-
+  const linha2 = document.createElement("div");
+  linha2.className = "ficha-chat-mensagem-linha2";
+  const partes = [];
+  if (ev.responsavel) partes.push(["ficha-chat-mensagem-responsavel", ev.responsavel]);
+  if (ev.setor) partes.push(["ficha-chat-mensagem-setor", ev.setor]);
+  if (ev.sintetico) partes.push(["ficha-chat-mensagem-sintetico-rotulo", ev.sinteticoRotulo || "registrado no cadastro de migração"]);
+  partes.forEach(([classe, texto]) => {
+    const span = document.createElement("span");
+    span.className = classe;
+    span.textContent = texto;
+    linha2.appendChild(span);
+  });
   if (ev.descricao) {
-    const desc = document.createElement("p");
+    const desc = document.createElement("span");
     desc.className = "ficha-chat-mensagem-descricao";
     desc.textContent = ev.descricao;
-    bolha.appendChild(desc);
+    linha2.appendChild(desc);
+    bolha.classList.add("com-descricao");
+    bolha.title = "Clique para ver a descrição inteira";
+    bolha.addEventListener("click", () => bolha.classList.toggle("expandido"));
   }
-
-  if (ev.responsavel) {
-    const resp = document.createElement("p");
-    resp.className = "ficha-chat-mensagem-responsavel";
-    resp.textContent = ev.responsavel;
-    bolha.appendChild(resp);
-  }
-
+  if (linha2.children.length) bolha.appendChild(linha2);
   return bolha;
 }
 
@@ -28468,8 +28480,9 @@ function construirFichaChatItem(ev) {
   return item;
 }
 
-// --- Comentários (Histórico → Detalhado) ---
-// Comentário é anotação interna: mora em /api/clientes/<id>/comentarios
+// --- Notas (Histórico → Detalhado) ---
+// Na tela é "Nota" (2026-12-04); no banco/API continua "comentário".
+// Nota é anotação interna: mora em /api/clientes/<id>/comentarios
 // (tabela própria), aparece SÓ no Detalhado e nunca vira acontecimento —
 // não entra na Timeline, nas abas por setor nem na "última ação" do cliente.
 let fichaComentariosClienteId = null;
@@ -28530,14 +28543,10 @@ function construirFichaComentarioItem(c, aoExcluir) {
   autor.className = "ficha-comentario-autor";
   autor.textContent = c.autor_nome || "Usuário";
   topo.appendChild(autor);
-  const rotulo = document.createElement("span");
-  rotulo.className = "ficha-comentario-rotulo";
-  rotulo.textContent = "comentou";
-  topo.appendChild(rotulo);
   const hora = document.createElement("time");
   hora.className = "ficha-comentario-hora";
   hora.dateTime = c.criado_em;
-  hora.textContent = horaLocalDe(c.criado_em);
+  hora.textContent = `${formatarDataBRSimples(dataLocalIsoDe(c.criado_em))} às ${horaLocalDe(c.criado_em)}`;
   hora.title = formatarDataHoraChamado(c.criado_em);
   topo.appendChild(hora);
 
@@ -28545,8 +28554,8 @@ function construirFichaComentarioItem(c, aoExcluir) {
     const btnExcluir = document.createElement("button");
     btnExcluir.type = "button";
     btnExcluir.className = "ficha-comentario-excluir";
-    btnExcluir.title = "Excluir comentário";
-    btnExcluir.setAttribute("aria-label", "Excluir comentário");
+    btnExcluir.title = "Excluir nota";
+    btnExcluir.setAttribute("aria-label", "Excluir nota");
     btnExcluir.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
     btnExcluir.addEventListener("click", () => aoExcluir(c, btnExcluir));
     topo.appendChild(btnExcluir);
@@ -28594,6 +28603,7 @@ function renderFichaChat(container, eventos, comentarios = [], opcoes = {}) {
     ));
     return;
   }
+  // Formato chat: mais antigo em cima, mais recente embaixo (e rola pro fim).
   itens.sort((a, b) => a.chave.localeCompare(b.chave));
   // Mensagens do mesmo dia ficam juntas sob um só divisor de data (igual
   // chat de verdade) — cada mensagem individual não repete mais a data.
@@ -28663,6 +28673,8 @@ function abrirModalFichaChatEvento(implantacao, evento = null, opcoes = {}) {
   }
   inputFichaChatEventoData.value = dataLocalIsoDe(Date.now());
   inputFichaChatEventoResponsavel.value = document.body.dataset.usuarioResponsavel || "";
+  // Texto vindo da caixa do Detalhado / de uma nota vira a descrição.
+  if (opcoes.descricao) textareaFichaChatEventoDescricao.value = opcoes.descricao;
   overlayFichaChatEvento.classList.remove("hidden");
   inputFichaChatEventoTitulo.focus();
 }
@@ -28712,16 +28724,114 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
   }
 });
 
-// --- Aba Detalhado: filtro Tudo/Acontecimentos/Comentários + composer ---
+// --- Histórico da Ficha (2026-12-04) ---
+// Um nível só: seletor [Timeline | Detalhado], sem abas internas.
+// - Timeline: "Caminho do cliente", como antes; filtro só de Tags.
+// - Detalhado: história completa — acontecimentos registrados + automáticos
+//   de migração + chamados/atendimentos (SSXDesk) + NPS (Wootric) + notas.
+//   Filtros combináveis: tipo (Tudo/Acontecimentos/Notas), chips de setor
+//   (reproduzem as antigas abas CS/Treinamento/Suporte/Comercial/
+//   Financeiro/NPS), Tags e, só com o chip Suporte, Chamado/Atendimento/
+//   Registrado.
+// "Nota" é o rótulo de tela do que o banco chama de comentário
+// (cliente_comentarios) — só mudou o nome exibido.
+
+const FICHA_HISTORICO_VISOES = [["timeline", "Timeline"], ["detalhado", "Detalhado"]];
+let fichaHistoricoVisao = "timeline";
+
+// Tipo: Chamados e NPS NÃO são tipos — aparecem em "Tudo" e nos chips de
+// setor (Suporte, NPS). "Acontecimentos" = registrados + automáticos de
+// migração.
 const FICHA_DETALHADO_FILTROS = [
   ["tudo", "Tudo"],
   ["acontecimentos", "Acontecimentos"],
-  ["comentarios", "Comentários"],
+  ["notas", "Notas"],
 ];
 let fichaDetalhadoFiltro = "tudo";
 
+// [chave, rótulo, setores dos acontecimentos que entram]. CS junta
+// Implantação e Migração, igual à antiga aba CS. Nota entra no chip da
+// ÁREA ATUAL de quem escreveu (autor_area, de usuarios.area).
+const FICHA_HISTORICO_SETORES = [
+  ["", "Todos", []],
+  ["cs", "CS", ["CS", "Implantação", "Migração"]],
+  ["treinamento", "Treinamento", ["Treinamento"]],
+  ["suporte", "Suporte", ["Suporte"]],
+  ["comercial", "Comercial", ["Comercial"]],
+  ["financeiro", "Financeiro", ["Financeiro"]],
+  ["nps", "NPS", ["NPS"]],
+];
+let fichaDetalhadoSetor = "";
+
+const FICHA_SUPORTE_FILTROS_CATEGORIA = [
+  ["", "Todos os tipos"],
+  ["chamado", "Chamado"],
+  ["atendimento", "Atendimento"],
+  ["registrado", "Acontecimento registrado"],
+];
+let fichaSuporteFiltroCategoria = "";
+
+// Texto digitado e ainda não salvo na caixa do Detalhado: sobrevive ao
+// redesenho da aba (troca de filtro, chamados/NPS chegando em segundo plano).
+let fichaNotaRascunho = { clienteId: null, texto: "" };
+
 function podeOperarFicha() {
   return document.body.dataset.usuarioPerfil !== "visualizacao";
+}
+
+// Chamado/atendimento do SSXDesk e avaliação da Wootric: entram em "Tudo" e
+// nos chips, nunca em "Acontecimentos".
+function eventoHistoricoExterno(ev) {
+  const id = String(ev.id || "");
+  return id.startsWith("sintetico-chamado-") || id.startsWith("sintetico-wootric-");
+}
+
+function categoriaSuporteDoEvento(ev) {
+  if (String(ev.id || "").startsWith("sintetico-chamado-")) {
+    return ev.categoriaChamado === CHAMADO_CATEGORIA_ATENDIMENTO_CHAT ? "atendimento" : "chamado";
+  }
+  return "registrado";
+}
+
+// Aplica setor + tags (+ subfiltro do Suporte) e separa por tipo — os
+// contadores do filtro de tipo mostram o que sobra com os outros filtros.
+function filtrarFichaDetalhado(eventos, notas) {
+  const setores = (FICHA_HISTORICO_SETORES.find(([chave]) => chave === fichaDetalhadoSetor) || FICHA_HISTORICO_SETORES[0])[2];
+  const subfiltroSuporte = fichaDetalhadoSetor === "suporte" ? fichaSuporteFiltroCategoria : "";
+  const filtroTagAtivo = fichaTimelineTagsExcluidas.size > 0;
+
+  const eventosFiltrados = (eventos || []).filter((ev) =>
+    (!setores.length || setores.includes(ev.setor))
+    && !fichaTimelineTagsExcluidas.has(ev.tag || FICHA_TIMELINE_SEM_TAG)
+    && (!subfiltroSuporte || categoriaSuporteDoEvento(ev) === subfiltroSuporte)
+  );
+  // Nota não tem tag nem categoria de suporte: some com esses filtros.
+  const notasFiltradas = filtroTagAtivo || subfiltroSuporte ? [] : (notas || []).filter((n) =>
+    !setores.length || setores.includes(n.autor_area)
+  );
+  const acontecimentos = eventosFiltrados.filter((ev) => !eventoHistoricoExterno(ev));
+  return {
+    tudo: { eventos: eventosFiltrados, notas: notasFiltradas },
+    acontecimentos: { eventos: acontecimentos, notas: [] },
+    notas: { eventos: [], notas: notasFiltradas },
+  };
+}
+
+// Avisos de fonte que não carregou (ou ainda está carregando) — só quando o
+// filtro atual mostraria dados dela.
+function avisosFichaDetalhado(implantacao) {
+  const avisos = [];
+  const mostraChamados = fichaDetalhadoFiltro === "tudo" && ["", "suporte"].includes(fichaDetalhadoSetor);
+  const mostraWootric = fichaDetalhadoFiltro === "tudo" && ["", "nps"].includes(fichaDetalhadoSetor);
+  if (mostraChamados) {
+    const carregando = fichaChamadosClienteId !== implantacao.id || fichaChamadosAtual === null;
+    if (carregando) avisos.push("Buscando chamados e atendimentos do SSXDesk...");
+    else if (fichaChamadosAtual === "erro") avisos.push(`Não foi possível carregar chamados do SSXDesk: ${fichaChamadosErro || "tente novamente mais tarde."}`);
+  }
+  if (mostraWootric && fichaWootricClienteId === implantacao.id && fichaWootricAtual === "erro") {
+    avisos.push("Não foi possível carregar as avaliações da Wootric. Os acontecimentos NPS registrados continuam disponíveis.");
+  }
+  return avisos;
 }
 
 function renderFichaDetalhado(card, implantacao) {
@@ -28730,27 +28840,33 @@ function renderFichaDetalhado(card, implantacao) {
     fichaTimelineClienteIdCache === implantacao.id ? fichaTimelineEventosCache : [], migracoes,
     fichaChamadosConcluidosAtuais(implantacao.id), fichaWootricAtuaisValidas(implantacao.id)
   );
-  const comentarios = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
+  const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
+  const porTipo = filtrarFichaDetalhado(eventos, notas);
 
-  card._fichaDetalhadoContadores.tudo.textContent = String(eventos.length + comentarios.length);
-  card._fichaDetalhadoContadores.acontecimentos.textContent = String(eventos.length);
-  card._fichaDetalhadoContadores.comentarios.textContent = String(comentarios.length);
+  FICHA_DETALHADO_FILTROS.forEach(([chave]) => {
+    const grupo = porTipo[chave];
+    card._fichaDetalhadoContadores[chave].textContent = String(grupo.eventos.length + grupo.notas.length);
+  });
 
-  const soComentarios = fichaDetalhadoFiltro === "comentarios";
-  const soAcontecimentos = fichaDetalhadoFiltro === "acontecimentos";
+  card._fichaDetalhadoAvisos.innerHTML = "";
+  avisosFichaDetalhado(implantacao).forEach((texto) => {
+    const p = document.createElement("p");
+    p.className = "placeholder";
+    p.textContent = texto;
+    card._fichaDetalhadoAvisos.appendChild(p);
+  });
+
+  const filtroAtivo = fichaDetalhadoSetor || fichaTimelineTagsExcluidas.size > 0;
+  const atual = porTipo[fichaDetalhadoFiltro] || porTipo.tudo;
   fichaChatAoEditarEvento = (ev) => abrirModalFichaChatEvento(implantacao, ev);
-  renderFichaChat(
-    card._fichaChatLista,
-    soComentarios ? [] : eventos,
-    soAcontecimentos ? [] : comentarios,
-    {
-      aoExcluirComentario: (c, btn) => excluirFichaComentario(card, implantacao, c, btn),
-      vazioTitulo: soComentarios ? "Nenhum comentário ainda" : "Nada registrado ainda",
-      vazioTexto: soComentarios
-        ? "Escreva no campo abaixo — comentários ficam só aqui, fora da Timeline."
-        : "Registre um acontecimento ou escreva um comentário no campo abaixo.",
-    }
-  );
+  renderFichaChat(card._fichaChatLista, atual.eventos, atual.notas, {
+    aoExcluirComentario: (c, btn) => excluirFichaComentario(implantacao, c, btn),
+    vazioTitulo: filtroAtivo ? "Nada com esses filtros"
+      : fichaDetalhadoFiltro === "notas" ? "Nenhuma nota ainda" : "Nada registrado ainda",
+    vazioTexto: filtroAtivo ? "Troque o setor ou as tags para ver mais registros."
+      : fichaDetalhadoFiltro === "notas" ? "Escreva no campo abaixo — notas ficam só aqui, fora da Timeline."
+      : "Registre um acontecimento ou escreva uma nota no campo abaixo.",
+  });
   fichaChatAoEditarEvento = null;
 }
 
@@ -28768,8 +28884,32 @@ async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
   }
 }
 
-async function excluirFichaComentario(card, implantacao, comentario, btn) {
-  if (!confirm("Excluir este comentário?")) return;
+// Notas mudaram (criada/excluída): redesenha quem estiver mostrando elas.
+// Ponto único de aviso — o painel lateral de Notas (etapa 5) entra aqui.
+function fichaNotasMudaram(clienteId) {
+  if (fichaAbaAtual === "historico" && fichaHistoricoVisao === "detalhado"
+    && fichaClienteAtual?.implantacao?.id === clienteId) {
+    mostrarFichaAba("historico");
+  }
+}
+
+// Grava uma nota e atualiza o cache compartilhado. Usado pela caixa do
+// Detalhado (e, na etapa 5, pelo painel de Notas). Lança erro se falhar.
+async function salvarNotaFicha(clienteId, texto) {
+  const r = await fetch(`/api/clientes/${clienteId}/comentarios`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ texto }),
+  });
+  const data = await parseJsonResponse(r);
+  if (!data.ok) throw new Error(data.error || "falha desconhecida");
+  if (fichaComentariosClienteId === clienteId) fichaComentariosCache = fichaComentariosCache.concat([data.comentario]);
+  fichaNotasMudaram(clienteId);
+  return data.comentario;
+}
+
+async function excluirFichaComentario(implantacao, comentario, btn) {
+  if (!confirm("Excluir esta nota?")) return;
   btn.disabled = true;
   try {
     const r = await fetch(`/api/clientes/${implantacao.id}/comentarios/${comentario.id}`, { method: "DELETE" });
@@ -28781,14 +28921,17 @@ async function excluirFichaComentario(card, implantacao, comentario, btn) {
     if (fichaComentariosClienteId === implantacao.id) {
       fichaComentariosCache = fichaComentariosCache.filter((c) => c.id !== comentario.id);
     }
-    renderFichaDetalhado(card, implantacao);
+    fichaNotasMudaram(implantacao.id);
   } catch (err) {
     btn.disabled = false;
     alert(`Erro ao excluir: ${String(err)}`);
   }
 }
 
-function construirFichaDetalhadoComposer(card, implantacao) {
+// Caixa de escrita do topo do Detalhado: [Registrar acontecimento] [Salvar nota].
+// "Registrar acontecimento" abre a janela de sempre com o texto digitado na
+// descrição; a caixa só é limpa quando o acontecimento for salvo.
+function construirFichaDetalhadoComposer(implantacao) {
   const composer = document.createElement("form");
   composer.className = "ficha-comentario-composer";
 
@@ -28796,31 +28939,35 @@ function construirFichaDetalhadoComposer(card, implantacao) {
   textarea.className = "ficha-comentario-composer-texto";
   textarea.rows = 1;
   textarea.maxLength = 4000;
-  textarea.placeholder = "Escreva um comentário… (não entra na Timeline)";
-  textarea.setAttribute("aria-label", "Novo comentário");
+  textarea.placeholder = "Escreva uma nota… (não entra na Timeline)";
+  textarea.setAttribute("aria-label", "Nova nota");
+  if (fichaNotaRascunho.clienteId === implantacao.id) textarea.value = fichaNotaRascunho.texto;
   composer.appendChild(textarea);
 
   const acoes = document.createElement("div");
   acoes.className = "ficha-comentario-composer-acoes";
   const dica = document.createElement("span");
   dica.className = "ficha-comentario-composer-dica";
-  dica.textContent = "Ctrl + Enter para enviar";
+  dica.textContent = "Ctrl + Enter salva a nota";
   acoes.appendChild(dica);
 
   const btnAcontecimento = document.createElement("button");
   btnAcontecimento.type = "button";
   btnAcontecimento.className = "btn-secondary ficha-comentario-composer-btn";
   btnAcontecimento.title = "Registrar um acontecimento (entra na Timeline)";
-  btnAcontecimento.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg><span>Acontecimento</span>';
-  btnAcontecimento.addEventListener("click", () => abrirModalFichaChatEvento(implantacao));
-  // Fora do balão do comentário (2026-12-01): vai ao lado, ver construirFichaDetalhadoChat.
-  composer._btnAcontecimento = btnAcontecimento;
+  btnAcontecimento.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg><span>Registrar acontecimento</span>';
+  btnAcontecimento.addEventListener("click", () => {
+    abrirModalFichaChatEvento(implantacao, null, {
+      descricao: textarea.value.trim(),
+      aoSalvar: () => { fichaNotaRascunho = { clienteId: implantacao.id, texto: "" }; },
+    });
+  });
+  acoes.appendChild(btnAcontecimento);
 
   const btnEnviar = document.createElement("button");
   btnEnviar.type = "submit";
   btnEnviar.className = "btn-primary ficha-comentario-composer-btn";
-  btnEnviar.disabled = true;
-  btnEnviar.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Comentar</span>';
+  btnEnviar.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Salvar nota</span>';
   acoes.appendChild(btnEnviar);
   composer.appendChild(acoes);
 
@@ -28828,16 +28975,22 @@ function construirFichaDetalhadoComposer(card, implantacao) {
   let enviando = false;
   const ajustarAltura = () => {
     textarea.style.height = "auto";
-    textarea.style.height = `${Math.min(textarea.scrollHeight, 160)}px`;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, 112)}px`; // ~5 linhas
+    // Barra de rolagem só quando passa do limite.
+    textarea.style.overflowY = textarea.scrollHeight > 112 ? "auto" : "hidden";
     btnEnviar.disabled = enviando || !textarea.value.trim();
   };
-  textarea.addEventListener("input", ajustarAltura);
+  textarea.addEventListener("input", () => {
+    fichaNotaRascunho = { clienteId: implantacao.id, texto: textarea.value };
+    ajustarAltura();
+  });
   textarea.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       composer.requestSubmit();
     }
   });
+  requestAnimationFrame(ajustarAltura);
 
   composer.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -28847,39 +29000,46 @@ function construirFichaDetalhadoComposer(card, implantacao) {
     btnEnviar.disabled = true;
     textarea.disabled = true;
     try {
-      const r = await fetch(`/api/clientes/${implantacao.id}/comentarios`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ texto }),
-      });
-      const data = await parseJsonResponse(r);
-      if (!data.ok) {
-        alert(`Erro ao comentar: ${data.error || "falha desconhecida"}`);
-        return;
-      }
-      if (fichaComentariosClienteId === implantacao.id) fichaComentariosCache = fichaComentariosCache.concat([data.comentario]);
-      textarea.value = "";
-      // Quem acabou de comentar quer ver o comentário — sai do filtro
-      // "Acontecimentos" se estiver nele.
-      if (fichaDetalhadoFiltro === "acontecimentos") {
-        fichaDetalhadoFiltro = "tudo";
-        card._fichaDetalhadoMarcarFiltro();
-      }
-      renderFichaDetalhado(card, implantacao);
+      fichaNotaRascunho = { clienteId: implantacao.id, texto: "" };
+      await salvarNotaFicha(implantacao.id, texto);
     } catch (err) {
-      alert(`Erro ao comentar: ${String(err)}`);
-    } finally {
+      fichaNotaRascunho = { clienteId: implantacao.id, texto };
+      alert(`Erro ao salvar nota: ${String(err.message || err)}`);
       enviando = false;
       textarea.disabled = false;
       ajustarAltura();
-      textarea.focus();
     }
   });
-
   return composer;
 }
 
-function construirFichaDetalhadoChat(implantacao) {
+// Controle segmentado (mesmo visual do filtro de tipo do Detalhado).
+function construirSeletorSegmentadoFicha(opcoes, ativa, aoTrocar, rotuloAria) {
+  const grupo = document.createElement("div");
+  grupo.className = "ficha-detalhado-filtros";
+  grupo.setAttribute("role", "tablist");
+  if (rotuloAria) grupo.setAttribute("aria-label", rotuloAria);
+  const botoes = {};
+  opcoes.forEach(([chave, rotulo]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ficha-detalhado-filtro" + (chave === ativa ? " ativo" : "");
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(chave === ativa));
+    const texto = document.createElement("span");
+    texto.textContent = rotulo;
+    btn.appendChild(texto);
+    btn.addEventListener("click", () => { if (chave !== ativa) aoTrocar(chave); });
+    botoes[chave] = btn;
+    grupo.appendChild(btn);
+  });
+  grupo._botoes = botoes;
+  return grupo;
+}
+
+// `barra`: a linha de controles do Histórico (já com [Timeline | Detalhado]);
+// tipo, setor, subfiltro do Suporte, Tags, Atualizar e ⓘ entram nela.
+function construirFichaDetalhadoChat(implantacao, barra) {
   const card = document.createElement("div");
   card.className = "ficha-painel ficha-detalhado-card";
 
@@ -28891,313 +29051,127 @@ function construirFichaDetalhadoChat(implantacao) {
     return card;
   }
 
-  const toolbar = document.createElement("div");
-  toolbar.className = "ficha-detalhado-toolbar";
-  const filtros = document.createElement("div");
-  filtros.className = "ficha-detalhado-filtros";
-  filtros.setAttribute("role", "tablist");
+  // Tipo (com contadores).
+  const tipos = construirSeletorSegmentadoFicha(FICHA_DETALHADO_FILTROS, fichaDetalhadoFiltro, (chave) => {
+    fichaDetalhadoFiltro = chave;
+    mostrarFichaAba("historico");
+  }, "Tipo de registro");
   card._fichaDetalhadoContadores = {};
-  const botoesFiltro = {};
-  FICHA_DETALHADO_FILTROS.forEach(([chave, rotulo]) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "ficha-detalhado-filtro";
-    btn.setAttribute("role", "tab");
-    const texto = document.createElement("span");
-    texto.textContent = rotulo;
+  Object.entries(tipos._botoes).forEach(([chave, btn]) => {
     const contador = document.createElement("span");
     contador.className = "ficha-detalhado-filtro-contador";
     contador.textContent = "–";
-    btn.append(texto, contador);
-    btn.addEventListener("click", () => {
-      if (fichaDetalhadoFiltro === chave) return;
-      fichaDetalhadoFiltro = chave;
-      card._fichaDetalhadoMarcarFiltro();
-      renderFichaDetalhado(card, implantacao);
-    });
+    btn.appendChild(contador);
     card._fichaDetalhadoContadores[chave] = contador;
-    botoesFiltro[chave] = btn;
-    filtros.appendChild(btn);
   });
-  card._fichaDetalhadoMarcarFiltro = () => {
-    Object.entries(botoesFiltro).forEach(([chave, btn]) => {
-      btn.classList.toggle("ativo", chave === fichaDetalhadoFiltro);
-      btn.setAttribute("aria-selected", String(chave === fichaDetalhadoFiltro));
-    });
-  };
-  card._fichaDetalhadoMarcarFiltro();
-  toolbar.appendChild(filtros);
+  barra.appendChild(tipos);
 
-  const legenda = document.createElement("div");
-  legenda.className = "ficha-detalhado-legenda";
-  legenda.innerHTML = '<span><i class="ficha-detalhado-legenda-ponto"></i>Acontecimento · entra na Timeline</span><span><i class="ficha-detalhado-legenda-ponto comentario"></i>Comentário · só aqui</span>';
-  toolbar.appendChild(legenda);
-  card.appendChild(toolbar);
+  // Setor: dropdown (sem rótulo). CS = CS + Implantação + Migração.
+  const selectSetor = document.createElement("select");
+  selectSetor.className = "ficha-historico-select";
+  selectSetor.setAttribute("aria-label", "Setor");
+  FICHA_HISTORICO_SETORES.forEach(([chave, rotulo]) => {
+    const opt = document.createElement("option");
+    opt.value = chave;
+    opt.textContent = chave ? rotulo : "Todos os setores";
+    selectSetor.appendChild(opt);
+  });
+  selectSetor.value = fichaDetalhadoSetor;
+  selectSetor.classList.toggle("ativo", !!fichaDetalhadoSetor);
+  selectSetor.addEventListener("change", () => {
+    fichaDetalhadoSetor = selectSetor.value;
+    mostrarFichaAba("historico");
+  });
+  barra.appendChild(selectSetor);
+
+  // Só com Suporte: Chamado / Atendimento / Registrado.
+  if (fichaDetalhadoSetor === "suporte") {
+    const selectCategoria = document.createElement("select");
+    selectCategoria.className = "ficha-historico-select";
+    selectCategoria.setAttribute("aria-label", "Tipo no suporte");
+    FICHA_SUPORTE_FILTROS_CATEGORIA.forEach(([valor, rotulo]) => {
+      const opt = document.createElement("option");
+      opt.value = valor;
+      opt.textContent = rotulo;
+      selectCategoria.appendChild(opt);
+    });
+    selectCategoria.value = fichaSuporteFiltroCategoria;
+    selectCategoria.classList.toggle("ativo", !!fichaSuporteFiltroCategoria);
+    selectCategoria.addEventListener("change", () => {
+      fichaSuporteFiltroCategoria = selectCategoria.value;
+      mostrarFichaAba("historico");
+    });
+    barra.appendChild(selectCategoria);
+  }
+
+  // Tags (mesmo filtro da Timeline) + Atualizar + ⓘ, à direita.
+  const direita = document.createElement("div");
+  direita.className = "ficha-historico-topo-direita";
+  const opcoesTags = EVENTO_TAGS_FILTRAVEIS.map(([nome, cor]) => [nome, nome, cor])
+    .concat([[FICHA_TIMELINE_SEM_TAG, "(Sem tag)", EVENTO_TAG_COR_PADRAO]]);
+  direita.appendChild(construirFiltroExcelCheckbox("Tags", opcoesTags, fichaTimelineTagsExcluidas, () => renderFichaDetalhado(card, implantacao)));
+  direita.appendChild(construirBotaoAtualizarHistorico(() => carregarFichaDetalhadoChat(implantacao, true, card)));
+  direita.appendChild(construirInfoHistorico(
+    "Acontecimento: entra na Timeline. Nota: anotação interna, só aparece aqui."
+  ));
+  barra.appendChild(direita);
+
+  const avisos = document.createElement("div");
+  avisos.className = "ficha-detalhado-avisos";
+  card.appendChild(avisos);
+  card._fichaDetalhadoAvisos = avisos;
 
   const chat = document.createElement("div");
   chat.className = "ficha-chat-lista";
   card.appendChild(chat);
   card._fichaChatLista = chat;
 
-  if (podeOperarFicha()) {
-    const composer = construirFichaDetalhadoComposer(card, implantacao);
-    // Botão "Acontecimento" na barra de cima, à direita (fora do balão).
-    composer._btnAcontecimento.classList.add("ficha-detalhado-btn-acontecimento");
-    toolbar.appendChild(composer._btnAcontecimento);
-    card.appendChild(composer);
-  }
+  // Caixa de escrita fixa no rodapé (formato chat).
+  if (podeOperarFicha()) card.appendChild(construirFichaDetalhadoComposer(implantacao));
 
   if (fichaTimelineClienteIdCache === implantacao.id && fichaComentariosClienteId === implantacao.id) {
     renderFichaDetalhado(card, implantacao);
   } else {
-    chat.innerHTML = '<p class="placeholder">Carregando...</p>';
     carregarFichaDetalhadoChat(implantacao, false, card);
   }
-
   return card;
 }
 
-// Abas por área no Histórico: CS agrupa Implantação/Migração; as demais
-// áreas mostram os acontecimentos do setor correspondente, com Suporte e
-// NPS reunindo também suas fontes automáticas.
-const FICHA_HISTORICO_AREAS = [
-  ["timeline", "Timeline"],
-  ["detalhado", "Detalhado"],
-  ["cs", "CS"],
-  ["treinamento", "Treinamento"],
-  ["suporte", "Suporte"],
-  ["comercial", "Comercial"],
-  ["financeiro", "Financeiro"],
-  ["nps", "NPS"],
-];
-let fichaHistoricoAreaAtual = "timeline";
-let fichaSuporteFiltroCategoria = "";
-
-// Visual de aba de navegador (2026-12-01), mesmo padrão da Visão Geral.
-const FICHA_HISTORICO_AREAS_ICONE = {
-  timeline: "timeline", detalhado: "forum", cs: "support_agent", treinamento: "school",
-  suporte: "headset_mic", comercial: "storefront", financeiro: "payments", nps: "star",
-};
-
-function construirFichaHistoricoAbas(ativa) {
-  return construirAbasNavegador(
-    FICHA_HISTORICO_AREAS.map(([chave, rotulo]) => [chave, rotulo, FICHA_HISTORICO_AREAS_ICONE[chave]]),
-    ativa,
-    (chave) => {
-      fichaHistoricoAreaAtual = chave;
-      mostrarFichaAba("historico");
-    },
-  );
+// Atualizar (só ícone) e ⓘ da barra do Histórico — mesmos nas duas visões.
+function construirBotaoAtualizarHistorico(aoClicar) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-secondary ficha-historico-btn-icone";
+  btn.title = "Atualizar";
+  btn.setAttribute("aria-label", "Atualizar");
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>';
+  btn.addEventListener("click", aoClicar);
+  return btn;
 }
 
-// Sub-aba "Suporte" combina acontecimentos manuais com chamados concluídos e
-// atendimentos do SSXDesk; os chamados abertos ficam na Visão Geral.
-const FICHA_SUPORTE_FILTROS_CATEGORIA = [
-  ["", "Todos os tipos"],
-  ["chamado", "Chamado"],
-  ["atendimento", "Atendimento"],
-  ["registrado", "Acontecimento registrado"],
-];
-
-function construirFichaHistoricoSuporteToolbar(card) {
-  const toolbar = document.createElement("div");
-  toolbar.className = "ficha-suporte-toolbar";
-  const selectCategoria = document.createElement("select");
-  selectCategoria.className = "ficha-timeline-filtro-tag";
-  FICHA_SUPORTE_FILTROS_CATEGORIA.forEach(([valor, rotulo]) => {
-    const opt = document.createElement("option");
-    opt.value = valor;
-    opt.textContent = rotulo;
-    selectCategoria.appendChild(opt);
-  });
-  selectCategoria.value = fichaSuporteFiltroCategoria;
-  selectCategoria.addEventListener("change", () => {
-    fichaSuporteFiltroCategoria = selectCategoria.value;
-    mostrarFichaAba("historico");
-  });
-  toolbar.appendChild(selectCategoria);
-  card.appendChild(toolbar);
+function construirInfoHistorico(texto) {
+  const info = document.createElement("span");
+  info.className = "material-symbols-outlined ficha-historico-info";
+  info.textContent = "info";
+  info.tabIndex = 0;
+  info.title = texto;
+  info.setAttribute("aria-label", texto);
+  return info;
 }
 
-function montarEventosFichaSuporte(eventosManuais, chamados) {
-  const manuais = (eventosManuais || [])
-    .filter((ev) => ev.setor === "Suporte")
-    .map((ev) => ({ ...ev, tipoHistorico: { chave: "registrado", rotulo: "Acontecimento registrado" } }));
-  const sinteticos = construirEventosSinteticosChamados(chamados).map((ev) => ({
-    ...ev,
-    tipoHistorico: ev.categoriaChamado === CHAMADO_CATEGORIA_ATENDIMENTO_CHAT
-      ? { chave: "atendimento", rotulo: "Atendimento" }
-      : { chave: "chamado", rotulo: "Chamado" },
-  }));
-  return manuais.concat(sinteticos).sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
-}
-
-function renderFichaHistoricoSuporte(card, implantacao, eventosManuais, erroEventos) {
-  card.innerHTML = "";
-  construirFichaHistoricoSuporteToolbar(card);
-
-  const carregandoChamados = fichaChamadosClienteId !== implantacao.id || fichaChamadosAtual === null;
-  const erroChamados = !carregandoChamados && fichaChamadosAtual === "erro";
-  if (carregandoChamados) {
-    const aviso = document.createElement("p");
-    aviso.className = "placeholder";
-    aviso.textContent = "Buscando chamados e atendimentos do SSXDesk...";
-    card.appendChild(aviso);
-  } else if (erroChamados) {
-    const aviso = document.createElement("p");
-    aviso.className = "placeholder";
-    aviso.textContent = `Não foi possível carregar chamados do SSXDesk: ${fichaChamadosErro || "tente novamente mais tarde."}`;
-    card.appendChild(aviso);
-  }
-  if (erroEventos) {
-    const aviso = document.createElement("p");
-    aviso.className = "placeholder";
-    aviso.textContent = `Não foi possível carregar acontecimentos registrados: ${erroEventos}`;
-    card.appendChild(aviso);
-  }
-
-  let eventos = montarEventosFichaSuporte(
-    eventosManuais,
-    carregandoChamados || erroChamados ? [] : fichaChamadosConcluidosAtuais(implantacao.id)
-  );
-  if (fichaSuporteFiltroCategoria) {
-    eventos = eventos.filter((ev) => ev.tipoHistorico.chave === fichaSuporteFiltroCategoria);
-  }
-  if (!eventos.length && !carregandoChamados) {
-    card.appendChild(construirFichaHistoricoVazio(
-      "Nada por aqui",
-      fichaSuporteFiltroCategoria
-        ? "Não há registros deste tipo para esse cliente."
-        : "Esse cliente ainda não tem chamados, atendimentos ou acontecimentos registrados no Suporte."
-    ));
-    return card;
-  }
-
-  const lista = document.createElement("div");
-  lista.className = "ficha-chat-lista";
-  card.appendChild(lista);
-  renderFichaChat(lista, eventos);
-}
-
-async function carregarFichaHistoricoSuporte(implantacao, card) {
-  try {
-    const eventos = await obterFichaTimelineEventos(implantacao.id, false);
-    if (card.isConnected) renderFichaHistoricoSuporte(card, implantacao, eventos);
-  } catch (err) {
-    if (!card.isConnected) return;
-    renderFichaHistoricoSuporte(card, implantacao, [], String(err));
-  }
-}
-
-function construirFichaHistoricoSuporte(implantacao) {
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-detalhado-card";
-  if (!implantacao) {
-    card.appendChild(construirFichaHistoricoVazio(
-      "Sem Implantação", "Esse cliente não tem Implantação — não há histórico de Suporte pra mostrar."
-    ));
-    return card;
-  }
-  if (fichaTimelineClienteIdCache === implantacao.id) {
-    renderFichaHistoricoSuporte(card, implantacao, fichaTimelineEventosCache);
-  } else {
-    card.innerHTML = '<p class="placeholder">Carregando acontecimentos do Suporte...</p>';
-    carregarFichaHistoricoSuporte(implantacao, card);
-  }
-  return card;
-}
-
-// Sub-abas de Histórico por setor: usam a fonte de eventos da Timeline e
-// podem incluir registros sintéticos que já aparecem no Detalhado.
-function renderFichaHistoricoSetor(card, eventosTodos, setores, nomeArea = setores[0]) {
-  card.innerHTML = "";
-  const eventosDoSetor = (eventosTodos || [])
-    .filter((ev) => setores.includes(ev.setor))
-    .slice()
-    .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
-  if (!eventosDoSetor.length) {
-    card.appendChild(construirFichaHistoricoVazio("Nada por aqui ainda", `Esse cliente não tem acontecimento registrado em ${nomeArea}.`));
-    return;
-  }
-  const lista = document.createElement("div");
-  lista.className = "ficha-chat-lista";
-  card.appendChild(lista);
-  // renderFichaChat já rola pro final (acontecimento mais recente) depois de
-  // montar — mesmo comportamento do Detalhado/Suporte, padronizado aqui.
-  renderFichaChat(lista, eventosDoSetor);
-}
-
-function anexarAvisoErroWootric(card, implantacao) {
-  if (fichaWootricClienteId !== implantacao.id || fichaWootricAtual !== "erro") return;
-  const aviso = document.createElement("p");
-  aviso.className = "placeholder";
-  aviso.textContent = "Não foi possível carregar as avaliações da Wootric. Os acontecimentos NPS registrados continuam disponíveis.";
-  card.appendChild(aviso);
-}
-
-async function carregarFichaHistoricoSetor(implantacao, setores, card, nomeArea = setores[0], incluirWootric = false, eventosExtras = []) {
-  try {
-    const eventos = await obterFichaTimelineEventos(implantacao.id, false);
-    const wootric = incluirWootric ? construirEventosSinteticosWootric(fichaWootricAtuaisValidas(implantacao.id)) : [];
-    renderFichaHistoricoSetor(card, eventos.concat(eventosExtras, wootric), setores, nomeArea);
-    if (incluirWootric) anexarAvisoErroWootric(card, implantacao);
-  } catch (err) {
-    mostrarErroEmNode(card, String(err));
-  }
-}
-
-function construirFichaHistoricoSetor(implantacao, setores, nomeArea = setores[0], incluirWootric = false, eventosExtras = []) {
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-detalhado-card";
-  if (!implantacao) {
-    card.appendChild(construirFichaHistoricoVazio(
-      "Sem Implantação", "Esse cliente não tem Implantação — não há acontecimentos pra mostrar."
-    ));
-    return card;
-  }
-  if (fichaTimelineClienteIdCache === implantacao.id) {
-    const wootric = incluirWootric ? construirEventosSinteticosWootric(fichaWootricAtuaisValidas(implantacao.id)) : [];
-    renderFichaHistoricoSetor(card, fichaTimelineEventosCache.concat(eventosExtras, wootric), setores, nomeArea);
-    if (incluirWootric) anexarAvisoErroWootric(card, implantacao);
-  } else {
-    card.innerHTML = '<p class="placeholder">Carregando...</p>';
-    carregarFichaHistoricoSetor(implantacao, setores, card, nomeArea, incluirWootric, eventosExtras);
-  }
-  return card;
-}
-
-function construirFichaHistorico(implantacao, migracao) {
+function construirFichaHistorico(implantacao) {
   const wrap = document.createElement("div");
   wrap.className = "ficha-historico-wrap";
-  wrap.appendChild(construirFichaHistoricoAbas(fichaHistoricoAreaAtual));
-
-  if (fichaHistoricoAreaAtual === "timeline") {
-    wrap.appendChild(construirFichaTimelineCard(implantacao));
-  } else if (fichaHistoricoAreaAtual === "detalhado") {
-    wrap.appendChild(construirFichaDetalhadoChat(implantacao));
-  } else if (fichaHistoricoAreaAtual === "cs") {
-    const migracoes = construirEventosSinteticosMigracao((fichaClienteAtual && fichaClienteAtual.migracoes) || []);
-    wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["CS", "Implantação", "Migração"], "CS", false, migracoes));
-  } else if (fichaHistoricoAreaAtual === "comercial") {
-    wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["Comercial"], "Comercial"));
-  } else if (fichaHistoricoAreaAtual === "suporte") {
-    wrap.appendChild(construirFichaHistoricoSuporte(implantacao));
-  } else if (fichaHistoricoAreaAtual === "treinamento") {
-    wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["Treinamento"], "Treinamento"));
-  } else if (fichaHistoricoAreaAtual === "financeiro") {
-    wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["Financeiro"], "Financeiro"));
-  } else if (fichaHistoricoAreaAtual === "nps") {
-    wrap.appendChild(construirFichaHistoricoSetor(implantacao, ["NPS"], "NPS", true));
-  } else {
-    const nomeArea = (FICHA_HISTORICO_AREAS.find(([chave]) => chave === fichaHistoricoAreaAtual) || [])[1] || "";
-    const card = document.createElement("div");
-    card.className = "ficha-painel";
-    card.appendChild(construirFichaHistoricoVazio(
-      "Nada por aqui ainda",
-      `Essa área (${nomeArea}) ainda não tem uma fonte de registros associada a ela.`
-    ));
-    wrap.appendChild(card);
-  }
+  const topo = document.createElement("div");
+  topo.className = "ficha-historico-topo";
+  topo.appendChild(construirSeletorSegmentadoFicha(FICHA_HISTORICO_VISOES, fichaHistoricoVisao, (chave) => {
+    fichaHistoricoVisao = chave;
+    mostrarFichaAba("historico");
+  }, "Visualização do histórico"));
+  wrap.appendChild(topo);
+  wrap.appendChild(fichaHistoricoVisao === "detalhado"
+    ? construirFichaDetalhadoChat(implantacao, topo)
+    : construirFichaTimelineCard(implantacao, topo));
   return wrap;
 }
 
@@ -29226,7 +29200,7 @@ function atualizarFichaAposSegundoPlano(tipo, areasHistorico) {
     if (slot && fichaClienteAtual) preencherSlotFicha(slot, tipo, fichaClienteAtual.implantacao);
     return;
   }
-  if (fichaAbaAtual === "historico" && areasHistorico.includes(fichaHistoricoAreaAtual)) {
+  if (fichaAbaAtual === "historico" && areasHistorico.includes(fichaHistoricoVisao)) {
     mostrarFichaAba(fichaAbaAtual);
   }
 }
@@ -31503,9 +31477,10 @@ function mostrarFichaAba(aba, opcoes = {}) {
   // a página também rolava (max-height do chat virava um segundo scroll).
   // Timeline é um board de colunas, com scroll próprio, não entra aqui.
   // Ver regras em "Aba Detalhado (Histórico)" no style.css.
+  el("tela-ficha-cliente").classList.toggle("ficha-na-aba-historico", aba === "historico");
   el("tela-ficha-cliente").classList.toggle(
     "ficha-historico-detalhado-ativo",
-    aba === "historico" && fichaHistoricoAreaAtual !== "timeline",
+    aba === "historico" && fichaHistoricoVisao !== "timeline",
   );
   if (!fichaClienteAtual) return;
   const { idcentral, implantacao, migracao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
