@@ -4973,11 +4973,6 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .ficha-detalhado-card .ficha-comentario-composer-texto { flex: 1; min-width: 0; align-self: center; }
 .ficha-detalhado-card .ficha-comentario-composer-acoes { flex-shrink: 0; }
 .ficha-detalhado-card .ficha-comentario-composer:not(:focus-within) .ficha-comentario-composer-dica { display: none; }
-/* Cabeçalho mais baixo só na aba Histórico (sobra espaço pra leitura). */
-#tela-ficha-cliente.ficha-na-aba-historico #ficha-cliente-cabecalho { padding-top: var(--esp-2); padding-bottom: var(--esp-2); margin-bottom: var(--esp-2); }
-#tela-ficha-cliente.ficha-na-aba-historico .ficha-header { gap: var(--esp-1); }
-#tela-ficha-cliente.ficha-na-aba-historico .ficha-header h2 { font-size: 18px; line-height: 26px; }
-#tela-ficha-cliente.ficha-na-aba-historico #ficha-abas .ficha-subaba { height: 32px; }
 .ficha-detalhado-avisos { flex-shrink: 0; }
 .ficha-detalhado-avisos:empty { display: none; }
 .ficha-detalhado-avisos .placeholder { margin: 0 0 var(--esp-2); }
@@ -5301,16 +5296,30 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 /* Sub-abas da Visão Geral com cara de aba de navegador (2026-12-01).
    Toda aba tem SEMPRE a mesma borda (1px, cor que muda) e a mesma altura —
    o hover só troca cor, nunca borda/tamanho, senão a tela "dança". */
-.ficha-subabas.ficha-subabas-navegador { gap: 4px; align-items: flex-end; border-bottom: 1px solid var(--cinza-200); margin: 0 0 16px; padding: 0 6px; overflow: visible; }
-.ficha-subabas-navegador .ficha-subaba { position: relative; display: inline-flex; align-items: center; gap: 7px; height: 38px; margin: 0 0 -1px; padding: 0 18px 0 14px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--cinza-500); background: transparent; border: 1px solid transparent; border-radius: 10px 10px 0 0; transition: background 0.15s ease, color 0.15s ease; }
+/* Etapa 6 (2026-12-04): mantém a cara de aba de navegador, com menos
+   padding (as 9 abas possíveis cabem em 1366px com a lateral aberta). */
+.ficha-subabas.ficha-subabas-navegador { gap: 4px; align-items: flex-end; border-bottom: 1px solid var(--cinza-200); margin: 0 0 16px; padding: 0 6px; overflow: visible; flex-wrap: nowrap; }
+.ficha-subabas-navegador .ficha-subaba { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; height: 38px; margin: 0 0 -1px; padding: 0 10px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--cinza-500); background: transparent; border: 1px solid transparent; border-radius: 10px 10px 0 0; transition: background 0.15s ease, color 0.15s ease; }
 .ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 60%, transparent); color: var(--cinza-900); border-color: transparent; }
 .ficha-subabas-navegador .ficha-subaba.ativo,
 .ficha-subabas-navegador .ficha-subaba.ativo:hover:not(:disabled) { color: var(--cinza-900); font-weight: 600; background: var(--painel); border-color: var(--cinza-200); border-bottom-color: var(--painel); box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.04); z-index: 1; }
 .ficha-subabas-navegador .ficha-subaba.ativo::before { content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 2px; border-radius: 2px; background: var(--azul-escuro); }
-/* separador fininho entre abas inativas, como no Chrome */
-.ficha-subabas-navegador .ficha-subaba:not(.ativo) + .ficha-subaba:not(.ativo)::after { content: ""; position: absolute; left: -3px; top: 11px; bottom: 11px; width: 1px; background: var(--cinza-300); }
+/* Reserva a largura do negrito: a aba não muda de tamanho ao ficar ativa. */
+.ficha-subabas-navegador .ficha-subaba-texto { display: inline-flex; flex-direction: column; align-items: center; }
+.ficha-subabas-navegador .ficha-subaba-texto::after { content: attr(data-texto); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; user-select: none; pointer-events: none; }
 .ficha-subaba-icone { font-size: 17px; line-height: 1; color: var(--cinza-400, var(--cinza-500)); }
 .ficha-subaba.ativo .ficha-subaba-icone { color: var(--azul-escuro); }
+/* Aba que foi pro "Mais ▾" */
+#ficha-abas .ficha-subaba.ficha-aba-no-mais { display: none; }
+.ficha-abas-mais { position: relative; flex-shrink: 0; display: flex; }
+.ficha-abas-mais.hidden { display: none; }
+.ficha-abas-mais-seta { font-size: 16px; line-height: 1; margin-left: -2px; }
+.ficha-abas-mais-menu { position: absolute; top: 100%; right: 0; z-index: 30; min-width: 190px; margin-top: var(--esp-1); padding: var(--esp-1); display: flex; flex-direction: column; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.ficha-abas-mais-menu.hidden { display: none; }
+.ficha-abas-mais-item { width: 100%; margin: 0; display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); background: none; border: none; border-radius: 6px; color: var(--cinza-700); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
+.ficha-abas-mais-item:hover { background: var(--cinza-100); color: var(--cinza-900); }
+.ficha-abas-mais-item.ativo { color: var(--azul-escuro); font-weight: 600; }
+.ficha-abas-mais-item.ativo .ficha-subaba-icone { color: var(--azul-escuro); }
 
 /* Sem linha entre o cabeçalho da Ficha e as abas (2026-12-01) */
 #ficha-cliente-cabecalho { box-shadow: none; border-bottom: none; }
@@ -5318,11 +5327,9 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
    (2026-12-01): trocar pra uma aba sem scroll (ex.: Financeiro) não
    desloca mais a tela pro lado. */
 .conteudo, html { scrollbar-gutter: stable; }
-/* Abas inativas da Visão Geral com fundo bem clarinho, pra dar pra ver o
-   formato de cada aba. */
+/* Abas inativas com fundo bem clarinho, pra dar pra ver o formato de cada aba. */
 .ficha-subabas-navegador .ficha-subaba:not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 35%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
 .ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
-.ficha-subabas-navegador .ficha-subaba:not(.ativo) + .ficha-subaba:not(.ativo)::after { display: none; }
 
 /* Senha provisória (2026-12-01) */
 .minha-senha-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius); background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.85rem; line-height: 1.45; }

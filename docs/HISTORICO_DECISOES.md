@@ -1130,3 +1130,10 @@ no lugar certo. Só front + uma regra no servidor; nada no banco.
   abrir/fechar). Usa o mesmo cache/gravação do Detalhado. Feature flag
   `NOTAS_PAINEL_ATIVO` (padrão ligado) pra esconder em produção sem deploy
   de código. Conferido abrir/fechar em todas as abas, rolada e no topo.
+- **Etapa 6 — barra de abas pra até 9:** nova ordem (Informações e
+  Financeiro foram pro fim; Histórico antes de Financeiro), aba Ongoing
+  prevista e "Projetos (N)". Testado o estilo só-texto com sublinhado;
+  a usuária preferiu manter a aba de navegador (só com padding menor). Overflow "Mais ▾" calculado
+  por ResizeObserver na própria barra; com largura 0 não calcula (mesma
+  lição do bug da Timeline). A aba reserva a largura do negrito
+  (`data-texto` + `::after`) pra não mudar de tamanho ao ficar ativa.

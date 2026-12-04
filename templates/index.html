@@ -2377,29 +2377,39 @@
            são os que mostrarFichaAba/aplicarAbasFicha já usam. -->
       <div id="ficha-abas" class="ficha-subabas ficha-subabas-navegador" role="tablist" aria-label="Seções da ficha do cliente">
         <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-geral">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">space_dashboard</span><span>Visão geral</span>
-        </button>
-        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-informacoes">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">badge</span><span>Informações</span>
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">space_dashboard</span><span class="ficha-subaba-texto" data-texto="Visão geral">Visão geral</span>
         </button>
         <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-implantacao">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">rocket_launch</span><span>Implantação</span>
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">rocket_launch</span><span class="ficha-subaba-texto" data-texto="Implantação">Implantação</span>
         </button>
         <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-marcos">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">flag</span><span>Onboarding</span>
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">flag</span><span class="ficha-subaba-texto" data-texto="Onboarding">Onboarding</span>
+        </button>
+        <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-ongoing">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">autorenew</span><span class="ficha-subaba-texto" data-texto="Ongoing">Ongoing</span>
         </button>
         <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-migracao">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">swap_horiz</span><span>Migração</span>
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">swap_horiz</span><span class="ficha-subaba-texto" data-texto="Migração">Migração</span>
         </button>
         <button type="button" class="ficha-subaba hidden" role="tab" id="ficha-aba-projetos">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">work</span><span>Projetos</span>
-        </button>
-        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-financeiro">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">payments</span><span>Financeiro</span>
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">work</span><span class="ficha-subaba-texto" data-texto="Projetos">Projetos</span>
         </button>
         <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-historico">
-          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">history</span><span>Histórico</span>
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">history</span><span class="ficha-subaba-texto" data-texto="Histórico">Histórico</span>
         </button>
+        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-financeiro">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">payments</span><span class="ficha-subaba-texto" data-texto="Financeiro">Financeiro</span>
+        </button>
+        <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-informacoes">
+          <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">badge</span><span class="ficha-subaba-texto" data-texto="Informações">Informações</span>
+        </button>
+        <!-- "Mais ▾": recebe as últimas abas quando não cabem (ajustarOverflowAbasFicha). -->
+        <div id="ficha-abas-mais" class="ficha-abas-mais hidden">
+          <button type="button" id="ficha-abas-mais-btn" class="ficha-subaba ficha-abas-mais-btn" aria-haspopup="menu" aria-expanded="false">
+            <span class="ficha-subaba-texto" id="ficha-abas-mais-rotulo" data-texto="Mais">Mais</span><span class="material-symbols-outlined ficha-abas-mais-seta" aria-hidden="true">expand_more</span>
+          </button>
+          <div id="ficha-abas-mais-menu" class="ficha-abas-mais-menu hidden" role="menu"></div>
+        </div>
       </div>
         <div id="ficha-cliente-corpo"></div>
       </section>

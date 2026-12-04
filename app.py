@@ -1315,8 +1315,11 @@ def _abas_ficha_do_cliente(cliente):
         "implantacao": tem_implantacao,
         "marcos": tem_implantacao or cliente.get("fase_entrada") == "onboarding",
         "migracao": bool(migracoes_sql.listar_migracoes(cliente["id"])),
-        # Ainda não existe cadastro de projetos: aba oculta pra todos.
+        # Ongoing (cliente que foi pra Ongoing) e Projetos (tem ou já teve
+        # projeto) ainda não existem: abas ocultas pra todos, estrutura pronta.
+        "ongoing": False,
         "projetos": False,
+        "projetos_ativos": 0,
     }
 
 

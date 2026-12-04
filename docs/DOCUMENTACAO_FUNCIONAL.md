@@ -146,12 +146,19 @@ contrário de Implantação/Migração, que olham só o processo específico).
   Iniciar migração — só sem migração ativa). "Adicionar" não aparece pro
   perfil Visualização. Item que ainda não funciona não aparece.
 - **Abas, um nível só** (dentro de uma aba não há outras abas, só filtros e
-  troca de visualização), nesta ordem: Visão geral · Informações ·
+  troca de visualização), nesta ordem (etapa 6): Visão geral ·
   Implantação (só quem tem implantação) · Onboarding (os 5 marcos; quem usa
-  marcos) · Migração (quem tem ou teve) · Projetos (quem tem ou teve —
-  ainda sem cadastro, então oculta) · Financeiro · Histórico.
+  marcos) · Ongoing (quando o cliente for pra Ongoing — ainda não existe,
+  oculta) · Migração (quem tem ou teve) · Projetos (quem tem ou teve, com a
+  contagem de ativos: "Projetos (2)" — ainda sem cadastro, oculta) ·
+  Histórico · Financeiro · Informações. Máximo de 9 abas.
+- **Barra de abas:** formato de aba de navegador (a usuária preferiu ao
+  estilo só-texto com sublinhado), padding reduzido: ~97–123px por aba (as
+  9 cabem em 1366px com a lateral aberta). Se não couberem, as últimas vão pro menu **"Mais ▾"** no fim
+  da barra; com a aba ativa lá dentro, o botão mostra o nome dela.
+  Recalcula ao mudar a janela ou abrir/recolher a lateral.
 - **URL por aba:** `/cliente/<IdCentral>/<aba>` (`visao-geral`,
-  `informacoes`, `implantacao`, `onboarding`, `migracao`, `projetos`,
+  `informacoes`, `implantacao`, `onboarding`, `ongoing`, `migracao`, `projetos`,
   `financeiro`, `historico`); `/marcos` (antiga) abre Onboarding. Voltar do
   navegador troca de aba. A regra de quais abas aparecem existe no servidor
   (`_abas_ficha_do_cliente`, app.py) e no JS (`abasFichaDoCliente`) —
@@ -171,7 +178,7 @@ contrário de Implantação/Migração, que olham só o processo específico).
     CS+Implantação+Migração, Treinamento, Suporte, Comercial, Financeiro,
     NPS; com Suporte aparece Chamado / Atendimento / Registrado), Tags
     (mesmo filtro da Timeline), Atualizar e ⓘ (legenda acontecimento ×
-    nota). Na aba Histórico o cabeçalho do cliente fica mais baixo.
+    nota). O cabeçalho do cliente é igual em todas as abas.
   - *Nota* (no banco, "comentário") entra no chip da **área atual de quem
     escreveu** (cadastro do usuário); autor sem área só aparece em "Todos".
     Com filtro de tag ou do Suporte, notas somem (não têm tag/categoria).

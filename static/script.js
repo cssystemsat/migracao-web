@@ -20465,13 +20465,17 @@ const TELA_POR_CAMINHO_RAIZ = {
 
 // Abas da Ficha, na ordem da barra (2026-12-04). A aba "marcos" tem rótulo
 // "Onboarding" e URL /onboarding; /marcos continua abrindo ela (links salvos).
-const FICHA_ABAS = ["geral", "informacoes", "implantacao", "marcos", "migracao", "projetos", "financeiro", "historico"];
+// Ordem (etapa 6): Visão geral · Implantação · Onboarding · Ongoing ·
+// Migração · Projetos · Histórico · Financeiro · Informações. Implantação,
+// Onboarding, Ongoing, Migração e Projetos são condicionais.
+const FICHA_ABAS = ["geral", "implantacao", "marcos", "ongoing", "migracao", "projetos", "historico", "financeiro", "informacoes"];
 const FICHA_ABA_POR_SEGMENTO = {
   "visao-geral": "geral",
   informacoes: "informacoes",
   implantacao: "implantacao",
   marcos: "marcos", // rota antiga — fica ANTES de "onboarding" pra não ser a canônica
   onboarding: "marcos",
+  ongoing: "ongoing",
   migracao: "migracao",
   projetos: "projetos",
   financeiro: "financeiro",
@@ -27551,7 +27555,8 @@ function construirAbasNavegador(abas, ativa, aoTrocar) {
       btn.appendChild(icone);
     }
     const texto = document.createElement("span");
-    texto.textContent = rotulo;
+    texto.className = "ficha-subaba-texto";
+    texto.textContent = texto.dataset.texto = rotulo;
     btn.appendChild(texto);
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(chave === ativa));
@@ -31727,22 +31732,121 @@ function mostrarFichaAba(aba, opcoes = {}) {
 // confirmar, nunca aparece errada).
 // Projetos: só pra quem tem ou já teve projeto — ainda não existe tabela de
 // projetos, então por enquanto fica oculta pra todos (estrutura pronta).
+// Ongoing: quando o cliente for pra Ongoing — ainda não existe, oculta.
+// projetos_ativos: contagem mostrada no rótulo "Projetos (N)".
 function abasFichaDoCliente(c, temMigracoes) {
   return {
     implantacao: !!c && c.tem_implantacao !== false,
     marcos: clienteUsaMarcos(c),
+    ongoing: false,
     migracao: !!c && !!temMigracoes,
     projetos: false,
+    projetos_ativos: 0,
   };
 }
 
 // Abas que podem sumir conforme o cliente (as outras aparecem sempre).
-const FICHA_ABAS_OPCIONAIS = ["implantacao", "marcos", "migracao", "projetos"];
+const FICHA_ABAS_OPCIONAIS = ["implantacao", "marcos", "ongoing", "migracao", "projetos"];
+
+function rotuloAbaFicha(aba) {
+  return el(`ficha-aba-${aba}`).querySelector(".ficha-subaba-texto").dataset.texto;
+}
 
 function aplicarAbasFicha(abas) {
   FICHA_ABAS_OPCIONAIS.forEach((aba) => {
     el(`ficha-aba-${aba}`).classList.toggle("hidden", !abas[aba]);
   });
+  const n = Number(abas.projetos_ativos) || 0;
+  const textoProjetos = el("ficha-aba-projetos").querySelector(".ficha-subaba-texto");
+  textoProjetos.textContent = textoProjetos.dataset.texto = n ? `Projetos (${n})` : "Projetos";
+  ajustarOverflowAbasFicha();
+}
+
+// --- Overflow da barra de abas: "Mais ▾" (etapa 6) ---
+// Se as abas não cabem, as ÚLTIMAS vão pro menu "Mais". Se a ativa está lá,
+// o botão mostra o nome dela. Recalcula no resize da própria barra
+// (ResizeObserver: janela e barra lateral abrindo/recolhendo). Com a barra
+// sem largura (tela escondida) não calcula nada — espera o observer avisar
+// quando ela tiver largura de verdade (lição do bug da Timeline).
+// A largura de cada aba não muda ao ficar ativa (o texto reserva o espaço
+// do negrito via data-texto no CSS), então a conta é estável.
+function ajustarOverflowAbasFicha() {
+  const barra = el("ficha-abas");
+  const mais = el("ficha-abas-mais");
+  const menu = el("ficha-abas-mais-menu");
+  const rotuloMais = el("ficha-abas-mais-rotulo");
+  if (!barra) return;
+  const visiveis = FICHA_ABAS.filter((a) => !el(`ficha-aba-${a}`).classList.contains("hidden"));
+  visiveis.forEach((a) => el(`ficha-aba-${a}`).classList.remove("ficha-aba-no-mais"));
+  mais.classList.add("hidden");
+  el("ficha-abas-mais-btn").classList.remove("ativo");
+  menu.innerHTML = "";
+  fecharMenuMaisAbasFicha();
+  const largura = barra.clientWidth;
+  if (!largura) return;
+  const gap = parseFloat(getComputedStyle(barra).columnGap) || 0;
+  const larguras = visiveis.map((a) => el(`ficha-aba-${a}`).getBoundingClientRect().width);
+  const soma = (k) => larguras.slice(0, k).reduce((t, w) => t + w, 0) + gap * Math.max(0, k - 1);
+  if (soma(visiveis.length) <= largura + 0.5) return;
+
+  mais.classList.remove("hidden");
+  let k = visiveis.length;
+  while (k > 1) {
+    k -= 1;
+    const ativaFora = visiveis.slice(k).find((a) => a === fichaAbaAtual);
+    const texto = ativaFora ? rotuloAbaFicha(ativaFora) : "Mais";
+    rotuloMais.textContent = rotuloMais.dataset.texto = texto;
+    const wMais = mais.getBoundingClientRect().width;
+    if (soma(k) + gap + wMais <= largura + 0.5) break;
+  }
+  const fora = visiveis.slice(k);
+  fora.forEach((a) => el(`ficha-aba-${a}`).classList.add("ficha-aba-no-mais"));
+  el("ficha-abas-mais-btn").classList.toggle("ativo", fora.includes(fichaAbaAtual));
+  menu.innerHTML = "";
+  fora.forEach((a) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "ficha-abas-mais-item" + (a === fichaAbaAtual ? " ativo" : "");
+    item.setAttribute("role", "menuitem");
+    const icone = el(`ficha-aba-${a}`).querySelector(".ficha-subaba-icone");
+    item.innerHTML = `<span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">${icone ? icone.textContent : ""}</span>`;
+    const t = document.createElement("span");
+    t.textContent = rotuloAbaFicha(a);
+    item.appendChild(t);
+    item.addEventListener("click", () => {
+      fecharMenuMaisAbasFicha();
+      el(`ficha-aba-${a}`).click();
+    });
+    menu.appendChild(item);
+  });
+}
+
+function fecharMenuMaisAbasFicha() {
+  el("ficha-abas-mais-menu").classList.add("hidden");
+  el("ficha-abas-mais-btn").setAttribute("aria-expanded", "false");
+}
+
+el("ficha-abas-mais-btn").addEventListener("click", (e) => {
+  e.stopPropagation();
+  const menu = el("ficha-abas-mais-menu");
+  const abrir = menu.classList.contains("hidden");
+  menu.classList.toggle("hidden", !abrir);
+  el("ficha-abas-mais-btn").setAttribute("aria-expanded", String(abrir));
+});
+document.addEventListener("click", (e) => {
+  if (!e.target.closest || !e.target.closest("#ficha-abas-mais")) fecharMenuMaisAbasFicha();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !el("ficha-abas-mais-menu").classList.contains("hidden")) fecharMenuMaisAbasFicha();
+});
+if (window.ResizeObserver) {
+  let larguraAbasFicha = null;
+  new ResizeObserver((entradas) => {
+    const w = Math.round(entradas[0].contentRect.width);
+    if (w === larguraAbasFicha) return;
+    larguraAbasFicha = w;
+    ajustarOverflowAbasFicha();
+  }).observe(el("ficha-abas"));
 }
 
 // Abas já conhecidas desse cliente sem esperar a API: Ficha aberta antes,
@@ -31767,6 +31871,7 @@ function marcarAbasSidebarFicha(aba) {
   FICHA_ABAS.forEach((a) => {
     marcarFichaAbaAtiva(`ficha-aba-${a}`, a === aba);
   });
+  ajustarOverflowAbasFicha();
 }
 
 function aplicarVisibilidadeAbasFicha(data) {
