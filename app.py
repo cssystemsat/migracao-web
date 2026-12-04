@@ -1281,6 +1281,11 @@ def requisicao_padrao(endpoint, payload, token, timeout=20, retries=0):
     )
 
 
+# Painel lateral "Notas" da Ficha (2026-12-04). Interruptor pra desligar em
+# produção sem remover código: NOTAS_PAINEL_ATIVO=0 esconde o botão "Notas".
+NOTAS_PAINEL_ATIVO = os.environ.get("NOTAS_PAINEL_ATIVO", "1").strip().lower() not in ("0", "false", "nao", "não", "off")
+
+
 def _renderizar_shell(ficha_abas_iniciais=None):
     if usuarios_sql.senha_e_provisoria(session.get("app_usuario_id")):
         session["app_trocar_senha"] = True
@@ -1296,6 +1301,7 @@ def _renderizar_shell(ficha_abas_iniciais=None):
         app_usuario_foto_versao=session.get("app_usuario_foto_versao", 0),
         checklist_marcos_padrao=IMPLANTACAO_CHECKLIST_PADRAO,
         ficha_abas_iniciais=ficha_abas_iniciais,
+        notas_painel_ativo=NOTAS_PAINEL_ATIVO,
     )
 
 

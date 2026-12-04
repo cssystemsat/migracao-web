@@ -175,6 +175,17 @@ contrário de Implantação/Migração, que olham só o processo específico).
   - *Nota* (no banco, "comentário") entra no chip da **área atual de quem
     escreveu** (cadastro do usuário); autor sem área só aparece em "Todos".
     Com filtro de tag ou do Suporte, notas somem (não têm tag/categoria).
+  - **Painel "Notas (N)"** (botão ao lado do lápis, em qualquer aba):
+    gaveta por cima do conteúdo (~380px; tela inteira no celular), fundo
+    escurecido; fecha com X, Esc ou clique fora (Esc num modal aberto por
+    cima fecha só o modal). Mesmas notas do Detalhado, em formato chat
+    (antiga em cima, recente embaixo, abre rolado até o fim) com a caixa
+    de escrita no rodapé — o mesmo componente da caixa do Detalhado.
+    Nota = balão azul-claro igual nos dois lugares; ações "Registrar como
+    acontecimento" e excluir aparecem como ícones no canto do balão ao
+    passar o mouse (no celular, menu "⋯" da nota). Rascunho fica guardado enquanto estiver na mesma ficha.
+    Visualização só lê. Abrir/fechar não muda o layout da aba. Desligável
+    com `NOTAS_PAINEL_ATIVO=0` (o botão some).
 
 ## Dashboard de Implantação
 

@@ -20933,6 +20933,7 @@ function irParaTela(tela, opcoes) {
 
   if (tela === "ficha") fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
 
+  if (tela !== "ficha") fecharPainelNotas();
   telaNavAtual = tela;
   ferramentasSubAtual = novoSub;
 
@@ -25546,6 +25547,7 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
     const acoes = document.createElement("div");
     acoes.className = "ficha-header-acoes";
     acoes.appendChild(construirFichaEngrenagem(implantacao, migracao));
+    if (implantacao && painelNotasHabilitado()) acoes.appendChild(construirBotaoNotasCabecalho(implantacao));
     if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral));
     // "Adicionar" cria coisas — não aparece pro perfil Visualização.
     if (implantacao && podeOperarFicha()) {
@@ -28514,7 +28516,14 @@ function horaLocalDe(iso) {
   return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-function construirFichaComentarioItem(c, aoExcluir) {
+// Balão de nota (Detalhado e painel de Notas — mesmo visual nos dois).
+// Ações (registrar como acontecimento / excluir) ficam no canto superior
+// direito do balão e só aparecem ao passar o mouse; em tela de toque viram
+// um menu "⋯" da nota.
+const ICONE_ACONTECIMENTO_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg>';
+const ICONE_LIXEIRA_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
+
+function construirFichaComentarioItem(c, aoExcluir, aoRegistrar) {
   const item = document.createElement("div");
   item.className = "ficha-chat-item ficha-chat-item-comentario";
 
@@ -28549,18 +28558,53 @@ function construirFichaComentarioItem(c, aoExcluir) {
   hora.textContent = `${formatarDataBRSimples(dataLocalIsoDe(c.criado_em))} às ${horaLocalDe(c.criado_em)}`;
   hora.title = formatarDataHoraChamado(c.criado_em);
   topo.appendChild(hora);
-
-  if (c.pode_excluir && aoExcluir) {
-    const btnExcluir = document.createElement("button");
-    btnExcluir.type = "button";
-    btnExcluir.className = "ficha-comentario-excluir";
-    btnExcluir.title = "Excluir nota";
-    btnExcluir.setAttribute("aria-label", "Excluir nota");
-    btnExcluir.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
-    btnExcluir.addEventListener("click", () => aoExcluir(c, btnExcluir));
-    topo.appendChild(btnExcluir);
-  }
   conteudo.appendChild(topo);
+
+  const podeRegistrar = !!aoRegistrar && podeOperarFicha();
+  const podeExcluir = !!(c.pode_excluir && aoExcluir);
+  if (podeRegistrar || podeExcluir) {
+    const acoes = document.createElement("div");
+    acoes.className = "ficha-comentario-acoes";
+    const btnMais = document.createElement("button");
+    btnMais.type = "button";
+    btnMais.className = "ficha-comentario-acao ficha-comentario-mais";
+    btnMais.title = "Ações da nota";
+    btnMais.setAttribute("aria-label", "Ações da nota");
+    btnMais.setAttribute("aria-expanded", "false");
+    btnMais.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">more_horiz</span>';
+    btnMais.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const abrir = !acoes.classList.contains("aberto");
+      document.querySelectorAll(".ficha-comentario-acoes.aberto").forEach((a) => a.classList.remove("aberto"));
+      acoes.classList.toggle("aberto", abrir);
+      btnMais.setAttribute("aria-expanded", String(abrir));
+    });
+    acoes.appendChild(btnMais);
+    const grupo = document.createElement("div");
+    grupo.className = "ficha-comentario-acoes-grupo";
+    if (podeRegistrar) {
+      const btnReg = document.createElement("button");
+      btnReg.type = "button";
+      btnReg.className = "ficha-comentario-acao";
+      btnReg.title = "Registrar como acontecimento";
+      btnReg.setAttribute("aria-label", "Registrar como acontecimento");
+      btnReg.innerHTML = ICONE_ACONTECIMENTO_SVG + '<span class="ficha-comentario-acao-rotulo">Registrar como acontecimento</span>';
+      btnReg.addEventListener("click", () => { acoes.classList.remove("aberto"); aoRegistrar(c); });
+      grupo.appendChild(btnReg);
+    }
+    if (podeExcluir) {
+      const btnExcluir = document.createElement("button");
+      btnExcluir.type = "button";
+      btnExcluir.className = "ficha-comentario-acao ficha-comentario-excluir";
+      btnExcluir.title = "Excluir nota";
+      btnExcluir.setAttribute("aria-label", "Excluir nota");
+      btnExcluir.innerHTML = ICONE_LIXEIRA_SVG + '<span class="ficha-comentario-acao-rotulo">Excluir nota</span>';
+      btnExcluir.addEventListener("click", () => { acoes.classList.remove("aberto"); aoExcluir(c, btnExcluir); });
+      grupo.appendChild(btnExcluir);
+    }
+    acoes.appendChild(grupo);
+    conteudo.appendChild(acoes);
+  }
 
   const texto = document.createElement("p");
   texto.className = "ficha-comentario-texto";
@@ -28571,6 +28615,11 @@ function construirFichaComentarioItem(c, aoExcluir) {
   item.appendChild(bolha);
   return item;
 }
+// Toque fora fecha o menu "⋯" aberto de uma nota.
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest(".ficha-comentario-acoes")) return;
+  document.querySelectorAll(".ficha-comentario-acoes.aberto").forEach((a) => a.classList.remove("aberto"));
+});
 
 function construirFichaChatDivisorData(dataIso) {
   const divisor = document.createElement("div");
@@ -28594,7 +28643,7 @@ function renderFichaChat(container, eventos, comentarios = [], opcoes = {}) {
     dia: ev.data || "", chave: `${ev.data || ""} 0`, montar: () => construirFichaChatItem(ev),
   })).concat((comentarios || []).map((c) => {
     const dia = dataLocalIsoDe(c.criado_em);
-    return { dia, chave: `${dia} 1 ${c.criado_em}`, montar: () => construirFichaComentarioItem(c, opcoes.aoExcluirComentario) };
+    return { dia, chave: `${dia} 1 ${c.criado_em}`, montar: () => construirFichaComentarioItem(c, opcoes.aoExcluirComentario, opcoes.aoRegistrarComentario) };
   }));
   if (!itens.length) {
     container.appendChild(construirFichaHistoricoVazio(
@@ -28861,6 +28910,7 @@ function renderFichaDetalhado(card, implantacao) {
   fichaChatAoEditarEvento = (ev) => abrirModalFichaChatEvento(implantacao, ev);
   renderFichaChat(card._fichaChatLista, atual.eventos, atual.notas, {
     aoExcluirComentario: (c, btn) => excluirFichaComentario(implantacao, c, btn),
+    aoRegistrarComentario: (c) => abrirModalFichaChatEvento(implantacao, null, { descricao: c.texto }),
     vazioTitulo: filtroAtivo ? "Nada com esses filtros"
       : fichaDetalhadoFiltro === "notas" ? "Nenhuma nota ainda" : "Nada registrado ainda",
     vazioTexto: filtroAtivo ? "Troque o setor ou as tags para ver mais registros."
@@ -28887,6 +28937,8 @@ async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
 // Notas mudaram (criada/excluída): redesenha quem estiver mostrando elas.
 // Ponto único de aviso — o painel lateral de Notas (etapa 5) entra aqui.
 function fichaNotasMudaram(clienteId) {
+  atualizarContadorNotas(clienteId);
+  if (painelNotasAberto() && painelNotasCliente?.id === clienteId) renderPainelNotas();
   if (fichaAbaAtual === "historico" && fichaHistoricoVisao === "detalhado"
     && fichaClienteAtual?.implantacao?.id === clienteId) {
     mostrarFichaAba("historico");
@@ -28908,6 +28960,150 @@ async function salvarNotaFicha(clienteId, texto) {
   return data.comentario;
 }
 
+// --- Painel lateral "Notas" da Ficha (2026-12-04) ---
+// Drawer por cima do conteúdo (position: fixed, ~380px; tela inteira no
+// celular): não empurra nem redimensiona a página — nenhuma aba muda de
+// layout ao abrir/fechar (a Timeline, que recalcula pela largura, nem
+// percebe). Lê e grava as MESMAS notas do Histórico → Detalhado
+// (cache fichaComentariosCache + salvarNotaFicha/fichaNotasMudaram).
+// Desligável em produção: NOTAS_PAINEL_ATIVO=0 (app.py) esconde o botão.
+let painelNotasCliente = null;
+let painelNotasRascunho = { clienteId: null, texto: "" };
+
+function painelNotasHabilitado() {
+  return document.body.dataset.painelNotas === "1";
+}
+
+function painelNotasAberto() {
+  const painel = el("painel-notas");
+  return !!painel && !painel.classList.contains("hidden");
+}
+
+// Botão "Notas (N)" do cabeçalho da Ficha, ao lado do lápis.
+function construirBotaoNotasCabecalho(implantacao) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-secondary ficha-header-notas";
+  btn.id = "ficha-header-notas";
+  btn.title = "Notas do cliente";
+  btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">sticky_note_2</span><span class="ficha-header-notas-texto">Notas</span>';
+  btn.addEventListener("click", () => abrirPainelNotas(implantacao));
+  // Contagem: do cache se já carregado pra este cliente; senão busca.
+  if (fichaComentariosClienteId === implantacao.id) {
+    atualizarContadorNotas(implantacao.id, btn);
+  } else {
+    obterFichaComentarios(implantacao.id, false)
+      .then(() => atualizarContadorNotas(implantacao.id))
+      .catch(() => {});
+  }
+  return btn;
+}
+
+// `btn`: o botão recém-criado (ainda fora da página); sem ele, usa o do
+// cabeçalho atual — só se o cabeçalho for deste mesmo cliente.
+function atualizarContadorNotas(clienteId, btn) {
+  if (fichaComentariosClienteId !== clienteId) return;
+  const n = fichaComentariosCache.length;
+  if (!btn && fichaClienteAtual?.implantacao?.id === clienteId) btn = el("ficha-header-notas");
+  if (btn) {
+    btn.querySelector(".ficha-header-notas-texto").textContent = `Notas (${n})`;
+    btn.setAttribute("aria-label", `Notas do cliente: ${n}`);
+  }
+  const contador = el("painel-notas-contador");
+  if (contador && painelNotasCliente?.id === clienteId) contador.textContent = `(${n})`;
+}
+
+async function abrirPainelNotas(implantacao) {
+  if (!implantacao) return;
+  painelNotasCliente = implantacao;
+  const painel = el("painel-notas");
+  const rodape = el("painel-notas-rodape");
+  rodape.innerHTML = "";
+  let composer = null;
+  if (podeOperarFicha()) {
+    composer = construirComposerNota(implantacao, {
+      classe: "painel-notas-composer",
+      placeholder: "Escreva uma nota…",
+      rotuloSalvar: "Salvar",
+      dica: "Ctrl+Enter salva",
+      rascunho: {
+        ler: () => (painelNotasRascunho.clienteId === implantacao.id ? painelNotasRascunho.texto : ""),
+        gravar: (texto) => { painelNotasRascunho = { clienteId: implantacao.id, texto }; },
+      },
+    });
+    rodape.appendChild(composer);
+  }
+  rodape.classList.toggle("hidden", !composer);
+  el("painel-notas-fundo").classList.remove("hidden");
+  painel.classList.remove("hidden");
+  el("ficha-header-notas")?.setAttribute("aria-expanded", "true");
+  if (composer) { composer._ajustar(); composer._focar(); } else el("painel-notas-fechar").focus({ preventScroll: true });
+
+  const lista = el("painel-notas-lista");
+  if (fichaComentariosClienteId !== implantacao.id) {
+    lista.innerHTML = '<p class="placeholder">Carregando...</p>';
+    try {
+      await obterFichaComentarios(implantacao.id, false);
+    } catch (err) {
+      lista.innerHTML = "";
+      mostrarErroEmNode(lista, String(err));
+      return;
+    }
+  }
+  renderPainelNotas();
+}
+
+function fecharPainelNotas() {
+  if (!painelNotasAberto()) return;
+  el("painel-notas").classList.add("hidden");
+  el("painel-notas-fundo").classList.add("hidden");
+  const btn = el("ficha-header-notas");
+  if (btn) {
+    btn.setAttribute("aria-expanded", "false");
+    // Sem rolar: o foco volta ao botão sem mexer na posição da página.
+    if (telaNavAtual === "ficha") btn.focus({ preventScroll: true });
+  }
+}
+
+// Formato chat: mais antiga em cima, mais recente embaixo (junto da caixa),
+// abrindo já rolado até o fim. Mesmo balão do Detalhado.
+function renderPainelNotas() {
+  const implantacao = painelNotasCliente;
+  const lista = el("painel-notas-lista");
+  if (!implantacao || !lista) return;
+  lista.innerHTML = "";
+  const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache.slice() : [];
+  atualizarContadorNotas(implantacao.id);
+  if (!notas.length) {
+    lista.appendChild(construirFichaHistoricoVazio(
+      "Nenhuma nota ainda",
+      podeOperarFicha() ? "Escreva no campo abaixo. Notas ficam só aqui e no Detalhado, fora da Timeline." : "Esse cliente ainda não tem notas."
+    ));
+    return;
+  }
+  notas.sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)));
+  notas.forEach((c) => {
+    const item = construirFichaComentarioItem(
+      c,
+      (nota, btn) => excluirFichaComentario(implantacao, nota, btn),
+      (nota) => abrirModalFichaChatEvento(implantacao, null, { descricao: nota.texto })
+    );
+    item.classList.add("painel-notas-item");
+    lista.appendChild(item);
+  });
+  lista.scrollTop = lista.scrollHeight;
+}
+
+el("painel-notas-fechar").addEventListener("click", fecharPainelNotas);
+el("painel-notas-fundo").addEventListener("click", fecharPainelNotas);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !painelNotasAberto()) return;
+  // Esc dentro de um modal (ex.: "Novo acontecimento" aberto pelo painel)
+  // fecha só o modal.
+  if (e.target.closest && e.target.closest(".overlay")) return;
+  if (document.querySelector(".overlay:not(.hidden)")) return;
+  fecharPainelNotas();
+});
 async function excluirFichaComentario(implantacao, comentario, btn) {
   if (!confirm("Excluir esta nota?")) return;
   btn.disabled = true;
@@ -28928,29 +29124,35 @@ async function excluirFichaComentario(implantacao, comentario, btn) {
   }
 }
 
-// Caixa de escrita do topo do Detalhado: [Registrar acontecimento] [Salvar nota].
-// "Registrar acontecimento" abre a janela de sempre com o texto digitado na
-// descrição; a caixa só é limpa quando o acontecimento for salvo.
-function construirFichaDetalhadoComposer(implantacao) {
+// Caixa de escrita de nota — componente único (Detalhado e painel de Notas).
+// opcoes: rascunho {ler(), gravar(texto)}, placeholder, rotuloSalvar, dica,
+// classe, comAcontecimento (botão "Registrar acontecimento", só no
+// Detalhado — abre a janela de sempre com o texto digitado), aoSalvar.
+function construirComposerNota(implantacao, opcoes = {}) {
+  const rascunho = opcoes.rascunho || {
+    ler: () => (fichaNotaRascunho.clienteId === implantacao.id ? fichaNotaRascunho.texto : ""),
+    gravar: (texto) => { fichaNotaRascunho = { clienteId: implantacao.id, texto }; },
+  };
   const composer = document.createElement("form");
-  composer.className = "ficha-comentario-composer";
+  composer.className = "ficha-comentario-composer" + (opcoes.classe ? ` ${opcoes.classe}` : "");
 
   const textarea = document.createElement("textarea");
   textarea.className = "ficha-comentario-composer-texto";
   textarea.rows = 1;
   textarea.maxLength = 4000;
-  textarea.placeholder = "Escreva uma nota… (não entra na Timeline)";
+  textarea.placeholder = opcoes.placeholder || "Escreva uma nota…";
   textarea.setAttribute("aria-label", "Nova nota");
-  if (fichaNotaRascunho.clienteId === implantacao.id) textarea.value = fichaNotaRascunho.texto;
+  textarea.value = rascunho.ler();
   composer.appendChild(textarea);
 
   const acoes = document.createElement("div");
   acoes.className = "ficha-comentario-composer-acoes";
   const dica = document.createElement("span");
   dica.className = "ficha-comentario-composer-dica";
-  dica.textContent = "Ctrl + Enter salva a nota";
+  dica.textContent = opcoes.dica || "Ctrl + Enter salva a nota";
   acoes.appendChild(dica);
 
+  if (opcoes.comAcontecimento) {
   const btnAcontecimento = document.createElement("button");
   btnAcontecimento.type = "button";
   btnAcontecimento.className = "btn-secondary ficha-comentario-composer-btn";
@@ -28959,15 +29161,16 @@ function construirFichaDetalhadoComposer(implantacao) {
   btnAcontecimento.addEventListener("click", () => {
     abrirModalFichaChatEvento(implantacao, null, {
       descricao: textarea.value.trim(),
-      aoSalvar: () => { fichaNotaRascunho = { clienteId: implantacao.id, texto: "" }; },
+      aoSalvar: () => rascunho.gravar(""),
     });
   });
   acoes.appendChild(btnAcontecimento);
+  }
 
   const btnEnviar = document.createElement("button");
   btnEnviar.type = "submit";
   btnEnviar.className = "btn-primary ficha-comentario-composer-btn";
-  btnEnviar.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Salvar nota</span>';
+  btnEnviar.innerHTML = `<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>${opcoes.rotuloSalvar || "Salvar nota"}</span>`;
   acoes.appendChild(btnEnviar);
   composer.appendChild(acoes);
 
@@ -28981,7 +29184,7 @@ function construirFichaDetalhadoComposer(implantacao) {
     btnEnviar.disabled = enviando || !textarea.value.trim();
   };
   textarea.addEventListener("input", () => {
-    fichaNotaRascunho = { clienteId: implantacao.id, texto: textarea.value };
+    rascunho.gravar(textarea.value);
     ajustarAltura();
   });
   textarea.addEventListener("keydown", (e) => {
@@ -29000,17 +29203,33 @@ function construirFichaDetalhadoComposer(implantacao) {
     btnEnviar.disabled = true;
     textarea.disabled = true;
     try {
-      fichaNotaRascunho = { clienteId: implantacao.id, texto: "" };
+      rascunho.gravar("");
       await salvarNotaFicha(implantacao.id, texto);
+      // Se a caixa continua na tela (painel), limpa e devolve o foco.
+      enviando = false;
+      textarea.disabled = false;
+      textarea.value = "";
+      ajustarAltura();
+      if (composer.isConnected) textarea.focus({ preventScroll: true });
+      opcoes.aoSalvar?.();
     } catch (err) {
-      fichaNotaRascunho = { clienteId: implantacao.id, texto };
+      rascunho.gravar(texto);
       alert(`Erro ao salvar nota: ${String(err.message || err)}`);
       enviando = false;
       textarea.disabled = false;
       ajustarAltura();
     }
   });
+  composer._focar = () => textarea.focus({ preventScroll: true });
+  composer._ajustar = ajustarAltura;
   return composer;
+}
+
+function construirFichaDetalhadoComposer(implantacao) {
+  return construirComposerNota(implantacao, {
+    comAcontecimento: true,
+    placeholder: "Escreva uma nota… (não entra na Timeline)",
+  });
 }
 
 // Controle segmentado (mesmo visual do filtro de tipo do Detalhado).
@@ -31562,6 +31781,7 @@ let fichaClienteCarregamentoToken = 0;
 
 async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
   const carregamentoToken = ++fichaClienteCarregamentoToken;
+  if (String(fichaClienteAtual?.idcentral ?? "") !== String(idcentral)) fecharPainelNotas();
   fichaClienteAtual = null;
   const cabecalho = el("ficha-cliente-cabecalho");
   cabecalho.innerHTML = "";

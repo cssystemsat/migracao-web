@@ -1125,3 +1125,8 @@ no lugar certo. Só front + uma regra no servidor; nada no banco.
 - **Teste local sem risco:** `scripts/dev/copiar_producao_para_sqlite.py`
   copia a produção (conexão só-leitura, sem tabelas de credenciais) pra um
   SQLite fora do projeto e do OneDrive; o arquivo deve ser apagado depois.
+- **Etapa 5 — painel de Notas:** gaveta sobreposta (position fixed, não
+  empurra a página — a Timeline recalcula pela largura e não pode mudar ao
+  abrir/fechar). Usa o mesmo cache/gravação do Detalhado. Feature flag
+  `NOTAS_PAINEL_ATIVO` (padrão ligado) pra esconder em produção sem deploy
+  de código. Conferido abrir/fechar em todas as abas, rolada e no topo.

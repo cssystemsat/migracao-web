@@ -4973,8 +4973,6 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .ficha-detalhado-card .ficha-comentario-composer-texto { flex: 1; min-width: 0; align-self: center; }
 .ficha-detalhado-card .ficha-comentario-composer-acoes { flex-shrink: 0; }
 .ficha-detalhado-card .ficha-comentario-composer:not(:focus-within) .ficha-comentario-composer-dica { display: none; }
-/* Nota: sem fundo nem borda — só avatar, nome, dia/hora e texto. */
-.ficha-detalhado-card .ficha-comentario-conteudo { background: none; border: none; border-radius: 0; padding: 0; }
 /* Cabeçalho mais baixo só na aba Histórico (sobra espaço pra leitura). */
 #tela-ficha-cliente.ficha-na-aba-historico #ficha-cliente-cabecalho { padding-top: var(--esp-2); padding-bottom: var(--esp-2); margin-bottom: var(--esp-2); }
 #tela-ficha-cliente.ficha-na-aba-historico .ficha-header { gap: var(--esp-1); }
@@ -5057,10 +5055,26 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .ficha-comentario-rotulo { color: var(--cinza-500); }
 .ficha-comentario-hora { color: var(--cinza-500); font-variant-numeric: tabular-nums; }
 .ficha-comentario-hora::before { content: "·"; margin-right: 5px; }
-.ficha-comentario-excluir { margin-left: auto; align-self: center; width: auto; padding: 3px; background: none; color: var(--cinza-500); border-radius: 5px; opacity: 0; transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease; display: inline-flex; }
-.ficha-comentario:hover .ficha-comentario-excluir, .ficha-comentario-excluir:focus-visible { opacity: 1; }
-.ficha-comentario-excluir:hover:not(:disabled) { background: #fee2e2; color: var(--vermelho); }
-@media (hover: none) { .ficha-comentario-excluir { opacity: 1; } }
+/* Ações da nota: ícones no canto superior direito do balão, só no hover
+   (ou com foco). Em tela de toque: botão "⋯" que abre um menu. */
+.ficha-comentario-conteudo { position: relative; }
+.ficha-comentario-acoes { position: absolute; top: var(--esp-1); right: var(--esp-1); }
+.ficha-comentario-acoes-grupo { display: flex; gap: 2px; padding: 2px; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 8px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+.ficha-comentario:hover .ficha-comentario-acoes-grupo, .ficha-comentario-acoes:focus-within .ficha-comentario-acoes-grupo { opacity: 1; pointer-events: auto; }
+.ficha-comentario-acao { width: 24px; height: 24px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); background: none; border: none; border-radius: 6px; color: var(--cinza-500); cursor: pointer; }
+.ficha-comentario-acao:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.ficha-comentario-acao.ficha-comentario-excluir:hover:not(:disabled) { background: #fee2e2; color: var(--vermelho); }
+.ficha-comentario-acao-rotulo { display: none; }
+.ficha-comentario-mais { display: none; }
+.ficha-comentario-mais .material-symbols-outlined { font-size: 18px; }
+@media (hover: none) {
+  .ficha-comentario-mais { display: inline-flex; }
+  .ficha-comentario-acoes-grupo { position: absolute; top: 100%; right: 0; z-index: 5; margin-top: 2px; flex-direction: column; min-width: 220px; padding: var(--esp-1); }
+  .ficha-comentario:hover .ficha-comentario-acoes-grupo, .ficha-comentario-acoes:focus-within .ficha-comentario-acoes-grupo { opacity: 0; pointer-events: none; }
+  .ficha-comentario-acoes.aberto .ficha-comentario-acoes-grupo { opacity: 1; pointer-events: auto; }
+  .ficha-comentario-acoes-grupo .ficha-comentario-acao { width: 100%; height: 36px; justify-content: flex-start; padding: 0 var(--esp-2); font-size: 0.85rem; color: var(--cinza-700); }
+  .ficha-comentario-acao-rotulo { display: inline; }
+}
 .ficha-comentario-texto { margin: 0; font-size: 0.86rem; color: var(--cinza-700); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 
 /* Topo do Detalhado: filtro segmentado Tudo/Acontecimentos/Comentários
@@ -5566,4 +5580,32 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
 #tela-quadro-tarefas .flags-coluna, #tela-flags-crm .flags-coluna { min-height: 0; max-height: none; height: 100%; }
 @media (max-height: 560px), (max-width: 700px) {
   #tela-quadro-tarefas .flags-coluna, #tela-flags-crm .flags-coluna { height: auto; min-height: 320px; }
+}
+
+/* =====================================================================
+   Painel lateral "Notas" da Ficha (2026-12-04) — drawer POR CIMA do
+   conteúdo (position: fixed): não empurra nem redimensiona a página, então
+   nenhuma aba muda de layout ao abrir/fechar. Fica abaixo dos modais
+   (.overlay, z-index 50) pra "Registrar como acontecimento" abrir por cima.
+   ===================================================================== */
+.painel-notas-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(17, 24, 39, 0.25); }
+.painel-notas { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: 380px; max-width: 100vw; display: flex; flex-direction: column; background: var(--painel); border-left: 1px solid var(--cinza-200); box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12); }
+.painel-notas-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4); border-bottom: 1px solid var(--cinza-200); flex-shrink: 0; }
+.painel-notas-topo h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--cinza-900); }
+.painel-notas-contador { color: var(--cinza-500); font-weight: 500; }
+.painel-notas-fechar { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; border-radius: 8px; color: var(--cinza-500); cursor: pointer; }
+.painel-notas-fechar:hover { background: var(--cinza-100); color: var(--cinza-900); }
+.painel-notas-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-4) var(--esp-4) var(--esp-3); }
+/* Chat: poucas notas ficam encostadas na caixa (sem vão no meio). */
+.painel-notas-lista > :first-child { margin-top: auto; }
+.painel-notas-rodape { flex-shrink: 0; padding: 0 var(--esp-4) var(--esp-4); }
+.painel-notas-composer .ficha-comentario-composer-texto { max-height: 112px; }
+.painel-notas-composer .ficha-comentario-composer-acoes { justify-content: flex-end; }
+.painel-notas-item .ficha-chat-rail { display: none; }
+.ficha-header-notas { display: inline-flex; align-items: center; gap: var(--esp-1); height: 36px; }
+.ficha-header-notas .material-symbols-outlined { font-size: 18px; }
+@media (max-width: 640px) {
+  /* left/right 0 em vez de 100vw: 100vw inclui o espaço reservado da
+     barra de rolagem e o painel vazava alguns px pra fora. */
+  .painel-notas { left: 0; width: auto; border-left: none; }
 }

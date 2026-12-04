@@ -20,7 +20,7 @@
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body data-usuario-id="{{ app_usuario_id }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}">
+<body data-usuario-id="{{ app_usuario_id }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}" data-painel-notas="{{ '1' if notas_painel_ativo else '0' }}">
   <nav class="sidebar" id="sidebar">
     <div class="sidebar-topo-linha">
       <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true">
@@ -2356,6 +2356,21 @@
 
       <section id="tela-ficha-cliente" class="panel hidden">
         <div id="ficha-cliente-cabecalho"></div>
+      <!-- Painel lateral "Notas" (2026-12-04): drawer POR CIMA do conteúdo
+           (position: fixed), não empurra nem redimensiona a página. Lê e
+           grava as mesmas notas do Histórico → Detalhado. Montado por
+           abrirPainelNotas (script.js). -->
+      <div id="painel-notas-fundo" class="painel-notas-fundo hidden"></div>
+      <aside id="painel-notas" class="painel-notas hidden" role="dialog" aria-modal="true" aria-labelledby="painel-notas-titulo">
+        <div class="painel-notas-topo">
+          <h3 id="painel-notas-titulo">Notas <span id="painel-notas-contador" class="painel-notas-contador"></span></h3>
+          <button type="button" id="painel-notas-fechar" class="painel-notas-fechar" title="Fechar (Esc)" aria-label="Fechar notas">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
+        </div>
+        <div id="painel-notas-lista" class="painel-notas-lista"></div>
+        <div id="painel-notas-rodape" class="painel-notas-rodape"></div>
+      </aside>
       <!-- Abas da Ficha: um nível só, logo abaixo do cabeçalho (2026-12-04 —
            antes ficavam na lateral, no bloco "Contexto operacional"). Mesmo
            visual de construirAbasNavegador (script.js); os ids ficha-aba-*
