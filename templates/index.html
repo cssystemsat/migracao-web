@@ -686,13 +686,76 @@
         <div class="flags-board" id="flags-board"></div>
       </section>
 
-      <section id="tela-projetos-crm" class="panel hidden">
-        <div class="ongoing-em-construcao">
-          <div class="ficha-historico-vazio">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-            <p class="ficha-historico-vazio-titulo">Projetos em construção</p>
-            <p class="ficha-historico-vazio-texto">Os projetos vão aparecer aqui.</p>
+      <!-- CRM → Projetos (2026-12): todos os projetos de todos os clientes.
+           Clique no cartão abre a Ficha na aba Projetos com o projeto aberto
+           (sem modal de detalhe duplicado). -->
+      <section id="tela-projetos-crm" class="panel churn-panel hidden">
+        <div class="churn-topbar filtros">
+          <label class="filtro filtro-busca">
+            <span class="filtro-rotulo">Busca</span>
+            <input type="search" id="projetos-filtro-busca" placeholder="Projeto ou cliente...">
+          </label>
+          <label class="filtro">
+            <span class="filtro-rotulo">Fase do cliente</span>
+            <select id="projetos-filtro-fase"><option value="">Todas</option></select>
+          </label>
+          <label class="filtro">
+            <span class="filtro-rotulo">CSM</span>
+            <select id="projetos-filtro-csm"><option value="">Todos</option></select>
+          </label>
+          <label class="filtro">
+            <span class="filtro-rotulo">Comercial</span>
+            <select id="projetos-filtro-comercial"><option value="">Todos</option></select>
+          </label>
+          <label class="filtro">
+            <span class="filtro-rotulo">Status</span>
+            <select id="projetos-filtro-status">
+              <option value="">Todos</option>
+              <option value="ativos">Ativos</option>
+              <option value="planejado">Planejado</option>
+              <option value="em_andamento">Em andamento</option>
+              <option value="paralisado">Paralisado</option>
+              <option value="concluido">Concluído</option>
+              <option value="cancelado">Cancelado</option>
+              <optgroup label="Alertas">
+                <option value="sem_movimentacao">Sem movimentação</option>
+                <option value="prazo_vencido">Prazo vencido</option>
+              </optgroup>
+            </select>
+          </label>
+          <div class="filtros-acoes">
+            <button type="button" class="btn-primary" id="projetos-crm-novo">+ Novo projeto</button>
           </div>
+        </div>
+        <div class="churn-conteudo">
+          <p id="projetos-crm-erro" class="feed-erro hidden" role="status"></p>
+          <div class="churn-kpis proj-crm-kpis">
+            <div class="churn-kpi-card" style="--kpi-cor: var(--azul);">
+              <div class="churn-kpi-label">Projetos filtrados</div>
+              <div class="churn-kpi-valor" id="projetos-kpi-total">–</div>
+            </div>
+            <div class="churn-kpi-card" style="--kpi-cor: #0e7490;">
+              <div class="churn-kpi-label">Em andamento</div>
+              <div class="churn-kpi-valor" id="projetos-kpi-andamento">–</div>
+            </div>
+            <div class="churn-kpi-card" style="--kpi-cor: var(--amarelo-escuro);">
+              <div class="churn-kpi-label">Paralisados</div>
+              <div class="churn-kpi-valor" id="projetos-kpi-paralisados">–</div>
+            </div>
+            <div class="churn-kpi-card" style="--kpi-cor: var(--verde-escuro);">
+              <div class="churn-kpi-label">Concluídos</div>
+              <div class="churn-kpi-valor" id="projetos-kpi-concluidos">–</div>
+            </div>
+            <div class="churn-kpi-card" style="--kpi-cor: var(--vermelho);">
+              <div class="churn-kpi-label" id="projetos-kpi-sem-mov-label">Sem movimentação</div>
+              <div class="churn-kpi-valor" id="projetos-kpi-sem-mov">–</div>
+            </div>
+            <div class="churn-kpi-card" style="--kpi-cor: var(--vermelho);">
+              <div class="churn-kpi-label">Prazo vencido</div>
+              <div class="churn-kpi-valor" id="projetos-kpi-vencido">–</div>
+            </div>
+          </div>
+          <div class="proj-grade" id="projetos-crm-grade"></div>
         </div>
       </section>
 
@@ -3796,6 +3859,70 @@
         <input type="search" id="adicionar-migracao-busca" class="adicionar-migracao-busca" placeholder="Buscar por nome ou IdCentral..." autocomplete="off">
         <div id="adicionar-migracao-lista" class="adicionar-migracao-lista"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- CRM → Projetos: "+ Novo projeto" — escolhe um cliente JÁ cadastrado
+       (mesmo padrão do "+ Adicionar migração"); depois abre o "Novo projeto". -->
+  <div id="overlay-escolher-cliente-projeto" class="overlay hidden">
+    <div class="modal modal-estreito">
+      <div class="modal-header">
+        <h3>Novo projeto</h3>
+        <button type="button" id="escolher-cliente-projeto-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="adicionar-migracao-ajuda">Escolha o cliente. Um cliente pode ter vários projetos ativos ao mesmo tempo.</p>
+        <input type="search" id="escolher-cliente-projeto-busca" class="adicionar-migracao-busca" placeholder="Buscar por nome ou IdCentral..." autocomplete="off">
+        <div id="escolher-cliente-projeto-lista" class="adicionar-migracao-lista"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Novo projeto do cliente (aba Projetos da Ficha, menu Adicionar e
+       CRM → Projetos). Nasce com 3 etapas padrão; o resto se preenche no
+       detalhe do projeto. -->
+  <div id="overlay-novo-projeto" class="overlay hidden">
+    <div class="modal modal-estreito" role="dialog" aria-modal="true" aria-labelledby="novo-projeto-modal-titulo">
+      <div class="modal-header">
+        <div>
+          <h3 id="novo-projeto-modal-titulo">Novo projeto</h3>
+          <p class="modal-subtitulo" id="novo-projeto-cliente"></p>
+        </div>
+        <button type="button" id="novo-projeto-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <form id="form-novo-projeto">
+        <div class="modal-body proj-novo-corpo">
+          <label class="proj-campo largo">
+            <span class="proj-campo-rotulo">Título *</span>
+            <input type="text" id="novo-projeto-titulo" required maxlength="200" placeholder="Ex.: Espelhamento pra gerenciadora de risco">
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Estado atual</span>
+            <select id="novo-projeto-status">
+              <option value="planejado">Planejado</option>
+              <option value="em_andamento">Em andamento</option>
+            </select>
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Prazo</span>
+            <input type="date" id="novo-projeto-prazo">
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Quantidade de placas</span>
+            <input type="number" id="novo-projeto-placas" min="0">
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Hardware</span>
+            <input type="text" id="novo-projeto-hardware" maxlength="200">
+          </label>
+          <p class="proj-novo-ajuda largo">Começa com as etapas Levantamento inicial, Configuração do projeto e Validação com o cliente — dá pra mudar depois.</p>
+          <p id="novo-projeto-erro" class="proj-novo-erro largo hidden"></p>
+        </div>
+        <div class="proj-novo-acoes">
+          <button type="button" id="novo-projeto-cancelar" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="novo-projeto-salvar" class="btn-primary">Criar projeto</button>
+        </div>
+      </form>
     </div>
   </div>
 

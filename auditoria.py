@@ -16,7 +16,7 @@ from models import HistoricoCliente, LogAuditoria, LogAuditoriaMudanca
 logger = logging.getLogger(__name__)
 
 # Rótulo de exibição em historico_cliente.origem, por entidade que originou a ação.
-ORIGEM_HISTORICO_POR_ENTIDADE = {"cliente": "Cliente", "tarefa": "Tarefa"}
+ORIGEM_HISTORICO_POR_ENTIDADE = {"cliente": "Cliente", "tarefa": "Tarefa", "projeto": "Projeto"}
 
 
 def diff_campos(doc_atual: dict, doc_novo: dict, rotulos: dict) -> list:
@@ -45,7 +45,8 @@ def _resumo_mudancas(mudancas):
 
 def registrar_acao(*, acao, entidade_tipo, entidade_id, entidade_nome="",
                     mudancas=None, titulo, cliente_id=None, idcentral="",
-                    cliente_nome="", tipo_historico="auditoria", tarefa_id=None):
+                    cliente_nome="", tipo_historico="auditoria", tarefa_id=None,
+                    metadados=None):
     """Escreve LogAuditoria (+ LogAuditoriaMudanca) sempre; se cliente_id for
     passado, escreve também um HistoricoCliente (autor = usuário da sessão).
     Tudo numa única `with obter_sessao()` (atômico entre as duas tabelas).
@@ -66,6 +67,7 @@ def registrar_acao(*, acao, entidade_tipo, entidade_id, entidade_nome="",
                 entidade_tipo=entidade_tipo,
                 entidade_id=entidade_id,
                 entidade_nome=entidade_nome,
+                metadados=metadados,
             )
             if mudancas:
                 log.mudancas = [

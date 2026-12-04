@@ -46,6 +46,7 @@ import municipios_sql
 import notificacoes_sql
 import objetivos_sql
 import planilha_migracao
+import projetos_sql
 import ssx_veiculos_sync
 import ssx_http
 import ssxdesk_api
@@ -1315,11 +1316,12 @@ def _abas_ficha_do_cliente(cliente):
         "implantacao": tem_implantacao,
         "marcos": tem_implantacao or cliente.get("fase_entrada") == "onboarding",
         "migracao": bool(migracoes_sql.listar_migracoes(cliente["id"])),
-        # Ongoing (cliente que foi pra Ongoing) e Projetos (tem ou já teve
-        # projeto) ainda não existem: abas ocultas pra todos, estrutura pronta.
+        # Ongoing (cliente que foi pra Ongoing) ainda não existe: oculta.
         "ongoing": False,
-        "projetos": False,
-        "projetos_ativos": 0,
+        # Projetos: sempre visível pra cliente cadastrado (é onde se cria o
+        # primeiro projeto), com a contagem de ativos no rótulo (2026-12-04).
+        "projetos": True,
+        "projetos_ativos": projetos_sql.contar_ativos_por_cliente().get(cliente["id"], 0),
     }
 
 
@@ -4651,6 +4653,351 @@ CAMPOS_MIGRACAO_ATTEMPT_PADRAO = {
 # (veículos, modelos, planilha, verificação, edição). Uma trava central aqui
 # cobre todas as rotas — inclusive as que nem buscam a migração antes de
 # gravar (ex.: PUT/DELETE de veículo por id).
+# ── Projetos do cliente (2026-12) ─────────────────────────────────────────
+# N projetos por cliente, vários ativos ao mesmo tempo, separados da jornada.
+# Rastreabilidade em duas camadas: (1) toda criação/edição/etapa vai pro
+# log_auditoria (entidade_tipo="projeto") — é a linha do tempo do projeto;
+# (2) os marcos (criado, iniciado, paralisado, retomado, concluído,
+# cancelado, reaberto) viram acontecimentos na Timeline do cliente
+# (cliente_eventos, setor CS, origem_tipo="projeto"). historico_cliente
+# também é gravada pelo registrar_acao, mas nenhuma tela lê.
+
+_RE_ROTA_PROJETO = re.compile(r"^/api/clientes/\d+/projetos/(\d+)(/.*)?$")
+
+STATUS_PROJETO_ROTULOS = {
+    "planejado": "Planejado", "em_andamento": "Em andamento", "paralisado": "Paralisado",
+    "concluido": "Concluído", "cancelado": "Cancelado",
+}
+ESTADO_ETAPA_ROTULOS = {"pendente": "Pendente", "em_andamento": "Em andamento", "concluido": "Concluído"}
+ROTULOS_PROJETO = {
+    "titulo": "Título", "status": "Status", "qtd_placas": "Quantidade de placas",
+    "hardware": "Hardware", "prazo": "Prazo", "o_que_falta": "O que falta",
+    "motivo_parado": "Por que parou", "anotacoes": "Anotações gerais",
+    "data_inicio": "Início", "data_fim": "Fim",
+}
+_RE_DATA_ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+@app.before_request
+def _bloquear_escrita_em_projeto_encerrado():
+    """Projeto concluído/cancelado é só leitura (fica no Histórico da aba
+    Projetos). Exceções: "reabrir" e o DELETE do projeto inteiro (só adm —
+    limpeza de cadastro errado, checada na própria rota)."""
+    if request.method not in ("POST", "PUT", "PATCH", "DELETE"):
+        return None
+    m = _RE_ROTA_PROJETO.match(request.path)
+    if not m:
+        return None
+    resto = m.group(2) or ""
+    if resto == "/reabrir" or (request.method == "DELETE" and resto in ("", "/")):
+        return None
+    projeto = projetos_sql.buscar_projeto(int(m.group(1)))
+    if projeto and not projeto["ativo"]:
+        return jsonify(ok=False, error="Esse projeto já foi encerrado e está no histórico — reabra pra alterar."), 400
+    return None
+
+
+def _projeto_do_cliente(cliente_id, projeto_id):
+    projeto = projetos_sql.buscar_projeto(projeto_id)
+    if not projeto or projeto["cliente_id"] != cliente_id:
+        return None
+    return projeto
+
+
+def _validar_campos_projeto(data, atual=None):
+    """Lê do JSON só os campos enviados e valida. Devolve (campos, erro)."""
+    campos = {}
+    for campo in ("titulo", "hardware", "o_que_falta", "motivo_parado", "anotacoes"):
+        if campo in data:
+            campos[campo] = str(data.get(campo) or "").strip()
+    for campo in ("prazo", "data_inicio"):
+        if campo in data:
+            valor = str(data.get(campo) or "").strip()
+            if valor and not _RE_DATA_ISO.match(valor):
+                return None, "Data inválida (use AAAA-MM-DD)."
+            campos[campo] = valor
+    if "qtd_placas" in data:
+        bruto = data.get("qtd_placas")
+        if bruto in (None, ""):
+            campos["qtd_placas"] = None
+        else:
+            try:
+                campos["qtd_placas"] = max(0, int(float(bruto)))
+            except (TypeError, ValueError):
+                return None, "Quantidade de placas inválida."
+    if "status" in data:
+        status = str(data.get("status") or "").strip()
+        if status in projetos_sql.STATUS_ENCERRADOS:
+            return None, "Pra concluir ou cancelar, use Encerrar projeto."
+        if status not in projetos_sql.STATUS_ATIVOS:
+            return None, "Status inválido."
+        campos["status"] = status
+
+    final = {**(atual or {}), **campos}
+    if not (final.get("titulo") or "").strip():
+        return None, "Informe o título do projeto."
+    if final.get("status") == "paralisado" and not (final.get("motivo_parado") or "").strip():
+        return None, "Informe por que o projeto parou."
+    return campos, None
+
+
+def _valor_legivel_projeto(campo, valor):
+    if campo == "status":
+        return STATUS_PROJETO_ROTULOS.get(valor, valor)
+    return valor
+
+
+def _mudancas_projeto(antes, depois):
+    legivel = lambda d: {c: _valor_legivel_projeto(c, d.get(c)) for c in ROTULOS_PROJETO}
+    return diff_campos(legivel(antes), legivel(depois), ROTULOS_PROJETO)
+
+
+def _auditar_projeto(cliente, projeto, acao, titulo, mudancas=None):
+    registrar_acao(
+        acao=acao, entidade_tipo="projeto", entidade_id=str(projeto["id"]),
+        entidade_nome=projeto["titulo"], mudancas=mudancas, titulo=titulo,
+        cliente_id=cliente["id"], idcentral=cliente.get("idcentral", ""),
+        cliente_nome=cliente.get("cliente", ""), metadados={"titulo": titulo},
+    )
+
+
+def _evento_projeto(cliente_id, projeto, titulo, descricao="", tag=""):
+    """Marco do projeto como acontecimento na Timeline do cliente (setor CS)."""
+    cliente_eventos_sql.criar_evento(cliente_id, {
+        "setor": "CS",
+        "titulo": titulo,
+        "descricao": descricao,
+        "data": time.strftime("%Y-%m-%d"),
+        "responsavel": _usuario_atual_nome(),
+        "tag": tag,
+        "origem_tipo": "projeto",
+        "origem_id": str(projeto["id"]),
+    })
+    cliente_eventos_sql.recalcular_ultima_acao(cliente_id)
+
+
+def _evento_mudanca_status(cliente_id, antes, depois):
+    """Acontecimento de transição de status entre os ativos."""
+    de, para = antes["status"], depois["status"]
+    if de == para:
+        return
+    nome = depois["titulo"]
+    if para == "paralisado":
+        _evento_projeto(cliente_id, depois, f"Projeto paralisado: {nome}", f"Por que parou: {depois['motivo_parado']}")
+    elif para == "em_andamento" and de == "paralisado":
+        _evento_projeto(cliente_id, depois, f"Projeto retomado: {nome}")
+    elif para == "em_andamento":
+        _evento_projeto(cliente_id, depois, f"Projeto iniciado: {nome}")
+
+
+@app.route("/api/projetos", methods=["GET"])
+def listar_todos_projetos():
+    return jsonify(
+        ok=True, projetos=projetos_sql.listar_todos_projetos(),
+        dias_sem_movimentacao=projetos_sql.DIAS_SEM_MOVIMENTACAO,
+    )
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos", methods=["GET"])
+def listar_projetos_cliente(cliente_id):
+    if not clientes_sql.buscar_cliente_por_id(cliente_id):
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    return jsonify(
+        ok=True, projetos=projetos_sql.listar_projetos_cliente(cliente_id),
+        dias_sem_movimentacao=projetos_sql.DIAS_SEM_MOVIMENTACAO,
+    )
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos", methods=["POST"])
+@requer_operador
+def criar_projeto_cliente(cliente_id):
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    if not cliente:
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    data = request.get_json(silent=True) or {}
+    campos, erro = _validar_campos_projeto(data, {"status": "planejado"})
+    if erro:
+        return jsonify(ok=False, error=erro), 400
+    projeto = projetos_sql.criar_projeto(cliente_id, campos, _usuario_atual_nome())
+    _auditar_projeto(
+        cliente, projeto, "criar", f"Projeto criado: {projeto['titulo']}",
+        _mudancas_projeto({}, projeto),
+    )
+    _evento_projeto(cliente_id, projeto, f"Novo projeto: {projeto['titulo']}", tag="Novo projeto")
+    _evento_mudanca_status(cliente_id, {**projeto, "status": "planejado"}, projeto)
+    return jsonify(ok=True, projeto=projeto)
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>", methods=["PUT"])
+@requer_operador
+def editar_projeto_cliente(cliente_id, projeto_id):
+    antes = _projeto_do_cliente(cliente_id, projeto_id)
+    if not antes:
+        return jsonify(ok=False, error="Projeto não encontrado."), 404
+    data = request.get_json(silent=True) or {}
+    campos, erro = _validar_campos_projeto(data, antes)
+    if erro:
+        return jsonify(ok=False, error=erro), 400
+    mudancas = _mudancas_projeto(antes, {**antes, **campos})
+    if not mudancas:
+        return jsonify(ok=True, projeto=antes)
+    depois = projetos_sql.editar_projeto(projeto_id, campos, _usuario_atual_nome())
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    _auditar_projeto(cliente, depois, "editar", f"Projeto editado: {depois['titulo']}", mudancas)
+    _evento_mudanca_status(cliente_id, antes, depois)
+    return jsonify(ok=True, projeto=depois)
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/encerrar", methods=["POST"])
+@requer_operador
+def encerrar_projeto_cliente(cliente_id, projeto_id):
+    antes = _projeto_do_cliente(cliente_id, projeto_id)
+    if not antes:
+        return jsonify(ok=False, error="Projeto não encontrado."), 404
+    data = request.get_json(silent=True) or {}
+    status = str(data.get("status", "")).strip()
+    if status not in projetos_sql.STATUS_ENCERRADOS:
+        return jsonify(ok=False, error="Informe se o projeto foi concluído ou cancelado."), 400
+    campos = {"status": status, "data_fim": time.strftime("%Y-%m-%d")}
+    depois = projetos_sql.editar_projeto(projeto_id, campos, _usuario_atual_nome())
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    verbo = "concluído" if status == "concluido" else "cancelado"
+    _auditar_projeto(
+        cliente, depois, "concluir" if status == "concluido" else "cancelar",
+        f"Projeto {verbo}: {depois['titulo']}", _mudancas_projeto(antes, depois),
+    )
+    motivo = str(data.get("motivo", "")).strip()
+    _evento_projeto(cliente_id, depois, f"Projeto {verbo}: {depois['titulo']}", motivo)
+    return jsonify(ok=True, projeto=depois)
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/reabrir", methods=["POST"])
+@requer_operador
+def reabrir_projeto_cliente(cliente_id, projeto_id):
+    antes = _projeto_do_cliente(cliente_id, projeto_id)
+    if not antes:
+        return jsonify(ok=False, error="Projeto não encontrado."), 404
+    if antes["ativo"]:
+        return jsonify(ok=False, error="Esse projeto já está ativo."), 400
+    depois = projetos_sql.editar_projeto(
+        projeto_id, {"status": "em_andamento", "data_fim": ""}, _usuario_atual_nome(),
+    )
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    _auditar_projeto(cliente, depois, "reabrir", f"Projeto reaberto: {depois['titulo']}", _mudancas_projeto(antes, depois))
+    _evento_projeto(cliente_id, depois, f"Projeto reaberto: {depois['titulo']}")
+    return jsonify(ok=True, projeto=depois)
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>", methods=["DELETE"])
+@requer_operador
+def excluir_projeto_cliente(cliente_id, projeto_id):
+    """Só adm — no uso normal, projeto não se apaga: cancela. O rastro no
+    log_auditoria e os acontecimentos da Timeline ficam."""
+    if not _sou_admin():
+        return jsonify(ok=False, error="Só administrador pode excluir projeto. Use Cancelar."), 403
+    projeto = _projeto_do_cliente(cliente_id, projeto_id)
+    if not projeto:
+        return jsonify(ok=False, error="Projeto não encontrado."), 404
+    projetos_sql.excluir_projeto(projeto_id)
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    _auditar_projeto(cliente, projeto, "excluir", f"Projeto excluído: {projeto['titulo']}")
+    return jsonify(ok=True)
+
+
+def _validar_etapa(data, parcial):
+    campos = {}
+    if "nome" in data or not parcial:
+        nome = str(data.get("nome") or "").strip()
+        if not nome:
+            return None, "Informe o nome da etapa."
+        campos["nome"] = nome
+    if "data" in data:
+        valor = str(data.get("data") or "").strip()
+        if valor and not _RE_DATA_ISO.match(valor):
+            return None, "Data inválida (use AAAA-MM-DD)."
+        campos["data"] = valor
+    if "estado" in data:
+        estado = str(data.get("estado") or "").strip()
+        if estado not in projetos_sql.ESTADOS_ETAPA:
+            return None, "Estado da etapa inválido."
+        campos["estado"] = estado
+    if "observacao" in data:
+        campos["observacao"] = str(data.get("observacao") or "").strip()
+    return campos, None
+
+
+def _etapa_do_projeto(projeto, etapa_id):
+    return next((e for e in projeto["etapas"] if e["id"] == etapa_id), None)
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/etapas", methods=["POST"])
+@requer_operador
+def criar_etapa_projeto(cliente_id, projeto_id):
+    projeto = _projeto_do_cliente(cliente_id, projeto_id)
+    if not projeto:
+        return jsonify(ok=False, error="Projeto não encontrado."), 404
+    campos, erro = _validar_etapa(request.get_json(silent=True) or {}, parcial=False)
+    if erro:
+        return jsonify(ok=False, error=erro), 400
+    etapa = projetos_sql.criar_etapa(projeto_id, campos["nome"], campos.get("data", ""), _usuario_atual_nome())
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    _auditar_projeto(
+        cliente, projeto, "criar_etapa", f"Etapa adicionada: {etapa['nome']}",
+        [{"campo": "etapa", "rotulo": "Etapa", "valor_de": "", "valor_para": etapa["nome"]}],
+    )
+    return jsonify(ok=True, etapa=etapa, projeto=projetos_sql.buscar_projeto(projeto_id))
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/etapas/<int:etapa_id>", methods=["PUT"])
+@requer_operador
+def editar_etapa_projeto(cliente_id, projeto_id, etapa_id):
+    projeto = _projeto_do_cliente(cliente_id, projeto_id)
+    antes = projeto and _etapa_do_projeto(projeto, etapa_id)
+    if not antes:
+        return jsonify(ok=False, error="Etapa não encontrada."), 404
+    campos, erro = _validar_etapa(request.get_json(silent=True) or {}, parcial=True)
+    if erro:
+        return jsonify(ok=False, error=erro), 400
+    legivel = lambda e: {**e, "estado": ESTADO_ETAPA_ROTULOS.get(e["estado"], e["estado"])}
+    rotulos = {"nome": "Nome", "estado": "Estado", "data": "Data", "observacao": "Observação"}
+    mudancas = diff_campos(legivel(antes), legivel({**antes, **campos}), rotulos)
+    if not mudancas:
+        return jsonify(ok=True, etapa=antes, projeto=projeto)
+    for m in mudancas:
+        m["rotulo"] = f"{antes['nome']} — {m['rotulo']}"
+    etapa = projetos_sql.editar_etapa(etapa_id, campos, _usuario_atual_nome())
+    if etapa["estado"] == "concluido" and antes["estado"] != "concluido":
+        titulo = f"Etapa concluída: {etapa['nome']}"
+    else:
+        titulo = f"Etapa alterada: {etapa['nome']}"
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    _auditar_projeto(cliente, projeto, "editar_etapa", titulo, mudancas)
+    return jsonify(ok=True, etapa=etapa, projeto=projetos_sql.buscar_projeto(projeto_id))
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/etapas/<int:etapa_id>", methods=["DELETE"])
+@requer_operador
+def excluir_etapa_projeto(cliente_id, projeto_id, etapa_id):
+    projeto = _projeto_do_cliente(cliente_id, projeto_id)
+    etapa = projeto and _etapa_do_projeto(projeto, etapa_id)
+    if not etapa:
+        return jsonify(ok=False, error="Etapa não encontrada."), 404
+    projetos_sql.excluir_etapa(etapa_id, _usuario_atual_nome())
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    _auditar_projeto(
+        cliente, projeto, "excluir_etapa", f"Etapa excluída: {etapa['nome']}",
+        [{"campo": "etapa", "rotulo": "Etapa", "valor_de": etapa["nome"], "valor_para": ""}],
+    )
+    return jsonify(ok=True, projeto=projetos_sql.buscar_projeto(projeto_id))
+
+
+@app.route("/api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/historico", methods=["GET"])
+def historico_projeto_cliente(cliente_id, projeto_id):
+    if not _projeto_do_cliente(cliente_id, projeto_id):
+        return jsonify(ok=False, error="Projeto não encontrado."), 404
+    return jsonify(ok=True, historico=projetos_sql.listar_historico_projeto(projeto_id))
+
+
 _RE_ROTA_MIGRACAO = re.compile(r"^/api/clientes/\d+/migracoes/(\d+)(/|$)")
 
 
@@ -5009,6 +5356,8 @@ def obter_ficha_cliente(idcentral):
 
     migracoes = migracoes_sql.listar_migracoes(implantacao["id"])
     migracao_atual = _migracao_atual(migracoes)
+    projetos = projetos_sql.listar_projetos_cliente(implantacao["id"])
+    implantacao["projetos_ativos"] = sum(1 for p in projetos if p["ativo"])
 
     dados_cred = credenciais_sql.obter_credencial_cliente(implantacao["id"])
     credencial_configurada = bool(dados_cred and dados_cred.get("login") and dados_cred.get("senha"))
@@ -5019,6 +5368,8 @@ def obter_ficha_cliente(idcentral):
         implantacao=implantacao,
         migracao=migracao_atual,
         migracoes=migracoes,
+        projetos=projetos,
+        dias_sem_movimentacao_projeto=projetos_sql.DIAS_SEM_MOVIMENTACAO,
         credencial_configurada=credencial_configurada,
         documentos=documentos,
     )

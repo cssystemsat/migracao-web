@@ -5616,3 +5616,102 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
      barra de rolagem e o painel vazava alguns px pra fora. */
   .painel-notas { left: 0; width: auto; border-left: none; }
 }
+
+/* ── Projetos do cliente (2026-12) ─────────────────────────────────────────
+   Aba Projetos da Ficha + CRM → Projetos. Cartão (.proj-card) é o mesmo nas
+   duas telas. Espaçamento só pela escala --esp-*. */
+.proj-ficha-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin-bottom: var(--esp-4); }
+.proj-ficha-topo .btn-primary { width: auto; }
+.proj-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--esp-4); }
+.proj-card { display: flex; flex-direction: column; gap: var(--esp-2); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 10px; padding: var(--esp-4); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.proj-card:hover, .proj-card:focus-visible { border-color: var(--azul); box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08); outline: none; }
+.proj-card.encerrado { opacity: 0.85; }
+.proj-card-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-2); }
+.proj-card-titulo { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--cinza-900); line-height: 1.3; }
+.proj-card-cliente { margin: 0; font-size: 0.8rem; color: var(--cinza-500); }
+.proj-card-selos { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
+.proj-card-info { display: grid; grid-template-columns: auto 1fr; gap: var(--esp-1) var(--esp-3); margin: 0; font-size: 0.8rem; }
+.proj-card-info dt { color: var(--cinza-500); }
+.proj-card-info dd { margin: 0; color: var(--cinza-700); font-weight: 500; }
+.proj-card-motivo { margin: 0; font-size: 0.78rem; color: var(--amarelo-escuro); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.proj-prazo-vencido { color: var(--vermelho) !important; font-weight: 700 !important; }
+
+.proj-selo { display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: 600; padding: 2px var(--esp-2); border-radius: 999px; white-space: nowrap; background: var(--cinza-100); color: var(--cinza-700); border: 1px solid transparent; }
+.proj-selo-planejado { background: #eff6ff; color: #1e40af; }
+.proj-selo-em_andamento { background: #ecfeff; color: #0e7490; }
+.proj-selo-paralisado { background: #fffbeb; color: var(--amarelo-escuro); }
+.proj-selo-concluido { background: #ecfdf5; color: var(--verde-escuro); }
+.proj-selo-cancelado { background: var(--cinza-100); color: var(--cinza-500); border-color: var(--cinza-200); }
+.proj-selo-fase { background: #f5f3ff; color: var(--violeta); }
+.proj-selo-alerta { background: #fef2f2; color: var(--vermelho); }
+:root[data-theme="dark"] .proj-selo-planejado,
+:root[data-theme="dark"] .proj-selo-em_andamento,
+:root[data-theme="dark"] .proj-selo-paralisado,
+:root[data-theme="dark"] .proj-selo-concluido,
+:root[data-theme="dark"] .proj-selo-fase,
+:root[data-theme="dark"] .proj-selo-alerta { background: var(--cinza-100); }
+
+.proj-progresso { margin-top: auto; padding-top: var(--esp-1); }
+.proj-progresso-topo { display: flex; justify-content: space-between; margin-bottom: var(--esp-1); font-size: 0.75rem; color: var(--cinza-500); }
+.proj-progresso-topo strong { color: var(--cinza-900); }
+
+/* Detalhe */
+.proj-detalhe-topo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-3); margin-bottom: var(--esp-4); }
+.proj-detalhe-topo > .btn-secondary { width: auto; }
+.proj-detalhe-titulo { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.proj-detalhe-acoes { display: flex; gap: var(--esp-2); margin-left: auto; }
+.proj-detalhe-acoes button { width: auto; }
+.proj-btn-excluir { color: var(--vermelho); }
+.proj-aviso-encerrado { margin: 0 0 var(--esp-4); padding: var(--esp-2) var(--esp-3); border-radius: 8px; background: var(--cinza-100); color: var(--cinza-700); font-size: 0.85rem; }
+.proj-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--esp-4); margin-bottom: var(--esp-5); }
+.proj-kpi { display: flex; flex-direction: column; gap: var(--esp-1); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 10px; padding: var(--esp-3) var(--esp-4); }
+.proj-kpi strong { font-size: 1.35rem; color: var(--cinza-900); }
+.proj-kpi span { font-size: 0.78rem; color: var(--cinza-500); }
+.proj-kpi.alerta strong { color: var(--vermelho); }
+
+.proj-dados-grade, .proj-novo-corpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--esp-3) var(--esp-4); }
+.proj-campo { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; }
+.proj-campo.largo, .proj-novo-corpo .largo { grid-column: 1 / -1; }
+.proj-campo-rotulo { font-size: 0.78rem; font-weight: 600; color: var(--cinza-700); }
+.proj-campo input, .proj-campo select, .proj-campo textarea { width: 100%; margin: 0; }
+.proj-meta { margin: var(--esp-3) 0 0; font-size: 0.75rem; color: var(--cinza-500); }
+.proj-novo-ajuda { margin: 0; font-size: 0.78rem; color: var(--cinza-500); }
+.proj-novo-erro { margin: 0; color: var(--vermelho); font-size: 0.85rem; }
+.proj-novo-acoes { display: flex; justify-content: flex-end; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4) var(--esp-4); }
+.proj-novo-acoes button { width: auto; }
+
+/* Etapas */
+.proj-etapa { display: grid; grid-template-columns: 28px minmax(160px, 1.3fr) 150px 150px minmax(160px, 2fr) auto auto; align-items: center; gap: var(--esp-2); padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200); }
+.proj-etapa:first-of-type { border-top: none; }
+.proj-etapa input, .proj-etapa select { width: 100%; margin: 0; }
+.proj-etapa button { width: auto; margin: 0; }
+.proj-etapa-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 0.75rem; font-weight: 600; }
+.proj-etapa.estado-em_andamento .proj-etapa-num { background: #ecfeff; color: #0e7490; }
+.proj-etapa.estado-concluido .proj-etapa-num { background: #ecfdf5; color: var(--verde-escuro); }
+.proj-etapa-excluir { padding: var(--esp-1) var(--esp-2); color: var(--vermelho); }
+.proj-etapa-excluir .material-symbols-outlined { font-size: 18px; }
+.proj-etapa-quando { font-size: 0.75rem; color: var(--cinza-500); grid-column: span 2; }
+.proj-etapa-nova { display: grid; grid-template-columns: minmax(200px, 1fr) 160px auto; gap: var(--esp-2); margin-top: var(--esp-3); padding-top: var(--esp-3); border-top: 1px dashed var(--cinza-200); }
+.proj-etapa-nova input, .proj-etapa-nova button { width: auto; margin: 0; }
+.proj-etapa-nova input[type="text"] { width: 100%; }
+@media (max-width: 900px) {
+  .proj-etapa { grid-template-columns: 28px 1fr 1fr; }
+  .proj-etapa-obs { grid-column: 2 / -1; }
+  .proj-etapa-nova { grid-template-columns: 1fr; }
+}
+
+/* Histórico do projeto (log de auditoria) */
+.proj-historico-lista { list-style: none; margin: 0; padding: 0; }
+.proj-historico-item { padding: var(--esp-2) 0 var(--esp-2) var(--esp-4); border-left: 2px solid var(--cinza-200); position: relative; }
+.proj-historico-item::before { content: ""; position: absolute; left: -5px; top: 14px; width: 8px; height: 8px; border-radius: 999px; background: var(--azul); }
+.proj-historico-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--esp-1) var(--esp-3); font-size: 0.85rem; }
+.proj-historico-cab span { font-size: 0.75rem; color: var(--cinza-500); }
+.proj-historico-mudancas { margin: var(--esp-1) 0 0; padding-left: var(--esp-4); font-size: 0.8rem; color: var(--cinza-700); }
+.proj-historico-mudancas s { color: var(--cinza-500); }
+.proj-historico-rotulo { font-weight: 600; }
+/* CRM → Projetos: 6 KPIs numa linha em 1366px; vazio ocupa a grade toda. */
+.proj-crm-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: var(--esp-5); }
+.proj-grade > .proj-crm-vazio { grid-column: 1 / -1; margin-bottom: 0; }
+/* Filtros + "Novo projeto" numa linha só em 1366px com a lateral aberta. */
+#tela-projetos-crm .filtro-busca > input { width: 220px; }
+#tela-projetos-crm .filtro select { width: 140px; }

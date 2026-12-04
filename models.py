@@ -560,6 +560,63 @@ class ClienteChurn(Base):
     registrado_por: Mapped[str] = mapped_column(default="")
 
 
+class ClienteProjeto(Base):
+    """Projeto de apoio a um cliente (integração/API com terceiro, entrega de
+    desenvolvimento, configuração...) — N por cliente, vários ativos ao mesmo
+    tempo, separado da jornada (Implantação/Onboarding/Ongoing).
+
+    Status ativos: planejado, em_andamento, paralisado; encerrados:
+    concluido, cancelado (só leitura até "Reabrir"). Nada é apagado no uso
+    normal — cancela; excluir só adm. Progresso = etapas concluídas / total,
+    calculado na hora (nunca gravado). `atualizado_em` é carimbado em
+    qualquer mudança do projeto ou das etapas (base do "sem movimentação")."""
+
+    __tablename__ = "cliente_projetos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
+
+    titulo: Mapped[str] = mapped_column()
+    status: Mapped[str] = mapped_column(default="planejado")
+    qtd_placas: Mapped[int | None] = mapped_column(nullable=True)
+    hardware: Mapped[str] = mapped_column(default="")
+    prazo: Mapped[str] = mapped_column(default="")  # "AAAA-MM-DD"; vazio = sem prazo
+    o_que_falta: Mapped[str] = mapped_column(Text, default="")
+    motivo_parado: Mapped[str] = mapped_column(Text, default="")
+    anotacoes: Mapped[str] = mapped_column(Text, default="")
+    data_inicio: Mapped[str] = mapped_column(default="")  # "AAAA-MM-DD"
+    data_fim: Mapped[str] = mapped_column(default="")  # carimbada ao encerrar
+
+    criado_por_nome: Mapped[str] = mapped_column(default="")
+    criado_em: Mapped[str] = mapped_column(default="")  # ISO
+    atualizado_em: Mapped[str] = mapped_column(default="")  # ISO
+    atualizado_por_nome: Mapped[str] = mapped_column(default="")
+
+    etapas: Mapped[list["ClienteProjetoEtapa"]] = relationship(
+        back_populates="projeto", cascade="all, delete-orphan", passive_deletes=True,
+        order_by="(ClienteProjetoEtapa.ordem, ClienteProjetoEtapa.id)",
+    )
+
+
+class ClienteProjetoEtapa(Base):
+    """Etapa de acompanhamento de um ClienteProjeto. Estado: pendente,
+    em_andamento, concluido; `concluida_em` carimbada ao concluir."""
+
+    __tablename__ = "cliente_projeto_etapas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    projeto_id: Mapped[int] = mapped_column(ForeignKey("cliente_projetos.id", ondelete="CASCADE"), index=True)
+
+    nome: Mapped[str] = mapped_column()
+    estado: Mapped[str] = mapped_column(default="pendente")
+    data: Mapped[str] = mapped_column(default="")  # "AAAA-MM-DD"
+    observacao: Mapped[str] = mapped_column(Text, default="")
+    ordem: Mapped[int] = mapped_column(default=0)
+    concluida_em: Mapped[str] = mapped_column(default="")  # ISO
+
+    projeto: Mapped["ClienteProjeto"] = relationship(back_populates="etapas")
+
+
 class ClienteDocumento(Base):
     """Documento anexado ao cadastro do cliente (ficha de entrada assinada,
     contrato) — mesmo padrão de blob em Postgres que UsuarioFoto (`conteudo`

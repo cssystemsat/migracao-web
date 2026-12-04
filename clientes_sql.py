@@ -16,7 +16,7 @@ from sqlalchemy import func, select
 
 import objetivos_sql
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, ClienteChurn, Migracao, Usuario
+from models import Cliente, ClienteChurn, ClienteProjeto, Migracao, Usuario
 
 
 class IdCentralEmUsoError(Exception):
@@ -128,7 +128,16 @@ def listar_clientes():
         # Clientes) escondem esses; a busca global continua achando, pra
         # Ficha seguir acessível.
         em_churn = {cid for (cid,) in sessao.query(ClienteChurn.cliente_id)}
+        # "projetos_ativos": nº de projetos ativos — vira o "Projetos (N)" da
+        # aba da Ficha (que aparece pra todo cliente cadastrado).
+        projetos_ativos = dict(
+            sessao.query(ClienteProjeto.cliente_id, func.count(ClienteProjeto.id))
+            .filter(ClienteProjeto.status.in_(("planejado", "em_andamento", "paralisado")))
+            .group_by(ClienteProjeto.cliente_id)
+            .all()
+        )
     for c in lista:
+        c["projetos_ativos"] = projetos_ativos.get(c["id"], 0)
         c["tem_migracoes"] = c["id"] in com_migracao
         c["em_churn"] = c["id"] in em_churn
     lista.sort(key=lambda c: c["ultima_acao_data"], reverse=True)

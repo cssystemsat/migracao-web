@@ -17,9 +17,10 @@
   enquanto só com a página vazia ("em construção"). O conteúdo dele, e o
   controle próprio do Onboarding, ainda não estão implementados (a usuária
   tirou o "Controle de Ongoing" em 2026-11-30). Mesma situação no grupo CRM,
-  que ganhou "Flags" (`/crm/flags`) e "Projetos" (`/crm/projetos`), e no
+  que ganhou "Flags" (`/crm/flags`), e no
   grupo Migração, que ganhou "Dashboard de Migração"
-  (`/migracao/dashboard`), todas ainda só com a página vazia. Ordem do menu
+  (`/migracao/dashboard`), todas ainda só com a página vazia (CRM →
+  Projetos ganhou conteúdo em 2026-12 — ver seção "Projetos do cliente"). Ordem do menu
   CRM: Dashboard, Clientes, NPS, Flags, Churn, Projetos. A CRM → Clientes
   continua mostrando todas as fases.
 - **CRM → NPS** (`/crm/nps`): avaliações da Wootric do período escolhido
@@ -143,14 +144,15 @@ contrário de Implantação/Migração, que olham só o processo específico).
   (mais ações: Copiar link da ficha, Copiar IdCentral — "Registrar
   cancelamento" entra aqui, por último e em vermelho, quando o churn tiver
   formulário); **"Adicionar"** (Nova tarefa, Adicionar acontecimento,
-  Iniciar migração — só sem migração ativa). "Adicionar" não aparece pro
+  Iniciar migração — só sem migração ativa, Novo projeto). "Adicionar" não aparece pro
   perfil Visualização. Item que ainda não funciona não aparece.
 - **Abas, um nível só** (dentro de uma aba não há outras abas, só filtros e
   troca de visualização), nesta ordem (etapa 6): Visão geral ·
   Implantação (só quem tem implantação) · Onboarding (os 5 marcos; quem usa
   marcos) · Ongoing (quando o cliente for pra Ongoing — ainda não existe,
-  oculta) · Migração (quem tem ou teve) · Projetos (quem tem ou teve, com a
-  contagem de ativos: "Projetos (2)" — ainda sem cadastro, oculta) ·
+  oculta) · Migração (quem tem ou teve) · Projetos (todo cliente
+  cadastrado, com a contagem de ativos: "Projetos (2)" — ver seção
+  "Projetos do cliente") ·
   Histórico · Financeiro · Informações. Máximo de 9 abas.
 - **Barra de abas:** formato de aba de navegador (a usuária preferiu ao
   estilo só-texto com sublinhado), padding reduzido: ~97–123px por aba (as
@@ -510,6 +512,61 @@ conclusão de objetivo.
 - Finalizar (com formulário) ou cancelar a migração — as duas levam ao
   Histórico.
 
+## Projetos do cliente (2026-12)
+
+Apoio pontual a um cliente pra montar uma operação com um cliente final
+dele: integração/API com terceiro (ex.: espelhamento pra gerenciadora de
+risco), entrega de desenvolvimento, configuração etc. Objetivo: não deixar
+projeto morrer (cobrar quando para), ter tudo registrado dentro do
+cliente, com histórico permanente.
+
+- **Regras de negócio:**
+  - Pertence ao cadastro único do cliente e é **separado da jornada**
+    (Implantação/Onboarding/Ongoing).
+  - Um cliente pode ter **vários projetos ativos ao mesmo tempo**
+    (diferente da Migração, uma ativa por vez).
+  - Status ativos: Planejado, Em andamento, Paralisado. Encerrados:
+    Concluído, Cancelado — vão pro Histórico e ficam **só leitura**
+    (o servidor recusa qualquer escrita) até alguém **Reabrir** (volta
+    como Em andamento).
+  - Paralisar exige **"Por que parou"**.
+  - Nada se apaga no uso normal: em vez de excluir, **cancela** (motivo
+    opcional). Excluir só o perfil adm, pra cadastro feito por engano.
+  - Projeto novo nasce com 3 etapas: Levantamento inicial, Configuração
+    do projeto, Validação com o cliente (dá pra renomear, excluir e
+    adicionar). Cada etapa: Pendente / Em andamento / Concluído, data e
+    observação.
+  - **Progresso** = etapas concluídas ÷ total.
+  - **Sem movimentação**: projeto ativo sem nenhuma mudança (no projeto
+    ou nas etapas) há mais de **15 dias**. **Prazo vencido**: ativo com
+    prazo anterior a hoje.
+- **Rastreabilidade:**
+  - *Histórico do projeto* (no detalhe): toda criação, edição, mudança
+    de etapa, encerramento e reabertura, com quem, quando e o antes →
+    depois de cada campo.
+  - *Timeline do cliente* (aba Histórico, setor CS): os marcos viram
+    acontecimentos — Novo projeto (tag "Novo projeto"), iniciado,
+    paralisado (com o motivo), retomado, concluído, cancelado, reaberto.
+- **Ficha → aba Projetos** (`/cliente/<IdCentral>/projetos`; com
+  `?projeto=<id>` abre direto um projeto): seletor [Ativos | Histórico (N)],
+  cartões e "+ Novo projeto" (também no menu "Adicionar" do cabeçalho).
+  Clicar no cartão abre o detalhe: cards Progresso / Etapas / Prazo (e
+  Sem movimentação, se for o caso), Dados do projeto (Título, Estado
+  atual, Quantidade de placas, Hardware, Prazo, O que falta, Por que
+  parou, Anotações gerais), Acompanhamento por etapas e Histórico do
+  projeto. Ações: Concluir, Cancelar; encerrado: Reabrir; adm: Excluir.
+  Perfil Visualização só lê.
+- **CRM → Projetos** (`/crm/projetos`): todos os projetos de todos os
+  clientes. KPIs (sobre a lista filtrada): Projetos filtrados, Em
+  andamento, Paralisados, Concluídos, Sem movimentação, Prazo vencido.
+  Filtros: busca (projeto, cliente ou IdCentral), fase do cliente, CSM,
+  Comercial e Status (Todos, Ativos, cada status, e os alertas Sem
+  movimentação / Prazo vencido). Cartão com cliente, fase, CSM,
+  Comercial, prazo (vermelho se vencido), placas, progresso e o selo
+  "Sem movimentação há N dias". Clicar abre a Ficha na aba Projetos com
+  o projeto aberto (não há detalhe duplicado no CRM). "+ Novo projeto"
+  pede primeiro o cliente (mesmo padrão do "+ Adicionar migração").
+
 ## Central de tarefas
 
 - Tarefas com responsável, prazo, status (aberta/concluída) e vínculo
@@ -795,3 +852,8 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   é removido quando ele é reaberto. Os eventos de marcos também são removidos
   quando o marco é reaberto; o evento geral de implantação concluída é
   removido se algum marco deixar de estar concluído.
+- Projetos do cliente: o log de auditoria (entidade "projeto") é a linha
+  do tempo do próprio projeto; os marcos (criado, iniciado, paralisado,
+  retomado, concluído, cancelado, reaberto) viram acontecimentos na
+  Timeline do cliente, setor CS. Esses acontecimentos não são removidos
+  ao reabrir — o rastro é permanente.

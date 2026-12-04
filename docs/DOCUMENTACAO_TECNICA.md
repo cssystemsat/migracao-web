@@ -38,6 +38,21 @@
     `app_usuarios` no Firestore até o Postgres do servidor da empresa
     existir em produção (hoje produção é só Render, sem Postgres
     provisionado lá).
+- `cliente_projetos` / `cliente_projeto_etapas` (2026-12, revisão
+  `b7e3d1f9a2c4`): projetos do cliente (N por cliente, FK `clientes.id`
+  CASCADE) e suas etapas (FK do projeto, CASCADE). Acesso em
+  `projetos_sql.py`; regras nas rotas `/api/projetos` e
+  `/api/clientes/<id>/projetos...` (app.py). Progresso, prazo vencido e
+  sem movimentação são calculados na hora (nunca gravados);
+  `atualizado_em` é carimbado em qualquer mudança do projeto ou das
+  etapas. Escrita em projeto encerrado é barrada num `before_request`
+  (`_bloquear_escrita_em_projeto_encerrado`, mesmo estilo da trava da
+  migração), exceto `/reabrir` e o DELETE do projeto (só adm).
+  Rastro: `registrar_acao(entidade_tipo="projeto")`, com o título legível
+  em `log_auditoria.metadados["titulo"]` (parâmetro `metadados` de
+  `registrar_acao`), lido por `GET .../projetos/<pid>/historico`; marcos
+  em `cliente_eventos` (setor CS, `origem_tipo="projeto"`).
+  `historico_cliente` também recebe a linha, mas nenhuma tela lê.
 - Os IDs entre os dois bancos (`cliente_id`, `usuario_id`, `tarefa_id`) são
   referências soltas (string), não FK de verdade — FK real só existe dentro
   do próprio banco relacional.

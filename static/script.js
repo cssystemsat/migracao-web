@@ -21025,6 +21025,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "churn-crm") carregarChurn();
   if (tela === "nps-crm") carregarNpsCrm();
   if (tela === "flags-crm") carregarFlagsCrm();
+  if (tela === "projetos-crm") carregarProjetosCrm();
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") carregarFeed();
   if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
@@ -25475,6 +25476,12 @@ function construirFichaNovaTarefaDropdown(implantacao, migracaoAtiva) {
     }));
   }
 
+  // Projetos: vários ativos ao mesmo tempo — sempre disponível.
+  menu.appendChild(criarItemMenuCabecalhoFicha("Novo projeto", () => {
+    fechar();
+    abrirModalNovoProjeto(implantacao);
+  }));
+
   wrap.appendChild(btn);
   wrap.appendChild(menu);
   return wrap;
@@ -29566,18 +29573,831 @@ function construirFichaImplantacao(implantacao, migracao) {
   return wrap;
 }
 
-// Aba Projetos — só a estrutura (2026-12-04). A aba fica oculta até existir
-// o cadastro de projetos (ver abasFichaDoCliente); aí aqui entram os cartões
-// dos projetos ativos + Histórico dos encerrados, no modelo da Migração.
-function construirFichaProjetos() {
-  const card = document.createElement("div");
-  card.className = "ficha-painel";
-  card.appendChild(construirFichaHistoricoVazio(
-    "Nenhum projeto",
-    "Os projetos desse cliente vão aparecer aqui.",
-  ));
+// ── Projetos do cliente (2026-12) ──────────────────────────────────────────
+// Aba Projetos da Ficha: seletor [Ativos | Histórico (N)] (troca de
+// visualização, não sub-aba — regra de 2026-12-04), cartões dos projetos e
+// o detalhe de um projeto (Dados, Etapas, Histórico do projeto). Encerrado
+// (concluído/cancelado) é só leitura, com "Reabrir". O cartão
+// (construirCardProjeto) é o mesmo do CRM → Projetos.
+// URL: /cliente/<IdCentral>/projetos?projeto=<id> abre direto um projeto.
+const PROJETO_STATUS_LABELS = {
+  planejado: "Planejado",
+  em_andamento: "Em andamento",
+  paralisado: "Paralisado",
+  concluido: "Concluído",
+  cancelado: "Cancelado",
+};
+const PROJETO_STATUS_ATIVOS = ["planejado", "em_andamento", "paralisado"];
+const PROJETO_ETAPA_ESTADOS = [["pendente", "Pendente"], ["em_andamento", "Em andamento"], ["concluido", "Concluído"]];
+const FICHA_PROJETOS_VISOES = (totalHistorico) => [
+  ["ativos", "Ativos"],
+  ["historico", `Histórico${totalHistorico ? ` (${totalHistorico})` : ""}`],
+];
+
+let fichaProjetosVisao = "ativos";
+let fichaProjetosClienteId = null;
+let fichaProjetoAbertoId = null;
+// Projeto a abrir quando a aba montar: vindo do ?projeto= da URL (F5/link
+// direto — lido já no carregamento, porque a troca de aba reescreve a URL
+// sem a query) ou do clique num cartão do CRM → Projetos.
+let fichaProjetoPendente = (() => {
+  if (!/\/projetos\/?$/.test(window.location.pathname)) return null;
+  const id = Number(new URLSearchParams(window.location.search).get("projeto"));
+  return id || null;
+})();
+
+async function requisicaoProjeto(url, method = "GET", body) {
+  const r = await fetch(url, {
+    method,
+    headers: body !== undefined ? { "Content-Type": "application/json" } : undefined,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  const data = await parseJsonResponse(r);
+  if (!data.ok) throw new Error(data.error || "Erro ao salvar.");
+  return data;
+}
+
+function seloStatusProjeto(status) {
+  const selo = document.createElement("span");
+  selo.className = `proj-selo proj-selo-${status}`;
+  selo.textContent = PROJETO_STATUS_LABELS[status] || status;
+  return selo;
+}
+
+function textoPrazoProjeto(p) {
+  if (!p.prazo) return "Sem prazo";
+  return formatarDataBRSimples(p.prazo) || p.prazo;
+}
+
+function construirBarraProgressoProjeto(p) {
+  const wrap = document.createElement("div");
+  wrap.className = "proj-progresso";
+  const topo = document.createElement("div");
+  topo.className = "proj-progresso-topo";
+  const rotulo = document.createElement("span");
+  rotulo.textContent = "Progresso";
+  const valor = document.createElement("strong");
+  valor.textContent = `${p.progresso}%`;
+  topo.append(rotulo, valor);
+  const barra = document.createElement("span");
+  barra.className = "ficha-objetivo-progresso-barra";
+  const fill = document.createElement("span");
+  fill.className = "ficha-objetivo-progresso-barra-fill";
+  fill.style.width = `${p.progresso}%`;
+  barra.appendChild(fill);
+  wrap.append(topo, barra);
+  return wrap;
+}
+
+// Cartão de um projeto — Ficha (sem dados do cliente) e CRM → Projetos
+// (`comCliente`: nome do cliente, fase, CSM e Comercial).
+function construirCardProjeto(p, { comCliente = false, aoAbrir } = {}) {
+  const card = document.createElement("article");
+  card.className = "proj-card" + (p.ativo ? "" : " encerrado");
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.addEventListener("click", () => aoAbrir && aoAbrir(p));
+  card.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && aoAbrir) { e.preventDefault(); aoAbrir(p); }
+  });
+
+  const topo = document.createElement("div");
+  topo.className = "proj-card-topo";
+  const titulo = document.createElement("h4");
+  titulo.className = "proj-card-titulo";
+  titulo.textContent = p.titulo;
+  topo.appendChild(titulo);
+  topo.appendChild(seloStatusProjeto(p.status));
+  card.appendChild(topo);
+
+  const c = p.cliente;
+  if (comCliente && c) {
+    const nome = document.createElement("p");
+    nome.className = "proj-card-cliente";
+    nome.textContent = c.cliente || c.idcentral;
+    card.appendChild(nome);
+  }
+
+  const selos = document.createElement("div");
+  selos.className = "proj-card-selos";
+  if (comCliente && c) {
+    const fase = document.createElement("span");
+    fase.className = "proj-selo proj-selo-fase";
+    fase.textContent = faseExibida(c) || "—";
+    selos.appendChild(fase);
+  }
+  if (p.sem_movimentacao) {
+    const parado = document.createElement("span");
+    parado.className = "proj-selo proj-selo-alerta";
+    parado.textContent = `Sem movimentação há ${p.dias_sem_movimentacao} dias`;
+    selos.appendChild(parado);
+  }
+  if (selos.childElementCount) card.appendChild(selos);
+
+  const info = document.createElement("dl");
+  info.className = "proj-card-info";
+  const linha = (rotulo, valor, classe) => {
+    const dt = document.createElement("dt");
+    dt.textContent = rotulo;
+    const dd = document.createElement("dd");
+    dd.textContent = valor === null || valor === undefined || valor === "" ? "—" : String(valor);
+    if (classe) dd.className = classe;
+    info.append(dt, dd);
+  };
+  if (comCliente && c) {
+    linha("CSM", responsavelExibido(c));
+    linha("Comercial", c.vendedor);
+  }
+  linha("Prazo", textoPrazoProjeto(p), p.prazo_vencido ? "proj-prazo-vencido" : "");
+  linha("Placas", p.qtd_placas);
+  if (!p.ativo) linha("Encerrado em", formatarDataBRSimples(p.data_fim) || p.data_fim);
+  card.appendChild(info);
+
+  if (p.status === "paralisado" && p.motivo_parado) {
+    const motivo = document.createElement("p");
+    motivo.className = "proj-card-motivo";
+    motivo.textContent = `Parado: ${p.motivo_parado}`;
+    card.appendChild(motivo);
+  }
+  card.appendChild(construirBarraProgressoProjeto(p));
   return card;
 }
+
+// Depois de qualquer escrita: relê os projetos do cliente, atualiza a
+// contagem "Projetos (N)" e a Timeline (os marcos viram acontecimentos).
+async function recarregarProjetosFicha(clienteId) {
+  const data = await requisicaoProjeto(`/api/clientes/${clienteId}/projetos`);
+  if (!fichaClienteAtual || fichaClienteAtual.implantacao?.id !== clienteId) return;
+  fichaClienteAtual.projetos = data.projetos || [];
+  fichaClienteAtual.implantacao.projetos_ativos = fichaClienteAtual.projetos.filter((p) => p.ativo).length;
+  invalidarCacheFichaTimeline(clienteId);
+  aplicarVisibilidadeAbasFicha(fichaClienteAtual);
+  if (fichaAbaAtual === "projetos") mostrarFichaAba("projetos");
+}
+
+function sincronizarUrlProjetoFicha() {
+  if (fichaAbaAtual !== "projetos" || !fichaClienteAtual) return;
+  const caminho = caminhoFichaCliente(fichaClienteAtual.idcentral, "projetos");
+  const alvo = caminho + (fichaProjetoAbertoId ? `?projeto=${fichaProjetoAbertoId}` : "");
+  if (window.location.pathname + window.location.search !== alvo) {
+    history.replaceState({ ...(history.state || {}), sub: "projetos" }, "", alvo);
+  }
+}
+
+function abrirProjetoNaFicha(projetoId) {
+  fichaProjetoAbertoId = projetoId;
+  mostrarFichaAba("projetos");
+  window.scrollTo({ top: 0 });
+}
+
+function construirFichaProjetos(implantacao, projetos) {
+  const wrap = document.createElement("div");
+  wrap.className = "proj-ficha";
+  if (!implantacao) {
+    const p = document.createElement("p");
+    p.className = "placeholder";
+    p.textContent = "Esse cliente não tem cadastro — não há projetos pra mostrar.";
+    wrap.appendChild(p);
+    return wrap;
+  }
+  // Trocou de cliente: volta pra lista de ativos (ou abre o projeto pedido).
+  if (fichaProjetosClienteId !== implantacao.id) {
+    fichaProjetosClienteId = implantacao.id;
+    fichaProjetosVisao = "ativos";
+    fichaProjetoAbertoId = null;
+  }
+  if (fichaProjetoPendente) {
+    fichaProjetoAbertoId = fichaProjetoPendente;
+    fichaProjetoPendente = null;
+  }
+  const lista = projetos || [];
+  const aberto = fichaProjetoAbertoId ? lista.find((p) => p.id === fichaProjetoAbertoId) : null;
+  if (fichaProjetoAbertoId && !aberto) fichaProjetoAbertoId = null;
+  queueMicrotask(sincronizarUrlProjetoFicha);
+  if (aberto) {
+    wrap.appendChild(construirDetalheProjeto(implantacao, aberto));
+    return wrap;
+  }
+
+  const ativos = lista.filter((p) => p.ativo);
+  const encerrados = lista.filter((p) => !p.ativo);
+  const topo = document.createElement("div");
+  topo.className = "proj-ficha-topo";
+  topo.appendChild(construirSeletorSegmentadoFicha(FICHA_PROJETOS_VISOES(encerrados.length), fichaProjetosVisao, (chave) => {
+    fichaProjetosVisao = chave;
+    mostrarFichaAba("projetos");
+  }, "Projetos ativos ou histórico"));
+  if (USUARIO_PERFIL_ATUAL !== "visualizacao") {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-primary";
+    btn.textContent = "+ Novo projeto";
+    btn.addEventListener("click", () => abrirModalNovoProjeto(implantacao));
+    topo.appendChild(btn);
+  }
+  wrap.appendChild(topo);
+
+  const visiveis = fichaProjetosVisao === "historico" ? encerrados : ativos;
+  if (!visiveis.length) {
+    const vazio = document.createElement("div");
+    vazio.className = "ficha-painel";
+    vazio.appendChild(construirFichaHistoricoVazio(
+      fichaProjetosVisao === "historico" ? "Nenhum projeto encerrado" : "Nenhum projeto ativo",
+      fichaProjetosVisao === "historico"
+        ? "Projetos concluídos ou cancelados aparecem aqui."
+        : (encerrados.length
+          ? `Os projetos encerrados (${encerrados.length}) estão em Histórico.`
+          : "Esse cliente ainda não tem projetos."),
+    ));
+    wrap.appendChild(vazio);
+    return wrap;
+  }
+  const grade = document.createElement("div");
+  grade.className = "proj-grade";
+  visiveis.forEach((p) => grade.appendChild(construirCardProjeto(p, { aoAbrir: (x) => abrirProjetoNaFicha(x.id) })));
+  wrap.appendChild(grade);
+  return wrap;
+}
+
+function construirKpiProjeto(rotulo, valor, classe) {
+  const item = document.createElement("div");
+  item.className = "proj-kpi" + (classe ? ` ${classe}` : "");
+  const v = document.createElement("strong");
+  v.textContent = valor;
+  const r = document.createElement("span");
+  r.textContent = rotulo;
+  item.append(v, r);
+  return item;
+}
+
+async function executarAcaoProjeto(btn, clienteId, fn) {
+  btn.disabled = true;
+  try {
+    await fn();
+    await recarregarProjetosFicha(clienteId);
+  } catch (err) {
+    alert(String(err.message || err));
+    btn.disabled = false;
+  }
+}
+
+function criarBotaoProjeto(texto, classe, aoClicar) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = classe;
+  btn.textContent = texto;
+  btn.addEventListener("click", () => aoClicar(btn));
+  return btn;
+}
+
+function construirDetalheProjeto(implantacao, p) {
+  const operador = USUARIO_PERFIL_ATUAL !== "visualizacao";
+  const podeEditar = operador && p.ativo;
+  const base = `/api/clientes/${implantacao.id}/projetos/${p.id}`;
+  const executar = (btn, fn) => executarAcaoProjeto(btn, implantacao.id, fn);
+  const wrap = document.createElement("div");
+  wrap.className = "proj-detalhe";
+
+  // Cabeçalho: voltar + título + selo + ações.
+  const topo = document.createElement("div");
+  topo.className = "proj-detalhe-topo";
+  topo.appendChild(criarBotaoProjeto("← Projetos", "btn-secondary", () => {
+    fichaProjetosVisao = p.ativo ? "ativos" : "historico";
+    fichaProjetoAbertoId = null;
+    mostrarFichaAba("projetos");
+  }));
+  const titulo = document.createElement("h3");
+  titulo.className = "proj-detalhe-titulo";
+  titulo.textContent = p.titulo;
+  topo.append(titulo, seloStatusProjeto(p.status));
+
+  const acoes = document.createElement("div");
+  acoes.className = "proj-detalhe-acoes";
+  if (operador && p.ativo) {
+    acoes.appendChild(criarBotaoProjeto("Concluir projeto", "btn-primary", (btn) => {
+      if (!confirm(`Concluir o projeto "${p.titulo}"? Ele vai pro Histórico e fica só leitura.`)) return;
+      executar(btn, () => requisicaoProjeto(`${base}/encerrar`, "POST", { status: "concluido" }));
+    }));
+    acoes.appendChild(criarBotaoProjeto("Cancelar projeto", "btn-secondary", (btn) => {
+      const motivo = prompt(`Cancelar o projeto "${p.titulo}"? Ele vai pro Histórico (nada é apagado).\n\nMotivo do cancelamento (opcional):`);
+      if (motivo === null) return;
+      executar(btn, () => requisicaoProjeto(`${base}/encerrar`, "POST", { status: "cancelado", motivo }));
+    }));
+  } else if (operador) {
+    acoes.appendChild(criarBotaoProjeto("Reabrir", "btn-primary", (btn) => {
+      if (!confirm(`Reabrir o projeto "${p.titulo}"? Ele volta como Em andamento.`)) return;
+      executar(btn, async () => {
+        await requisicaoProjeto(`${base}/reabrir`, "POST");
+        fichaProjetosVisao = "ativos";
+      });
+    }));
+  }
+  if (USUARIO_PERFIL_ATUAL === "adm") {
+    const excluir = criarBotaoProjeto("Excluir", "btn-secondary proj-btn-excluir", (btn) => {
+      if (!confirm(`Excluir DE VEZ o projeto "${p.titulo}"? Use só pra cadastro feito por engano — o normal é cancelar.`)) return;
+      executar(btn, async () => {
+        await requisicaoProjeto(base, "DELETE");
+        fichaProjetoAbertoId = null;
+      });
+    });
+    excluir.title = "Só administrador. No uso normal, cancele em vez de excluir.";
+    acoes.appendChild(excluir);
+  }
+  topo.appendChild(acoes);
+  wrap.appendChild(topo);
+
+  if (!p.ativo) {
+    const aviso = document.createElement("p");
+    aviso.className = "proj-aviso-encerrado";
+    aviso.textContent = `Projeto ${PROJETO_STATUS_LABELS[p.status].toLowerCase()} em ${formatarDataBRSimples(p.data_fim) || p.data_fim || "?"} — só leitura. Pra alterar, reabra.`;
+    wrap.appendChild(aviso);
+  }
+
+  // KPIs: Progresso / Etapas / Prazo (+ Sem movimentação, se for o caso).
+  const kpis = document.createElement("div");
+  kpis.className = "proj-kpis";
+  kpis.append(
+    construirKpiProjeto("Progresso", `${p.progresso}%`),
+    construirKpiProjeto("Etapas", `${p.etapas_concluidas}/${p.etapas_total}`),
+    construirKpiProjeto(p.prazo_vencido ? "Prazo vencido" : "Prazo", textoPrazoProjeto(p), p.prazo_vencido ? "alerta" : ""),
+  );
+  if (p.sem_movimentacao) kpis.appendChild(construirKpiProjeto("Sem movimentação", `${p.dias_sem_movimentacao} dias`, "alerta"));
+  wrap.appendChild(kpis);
+
+  wrap.appendChild(construirDadosProjeto(implantacao, p, podeEditar, base));
+  wrap.appendChild(construirEtapasProjeto(implantacao, p, podeEditar, base));
+  wrap.appendChild(construirHistoricoProjeto(base));
+  return wrap;
+}
+
+function campoProjeto(rotulo, input, classe) {
+  const label = document.createElement("label");
+  label.className = "proj-campo" + (classe ? ` ${classe}` : "");
+  const span = document.createElement("span");
+  span.className = "proj-campo-rotulo";
+  span.textContent = rotulo;
+  label.append(span, input);
+  return label;
+}
+
+function inputProjeto(tipo, valor, disabled, attrs = {}) {
+  const input = document.createElement(tipo === "textarea" ? "textarea" : "input");
+  if (tipo !== "textarea") input.type = tipo;
+  else input.rows = 3;
+  input.value = valor === null || valor === undefined ? "" : String(valor);
+  input.disabled = disabled;
+  Object.entries(attrs).forEach(([k, v]) => input.setAttribute(k, v));
+  return input;
+}
+
+function formatarDataHoraProjeto(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function construirDadosProjeto(implantacao, p, podeEditar, base) {
+  const sec = document.createElement("section");
+  sec.className = "ficha-painel proj-dados";
+  const h = document.createElement("h3");
+  h.textContent = "Dados do projeto";
+  sec.appendChild(h);
+
+  const ro = !podeEditar;
+  const titulo = inputProjeto("text", p.titulo, ro, { maxlength: "200" });
+  const placas = inputProjeto("number", p.qtd_placas, ro, { min: "0" });
+  const hardware = inputProjeto("text", p.hardware, ro, { maxlength: "200" });
+  const prazo = inputProjeto("date", p.prazo, ro);
+  const status = document.createElement("select");
+  status.disabled = ro;
+  (p.ativo ? PROJETO_STATUS_ATIVOS : [p.status]).forEach((s) => {
+    const o = document.createElement("option");
+    o.value = s;
+    o.textContent = PROJETO_STATUS_LABELS[s];
+    o.selected = s === p.status;
+    status.appendChild(o);
+  });
+  const oQueFalta = inputProjeto("textarea", p.o_que_falta, ro);
+  const motivo = inputProjeto("textarea", p.motivo_parado, ro);
+  const anotacoes = inputProjeto("textarea", p.anotacoes, ro);
+
+  const grade = document.createElement("div");
+  grade.className = "proj-dados-grade";
+  const campoMotivo = campoProjeto("Por que parou", motivo, "largo");
+  grade.append(
+    campoProjeto("Título", titulo, "largo"),
+    campoProjeto("Estado atual", status),
+    campoProjeto("Quantidade de placas", placas),
+    campoProjeto("Hardware", hardware),
+    campoProjeto("Prazo", prazo),
+    campoProjeto("O que falta", oQueFalta, "largo"),
+    campoMotivo,
+    campoProjeto("Anotações gerais", anotacoes, "largo"),
+  );
+  sec.appendChild(grade);
+  // "Por que parou" só aparece quando faz sentido (paralisado, ou já tem texto).
+  const atualizarMotivo = () => {
+    const paralisado = status.value === "paralisado";
+    campoMotivo.classList.toggle("hidden", !paralisado && !motivo.value.trim());
+    campoMotivo.querySelector(".proj-campo-rotulo").textContent = paralisado ? "Por que parou *" : "Por que parou";
+  };
+  status.addEventListener("change", atualizarMotivo);
+  atualizarMotivo();
+
+  const meta = document.createElement("p");
+  meta.className = "proj-meta";
+  const criado = p.criado_em ? formatarDataHoraProjeto(p.criado_em) : "";
+  const atualizado = p.atualizado_em ? formatarDataHoraProjeto(p.atualizado_em) : "";
+  meta.textContent = `Criado${p.criado_por_nome ? ` por ${p.criado_por_nome}` : ""}${criado ? ` em ${criado}` : ""}`
+    + ` · Início ${formatarDataBRSimples(p.data_inicio) || "—"}`
+    + (atualizado ? ` · Última mudança ${atualizado}${p.atualizado_por_nome ? ` (${p.atualizado_por_nome})` : ""}` : "");
+  sec.appendChild(meta);
+
+  if (podeEditar) {
+    const acoes = document.createElement("div");
+    acoes.className = "ficha-acoes";
+    acoes.appendChild(criarBotaoProjeto("Salvar dados", "btn-primary", (btn) => {
+      if (status.value === "paralisado" && !motivo.value.trim()) {
+        alert("Informe por que o projeto parou.");
+        motivo.focus();
+        return;
+      }
+      executarAcaoProjeto(btn, implantacao.id, () => requisicaoProjeto(base, "PUT", {
+        titulo: titulo.value, status: status.value, qtd_placas: placas.value,
+        hardware: hardware.value, prazo: prazo.value, o_que_falta: oQueFalta.value,
+        motivo_parado: motivo.value, anotacoes: anotacoes.value,
+      }));
+    }));
+    sec.appendChild(acoes);
+  }
+  return sec;
+}
+
+function construirEtapasProjeto(implantacao, p, podeEditar, base) {
+  const sec = document.createElement("section");
+  sec.className = "ficha-painel proj-etapas";
+  const h = document.createElement("h3");
+  h.textContent = "Acompanhamento por etapas";
+  sec.appendChild(h);
+  const executar = (btn, fn) => executarAcaoProjeto(btn, implantacao.id, fn);
+
+  if (!p.etapas.length) {
+    const vazio = document.createElement("p");
+    vazio.className = "placeholder";
+    vazio.textContent = "Nenhuma etapa.";
+    sec.appendChild(vazio);
+  }
+  p.etapas.forEach((e, idx) => {
+    const linha = document.createElement("div");
+    linha.className = `proj-etapa estado-${e.estado}`;
+    const num = document.createElement("span");
+    num.className = "proj-etapa-num";
+    num.textContent = String(idx + 1);
+    const nome = inputProjeto("text", e.nome, !podeEditar, { maxlength: "200", "aria-label": "Nome da etapa" });
+    nome.classList.add("proj-etapa-nome");
+    const estado = document.createElement("select");
+    estado.disabled = !podeEditar;
+    estado.setAttribute("aria-label", "Estado da etapa");
+    PROJETO_ETAPA_ESTADOS.forEach(([v, r]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = r;
+      o.selected = v === e.estado;
+      estado.appendChild(o);
+    });
+    const data = inputProjeto("date", e.data, !podeEditar, { "aria-label": "Data da etapa" });
+    const obs = inputProjeto("text", e.observacao, !podeEditar, { placeholder: "Observação", "aria-label": "Observação" });
+    obs.classList.add("proj-etapa-obs");
+    linha.append(num, nome, estado, data, obs);
+    if (podeEditar) {
+      linha.appendChild(criarBotaoProjeto("Salvar", "btn-secondary", (btn) => executar(btn, () => requisicaoProjeto(`${base}/etapas/${e.id}`, "PUT", {
+        nome: nome.value, estado: estado.value, data: data.value, observacao: obs.value,
+      }))));
+      const excluir = criarBotaoProjeto("", "btn-secondary proj-etapa-excluir", (btn) => {
+        if (!confirm(`Excluir a etapa "${e.nome}"?`)) return;
+        executar(btn, () => requisicaoProjeto(`${base}/etapas/${e.id}`, "DELETE"));
+      });
+      excluir.title = "Excluir etapa";
+      excluir.setAttribute("aria-label", "Excluir etapa");
+      excluir.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">delete</span>';
+      linha.appendChild(excluir);
+    } else if (e.concluida_em) {
+      const quando = document.createElement("span");
+      quando.className = "proj-etapa-quando";
+      quando.textContent = `Concluída em ${formatarDataHoraProjeto(e.concluida_em)}`;
+      linha.appendChild(quando);
+    }
+    sec.appendChild(linha);
+  });
+
+  if (podeEditar) {
+    const nova = document.createElement("form");
+    nova.className = "proj-etapa-nova";
+    const nome = inputProjeto("text", "", false, { placeholder: "Nome da nova etapa", maxlength: "200", "aria-label": "Nome da nova etapa", required: "" });
+    const data = inputProjeto("date", "", false, { "aria-label": "Data da nova etapa" });
+    const btn = document.createElement("button");
+    btn.type = "submit";
+    btn.className = "btn-secondary";
+    btn.textContent = "+ Adicionar etapa";
+    nova.append(nome, data, btn);
+    nova.addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      if (!nome.value.trim()) return;
+      executar(btn, () => requisicaoProjeto(`${base}/etapas`, "POST", { nome: nome.value, data: data.value }));
+    });
+    sec.appendChild(nova);
+  }
+  return sec;
+}
+
+// Linha do tempo do projeto = log de auditoria (quem, quando, antes → depois).
+function construirHistoricoProjeto(base) {
+  const sec = document.createElement("section");
+  sec.className = "ficha-painel proj-historico";
+  const h = document.createElement("h3");
+  h.textContent = "Histórico do projeto";
+  sec.appendChild(h);
+  const lista = document.createElement("ol");
+  lista.className = "proj-historico-lista";
+  const aviso = (texto) => {
+    lista.innerHTML = "";
+    const li = document.createElement("li");
+    li.className = "placeholder";
+    li.textContent = texto;
+    lista.appendChild(li);
+  };
+  aviso("Carregando...");
+  sec.appendChild(lista);
+  requisicaoProjeto(`${base}/historico`)
+    .then((data) => {
+      const itens = data.historico || [];
+      if (!itens.length) { aviso("Nenhum registro."); return; }
+      lista.innerHTML = "";
+      itens.forEach((log) => {
+        const li = document.createElement("li");
+        li.className = "proj-historico-item";
+        const cab = document.createElement("div");
+        cab.className = "proj-historico-cab";
+        const t = document.createElement("strong");
+        t.textContent = log.titulo || log.acao;
+        const quem = document.createElement("span");
+        quem.textContent = `${formatarDataHoraProjeto(log.timestamp)}${log.usuario_nome ? ` · ${log.usuario_nome}` : ""}`;
+        cab.append(t, quem);
+        li.appendChild(cab);
+        // Na criação, só os campos preenchidos (o "de" é sempre vazio).
+        const mudancas = (log.mudancas || []).filter((m) => log.acao !== "criar" || m.valor_para);
+        if (mudancas.length) {
+          const ul = document.createElement("ul");
+          ul.className = "proj-historico-mudancas";
+          mudancas.forEach((m) => {
+            const item = document.createElement("li");
+            const rot = document.createElement("span");
+            rot.className = "proj-historico-rotulo";
+            rot.textContent = `${m.rotulo}: `;
+            item.appendChild(rot);
+            if (m.valor_de && log.acao !== "criar") {
+              const de = document.createElement("s");
+              de.textContent = m.valor_de;
+              item.append(de, document.createTextNode(" → "));
+            }
+            const para = document.createElement("span");
+            para.textContent = m.valor_para || "(vazio)";
+            item.appendChild(para);
+            ul.appendChild(item);
+          });
+          li.appendChild(ul);
+        }
+        lista.appendChild(li);
+      });
+    })
+    .catch((err) => aviso(`Erro ao carregar o histórico: ${String(err.message || err)}`));
+  return sec;
+}
+
+// --- Modal "Novo projeto" (Ficha: aba Projetos e menu Adicionar; CRM →
+// Projetos depois de escolher o cliente). `aoCriar(projeto, cliente)`.
+const overlayNovoProjeto = el("overlay-novo-projeto");
+const formNovoProjeto = el("form-novo-projeto");
+let novoProjetoCliente = null;
+let novoProjetoAoCriar = null;
+
+function abrirModalNovoProjeto(cliente, aoCriar) {
+  novoProjetoCliente = cliente;
+  novoProjetoAoCriar = aoCriar || null;
+  formNovoProjeto.reset();
+  el("novo-projeto-cliente").textContent = `${cliente.cliente || cliente.idcentral} (#${cliente.idcentral})`;
+  el("novo-projeto-erro").classList.add("hidden");
+  el("novo-projeto-salvar").disabled = false;
+  overlayNovoProjeto.classList.remove("hidden");
+  el("novo-projeto-titulo").focus();
+}
+
+function fecharModalNovoProjeto() {
+  overlayNovoProjeto.classList.add("hidden");
+}
+
+el("novo-projeto-fechar").addEventListener("click", fecharModalNovoProjeto);
+el("novo-projeto-cancelar").addEventListener("click", fecharModalNovoProjeto);
+overlayNovoProjeto.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fecharModalNovoProjeto();
+});
+
+formNovoProjeto.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!novoProjetoCliente) return;
+  const erro = el("novo-projeto-erro");
+  const btn = el("novo-projeto-salvar");
+  btn.disabled = true;
+  erro.classList.add("hidden");
+  try {
+    const cliente = novoProjetoCliente;
+    const data = await requisicaoProjeto(`/api/clientes/${cliente.id}/projetos`, "POST", {
+      titulo: el("novo-projeto-titulo").value,
+      status: el("novo-projeto-status").value,
+      qtd_placas: el("novo-projeto-placas").value,
+      hardware: el("novo-projeto-hardware").value,
+      prazo: el("novo-projeto-prazo").value,
+    });
+    fecharModalNovoProjeto();
+    if (novoProjetoAoCriar) {
+      novoProjetoAoCriar(data.projeto, cliente);
+    } else if (fichaClienteAtual?.implantacao?.id === cliente.id) {
+      // Na Ficha: vai pra aba Projetos com o projeto recém-criado aberto.
+      fichaProjetoAbertoId = data.projeto.id;
+      fichaProjetosClienteId = cliente.id;
+      await recarregarProjetosFicha(cliente.id);
+      if (fichaAbaAtual !== "projetos") mostrarFichaAba("projetos");
+    }
+  } catch (err) {
+    erro.textContent = String(err.message || err);
+    erro.classList.remove("hidden");
+    btn.disabled = false;
+  }
+});
+
+// --- CRM → Projetos (2026-12) ---
+// Todos os projetos de todos os clientes. Clicar no cartão abre a Ficha na
+// aba Projetos com o projeto aberto (sem modal de detalhe duplicado).
+// Fase/CSM vêm do resumo do cliente (faseExibida/responsavelExibido), igual
+// às outras listas do CRM.
+let projetosCrmLista = [];
+let projetosCrmDiasSemMov = 15;
+let projetosCrmSeq = 0;
+
+const PROJETOS_CRM_FILTROS = ["busca", "fase", "csm", "comercial", "status"];
+
+async function carregarProjetosCrm() {
+  const seq = ++projetosCrmSeq;
+  const erro = el("projetos-crm-erro");
+  const grade = el("projetos-crm-grade");
+  erro.classList.add("hidden");
+  if (!projetosCrmLista.length) grade.innerHTML = '<p class="placeholder">Carregando...</p>';
+  try {
+    const data = await requisicaoProjeto("/api/projetos");
+    if (seq !== projetosCrmSeq) return;
+    projetosCrmLista = data.projetos || [];
+    projetosCrmDiasSemMov = data.dias_sem_movimentacao || 15;
+    const clientes = projetosCrmLista.map((p) => p.cliente || {});
+    crmPopularSelectDistinto(el("projetos-filtro-fase"), clientes.map((c) => faseExibida(c)), "Todas");
+    crmPopularSelectDistinto(el("projetos-filtro-csm"), clientes.map((c) => responsavelExibido(c)), "Todos");
+    crmPopularSelectDistinto(el("projetos-filtro-comercial"), clientes.map((c) => c.vendedor), "Todos");
+    renderProjetosCrm();
+  } catch (err) {
+    if (seq !== projetosCrmSeq) return;
+    grade.innerHTML = "";
+    erro.textContent = `Erro ao carregar projetos: ${String(err.message || err)}`;
+    erro.classList.remove("hidden");
+  }
+}
+
+function filtrarProjetosCrm() {
+  const valor = (nome) => el(`projetos-filtro-${nome}`).value;
+  const termo = valor("busca").trim().toLowerCase();
+  const fase = valor("fase");
+  const csm = valor("csm");
+  const comercial = valor("comercial");
+  const status = valor("status");
+  return projetosCrmLista.filter((p) => {
+    const c = p.cliente || {};
+    if (termo && !`${p.titulo} ${c.cliente || ""} ${c.idcentral || ""}`.toLowerCase().includes(termo)) return false;
+    if (fase && faseExibida(c) !== fase) return false;
+    if (csm && responsavelExibido(c) !== csm) return false;
+    if (comercial && c.vendedor !== comercial) return false;
+    // Status: um status, "ativos", ou os alertas (sem movimentação / prazo vencido).
+    if (status === "ativos" && !p.ativo) return false;
+    if (status === "sem_movimentacao" && !p.sem_movimentacao) return false;
+    if (status === "prazo_vencido" && !p.prazo_vencido) return false;
+    if (PROJETO_STATUS_LABELS[status] && p.status !== status) return false;
+    return true;
+  });
+}
+
+function renderProjetosCrm() {
+  const lista = filtrarProjetosCrm();
+  const contar = (fn) => String(lista.filter(fn).length);
+  el("projetos-kpi-total").textContent = String(lista.length);
+  el("projetos-kpi-andamento").textContent = contar((p) => p.status === "em_andamento");
+  el("projetos-kpi-paralisados").textContent = contar((p) => p.status === "paralisado");
+  el("projetos-kpi-concluidos").textContent = contar((p) => p.status === "concluido");
+  el("projetos-kpi-sem-mov").textContent = contar((p) => p.sem_movimentacao);
+  el("projetos-kpi-sem-mov-label").title = `Projetos ativos sem nenhuma mudança há mais de ${projetosCrmDiasSemMov} dias`;
+  el("projetos-kpi-vencido").textContent = contar((p) => p.prazo_vencido);
+
+  const grade = el("projetos-crm-grade");
+  grade.innerHTML = "";
+  if (!lista.length) {
+    const vazio = document.createElement("div");
+    vazio.className = "ficha-painel proj-crm-vazio";
+    vazio.appendChild(construirFichaHistoricoVazio(
+      projetosCrmLista.length ? "Nenhum projeto com esses filtros" : "Nenhum projeto cadastrado",
+      projetosCrmLista.length ? "Mude ou limpe os filtros." : "Use “+ Novo projeto” ou a aba Projetos da Ficha do cliente.",
+    ));
+    grade.appendChild(vazio);
+    return;
+  }
+  lista.forEach((p) => grade.appendChild(construirCardProjeto(p, {
+    comCliente: true,
+    aoAbrir: abrirProjetoDoCrm,
+  })));
+}
+
+function abrirProjetoDoCrm(p) {
+  if (!p.cliente) return;
+  fichaProjetoPendente = p.id;
+  irParaTela("ficha", { idcentral: p.cliente.idcentral, origem: "projetos-crm", sub: "projetos" });
+}
+
+PROJETOS_CRM_FILTROS.forEach((nome) => {
+  const campo = el(`projetos-filtro-${nome}`);
+  campo.addEventListener(nome === "busca" ? "input" : "change", renderProjetosCrm);
+});
+
+// "+ Novo projeto" do CRM: escolhe o cliente (mesmo padrão do "+ Adicionar
+// migração"), depois o modal "Novo projeto"; ao criar, abre na Ficha.
+const overlayEscolherClienteProjeto = el("overlay-escolher-cliente-projeto");
+const inputEscolherClienteProjetoBusca = el("escolher-cliente-projeto-busca");
+const listaEscolherClienteProjeto = el("escolher-cliente-projeto-lista");
+let escolherClienteProjetoClientes = [];
+
+function renderListaEscolherClienteProjeto() {
+  const termo = inputEscolherClienteProjetoBusca.value.trim().toLowerCase();
+  listaEscolherClienteProjeto.innerHTML = "";
+  const filtrados = escolherClienteProjetoClientes
+    .filter((c) => !termo || `${c.cliente || ""} ${c.idcentral || ""}`.toLowerCase().includes(termo))
+    .sort((a, b) => String(a.cliente || "").localeCompare(String(b.cliente || ""), "pt-BR"))
+    .slice(0, 100);
+  if (!filtrados.length) {
+    const p = document.createElement("p");
+    p.className = "placeholder";
+    p.textContent = termo ? "Nenhum cliente encontrado. O cliente precisa estar cadastrado." : "Nenhum cliente cadastrado.";
+    listaEscolherClienteProjeto.appendChild(p);
+    return;
+  }
+  filtrados.forEach((c) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "adicionar-migracao-item";
+    const textos = document.createElement("span");
+    textos.className = "adicionar-migracao-item-textos";
+    const nome = document.createElement("strong");
+    nome.textContent = c.cliente || "(sem nome)";
+    const sub = document.createElement("span");
+    const n = Number(c.projetos_ativos) || 0;
+    sub.textContent = `IdCentral ${c.idcentral} · ${faseExibida(c)}${n ? ` · ${n} projeto${n === 1 ? "" : "s"} ativo${n === 1 ? "" : "s"}` : ""}`;
+    textos.append(nome, sub);
+    item.appendChild(textos);
+    item.addEventListener("click", () => {
+      overlayEscolherClienteProjeto.classList.add("hidden");
+      abrirModalNovoProjeto(c, (projeto, cliente) => {
+        abrirProjetoDoCrm({ ...projeto, cliente });
+      });
+    });
+    listaEscolherClienteProjeto.appendChild(item);
+  });
+}
+
+async function abrirEscolherClienteProjeto() {
+  inputEscolherClienteProjetoBusca.value = "";
+  listaEscolherClienteProjeto.innerHTML = '<p class="placeholder">Carregando...</p>';
+  overlayEscolherClienteProjeto.classList.remove("hidden");
+  inputEscolherClienteProjetoBusca.focus();
+  try {
+    const data = await requisicaoProjeto("/api/clientes");
+    escolherClienteProjetoClientes = (data.clientes || []).filter((c) => !c.em_churn);
+    renderListaEscolherClienteProjeto();
+  } catch (err) {
+    listaEscolherClienteProjeto.innerHTML = "";
+    mostrarErroEmNode(listaEscolherClienteProjeto, String(err.message || err));
+  }
+}
+
+inputEscolherClienteProjetoBusca.addEventListener("input", renderListaEscolherClienteProjeto);
+el("escolher-cliente-projeto-fechar").addEventListener("click", () => overlayEscolherClienteProjeto.classList.add("hidden"));
+overlayEscolherClienteProjeto.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") overlayEscolherClienteProjeto.classList.add("hidden");
+});
+el("projetos-crm-novo").addEventListener("click", abrirEscolherClienteProjeto);
+if (USUARIO_PERFIL_ATUAL === "visualizacao") el("projetos-crm-novo").classList.add("hidden");
 
 // Texto livre da aba Implantação — o que está sendo implantado para esse
 // cliente. Fica salvo por endpoint dedicado (PUT .../descricao-implantacao),
@@ -31713,7 +32533,7 @@ function mostrarFichaAba(aba, opcoes = {}) {
   if (aba === "implantacao") corpo.appendChild(construirFichaImplantacao(implantacao, migracao));
   if (aba === "marcos") corpo.appendChild(construirFichaMarcos(implantacao, migracao));
   if (aba === "migracao") corpo.appendChild(construirFichaMigracao(implantacao, migracao, migracoes));
-  if (aba === "projetos") corpo.appendChild(construirFichaProjetos());
+  if (aba === "projetos") corpo.appendChild(construirFichaProjetos(implantacao, fichaClienteAtual.projetos));
   if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));
   if (aba === "historico") corpo.appendChild(construirFichaHistorico(implantacao, migracao));
 }
@@ -31730,8 +32550,8 @@ function mostrarFichaAba(aba, opcoes = {}) {
 // `temMigracoes`: da Ficha (lista "migracoes") ou da lista de clientes
 // ("tem_migracoes"); desconhecido = false (a aba aparece quando /api/ficha
 // confirmar, nunca aparece errada).
-// Projetos: só pra quem tem ou já teve projeto — ainda não existe tabela de
-// projetos, então por enquanto fica oculta pra todos (estrutura pronta).
+// Projetos: sempre visível pra cliente cadastrado (é onde se cria o
+// primeiro), com "Projetos (N)" = ativos (2026-12-04).
 // Ongoing: quando o cliente for pra Ongoing — ainda não existe, oculta.
 // projetos_ativos: contagem mostrada no rótulo "Projetos (N)".
 function abasFichaDoCliente(c, temMigracoes) {
@@ -31740,8 +32560,8 @@ function abasFichaDoCliente(c, temMigracoes) {
     marcos: clienteUsaMarcos(c),
     ongoing: false,
     migracao: !!c && !!temMigracoes,
-    projetos: false,
-    projetos_ativos: 0,
+    projetos: !!c,
+    projetos_ativos: (c && Number(c.projetos_ativos)) || 0,
   };
 }
 

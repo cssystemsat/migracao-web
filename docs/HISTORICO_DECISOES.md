@@ -1137,3 +1137,41 @@ no lugar certo. Só front + uma regra no servidor; nada no banco.
   por ResizeObserver na própria barra; com largura 0 não calcula (mesma
   lição do bug da Timeline). A aba reserva a largura do negrito
   (`data-texto` + `::after`) pra não mudar de tamanho ao ficar ativa.
+
+## Projetos do cliente (2026-12)
+
+Pedido da usuária: projetos de apoio a um cliente (integração/API com
+terceiro, desenvolvimento, configuração) começavam e paravam sem
+registro, num painel de outro sistema sem histórico. Agora vivem dentro
+do cliente, rastreáveis e com histórico permanente.
+
+- **Separado da jornada e N ativos por cliente** — não é uma fase nem um
+  processo único como a Migração (uma ativa por vez).
+- **Nada se apaga:** encerrado (concluído/cancelado) vai pro Histórico,
+  só leitura, com Reabrir. Excluir só adm. A trava é no servidor, não só
+  na tela. Exceção à trava: o DELETE do projeto (só adm) — sem ela, um
+  cadastro errado teria que ser reaberto antes de ser excluído.
+- **Paralisado exige "Por que parou"** — é o que a cobrança precisa.
+- **Progresso nunca gravado** (etapas concluídas ÷ total, na hora), pra
+  não divergir das etapas.
+- **Rastro em dois níveis:** log de auditoria = linha do tempo do projeto
+  (antes → depois de cada campo); marcos = acontecimentos na Timeline do
+  cliente, **setor CS** (confirmado pela usuária). `historico_cliente`
+  continua sendo gravada, mas nenhuma tela lê — por isso o rastro visível
+  vai em `cliente_eventos`.
+- **"Sem movimentação" = 15 dias** sem nenhuma mudança (confirmado pela
+  usuária), numa constante só (`projetos_sql.DIAS_SEM_MOVIMENTACAO`).
+- **Aba Projetos sempre visível** pra cliente cadastrado (antes: "quem
+  tem ou teve"), porque é onde se cria o primeiro; "Projetos (N)" =
+  ativos. "Novo projeto" também no menu Adicionar do cabeçalho.
+- **[Ativos | Histórico (N)] é seletor de visualização**, não sub-aba —
+  segue a regra de um nível só de abas (2026-12-04).
+- **CRM → Projetos não tem detalhe próprio:** o cartão abre a Ficha na aba
+  Projetos com o projeto aberto (`?projeto=<id>`), pra existir um lugar só.
+- **Filtro de alertas dentro do Status:** "Sem movimentação" e "Prazo
+  vencido" viraram opções do select Status (grupo Alertas) pra barra de
+  filtros caber numa linha em 1366px.
+- **Sem importação** dos projetos do painel antigo: a usuária vai
+  recadastrar pela tela nova; se precisar, script de uso único depois.
+- **Deploy:** a migração `b7e3d1f9a2c4` precisa rodar antes do código
+  (as rotas novas leem as tabelas novas).
