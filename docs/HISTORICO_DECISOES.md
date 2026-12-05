@@ -1519,3 +1519,18 @@ para `static/js/navegacao.js` (só movimento, conferido com
 - Conferido no servidor local: telas pela sidebar, link direto, Voltar do
   navegador, tema, sidebar recolhida após recarregar, busca global e Área
   de Importação e Consulta com o painel de Saída.
+
+## Helpers de fase e de filtro no nucleo.js; commits direto no main (2026-12-05)
+
+- **Helpers genéricos para o `nucleo.js`** (só movimento, antes do
+  `crm.js`): `CRM_ESTAGIO_ORDEM`, `CRM_ESTAGIO_LABELS`, `normalizarFase`,
+  `emImplantacao`, `chaveFaseExibida`, `faseExibida` e `responsavelExibido`
+  estavam no início da seção do Dashboard CRM, mas são usados também por
+  Implantação, Ficha e dashboards; `normalizarBusca` e
+  `criarCampoFiltroLista` tinham ido para o `navegacao.js` só por estarem
+  dentro da seção da busca global. Nenhum deles depende, no carregamento,
+  de nada fora do `nucleo.js`. Assim o `crm.js` fica só com o que é do CRM
+  e nada é movido duas vezes.
+- **Sem PR enquanto só uma pessoa desenvolve** (decisão da usuária):
+  commits direto no `main`, com testes passando antes do push. Registrado
+  como exceção temporária no `CONTRIBUTING.md`.

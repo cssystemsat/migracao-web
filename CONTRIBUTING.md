@@ -23,6 +23,13 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
 - Antes de abrir o PR, traga as mudanças da `main` para a sua branch
   (`git pull origin main`) e resolva conflitos do seu lado.
 
+> **Exceção temporária (desde 2026-12-05):** enquanto só uma pessoa
+> desenvolve, commits vão direto no `main`, sem branch nem PR, sempre com
+> os testes passando antes do push
+> (`DATABASE_URL=sqlite:///:memory: .venv/Scripts/python.exe -m unittest discover tests`).
+> Quando a dupla voltar a trabalhar junto, vale de novo o fluxo de branch +
+> PR desta seção e da seção 3.
+
 ## 2. Commits
 
 - Mensagem em português, no imperativo ou descritiva, dizendo **o que** muda:

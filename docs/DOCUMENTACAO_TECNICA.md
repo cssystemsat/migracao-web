@@ -378,13 +378,16 @@ aplicação.
     `input[type=date]`; painel de Saída (`setSaida`, `mostrarErro`,
     `mostrarPlaceholder`, `mostrarTabela`, Exportar Excel, Limpar);
     `criarComboboxPesquisavel`; `formatarMoedaBRL`/`formatarDataBRSimples`;
-    barra de filtros padrão.
+    barra de filtros padrão; fase e responsável exibidos do cliente
+    (`CRM_ESTAGIO_ORDEM`, `CRM_ESTAGIO_LABELS`, `normalizarFase`,
+    `emImplantacao`, `chaveFaseExibida`, `faseExibida`,
+    `responsavelExibido`); `normalizarBusca` (minúsculo e sem acento) e
+    `criarCampoFiltroLista` (campo "Filtrar" das barras de
+    Implantação/Migração).
   - `static/js/navegacao.js` — tema escuro (`aplicarTema`), sidebar
     minimizável e grupos da sidebar, navegação principal (`TELAS_NAV`,
     `NAV_BOTOES`, `resolverCaminho`, `irParaTela`, `CAMINHO_POR_TELA`,
-    título/breadcrumb da topbar, Voltar) e busca global da topbar. Também
-    estão aqui, por estarem dentro dessas seções, `normalizarBusca` e
-    `criarCampoFiltroLista` (filtro das barras de Implantação/Migração).
+    título/breadcrumb da topbar, Voltar) e busca global da topbar.
     Os listeners de clique dos botões da sidebar e o início do app
     (`resolverCaminho(location.pathname)` + `irParaTela`, no fim do
     `script.js`) continuam no `script.js` e usam esses nomes no
