@@ -13,7 +13,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import db_sql
 import flags_sql
-from models import Base, Cliente, Flag, FlagEvento, Usuario, UsuarioSupervisaoFase
+from models import Base, Cliente, ClienteChurn, Flag, FlagEvento, Usuario, UsuarioSupervisaoFase
 
 AUTOR = ("u1", "Ana")
 
@@ -75,6 +75,13 @@ class FlagsTest(_Base):
         self.assertEqual(self._eventos(f["id"]), ["abertura"])
         g = flags_sql.abrir(self.c2, "red", "Reclamação", AUTOR)
         self.assertEqual([a["id"] for a in g["acompanhantes"]], ["sup-og"])
+
+    def test_listar_do_cliente_traz_eventos_em_ordem(self):
+        f = flags_sql.abrir(self.c1, "yellow", "Sem uso", AUTOR)
+        flags_sql.mudar_nivel(f["id"], "red", AUTOR)
+        flags_sql.adicionar_nota(f["id"], "ligar amanhã", AUTOR)
+        [item] = flags_sql.listar_do_cliente(self.c1)
+        self.assertEqual([e["tipo"] for e in item["eventos"]], ["abertura", "mudou_nivel", "nota"])
 
     def test_sugestao_pela_fase_do_cliente(self):
         with self.SessionLocal() as s:
@@ -177,6 +184,39 @@ class FlagsTest(_Base):
         self.assertFalse(r["aberta"])  # não reabre
         self.assertEqual(self._eventos(f["id"])[-1], "churn_desfeito")
 
+    def test_registro_de_churn_do_cliente_aciona_flag(self):
+        import clientes_sql
+        f = flags_sql.abrir(self.c1, "red", "x", AUTOR)
+        self.assertTrue(clientes_sql.registrar_churn(self.c1, {"data_saida": "2026-12-01"}, "Ana", autor=AUTOR))
+        enc = flags_sql.obter(f["id"])
+        self.assertEqual(enc["desfecho"], "virou_churn")
+        self.assertEqual(self._cliente(self.c1).flag, "")
+        # registrar de novo (editar o churn) não duplica nada
+        clientes_sql.registrar_churn(self.c1, {"data_saida": "2026-12-02"}, "Ana", autor=AUTOR)
+        self.assertEqual(self._eventos(f["id"]).count("encerramento"), 1)
+        # cliente em churn não abre flag nova
+        with self.assertRaises(flags_sql.FlagErro):
+            flags_sql.abrir(self.c1, "yellow", "y", AUTOR)
+        # desfazer: não reabre, só anota; depois pode abrir flag de novo
+        self.assertTrue(clientes_sql.remover_churn(self.c1, autor=AUTOR))
+        self.assertIsNone(flags_sql.ocorrencia_aberta(self.c1))
+        self.assertEqual(self._eventos(f["id"])[-1], "churn_desfeito")
+        flags_sql.abrir(self.c1, "yellow", "y", AUTOR)
+        # cliente sem flag: registrar churn não dá erro
+        self.assertTrue(clientes_sql.registrar_churn(self.c2, {"data_saida": "2026-12-01"}))
+
+    def test_churn_invalido_nao_encerra_flag(self):
+        import clientes_sql
+        flags_sql.abrir(self.c1, "red", "x", AUTOR)
+        with self.assertRaises(ValueError):
+            clientes_sql.registrar_churn(self.c1, {"data_saida": "ontem"}, autor=AUTOR)
+        with patch.object(flags_sql, "_evento", side_effect=RuntimeError("falhou")):
+            with self.assertRaises(RuntimeError):
+                clientes_sql.registrar_churn(self.c1, {"data_saida": "2026-12-01"}, autor=AUTOR)
+        self.assertIsNotNone(flags_sql.ocorrencia_aberta(self.c1))
+        with self.SessionLocal() as s:
+            self.assertIsNone(s.get(ClienteChurn, self.c1))  # rollback levou o churn junto
+
     def test_quadro_e_resumo(self):
         a = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
         b = flags_sql.abrir(self.c2, "red", "y", AUTOR)
@@ -269,6 +309,23 @@ class FlagsApiTest(_Base):
         self.assertEqual(titulos[0], "Yellow Flag aberta")
         self.assertIn("Flag encerrada (Virou churn)", titulos)
         self.assertTrue(all(c.kwargs["entidade_tipo"] == "flag" for c in self.reg.call_args_list))
+
+    def test_notificar(self):
+        fid = self.client.post("/api/flags", json={"cliente_id": self.c1, "nivel": "red", "problema": "x"}).get_json()["flag"]["id"]
+        with patch.object(app.notificacoes_sql, "criar_notificacao") as criar:
+            r = self.client.post(f"/api/flags/{fid}/notificar",
+                                 json={"usuario_ids": ["sup-on", "csm", "sup-inativo", "sup-on"], "mensagem": "Ligar hoje"})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertEqual([c.args[0] for c in criar.call_args_list], ["sup-on", "csm"])  # inativo/duplicado fora
+        self.assertEqual(criar.call_args.kwargs["entidade_tipo"], "flag")
+        self.assertIn("Central A", criar.call_args.args[2])
+        self.assertIn("Ligar hoje", criar.call_args.args[2])
+        ev = r.get_json()["flag"]["eventos"][-1]
+        self.assertEqual((ev["tipo"], ev["texto"]), ("notificacao", "Ligar hoje"))
+        self.assertEqual(ev["para"], "luiz, bia")
+        for corpo in ({"usuario_ids": [], "mensagem": "x"}, {"usuario_ids": ["csm"], "mensagem": ""},
+                      {"usuario_ids": ["csm"], "mensagem": "x" * 301}):
+            self.assertEqual(self.client.post(f"/api/flags/{fid}/notificar", json=corpo).status_code, 400)
 
     def test_erros_de_regra(self):
         self.assertEqual(self.client.post("/api/flags", json={"cliente_id": self.c1, "nivel": "red", "problema": ""}).status_code, 400)

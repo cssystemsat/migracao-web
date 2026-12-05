@@ -3419,6 +3419,43 @@ def adicionar_nota_flag(flag_id):
     return jsonify(ok=True, flag=flags_sql.obter(flag_id))
 
 
+FLAG_NOTIFICACAO_MENSAGEM_MAX = 300
+
+
+@app.route("/api/flags/<int:flag_id>/notificar", methods=["POST"])
+def notificar_flag(flag_id):
+    """Notificar (fase 7): só o sininho (_notificar), sem tarefa automática.
+    Grava o evento "notificacao" na flag (nomes dos destinatários + mensagem)
+    e depois avisa cada um; o próprio autor nunca recebe (criar_notificacao)."""
+    data = request.get_json(force=True) or {}
+    mensagem = str(data.get("mensagem") or "").strip()
+    ids = [str(i) for i in (data.get("usuario_ids") or []) if i]
+    if not mensagem:
+        return jsonify(ok=False, erro="Escreva uma mensagem curta."), 400
+    if len(mensagem) > FLAG_NOTIFICACAO_MENSAGEM_MAX:
+        return jsonify(ok=False, erro=f"Mensagem com no máximo {FLAG_NOTIFICACAO_MENSAGEM_MAX} caracteres."), 400
+    ativos = {u["id"]: u["nome"] for u in usuarios_sql.listar_usuarios_opcoes()}
+    destinos = [i for i in dict.fromkeys(ids) if i in ativos]
+    if not destinos:
+        return jsonify(ok=False, erro="Escolha ao menos uma pessoa."), 400
+    nomes = [ativos[i] for i in destinos]
+    flag, erro = _flag_executar(lambda: flags_sql.registrar_notificacao(flag_id, nomes, mensagem, _usuario_autor()))
+    if erro:
+        return erro
+    autor_id, autor_nome = _usuario_autor()
+    completa = flags_sql.obter(flag_id)
+    cliente_nome = ((completa or {}).get("cliente") or {}).get("nome") or ""
+    for uid in destinos:
+        try:
+            _notificar(uid, "flag", entidade_tipo="flag", entidade_id=str(flag_id),
+                       origem_usuario_id=autor_id, origem_usuario_nome=autor_nome,
+                       complemento=f" ({cliente_nome})" if cliente_nome else "", detalhe=mensagem)
+        except Exception as e:  # melhor esforço: o evento já ficou registrado
+            app.logger.warning("Falha ao notificar %s sobre a flag %s: %s", uid, flag_id, e)
+    _flag_auditar(flag, "editar", "Notificação da flag", _flag_mudanca("notificacao", "Notificou", "", ", ".join(nomes)))
+    return jsonify(ok=True, flag=completa)
+
+
 @app.route("/api/flags/<int:flag_id>/encerrar", methods=["POST"])
 def encerrar_flag(flag_id):
     """Caminho único de encerramento (quadro → Resolvida e Ficha → Encerrar).
@@ -4538,12 +4575,13 @@ NOTIFICACAO_TEXTOS = {
     "mencao": lambda n: f"{n} te marcou numa publicação do Feed",
     "comentario": lambda n: f"{n} comentou na sua publicação",
     "curtida": lambda n: f"{n} curtiu sua publicação",
+    "flag": lambda n: f"{n} te chamou numa flag",
 }
 
 
 def _notificar(usuario_id, tipo, entidade_tipo="", entidade_id=None, origem_usuario_id=None, origem_usuario_nome="",
-               detalhe=""):
-    texto = NOTIFICACAO_TEXTOS[tipo](origem_usuario_nome)
+               detalhe="", complemento=""):
+    texto = NOTIFICACAO_TEXTOS[tipo](origem_usuario_nome) + complemento
     if detalhe:
         texto = f"{texto}: “{detalhe}”"
     notificacoes_sql.criar_notificacao(

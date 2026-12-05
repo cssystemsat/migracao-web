@@ -3046,9 +3046,20 @@
           <label class="flag-acao-nivel"><span>Nível</span><select id="flag-nivel">
             <option value="yellow">Yellow</option><option value="red">Red</option><option value="black">Black</option>
           </select></label>
+          <button type="button" class="btn-secondary" id="flag-notificar">Notificar</button>
           <button type="button" class="btn-secondary" id="flag-abrir-ficha">Abrir ficha do cliente</button>
           <button type="button" class="btn-danger-outline" id="flag-encerrar">Encerrar flag</button>
         </div>
+        <section class="flag-secao flag-notificar hidden" id="flag-notificar-painel">
+          <h4>Notificar</h4>
+          <p class="flags-vazio">Avisa pelo sininho. Os acompanhantes já vêm marcados.</p>
+          <div class="flag-usuarios-lista" id="flag-notificar-lista"></div>
+          <label class="flags-campo"><span>Mensagem</span><textarea id="flag-notificar-mensagem" rows="2" maxlength="300" placeholder="Ex.: cliente pediu retorno hoje"></textarea></label>
+          <div class="form-credencial-botoes">
+            <button type="button" class="btn-secondary btn-sm" id="flag-notificar-enviar">Enviar notificação</button>
+            <button type="button" class="btn-ghost btn-sm" id="flag-notificar-cancelar">Cancelar</button>
+          </div>
+        </section>
       </div>
     </div>
   </div>

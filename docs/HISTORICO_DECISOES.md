@@ -1269,6 +1269,33 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   cadastral, que mostra a flag só leitura) e a ponte provisória do backend
   (`_aplicar_flag_do_formulario`) foi removida: criar/editar cliente
   ignora `flag` de novo.
+- **Fase 5 (Timeline/Detalhado):** a flag aparece no Histórico da Ficha
+  como acontecimento de leitura do setor CS ("registrado na flag"), cor da
+  bolinha = nível da flag naquele momento (cinza no encerramento).
+  Timeline só com os marcos (abertura, mudança de nível, encerramento);
+  Detalhado com todos os eventos (status, notas, data corrigida,
+  notificação, churn desfeito). **Decisão:** não gravar cópia em
+  `cliente_eventos` — os eventos são montados de `flag_eventos` na tela, pra
+  não duplicar nem dessincronizar (e as flags migradas já aparecem sem
+  backfill). Por isso não dá pra editar/excluir esses itens pelo Histórico.
+- **Fase 6 (churn):** `clientes_sql.registrar_churn` chama
+  `flags_sql.ao_registrar_churn` na MESMA transação (encerra a flag aberta
+  como "virou churn"; se algo falhar, nem churn nem encerramento ficam);
+  `remover_churn` chama `ao_desfazer_churn` (não reabre, só anota "Churn
+  desfeito"). Cliente com churn registrado **não pode abrir flag nova**
+  (FlagErro). Encerrar a flag como "virou churn" à mão continua sem criar
+  registro de churn e sem aviso de inconsistência (decisão da usuária).
+  Sem tela/rota de churn ainda; a rota que vier a chamar essas funções faz
+  a auditoria (`registrar_acao`).
+- **Fase 7 (Notificar):** botão "Notificar" no modal da ocorrência abre um
+  painel com a lista de usuários ativos (acompanhantes já marcados) e uma
+  mensagem curta obrigatória (até 300 caracteres). `POST
+  /api/flags/<id>/notificar` grava o evento `notificacao` (nomes + mensagem,
+  aparece no Detalhado) e avisa cada pessoa **só pelo sininho**
+  (`_notificar`, tipo "flag": "Fulano te chamou numa flag (Cliente):
+  “mensagem”"); quem envia não recebe. **Sem tarefa automática.** Clicar
+  na notificação abre o modal da ocorrência. Falha ao criar uma notificação
+  não desfaz o evento (melhor esforço). Funciona também em flag encerrada.
 
 ## 2026-12-05 — Perfil do usuário: carteira e supervisão separadas (fase 1)
 

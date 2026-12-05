@@ -219,6 +219,7 @@
 /api/flags/<int:flag_id>/encerrar  [POST]  encerrar_flag
 /api/flags/<int:flag_id>/nivel  [PUT]  mudar_nivel_flag
 /api/flags/<int:flag_id>/notas  [POST]  adicionar_nota_flag
+/api/flags/<int:flag_id>/notificar  [POST]  notificar_flag
 /api/flags/<int:flag_id>/status  [PUT]  mudar_status_flag
 /api/impedimentos/<int:impedimento_id>  [PUT]  api_editar_impedimento
 /api/impedimentos/<int:impedimento_id>/reabrir  [PUT]  api_reabrir_impedimento

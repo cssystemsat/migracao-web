@@ -486,6 +486,20 @@ Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
 - Erros de regra levantam `flags_sql.FlagErro` (mensagem pronta pra tela).
 - Supervisor por fase: `flags_sql.sugerir_acompanhantes(estagio)` lê
   `usuario_supervisao_fases` (usuários ativos) — independente da carteira.
+- Timeline e Detalhado da Ficha mostram a flag como eventos SINTÉTICOS
+  (`construirEventosSinteticosFlags` no script.js), montados de
+  `implantacao.flags[].eventos` (`listar_do_cliente` já traz os eventos).
+  Timeline: só marcos (abertura, mudou_nivel, encerramento); Detalhado:
+  todos. Nada é gravado em `cliente_eventos` — fonte única é `flag_eventos`.
+- Churn → flag: `clientes_sql.registrar_churn`/`remover_churn` aceitam
+  `autor` (tupla id, nome) e acionam `flags_sql.ao_registrar_churn`/
+  `ao_desfazer_churn` passando a própria sessão (`_sessao`). `abrir` recusa
+  cliente com `cliente_churn`.
+- Notificar: `POST /api/flags/<id>/notificar` `{usuario_ids, mensagem}` →
+  `flags_sql.registrar_notificacao` + `_notificar(..., "flag",
+  entidade_tipo="flag", entidade_id=<flag id>)`. `_notificar` ganhou
+  `complemento` (texto entre o título e a mensagem). O sininho trata
+  `entidade_tipo == "flag"` abrindo `abrirOcorrenciaFlag`.
 
 ## Ambiente local (2026-12-05)
 

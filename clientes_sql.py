@@ -486,7 +486,10 @@ def listar_clientes_do_usuario(usuario_id):
 # --- Churn (cancelamento) do cliente ---
 # Preparado pra página CRM → Churn ler direto do banco (ver models.ClienteChurn).
 # Ainda sem rota/tela pra registrar — quando o botão da Ficha existir, ele
-# chama registrar_churn/remover_churn.
+# chama registrar_churn/remover_churn. As duas já avisam as flags na mesma
+# transação (flags_sql.ao_registrar_churn / ao_desfazer_churn): registrar
+# encerra a flag aberta como "virou churn"; desfazer NÃO reabre, só anota.
+# A rota que chamar estas funções faz a auditoria (registrar_acao).
 
 CAMPOS_CHURN = (
     "data_saida", "tipo", "motivo_cancelamento", "motivo_cliente", "motivo_csm",
@@ -494,7 +497,7 @@ CAMPOS_CHURN = (
 )
 
 
-def registrar_churn(cliente_id, campos, usuario_nome=""):
+def registrar_churn(cliente_id, campos, usuario_nome="", autor=None):
     """Cria ou atualiza o churn do cliente. `campos`: chaves de CAMPOS_CHURN
     (data_saida "AAAA-MM-DD" obrigatória; boleto_valor número ou None).
     Devolve False se o cliente não existe."""
@@ -516,16 +519,20 @@ def registrar_churn(cliente_id, campos, usuario_nome=""):
         churn.registrado_em = datetime.now().isoformat(timespec="seconds")
         churn.registrado_por = usuario_nome or ""
         sessao.add(churn)
+        import flags_sql  # import local: flags_sql não depende de clientes_sql
+        flags_sql.ao_registrar_churn(cliente_id, autor or (None, usuario_nome), _sessao=sessao)
         return True
 
 
-def remover_churn(cliente_id):
+def remover_churn(cliente_id, autor=None):
     """Desfaz o churn (cliente volta a ser ativo). Devolve se havia churn."""
     with obter_sessao() as sessao:
         churn = sessao.get(ClienteChurn, cliente_id)
         if not churn:
             return False
         sessao.delete(churn)
+        import flags_sql
+        flags_sql.ao_desfazer_churn(cliente_id, autor, _sessao=sessao)
         return True
 
 

@@ -19678,6 +19678,10 @@ async function notifClicarItem(n) {
     feedIrParaPost(n.entidade_id, n.tipo === "comentario" || n.tipo === "mencao");
     return;
   }
+  if (n.entidade_tipo === "flag" && n.entidade_id) {
+    abrirOcorrenciaFlag(Number(n.entidade_id));
+    return;
+  }
   const tela = NOTIF_ENTIDADE_TELA[n.entidade_tipo];
   if (tela) irParaTela(tela);
 }
@@ -23041,6 +23045,7 @@ async function abrirOcorrenciaFlag(flagId, { aoMudar } = {}) {
     flagAtual = flag;
     flagMostrarErro("flag-modal-erro", "");
     el("flag-correcao-data").classList.add("hidden");
+    el("flag-notificar-painel").classList.add("hidden");
     el("flag-acomp-escolha").classList.add("hidden");
     renderizarOcorrenciaFlag();
     el("overlay-flag").classList.remove("hidden");
@@ -23201,6 +23206,7 @@ function renderizarOcorrenciaFlag() {
   el("flag-nivel").closest("label").classList.toggle("hidden", !editavel);
   el("flag-encerrar").classList.toggle("hidden", !editavel);
   el("flag-abrir-ficha").classList.toggle("hidden", !f.cliente);
+  el("flag-notificar").classList.toggle("hidden", !pode);
 }
 
 function fecharOcorrenciaFlag() {
@@ -23254,6 +23260,26 @@ el("flag-nivel").addEventListener("change", () => {
   flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/nivel`, "PUT", { nivel }));
 });
 el("flag-encerrar").addEventListener("click", () => abrirEncerrarFlag(flagAtual, () => flagRecarregar()));
+el("flag-notificar").addEventListener("click", async () => {
+  try {
+    await flagGarantirUsuarios();
+  } catch (e) {
+    return flagMostrarErro("flag-modal-erro", e.message);
+  }
+  flagRenderUsuarios(el("flag-notificar-lista"), (flagAtual.acompanhantes || []).map((a) => a.id));
+  el("flag-notificar-mensagem").value = "";
+  el("flag-notificar-painel").classList.remove("hidden");
+  el("flag-notificar-mensagem").focus();
+});
+el("flag-notificar-cancelar").addEventListener("click", () => el("flag-notificar-painel").classList.add("hidden"));
+el("flag-notificar-enviar").addEventListener("click", async () => {
+  const usuario_ids = flagUsuariosMarcados(el("flag-notificar-lista"));
+  const mensagem = el("flag-notificar-mensagem").value.trim();
+  if (!usuario_ids.length) return flagMostrarErro("flag-modal-erro", "Escolha ao menos uma pessoa.");
+  if (!mensagem) return flagMostrarErro("flag-modal-erro", "Escreva uma mensagem curta.");
+  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/notificar`, "POST", { usuario_ids, mensagem }));
+  if (ok) el("flag-notificar-painel").classList.add("hidden");
+});
 el("flag-abrir-ficha").addEventListener("click", () => {
   fecharOcorrenciaFlag();
   if (flagAtual && flagAtual.cliente) irParaFicha(flagAtual.cliente.idcentral);
@@ -23423,7 +23449,7 @@ async function fichaFlagsAtualizar() {
     const cab = el("ficha-cliente-cabecalho");
     cab.innerHTML = "";
     cab.appendChild(construirFichaHeader(atual.implantacao, atual.migracao, true));
-    if (fichaAbaAtual === "geral") mostrarFichaAba("geral", { semHistorico: true });
+    if (fichaAbaAtual === "geral" || fichaAbaAtual === "historico") mostrarFichaAba(fichaAbaAtual, { semHistorico: true });
   } catch (e) {
     // Silencioso: a ação em si já deu certo; o F5 mostra o estado novo.
   }
@@ -29271,7 +29297,7 @@ async function carregarFichaTimeline(implantacao, forcarRecarga, card) {
     const chamados = construirEventosSinteticosChamados(fichaChamadosConcluidosGeralAtuais(implantacao.id));
     const wootric = construirEventosSinteticosWootric(fichaWootricAtuaisValidas(implantacao.id));
     renderFichaTimelineCaminho(
-      caminhoWrap, contadorEl, eventos.concat(chamados).concat(wootric),
+      caminhoWrap, contadorEl, eventos.concat(chamados).concat(wootric).concat(construirEventosSinteticosFlags(fichaFlagsAtuais(implantacao), true)),
       fichaTimelineTagsExcluidas, fichaTimelineSetoresExcluidos, implantacao.data_entrada
     );
   } catch (err) {
@@ -29340,7 +29366,7 @@ function construirFichaTimelineCard(implantacao, barra) {
     const wootricAtuais = construirEventosSinteticosWootric(fichaWootricAtuaisValidas(implantacao.id));
     renderFichaTimelineCaminho(
       card._fichaTimelineCaminhoWrap, card._fichaTimelineContador,
-      fichaTimelineEventosCache.concat(chamadosAtuais).concat(wootricAtuais), fichaTimelineTagsExcluidas, fichaTimelineSetoresExcluidos,
+      fichaTimelineEventosCache.concat(chamadosAtuais).concat(wootricAtuais).concat(construirEventosSinteticosFlags(fichaFlagsAtuais(implantacao), true)), fichaTimelineTagsExcluidas, fichaTimelineSetoresExcluidos,
       implantacao.data_entrada
     );
   };
@@ -29389,7 +29415,7 @@ function construirFichaTimelineCard(implantacao, barra) {
     const chamados = construirEventosSinteticosChamados(fichaChamadosConcluidosGeralAtuais(implantacao.id));
     const wootric = construirEventosSinteticosWootric(fichaWootricAtuaisValidas(implantacao.id));
     renderFichaTimelineCaminho(
-      caminhoWrap, contador, fichaTimelineEventosCache.concat(chamados).concat(wootric),
+      caminhoWrap, contador, fichaTimelineEventosCache.concat(chamados).concat(wootric).concat(construirEventosSinteticosFlags(fichaFlagsAtuais(implantacao), true)),
       fichaTimelineTagsExcluidas, fichaTimelineSetoresExcluidos, implantacao.data_entrada
     );
   } else {
@@ -29504,8 +29530,46 @@ function construirEventosSinteticosWootric(avaliacoes) {
   }));
 }
 
-function montarFichaChatEventos(eventosReais, migracoes, chamadosConcluidos, avaliacoesWootric) {
+// Ocorrências de flag (implantacao.flags, cada uma com seus eventos) viram
+// acontecimentos de leitura do setor CS. Na Timeline entram só os marcos
+// (abertura, mudança de nível, encerramento); no Detalhado, TODOS os eventos
+// (status, notas, data corrigida, notificação...). Não são gravados em
+// cliente_eventos: a fonte é sempre flag_eventos, então nunca duplicam nem
+// dessincronizam. A cor da bolinha segue o nível da flag naquele momento.
+const FLAG_EVENTOS_MARCO = new Set(["abertura", "mudou_nivel", "encerramento"]);
+const FLAG_NIVEL_COR_TIMELINE = { yellow: "#EAB308", red: "#DC2626", black: "#111827" };
+function construirEventosSinteticosFlags(flags, soMarcos) {
+  const eventos = [];
+  (flags || []).forEach((f) => {
+    let nivel = f.nivel;
+    (f.eventos || []).forEach((e) => {
+      if (e.tipo === "abertura" || e.tipo === "mudou_nivel") nivel = e.para || nivel;
+      if (soMarcos && !FLAG_EVENTOS_MARCO.has(e.tipo)) return;
+      const titulo = (FLAG_EVENTO_TITULO[e.tipo] || (() => e.tipo))(e);
+      eventos.push({
+        id: `sintetico-flag-${e.id}`,
+        setor: "CS",
+        tag: "",
+        cor: e.tipo === "encerramento" ? "var(--cinza-400)" : (FLAG_NIVEL_COR_TIMELINE[nivel] || "#DC2626"),
+        titulo: e.tipo === "nota" ? "Nota na flag" : titulo,
+        descricao: e.texto || (e.tipo === "abertura" ? f.problema : "") || "",
+        data: String(e.data || "").slice(0, 10),
+        responsavel: e.autor_nome || "",
+        sintetico: true,
+        sinteticoRotulo: "registrado na flag",
+      });
+    });
+  });
+  return eventos;
+}
+
+function fichaFlagsAtuais(implantacao) {
+  return (implantacao && implantacao.flags) || [];
+}
+
+function montarFichaChatEventos(eventosReais, migracoes, chamadosConcluidos, avaliacoesWootric, flags) {
   return (eventosReais || [])
+    .concat(construirEventosSinteticosFlags(flags, false))
     .concat(construirEventosSinteticosMigracao(migracoes))
     .concat(construirEventosSinteticosChamados(chamadosConcluidos))
     .concat(construirEventosSinteticosWootric(avaliacoesWootric))
@@ -30027,7 +30091,8 @@ function renderFichaDetalhado(card, implantacao) {
   const migracoes = (fichaClienteAtual && fichaClienteAtual.migracoes) || [];
   const eventos = montarFichaChatEventos(
     fichaTimelineClienteIdCache === implantacao.id ? fichaTimelineEventosCache : [], migracoes,
-    fichaChamadosConcluidosAtuais(implantacao.id), fichaWootricAtuaisValidas(implantacao.id)
+    fichaChamadosConcluidosAtuais(implantacao.id), fichaWootricAtuaisValidas(implantacao.id),
+    fichaFlagsAtuais(implantacao)
   );
   const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
   const porTipo = filtrarFichaDetalhado(eventos, notas);

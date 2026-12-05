@@ -20,7 +20,7 @@ from datetime import date, datetime, timezone
 from sqlalchemy import func
 
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, Flag, FlagAcompanhante, FlagEvento, Usuario, UsuarioSupervisaoFase
+from models import Cliente, ClienteChurn, Flag, FlagAcompanhante, FlagEvento, Usuario, UsuarioSupervisaoFase
 
 NIVEIS = ("yellow", "red", "black")
 NIVEL_PARA_CAMPO_CLIENTE = {"yellow": "Yellow Flag", "red": "Red Flag", "black": "Black Flag"}
@@ -255,6 +255,8 @@ def abrir(cliente_id, nivel, problema, autor, plano_acao="", prazo="", acompanha
         cliente = sessao.get(Cliente, cliente_id)
         if not cliente:
             raise FlagErro("Cliente não encontrado.")
+        if sessao.get(ClienteChurn, cliente_id):
+            raise FlagErro("Este cliente está em churn. Não é possível abrir uma flag.")
         if sessao.query(Flag.id).filter(Flag.cliente_id == cliente_id, Flag.encerrada_em.is_(None)).first():
             raise FlagErro("Este cliente já tem uma flag aberta. Mude o nível dela em vez de abrir outra.")
         agora = _agora()
@@ -393,8 +395,9 @@ def _gravar_acompanhantes(sessao, flag_id, usuario_ids):
 
 def encerrar(flag_id, resolucao, desfecho, autor, _sessao=None):
     """Caminho ÚNICO de encerramento (kanban → Resolvida e Ficha → Encerrar).
-    desfecho "virou_churn": hoje só fica registrado na flag — quando o
-    registro de churn existir no app, é aqui que ele será acionado."""
+    desfecho "virou_churn" escolhido à mão só fica registrado na flag (não
+    cria ClienteChurn). O inverso vale: registrar churn do cliente encerra a
+    flag por aqui (ao_registrar_churn)."""
     if desfecho not in DESFECHOS:
         raise FlagErro("Escolha o desfecho da flag.")
     resolucao = (resolucao or "").strip()[:TEXTO_MAX]
@@ -423,30 +426,35 @@ def encerrar(flag_id, resolucao, desfecho, autor, _sessao=None):
 
 # --- Ganchos de churn (fase 6 / registro de churn futuro) ---------------------
 
-def ao_registrar_churn(cliente_id, autor, texto="Cliente registrado como churn."):
+def ao_registrar_churn(cliente_id, autor, texto="Cliente registrado como churn.", _sessao=None):
     """Encerra a flag aberta do cliente (se houver) com desfecho virou_churn.
-    Devolve a ocorrência encerrada ou None."""
-    with obter_sessao() as sessao:
-        flag = sessao.query(Flag).filter(Flag.cliente_id == cliente_id, Flag.encerrada_em.is_(None)).first()
-        if not flag:
-            return None
-        return encerrar(flag.id, texto, "virou_churn", autor, _sessao=sessao)
+    Devolve a ocorrência encerrada ou None. `_sessao`: a do registro de churn
+    (clientes_sql.registrar_churn), pra ser tudo uma transação só."""
+    if _sessao is None:
+        with obter_sessao() as sessao:
+            return ao_registrar_churn(cliente_id, autor, texto, _sessao=sessao)
+    flag = _sessao.query(Flag).filter(Flag.cliente_id == cliente_id, Flag.encerrada_em.is_(None)).first()
+    if not flag:
+        return None
+    return encerrar(flag.id, texto, "virou_churn", autor, _sessao=_sessao)
 
 
-def ao_desfazer_churn(cliente_id, autor):
+def ao_desfazer_churn(cliente_id, autor, _sessao=None):
     """NÃO reabre a flag (decisão 2026-12-05): só registra evento na última
     ocorrência encerrada como virou_churn, se houver."""
-    with obter_sessao() as sessao:
-        flag = (
-            sessao.query(Flag)
-            .filter(Flag.cliente_id == cliente_id, Flag.desfecho == "virou_churn")
-            .order_by(Flag.encerrada_em.desc())
-            .first()
-        )
-        if not flag:
-            return None
-        _evento(sessao, flag, "churn_desfeito", autor, texto="Churn do cliente foi desfeito; a flag continua encerrada.")
-        return _resposta(sessao, flag)
+    if _sessao is None:
+        with obter_sessao() as sessao:
+            return ao_desfazer_churn(cliente_id, autor, _sessao=sessao)
+    flag = (
+        _sessao.query(Flag)
+        .filter(Flag.cliente_id == cliente_id, Flag.desfecho == "virou_churn")
+        .order_by(Flag.encerrada_em.desc())
+        .first()
+    )
+    if not flag:
+        return None
+    _evento(_sessao, flag, "churn_desfeito", autor, texto="Churn do cliente foi desfeito; a flag continua encerrada.")
+    return _resposta(_sessao, flag)
 
 
 # --- Leitura ---------------------------------------------------------------------
@@ -470,12 +478,19 @@ def obter(flag_id):
 
 
 def listar_do_cliente(cliente_id):
-    """Todas as ocorrências do cliente, mais recente primeiro (sem eventos)."""
+    """Todas as ocorrências do cliente, mais recente primeiro, cada uma com
+    seus eventos (a Ficha monta Timeline e Detalhado a partir deles)."""
     with obter_sessao_leitura() as sessao:
         flags = sessao.query(Flag).filter(Flag.cliente_id == cliente_id).order_by(Flag.aberta_em.desc()).all()
-        acomp = _acompanhantes_de(sessao, [f.id for f in flags])
+        ids = [f.id for f in flags]
+        acomp = _acompanhantes_de(sessao, ids)
+        eventos = {fid: [] for fid in ids}
+        if ids:
+            for e in (sessao.query(FlagEvento).filter(FlagEvento.flag_id.in_(ids))
+                      .order_by(FlagEvento.data, FlagEvento.id)):
+                eventos[e.flag_id].append(_evento_para_dict(e))
         agora = _agora()
-        return [_flag_para_dict(f, acompanhantes=acomp[f.id], agora=agora) for f in flags]
+        return [_flag_para_dict(f, acompanhantes=acomp[f.id], eventos=eventos[f.id], agora=agora) for f in flags]
 
 
 def listar_quadro(dias_resolvidas=30):
