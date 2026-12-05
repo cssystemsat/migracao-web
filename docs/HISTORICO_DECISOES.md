@@ -1792,3 +1792,33 @@ as únicas linhas novas são as 3 tags no `index.html`).
   vem antes.
 - **Sobra:** o `script.js` fica com 30 linhas: o toggle `.menu-cabecalho`
   e a partida do app.
+
+## Fim da divisão: script.js vira js/inicio.js (2026-12-05)
+
+Último passo do `docs/MAPA_DIVISAO_SCRIPT.md`. O toggle `.menu-cabecalho`
+foi para o fim do `navegacao.js` e o que sobrou do `script.js` (a partida
+do app: rota inicial + `irParaTela`, `history.replaceState`,
+`atualizarSidebarVoltar()`, `atualizarStatus()`) virou
+`static/js/inicio.js` (renomeação, 23 linhas), carregado por último. A
+tag do `index.html` passou de `script.js` para `js/inicio.js`; foi a
+única linha alterada.
+
+- **Resultado:** 23 arquivos em `static/js/`, todos `<script>` comuns, sem
+  build. Parser: nenhum código de carregamento usa arquivo posterior e
+  nenhum nome de topo se repete. Todos os roteiros de tela usados durante
+  a divisão deram o mesmo resultado no fim.
+- **`inicio.js` só tem a partida.** Código de tela novo vai para o
+  arquivo da tela, não para o `inicio.js`.
+- **Comportamento antigo encontrado, não corrigido:** não existe nenhum
+  `.menu-cabecalho` no `index.html` desde a v4.0 (commit `c933066`, que
+  trocou o menu antigo pela sidebar). O toggle no JS e as regras
+  `.menu-grupo`/`.menu-cabecalho` no `style.css` não têm efeito.
+- **Comentários desatualizados, não alterados:** cerca de 40 comentários
+  em `app.py`, `style.css`, `templates/index.html`, `clientes_sql.py`,
+  `conversorkml.py` e `migracoes_sql.py` ainda dizem "ver X em
+  script.js". O nome da função continua valendo; só o arquivo mudou
+  (`git grep -n "script.js"` lista todos). Ficaram como estavam, porque
+  o passo era só de movimento.
+- **Correção de documentação:** a descrição do `ficha.js` citava
+  `abrirFichaCliente`, que não existe; o nome certo é
+  `carregarFichaCliente`.

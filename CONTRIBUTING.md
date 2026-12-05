@@ -19,7 +19,7 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
   config).
   Exemplos: `feat/painel-tarefas-componente`, `fix/marcos-onboarding`.
 - Branch curta: no máximo poucos dias. Quanto mais tempo aberta, mais
-  conflito com o `script.js`/`app.py`.
+  conflito com o `app.py` e com os arquivos de `static/js/`.
 - Antes de abrir o PR, traga as mudanças da `main` para a sua branch
   (`git pull origin main`) e resolva conflitos do seu lado.
 

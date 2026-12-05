@@ -10,8 +10,9 @@
   auxiliares por responsabilidade (`conversor_*.py`, `validador_importacao/`,
   `auditoria.py`, `db_sql.py`, `planilha_migracao.py`, `conversorkml.py`).
 - **Frontend**: uma única SPA server-rendered — `templates/index.html`
-  (seções por `id`, mostradas/escondidas via JS) + `static/script.js`
-  (JavaScript puro, sem framework). Não usar um framework de frontend aqui
+  (seções por `id`, mostradas/escondidas via JS) + os arquivos de
+  `static/js/` (JavaScript puro, sem framework, sem build; ver
+  "Organização de pastas e scripts"). Não usar um framework de frontend aqui
   sem decisão explícita — é um padrão deliberado deste projeto.
 - Existe um componente Angular isolado (`standalone-kml-converter/`) fora
   deste padrão — não faz parte do fluxo normal da aplicação, não acoplar
@@ -149,7 +150,7 @@
    é o que controla permissão, e três colunas separadas: `area`, `subarea`
    (opcional) e `cargo` (só informativo por enquanto). Os valores válidos
    ficam em `AREAS_USUARIO` (área → subáreas) e `CARGOS_USUARIO` no
-   `app.py`, com cópia igual no `static/script.js`. A validação passa por
+   `app.py`, com cópia igual no `static/js/usuarios.js`. A validação passa por
    `_ler_area_subarea_cargo`: valor antigo fora da lista é mantido enquanto
    ninguém o troca, e subárea que não pertence à área é descartada.
    **Carteira e supervisão (2026-12-05):** `usuarios.tem_carteira` +
@@ -222,7 +223,7 @@
 - **API REST da Wootric** (`wootric_api.py` + `wootric_sql.py`) — avaliações
   de NPS do cliente (bloco "Avaliações NPS" na Visão Geral da Ficha +
   eventos sintéticos de setor "NPS" na Timeline/Detalhado do Histórico, ver
-  `construirEventosSinteticosWootric` em script.js). Autenticação OAuth
+  `construirEventosSinteticosWootric` em `js/ficha-historico.js`). Autenticação OAuth
   `client_credentials` (`WOOTRIC_CLIENT_ID`/`WOOTRIC_CLIENT_SECRET`, token
   Bearer cacheado em processo, ~2h de validade).
 
@@ -289,7 +290,7 @@
   precisam de dedup, feito em código (ver docstring de `models.Notificacao`).
 
   @ menção no Feed usa autocomplete no frontend (`attachMentionAutocomplete`
-  em script.js, reaproveita `/api/app-usuarios/opcoes`) — a publicação manda
+  em `js/equipe.js`, reaproveita `/api/app-usuarios/opcoes`) — a publicação manda
   os ids escolhidos em `mencionados`, backend só valida que cada id existe
   (`_feed_notificar_mencionados`). Na exibição, o `@nome` vira link
   pra `/equipe/<id>` reconhecendo o texto contra a mesma lista de
@@ -370,10 +371,10 @@ aplicação.
 - `backups/` — gerado localmente pelos scripts; **não vai pro git** (contém
   dados de cliente).
 - Frontend: `templates/index.html` (todas as telas), `static/style.css` e o
-  JavaScript, que está sendo dividido por assunto (ver "Divisão do
-  script.js por assunto" no `HISTORICO_DECISOES.md`). O plano dos próximos
-  arquivos, a ordem dos PRs e as pendências estão em
-  `docs/MAPA_DIVISAO_SCRIPT.md`:
+  JavaScript em `static/js/`, dividido por assunto a partir do antigo
+  `static/script.js` (ver "Divisão do script.js por assunto" e as entradas
+  seguintes no `HISTORICO_DECISOES.md`; o registro de cada passo e das
+  faixas está em `docs/MAPA_DIVISAO_SCRIPT.md`):
   - `static/js/nucleo.js` — base usada por todas as telas: `el`,
     `escalaUi`, `parseJsonResponse`, `USUARIO_PERFIL_ATUAL`/
     `USUARIO_ID_ATUAL`, ícone da engrenagem, colar data em
@@ -398,7 +399,8 @@ aplicação.
     breadcrumb), `irParaFicha`, busca global da topbar e os cliques de
     Central CRC, logo e botões gerais da sidebar (Dashboard, Implantação,
     Migração, CRM, Ongoing, Churn, NPS, Flags) e o `popstate`
-    (Voltar/Avançar do navegador). Botões de uma área só
+    (Voltar/Avançar do navegador) e o toggle `.menu-cabecalho` (sem uso
+    hoje, ver histórico). Botões de uma área só
     ficam no arquivo da área (Projetos no `crm.js`, Equipe e Quadro de
     tarefas no `equipe.js`). As telas e o início do app usam esses nomes
     no carregamento, por isso este arquivo vem antes delas.
@@ -468,7 +470,7 @@ aplicação.
     botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`) e
     Sincronizar planilha. A partida do app usa `atualizarStatus` daqui.
   - `static/js/ficha.js` — estrutura da Ficha do Cliente: abrir
-    (`abrirFichaCliente`/`fichaClienteAtual`), cabeçalho, abas
+    (`carregarFichaCliente`/`fichaClienteAtual`), cabeçalho, abas
     (`mostrarFichaAba`, `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão
     geral e seus slots, documentos, ficha cadastral (Informações do
     Cliente) e credencial SSX da Ficha.
@@ -480,24 +482,26 @@ aplicação.
     implantação, diagnóstico de prontidão, impedimentos, e-mail de
     boas-vindas, acessos e aba Migração. Usa os elementos do modal
     "Adicionar objetivo" do `implantacao.js` no carregamento.
-  - `static/script.js` — só o toggle `.menu-cabecalho` e a partida do app.
+  - `static/js/inicio.js` — a partida do app: rota inicial
+    (`resolverCaminho` + `irParaTela`), `history.replaceState`,
+    `atualizarSidebarVoltar()` e `atualizarStatus()`. Carregado por último;
+    nada mais entra aqui.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
-    `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
+    `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`,
     `js/usuarios.js`, `js/quebra-string.js`,
     `js/quebra-string-suntech.js`, os 8 de `js/conversores/`,
     `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
-    `js/ficha-abas.js`), `script.js`.
-    A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
-    `script.js`. Todos dividem o mesmo escopo global, então uma função de
+    `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
+    do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
   - **Regra da ordem:** código que roda ao carregar o arquivo (listener
     registrado no topo, `const x = el(...)`, IIFE, chamada solta) só pode
     usar nomes de arquivos carregados **antes**. Dentro de função chamada
     depois (clique, resposta de `fetch`), pode usar qualquer arquivo — ex.:
     `irParaFicha` no `navegacao.js` chama `podeSairDaAbaFicha`, que está no
-    `script.js`.
+    `ficha.js`.
   - **Nome no topo é único entre todos os arquivos:** `let`/`const`
     repetido em outro arquivo derruba o arquivo inteiro (SyntaxError);
     `function` repetida não dá erro, a do arquivo carregado depois vence
@@ -522,7 +526,7 @@ aplicação.
   libs sem testar a aplicação de ponta a ponta.
 
 ## Componente de abas (2026-12-01)
-Toda barra de sub-abas usa `construirAbasNavegador(abas, ativa, aoTrocar)` em `static/script.js` (visual de aba de navegador, classes `.ficha-subabas-navegador`/`.ficha-subaba` no style.css). Hoje: Visão Geral, Histórico e Migração da Ficha. Não criar barra de abas à mão — mudanças de visual vão no componente e valem pra todos.
+Toda barra de sub-abas usa `construirAbasNavegador(abas, ativa, aoTrocar)` em `static/js/ficha.js` (visual de aba de navegador, classes `.ficha-subabas-navegador`/`.ficha-subaba` no style.css). Hoje: Visão Geral, Histórico e Migração da Ficha. Não criar barra de abas à mão — mudanças de visual vão no componente e valem pra todos.
 
 ## Componente de botões (2026-12-02)
 
@@ -645,7 +649,7 @@ mudar a escala, alterar só essa variável.
 - Supervisor por fase: `flags_sql.sugerir_acompanhantes(estagio)` lê
   `usuario_supervisao_fases` (usuários ativos) — independente da carteira.
 - Timeline e Detalhado da Ficha mostram a flag como eventos SINTÉTICOS
-  (`construirEventosSinteticosFlags` no script.js), montados de
+  (`construirEventosSinteticosFlags` no `js/ficha-historico.js`), montados de
   `implantacao.flags[].eventos` (`listar_do_cliente` já traz os eventos).
   Timeline: só marcos (abertura, mudou_nivel, encerramento); Detalhado:
   todos. Nada é gravado em `cliente_eventos` — fonte única é `flag_eventos`.

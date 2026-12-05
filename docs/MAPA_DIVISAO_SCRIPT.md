@@ -27,7 +27,7 @@ declaração da faixa), não pelo número.
 | `js/conversores/*.js` | feito (KML, clientes, veículos, rastreadores, SIM cards, colaboradores, UO, áreas) |
 | `js/ferramentas.js` | feito (login SSX, importação, comandos, operações em massa, validador, sincronizar planilha) |
 | `js/ficha.js`, `js/ficha-historico.js`, `js/ficha-abas.js` | feito (estrutura da Ficha, Histórico/Notas/Flag, abas Projetos/objetivos/Migração) |
-| `script.js` | 30 linhas: toggle `.menu-cabecalho` e partida do app |
+| `js/inicio.js` | feito: o `script.js` virou `js/inicio.js` (partida do app); o toggle `.menu-cabecalho` foi para o `navegacao.js` |
 
 ## Regra de carregamento
 
@@ -148,7 +148,11 @@ Cortar pelo conteúdo, não pelo título:
 | "CREDENCIAL SSX DA FICHA" | a partida do app (31124–31146) | credencial → `ficha.js`; partida fica no `script.js` |
 | início do arquivo (sem título) | refs de DOM do modal de importação, toggle `.menu-cabecalho`, `estado`, login SSX | `estado` → `nucleo.js` (pendência); refs de importação e login SSX → `ferramentas.js`; toggle `.menu-cabecalho` (16–21) fica no `script.js` |
 
-## O que sobra no `script.js` no fim
+## O que sobra no `script.js` no fim (feito)
+
+O toggle foi para o `navegacao.js` e a partida do app virou
+`static/js/inicio.js`, carregado por último. O `static/script.js` não existe
+mais.
 
 ~30 linhas: o toggle `.menu-cabecalho` (16–21) e a partida do app
 (31124–31146).

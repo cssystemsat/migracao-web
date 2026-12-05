@@ -59,7 +59,7 @@
   decisão da usuária). Quem entrou direto em Ongoing (ou existe só pela
   Migração) não usa marcos: sem aba Onboarding (marcos), sem tag de atraso e fora dos
   blocos de marcos do Dashboard (Atrasados, Parados, Tempo nos marcos,
-  Funil). Regra centralizada em `clienteUsaMarcos` (static/script.js).
+  Funil). Regra centralizada em `clienteUsaMarcos` (static/js/nucleo.js).
 - **Fase de vida e Implantação são independentes (2026-12-01).** Fase de
   vida = Onboarding → Ongoing (CS de onboarding, marcos). Implantação =
   trilha paralela com o switch "Implantado" e o campo **Implantador**. O
