@@ -395,11 +395,12 @@ aplicação.
     minimizável e grupos da sidebar, navegação principal (`TELAS_NAV`,
     `NAV_BOTOES`, `resolverCaminho`, `irParaTela`, `CAMINHO_POR_TELA`,
     título/breadcrumb da topbar, Voltar da sidebar e clique na raiz do
-    breadcrumb), `irParaFicha` e busca global da topbar.
-    Os listeners de clique dos botões da sidebar e o início do app
-    (`resolverCaminho(location.pathname)` + `irParaTela`, no fim do
-    `script.js`) continuam no `script.js` e usam esses nomes no
-    carregamento, por isso este arquivo vem antes dele.
+    breadcrumb), `irParaFicha`, busca global da topbar e os cliques de
+    Central CRC, logo e botões gerais da sidebar (Dashboard, Implantação,
+    Migração, CRM, Ongoing, Churn, NPS, Flags). Botões de uma área só
+    ficam no arquivo da área (Projetos no `crm.js`, Equipe e Quadro de
+    tarefas no `equipe.js`). As telas e o início do app usam esses nomes
+    no carregamento, por isso este arquivo vem antes delas.
   - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
     estado), CRM → Clientes, CRM → NPS, quadro de
     Flags e os componentes de flag (modal da ocorrência, encerrar, nova
@@ -431,11 +432,16 @@ aplicação.
     cliente em migração, sincronização com SSX e verificação de
     comunicação, busca/filtro por status dos veículos e o modal "+
     Adicionar migração".
+  - `static/js/equipe.js` — autocomplete de @menção, Feed, Equipe (lista
+    e perfil), Tarefas (lista compartilhada pela Ficha e pela Minha Conta,
+    modais de detalhes/finalizar/nova tarefa, Quadro de tarefas) e
+    Presença (heartbeat e bolinha de online).
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
-    `js/implantacao.js`, `js/migracao.js`), `script.js`.
+    `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`),
+    `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.

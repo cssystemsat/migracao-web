@@ -21,7 +21,8 @@ declaração da faixa), não pelo número.
 | `js/dashboard.js` | feito (Dashboard inicial, Dashboard de Implantação e modais, dashboards de Implantação/Onboarding) |
 | `js/implantacao.js` | feito (Clientes em Implantação, Kanban, Marcos, importação por planilha, linha do tempo, lista por fase) |
 | `js/migracao.js` | feito (Clientes em Migração, modelos de rastreador, veículos, sincronização SSX, "+ Adicionar migração") |
-| `script.js` | ~25.900 linhas restantes, divididas abaixo |
+| `js/equipe.js` | feito (menção, Feed, Equipe, Tarefas, Presença) |
+| `script.js` | ~24.200 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -54,7 +55,7 @@ no servidor local.
 | ✓ | `dashboard.js` | feito |
 | ✓ | `implantacao.js` | feito; precisa vir antes da Ficha (`ficha-historico` e `ficha-abas` usam constantes e elementos dele no carregamento) |
 | ✓ | `migracao.js` | feito |
-| 5 | `equipe.js` | independente |
+| ✓ | `equipe.js` | feito |
 | 6 | `usuarios.js` | independente |
 | 7 | `quebra-string.js` e `quebra-string-suntech.js` | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
 | 8 | `conversores/*.js` (8 arquivos) | independentes entre si depois das pendências |
@@ -136,6 +137,7 @@ Cortar pelo conteúdo, não pelo título:
 | "Flag na Ficha" | depois de 21741: botão de Projetos da sidebar, botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`), Voltar e breadcrumb | flag: `ficha-historico.js`; Ferramentas (21745–21828): `ferramentas.js`; Voltar/breadcrumb e botão de Projetos: pendências |
 | "SINCRONIZAR PLANILHA" | `podeSairDaAbaFicha` (Ficha) e `carregarDashboardNovo` (Dashboard inicial) | sincronização → `ferramentas.js`; `podeSairDaAbaFicha` → `ficha.js`; `carregarDashboardNovo` → `dashboard.js` |
 | "ONBOARDING / ONGOING" | os dashboards de Implantação/Onboarding (vieram da seção de Churn) | lista por fase → `implantacao.js`; dashboards → `dashboard.js` |
+| "EQUIPE" | no fim (21447–21468), os cliques de Central CRC, logo e botões gerais da sidebar | Equipe: `equipe.js` (feito); cliques gerais: `navegacao.js` (feito) |
 | "+ Adicionar migração" | depois do modal (`adicionar-migracao-fechar`): `marcarFichaAbaAtiva`, `atualizarUrlAbaFicha`, `mostrarFichaAba`, `abasFichaDoCliente`, `FICHA_ABAS_OPCIONAIS`, `rotuloAbaFicha`, `aplicarAbasFicha` | modal: `migracao.js` (feito); abas da Ficha (30782–30892): `ficha.js` |
 | "Busca + filtro por status" (veículos) | a partir de `abrirModalImport`: modal de importação SSX, "usar como upload" de cada conversor, mapeamento automático e polling | filtros/comando por linha → `migracao.js`; importação → `ferramentas.js` |
 | "CREDENCIAL SSX DA FICHA" | a partida do app (31124–31146) | credencial → `ficha.js`; partida fica no `script.js` |
@@ -238,11 +240,15 @@ Pontos de carregamento: **13**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `equipe.js` (~1720 linhas)
+### `equipe.js` (~1690 linhas) — feito
+
+Os listeners gerais da sidebar que fechavam a seção EQUIPE (21447–21468:
+Central CRC, logo, Dashboard, Implantação, Migração, CRM, Ongoing, Churn,
+NPS, Flags) foram para o `navegacao.js`.
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
-| 20406–21468 | AUTOCOMPLETE DE @MENÇÃO (Feed: composer e comentário); FEED (publicações da equipe, estilo comunidade); EQUIPE (lista de funcionários + página de cada um) | `mentionUsuariosCache` | 1063 |
+| 20406–21446 | AUTOCOMPLETE DE @MENÇÃO (Feed: composer e comentário); FEED (publicações da equipe, estilo comunidade); EQUIPE (lista de funcionários + página de cada um) | `mentionUsuariosCache` | 1063 |
 | 23097–23706 | TAREFAS (vinculadas a cliente, atribuídas a um app_usuario); Modal "Finalizar tarefa": Concluída ou Cancelada (+ descrição, obrigat; Modal de detalhes da tarefa (aberto ao clicar na linha, no hub de; Modal Nova/Editar Tarefa; QUADRO DE TAREFAS (Equipe) | `resultadoTarefa` | 610 |
 | 31147–31188 | Presença (quem está online agora) — 2026-12-02 | `presencaPintar` | 42 |
 

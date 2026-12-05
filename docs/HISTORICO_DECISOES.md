@@ -1662,3 +1662,27 @@ linhas), carregado entre `implantacao.js` e `script.js`. Só movimento
 - **Teste local:** o banco local não tinha migração; para abrir o modal da
   migração e o de veículos, uma migração de teste foi criada pelo "+
   Adicionar migração" no SQLite do servidor local (nada em produção).
+
+## equipe.js; cliques gerais da sidebar no navegacao.js (2026-12-05)
+
+Passo 5 do `docs/MAPA_DIVISAO_SCRIPT.md`. `static/js/equipe.js` (~1.690
+linhas), carregado entre `migracao.js` e `script.js`. Só movimento
+(1.714 linhas; a única linha nova é a tag no `index.html`).
+
+- **O que entrou:** autocomplete de @menção, Feed, Equipe (lista e
+  perfil), Tarefas (lista usada pela Ficha e pela Minha Conta, modais e
+  Quadro de tarefas) e Presença.
+- **Corte pelo conteúdo:** a seção EQUIPE terminava com os cliques de
+  Central CRC, logo e botões gerais da sidebar (Dashboard, Implantação,
+  Migração, CRM, Ongoing, Churn, NPS, Flags). São navegação, não Equipe:
+  foram para o fim do `navegacao.js`, ao lado do `NAV_BOTOES` e do
+  `irParaTela`. Os cliques de Equipe e Quadro de tarefas ficaram no
+  `equipe.js`, como o de Projetos ficou no `crm.js`.
+- **Presença antes da partida do app:** no `script.js` a Presença vinha
+  depois da partida (`irParaTela` da rota inicial). Agora o
+  `presencaIniciar()` roda ao carregar o `equipe.js`, antes da partida.
+  Ele só dispara o `fetch` de `/api/presenca` e agenda o timer; a
+  pintura das bolinhas acontece na resposta, depois da partida de
+  qualquer jeito. Muda só a ordem em que essa chamada sai.
+- **Carregamento:** conferido com parser; nenhum ponto usa arquivo
+  posterior.
