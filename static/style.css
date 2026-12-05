@@ -130,6 +130,24 @@ input[type="number"], input[type="email"], input[type="password"], select {
   color: var(--cinza-900);
   background: var(--painel);
 }
+/* textarea entra na mesma base (sem ela, caixas de várias linhas sem regra
+   própria — ex.: "Problema" ao sinalizar flag na Ficha — ficavam com borda,
+   fonte monoespaçada e cantos do navegador). Mesmas cores/borda/raio; só a
+   altura é livre e o padding tem respiro vertical. font-family: inherit
+   vale pra todos: sem isso o navegador usa a fonte do sistema nos campos. */
+textarea {
+  min-height: 64px;
+  border: 1px solid var(--cinza-200);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--cinza-900);
+  background: var(--painel);
+  resize: vertical;
+}
+input, select, textarea { font-family: inherit; }
+input::placeholder, textarea::placeholder { color: var(--cinza-500); }
 
 /* Ícones da sidebar (Google Material Symbols, carregado no <head> do
    index.html) — mesma fonte/ícones do mockup, usada via ligadura de texto
