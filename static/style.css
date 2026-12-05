@@ -5387,6 +5387,23 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .usuario-check { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: 0.85rem; cursor: pointer; }
 .usuario-check input { flex: none; min-width: 0; width: auto; margin: 0; }
 .usuario-fases { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-4); }
+/* Switch + fases em pílulas (2026-12-05). */
+.usuario-switch { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: 0.85rem; cursor: pointer; }
+.usuario-subopcoes {
+  display: flex; flex-direction: column; gap: var(--esp-2);
+  margin-left: var(--esp-5); padding: var(--esp-3) var(--esp-4);
+  border-left: 2px solid var(--azul); border-radius: 0 var(--radius) var(--radius) 0; background: var(--cinza-100);
+}
+.usuario-subopcoes-rotulo { font-size: 0.75rem; color: var(--cinza-500); }
+.usuario-fases { gap: var(--esp-2); }
+.usuario-pilula {
+  position: relative; display: inline-flex; align-items: center; padding: var(--esp-1) var(--esp-3);
+  border: 1px solid var(--cinza-300); border-radius: 999px; font-size: 0.8rem; cursor: pointer; user-select: none;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.usuario-pilula input { position: absolute; opacity: 0; pointer-events: none; }
+.usuario-pilula:has(input:checked) { background: var(--azul); border-color: var(--azul); color: #fff; }
+.usuario-pilula:has(input:focus-visible) { outline: 2px solid var(--azul); outline-offset: 2px; }
 .usuario-lote-carteira { display: flex; flex-direction: column; gap: var(--esp-2); margin-top: var(--esp-3); }
 .usuario-pendentes {
   padding: var(--esp-3) var(--esp-4); border-radius: var(--radius);

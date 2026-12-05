@@ -18820,7 +18820,7 @@ function criarGrupoFases(container) {
   container.innerHTML = "";
   const inputs = EQUIPE_FASES.map((f) => {
     const label = document.createElement("label");
-    label.className = "usuario-check";
+    label.className = "usuario-pilula";
     const input = document.createElement("input");
     input.type = "checkbox";
     input.value = f.valor;
@@ -18848,7 +18848,7 @@ function ligarCarteiraUsuario({ selArea, toggle, rotulo, fases, secaoCarteira, s
     rotulo.textContent = cs
       ? "Tem carteira — aparece como CSM/Implantador nas fases marcadas"
       : "Tem carteira — aparece como Consultor Comercial";
-    fases.container.classList.toggle("hidden", !(cs && toggle.checked));
+    (fases.container.closest(".usuario-subopcoes") || fases.container).classList.toggle("hidden", !(cs && toggle.checked));
   }
   selArea.addEventListener("change", () => atualizar(true));
   toggle.addEventListener("change", () => atualizar(false));
