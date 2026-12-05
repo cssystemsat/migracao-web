@@ -1446,3 +1446,45 @@ edição registra só os campos que mudaram (datas em dd/mm/aaaa, boleto em R$)
 e, sem mudança, não registra nada. Fora do escopo desta rodada: desligar a
 planilha (`CHURN_LER_PLANILHA`), migrar churns antigos e abrir a Ficha pela
 linha da página CRM → Churn.
+
+## Divisão do script.js por assunto (2026-12-05)
+
+O `static/script.js` tem ~34 mil linhas e a dupla mexe nele o tempo todo,
+o que gera conflito a cada merge. Ele passa a ser dividido em arquivos por
+assunto em `static/js/`, um PR por arquivo. Primeiro passo: `nucleo.js`
+(helpers gerais, painel de Saída, combobox pesquisável, formatadores de
+moeda/data e barra de filtros padrão — lista em "Organização de pastas e
+scripts" na `DOCUMENTACAO_TECNICA.md`).
+
+- **Scripts comuns, não módulos.** Cada arquivo entra no `index.html` como
+  `<script src>` comum, em ordem, no mesmo lugar onde já estava o
+  `script.js`. Scripts comuns dividem o mesmo escopo global: as funções e
+  `let`/`const` do topo de um arquivo são vistas pelos outros pelo nome,
+  como hoje dentro do arquivo único. Com `type="module"` cada arquivo teria
+  escopo próprio, então seria preciso escrever `import`/`export` em todo
+  arquivo (deixaria de ser só mover código), e módulo roda adiado
+  (`defer`), o que muda o momento em que o código executa. Também não tem build: o
+  Render serve `static/` direto, sem Vite/webpack.
+- **Só mover.** Os commits de divisão não mudam nenhuma linha de conteúdo;
+  conferido com `git diff --color-moved` (todas as linhas aparecem como
+  movidas, só a tag `<script>` nova é linha nova). Correção ou melhoria
+  achada no caminho vai em commit/PR separado.
+- **Ordem de carregamento importa** (antes tudo era um arquivo só e as
+  `function` valiam no arquivo inteiro). Código que roda ao carregar o
+  arquivo só pode usar nomes de arquivos já carregados; dentro de função
+  chamada depois (clique, `fetch`), qualquer um. Por isso `nucleo.js` vem
+  primeiro; navegação, tema, sidebar e busca global vão para
+  `navegacao.js` num PR próprio, carregado por último. No `nucleo.js`,
+  `setSaida`, `mostrarTabela` e o Exportar Excel usam `estado` (que fica no
+  `script.js`), mas só quando chamados, nunca no carregamento.
+- **Nome no topo é único entre os arquivos.** Hoje não há nenhum nome
+  repetido no topo do `script.js` (conferido com um parser de JS ao montar
+  o mapa). Repetir `let`/`const` em outro arquivo derruba o arquivo inteiro;
+  repetir `function` faz a do arquivo carregado por último valer em
+  silêncio.
+- Diferença de execução aceita no `nucleo.js`: os listeners de
+  `input`/`change` no `document` e o `MutationObserver` da barra de filtros
+  passam a ser registrados antes do resto do app. Não existe outro listener
+  de `input`/`change` no `document`, então a ordem entre eles não muda; o
+  observer só pode disparar uma revarredura a mais das barras visíveis no
+  carregamento, que só reflete o estado atual dos campos.
