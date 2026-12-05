@@ -164,8 +164,9 @@ contrário de Implantação/Migração, que olham só o processo específico).
   alerta de ativação (30 dias sem valor percebido), envelhecimento da
   carteira, flags do painel inicial e migrações ativas/em andamento. O que
   ele já concluiu continua nas métricas de histórico (objetivos concluídos,
-  tempos, impedimentos resolvidos). Desfazer o cancelamento traz tudo de
-  volta.
+  tempos, impedimentos resolvidos, tempo médio de implantação, iniciadas no
+  período, veículos migrados). Tarefas do cliente cancelado seguem normais
+  (com atraso e aviso). Desfazer o cancelamento traz tudo de volta.
 
 ## Ficha do cliente — navegação (2026-12-04)
 

@@ -1433,11 +1433,13 @@ funções já existiam, faltava a tela. Decisões da usuária:
    importar `clientes_sql`) nas contagens de situação atual dos dashboards
    de Implantação e inicial (objetivos atrasados/pendentes, sem objetivo,
    impedimentos ativos, alerta de ativação, migrações). Métricas históricas
-   (concluídos, tempos médios, iniciadas no período, veículos migrados)
-   ficaram como estavam — o comentário de `clientes_sql._filtro_ativo` já
-   dizia que histórico não exclui churn; em aberto com a usuária.
-   Tarefas do cliente cancelado continuam com o status normal (tarefa é
-   trabalho de alguém, não atraso do cliente) — também em aberto.
+   (concluídos, tempos médios, iniciadas no período, impedimentos
+   resolvidos, veículos migrados) **continuam contando o cancelado**
+   (confirmado pela usuária): o cliente passou por lá de verdade e os
+   números do passado não mudam quando alguém cancela.
+   **Tarefas** do cliente cancelado seguem normais, com atraso e aviso
+   (confirmado pela usuária): tarefa é trabalho de alguém e pode ser
+   justamente do cancelamento (ex.: recolher equipamentos).
 
 Auditoria com `entidade_tipo="churn"` (origem "Churn" no Histórico); a
 edição registra só os campos que mudaram (datas em dd/mm/aaaa, boleto em R$)
