@@ -1699,3 +1699,21 @@ linhas, uma faixa contínua; a única linha nova é a tag no `index.html`).
   Minha Conta, Central de tarefas e ajuste da foto de perfil.
 - **Carregamento:** os 47 pontos que rodam ao carregar o arquivo usam só
   arquivos anteriores e o próprio `usuarios.js` (conferido com parser).
+
+## quebra-string.js e quebra-string-suntech.js (2026-12-05)
+
+Passo 7 do `docs/MAPA_DIVISAO_SCRIPT.md`. Dois arquivos, carregados entre
+`usuarios.js` e `script.js`, nesta ordem. Só movimento (4.171 linhas; as
+únicas linhas novas são as duas tags no `index.html`).
+
+- **`quebra-string.js` (~1.760 linhas):** tela do Quebra-String e os
+  protocolos GT06, J-R12 (String, Zip, JSON) e Suntech Normal.
+- **`quebra-string-suntech.js` (~2.410 linhas):** Suntech Zip (hex) e, no
+  fim, a ligação da tela inteira (render inicial, listeners do botão, do
+  campo e do modal "Protocolos disponíveis"). Essa ligação ficou onde
+  estava, no fim da seção Suntech Zip: ela chama funções dos dois
+  arquivos, então no `quebra-string.js` usaria nomes do Suntech antes de
+  ele carregar. Por isso o Suntech vem depois.
+- **Conferência:** 17 protocolos × 5 amostras decodificados antes e
+  depois com resultado idêntico; parser sem nenhum ponto de carregamento
+  usando arquivo posterior.

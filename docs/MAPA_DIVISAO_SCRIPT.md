@@ -23,7 +23,8 @@ declaração da faixa), não pelo número.
 | `js/migracao.js` | feito (Clientes em Migração, modelos de rastreador, veículos, sincronização SSX, "+ Adicionar migração") |
 | `js/equipe.js` | feito (menção, Feed, Equipe, Tarefas, Presença) |
 | `js/usuarios.js` | feito (usuários, notificações, Configurações, Minha Conta) |
-| `script.js` | ~22.200 linhas restantes, divididas abaixo |
+| `js/quebra-string.js`, `js/quebra-string-suntech.js` | feito (Quebra-String e protocolos) |
+| `script.js` | ~18.050 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -58,7 +59,7 @@ no servidor local.
 | ✓ | `migracao.js` | feito |
 | ✓ | `equipe.js` | feito |
 | ✓ | `usuarios.js` | feito |
-| 7 | `quebra-string.js` e `quebra-string-suntech.js` | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
+| ✓ | `quebra-string.js` e `quebra-string-suntech.js` (feito) | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
 | 8 | `conversores/*.js` (8 arquivos) | independentes entre si depois das pendências |
 | 9 | `ferramentas.js` | depende dos 8 conversores no carregamento (`PREPARAR_FERRAMENTA_PARA_ABRIR`) |
 | 10 | `ficha.js`, `ficha-historico.js`, `ficha-abas.js` | por último: é o que mais depende dos outros e onde a Ficha concentra as seções mistas |
@@ -335,7 +336,7 @@ Pontos de carregamento: **47**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `quebra-string.js` (~1760 linhas)
+### `quebra-string.js` (~1760 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -350,7 +351,7 @@ Pontos de carregamento: **1**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js
 
 </details>
 
-### `quebra-string-suntech.js` (~2410 linhas)
+### `quebra-string-suntech.js` (~2410 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|

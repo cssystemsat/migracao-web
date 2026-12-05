@@ -443,12 +443,21 @@ aplicação.
     Minha senha, Minha Conta, Central de tarefas e ajuste da foto de
     perfil. A partida do app usa `configPainelAtual` daqui (via
     `destinoVoltar`).
+  - `static/js/quebra-string.js` — tela do Quebra-String (decodificação
+    de pacotes de rastreador) e os protocolos GT06, J-R12 (String, Zip,
+    JSON) e Suntech Normal (texto); `formatarNumeroBR` e
+    `formatarCoordenada` ficam aqui (só o Quebra-String usa).
+  - `static/js/quebra-string-suntech.js` — Suntech Zip (hex) e, no fim, a
+    ligação da tela (render inicial e listeners do botão, do campo e do
+    modal "Protocolos disponíveis"). Usa elementos e constantes do
+    `quebra-string.js` no carregamento, por isso vem depois dele.
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`,
-    `js/usuarios.js`), `script.js`.
+    `js/usuarios.js`, `js/quebra-string.js`,
+    `js/quebra-string-suntech.js`), `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
