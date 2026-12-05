@@ -122,9 +122,8 @@ contrário de Implantação/Migração, que olham só o processo específico).
   aviso. Cliente com churn sai das listas e contagens de cliente ativo
   (Controle de Implantação, listas de fase, CRM → Clientes, Dashboard CRM,
   cards de Implantação, carteira na Equipe); a busca global e a Ficha
-  continuam achando ele. Ainda não há tela pra registrar churn — as funções
-  `registrar_churn`/`remover_churn` (em `clientes_sql.py`) estão prontas pro
-  botão da Ficha. KPIs (cancelamentos no período, média de
+  continuam achando ele. O churn é registrado pela Ficha (ver "Registro de
+  churn (cancelamento)" abaixo). KPIs (cancelamentos no período, média de
   tempo de casa, cliente mais antigo, total de boletos), 3 gráficos de barra
   (tempo de casa/tipo/persona), tabela filtrável (período com atalhos ou
   seleção manual de mês/ano, cliente, CSM, vendedor, persona) e exportar
@@ -132,6 +131,31 @@ contrário de Implantação/Migração, que olham só o processo específico).
   interno (ver `docs/HISTORICO_DECISOES.md`) — sem o botão de análise por IA
   nem edição de motivo/persona/boleto (que escreveriam na planilha), fora do
   escopo combinado nesta rodada.
+
+### Registro de churn (cancelamento) — Ficha (2026-12-05)
+
+- **Onde:** "⋯" do cabeçalho da Ficha → "Registrar cancelamento" (último
+  item, vermelho). Não aparece pro perfil Visualização nem pra cliente já
+  cancelado. Não há aba própria.
+- **Formulário (um só):** data de saída (padrão hoje) e motivo do
+  cancelamento são obrigatórios; a **fase** ("tipo" na página Churn) é
+  preenchida sozinha com a fase do cliente no momento do registro
+  (Implantação se ainda está implantando, senão Onboarding/Ongoing) e não se
+  edita. Seção "Complementar · pode preencher depois": motivo cliente, CSM,
+  financeiro, comercial e valor do boleto (número ≥ 0). Na edição aparece
+  "Registrado por X em dd/mm/aaaa" (gravado só na criação).
+- **Cliente cancelado:** tag vermelha "Cancelado em dd/mm/aaaa" no
+  cabeçalho (tooltip com fase e motivo) com menu: "Ver / editar" (pro perfil
+  Visualização, "Ver detalhes", só leitura) e "Desfazer cancelamento" (só
+  quem opera; pede confirmação; cliente volta a ser ativo e a flag **não**
+  reabre). Cliente cancelado não mostra o "Sinalizar" da flag.
+- **Flags:** registrar o cancelamento encerra a flag aberta como "virou
+  churn". Ao encerrar uma flag com o desfecho "Virou churn" (Ficha ou página
+  Flags), o formulário de cancelamento do cliente abre em seguida; dá pra
+  fechar sem registrar.
+- **Histórico da Ficha** (origem "Churn"): "Cancelamento registrado (saída
+  em dd/mm/aaaa)", "Cancelamento editado" (só os campos que mudaram) e
+  "Cancelamento desfeito — cliente voltou a ser ativo".
 
 ## Ficha do cliente — navegação (2026-12-04)
 
@@ -141,9 +165,8 @@ contrário de Implantação/Migração, que olham só o processo específico).
   breadcrumb volta pra essa lista. Não há mais o bloco "Contexto
   operacional" nem o "Voltar" da lateral na Ficha.
 - **Cabeçalho:** nome, IdCentral e tags; lápis (editar cadastro); **"⋯"**
-  (mais ações: Copiar link da ficha, Copiar IdCentral — "Registrar
-  cancelamento" entra aqui, por último e em vermelho, quando o churn tiver
-  formulário); **"Adicionar"** (Nova tarefa, Adicionar acontecimento,
+  (mais ações: Copiar link da ficha, Copiar IdCentral e, por último e em
+  vermelho, "Registrar cancelamento" — ver "Registro de churn" acima); **"Adicionar"** (Nova tarefa, Adicionar acontecimento,
   Iniciar migração — só sem migração ativa, Novo projeto). "Adicionar" não aparece pro
   perfil Visualização. Item que ainda não funciona não aparece.
 - **Abas, um nível só** (dentro de uma aba não há outras abas, só filtros e
