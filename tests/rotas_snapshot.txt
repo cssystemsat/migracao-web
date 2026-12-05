@@ -255,6 +255,7 @@
 /api/parametros-comando/<parametro_id>  [PUT]  editar_parametro_comando
 /api/presenca  [GET]  presenca
 /api/projetos  [GET]  listar_todos_projetos
+/api/responsaveis-filtro  [GET]  listar_responsaveis_filtro
 /api/status  [GET]  status
 /api/tarefas  [GET]  listar_tarefas
 /api/tarefas  [POST]  criar_tarefa

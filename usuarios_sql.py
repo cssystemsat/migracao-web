@@ -17,7 +17,7 @@ from sqlalchemy import func, or_, select
 from werkzeug.security import generate_password_hash
 
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, ClienteChurn, Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
+from models import Cliente, ClienteChurn, LogAuditoria, LogAuditoriaMudanca, Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
 
 
 # --- Atribuições: carteira e supervisão (2026-12-05) -------------------------
@@ -145,6 +145,36 @@ def contagem_vinculos(vinculos):
     for v in vinculos:
         contagem[v["vinculo"]] += 1
     return contagem
+
+
+# --- Nomes pros filtros por responsável (2026-12-05) -------------------------
+# Filtro = quem tem carteira hoje + quem é responsável hoje + quem JÁ FOI
+# (trocas gravadas na auditoria do cliente: campos csm/implantador/vendedor,
+# por nome — mesmo critério de nome dos clientes).
+TIPOS_FILTRO_RESPONSAVEL = {
+    "cs": (AREA_CARTEIRA_COM_FASES, ("csm", "implantador"), (Cliente.csm_nome, Cliente.implantador_nome)),
+    "comercial": (AREA_CARTEIRA_SEM_FASES, ("vendedor",), (Cliente.vendedor_nome,)),
+}
+
+
+def nomes_responsaveis_filtro(tipo):
+    if tipo not in TIPOS_FILTRO_RESPONSAVEL:
+        raise ValueError(tipo)
+    area, campos_auditoria, colunas = TIPOS_FILTRO_RESPONSAVEL[tipo]
+    nomes = set()
+    with obter_sessao_leitura() as sessao:
+        for u in sessao.query(Usuario).filter(Usuario.ativo.is_(True), Usuario.area == area,
+                                              Usuario.tem_carteira.is_(True)):
+            nomes.add(u.nome_responsavel or u.usuario or "")
+        for coluna in colunas:
+            nomes.update(n for (n,) in sessao.query(coluna).distinct())
+        mudancas = (sessao.query(LogAuditoriaMudanca.valor_de, LogAuditoriaMudanca.valor_para)
+                    .join(LogAuditoria, LogAuditoria.id == LogAuditoriaMudanca.log_auditoria_id)
+                    .filter(LogAuditoria.entidade_tipo == "cliente",
+                            LogAuditoriaMudanca.campo.in_(campos_auditoria)))
+        for de, para in mudancas:
+            nomes.update((de, para))
+    return sorted({(n or "").strip() for n in nomes} - {""}, key=str.lower)
 
 
 def _fases_por_usuario(sessao, modelo, ids=None):

@@ -17,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import db_sql
 import usuarios_sql
-from models import Base, Cliente, ClienteChurn, Usuario, UsuarioCarteiraFase, UsuarioSupervisaoFase
+from models import Base, Cliente, ClienteChurn, LogAuditoria, LogAuditoriaMudanca, Usuario, UsuarioCarteiraFase, UsuarioSupervisaoFase
 from usuarios_sql import AtribuicaoInvalida, validar_atribuicoes
 
 
@@ -228,6 +228,39 @@ class VinculosClientesTest(_BaseSql):
             s.get(Cliente, s.scalar(select(Cliente.id).where(Cliente.idcentral == "a"))).responsavel_usuario_id = self.sara
             s.commit()
         self.assertEqual(self._put(self.sara, cargo="Analista").status_code, 200)
+
+
+class FiltroResponsaveisTest(_BaseSql):
+    """/api/responsaveis-filtro: carteira + responsáveis atuais + quem já foi."""
+
+    def setUp(self):
+        super().setUp()
+        self._criar(usuario="ana", nome_responsavel="Ana", area="CS", tem_carteira=True, carteira_fases=["onboarding"])
+        self._criar(usuario="caio", nome_responsavel="Caio", area="Comercial")
+        self._criar(usuario="sara", nome_responsavel="Sara", area="Suporte")
+        with self.SessionLocal() as s:
+            s.add(Cliente(idcentral="a", cliente="A", csm_nome="Bia", implantador_nome="Ivo", vendedor_nome="Vera"))
+            log = LogAuditoria(usuario_id="adm", acao="editar", entidade_tipo="cliente", entidade_id="1")
+            log.mudancas = [
+                LogAuditoriaMudanca(campo="csm", rotulo="CS", valor_de="Antigo CS", valor_para="Bia"),
+                LogAuditoriaMudanca(campo="vendedor", rotulo="Vendedor", valor_de="Ex Vendedor", valor_para="Vera"),
+                LogAuditoriaMudanca(campo="cliente", rotulo="Nome", valor_de="Nome velho", valor_para="A"),
+            ]
+            s.add(log)
+            s.commit()
+
+    def _nomes(self, tipo):
+        r = self.client.get(f"/api/responsaveis-filtro?tipo={tipo}")
+        return r.status_code, r.get_json()
+
+    def test_cs(self):
+        self.assertEqual(self._nomes("cs")[1]["nomes"], ["Ana", "Antigo CS", "Bia", "Ivo"])
+
+    def test_comercial(self):
+        self.assertEqual(self._nomes("comercial")[1]["nomes"], ["Caio", "Ex Vendedor", "Vera"])
+
+    def test_tipo_invalido(self):
+        self.assertEqual(self._nomes("xpto")[0], 400)
 
 
 def _carregar_migracao(nome):

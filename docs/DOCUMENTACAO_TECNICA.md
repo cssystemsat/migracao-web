@@ -160,7 +160,12 @@
    Comercial têm carteira; só CS tem fases e supervisão; CS com carteira
    precisa de ≥1 fase. Lista de responsável por carteira:
    `/api/app-usuarios/opcoes?carteira=CS&fase=<fase>` ou `?carteira=Comercial`.
-   `subarea` é legado até a limpeza final do plano do perfil.
+   Filtros por responsável: `/api/responsaveis-filtro?tipo=cs|comercial`
+   (`usuarios_sql.nomes_responsaveis_filtro`) = ativos com carteira da área
+   + `csm_nome`/`implantador_nome` ou `vendedor_nome` de todos os clientes
+   + valores de/para da auditoria de cliente (`log_auditoria_mudanca`,
+   campos csm/implantador/vendedor). No front, `popularFiltroResponsaveis`.
+   `subarea` é legado (sem uso nas listas) até a limpeza final.
 2. **Credencial SSX do cliente**: sessão/login na plataforma de rastreamento
    real (`BASE_URL = https://integration.systemsatx.com.br`), usada para
    autenticar operações (importação, consulta, comando) em nome de uma

@@ -818,8 +818,17 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   - Desligar a carteira, desmarcar uma fase, trocar a área ou desativar
     alguém que ainda é responsável por clientes ativos é **bloqueado** e a
     tela lista os clientes a reatribuir.
-  - A antiga subárea ainda existe no banco e alimenta as listas de
-    responsável até a fase 3 do plano do perfil (ver HISTORICO_DECISOES).
+  - Listas de responsável no cliente: CSM = CS ativos com carteira na fase
+    do cliente; Implantador = CS ativos com carteira em Implantação;
+    Consultor Comercial = Comercial ativos com carteira. Responsável atual
+    que deixou de ser elegível continua aparecendo, marcado "⚠ (não
+    elegível)". Responsável de tarefa: qualquer usuário ativo. Migração:
+    continua listando a área CS inteira.
+  - Filtros por responsável (Implantação, CRM, listas por fase, Churn, NPS,
+    Projetos, Flags; CS e Comercial) listam quem tem carteira hoje, quem é
+    responsável hoje e quem já foi (trocas registradas no histórico).
+  - A antiga subárea ainda existe no banco, sem uso nas listas; sai na
+    limpeza final do plano do perfil.
 - Usuário pode estar ligado a um nome da lista de Responsável (CSM) dos
   clientes.
 - Configurações (só admin, pelo menu do avatar) abre primeiro uma tela com

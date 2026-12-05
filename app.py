@@ -400,6 +400,17 @@ def listar_app_usuarios_opcoes():
     return jsonify(ok=True, usuarios=lista)
 
 
+@app.route("/api/responsaveis-filtro", methods=["GET"])
+def listar_responsaveis_filtro():
+    """Opções dos filtros por responsável (?tipo=cs | comercial): carteira
+    atual + responsáveis atuais + quem já foi (auditoria). Qualquer logado."""
+    tipo = request.args.get("tipo", "cs").strip().lower()
+    try:
+        return jsonify(ok=True, nomes=usuarios_sql.nomes_responsaveis_filtro(tipo))
+    except ValueError:
+        return jsonify(ok=False, error="Tipo inválido (use cs ou comercial)."), 400
+
+
 @app.route("/api/app-usuarios", methods=["POST"])
 def criar_app_usuario():
     if not _sou_admin():

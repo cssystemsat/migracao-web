@@ -1294,6 +1294,14 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   de listas/filtros; o modal antigo ainda manda `supervisor_fase` (1 fase),
   aceito como compatibilidade. Criação sem os campos novos usa o padrão da
   área (mesma regra da migração).
+- **Fase 2 (feita):** modal em seções, chips e contagem na tabela, 409
+  `clientes_pendentes` (só bloqueia o que a edição TIRA da carteira; vínculo
+  antigo já descoberto não trava edição).
+- **Fase 3 (feita):** selects de responsável pela carteira; "⚠ (não
+  elegível)" pro responsável atual fora da carteira; filtros por
+  responsável = carteira + atuais + quem já foi (fonte: auditoria do
+  cliente, por nome). Não existe filtro por CSM na "Visão geral" (é aba da
+  ficha de um cliente só).
 - **Próximas fases (aprovadas):** 2 modal/tabela da Equipe + bloqueio 409;
   3 listas de responsável e filtros por CSM/Comercial (incluindo quem já foi
   responsável); 4 Transferir carteira (só adm; CSM, Implantador e Comercial; entradas: Equipe, seleção múltipla nas listas de clientes e o bloqueio 409; destino ativo e elegível por cliente; grava id + nome e registra no histórico do cliente); 5 Flags (fase do cliente, implantação

@@ -1580,11 +1580,11 @@ async function mostrarTabelaImplantacaoClientes() {
   optTodos.value = "";
   optTodos.textContent = "Todos";
   selectFiltroCsm.appendChild(optTodos);
-  // Só quem atua aqui: implantadores e CS de onboarding (Ongoing fica de fora).
-  (await buscarUsuariosOpcoes("area_prefix=CS&subarea=Implantação,Onboarding")).forEach((u) => {
+  // CS com carteira + quem já foi responsável (2026-12-05).
+  (await buscarNomesFiltroResponsaveis("cs")).forEach((nome) => {
     const opt = document.createElement("option");
-    opt.value = u.nome;
-    opt.textContent = u.nome;
+    opt.value = nome;
+    opt.textContent = nome;
     selectFiltroCsm.appendChild(opt);
   });
   selectFiltroCsm.value = implantacaoFiltroCsm;
@@ -1684,19 +1684,22 @@ async function mostrarTabelaImplantacaoClientes() {
   setSaida(wrapper);
 }
 
-// Busca a lista enxuta de usuários (Gerenciar Usuários) filtrada por área —
-// "area=Comercial" (exato) ou "area_prefix=CS" (casa CS - Implantação/
-// Onboarding/Ongoing, qualquer uma delas pode ter carteira própria).
-// CS do cliente conforme a fase de vida (2026-12-01): Ongoing só lista CS
-// de Ongoing; o resto, CS de Onboarding.
+// Busca a lista enxuta de usuários ativos — filtrada pela carteira
+// ("carteira=CS&fase=..." / "carteira=Comercial"), ou sem filtro (todos,
+// ex.: responsável de tarefa). A Migração ainda usa "area_prefix=CS".
 // Trocou a fase no modal de cliente: refaz a lista de CS da fase nova.
 inputImplantacaoClienteEstagio.addEventListener("change", () => {
   popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, inputImplantacaoClienteCsm.value, queryCsDaFase(inputImplantacaoClienteEstagio.value));
 });
 
+// Listas de responsável pela carteira (2026-12-05): CS com carteira na fase
+// (CSM = estagio do cliente; Implantador = implantacao); Comercial com
+// carteira, sem fase. Ver usuarios_sql.listar_usuarios_opcoes.
 function queryCsDaFase(fase) {
-  return normalizarFase(fase) === "ongoing" ? "area_prefix=CS&subarea=Ongoing" : "area_prefix=CS&subarea=Onboarding";
+  return `carteira=CS&fase=${normalizarFase(fase)}`;
 }
+const QUERY_IMPLANTADOR = "carteira=CS&fase=implantacao";
+const QUERY_CONSULTOR_COMERCIAL = "carteira=Comercial";
 
 async function buscarUsuariosOpcoes(queryString) {
   try {
@@ -1708,10 +1711,10 @@ async function buscarUsuariosOpcoes(queryString) {
   }
 }
 
-// Popula um <select> (Consultor Comercial, Responsável) com os usuários da
-// área pedida. Valor já salvo (texto livre, de antes desses campos virarem
-// lista, ou gente que saiu da área) que não bate com ninguém da lista entra
-// como opção extra — pra não sumir dado existente.
+// Popula um <select> (Consultor Comercial, Responsável) com os usuários
+// elegíveis. Responsável atual que não é mais elegível (saiu da carteira ou
+// da fase, foi desativado, ou texto livre antigo) continua aparecendo, com
+// aviso — pra não sumir dado existente nem trocar sem querer.
 async function popularSelectUsuariosPorArea(select, valorAtual, queryString) {
   select.innerHTML = '<option value="">Selecione...</option>';
   const usuarios = await buscarUsuariosOpcoes(queryString);
@@ -1724,7 +1727,8 @@ async function popularSelectUsuariosPorArea(select, valorAtual, queryString) {
   if (valorAtual && !Array.from(select.options).some((o) => o.value === valorAtual)) {
     const opt = document.createElement("option");
     opt.value = valorAtual;
-    opt.textContent = `${valorAtual} (fora da lista)`;
+    opt.textContent = `⚠ ${valorAtual} (não elegível)`;
+    opt.title = "Não está mais na carteira desta fase (ou foi desativado). Continua salvo até alguém trocar.";
     select.appendChild(opt);
   }
   select.value = valorAtual || "";
@@ -1780,7 +1784,7 @@ async function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
   inputImplantacaoClienteData.value = cliente ? cliente.data_entrada || "" : "";
   inputImplantacaoClienteEstagio.value = normalizarFase(cliente ? cliente.estagio : opcoes.estagio);
   await popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, cliente ? cliente.csm || "" : "", queryCsDaFase(inputImplantacaoClienteEstagio.value));
-  await popularSelectUsuariosPorArea(el("implantacao-cliente-implantador"), cliente ? cliente.implantador || "" : "", "area_prefix=CS&subarea=Implantação");
+  await popularSelectUsuariosPorArea(el("implantacao-cliente-implantador"), cliente ? cliente.implantador || "" : "", QUERY_IMPLANTADOR);
   btnSalvarImplantacaoCliente.textContent = cliente ? "Salvar edição" : "Adicionar";
 
   // Cadastro rápido (criar) só mostra o essencial; campos complementares só
@@ -1790,7 +1794,7 @@ async function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
   inputImplantacaoClienteObjetivo.value = cliente ? cliente.objetivo || "" : "";
   inputImplantacaoClienteValor.value = cliente && cliente.valor_contrato ? cliente.valor_contrato : "";
   inputImplantacaoClienteMomento.value = cliente ? cliente.momento || "" : "";
-  await popularSelectUsuariosPorArea(inputImplantacaoClienteVendedor, cliente ? cliente.vendedor || "" : "", "area=Comercial");
+  await popularSelectUsuariosPorArea(inputImplantacaoClienteVendedor, cliente ? cliente.vendedor || "" : "", QUERY_CONSULTOR_COMERCIAL);
   inputImplantacaoClientePersona.value = cliente ? cliente.persona || "" : "";
   inputImplantacaoClienteDecisorNome.value = cliente ? cliente.decisor_nome || "" : "";
   inputImplantacaoClienteDecisorWhatsapp.value = cliente ? cliente.decisor_whatsapp || "" : "";
@@ -21383,19 +21387,12 @@ function npsAtualizarCartoesFiltrados() {
   }, null);
 }
 
-function npsPopularFiltroCsm() {
+async function npsPopularFiltroCsm() {
   const sel = el("nps-filtro-csm");
-  const nomes = [...new Set(npsAvaliacoes.map((a) => responsavelExibido(a.cliente)).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, "pt-BR"));
-  sel.innerHTML = '<option value="">Todos os responsáveis</option>';
-  nomes.forEach((n) => {
-    const o = document.createElement("option");
-    o.value = n;
-    o.textContent = n;
-    sel.appendChild(o);
-  });
-  if (npsFiltroCsm && !nomes.includes(npsFiltroCsm)) npsFiltroCsm = "";
   sel.value = npsFiltroCsm;
+  await popularFiltroResponsaveis(sel, "cs", npsAvaliacoes.map((a) => responsavelExibido(a.cliente)), "Todos os responsáveis");
+  sel.value = npsFiltroCsm;
+  if (sel.value !== npsFiltroCsm) npsFiltroCsm = "";
 }
 
 el("nps-filtro-csm").addEventListener("change", (e) => {
@@ -22615,7 +22612,7 @@ async function carregarFlagsCrm() {
       });
       sel.value = [...sel.options].some((o) => o.value === atual) ? atual : "";
     };
-    popular("flags-filtro-csm", flagsOcorrencias.map((f) => f.cliente.csm), "Todos os CSMs");
+    popularFiltroResponsaveis(el("flags-filtro-csm"), "cs", flagsOcorrencias.map((f) => f.cliente.csm), "Todos os CSMs");
     popular("flags-filtro-persona", flagsOcorrencias.map((f) => f.cliente.persona), "Todas as personas");
     const selStatus = el("flags-filtro-status");
     if (selStatus.options.length <= 1) {
@@ -24479,6 +24476,29 @@ document.querySelectorAll(".crm-mapa-aba").forEach((btn) => {
 let crmClientesCache = [];
 let crmClientesFiltrosPreparados = false;
 
+// Filtros por responsável (2026-12-05): além dos valores da própria tela,
+// entram quem tem carteira hoje e quem já foi responsável (auditoria).
+// Uma busca por tipo por carregamento de página.
+const nomesFiltroResponsaveisCache = {};
+function buscarNomesFiltroResponsaveis(tipo) {
+  if (!nomesFiltroResponsaveisCache[tipo]) {
+    nomesFiltroResponsaveisCache[tipo] = fetch(`/api/responsaveis-filtro?tipo=${encodeURIComponent(tipo)}`)
+      .then(parseJsonResponse)
+      .then((d) => (d.ok ? d.nomes || [] : []))
+      .catch(() => {
+        delete nomesFiltroResponsaveisCache[tipo];
+        return [];
+      });
+  }
+  return nomesFiltroResponsaveisCache[tipo];
+}
+
+async function popularFiltroResponsaveis(selectEl, tipo, valores, placeholder) {
+  crmPopularSelectDistinto(selectEl, valores, placeholder); // já usável enquanto busca
+  const nomes = await buscarNomesFiltroResponsaveis(tipo);
+  crmPopularSelectDistinto(selectEl, [...valores, ...nomes], placeholder);
+}
+
 function crmPopularSelectDistinto(selectEl, valores, placeholder) {
   const atual = selectEl.value;
   selectEl.innerHTML = "";
@@ -24637,8 +24657,8 @@ async function carregarClientesCrm() {
     crmPopularSelectDistinto(el("crm-clientes-filtro-estado"), crmClientesCache.map((c) => c.estado), "Todos os estados");
     aplicarFiltroEstadoPendenteCrm();
     crmFiltroEstadoPendente = "";
-    crmPopularSelectDistinto(el("crm-clientes-filtro-csm"), crmClientesCache.map(responsavelExibido), "Todos os responsáveis");
-    crmPopularSelectDistinto(el("crm-clientes-filtro-vendedor"), crmClientesCache.map((c) => c.vendedor), "Todos os comerciais");
+    popularFiltroResponsaveis(el("crm-clientes-filtro-csm"), "cs", crmClientesCache.map(responsavelExibido), "Todos os responsáveis");
+    popularFiltroResponsaveis(el("crm-clientes-filtro-vendedor"), "comercial", crmClientesCache.map((c) => c.vendedor), "Todos os comerciais");
 
     if (!crmClientesFiltrosPreparados) {
       crmClientesFiltrosPreparados = true;
@@ -24712,8 +24732,8 @@ async function carregarClientesFase(fase) {
     if (!data.ok) return;
     clientesFaseCache = (data.clientes || []).filter((c) => !c.em_churn);
     const daFase = clientesFaseCache.filter((c) => clienteNaListaDaFase(c, fase));
-    crmPopularSelectDistinto(el(`${fase}-clientes-filtro-csm`), daFase.map((c) => c.csm), "Todos os CS");
-    crmPopularSelectDistinto(el(`${fase}-clientes-filtro-vendedor`), daFase.map((c) => c.vendedor), "Todos os comerciais");
+    popularFiltroResponsaveis(el(`${fase}-clientes-filtro-csm`), "cs", daFase.map((c) => c.csm), "Todos os CS");
+    popularFiltroResponsaveis(el(`${fase}-clientes-filtro-vendedor`), "comercial", daFase.map((c) => c.vendedor), "Todos os comerciais");
     if (!clientesFaseFiltrosPreparados.has(fase)) {
       clientesFaseFiltrosPreparados.add(fase);
       const render = () => renderClientesFaseTabela(fase);
@@ -25029,8 +25049,8 @@ async function carregarChurn() {
     aviso.textContent = data.aviso || "";
     aviso.classList.toggle("hidden", !data.aviso);
 
-    crmPopularSelectDistinto(el("churn-filtro-csm"), churnDataCache.map((c) => c.csm), "Todos");
-    crmPopularSelectDistinto(el("churn-filtro-vendedor"), churnDataCache.map((c) => c.vendedor), "Todos");
+    popularFiltroResponsaveis(el("churn-filtro-csm"), "cs", churnDataCache.map((c) => c.csm), "Todos");
+    popularFiltroResponsaveis(el("churn-filtro-vendedor"), "comercial", churnDataCache.map((c) => c.vendedor), "Todos");
     crmPopularSelectDistinto(el("churn-filtro-persona"), churnDataCache.map((c) => c.persona), "Todas");
 
     const anoSelect = el("churn-filtro-ano");
@@ -28201,12 +28221,12 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
   ], valores, emEdicao));
 
   principal.appendChild(construirFichaCadastroSecao("Relacionamento", [
-    { chave: "implantador", rotulo: "Implantador", tipo: "usuario", query: "area_prefix=CS&subarea=Implantação" },
+    { chave: "implantador", rotulo: "Implantador", tipo: "usuario", query: QUERY_IMPLANTADOR },
     {
       chave: "csm", rotulo: normalizarFase(implantacao.estagio) === "ongoing" ? "CS de ongoing" : "CS de onboarding",
       tipo: "usuario", query: queryCsDaFase(implantacao.estagio),
     },
-    { chave: "vendedor", rotulo: "Consultor Comercial", tipo: "usuario", query: "area=Comercial" },
+    { chave: "vendedor", rotulo: "Consultor Comercial", tipo: "usuario", query: QUERY_CONSULTOR_COMERCIAL },
     { chave: "decisor_nome", rotulo: "Nome do Decisor", tipo: "texto" },
     { chave: "decisor_whatsapp", rotulo: "WhatsApp do Decisor", tipo: "tel", placeholder: "(00) 00000-0000" },
   ], valores, emEdicao));
@@ -31092,8 +31112,8 @@ async function carregarProjetosCrm() {
     projetosCrmDiasSemMov = data.dias_sem_movimentacao || 15;
     const clientes = projetosCrmLista.map((p) => p.cliente || {});
     crmPopularSelectDistinto(el("projetos-filtro-fase"), clientes.map((c) => faseExibida(c)), "Todas");
-    crmPopularSelectDistinto(el("projetos-filtro-csm"), clientes.map((c) => responsavelExibido(c)), "Todos");
-    crmPopularSelectDistinto(el("projetos-filtro-comercial"), clientes.map((c) => c.vendedor), "Todos");
+    popularFiltroResponsaveis(el("projetos-filtro-csm"), "cs", clientes.map((c) => responsavelExibido(c)), "Todos");
+    popularFiltroResponsaveis(el("projetos-filtro-comercial"), "comercial", clientes.map((c) => c.vendedor), "Todos");
     renderProjetosCrm();
   } catch (err) {
     if (seq !== projetosCrmSeq) return;
