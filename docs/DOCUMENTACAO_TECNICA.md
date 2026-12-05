@@ -472,6 +472,21 @@ Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
 - Barra de filtros dentro de um painel com moldura (Flags, Churn, Central
   de tarefas) fica sem margem própria — o padding do painel dá o respiro.
 
+## Escala geral da interface (2026-12-05)
+
+O sistema inteiro aparece como se o navegador estivesse em 90% de zoom:
+`html { zoom: var(--ui-zoom) }` com `--ui-zoom: 0.9` no `style.css`. Para
+mudar a escala, alterar só essa variável.
+
+- Com `zoom`, `vh`/`vw` também encolhem. Toda medida da tela no CSS é
+  escrita como `calc(100vh / var(--ui-zoom))`, para continuar ocupando a
+  tela inteira. Regra nova com `vh`/`vw` segue o mesmo formato.
+- No JS, `getBoundingClientRect` e `clientX/Y` vêm na escala da tela. Antes
+  de usar esses valores como px de CSS (posicionar, definir largura),
+  dividir por `escalaUi()`. Razões entre duas medidas da tela (ex.: corte da
+  foto) não precisam.
+- Os breakpoints de `@media` continuam medindo a janela real, sem o zoom.
+
 ## Flags do cliente (2026-12-05)
 
 - Tabelas `flags` (ocorrência), `flag_eventos`, `flag_acompanhantes`
@@ -514,5 +529,8 @@ Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
   usam ALTER COLUMN, que o SQLite não tem); banco existente roda `upgrade`.
 - **Produção (só quando for preciso):** `scripts/dev/run_local.py` lê o `.env`
   inteiro, inclusive o `DATABASE_URL` do Render — grava em produção.
+  Rodar da raiz com a raiz no path (senão dá `No module named 'app'`):
+  `PYTHONPATH=. .venv/Scripts/python.exe scripts/dev/run_local.py`
+  → http://127.0.0.1:5000.
 - `scripts/dev/dev_offline_preview.py` está desatualizado (chama funções que
   saíram do `app.py`); use o `servidor_local`.

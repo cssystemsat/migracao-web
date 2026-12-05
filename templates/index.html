@@ -538,6 +538,12 @@
             <option value="">Todos</option>
           </select></label>
           <div class="filtros-acoes">
+            <!-- Modo "Transferir responsável" (só admin): os checkboxes de
+                 seleção só aparecem com ele ligado. Ver selecaoTransferencia. -->
+            <button type="button" class="btn-icone crm-clientes-transferir-modo hidden" id="crm-clientes-transferir-modo"
+                    title="Transferir responsável" aria-label="Transferir responsável" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>
+            </button>
             <button type="button" class="btn-primary crm-clientes-adicionar" id="crm-clientes-adicionar">+ Adicionar cliente</button>
           </div>
         </div>
@@ -667,24 +673,24 @@
         <div class="flags-topo">
           <div class="flags-filtros filtros">
             <label class="filtro"><span class="filtro-rotulo">Fase</span><select id="flags-filtro-fase">
-              <option value="">Onboarding e Ongoing</option><option value="onboarding">Onboarding</option><option value="ongoing">Ongoing</option>
+              <option value="">Todas</option><option value="onboarding">Onboarding</option><option value="ongoing">Ongoing</option>
             </select></label>
             <label class="filtro"><span class="filtro-rotulo">CSM</span><select id="flags-filtro-csm"><option value="">Todos</option></select></label>
             <label class="filtro"><span class="filtro-rotulo">Flag</span><select id="flags-filtro-flag">
               <option value="">Todas</option><option value="Yellow Flag">Yellow</option><option value="Red Flag">Red</option><option value="Black Flag">Black</option>
             </select></label>
             <label class="filtro"><span class="filtro-rotulo">Persona</span><select id="flags-filtro-persona"><option value="">Todas</option></select></label>
-            <label class="filtro"><span class="filtro-rotulo">Status</span><select id="flags-filtro-status"><option value="">Todos</option></select></label>
-            <label class="filtro"><span class="filtro-rotulo">Acompanhamento</span><select id="flags-filtro-acompanho">
-              <option value="">Todas as flags</option><option value="eu">Flags que eu acompanho</option>
-            </select></label>
+            <label class="filtro-check" title="Mostrar só as flags que eu acompanho">
+              <input type="checkbox" id="flags-filtro-acompanho">
+              <span>Só as que acompanho</span>
+            </label>
             <div class="filtros-acoes">
               <span class="flags-contagem filtros-contagem" id="flags-contagem">–</span>
-              <button type="button" class="btn-secondary flags-atualizar" id="flags-atualizar"><span class="material-symbols-outlined">sync</span>Atualizar</button>
+              <button type="button" class="btn-secondary flags-atualizar flags-atualizar-icone" id="flags-atualizar" title="Atualizar" aria-label="Atualizar"><span class="material-symbols-outlined">sync</span></button>
               <button type="button" class="btn-primary flags-atualizar" id="flags-nova"><span class="material-symbols-outlined">add</span>Nova flag</button>
             </div>
           </div>
-          <div class="flags-legenda"><span>Cada cartão é uma ocorrência · mais dias primeiro · Resolvida mostra os últimos 30 dias</span><span>Arraste o cartão pra mudar o status</span></div>
+          <div class="flags-legenda"><span>Arraste o cartão pra mudar o status</span></div>
         </div>
         <p id="flags-erro" class="feed-erro hidden"></p>
         <div class="flags-board" id="flags-board"></div>

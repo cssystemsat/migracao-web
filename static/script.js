@@ -1,5 +1,12 @@
 const el = (id) => document.getElementById(id);
 
+// Zoom da interface (html { zoom: var(--ui-zoom) } no style.css). Medidas da
+// tela (getBoundingClientRect, clientX) vêm já reduzidas; pra virar px de CSS
+// é preciso dividir por este fator.
+function escalaUi() {
+  return parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
+}
+
 // Cola datas em qualquer <input type="date"> da ferramenta (atual ou futuro,
 // via listener no document). O paste nativo do navegador só aceita o texto
 // exatamente no formato de exibição do locale — colar uma data copiada de
@@ -1424,7 +1431,7 @@ function iniciarResizeObjetivo(e, th, tds) {
   const startWidth = th.offsetWidth;
 
   function aoMover(ev) {
-    const novaLargura = Math.max(100, startWidth + (ev.clientX - startX));
+    const novaLargura = Math.max(100, startWidth + (ev.clientX - startX) / escalaUi());
     th.style.width = `${novaLargura}px`;
     tds.forEach((td) => { td.style.width = `${novaLargura}px`; });
   }
@@ -4027,7 +4034,7 @@ function tornarColunasRedimensionaveis(table, chaveArmazenamento, larguraFixaPor
       const startX = e.clientX;
       const startWidth = larguraAtual[i];
       function aoMover(ev) {
-        aplicarLargura(i, Math.max(40, startWidth + (ev.clientX - startX)));
+        aplicarLargura(i, Math.max(40, startWidth + (ev.clientX - startX) / escalaUi()));
         atualizarLarguraTotal();
       }
       function aoSoltar() {
@@ -19069,11 +19076,16 @@ el("transferir-confirmar").addEventListener("click", async () => {
 // Seleção múltipla nas listas de clientes (só admin): checkbox na 1ª coluna
 // + botão "Transferir responsável (N)" ao lado de `ancora`. Tipo pré-marcado
 // pelo que a coluna mostra (implantador se todos em implantação), editável.
+// Com `alternar` (botão ⇄, CRM > Clientes), os checkboxes só aparecem com o
+// modo ligado; desligar limpa a seleção. Sem ele, ficam sempre visíveis.
 const selecoesTransferencia = {};
-function selecaoTransferencia(chave, corpo, ancora, aoConcluir) {
+const modosTransferencia = {};
+function selecaoTransferencia(chave, corpo, ancora, aoConcluir, alternar = null) {
+  if (alternar) alternar.classList.toggle("hidden", USUARIO_PERFIL_ATUAL !== "adm");
   if (USUARIO_PERFIL_ATUAL !== "adm" || !ancora) return null;
   const sel = (selecoesTransferencia[chave] ||= new Map());
-  const trHead = corpo.closest("table").querySelector("thead tr");
+  const tabela = corpo.closest("table");
+  const trHead = tabela.querySelector("thead tr");
   if (trHead && !trHead.querySelector(".th-selecao")) {
     const th = document.createElement("th");
     th.className = "th-selecao";
@@ -19099,6 +19111,27 @@ function selecaoTransferencia(chave, corpo, ancora, aoConcluir) {
     btn.textContent = `Transferir responsável (${sel.size})`;
     btn.classList.toggle("hidden", !sel.size);
   };
+  if (alternar) {
+    const aplicarModo = () => {
+      const ligado = !!modosTransferencia[chave];
+      tabela.classList.toggle("selecao-oculta", !ligado);
+      alternar.classList.toggle("ativo", ligado);
+      alternar.setAttribute("aria-pressed", String(ligado));
+    };
+    if (!alternar.dataset.instalado) {
+      alternar.dataset.instalado = "1";
+      alternar.addEventListener("click", () => {
+        modosTransferencia[chave] = !modosTransferencia[chave];
+        if (!modosTransferencia[chave]) {
+          sel.clear();
+          tabela.querySelectorAll(".td-selecao input").forEach((cb) => { cb.checked = false; });
+        }
+        aplicarModo();
+        atualizar();
+      });
+    }
+    aplicarModo();
+  }
   atualizar();
   return {
     linha(tr, c) {
@@ -19108,10 +19141,15 @@ function selecaoTransferencia(chave, corpo, ancora, aoConcluir) {
       cb.type = "checkbox";
       cb.checked = sel.has(c.id);
       cb.title = "Selecionar para transferir responsável";
-      cb.addEventListener("click", (e) => e.stopPropagation());
       cb.addEventListener("change", () => {
         if (cb.checked) sel.set(c.id, c); else sel.delete(c.id);
         atualizar();
+      });
+      // A célula inteira é a área do checkbox: clicar nela marca/desmarca e
+      // não abre a ficha do cliente (o clique da linha fica de fora).
+      td.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (e.target !== cb) { cb.checked = !cb.checked; cb.dispatchEvent(new Event("change")); }
       });
       td.appendChild(cb);
       tr.prepend(td);
@@ -22843,17 +22881,8 @@ async function carregarFlagsCrm() {
       });
       sel.value = [...sel.options].some((o) => o.value === atual) ? atual : "";
     };
-    popularFiltroResponsaveis(el("flags-filtro-csm"), "cs", flagsOcorrencias.map((f) => f.cliente.csm), "Todos os CSMs");
-    popular("flags-filtro-persona", flagsOcorrencias.map((f) => f.cliente.persona), "Todas as personas");
-    const selStatus = el("flags-filtro-status");
-    if (selStatus.options.length <= 1) {
-      FLAGS_COLUNAS.forEach(([v, r]) => {
-        const o = document.createElement("option");
-        o.value = v;
-        o.textContent = r;
-        selStatus.appendChild(o);
-      });
-    }
+    popularFiltroResponsaveis(el("flags-filtro-csm"), "cs", flagsOcorrencias.map((f) => f.cliente.csm), "Todos");
+    popular("flags-filtro-persona", flagsOcorrencias.map((f) => f.cliente.persona), "Todas");
     el("flags-nova").classList.toggle("hidden", !podeOperarFicha());
     renderizarFlags();
   } catch (e) {
@@ -22866,15 +22895,13 @@ function flagsFiltrados() {
   const csm = el("flags-filtro-csm").value;
   const flag = el("flags-filtro-flag").value;
   const persona = el("flags-filtro-persona").value;
-  const status = el("flags-filtro-status").value;
   const fase = el("flags-filtro-fase").value;
-  const acompanho = el("flags-filtro-acompanho").value === "eu";
+  const acompanho = el("flags-filtro-acompanho").checked;
   return flagsOcorrencias.filter((f) =>
     (!fase || normalizarFase(f.cliente.estagio) === fase)
     && (!csm || f.cliente.csm === csm)
     && (!flag || f.flag === flag)
     && (!persona || f.cliente.persona === persona)
-    && (!status || f.status === status)
     && (!acompanho || (f.acompanhantes || []).some((a) => a.id === flagsUsuarioId)));
 }
 
@@ -23410,7 +23437,7 @@ el("form-flag-nova").addEventListener("submit", async (e) => {
   }
 });
 
-["flags-filtro-fase", "flags-filtro-csm", "flags-filtro-flag", "flags-filtro-persona", "flags-filtro-status",
+["flags-filtro-fase", "flags-filtro-csm", "flags-filtro-flag", "flags-filtro-persona",
   "flags-filtro-acompanho"].forEach((id) => el(id).addEventListener("change", renderizarFlags));
 el("flags-atualizar").addEventListener("click", carregarFlagsCrm);
 el("flags-nova").addEventListener("click", () => abrirNovaFlag({ aoCriar: carregarFlagsCrm }));
@@ -24875,7 +24902,8 @@ function renderClientesCrmTabela() {
 
   const corpo = el("crm-clientes-corpo");
   corpo.innerHTML = "";
-  const selecao = selecaoTransferencia("crm", corpo, el("crm-clientes-adicionar"), carregarClientesCrm);
+  const selecao = selecaoTransferencia("crm", corpo, el("crm-clientes-transferir-modo"), carregarClientesCrm,
+    el("crm-clientes-transferir-modo"));
   filtrados.forEach((c) => {
     const tr = document.createElement("tr");
     tr.className = "crm-clientes-linha";
@@ -29066,10 +29094,14 @@ function atualizarTimelineCaminhoVisual(container) {
     path.setAttribute("d", "");
     return;
   }
-  const baseRect = container.getBoundingClientRect();
+  // getBoundingClientRect vem na escala da tela; o SVG e os badges são
+  // posicionados em px de CSS — divide pelo zoom da interface (escalaUi).
+  const z = escalaUi();
+  const r0 = container.getBoundingClientRect();
+  const baseRect = { left: r0.left, top: r0.top, width: r0.width / z, height: r0.height / z };
   const centro = (el) => {
     const r = el.getBoundingClientRect();
-    return { x: r.left + r.width / 2 - baseRect.left, y: r.top + r.height / 2 - baseRect.top };
+    return { x: (r.left + r.width / 2 - baseRect.left) / z, y: (r.top + r.height / 2 - baseRect.top) / z };
   };
   const pontos = Array.from(bolinhas).map(centro);
 
@@ -29113,7 +29145,7 @@ function observarLarguraTimelineCaminho(container) {
       // carregamento do SSXDesk). Ignora qualquer notificação que chegue
       // enquanto um reflow nosso ainda está assentando.
       if (container._cobrinhaReflowTravado) return;
-      const larguraAtual = container.getBoundingClientRect().width;
+      const larguraAtual = container.getBoundingClientRect().width / escalaUi();
       const itensPorLinhaAtual = calcularFichaTimelineItensPorLinha(larguraAtual);
       // Só refaz a distribuição inteira se a largura mudou o bastante (> 40px
       // — bem maior que uma barra de rolagem, ~15-17px) E isso de fato muda
@@ -29186,7 +29218,7 @@ function renderFichaTimelineCaminho(container, contadorEl, eventosTodos, tagsExc
   // "" não muda a largura, já que ela vem do pai via flex column / block,
   // não do conteúdo) — é a partir dela que se decide quantos acontecimentos
   // cabem por linha, nunca um número fixo.
-  const larguraContainer = container.getBoundingClientRect().width;
+  const larguraContainer = container.getBoundingClientRect().width / escalaUi();
   const itensPorLinha = calcularFichaTimelineItensPorLinha(larguraContainer);
   container._cobrinhaItensPorLinha = itensPorLinha;
   container._cobrinhaLarguraRender = larguraContainer;

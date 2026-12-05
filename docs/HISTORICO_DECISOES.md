@@ -1344,7 +1344,10 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   origem não é notificada. Entradas: botão na tabela de Usuários, "Transferir
   agora" no 409 e seleção múltipla em CRM → Clientes e listas por fase (tipo
   pré-marcado pelo que a coluna mostra, editável). Serviço em
-  `transferencia_sql.py`.
+  `transferencia_sql.py`. Em CRM → Clientes os checkboxes ficam escondidos
+  até o admin ligar o botão ⇄ "Transferir responsável" (à esquerda de
+  "+ Adicionar cliente"); desligar limpa a seleção. Nas listas por fase
+  continuam sempre visíveis.
 - **Histórico de trocas de responsável:** função única
   `auditoria.registrar_trocas_responsavel` — uma linha "CSM/Implantador/
   Comercial: X → Y" por troca, com autor, data/hora, origem (Edição do
@@ -1383,3 +1386,8 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   da fase nova, com a opção "Deixar pendente (sem CSM)" (padrão quando o
   CSM atual não atende a fase). A lista de clientes ganha o filtro
   "Sem CSM", que só aparece quando existe cliente sem CSM.
+- **Interface em 90% (2026-12-05, pedido da usuária):** o sistema inteiro
+  passa a aparecer como se o navegador estivesse em 90% de zoom (primeiro 80%, ajustado pra 90% no mesmo dia), via
+  `zoom` no `html` (`--ui-zoom`), em vez de reduzir medida por medida.
+  Somado à base de 14px que já existia. Detalhes técnicos (vh/vw e
+  `escalaUi()` no JS) na Documentação Técnica.

@@ -160,13 +160,21 @@ input[type="number"], input[type="email"], input[type="password"], select {
    todo o arquivo (não dependem dessa variável). */
 html { font-size: 87.5%; }
 
+/* Escala geral da interface (2026-12-05): o sistema inteiro aparece como se
+   o navegador estivesse em 90% de zoom. Muda aqui pra ajustar tudo de uma vez.
+   Com zoom, vh/vw também encolhem — por isso as medidas de altura/largura da
+   tela no arquivo são divididas por --ui-zoom (calc(100vh / var(--ui-zoom)))
+   pra continuar ocupando a tela inteira. No JS, ver escalaUi(). */
+:root { --ui-zoom: 0.9; }
+html { zoom: var(--ui-zoom); }
+
 html, body { height: 100%; }
 body {
   margin: 0;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: #f8fafc;
   color: #0f172a;
-  min-height: 100vh;
+  min-height: calc(100vh / var(--ui-zoom));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -431,7 +439,7 @@ td :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghos
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; grid-template-rows: auto; }
-  .saida-panel { max-height: 70vh; }
+  .saida-panel { max-height: calc(70vh / var(--ui-zoom)); }
 }
 
 .panel {
@@ -823,7 +831,7 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
   border-radius: 10px;
   width: 100%;
   max-width: 544px;
-  max-height: 88vh;
+  max-height: calc(88vh / var(--ui-zoom));
   display: flex;
   flex-direction: column;
   box-shadow: 0 20px 40px rgba(0,0,0,0.2);
@@ -887,7 +895,7 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
      (Implantação) só deixa espaço sobrando; mais alto que isso rola dentro
      do modal-body. */
   max-width: 784px;
-  height: 88vh;
+  height: calc(88vh / var(--ui-zoom));
 }
 .modal.tem-sidebar-config .modal-sidebar-config {
   display: flex;
@@ -920,10 +928,10 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
 
 .overlay-fullscreen { padding: 0; }
 .modal-fullscreen {
-  width: 100vw;
-  height: 100vh;
-  max-width: 100vw;
-  max-height: 100vh;
+  width: calc(100vw / var(--ui-zoom));
+  height: calc(100vh / var(--ui-zoom));
+  max-width: calc(100vw / var(--ui-zoom));
+  max-height: calc(100vh / var(--ui-zoom));
   border-radius: 0;
 }
 .modal-fullscreen .modal-body { flex: 1; }
@@ -1112,7 +1120,7 @@ table.tabela-credenciais th { background: var(--cinza-100); }
   line-height: 15px;
   text-align: center;
 }
-.notif-dropdown { width: 340px; max-width: calc(100vw - 24px); }
+.notif-dropdown { width: 340px; max-width: calc(calc(100vw / var(--ui-zoom)) - 24px); }
 .notif-dropdown-topo {
   display: flex;
   align-items: center;
@@ -1305,7 +1313,7 @@ table.tabela-credenciais th { background: var(--cinza-100); }
 .comando-item-valor { font-family: monospace; }
 
 .tela-acesso {
-  min-height: 100vh;
+  min-height: calc(100vh / var(--ui-zoom));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2193,7 +2201,7 @@ table.convcli-tabela td.convcli-td-acoes { text-align: center; }
 .conversor-btn-editar:hover:not(:disabled) { background: #eff6ff; }
 
 /* Janela de edição manual. */
-.conversor-edicao-modal { max-width: min(1320px, 95vw); height: 92vh; max-height: 92vh; }
+.conversor-edicao-modal { max-width: min(1320px, calc(95vw / var(--ui-zoom))); height: calc(92vh / var(--ui-zoom)); max-height: calc(92vh / var(--ui-zoom)); }
 .conversor-edicao-modal .modal-header { gap: 10px; }
 .conversor-edicao-cabecalho-direita { display: flex; align-items: center; gap: 10px; }
 .conversor-edicao-por-pagina { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; }
@@ -2376,7 +2384,7 @@ table.quebra-string-tabela tr.qs-linha-vazia td { opacity: 0.45; }
   position: sticky;
   top: 11px;
   z-index: 2;
-  max-height: 30vh;
+  max-height: calc(30vh / var(--ui-zoom));
   overflow-y: auto;
   /* O gap do flex (11px) é menor que a sombra de -14px abaixo, que existe pra
      cobrir linhas da tabela ao rolar; sem essa margem extra, a sombra invade
@@ -2498,13 +2506,13 @@ table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef
 
 /* Breadcrumb — "Clientes / <nome do cliente>" só aparece na Ficha (ver
    atualizarTituloTopbar); nas outras telas é só o nome da tela mesmo. */
-.topbar-breadcrumb { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; line-height: 16px; }
+.topbar-breadcrumb { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 20px; }
 .topbar-breadcrumb-raiz { color: var(--cinza-700); text-decoration: none; white-space: nowrap; }
 .topbar-breadcrumb-raiz:hover { color: var(--azul); text-decoration: underline; }
 .topbar-breadcrumb-sep { color: var(--cinza-500); }
-.topbar-breadcrumb-atual { font-size: 12px; font-weight: 600; color: var(--cinza-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.topbar-breadcrumb-atual { font-size: 16px; font-weight: 600; color: var(--cinza-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
-.topbar-busca { width: 288px; max-width: 32vw; min-width: 0; position: relative; }
+.topbar-busca { width: 288px; max-width: calc(32vw / var(--ui-zoom)); min-width: 0; position: relative; }
 @media (max-width: 900px) {
   .topbar-busca { display: none; }
 }
@@ -4044,7 +4052,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .objetivo-adicionar-tab .material-symbols-outlined { font-size: 18px; }
 .objetivo-adicionar-painel { min-width: 0; }
 .objetivo-adicionar-secao-titulo { margin: 0 0 10px; color: #334155; font-size: 13px; font-weight: 600; }
-.objetivo-adicionar-grid { display: grid; max-height: min(45vh, 360px); gap: 8px; overflow-y: auto; padding: 1px 4px 1px 1px; }
+.objetivo-adicionar-grid { display: grid; max-height: min(calc(45vh / var(--ui-zoom)), 360px); gap: 8px; overflow-y: auto; padding: 1px 4px 1px 1px; }
 .objetivo-adicionar-template { display: flex; align-items: flex-start; gap: 11px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 9px; background: #fff; cursor: pointer; transition: border-color 0.12s ease, background 0.12s ease; }
 .objetivo-adicionar-template:hover { border-color: #93c5fd; background: #f8fbff; }
 .objetivo-adicionar-template.selecionado { border-color: #3b82f6; background: #eff6ff; }
@@ -4474,7 +4482,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 /* "+ Adicionar migração": busca de cliente já cadastrado. */
 .adicionar-migracao-ajuda { margin: 0 0 12px; font-size: 13px; color: var(--cinza-500); line-height: 18px; }
 .adicionar-migracao-busca { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
-.adicionar-migracao-lista { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+.adicionar-migracao-lista { display: flex; flex-direction: column; gap: 6px; max-height: calc(50vh / var(--ui-zoom)); overflow-y: auto; }
 .adicionar-migracao-item {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
   margin: 0; padding: 9px 12px; text-align: left; cursor: pointer;
@@ -4899,7 +4907,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 /* Aba Detalhado (Histórico) — acontecimentos em formato de chat: mais antigo
    no topo, mais recente embaixo (igual mensagem chegando), aberto já rolado
    pro final. Composer fixo embaixo pra registrar um novo acontecimento. */
-.ficha-chat-lista { display: flex; flex-direction: column; gap: 11px; max-height: 68vh; min-height: 240px; overflow-y: auto; background: #fafbfc; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 4px); padding: 14px; margin-bottom: 10px; scroll-behavior: smooth; }
+.ficha-chat-lista { display: flex; flex-direction: column; gap: 11px; max-height: calc(68vh / var(--ui-zoom)); min-height: 240px; overflow-y: auto; background: #fafbfc; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 4px); padding: 14px; margin-bottom: 10px; scroll-behavior: smooth; }
 :root[data-theme="dark"] .ficha-chat-lista { background: var(--cinza-100); }
 .ficha-chat-lista > .placeholder, .ficha-chat-lista > .ficha-historico-vazio { margin: auto; }
 
@@ -5336,14 +5344,14 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .usuario-tag-senha-provisoria { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 600; }
 
 /* Modal de usuário (2026-12-01): campos um embaixo do outro */
-.modal-usuario { width: min(520px, 94vw); }
+.modal-usuario { width: min(520px, calc(94vw / var(--ui-zoom))); }
 .modal-usuario .form-credencial { display: flex; flex-direction: column; gap: 8px; }
 .modal-usuario .form-credencial > input, .modal-usuario .form-credencial > select { width: 100%; margin: 0; }
 .modal-usuario #usuarios-lote-painel .form-credencial-botoes { flex-wrap: wrap; }
 
 /* Modal de usuário (2026-12-05): barra lateral + seções com rótulo.
    Espaçamento pela escala --esp-*. */
-.modal-usuario-largo { width: min(760px, 96vw); }
+.modal-usuario-largo { width: min(760px, calc(96vw / var(--ui-zoom))); }
 .usuario-modal-corpo { display: grid; grid-template-columns: 180px 1fr; min-height: 420px; }
 .usuario-modal-nav {
   display: flex; flex-direction: column; gap: var(--esp-1);
@@ -5356,7 +5364,7 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 }
 .usuario-modal-nav-item:hover { color: var(--azul); }
 .usuario-modal-nav-item.ativo { color: var(--azul); font-weight: 600; box-shadow: inset 3px 0 0 var(--azul); }
-.usuario-modal-conteudo { padding: var(--esp-4) var(--esp-5); overflow: auto; max-height: 72vh; }
+.usuario-modal-conteudo { padding: var(--esp-4) var(--esp-5); overflow: auto; max-height: calc(72vh / var(--ui-zoom)); }
 .form-usuario { display: flex; flex-direction: column; gap: var(--esp-5); }
 .usuario-secao { display: flex; flex-direction: column; gap: var(--esp-2); }
 .usuario-secao + .usuario-secao { padding-top: var(--esp-4); border-top: 1px solid var(--cinza-300); }
@@ -5412,7 +5420,16 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .usuario-pendentes p { margin: 0 0 var(--esp-2); font-weight: 600; }
 .usuario-pendentes ul { margin: 0; padding-left: var(--esp-5); max-height: 160px; overflow: auto; }
 .transferir-clientes { flex-direction: column; max-height: 240px; overflow: auto; }
-.th-selecao, .td-selecao { width: 28px; }
+.th-selecao, .td-selecao { width: 36px; }
+/* Sem padding vertical nem margem no checkbox: a coluna não pode deixar a
+   linha mais alta que as outras células (a altura vem do texto delas). */
+.td-selecao { cursor: pointer; text-align: center; padding-top: 0; padding-bottom: 0; line-height: 0; vertical-align: middle; }
+.td-selecao input[type="checkbox"] { width: 16px; height: 16px; margin: 0; cursor: pointer; vertical-align: middle; }
+/* Modo "Transferir responsável" desligado: coluna de seleção some. */
+.selecao-oculta .th-selecao, .selecao-oculta .td-selecao { display: none; }
+.crm-clientes-transferir-modo { width: 32px; height: 32px; flex-shrink: 0; }
+.crm-clientes-transferir-modo svg { width: 16px; height: 16px; }
+.crm-clientes-transferir-modo.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
 .usuario-chip { background: #f1f5f9; color: #334155; margin: 0 var(--esp-1) var(--esp-1) 0; }
 
 .usuario-senha-linha { display: flex; gap: 6px; }
@@ -5435,11 +5452,16 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .flags-problemas div { display: flex; flex-direction: column; }
 .flags-problemas strong { font-size: 0.92rem; color: var(--cinza-900); }
 .flags-problemas small { font-size: 0.75rem; color: var(--cinza-500); }
-.flags-atualizar { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; }
+.flags-atualizar { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; height: 32px; min-height: 32px; padding: 0 12px; }
 .flags-atualizar .material-symbols-outlined { font-size: 18px; }
+/* Barra de filtros das Flags numa linha só: selects mais estreitos (os
+   valores são curtos — "Todas", "Todos", nome de CSM) e Atualizar só ícone. */
+#tela-flags-crm .filtro > select { min-width: 120px; }
+.flags-atualizar-icone { width: 32px; padding: 0; justify-content: center; }
 .flags-legenda { display: flex; justify-content: space-between; gap: var(--esp-3); margin-top: var(--esp-3); padding-top: var(--esp-2); border-top: 1px solid var(--cinza-100); font-size: 0.72rem; color: var(--cinza-500); }
+.flags-legenda > span:only-child { margin-left: auto; }
 .flags-board { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; align-items: stretch; min-height: 0; }
-.flags-coluna { display: flex; flex-direction: column; min-height: 420px; max-height: calc(100vh - 230px); background: var(--painel); border: 1px solid var(--cinza-200); border-left: 4px solid var(--flags-cor); border-radius: 12px; overflow: hidden; transition: box-shadow 0.15s ease; }
+.flags-coluna { display: flex; flex-direction: column; min-height: 420px; max-height: calc(calc(100vh / var(--ui-zoom)) - 230px); background: var(--painel); border: 1px solid var(--cinza-200); border-left: 4px solid var(--flags-cor); border-radius: 12px; overflow: hidden; transition: box-shadow 0.15s ease; }
 .flags-coluna.alvo { box-shadow: 0 0 0 3px color-mix(in srgb, var(--flags-cor) 35%, transparent); }
 .flags-coluna-cabecalho { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--cinza-200); }
 .flags-coluna-cabecalho h3 { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--cinza-900); }
@@ -5477,7 +5499,7 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .flags-card-pilula.desfecho-cancelada { background: var(--cinza-100); color: var(--cinza-500); }
 .flags-card-csm { margin: 0; font-size: 0.74rem; color: var(--cinza-500); }
 .flags-card-prazo.vencido { color: #dc2626; }
-.flag-modal { width: min(680px, 94vw); max-height: 92vh; display: flex; flex-direction: column; }
+.flag-modal { width: min(680px, calc(94vw / var(--ui-zoom))); max-height: calc(92vh / var(--ui-zoom)); display: flex; flex-direction: column; }
 .flag-modal-corpo { overflow-y: auto; display: flex; flex-direction: column; gap: var(--esp-4); }
 .flag-modal-titulo { display: flex; align-items: center; gap: var(--esp-2); }
 .flag-meta { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-2) var(--esp-4); margin: 0; font-size: 0.82rem; }
@@ -5752,7 +5774,7 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
    (.overlay, z-index 50) pra "Registrar como acontecimento" abrir por cima.
    ===================================================================== */
 .painel-notas-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(17, 24, 39, 0.25); }
-.painel-notas { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: 380px; max-width: 100vw; display: flex; flex-direction: column; background: var(--painel); border-left: 1px solid var(--cinza-200); box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12); }
+.painel-notas { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: 380px; max-width: calc(100vw / var(--ui-zoom)); display: flex; flex-direction: column; background: var(--painel); border-left: 1px solid var(--cinza-200); box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12); }
 .painel-notas-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4); border-bottom: 1px solid var(--cinza-200); flex-shrink: 0; }
 .painel-notas-topo h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--cinza-900); }
 .painel-notas-contador { color: var(--cinza-500); font-weight: 500; }
