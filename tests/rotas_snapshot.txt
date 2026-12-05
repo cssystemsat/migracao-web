@@ -79,6 +79,7 @@
 /api/clientes/importar/preview  [POST]  preview_import_clientes
 /api/clientes/sync-planilha/aplicar  [POST]  aplicar_sync_planilha
 /api/clientes/sync-planilha/preview  [GET]  preview_sync_planilha
+/api/clientes/transferir-responsavel  [POST]  transferir_responsavel
 /api/comando/autenticar  [POST]  comando_autenticar
 /api/comando/enviar  [POST]  comando_enviar
 /api/comando/enviar-massa  [POST]  comando_enviar_massa

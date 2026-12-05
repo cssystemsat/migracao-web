@@ -56,6 +56,8 @@ import usuarios_sql
 import wootric_api
 import wootric_sql
 import validador_importacao
+import auditoria
+import transferencia_sql
 from auditoria import diff_campos, registrar_acao
 
 app = Flask(__name__)
@@ -400,6 +402,41 @@ def listar_app_usuarios_opcoes():
     return jsonify(ok=True, usuarios=lista)
 
 
+@app.route("/api/clientes/transferir-responsavel", methods=["POST"])
+def transferir_responsavel():
+    """Transferir carteira (só adm): {tipo: csm|implantador|comercial,
+    destino_id, origem_id?, cliente_ids?, motivo?, simular?}. Com simular,
+    só devolve quem seria transferido e quem não tem destino elegível."""
+    if not _sou_admin():
+        return jsonify(ok=False, error="Apenas administradores podem transferir carteira."), 403
+    data = request.get_json(silent=True) or {}
+    tipo = str(data.get("tipo", "")).strip()
+    destino_id = str(data.get("destino_id", "")).strip()
+    origem_id = str(data.get("origem_id", "")).strip() or None
+    cliente_ids = data.get("cliente_ids") or None
+    motivo = str(data.get("motivo", "")).strip()
+    try:
+        if data.get("simular"):
+            return jsonify(ok=True, **transferencia_sql.simular(tipo, destino_id, origem_id, cliente_ids))
+        resultado = transferencia_sql.aplicar(tipo, destino_id, _usuario_autor(), origem_id, cliente_ids)
+    except (transferencia_sql.TransferenciaErro, ValueError) as e:
+        return jsonify(ok=False, error=str(e)), 400
+    campo = transferencia_sql.TIPOS[tipo][2]
+    for t in resultado["transferidos"]:
+        auditoria.registrar_trocas_responsavel(
+            cliente_id=t["cliente_id"], idcentral=t["idcentral"], cliente_nome=t["cliente"],
+            trocas=[(campo, t["de"], t["para"])], origem="transferencia", motivo=motivo)
+    if resultado["transferidos"]:
+        autor_id, autor_nome = _usuario_autor()
+        n = len(resultado["transferidos"])
+        nomes = ", ".join(t["cliente"] for t in resultado["transferidos"][:5]) + ("…" if n > 5 else "")
+        notificacoes_sql.criar_notificacao(
+            resultado["destino"]["id"], "carteira_transferida",
+            f"{n} cliente(s) transferido(s) para você por {autor_nome}: {nomes}",
+            origem_usuario_id=autor_id, origem_usuario_nome=autor_nome)
+    return jsonify(ok=True, **resultado)
+
+
 @app.route("/api/responsaveis-filtro", methods=["GET"])
 def listar_responsaveis_filtro():
     """Opções dos filtros por responsável (?tipo=cs | comercial): carteira
@@ -624,6 +661,11 @@ def excluir_app_usuario(usuario_id):
     if _perfil_de_usuario(atual) == "adm":
         if usuarios_sql.contar_admins(excluir_id=usuario_id) == 0:
             return jsonify(ok=False, error="Precisa existir pelo menos um administrador."), 400
+    motivo = usuarios_sql.motivo_para_nao_excluir(usuario_id)
+    if motivo:
+        return jsonify(ok=False, codigo="usar_desativar",
+                       error=f"Não dá pra excluir: o usuário {motivo}. Desative em vez de excluir "
+                             "— o histórico continua apontando pra ele."), 409
     try:
         usuarios_sql.excluir_usuario(usuario_id)
     except IntegrityError:
@@ -2504,12 +2546,18 @@ def editar_cliente(cliente_id):
         cliente = clientes_sql.atualizar_cliente(cliente_id, dados)
     except clientes_sql.IdCentralEmUsoError:
         return jsonify(ok=False, error="Já existe um cliente com esse IdCentral."), 400
+    # Troca de responsável vira linha própria no histórico (função única).
+    trocas = [m for m in mudancas if m["campo"] in auditoria.CAMPOS_RESPONSAVEL]
+    mudancas = [m for m in mudancas if m["campo"] not in auditoria.CAMPOS_RESPONSAVEL]
     if mudancas:
         registrar_acao(
             acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
             entidade_nome=cliente["cliente"], mudancas=mudancas, titulo="Cliente editado",
             cliente_id=cliente_id, idcentral=cliente["idcentral"], cliente_nome=cliente["cliente"],
         )
+    auditoria.registrar_trocas_responsavel(
+        cliente_id=cliente_id, idcentral=cliente["idcentral"], cliente_nome=cliente["cliente"],
+        trocas=[(m["campo"], m["valor_de"], m["valor_para"]) for m in trocas], origem="ficha")
     cliente = _garantir_implantado_por_fase(cliente)
     return jsonify(ok=True, cliente=cliente)
 
@@ -3938,6 +3986,11 @@ def _aplicar_itens_sync_planilha(itens):
                 ignorados.append({"idcentral": novo["idcentral"], "cliente": novo["cliente"],
                                    "motivo": "Cliente foi removido nesse meio tempo."})
                 continue
+            auditoria.registrar_trocas_responsavel(
+                cliente_id=item["cliente_id"], idcentral=novo["idcentral"], cliente_nome=novo["cliente"],
+                trocas=[(m["campo"], m.get("de"), m.get("para")) for m in item["mudancas"]
+                        if m["campo"] in auditoria.CAMPOS_RESPONSAVEL and m["campo"] in campos],
+                origem="planilha")
             if mudou_marcos:
                 # Marco reaberto pela planilha tira o "Marco N concluído" da
                 # Timeline (igual ao checklist). Conclusão pela planilha não

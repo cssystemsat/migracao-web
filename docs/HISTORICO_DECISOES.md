@@ -1304,6 +1304,22 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   ficha de um cliente só).
 - **Próximas fases (aprovadas):** 2 modal/tabela da Equipe + bloqueio 409;
   3 listas de responsável e filtros por CSM/Comercial (incluindo quem já foi
-  responsável); 4 Transferir carteira (só adm; CSM, Implantador e Comercial; entradas: Equipe, seleção múltipla nas listas de clientes e o bloqueio 409; destino ativo e elegível por cliente; grava id + nome e registra no histórico do cliente; decisões de 2026-12-05: flag aberta do cliente passa pro novo CSM com evento na flag; Implantador só em implantação aberta; uma notificação única ao destino; excluir usuário com clientes também bloqueia 409 e oferece transferir); 5 Flags (fase do cliente, implantação
+  responsável); 4 Transferir carteira (só adm; CSM, Implantador e Comercial; entradas: Equipe, seleção múltipla nas listas de clientes e o bloqueio 409; destino ativo e elegível por cliente; grava id + nome e registra no histórico do cliente; decisões de 2026-12-05: flag aberta do cliente passa pro novo CSM com evento na flag; Implantador só em implantação aberta; uma notificação única ao destino; excluir usuário com clientes ou histórico é bloqueado e orienta a desativar); 5 Flags (fase do cliente, implantação
   → supervisor de Implantação senão Onboarding, todos menos o próprio CSM);
   6 limpeza (`subarea`, compatibilidades, avaliar colunas Hunter/Farm).
+- **Fase 4 (feita, 2026-12-05):** `POST /api/clientes/transferir-responsavel`
+  (só adm; `simular` mostra transferíveis e sem destino elegível, com motivo;
+  só clientes ativos; Implantador só implantação aberta; com origem, só
+  clientes que ainda são dela). Grava id + nome; CSM leva junto as flags
+  ABERTAS (evento `responsavel` na flag). Notificação única ao destino; a
+  origem não é notificada. Entradas: botão na tabela de Usuários, "Transferir
+  agora" no 409 e seleção múltipla em CRM → Clientes e listas por fase (tipo
+  pré-marcado pelo que a coluna mostra, editável). Serviço em
+  `transferencia_sql.py`.
+- **Histórico de trocas de responsável:** função única
+  `auditoria.registrar_trocas_responsavel` — uma linha "CSM/Implantador/
+  Comercial: X → Y" por troca, com autor, data/hora, origem (Edição do
+  cliente / Transferência em massa / Planilha) e motivo como descrição.
+  A Sincronizar Planilha **não registrava** essas trocas; passou a registrar.
+- **Excluir usuário** que é/foi responsável por cliente ou tem histórico
+  (auditoria) → 409 `usar_desativar`, orientando a desativar.

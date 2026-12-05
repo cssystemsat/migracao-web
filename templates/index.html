@@ -2914,6 +2914,32 @@
     </div>
   </div>
 
+  <!-- Transferir carteira (2026-12-05) — mesmo modal pra Equipe, listas de
+       clientes e o bloqueio 409. Só admin. Ver abrirTransferirCarteira. -->
+  <div id="overlay-transferir" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="transferir-titulo">
+      <div class="modal-header">
+        <h3 id="transferir-titulo">Transferir carteira</h3>
+        <button type="button" id="transferir-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body form-credencial form-usuario">
+        <p id="transferir-origem" class="usuario-secao-ajuda"></p>
+        <select id="transferir-tipo" title="Que vínculo transferir">
+          <option value="csm">CSM</option>
+          <option value="implantador">Implantador</option>
+          <option value="comercial">Consultor Comercial</option>
+        </select>
+        <select id="transferir-destino" title="Quem recebe os clientes (só ativos elegíveis)"></select>
+        <textarea id="transferir-motivo" rows="2" placeholder="Motivo (opcional) — aparece no histórico do cliente"></textarea>
+        <div id="transferir-clientes" class="usuario-fases transferir-clientes"></div>
+        <div id="transferir-inelegiveis" class="usuario-pendentes hidden"></div>
+        <div class="form-credencial-botoes">
+          <button type="button" id="transferir-confirmar" class="btn-primary" disabled>Transferir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal "Adicionar vários de uma vez" (2026-12-01). -->
   <div id="overlay-usuarios-lote" class="overlay hidden">
     <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="usuarios-lote-titulo">

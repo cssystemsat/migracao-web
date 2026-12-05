@@ -18883,7 +18883,7 @@ function totalClientesUsuario(u) {
 }
 
 // Lista do 409 (clientes que ainda são da pessoa) — modal e tabela.
-function renderClientesPendentesUsuario(container, data) {
+function renderClientesPendentesUsuario(container, data, usuario = null) {
   container.innerHTML = "";
   const p = document.createElement("p");
   p.textContent = data.error || "Há clientes que precisam ser reatribuídos antes.";
@@ -18895,7 +18895,172 @@ function renderClientesPendentesUsuario(container, data) {
     ul.appendChild(li);
   });
   container.append(p, ul);
+  // Fase 4: oferece transferir os clientes listados (só admin vê esta tela).
+  const pendentes = data.clientes || [];
+  if (usuario && pendentes.length) {
+    const tipo = pendentes[0].vinculo;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-secondary";
+    btn.textContent = "Transferir agora";
+    btn.addEventListener("click", () => abrirTransferirCarteira({
+      tipo, origemId: usuario.id, origemNome: usuario.nome_responsavel || usuario.usuario,
+      clienteIds: pendentes.filter((c) => c.vinculo === tipo).map((c) => c.cliente_id),
+      aoConcluir: () => { container.classList.add("hidden"); carregarAppUsuarios(); },
+    }));
+    container.appendChild(btn);
+  }
   container.classList.remove("hidden");
+}
+
+// --- Transferir carteira (2026-12-05, só admin) ---
+const QUERY_DESTINO_TRANSFERIR = { csm: "carteira=CS", implantador: "carteira=CS&fase=implantacao", comercial: "carteira=Comercial" };
+let transferirCtx = null;
+
+function abrirTransferirCarteira({ tipo = "csm", origemId = null, origemNome = "", clienteIds = null, aoConcluir = null }) {
+  transferirCtx = { origemId, clienteIds, aoConcluir };
+  el("transferir-origem").textContent = origemId
+    ? `De: ${origemNome}${clienteIds ? ` · ${clienteIds.length} cliente(s)` : " · todos os clientes"}`
+    : `${clienteIds.length} cliente(s) selecionado(s) — sai de cada responsável atual`;
+  el("transferir-tipo").value = tipo;
+  el("transferir-motivo").value = "";
+  el("overlay-transferir").classList.remove("hidden");
+  transferirCarregarDestinos();
+}
+
+async function transferirCarregarDestinos() {
+  const tipo = el("transferir-tipo").value;
+  const sel = el("transferir-destino");
+  sel.innerHTML = '<option value="">Destino…</option>';
+  (await buscarUsuariosOpcoes(QUERY_DESTINO_TRANSFERIR[tipo]))
+    .filter((u) => u.id !== transferirCtx.origemId)
+    .forEach((u) => sel.add(new Option(u.nome, u.id)));
+  transferirSimular();
+}
+
+function transferirPayload(extra = {}) {
+  return {
+    tipo: el("transferir-tipo").value, destino_id: el("transferir-destino").value,
+    origem_id: transferirCtx.origemId, cliente_ids: transferirCtx.clienteIds, ...extra,
+  };
+}
+
+async function transferirChamar(payload) {
+  const r = await fetch("/api/clientes/transferir-responsavel", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
+  });
+  return parseJsonResponse(r);
+}
+
+async function transferirSimular() {
+  const lista = el("transferir-clientes");
+  const inelegiveis = el("transferir-inelegiveis");
+  const btn = el("transferir-confirmar");
+  lista.innerHTML = "";
+  inelegiveis.classList.add("hidden");
+  btn.disabled = true;
+  if (!el("transferir-destino").value) return;
+  const data = await transferirChamar(transferirPayload({ simular: true }));
+  if (!data.ok) return alert(data.error || "Falha ao simular.");
+  data.transferiveis.forEach((c) => {
+    const label = document.createElement("label");
+    label.className = "usuario-check";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = true;
+    cb.value = c.cliente_id;
+    cb.addEventListener("change", () => { btn.disabled = !lista.querySelector("input:checked"); });
+    label.append(cb, ` ${c.cliente}${c.atual_nome ? ` (hoje: ${c.atual_nome})` : ""}`);
+    lista.appendChild(label);
+  });
+  if (!data.transferiveis.length) lista.textContent = "Nenhum cliente pode ir para esse destino.";
+  if (data.inelegiveis.length) {
+    inelegiveis.innerHTML = "";
+    const p = document.createElement("p");
+    p.textContent = "Sem destino elegível (não serão transferidos):";
+    const ul = document.createElement("ul");
+    data.inelegiveis.forEach((c) => {
+      const li = document.createElement("li");
+      li.textContent = `${c.cliente} — ${c.motivo}`;
+      ul.appendChild(li);
+    });
+    inelegiveis.append(p, ul);
+    inelegiveis.classList.remove("hidden");
+  }
+  btn.disabled = !data.transferiveis.length;
+}
+
+el("transferir-tipo").addEventListener("change", transferirCarregarDestinos);
+el("transferir-destino").addEventListener("change", transferirSimular);
+el("transferir-fechar").addEventListener("click", () => el("overlay-transferir").classList.add("hidden"));
+el("transferir-confirmar").addEventListener("click", async () => {
+  const ids = [...el("transferir-clientes").querySelectorAll("input:checked")].map((i) => Number(i.value));
+  if (!ids.length) return;
+  const btn = el("transferir-confirmar");
+  btn.disabled = true;
+  const data = await transferirChamar(transferirPayload({ cliente_ids: ids, motivo: el("transferir-motivo").value }));
+  if (!data.ok) {
+    btn.disabled = false;
+    return alert(data.error || "Falha ao transferir.");
+  }
+  el("overlay-transferir").classList.add("hidden");
+  alert(`${data.transferidos.length} cliente(s) transferido(s) para ${data.destino.nome}.`);
+  delete nomesFiltroResponsaveisCache.cs;
+  delete nomesFiltroResponsaveisCache.comercial;
+  if (transferirCtx.aoConcluir) transferirCtx.aoConcluir();
+});
+
+// Seleção múltipla nas listas de clientes (só admin): checkbox na 1ª coluna
+// + botão "Transferir responsável (N)" ao lado de `ancora`. Tipo pré-marcado
+// pelo que a coluna mostra (implantador se todos em implantação), editável.
+const selecoesTransferencia = {};
+function selecaoTransferencia(chave, corpo, ancora, aoConcluir) {
+  if (USUARIO_PERFIL_ATUAL !== "adm" || !ancora) return null;
+  const sel = (selecoesTransferencia[chave] ||= new Map());
+  const trHead = corpo.closest("table").querySelector("thead tr");
+  if (trHead && !trHead.querySelector(".th-selecao")) {
+    const th = document.createElement("th");
+    th.className = "th-selecao";
+    trHead.prepend(th);
+  }
+  let btn = document.getElementById(`btn-transferir-${chave}`);
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = `btn-transferir-${chave}`;
+    btn.className = "btn-secondary";
+    btn.addEventListener("click", () => {
+      const clientes = [...sel.values()];
+      abrirTransferirCarteira({
+        tipo: clientes.every((c) => emImplantacao(c)) ? "implantador" : "csm",
+        clienteIds: clientes.map((c) => c.id),
+        aoConcluir: () => { sel.clear(); aoConcluir(); },
+      });
+    });
+    ancora.after(btn);
+  }
+  const atualizar = () => {
+    btn.textContent = `Transferir responsável (${sel.size})`;
+    btn.classList.toggle("hidden", !sel.size);
+  };
+  atualizar();
+  return {
+    linha(tr, c) {
+      const td = document.createElement("td");
+      td.className = "td-selecao";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = sel.has(c.id);
+      cb.title = "Selecionar para transferir responsável";
+      cb.addEventListener("click", (e) => e.stopPropagation());
+      cb.addEventListener("change", () => {
+        if (cb.checked) sel.set(c.id, c); else sel.delete(c.id);
+        atualizar();
+      });
+      td.appendChild(cb);
+      tr.prepend(td);
+    },
+  };
 }
 
 // "CS - Implantação" / "Suporte" / "" — usado onde área e subárea aparecem juntas.
@@ -19080,6 +19245,17 @@ function renderListaUsuarios() {
       btnExcluir.addEventListener("click", () => excluirAppUsuario(u.id));
 
       tdAcoes.appendChild(btnEditar);
+      if (u.tem_carteira || totalClientes) {
+        const btnTransferir = document.createElement("button");
+        btnTransferir.textContent = "Transferir carteira";
+        btnTransferir.className = "btn-secondary";
+        btnTransferir.addEventListener("click", () => abrirTransferirCarteira({
+          tipo: u.area === AREA_CARTEIRA_SEM_FASES ? "comercial" : "csm",
+          origemId: u.id, origemNome: u.nome_responsavel || u.usuario,
+          aoConcluir: carregarAppUsuarios,
+        }));
+        tdAcoes.appendChild(btnTransferir);
+      }
       tdAcoes.appendChild(btnExcluir);
 
       tr.appendChild(tdNomeCompleto);
@@ -19125,7 +19301,7 @@ async function alternarAtivoUsuario(u, input) {
     if (r.status === 409 && data.codigo === "clientes_pendentes") {
       input.checked = !ativo;
       input.disabled = false;
-      renderClientesPendentesUsuario(usuariosErro, data);
+      renderClientesPendentesUsuario(usuariosErro, data, u);
       return;
     }
     if (!data.ok) throw new Error(data.error || "Falha ao alterar o status.");
@@ -19242,14 +19418,16 @@ formNovoUsuario.addEventListener("submit", async (e) => {
       body: JSON.stringify(payload),
     });
     const data = await parseJsonResponse(r);
-    if (r.status === 409 && data.codigo === "clientes_pendentes") return renderClientesPendentesUsuario(usuarioPendentes, data);
+    if (r.status === 409 && data.codigo === "clientes_pendentes") {
+      return renderClientesPendentesUsuario(usuarioPendentes, data, usuariosCache.find((x) => x.id === editandoUsuarioId));
+    }
     if (!data.ok) return alert(data.error || "Falha ao salvar usuário."); // modal aberto: erro em cima dele
     // Ativo/inativo tem rota própria (mesmas travas do switch da tabela).
     if (editandoUsuarioId && inputUsuarioAtivo.checked !== editandoUsuarioAtivo) {
       const { r: rAtivo, data: dAtivo } = await salvarAtivoUsuario(editandoUsuarioId, inputUsuarioAtivo.checked);
       if (rAtivo.status === 409 && dAtivo.codigo === "clientes_pendentes") {
         await carregarAppUsuarios();
-        return renderClientesPendentesUsuario(usuarioPendentes, dAtivo);
+        return renderClientesPendentesUsuario(usuarioPendentes, dAtivo, usuariosCache.find((x) => x.id === editandoUsuarioId));
       }
       if (!dAtivo.ok) {
         await carregarAppUsuarios();
@@ -22855,6 +23033,7 @@ const FLAG_EVENTO_TITULO = {
   notificacao: (e) => `Notificou ${e.para}`,
   encerramento: (e) => `Encerrada · ${FLAGS_DESFECHO_ROTULO[e.para] || e.para}`,
   churn_desfeito: () => "Churn desfeito",
+  responsavel: (e) => `Responsável: ${e.de || "—"} → ${e.para}`,
 };
 
 function renderizarOcorrenciaFlag() {
@@ -24603,6 +24782,7 @@ function renderClientesCrmTabela() {
 
   const corpo = el("crm-clientes-corpo");
   corpo.innerHTML = "";
+  const selecao = selecaoTransferencia("crm", corpo, el("crm-clientes-adicionar"), carregarClientesCrm);
   filtrados.forEach((c) => {
     const tr = document.createElement("tr");
     tr.className = "crm-clientes-linha";
@@ -24633,6 +24813,7 @@ function renderClientesCrmTabela() {
     tdBoleto.textContent = boleto && boleto !== "-" ? boleto : "—";
 
     tr.append(tdCliente, tdIdcentral, tdCsm, tdVendedor, tdEtapa, tdEstado, tdBoleto);
+    if (selecao) selecao.linha(tr, c);
     corpo.appendChild(tr);
   });
 
@@ -24705,6 +24886,8 @@ function renderClientesFaseTabela(fase) {
 
   const corpo = el(`${fase}-clientes-corpo`);
   corpo.innerHTML = "";
+  const selecao = selecaoTransferencia(`fase-${fase}`, corpo,
+    el(`${fase}-clientes-filtro-vendedor`).closest("label"), () => carregarClientesFase(fase));
   filtrados.forEach((c) => {
     const tr = document.createElement("tr");
     tr.className = "crm-clientes-linha";
@@ -24716,6 +24899,7 @@ function renderClientesFaseTabela(fase) {
       td.textContent = valor || "—";
       tr.appendChild(td);
     });
+    if (selecao) selecao.linha(tr, c);
     corpo.appendChild(tr);
   });
   el(`${fase}-clientes-vazio`).classList.toggle("hidden", filtrados.length > 0);

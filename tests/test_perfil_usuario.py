@@ -263,6 +263,68 @@ class FiltroResponsaveisTest(_BaseSql):
         self.assertEqual(self._nomes("xpto")[0], 400)
 
 
+class TransferirCarteiraTest(_BaseSql):
+    """Fase 4: transferência em massa, histórico, flag, notificação; exclusão."""
+
+    def setUp(self):
+        super().setUp()
+        j = lambda r: r.get_json()["usuario"]["id"]
+        self.ana = j(self._criar(usuario="ana", nome_responsavel="Ana", area="CS", tem_carteira=True,
+                                 carteira_fases=["onboarding", "ongoing", "implantacao"]))
+        self.bia = j(self._criar(usuario="bia", nome_responsavel="Bia", area="CS", tem_carteira=True,
+                                 carteira_fases=["onboarding", "implantacao"]))
+        self.sara = j(self._criar(usuario="sara", nome_responsavel="Sara", area="Suporte"))
+        from models import Flag
+        with self.SessionLocal() as s:
+            on = Cliente(idcentral="on", cliente="On", estagio="onboarding", implantado=False,
+                         responsavel_usuario_id=self.ana, csm_nome="Ana", implantador_usuario_id=self.ana)
+            og = Cliente(idcentral="og", cliente="Og", estagio="ongoing", implantado=True,
+                         responsavel_usuario_id=self.ana, csm_nome="Ana", implantador_usuario_id=self.ana)
+            s.add_all([on, og])
+            s.flush()
+            from datetime import datetime, timezone
+            agora = datetime.now(timezone.utc)
+            s.add(Flag(cliente_id=on.id, nivel="red", status="nova", status_desde=agora, problema="x",
+                       aberta_em=agora, responsavel_usuario_id=self.ana, responsavel_nome="Ana"))
+            s.commit()
+            self.on, self.og = on.id, og.id
+
+    def _post(self, **d):
+        return self.client.post("/api/clientes/transferir-responsavel", json=d)
+
+    def test_simular_e_aplicar_csm(self):
+        r = self._post(tipo="csm", origem_id=self.ana, destino_id=self.bia, simular=True).get_json()
+        self.assertEqual([c["idcentral"] for c in r["transferiveis"]], ["on"])
+        self.assertEqual([c["idcentral"] for c in r["inelegiveis"]], ["og"])  # Bia sem ongoing
+        r = self._post(tipo="csm", origem_id=self.ana, destino_id=self.bia, motivo="Férias").get_json()
+        self.assertEqual([t["cliente"] for t in r["transferidos"]], ["On"])
+        from models import Flag, FlagEvento, HistoricoCliente, Notificacao
+        with self.SessionLocal() as s:
+            c = s.get(Cliente, self.on)
+            self.assertEqual((c.responsavel_usuario_id, c.csm_nome), (self.bia, "Bia"))
+            f = s.scalar(select(Flag))
+            self.assertEqual(f.responsavel_nome, "Bia")
+            self.assertEqual(s.scalar(select(FlagEvento.tipo)), "responsavel")
+            h = s.scalar(select(HistoricoCliente).where(HistoricoCliente.cliente_id == self.on))
+            self.assertEqual((h.titulo, h.descricao, h.origem), ("CSM: Ana → Bia", "Férias", "Transferência em massa"))
+            self.assertEqual(s.scalar(select(Notificacao.usuario_id)), self.bia)
+
+    def test_implantador_so_implantacao_aberta(self):
+        r = self._post(tipo="implantador", origem_id=self.ana, destino_id=self.bia).get_json()
+        self.assertEqual([t["idcentral"] for t in r["transferidos"]], ["on"])
+
+    def test_so_adm(self):
+        with self.client.session_transaction() as s:
+            s["app_usuario_perfil"] = "analista"
+            s["app_usuario_admin"] = False
+        self.assertEqual(self._post(tipo="csm", origem_id=self.ana, destino_id=self.bia).status_code, 403)
+
+    def test_excluir_com_clientes_ou_historico_bloqueia(self):
+        r = self.client.delete(f"/api/app-usuarios/{self.ana}")
+        self.assertEqual((r.status_code, r.get_json()["codigo"]), (409, "usar_desativar"))
+        self.assertEqual(self.client.delete(f"/api/app-usuarios/{self.sara}").status_code, 200)
+
+
 def _carregar_migracao(nome):
     caminho = pathlib.Path(__file__).resolve().parent.parent / "migrations" / "versions" / nome
     spec = importlib.util.spec_from_file_location(nome[:-3], caminho)

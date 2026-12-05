@@ -125,6 +125,32 @@ def vinculos_clientes(usuario_ids=None, sessao=None):
         return _consultar(s)
 
 
+def atribuicoes_de(sessao, usuario):
+    return {"tem_carteira": bool(usuario.tem_carteira),
+            "carteira_fases": _fases_por_usuario(sessao, UsuarioCarteiraFase, [usuario.id]).get(usuario.id, [])}
+
+
+def motivo_para_nao_excluir(usuario_id):
+    """Usuário com cliente (inclusive churn) ou com histórico não é excluído
+    — o certo é desativar (2026-12-05). None = pode excluir."""
+    with obter_sessao_leitura() as sessao:
+        u = sessao.get(Usuario, usuario_id)
+        if not u:
+            return None
+        if sessao.query(Cliente.id).filter(or_(Cliente.responsavel_usuario_id == usuario_id,
+                                               Cliente.implantador_usuario_id == usuario_id,
+                                               Cliente.vendedor_usuario_id == usuario_id)).first():
+            return "é ou foi responsável por clientes"
+        if sessao.query(LogAuditoria.id).filter(LogAuditoria.usuario_id == usuario_id).first():
+            return "tem ações registradas no histórico"
+        nome = u.nome_responsavel or u.usuario or ""
+        if nome and sessao.query(LogAuditoriaMudanca.id).filter(
+                LogAuditoriaMudanca.campo.in_(("csm", "implantador", "vendedor")),
+                or_(LogAuditoriaMudanca.valor_de == nome, LogAuditoriaMudanca.valor_para == nome)).first():
+            return "aparece no histórico de responsáveis de clientes"
+    return None
+
+
 def carteira_cobre(vinculo, area, atribuicoes):
     if not atribuicoes.get("tem_carteira"):
         return False

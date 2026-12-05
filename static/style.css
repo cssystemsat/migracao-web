@@ -5362,6 +5362,8 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 }
 .usuario-pendentes p { margin: 0 0 var(--esp-2); font-weight: 600; }
 .usuario-pendentes ul { margin: 0; padding-left: var(--esp-5); max-height: 160px; overflow: auto; }
+.transferir-clientes { flex-direction: column; max-height: 240px; overflow: auto; }
+.th-selecao, .td-selecao { width: 28px; }
 .usuario-chip { background: #f1f5f9; color: #334155; margin: 0 var(--esp-1) var(--esp-1) 0; }
 
 .usuario-senha-linha { display: flex; gap: 6px; }

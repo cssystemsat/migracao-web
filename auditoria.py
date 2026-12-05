@@ -46,7 +46,7 @@ def _resumo_mudancas(mudancas):
 def registrar_acao(*, acao, entidade_tipo, entidade_id, entidade_nome="",
                     mudancas=None, titulo, cliente_id=None, idcentral="",
                     cliente_nome="", tipo_historico="auditoria", tarefa_id=None,
-                    metadados=None):
+                    metadados=None, descricao=None, origem_historico=None):
     """Escreve LogAuditoria (+ LogAuditoriaMudanca) sempre; se cliente_id for
     passado, escreve também um HistoricoCliente (autor = usuário da sessão).
     Tudo numa única `with obter_sessao()` (atômico entre as duas tabelas).
@@ -88,9 +88,9 @@ def registrar_acao(*, acao, entidade_tipo, entidade_id, entidade_nome="",
                     idcentral=idcentral,
                     cliente_nome=cliente_nome,
                     tipo=tipo_historico,
-                    origem=ORIGEM_HISTORICO_POR_ENTIDADE.get(entidade_tipo, "Sistema"),
+                    origem=origem_historico or ORIGEM_HISTORICO_POR_ENTIDADE.get(entidade_tipo, "Sistema"),
                     titulo=titulo,
-                    descricao=_resumo_mudancas(mudancas) if mudancas else None,
+                    descricao=descricao if descricao is not None else (_resumo_mudancas(mudancas) if mudancas else None),
                     autor_id=usuario_id,
                     autor_nome=usuario_nome,
                     tarefa_id=tarefa_id,
@@ -102,4 +102,33 @@ def registrar_acao(*, acao, entidade_tipo, entidade_id, entidade_nome="",
             "Falha ao registrar auditoria (acao=%s, entidade=%s/%s) - Firestore ja foi "
             "atualizado, so o rastro em SQL que nao gravou.",
             acao, entidade_tipo, entidade_id,
+        )
+
+
+# --- Troca de responsável do cliente (2026-12-05) ----------------------------
+# Função ÚNICA pra todos os pontos (edição do cliente, transferência em massa,
+# planilha): uma linha legível por troca no histórico da ficha ("Comercial:
+# X → Y"), com origem e motivo (vira a descrição/comentário). Os campos
+# csm/implantador/vendedor em log_auditoria_mudanca alimentam também os
+# filtros de "quem já foi responsável" (usuarios_sql.nomes_responsaveis_filtro).
+CAMPOS_RESPONSAVEL = {"csm": "CSM", "implantador": "Implantador", "vendedor": "Comercial"}
+ORIGENS_TROCA_RESPONSAVEL = {"ficha": "Edição do cliente", "transferencia": "Transferência em massa",
+                             "planilha": "Planilha"}
+
+
+def registrar_trocas_responsavel(*, cliente_id, idcentral, cliente_nome, trocas, origem, motivo=""):
+    """`trocas`: [(campo, nome_de, nome_para)] com campo em CAMPOS_RESPONSAVEL."""
+    for campo, de, para in trocas:
+        de, para = (de or "").strip(), (para or "").strip()
+        if de == para:
+            continue
+        rotulo = CAMPOS_RESPONSAVEL[campo]
+        registrar_acao(
+            acao="trocar_responsavel", entidade_tipo="cliente", entidade_id=cliente_id,
+            entidade_nome=cliente_nome,
+            mudancas=[{"campo": campo, "rotulo": rotulo, "valor_de": de, "valor_para": para}],
+            titulo=f"{rotulo}: {de or '—'} → {para or '—'}",
+            cliente_id=cliente_id, idcentral=idcentral, cliente_nome=cliente_nome,
+            descricao=(motivo or "").strip() or "", origem_historico=ORIGENS_TROCA_RESPONSAVEL[origem],
+            metadados={"origem": origem, "motivo": (motivo or "").strip()},
         )
