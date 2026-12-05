@@ -797,3 +797,10 @@ window.addEventListener("popstate", (e) => {
   );
 });
 
+
+document.querySelectorAll(".menu-cabecalho").forEach((cabecalho) => {
+  cabecalho.addEventListener("click", () => {
+    cabecalho.closest(".menu-grupo").classList.toggle("aberto");
+  });
+});
+

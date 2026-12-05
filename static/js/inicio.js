@@ -1,10 +1,3 @@
-document.querySelectorAll(".menu-cabecalho").forEach((cabecalho) => {
-  cabecalho.addEventListener("click", () => {
-    cabecalho.closest(".menu-grupo").classList.toggle("aberto");
-  });
-});
-
-
 const rotaInicial = resolverCaminho(window.location.pathname);
 irParaTela(rotaInicial.tela, {
   semHistorico: true,
