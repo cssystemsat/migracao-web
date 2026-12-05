@@ -369,6 +369,31 @@ aplicação.
     `zerar_dados_cliente.py`, destrutivo).
 - `backups/` — gerado localmente pelos scripts; **não vai pro git** (contém
   dados de cliente).
+- Frontend: `templates/index.html` (todas as telas), `static/style.css` e o
+  JavaScript, que está sendo dividido por assunto (ver "Divisão do
+  script.js por assunto" no `HISTORICO_DECISOES.md`):
+  - `static/js/nucleo.js` — base usada por todas as telas: `el`,
+    `escalaUi`, `parseJsonResponse`, `USUARIO_PERFIL_ATUAL`/
+    `USUARIO_ID_ATUAL`, ícone da engrenagem, colar data em
+    `input[type=date]`; painel de Saída (`setSaida`, `mostrarErro`,
+    `mostrarPlaceholder`, `mostrarTabela`, Exportar Excel, Limpar);
+    `criarComboboxPesquisavel`; `formatarMoedaBRL`/`formatarDataBRSimples`;
+    barra de filtros padrão.
+  - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
+  - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
+    (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
+    `script.js`. Todos dividem o mesmo escopo global, então uma função de
+    um arquivo chama a de outro pelo nome, sem import.
+  - **Regra da ordem:** código que roda ao carregar o arquivo (listener
+    registrado no topo, `const x = el(...)`, IIFE, chamada solta) só pode
+    usar nomes de arquivos carregados **antes**. Dentro de função chamada
+    depois (clique, resposta de `fetch`), pode usar qualquer arquivo — ex.:
+    `setSaida` e `mostrarTabela` no `nucleo.js` usam `estado`, que está no
+    `script.js`.
+  - **Nome no topo é único entre todos os arquivos:** `let`/`const`
+    repetido em outro arquivo derruba o arquivo inteiro (SyntaxError);
+    `function` repetida não dá erro, a do arquivo carregado depois vence
+    em silêncio.
 - Fluxo de trabalho em dupla (branches, commits, migrações): ver
   `CONTRIBUTING.md`.
 
@@ -440,7 +465,7 @@ realmente diferente (ex.: composer de comentário sem borda).
 ## Componente de barra de filtros (2026-12-02)
 
 Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
-"Barra de filtros" no fim de `static/style.css` + helpers em `script.js`
+"Barra de filtros" no fim de `static/style.css` + helpers em `static/js/nucleo.js`
 (`filtroCampo`, `montarBarraFiltrosToolbar`, `filtrosAtualizarEstado`,
 `filtrosLimpar`).
 
