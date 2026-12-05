@@ -1564,3 +1564,30 @@ com a partida do app sempre no fim do `script.js`.
   mas nenhuma versão do front chamou essa rota (conferido no histórico do
   git), apesar da entrada "Tela Churn do CRM… (2026-11-26)" citar
   "exportar Excel".
+
+## Pendências da divisão: estado e helpers no núcleo (2026-12-05)
+
+Passo 1 do `docs/MAPA_DIVISAO_SCRIPT.md`, antes do `dashboard.js`. Helpers
+genéricos que estavam dentro de seções de tela foram movidos sem mudar
+nenhuma linha (187 linhas, todas marcadas como movidas no
+`--color-moved`):
+
+- **`nucleo.js`:** `estado`, `clienteUsaMarcos`, `clienteCancelado`,
+  `diasSemAtividade`, `diasEntre`, `diasDesdeEntrada`, `CORES_SSX`,
+  `elConteudoPrincipal`, `formatarDataBR`, `formatarHoraBR`,
+  `dataLocalIsoDe` e `horaLocalDe`.
+- **`navegacao.js`:** Voltar da sidebar e clique na raiz do breadcrumb
+  (`sidebarVoltar`, `destinoVoltar`, `atualizarSidebarVoltar`) e
+  `irParaFicha` (saiu do `crm.js`).
+- **`crm.js`:** o clique do botão Projetos da sidebar.
+- **Por que `estado` no núcleo:** o conversor KML chama
+  `limparConversor()` no carregamento, e ela usa `estado`. Se o
+  `estado` fosse junto com o login SSX para o `ferramentas.js` (carregado
+  depois dos conversores), o KML quebraria. No núcleo, nenhum arquivo usa no
+  carregamento algo de arquivo posterior (conferido com parser). Para não
+  virar depósito, o `estado` ganhou um comentário (commit separado, a
+  única linha nova do passo): guarda a sessão SSX, a Importação/Consulta e
+  os conversores; estado novo de tela fica no arquivo da tela.
+- **Ficam onde estão:** `clienteAtrasadoNoMarco` (usa `marcoAtrasado`, de
+  Implantação), `formatarNumeroBR`/`formatarCoordenada` (só o
+  Quebra-String usa).

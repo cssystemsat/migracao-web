@@ -15,10 +15,10 @@ declaração da faixa), não pelo número.
 
 | Arquivo | Situação |
 |---|---|
-| `js/nucleo.js` | feito (helpers, painel de Saída, combobox, filtros, fase/responsável exibidos) |
-| `js/navegacao.js` | feito (tema, sidebar, navegação principal, busca global) |
+| `js/nucleo.js` | feito (helpers, painel de Saída, combobox, filtros, fase/responsável exibidos, `estado` e os helpers das pendências) |
+| `js/navegacao.js` | feito (tema, sidebar, navegação principal, Voltar/breadcrumb, `irParaFicha`, busca global) |
 | `js/crm.js` | feito (Dashboard CRM, Clientes, NPS, Flags, Churn, Projetos) |
-| `script.js` | ~31.200 linhas restantes, divididas abaixo |
+| `script.js` | ~31.000 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -47,7 +47,7 @@ no servidor local.
 | # | Arquivo(s) | Por que nesta posição |
 |---|---|---|
 | ✓ | `crm.js` | feito |
-| 1 | **Pendências** (seção abaixo) | sem elas, `conversores/kml.js` quebraria (usa `estado` no carregamento) e os conversores dependeriam uns dos outros |
+| ✓ | **Pendências** (seção abaixo; feito) | sem elas, `conversores/kml.js` quebraria (usa `estado` no carregamento) e os conversores dependeriam uns dos outros |
 | 2 | `dashboard.js` | não depende de nenhuma outra tela no carregamento |
 | 3 | `implantacao.js` | precisa vir antes da Ficha (`ficha-historico` e `ficha-abas` usam constantes e elementos dele no carregamento) |
 | 4 | `migracao.js` | independente |
@@ -66,7 +66,8 @@ Ordem final das tags: `nucleo` → `navegacao` → `crm` → `dashboard` →
 
 ## Pontos que hoje violariam a regra
 
-Na ordem acima, **sem** as pendências, há uma única violação:
+Nenhum: com as pendências feitas (`estado` no `nucleo.js`), a única
+violação prevista deixou de existir. Era esta:
 
 - `conversores/kml.js`, linha 6117: `limparConversor();` roda no
   carregamento e usa `estado`, que ficaria no `ferramentas.js` (carregado
@@ -88,9 +89,11 @@ pela ordem acima):
   `usuarios.js` (`configPainelAtual`, via `destinoVoltar`); ok porque o
   `script.js` é o último.
 
-## Pendências de movimentação (PR pequeno, antes do `dashboard.js`)
+## Pendências de movimentação (feito)
 
-Helpers genéricos que estão dentro de seções de tela. Só movimento.
+Helpers genéricos que estavam dentro de seções de tela. Movidos só com
+movimento (as faixas abaixo são do `b7aeb93`); o único acréscimo foi o
+comentário acima do `estado`, em commit separado.
 
 | Nome | Faixa (b7aeb93) | Está em | Usado por | Vai para |
 |---|---|---|---|---|

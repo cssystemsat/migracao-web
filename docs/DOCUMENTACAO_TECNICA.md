@@ -385,21 +385,28 @@ aplicação.
     `emImplantacao`, `chaveFaseExibida`, `faseExibida`,
     `responsavelExibido`); `normalizarBusca` (minúsculo e sem acento) e
     `criarCampoFiltroLista` (campo "Filtrar" das barras de
-    Implantação/Migração).
+    Implantação/Migração); `estado` (sessão SSX, Importação/Consulta e
+    conversores — não pendurar estado novo de tela nele); situação do
+    cliente (`clienteUsaMarcos`, `clienteCancelado`, `diasSemAtividade`,
+    `diasEntre`, `diasDesdeEntrada`); datas (`formatarDataBR`,
+    `formatarHoraBR`, `dataLocalIsoDe`, `horaLocalDe`); `CORES_SSX`
+    (cores do manual SSX) e `elConteudoPrincipal` (`main.conteudo`).
   - `static/js/navegacao.js` — tema escuro (`aplicarTema`), sidebar
     minimizável e grupos da sidebar, navegação principal (`TELAS_NAV`,
     `NAV_BOTOES`, `resolverCaminho`, `irParaTela`, `CAMINHO_POR_TELA`,
-    título/breadcrumb da topbar, Voltar) e busca global da topbar.
+    título/breadcrumb da topbar, Voltar da sidebar e clique na raiz do
+    breadcrumb), `irParaFicha` e busca global da topbar.
     Os listeners de clique dos botões da sidebar e o início do app
     (`resolverCaminho(location.pathname)` + `irParaTela`, no fim do
     `script.js`) continuam no `script.js` e usam esses nomes no
     carregamento, por isso este arquivo vem antes dele.
   - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
-    estado), CRM → Clientes, CRM → NPS (inclui `irParaFicha`), quadro de
+    estado), CRM → Clientes, CRM → NPS, quadro de
     Flags e os componentes de flag (modal da ocorrência, encerrar, nova
     flag), formulário de churn/cancelamento (usado também pela Ficha e pelo
     "Virou churn"), página CRM → Churn e CRM → Projetos (lista, "escolher
-    cliente" e modal "Novo projeto"). Ficam fora: Flag na Ficha e a tag
+    cliente", modal "Novo projeto" e o clique do botão Projetos da
+    sidebar). Ficam fora: Flag na Ficha e a tag
     "Cancelado em" (vão para o `ficha.js`), a aba Projetos da Ficha
     (`construirCardProjeto`, `requisicaoProjeto`), os dashboards de
     Implantação/Onboarding e a lista Onboarding/Ongoing.
@@ -414,7 +421,7 @@ aplicação.
     registrado no topo, `const x = el(...)`, IIFE, chamada solta) só pode
     usar nomes de arquivos carregados **antes**. Dentro de função chamada
     depois (clique, resposta de `fetch`), pode usar qualquer arquivo — ex.:
-    `setSaida` e `mostrarTabela` no `nucleo.js` usam `estado`, que está no
+    `irParaFicha` no `navegacao.js` chama `podeSairDaAbaFicha`, que está no
     `script.js`.
   - **Nome no topo é único entre todos os arquivos:** `let`/`const`
     repetido em outro arquivo derruba o arquivo inteiro (SyntaxError);
