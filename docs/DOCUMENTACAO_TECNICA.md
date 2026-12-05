@@ -152,6 +152,15 @@
    `app.py`, com cópia igual no `static/script.js`. A validação passa por
    `_ler_area_subarea_cargo`: valor antigo fora da lista é mantido enquanto
    ninguém o troca, e subárea que não pertence à área é descartada.
+   **Carteira e supervisão (2026-12-05):** `usuarios.tem_carteira` +
+   `usuario_carteira_fases(usuario_id, fase)` e
+   `usuario_supervisao_fases(usuario_id, fase)` (PK composta, CHECK na
+   fase). Fases = `usuarios_sql.FASES_EQUIPE` (implantacao, onboarding,
+   ongoing). Regras em `usuarios_sql.validar_atribuicoes`: só CS e
+   Comercial têm carteira; só CS tem fases e supervisão; CS com carteira
+   precisa de ≥1 fase. Lista de responsável por carteira:
+   `/api/app-usuarios/opcoes?carteira=CS&fase=<fase>` ou `?carteira=Comercial`.
+   `subarea` é legado até a limpeza final do plano do perfil.
 2. **Credencial SSX do cliente**: sessão/login na plataforma de rastreamento
    real (`BASE_URL = https://integration.systemsatx.com.br`), usada para
    autenticar operações (importação, consulta, comando) em nome de uma

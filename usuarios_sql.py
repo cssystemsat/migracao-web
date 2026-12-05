@@ -17,7 +17,112 @@ from sqlalchemy import func
 from werkzeug.security import generate_password_hash
 
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Usuario, UsuarioFoto
+from models import Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
+
+
+# --- Atribuições: carteira e supervisão (2026-12-05) -------------------------
+# A área decide em qual lista de responsável a pessoa entra (ver
+# docs/HISTORICO_DECISOES.md). Supervisão não concede permissão nenhuma.
+FASES_EQUIPE = ("implantacao", "onboarding", "ongoing")  # = CHECK em models.py
+FASES_EQUIPE_ROTULO = {"implantacao": "Implantação", "onboarding": "Onboarding", "ongoing": "Ongoing"}
+AREA_CARTEIRA_COM_FASES = "CS"
+AREA_CARTEIRA_SEM_FASES = "Comercial"
+AREAS_COM_CARTEIRA = (AREA_CARTEIRA_COM_FASES, AREA_CARTEIRA_SEM_FASES)
+AREAS_COM_SUPERVISAO = (AREA_CARTEIRA_COM_FASES,)
+
+# Subárea legada (texto da tela antiga) -> código de fase.
+_FASE_POR_SUBAREA = {"implantação": "implantacao", "implantacao": "implantacao",
+                     "onboarding": "onboarding", "ongoing": "ongoing"}
+
+
+class AtribuicaoInvalida(ValueError):
+    """Combinação de área/carteira/supervisão que as regras não permitem."""
+
+
+def fase_da_subarea(subarea):
+    return _FASE_POR_SUBAREA.get((subarea or "").strip().lower())
+
+
+def _ordenar_fases(fases):
+    return [f for f in FASES_EQUIPE if f in set(fases)]
+
+
+def atribuicoes_padrao(area, subarea=None):
+    """Pré-marcação a partir da área (e da subárea legada, enquanto existir):
+    CS -> carteira na fase da subárea (sem subárea = sem carteira); Comercial
+    -> com carteira; demais -> nada. Mesma regra da migração de dados."""
+    if area == AREA_CARTEIRA_SEM_FASES:
+        return {"tem_carteira": True, "carteira_fases": [], "supervisiona": []}
+    if area == AREA_CARTEIRA_COM_FASES:
+        fase = fase_da_subarea(subarea)
+        return {"tem_carteira": bool(fase), "carteira_fases": [fase] if fase else [], "supervisiona": []}
+    return {"tem_carteira": False, "carteira_fases": [], "supervisiona": []}
+
+
+def validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona):
+    """Normaliza e valida. Devolve dict pronto pra gravar ou levanta
+    AtribuicaoInvalida com a mensagem pro usuário. Fase fora da lista é erro
+    (não é descartada em silêncio)."""
+    carteira_fases = [str(f).strip().lower() for f in (carteira_fases or []) if str(f).strip()]
+    supervisiona = [str(f).strip().lower() for f in (supervisiona or []) if str(f).strip()]
+    invalidas = sorted({f for f in carteira_fases + supervisiona if f not in FASES_EQUIPE})
+    if invalidas:
+        raise AtribuicaoInvalida(f"Fase inválida: {', '.join(invalidas)}.")
+    tem_carteira = bool(tem_carteira)
+    if not tem_carteira:
+        carteira_fases = []  # carteira desligada descarta as fases, em qualquer área
+
+    if supervisiona and area not in AREAS_COM_SUPERVISAO:
+        raise AtribuicaoInvalida("Só usuários da área CS podem supervisionar fases.")
+    if tem_carteira and area not in AREAS_COM_CARTEIRA:
+        raise AtribuicaoInvalida("Só usuários das áreas CS e Comercial podem ter carteira de clientes.")
+    if area == AREA_CARTEIRA_COM_FASES:
+        if tem_carteira and not carteira_fases:
+            raise AtribuicaoInvalida("Marque pelo menos uma fase da carteira.")
+    elif carteira_fases:
+        raise AtribuicaoInvalida("Fases da carteira só existem para a área CS.")
+    return {"tem_carteira": tem_carteira, "carteira_fases": _ordenar_fases(carteira_fases),
+            "supervisiona": _ordenar_fases(supervisiona)}
+
+
+def _fases_por_usuario(sessao, modelo, ids=None):
+    consulta = sessao.query(modelo.usuario_id, modelo.fase)
+    if ids is not None:
+        consulta = consulta.filter(modelo.usuario_id.in_(list(ids)))
+    mapa = {}
+    for uid, fase in consulta:
+        mapa.setdefault(uid, []).append(fase)
+    return {uid: _ordenar_fases(fases) for uid, fases in mapa.items()}
+
+
+def _atribuicoes_dict(usuario, carteira, supervisao):
+    supervisiona = supervisao.get(usuario.id, [])
+    return {
+        "tem_carteira": bool(usuario.tem_carteira),
+        "carteira_fases": carteira.get(usuario.id, []),
+        "supervisiona": supervisiona,
+        # Compatibilidade com o modal antigo (1 fase só) até a tela nova.
+        "supervisor_fase": supervisiona[0] if supervisiona else "",
+    }
+
+
+def _gravar_fases(sessao, modelo, usuario_id, fases):
+    sessao.query(modelo).filter(modelo.usuario_id == usuario_id).delete(synchronize_session=False)
+    for fase in fases:
+        sessao.add(modelo(usuario_id=usuario_id, fase=fase))
+
+
+def _gravar_atribuicoes(sessao, usuario, atribuicoes):
+    usuario.tem_carteira = atribuicoes["tem_carteira"]
+    _gravar_fases(sessao, UsuarioCarteiraFase, usuario.id, atribuicoes["carteira_fases"])
+    _gravar_fases(sessao, UsuarioSupervisaoFase, usuario.id, atribuicoes["supervisiona"])
+
+
+def _dict_com_atribuicoes(sessao, usuario, foto=None):
+    d = _usuario_para_dict(usuario, foto)
+    d.update(_atribuicoes_dict(usuario, _fases_por_usuario(sessao, UsuarioCarteiraFase, [usuario.id]),
+                               _fases_por_usuario(sessao, UsuarioSupervisaoFase, [usuario.id])))
+    return d
 
 
 def _usuario_para_dict(usuario, foto=None):
@@ -56,7 +161,7 @@ def buscar_usuario(usuario):
         if not alvo:
             return None
         foto = sessao.get(UsuarioFoto, alvo.id)
-        return _usuario_para_dict(alvo, foto.foto if foto else None)
+        return _dict_com_atribuicoes(sessao, alvo, foto.foto if foto else None)
 
 
 def buscar_usuario_por_id(usuario_id):
@@ -67,7 +172,7 @@ def buscar_usuario_por_id(usuario_id):
         if not alvo:
             return None
         foto = sessao.get(UsuarioFoto, usuario_id)
-        return _usuario_para_dict(alvo, foto.foto if foto else None)
+        return _dict_com_atribuicoes(sessao, alvo, foto.foto if foto else None)
 
 
 def contar_admins(excluir_id=None):
@@ -79,7 +184,10 @@ def contar_admins(excluir_id=None):
 
 
 def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subarea=None, cargo=None,
-                  nome="", sobrenome="", senha_provisoria=False):
+                  nome="", sobrenome="", senha_provisoria=False, atribuicoes=None):
+    """`atribuicoes` já validado (validar_atribuicoes); None = padrão da área."""
+    if atribuicoes is None:
+        atribuicoes = atribuicoes_padrao(area, subarea)
     novo = Usuario(
         id=uuid.uuid4().hex,
         usuario=usuario,
@@ -96,20 +204,25 @@ def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subare
     )
     with obter_sessao() as sessao:
         sessao.add(novo)
-        return _usuario_para_dict(novo)
+        sessao.flush()
+        _gravar_atribuicoes(sessao, novo, atribuicoes)
+        return _dict_com_atribuicoes(sessao, novo)
 
 
-def atualizar_usuario(usuario_id, **campos):
+def atualizar_usuario(usuario_id, atribuicoes=None, **campos):
     """Seta só os atributos passados em `campos` (substitui o doc_ref.set()
-    do Firestore, que reescrevia o documento inteiro). Nunca toca a foto."""
+    do Firestore, que reescrevia o documento inteiro). Nunca toca a foto.
+    `atribuicoes` (validado) regrava carteira e supervisão; None = não mexe."""
     with obter_sessao() as sessao:
         alvo = sessao.get(Usuario, usuario_id)
         if not alvo:
             return None
         for campo, valor in campos.items():
             setattr(alvo, campo, valor)
+        if atribuicoes is not None:
+            _gravar_atribuicoes(sessao, alvo, atribuicoes)
         foto = sessao.get(UsuarioFoto, usuario_id)
-        return _usuario_para_dict(alvo, foto.foto if foto else None)
+        return _dict_com_atribuicoes(sessao, alvo, foto.foto if foto else None)
 
 
 def excluir_usuario(usuario_id):
@@ -175,6 +288,8 @@ def obter_foto(usuario_id):
 def listar_usuarios():
     """Sem foto — não é usada na listagem de Gerenciar Usuários."""
     with obter_sessao_leitura() as sessao:
+        carteira = _fases_por_usuario(sessao, UsuarioCarteiraFase)
+        supervisao = _fases_por_usuario(sessao, UsuarioSupervisaoFase)
         return [
             {
                 "id": u.id,
@@ -183,6 +298,7 @@ def listar_usuarios():
                 "area": u.area or "",
                 "subarea": u.subarea or "",
                 "cargo": u.cargo or "",
+                **_atribuicoes_dict(u, carteira, supervisao),
                 "nome_responsavel": u.nome_responsavel,
                 "nome": u.nome or "",
                 "sobrenome": u.sobrenome or "",
@@ -194,13 +310,23 @@ def listar_usuarios():
         ]
 
 
-def listar_usuarios_opcoes(area="", area_prefix="", subareas=None):
+def listar_usuarios_opcoes(area="", area_prefix="", subareas=None, carteira="", fase=""):
     """`subareas` (lista) filtra pela subárea — ex.: CS de Onboarding não
-    aparece onde só cabe CS de Ongoing (2026-12-01)."""
+    aparece onde só cabe CS de Ongoing (2026-12-01). LEGADO: as telas passam
+    a usar `carteira` (área: "CS" | "Comercial") + `fase` (só CS), que
+    lista os ativos daquela área COM carteira, na fase pedida."""
     subareas = {s.strip().lower() for s in (subareas or []) if s.strip()}
+    carteira = (carteira or "").strip()
+    fase = (fase or "").strip().lower()
     with obter_sessao_leitura() as sessao:
+        consulta = sessao.query(Usuario).filter(Usuario.ativo.is_(True))
+        if carteira:
+            consulta = consulta.filter(Usuario.area == carteira, Usuario.tem_carteira.is_(True))
+            if fase and carteira == AREA_CARTEIRA_COM_FASES:
+                consulta = consulta.filter(Usuario.id.in_(
+                    sessao.query(UsuarioCarteiraFase.usuario_id).filter(UsuarioCarteiraFase.fase == fase)))
         lista = []
-        for u in sessao.query(Usuario).filter(Usuario.ativo.is_(True)).all():
+        for u in consulta.all():
             area_usuario = u.area or ""
             if area and area_usuario != area:
                 continue

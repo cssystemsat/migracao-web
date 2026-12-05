@@ -1267,3 +1267,35 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   cadastral, que mostra a flag só leitura) e a ponte provisória do backend
   (`_aplicar_flag_do_formulario`) foi removida: criar/editar cliente
   ignora `flag` de novo.
+
+## 2026-12-05 — Perfil do usuário: carteira e supervisão separadas (fase 1)
+
+- **Problema:** a `subarea` fazia dois papéis (equipe que a pessoa
+  supervisiona e clientes com que trabalha). Quebra no supervisor de
+  Onboarding com carteira de Ongoing e em quem não tem carteira (Suporte).
+- **Decisão:** a **área** decide em qual lista de responsável a pessoa entra
+  (sem conceito separado de "papel"). CS com carteira → CSM (fase =
+  `estagio` do cliente) e Implantador (fase `implantacao`), conforme as
+  fases marcadas. Comercial com carteira → Consultor Comercial, **sem fase**
+  (o vendedor é um só pra vida toda do cliente; só troca por rotatividade).
+  Demais áreas: sem carteira. Supervisão: N fases, só CS, não dá permissão
+  (permissão continua vindo de `perfil`). Cargo e o resto da área: informativos.
+- **Modelo:** `usuarios.tem_carteira` (bool — o Comercial não tem fase, então
+  "tem carteira" não dá pra derivar só das fases) + `usuario_carteira_fases`
+  + `usuario_supervisao_fases`. Fases como constante de código + CHECK (não
+  tabela), como o resto do código já trata fases.
+- **Migração `a9d3f6c2e815`:** CS com subárea → carteira nessa fase;
+  Comercial → com carteira; demais → sem. Supervisão: luiz.felipe →
+  onboarding, rafaela → ongoing; outro Supervisor de CS → fase da subárea.
+  A `c4f8a2d6b913` (Flags), que ainda não tinha ido pra produção (head era
+  `b7e3d1f9a2c4`), foi reescrita em cima dela e **não cria mais**
+  `usuarios.supervisor_fase`.
+- **Transição:** `subarea` continua no banco e nas listas atuais até a fase
+  de listas/filtros; o modal antigo ainda manda `supervisor_fase` (1 fase),
+  aceito como compatibilidade. Criação sem os campos novos usa o padrão da
+  área (mesma regra da migração).
+- **Próximas fases (aprovadas):** 2 modal/tabela da Equipe + bloqueio 409;
+  3 listas de responsável e filtros por CSM/Comercial (incluindo quem já foi
+  responsável); 4 Transferir carteira (só adm; CSM, Implantador e Comercial; entradas: Equipe, seleção múltipla nas listas de clientes e o bloqueio 409; destino ativo e elegível por cliente; grava id + nome e registra no histórico do cliente); 5 Flags (fase do cliente, implantação
+  → supervisor de Implantação senão Onboarding, todos menos o próprio CSM);
+  6 limpeza (`subarea`, compatibilidades, avaliar colunas Hunter/Farm).

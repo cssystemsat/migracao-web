@@ -127,6 +127,35 @@ AREAS_USUARIO = {
 CARGOS_USUARIO = ["Analista", "Supervisor", "Gestor"]
 
 
+def _lista_do_payload(valor):
+    if isinstance(valor, str):
+        return [v for v in valor.split(",") if v.strip()]
+    return list(valor or [])
+
+
+def _ler_atribuicoes(data, area, subarea, atual=None):
+    """Carteira e supervisão do payload (2026-12-05), validadas contra a
+    área (usuarios_sql.validar_atribuicoes — levanta AtribuicaoInvalida).
+    Campo ausente: na criação usa o padrão da área; na edição mantém o
+    atual. `supervisor_fase` (1 fase, modal antigo) ainda é aceito."""
+    if atual is None:
+        base = usuarios_sql.atribuicoes_padrao(area, subarea)
+    else:
+        base = {k: atual.get(k) for k in ("tem_carteira", "carteira_fases", "supervisiona")}
+    tem_carteira = data["tem_carteira"] if "tem_carteira" in data else base["tem_carteira"]
+    if "carteira_fases" in data:
+        carteira_fases = _lista_do_payload(data["carteira_fases"])
+    else:
+        carteira_fases = base["carteira_fases"]
+    if "supervisiona" in data:
+        supervisiona = _lista_do_payload(data["supervisiona"])
+    elif "supervisor_fase" in data:
+        supervisiona = _lista_do_payload(data["supervisor_fase"] or "")
+    else:
+        supervisiona = base["supervisiona"]
+    return usuarios_sql.validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona)
+
+
 def _ler_area_subarea_cargo(data, atual=None):
     """Valida área/subárea/cargo vindos do form. Valor fora da lista vira None,
     exceto quando é o valor que o usuário já tinha (`atual`) — senão qualquer
@@ -363,7 +392,11 @@ def listar_app_usuarios_opcoes():
     area_prefix = request.args.get("area_prefix", "").strip()
     # ?subarea=Onboarding,Implantação — separado por vírgula.
     subareas = [s for s in request.args.get("subarea", "").split(",") if s.strip()]
-    lista = usuarios_sql.listar_usuarios_opcoes(area=area, area_prefix=area_prefix, subareas=subareas)
+    # ?carteira=CS&fase=onboarding | ?carteira=Comercial — lista de
+    # responsável pela carteira (2026-12-05); substitui area/subarea.
+    lista = usuarios_sql.listar_usuarios_opcoes(
+        area=area, area_prefix=area_prefix, subareas=subareas,
+        carteira=request.args.get("carteira", ""), fase=request.args.get("fase", ""))
     return jsonify(ok=True, usuarios=lista)
 
 
@@ -387,15 +420,25 @@ def criar_app_usuario():
         return jsonify(ok=False, error="A senha deve ter pelo menos 4 caracteres."), 400
     if usuarios_sql.buscar_usuario(usuario):
         return jsonify(ok=False, error="Já existe um usuário com esse nome."), 400
+    try:
+        atribuicoes = _ler_atribuicoes(data, area, subarea)
+    except usuarios_sql.AtribuicaoInvalida as e:
+        return jsonify(ok=False, error=str(e)), 400
     novo = usuarios_sql.criar_usuario(
         usuario, senha, perfil=perfil, area=area, subarea=subarea, cargo=cargo,
         nome_responsavel=nome_responsavel, nome=nome, sobrenome=sobrenome, senha_provisoria=True,
+        atribuicoes=atribuicoes,
     )
-    return jsonify(ok=True, usuario=dict(
-        id=novo["id"], usuario=novo["usuario"], perfil=novo["perfil"], area=novo["area"] or "",
-        subarea=novo["subarea"] or "", cargo=novo["cargo"] or "",
-        nome_responsavel=novo["nome_responsavel"],
-    ))
+    return jsonify(ok=True, usuario=_usuario_resposta(novo))
+
+
+def _usuario_resposta(u):
+    return dict(
+        id=u["id"], usuario=u["usuario"], perfil=u["perfil"], area=u["area"] or "",
+        subarea=u["subarea"] or "", cargo=u["cargo"] or "", nome_responsavel=u["nome_responsavel"],
+        tem_carteira=u["tem_carteira"], carteira_fases=u["carteira_fases"],
+        supervisiona=u["supervisiona"], supervisor_fase=u["supervisor_fase"],
+    )
 
 
 def _slug_usuario(nome):
@@ -426,6 +469,10 @@ def criar_app_usuarios_lote():
     if perfil not in PERFIS_USUARIO:
         perfil = "visualizacao"
     area, subarea, cargo = _ler_area_subarea_cargo(data)
+    try:
+        atribuicoes = _ler_atribuicoes(data, area, subarea)
+    except usuarios_sql.AtribuicaoInvalida as e:
+        return jsonify(ok=False, error=str(e)), 400
 
     criados = []
     for nome in nomes:
@@ -437,7 +484,7 @@ def criar_app_usuarios_lote():
             sufixo += 1
         novo = usuarios_sql.criar_usuario(
             candidato, secrets.token_urlsafe(12), perfil=perfil, area=area, subarea=subarea,
-            cargo=cargo, nome_responsavel=nome, senha_provisoria=True,
+            cargo=cargo, nome_responsavel=nome, senha_provisoria=True, atribuicoes=atribuicoes,
         )
         criados.append({"usuario": novo["usuario"], "nome_responsavel": nome})
     return jsonify(ok=True, criados=criados)
@@ -465,6 +512,10 @@ def editar_app_usuario(usuario_id):
 
     if not novo_nome:
         return jsonify(ok=False, error="Informe o nome do usuário."), 400
+    try:
+        atribuicoes = _ler_atribuicoes(data, nova_area, nova_subarea, atual)
+    except usuarios_sql.AtribuicaoInvalida as e:
+        return jsonify(ok=False, error=str(e)), 400
     if nova_senha and len(nova_senha) < 4:
         return jsonify(ok=False, error="A senha deve ter pelo menos 4 caracteres."), 400
 
@@ -497,18 +548,14 @@ def editar_app_usuario(usuario_id):
         # Admin definiu/restaurou a senha: vira provisória até a pessoa trocar.
         campos["senha_provisoria"] = True
 
-    usuarios_sql.atualizar_usuario(usuario_id, **campos)
+    salvo = usuarios_sql.atualizar_usuario(usuario_id, atribuicoes=atribuicoes, **campos)
 
     if usuario_id == session.get("app_usuario_id"):
         session["app_usuario_nome"] = novo_nome
         session["app_usuario_perfil"] = novo_perfil
         session["app_usuario_responsavel"] = novo_responsavel
 
-    return jsonify(ok=True, usuario=dict(
-        id=usuario_id, usuario=novo_nome, perfil=novo_perfil, area=nova_area or "",
-        subarea=nova_subarea or "", cargo=novo_cargo or "",
-        nome_responsavel=novo_responsavel,
-    ))
+    return jsonify(ok=True, usuario=_usuario_resposta(salvo))
 
 
 @app.route("/api/app-usuarios/<usuario_id>/ativo", methods=["PUT"])
@@ -2346,6 +2393,11 @@ def _garantir_implantado_por_fase(cliente):
     return atualizado or {**cliente, **campos}
 
 
+def _usuario_autor():
+    return (session.get("app_usuario_id"),
+            session.get("app_usuario_responsavel") or session.get("app_usuario_nome", ""))
+
+
 @app.route("/api/clientes", methods=["POST"])
 def criar_cliente():
     data = request.get_json(force=True) or {}
@@ -2393,11 +2445,6 @@ def editar_cliente(cliente_id):
     # formulário geral não manda mais esses campos, então sem isso qualquer
     # edição comum (nome, objetivo...) resetaria o progresso pro Marco 1.
     dados["etapa"] = atual["etapa"]
-def _usuario_autor():
-    return (session.get("app_usuario_id"),
-            session.get("app_usuario_responsavel") or session.get("app_usuario_nome", ""))
-
-
     dados["marcos_concluidos"] = atual["marcos_concluidos"]
     # Descrição da implantação só muda pelo endpoint dedicado (PUT
     # .../descricao-implantacao, na aba Implantação da Ficha) — o formulário
@@ -5529,6 +5576,9 @@ def obter_ficha_cliente(idcentral):
     migracao_atual = _migracao_atual(migracoes)
     projetos = projetos_sql.listar_projetos_cliente(implantacao["id"])
     implantacao["projetos_ativos"] = sum(1 for p in projetos if p["ativo"])
+    # Ocorrências de flag (aberta + histórico, mais recente primeiro) — tag
+    # do cabeçalho com dias, painel da Visão Geral e modal (fase 4).
+    implantacao["flags"] = flags_sql.listar_do_cliente(implantacao["id"])
 
     dados_cred = credenciais_sql.obter_credencial_cliente(implantacao["id"])
     credencial_configurada = bool(dados_cred and dados_cred.get("login") and dados_cred.get("senha"))
@@ -5576,9 +5626,6 @@ def _validar_documento_cliente(tipo, nome_arquivo, conteudo):
 
 @app.route("/api/clientes/<int:cliente_id>/documentos/<tipo>", methods=["POST"])
 @requer_operador
-    # Ocorrências de flag (aberta + histórico, mais recente primeiro) — tag
-    # do cabeçalho com dias, painel da Visão Geral e modal (fase 4).
-    implantacao["flags"] = flags_sql.listar_do_cliente(implantacao["id"])
 def salvar_documento_cliente(cliente_id, tipo):
     atual = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not atual:

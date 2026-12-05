@@ -11,7 +11,7 @@ historico_cliente) são as que ficam 100% dentro deste banco.
 from datetime import datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import DateTime, ForeignKey, Index, JSON, Numeric, Text, UniqueConstraint
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, Numeric, Text, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -102,12 +102,18 @@ class Usuario(Base):
     # usuário com area="Comercial" entra no select de Consultor Comercial do
     # cliente; area="CS" entra no select de Responsável (CSM).
     area: Mapped[str | None] = mapped_column(nullable=True)
-    # Opcional, depende da área: Suporte -> "Hardware"; CS -> "Implantação" |
+    # LEGADO (sai na limpeza final): Suporte -> "Hardware"; CS -> "Implantação" |
     # "Onboarding" | "Ongoing".
     subarea: Mapped[str | None] = mapped_column(nullable=True)
-    # "Analista" | "Supervisor" | "Gestor" — por enquanto só informativo; as
-    # permissões continuam vindo de `perfil` (ver HISTORICO_DECISOES).
+    # "Analista" | "Supervisor" | "Gestor" — só informativo; as permissões
+    # continuam vindo de `perfil` (ver HISTORICO_DECISOES).
     cargo: Mapped[str | None] = mapped_column(nullable=True)
+    # Carteira de clientes (2026-12-05). A ÁREA decide em qual lista de
+    # responsável a pessoa entra: CS -> CSM/Implantador, nas fases de
+    # UsuarioCarteiraFase (mín. 1); Comercial -> Consultor Comercial, sem
+    # fase. Outras áreas nunca têm carteira. Regras em usuarios_sql
+    # (validar_atribuicoes). Supervisão fica em UsuarioSupervisaoFase.
+    tem_carteira: Mapped[bool] = mapped_column(default=False, server_default="false")
 
     # Liga esse login a um nome da lista de Responsável dos clientes (CSM) —
     # texto livre porque nem todo CS listado tem conta no app (ver decisão
@@ -139,6 +145,34 @@ class Usuario(Base):
     # app._registrar_presenca) e pelo heartbeat do navegador — serve tanto
     # pro "Último acesso" (Configurações > Usuários) quanto pro "online agora".
     ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+# Fases da equipe (mesmos códigos de clientes_sql.FASES_VIDA_ORDEM). Fonte
+# única: usuarios_sql.FASES_EQUIPE — o CHECK abaixo precisa bater com ela.
+_CHECK_FASE_EQUIPE = "fase IN ('implantacao', 'onboarding', 'ongoing')"
+
+
+class UsuarioCarteiraFase(Base):
+    """Fases em que um usuário de CS tem carteira (CSM: fase = estagio do
+    cliente; Implantador: fase "implantacao"). Só faz sentido com
+    Usuario.tem_carteira e área CS."""
+
+    __tablename__ = "usuario_carteira_fases"
+    __table_args__ = (CheckConstraint(_CHECK_FASE_EQUIPE, name="ck_usuario_carteira_fases_fase"),)
+
+    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True)
+    fase: Mapped[str] = mapped_column(primary_key=True)
+
+
+class UsuarioSupervisaoFase(Base):
+    """Fases que um usuário de CS supervisiona. Não concede permissão — só
+    alimenta a sugestão de acompanhantes das Flags."""
+
+    __tablename__ = "usuario_supervisao_fases"
+    __table_args__ = (CheckConstraint(_CHECK_FASE_EQUIPE, name="ck_usuario_supervisao_fases_fase"),)
+
+    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True)
+    fase: Mapped[str] = mapped_column(primary_key=True, index=True)
 
 
 class UsuarioFoto(Base):
@@ -238,6 +272,9 @@ class Cliente(Base):
     # dados das fases anteriores (ver clientes_sql.fases_entrada_que_contam).
     fase_entrada: Mapped[str] = mapped_column(default="implantacao", server_default="implantacao")
     momento: Mapped[str] = mapped_column(default="")
+    # "Yellow Flag" | "Red Flag" | "Black Flag" | "". Desde 2026-12-05 é
+    # DERIVADO da ocorrência aberta (models.Flag) — só flags_sql escreve aqui;
+    # formulário, sync da planilha e importação não mexem mais.
     flag: Mapped[str] = mapped_column(default="")
     # LEGADO (página Flags antiga, 2026-12-01) — espelhados por flags_sql
     # enquanto a página antiga existir; saem quando a página nova (ocorrências)
@@ -273,9 +310,6 @@ class Cliente(Base):
     motivo_atraso: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     ultima_acao: Mapped[str] = mapped_column(default="")
-    # "Yellow Flag" | "Red Flag" | "Black Flag" | "". Desde 2026-12-05 é
-    # DERIVADO da ocorrência aberta (models.Flag) — só flags_sql escreve aqui;
-    # formulário, sync da planilha e importação não mexem mais.
     ultima_acao_data: Mapped[str] = mapped_column(default="")
 
     # Código de associação usado por sistemas externos (ex. Suporte) que não
@@ -564,40 +598,6 @@ class ClienteChurn(Base):
     registrado_por: Mapped[str] = mapped_column(default="")
 
 
-class ClienteProjeto(Base):
-    """Projeto de apoio a um cliente (integração/API com terceiro, entrega de
-    desenvolvimento, configuração...) — N por cliente, vários ativos ao mesmo
-    tempo, separado da jornada (Implantação/Onboarding/Ongoing).
-
-    Status ativos: planejado, em_andamento, paralisado; encerrados:
-    concluido, cancelado (só leitura até "Reabrir"). Nada é apagado no uso
-    normal — cancela; excluir só adm. Progresso = etapas concluídas / total,
-    calculado na hora (nunca gravado). `atualizado_em` é carimbado em
-    qualquer mudança do projeto ou das etapas (base do "sem movimentação")."""
-
-    __tablename__ = "cliente_projetos"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
-
-    titulo: Mapped[str] = mapped_column()
-    status: Mapped[str] = mapped_column(default="planejado")
-    qtd_placas: Mapped[int | None] = mapped_column(nullable=True)
-    hardware: Mapped[str] = mapped_column(default="")
-    prazo: Mapped[str] = mapped_column(default="")  # "AAAA-MM-DD"; vazio = sem prazo
-    o_que_falta: Mapped[str] = mapped_column(Text, default="")
-    motivo_parado: Mapped[str] = mapped_column(Text, default="")
-    anotacoes: Mapped[str] = mapped_column(Text, default="")
-    data_inicio: Mapped[str] = mapped_column(default="")  # "AAAA-MM-DD"
-    data_fim: Mapped[str] = mapped_column(default="")  # carimbada ao encerrar
-
-    criado_por_nome: Mapped[str] = mapped_column(default="")
-    criado_em: Mapped[str] = mapped_column(default="")  # ISO
-    atualizado_em: Mapped[str] = mapped_column(default="")  # ISO
-    atualizado_por_nome: Mapped[str] = mapped_column(default="")
-
-    etapas: Mapped[list["ClienteProjetoEtapa"]] = relationship(
-        back_populates="projeto", cascade="all, delete-orphan", passive_deletes=True,
 class Flag(Base):
     """Ocorrência de flag do cliente (2026-12-05). Mudar de nível NÃO cria
     ocorrência nova (vira evento `mudou_nivel`). No máximo UMA aberta
@@ -673,6 +673,40 @@ class FlagAcompanhante(Base):
     )
 
 
+class ClienteProjeto(Base):
+    """Projeto de apoio a um cliente (integração/API com terceiro, entrega de
+    desenvolvimento, configuração...) — N por cliente, vários ativos ao mesmo
+    tempo, separado da jornada (Implantação/Onboarding/Ongoing).
+
+    Status ativos: planejado, em_andamento, paralisado; encerrados:
+    concluido, cancelado (só leitura até "Reabrir"). Nada é apagado no uso
+    normal — cancela; excluir só adm. Progresso = etapas concluídas / total,
+    calculado na hora (nunca gravado). `atualizado_em` é carimbado em
+    qualquer mudança do projeto ou das etapas (base do "sem movimentação")."""
+
+    __tablename__ = "cliente_projetos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
+
+    titulo: Mapped[str] = mapped_column()
+    status: Mapped[str] = mapped_column(default="planejado")
+    qtd_placas: Mapped[int | None] = mapped_column(nullable=True)
+    hardware: Mapped[str] = mapped_column(default="")
+    prazo: Mapped[str] = mapped_column(default="")  # "AAAA-MM-DD"; vazio = sem prazo
+    o_que_falta: Mapped[str] = mapped_column(Text, default="")
+    motivo_parado: Mapped[str] = mapped_column(Text, default="")
+    anotacoes: Mapped[str] = mapped_column(Text, default="")
+    data_inicio: Mapped[str] = mapped_column(default="")  # "AAAA-MM-DD"
+    data_fim: Mapped[str] = mapped_column(default="")  # carimbada ao encerrar
+
+    criado_por_nome: Mapped[str] = mapped_column(default="")
+    criado_em: Mapped[str] = mapped_column(default="")  # ISO
+    atualizado_em: Mapped[str] = mapped_column(default="")  # ISO
+    atualizado_por_nome: Mapped[str] = mapped_column(default="")
+
+    etapas: Mapped[list["ClienteProjetoEtapa"]] = relationship(
+        back_populates="projeto", cascade="all, delete-orphan", passive_deletes=True,
         order_by="(ClienteProjetoEtapa.ordem, ClienteProjetoEtapa.id)",
     )
 
