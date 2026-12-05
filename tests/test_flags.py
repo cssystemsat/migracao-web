@@ -76,6 +76,24 @@ class FlagsTest(_Base):
         g = flags_sql.abrir(self.c2, "red", "Reclamação", AUTOR)
         self.assertEqual([a["id"] for a in g["acompanhantes"]], ["sup-og"])
 
+    def test_sugestao_pela_fase_do_cliente(self):
+        with self.SessionLocal() as s:
+            s.add(Usuario(id="sup-impl", usuario="ivo", usuario_norm="ivo", senha_hash="x", area="CS"))
+            s.flush()
+            s.add(UsuarioSupervisaoFase(usuario_id="sup-impl", fase="implantacao"))
+            s.commit()
+        # c1 em implantação: vai pro supervisor de Implantação, não do Onboarding.
+        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-impl"])
+        with self.SessionLocal() as s:
+            s.get(Cliente, self.c1).implantado = True
+            s.commit()
+        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-on"])  # já implantado: Onboarding
+        # CSM é o único supervisor da fase: ninguém.
+        with self.SessionLocal() as s:
+            s.get(Cliente, self.c1).responsavel_usuario_id = "sup-on"
+            s.commit()
+        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), [])
+
     def test_acompanhantes_manuais(self):
         f = flags_sql.abrir(self.c1, "red", "x", AUTOR, acompanhantes=["sup-og", "nao-existe"])
         self.assertEqual([a["id"] for a in f["acompanhantes"]], ["sup-og"])
@@ -288,6 +306,19 @@ class SupervisorFaseUsuarioTest(_Base):
     def _supervisiona(self, uid):
         with self.SessionLocal() as s:
             return sorted(s.scalars(select(UsuarioSupervisaoFase.fase).where(UsuarioSupervisaoFase.usuario_id == uid)))
+
+    def test_supervisao_em_varias_fases_sugere_nas_duas(self):
+        r = self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "supervisiona": ["onboarding", "ongoing"]})
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertIn("csm", flags_sql.sugerir_acompanhantes("onboarding"))
+        self.assertIn("csm", flags_sql.sugerir_acompanhantes("ongoing"))
+        # Flag aberta num cliente de Onboarding nasce com os supervisores da
+        # fase MENOS o próprio CSM (Bia é a CSM do c1) — regra de 2026-12-05.
+        f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        self.assertEqual(sorted(a["id"] for a in f["acompanhantes"]), ["sup-on"])
+        # Tirar a supervisão some da sugestão (a flag já aberta não muda).
+        self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "supervisiona": []})
+        self.assertNotIn("csm", flags_sql.sugerir_acompanhantes("onboarding"))
 
     def test_editar_supervisao(self):
         # Campo antigo (modal de 1 fase) ainda aceito até a tela nova.

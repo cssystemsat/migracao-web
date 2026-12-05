@@ -3304,11 +3304,12 @@ def listar_flags_cliente(cliente_id):
 
 @app.route("/api/clientes/<int:cliente_id>/flags/sugestao-acompanhantes", methods=["GET"])
 def sugerir_acompanhantes_flag(cliente_id):
-    """Supervisor(es) da fase do cliente — pra pré-preencher "Nova flag"."""
+    """Supervisor(es) da fase atual do cliente, menos o CSM — pra pré-preencher
+    "Nova flag" (regra em flags_sql.sugerir_para_cliente)."""
     cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not cliente:
         return jsonify(ok=False, error="Cliente não encontrado."), 404
-    return jsonify(ok=True, usuario_ids=flags_sql.sugerir_acompanhantes(cliente.get("estagio")))
+    return jsonify(ok=True, usuario_ids=flags_sql.sugerir_para_cliente(cliente_id))
 
 
 @app.route("/api/flags", methods=["POST"])

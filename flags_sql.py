@@ -83,6 +83,34 @@ def sugerir_acompanhantes(estagio, sessao=None):
         return _consultar(s)
 
 
+def fases_supervisao_do_cliente(cliente):
+    """Fase(s) a consultar, em ordem de preferência (2026-12-05): cliente em
+    implantação (tem_implantacao e não implantado) -> Implantação, e se a
+    fase não tiver supervisor nenhum, Onboarding; senão, o estagio."""
+    if cliente.estagio != "ongoing" and cliente.tem_implantacao is not False and not cliente.implantado:
+        return ["implantacao", "onboarding"]
+    return [cliente.estagio or "onboarding"]
+
+
+def sugerir_para_cliente(cliente_id, sessao=None):
+    """Supervisores da FASE ATUAL DO CLIENTE, menos o próprio CSM. Se o CSM
+    for o único supervisor da fase, ninguém (não cai pra outra fase)."""
+    def _consultar(s):
+        cliente = s.get(Cliente, cliente_id)
+        if not cliente:
+            return []
+        for fase in fases_supervisao_do_cliente(cliente):
+            ids = sugerir_acompanhantes(fase, s)
+            if ids:
+                return [i for i in ids if i != cliente.responsavel_usuario_id]
+        return []
+
+    if sessao is not None:
+        return _consultar(sessao)
+    with obter_sessao_leitura() as s:
+        return _consultar(s)
+
+
 # --- Conversão pra dict -------------------------------------------------------
 
 def _evento_para_dict(e):
@@ -239,7 +267,7 @@ def abrir(cliente_id, nivel, problema, autor, plano_acao="", prazo="", acompanha
         )
         sessao.add(flag)
         sessao.flush()
-        ids = sugerir_acompanhantes(cliente.estagio, sessao) if acompanhantes is None else acompanhantes
+        ids = sugerir_para_cliente(cliente_id, sessao) if acompanhantes is None else acompanhantes
         _gravar_acompanhantes(sessao, flag.id, ids)
         _evento(sessao, flag, "abertura", autor, para=nivel, texto=problema, data=agora)
         _sincronizar_cliente(sessao, cliente_id, flag)

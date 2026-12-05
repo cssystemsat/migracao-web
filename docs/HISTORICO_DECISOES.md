@@ -1196,13 +1196,15 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
 - **Campos além do pedido:** `status_desde` (dias no status / ordenação) e
   `caminho` (ex. `yellow>red>churn`) — aprovados pela usuária.
 - **Responsável = CSM do cliente** (copiado na abertura). **Acompanhantes**
-  sugeridos = supervisor da fase, sem nome fixo no código: campo novo
-  **"Supervisor da fase"** do usuário (`usuarios.supervisor_fase`:
-  onboarding | ongoing | vazio), em Configurações → Usuários. É separado da
-  subárea de propósito — a subárea é a carteira (ex.: o supervisor do
-  Onboarding tem carteira de Ongoing). Uma fase por pessoa. A migração
-  `c4f8a2d6b913` cria a coluna e já preenche luiz.felipe → onboarding e
-  rafaela → ongoing (nomes só no script de migração). Lista editável.
+  sugeridos = supervisor(es) da fase do cliente, sem nome fixo no código.
+  *Atualizado com o perfil de usuário (2026-12-05):* a supervisão é a
+  tabela `usuario_supervisao_fases` (uma pessoa pode supervisionar mais de
+  uma fase), separada da carteira (ex.: o supervisor do Onboarding tem
+  carteira de Ongoing), editada em Configurações → Usuários. O campo
+  provisório `usuarios.supervisor_fase` foi descartado antes de ir pra
+  produção; o preenchimento inicial (luiz.felipe → onboarding, rafaela →
+  ongoing) está na migração `a9d3f6c2e815`. Lista de acompanhantes
+  continua editável na flag.
 - **Migração das flags ativas** (`c4f8a2d6b913`): data de abertura = dia da
   migração com `data_aproximada`; cliente em churn → encerrada
   `virou_churn`; coluna "resolvida" → encerrada `resolvida`; nas
@@ -1323,3 +1325,11 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   A Sincronizar Planilha **não registrava** essas trocas; passou a registrar.
 - **Excluir usuário** que é/foi responsável por cliente ou tem histórico
   (auditoria) → 409 `usar_desativar`, orientando a desativar.
+- **Fase 5 (feita, 2026-12-05):** sugestão de acompanhante da flag pela FASE
+  ATUAL DO CLIENTE (`flags_sql.sugerir_para_cliente`): em implantação (não
+  ongoing, tem_implantacao e não implantado) → supervisores de Implantação,
+  e se não houver nenhum, de Onboarding; senão o `estagio`. Todos os
+  supervisores da fase menos o próprio CSM; se ele for o único, ninguém (não
+  cai pra outra fase). Vale na abertura da flag e na rota de sugestão. O
+  Notificar ainda não tem tela (fase futura das Flags) — vai pré-selecionar
+  os acompanhantes, então segue a mesma regra.
