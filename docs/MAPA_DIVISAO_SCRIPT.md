@@ -18,7 +18,8 @@ declaração da faixa), não pelo número.
 | `js/nucleo.js` | feito (helpers, painel de Saída, combobox, filtros, fase/responsável exibidos, `estado` e os helpers das pendências) |
 | `js/navegacao.js` | feito (tema, sidebar, navegação principal, Voltar/breadcrumb, `irParaFicha`, busca global) |
 | `js/crm.js` | feito (Dashboard CRM, Clientes, NPS, Flags, Churn, Projetos) |
-| `script.js` | ~31.000 linhas restantes, divididas abaixo |
+| `js/dashboard.js` | feito (Dashboard inicial, Dashboard de Implantação e modais, dashboards de Implantação/Onboarding) |
+| `script.js` | ~29.900 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -48,7 +49,7 @@ no servidor local.
 |---|---|---|
 | ✓ | `crm.js` | feito |
 | ✓ | **Pendências** (seção abaixo; feito) | sem elas, `conversores/kml.js` quebraria (usa `estado` no carregamento) e os conversores dependeriam uns dos outros |
-| 2 | `dashboard.js` | não depende de nenhuma outra tela no carregamento |
+| ✓ | `dashboard.js` | feito |
 | 3 | `implantacao.js` | precisa vir antes da Ficha (`ficha-historico` e `ficha-abas` usam constantes e elementos dele no carregamento) |
 | 4 | `migracao.js` | independente |
 | 5 | `equipe.js` | independente |
@@ -152,7 +153,7 @@ em `ficha.js`, `ficha-historico.js` e `ficha-abas.js`; o Quebra-String em
 dois; os conversores, um arquivo por tipo em `static/js/conversores/`, como
 os `conversor_<tipo>.py` do backend; todos os dashboards em `dashboard.js`.
 
-### `dashboard.js` (~1120 linhas)
+### `dashboard.js` (~1120 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|

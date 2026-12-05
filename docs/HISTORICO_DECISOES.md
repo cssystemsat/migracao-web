@@ -1591,3 +1591,27 @@ nenhuma linha (187 linhas, todas marcadas como movidas no
 - **Ficam onde estão:** `clienteAtrasadoNoMarco` (usa `marcoAtrasado`, de
   Implantação), `formatarNumeroBR`/`formatarCoordenada` (só o
   Quebra-String usa).
+
+## dashboard.js (2026-12-05)
+
+Passo 2 do `docs/MAPA_DIVISAO_SCRIPT.md`. `static/js/dashboard.js` (~1.120
+linhas), carregado entre `crm.js` e `script.js`. Só movimento (1.123
+linhas; a única linha nova é a tag no `index.html`).
+
+- **O que entrou:** seção DASHBOARD (`STATUS_COR`,
+  `construirBarraDistribuicao`, `carregarDashboard`/`renderDashboard`),
+  Dashboard inicial (`carregarDashboardNovo`, que estava dentro de
+  "SINCRONIZAR PLANILHA"), Dashboard de Implantação com os modais "Clientes
+  por objetivo" e "Impedimentos filtrados", e os dashboards de
+  Implantação/Onboarding (`carregarDashboardImplantacao` até
+  `renderDashboardVeiculosStatus`, que estavam no fim de "ONBOARDING /
+  ONGOING"). A lista de clientes por fase (Onboarding/Ongoing) ficou no
+  `script.js` e vai para o `implantacao.js`.
+- **Dashboard CRM fica no `crm.js`**, com as outras telas do CRM.
+- **Carregamento:** o que roda ao carregar o arquivo (referências de DOM
+  dos dois modais, listeners dos botões Fechar e dos cards clicáveis) usa só
+  `el` do `nucleo.js` e nomes do próprio `dashboard.js` (conferido com
+  parser).
+- **Sem chamador, já antes da divisão:** `carregarDashboard` (antigo "Ver
+  indicadores" das Ferramentas Auxiliares), mantida de propósito para
+  reaproveitar no Dashboard, como diz o comentário acima dela.

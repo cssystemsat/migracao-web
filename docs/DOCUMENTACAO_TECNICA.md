@@ -410,10 +410,20 @@ aplicação.
     "Cancelado em" (vão para o `ficha.js`), a aba Projetos da Ficha
     (`construirCardProjeto`, `requisicaoProjeto`), os dashboards de
     Implantação/Onboarding e a lista Onboarding/Ongoing.
+  - `static/js/dashboard.js` — dashboards: Dashboard inicial
+    (`carregarDashboardNovo`), `STATUS_COR`/`construirBarraDistribuicao`
+    e o antigo "Ver indicadores" no painel de Saída (`carregarDashboard`,
+    hoje sem chamador),
+    Dashboard de Implantação (KPIs, rankings, impedimentos, ativação,
+    envelhecimento da carteira) com os modais "Clientes por objetivo" e
+    "Impedimentos filtrados", e os dashboards de Implantação/Onboarding
+    (`carregarDashboardImplantacao` até `renderDashboardVeiculosStatus`).
+    O Dashboard CRM fica no `crm.js`.
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
-    `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`), `script.js`.
+    `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`),
+    `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
