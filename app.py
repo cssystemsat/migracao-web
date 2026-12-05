@@ -2539,6 +2539,15 @@ def editar_cliente(cliente_id):
     auditoria.registrar_trocas_responsavel(
         cliente_id=cliente_id, idcentral=cliente["idcentral"], cliente_nome=cliente["cliente"],
         trocas=[(m["campo"], m["valor_de"], m["valor_para"]) for m in trocas], origem="ficha")
+    # Mudou de fase e o CSM não atende a fase nova: cliente fica sem CSM
+    # (pendente) e a saída vai pro histórico (regra de 2026-12-05).
+    if dados["estagio"] != atual["estagio"]:
+        for lib in transferencia_sql.liberar_csm_fora_da_fase([cliente_id]):
+            auditoria.registrar_trocas_responsavel(
+                cliente_id=cliente_id, idcentral=lib["idcentral"], cliente_nome=lib["cliente"],
+                trocas=[("csm", lib["de"], "")], origem="mudanca_fase",
+                motivo=f"Cliente passou para {ROTULOS_FASE.get(dados['estagio'], dados['estagio'])}")
+            cliente = clientes_sql.buscar_cliente_por_id(cliente_id) or cliente
     cliente = _garantir_implantado_por_fase(cliente)
     return jsonify(ok=True, cliente=cliente)
 

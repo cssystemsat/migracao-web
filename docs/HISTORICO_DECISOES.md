@@ -1345,3 +1345,10 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   Hunter" / "Vendedor farm" da planilha (não são mais usadas; vale só
   "Vendedor atualizado"/"vendedor"). Áreas e cargos vão pro front via
   `window.EQUIPE_REGRAS` (uma fonte só).
+- **Cliente que muda de fase sai da carteira do CSM (2026-12-05, pedido da
+  usuária):** ao editar o estágio, se o CSM não tem carteira na fase nova o
+  cliente fica SEM CSM (pendente pro adm escolher), com a saída no histórico
+  (origem "Mudança de fase"). Não há distribuição automática. Casos já
+  existentes são corrigidos uma vez no deploy por
+  `scripts/migracoes_unicas/liberar_csm_fora_da_fase.py --aplicar`.
+  Flags abertas não mudam de responsável nesse momento.

@@ -403,3 +403,26 @@ class MigracaoDadosTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLiberarCsmForaDaFase(_BaseSql):
+    def test_libera_so_quem_nao_cobre_a_fase(self):
+        import transferencia_sql
+        from db_sql import obter_sessao
+        from models import Cliente
+        with obter_sessao() as s:
+            u = Usuario(id="u-fase", usuario="ufase", usuario_norm="ufase", senha_hash="x",
+                        perfil="analista", area="CS", tem_carteira=True, nome_responsavel="Ufase")
+            s.add(u)
+            s.flush()
+            s.add(UsuarioCarteiraFase(usuario_id="u-fase", fase="onboarding"))
+            s.add_all([Cliente(idcentral="lf1", cliente="Fica", estagio="onboarding",
+                               responsavel_usuario_id="u-fase", csm_nome="Ufase"),
+                       Cliente(idcentral="lf2", cliente="Sai", estagio="ongoing",
+                               responsavel_usuario_id="u-fase", csm_nome="Ufase")])
+        lib = transferencia_sql.liberar_csm_fora_da_fase()
+        self.assertEqual([l["idcentral"] for l in lib if l["idcentral"].startswith("lf")], ["lf2"])
+        with obter_sessao() as s:
+            sai = s.query(Cliente).filter_by(idcentral="lf2").one()
+            self.assertIsNone(sai.responsavel_usuario_id)
+            self.assertEqual(sai.csm_nome, "")

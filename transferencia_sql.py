@@ -109,6 +109,34 @@ def simular(tipo, destino_id, origem_id=None, cliente_ids=None):
                 "transferiveis": transferiveis, "inelegiveis": inelegiveis}
 
 
+def liberar_csm_fora_da_fase(cliente_ids=None):
+    """Cliente ativo cujo CSM não tem carteira na fase atual dele fica SEM CSM
+    (pendente pro adm escolher) — regra de 2026-12-05: ao mudar de fase o
+    cliente sai da carteira de quem não atende a fase nova. Sem `cliente_ids`
+    varre todos (correção única no deploy). Devolve
+    [{cliente_id, idcentral, cliente, de}]; o histórico fica com quem chama."""
+    liberados = []
+    with obter_sessao() as sessao:
+        consulta = sessao.query(Cliente).filter(Cliente.responsavel_usuario_id.isnot(None),
+                                                Cliente.id.not_in(select(ClienteChurn.cliente_id)))
+        if cliente_ids is not None:
+            consulta = consulta.filter(Cliente.id.in_([int(i) for i in cliente_ids]))
+        cache = {}
+        for c in consulta.all():
+            uid = c.responsavel_usuario_id
+            if uid not in cache:
+                u = sessao.get(Usuario, uid)
+                cache[uid] = (u, usuarios_sql.atribuicoes_de(sessao, u) if u else {})
+            u, atrib = cache[uid]
+            if u and usuarios_sql.carteira_cobre(_vinculo("csm", c), u.area, atrib):
+                continue
+            liberados.append({"cliente_id": c.id, "idcentral": c.idcentral, "cliente": c.cliente,
+                              "de": c.csm_nome or _nome(u)})
+            c.responsavel_usuario_id = None
+            c.csm_nome = ""
+    return liberados
+
+
 def aplicar(tipo, destino_id, autor, origem_id=None, cliente_ids=None):
     """Transfere os elegíveis numa transação só. Devolve
     {"transferidos": [{cliente_id, idcentral, cliente, de, para}], "inelegiveis": [...]}."""

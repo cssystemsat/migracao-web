@@ -113,7 +113,7 @@ def registrar_acao(*, acao, entidade_tipo, entidade_id, entidade_nome="",
 # filtros de "quem já foi responsável" (usuarios_sql.nomes_responsaveis_filtro).
 CAMPOS_RESPONSAVEL = {"csm": "CSM", "implantador": "Implantador", "vendedor": "Comercial"}
 ORIGENS_TROCA_RESPONSAVEL = {"ficha": "Edição do cliente", "transferencia": "Transferência em massa",
-                             "planilha": "Planilha"}
+                             "planilha": "Planilha", "mudanca_fase": "Mudança de fase"}
 
 
 def registrar_trocas_responsavel(*, cliente_id, idcentral, cliente_nome, trocas, origem, motivo=""):
