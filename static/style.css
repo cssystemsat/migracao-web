@@ -5341,6 +5341,29 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .modal-usuario .form-credencial > input, .modal-usuario .form-credencial > select { width: 100%; margin: 0; }
 .modal-usuario #usuarios-lote-painel .form-credencial-botoes { flex-wrap: wrap; }
 
+/* Modal de usuário em seções (2026-12-05): Identificação → Supervisão →
+   Carteira → Acesso. Espaçamento pela escala --esp-*. */
+.modal-usuario .form-usuario { gap: var(--esp-4); }
+.usuario-secao {
+  display: flex; flex-direction: column; gap: var(--esp-2);
+  margin: 0; padding: var(--esp-3) var(--esp-4) var(--esp-4);
+  border: 1px solid var(--cinza-300); border-radius: var(--radius);
+}
+.usuario-secao > input, .usuario-secao > select { width: 100%; margin: 0; }
+.usuario-secao legend { padding: 0 var(--esp-1); font-size: 0.8rem; font-weight: 600; color: var(--cinza-700, #374151); }
+.usuario-secao-ajuda { margin: 0; font-size: 0.78rem; color: var(--cinza-500, #6b7280); }
+.usuario-check { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: 0.85rem; cursor: pointer; }
+.usuario-check input { flex: none; min-width: 0; width: auto; margin: 0; }
+.usuario-fases { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-4); }
+.usuario-lote-carteira { display: flex; flex-direction: column; gap: var(--esp-2); margin-top: var(--esp-3); }
+.usuario-pendentes {
+  padding: var(--esp-3) var(--esp-4); border-radius: var(--radius);
+  background: #fef2f2; color: #991b1b; font-size: 0.82rem;
+}
+.usuario-pendentes p { margin: 0 0 var(--esp-2); font-weight: 600; }
+.usuario-pendentes ul { margin: 0; padding-left: var(--esp-5); max-height: 160px; overflow: auto; }
+.usuario-chip { background: #f1f5f9; color: #334155; margin: 0 var(--esp-1) var(--esp-1) 0; }
+
 .usuario-senha-linha { display: flex; gap: 6px; }
 .usuario-senha-linha input { flex: 1; margin: 0; }
 .usuario-senha-linha button { width: auto; margin: 0; white-space: nowrap; }

@@ -17,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import db_sql
 import usuarios_sql
-from models import Base, Usuario, UsuarioCarteiraFase, UsuarioSupervisaoFase
+from models import Base, Cliente, ClienteChurn, Usuario, UsuarioCarteiraFase, UsuarioSupervisaoFase
 from usuarios_sql import AtribuicaoInvalida, validar_atribuicoes
 
 
@@ -157,6 +157,77 @@ class OpcoesPorCarteiraTest(_BaseSql):
         self.assertEqual(self._nomes("carteira=Comercial"), ["Caio"])
         self.assertEqual(self._nomes("carteira=Comercial&fase=ongoing"), ["Caio"])  # comercial ignora fase
         self.assertIn("Sup", self._nomes(""))  # sem filtro: todos os ativos (tarefas)
+
+
+class VinculosClientesTest(_BaseSql):
+    """Contagem na tabela e bloqueio 409 (Fase 2)."""
+
+    def setUp(self):
+        super().setUp()
+        j = lambda r: r.get_json()["usuario"]["id"]
+        self.ana = j(self._criar(usuario="ana", nome_responsavel="Ana", area="CS", tem_carteira=True,
+                                 carteira_fases=["implantacao", "onboarding", "ongoing"]))
+        self.caio = j(self._criar(usuario="caio", nome_responsavel="Caio", area="Comercial"))
+        self.sara = j(self._criar(usuario="sara", area="Suporte"))
+        with self.SessionLocal() as s:
+            s.add_all([
+                Cliente(idcentral="a", cliente="A", estagio="onboarding", tem_implantacao=True, implantado=False,
+                        responsavel_usuario_id=self.ana, implantador_usuario_id=self.ana, vendedor_usuario_id=self.caio),
+                Cliente(idcentral="b", cliente="B", estagio="ongoing", responsavel_usuario_id=self.ana,
+                        implantador_usuario_id=self.ana, implantado=True),  # implantação encerrada: não conta
+                Cliente(idcentral="c", cliente="C", estagio="ongoing", responsavel_usuario_id=self.ana,
+                        vendedor_usuario_id=self.caio),
+            ])
+            s.flush()
+            churn = s.scalar(select(Cliente.id).where(Cliente.idcentral == "c"))
+            s.add(ClienteChurn(cliente_id=churn, data_saida="2026-11-01"))  # churn: fora de tudo
+            s.commit()
+
+    def _put(self, uid, **dados):
+        dados.setdefault("usuario", usuarios_sql.buscar_usuario_por_id(uid)["usuario"])
+        return self.client.put(f"/api/app-usuarios/{uid}", json=dados)
+
+    def test_contagem_na_lista(self):
+        lista = {u["id"]: u for u in self.client.get("/api/app-usuarios").get_json()["usuarios"]}
+        self.assertEqual(lista[self.ana]["clientes"], {"csm": 2, "implantador": 1, "comercial": 0})
+        self.assertEqual(lista[self.caio]["clientes"], {"csm": 0, "implantador": 0, "comercial": 1})
+        self.assertEqual(lista[self.sara]["clientes"], {"csm": 0, "implantador": 0, "comercial": 0})
+
+    def test_desmarcar_fase_com_clientes_bloqueia(self):
+        r = self._put(self.ana, carteira_fases=["onboarding", "ongoing"])  # tira implantacao (cliente A)
+        self.assertEqual(r.status_code, 409)
+        d = r.get_json()
+        self.assertEqual(d["codigo"], "clientes_pendentes")
+        self.assertEqual([(c["idcentral"], c["vinculo"]) for c in d["clientes"]], [("a", "implantador")])
+        self.assertEqual(self._fases(UsuarioCarteiraFase, self.ana), ["implantacao", "onboarding", "ongoing"])
+        r = self._put(self.ana, carteira_fases=["implantacao", "onboarding"])  # tira ongoing (cliente B)
+        self.assertEqual([c["idcentral"] for c in r.get_json()["clientes"]], ["b"])
+        # Fase sem cliente pode sair: tira o B do ongoing e tenta de novo.
+        with self.SessionLocal() as s:
+            s.get(Cliente, s.scalar(select(Cliente.id).where(Cliente.idcentral == "b"))).responsavel_usuario_id = None
+            s.commit()
+        self.assertEqual(self._put(self.ana, carteira_fases=["implantacao", "onboarding"]).status_code, 200)
+
+    def test_desligar_carteira_e_trocar_area_bloqueiam(self):
+        self.assertEqual(self._put(self.caio, tem_carteira=False).status_code, 409)
+        self.assertEqual(self._put(self.caio, area="Suporte", tem_carteira=False).status_code, 409)
+        self.assertEqual(self._put(self.ana, area="Comercial", tem_carteira=True, carteira_fases=[]).status_code, 409)
+        # Editar outra coisa não bloqueia.
+        self.assertEqual(self._put(self.caio, cargo="Gestor").status_code, 200)
+
+    def test_desativar_com_clientes_bloqueia(self):
+        r = self.client.put(f"/api/app-usuarios/{self.caio}/ativo", json={"ativo": False})
+        self.assertEqual(r.status_code, 409)
+        self.assertTrue(usuarios_sql.buscar_usuario_por_id(self.caio)["ativo"])
+        self.assertEqual(self.client.put(f"/api/app-usuarios/{self.sara}/ativo", json={"ativo": False}).status_code, 200)
+
+    def test_vinculo_ja_descoberto_nao_bloqueia(self):
+        # Dado antigo: Sara (sem carteira) é CSM do cliente A. Editar a Sara
+        # não pode travar por isso — só perda de cobertura bloqueia.
+        with self.SessionLocal() as s:
+            s.get(Cliente, s.scalar(select(Cliente.id).where(Cliente.idcentral == "a"))).responsavel_usuario_id = self.sara
+            s.commit()
+        self.assertEqual(self._put(self.sara, cargo="Analista").status_code, 200)
 
 
 def _carregar_migracao(nome):

@@ -2672,7 +2672,7 @@
         </div>
 
         <div id="config-painel-admin" class="hidden">
-          <p id="usuarios-erro" class="placeholder hidden" style="color:#b91c1c"></p>
+          <div id="usuarios-erro" class="placeholder hidden" style="color:#b91c1c"></div>
           <div id="lista-usuarios" class="lista-credenciais"></div>
 
           <button type="button" id="btn-abrir-novo-usuario" class="btn-primary" style="margin-top:12px;">+ Adicionar usuário</button>
@@ -2866,7 +2866,10 @@
         <button type="button" id="usuario-modal-fechar" class="btn-secondary">Fechar</button>
       </div>
       <div class="modal-body">
-              <form id="form-novo-usuario" class="form-credencial">
+              <form id="form-novo-usuario" class="form-credencial form-usuario">
+                <!-- Seções (2026-12-05): Identificação → Supervisão → Carteira → Acesso. -->
+                <fieldset class="usuario-secao">
+                <legend>Identificação</legend>
                 <input type="text" id="usuario-primeiro-nome" placeholder="Nome" title="Nome da pessoa">
                 <input type="text" id="usuario-sobrenome" placeholder="Sobrenome" title="Sobrenome da pessoa">
                 <input type="text" id="usuario-responsavel" placeholder="Nome de exibição" title="Como a pessoa aparece nos clientes (CS, Implantador, Comercial) — tem que ser IGUAL ao nome que aparece no cliente/planilha pra vincular. Se vazio, usa o usuário.">
@@ -2875,19 +2878,33 @@
                 <input type="password" id="usuario-senha" placeholder="Senha (deixe em branco pra manter, ao editar)">
                 <button type="button" id="btn-usuario-senha-padrao" class="btn-secondary" title="Preenche a senha padrão 123456 — fica como provisória e a pessoa é convidada a trocar no primeiro acesso">Senha padrão</button>
               </div>
+                <select id="usuario-area" class="select-area-usuario" title="Área — define em qual lista de responsável a pessoa entra (CS: CSM/Implantador; Comercial: Consultor Comercial)"></select>
+                <select id="usuario-cargo" class="select-cargo-usuario" title="Cargo (só informativo)"></select>
+                <label class="usuario-check" id="usuario-ativo-linha"><input type="checkbox" id="usuario-ativo" checked> Ativo</label>
+                </fieldset>
+
+                <fieldset class="usuario-secao" id="usuario-secao-supervisao">
+                <legend>Supervisão</legend>
+                <p class="usuario-secao-ajuda">Sugerido como acompanhante nas flags dos clientes dessas fases. Não dá permissão nenhuma.</p>
+                <div class="usuario-fases" id="usuario-supervisiona"></div>
+                </fieldset>
+
+                <fieldset class="usuario-secao" id="usuario-secao-carteira">
+                <legend>Carteira de clientes</legend>
+                <label class="usuario-check"><input type="checkbox" id="usuario-tem-carteira"> <span id="usuario-tem-carteira-rotulo">Tem carteira de clientes</span></label>
+                <div class="usuario-fases" id="usuario-carteira-fases"></div>
+                </fieldset>
+
+                <fieldset class="usuario-secao">
+                <legend>Acesso</legend>
                 <select id="usuario-tipo-acesso" title="Define o que esse login pode fazer no app">
                   <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
                   <option value="analista" selected>Analista — opera só nos clientes da própria carteira</option>
                   <option value="visualizacao">Visualização — só lê, nenhuma ação</option>
                 </select>
-                <select id="usuario-area" class="select-area-usuario" title="Área do usuário na empresa — quem é de CS pode ter clientes na própria carteira"></select>
-                <select id="usuario-subarea" class="select-subarea-usuario" title="Subárea (opcional — só existe pra algumas áreas)"></select>
-                <select id="usuario-cargo" class="select-cargo-usuario" title="Cargo do usuário"></select>
-                <select id="usuario-supervisor-fase" title="Supervisor da fase — é sugerido como acompanhante das flags dos clientes dessa fase (independe da subárea/carteira)">
-                  <option value="">Não supervisiona fase</option>
-                  <option value="onboarding">Supervisor do Onboarding</option>
-                  <option value="ongoing">Supervisor do Ongoing</option>
-                </select>
+                </fieldset>
+
+                <div id="usuario-pendentes" class="usuario-pendentes hidden"></div>
                 <div class="form-credencial-botoes">
                   <button type="submit" id="btn-salvar-usuario" class="btn-primary">Adicionar</button>
                   <button type="button" id="btn-cancelar-edicao-usuario" class="btn-secondary hidden">Cancelar edição</button>
@@ -2915,9 +2932,12 @@
                     <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
                   </select>
                   <select id="usuarios-lote-area" class="select-area-usuario" title="Área desses usuários"></select>
-                  <select id="usuarios-lote-subarea" class="select-subarea-usuario" title="Subárea desses usuários (opcional)"></select>
                   <select id="usuarios-lote-cargo" class="select-cargo-usuario" title="Cargo desses usuários"></select>
                   <button type="button" id="btn-usuarios-lote-criar" class="btn-primary">Criar usuários</button>
+                </div>
+                <div id="usuarios-lote-carteira" class="usuario-lote-carteira">
+                  <label class="usuario-check"><input type="checkbox" id="usuarios-lote-tem-carteira"> <span id="usuarios-lote-tem-carteira-rotulo">Tem carteira de clientes</span></label>
+                  <div class="usuario-fases" id="usuarios-lote-carteira-fases"></div>
                 </div>
                 <p id="usuarios-lote-resultado" class="placeholder hidden"></p>
               </div>
@@ -3284,6 +3304,7 @@
     </div>
   </div>
   <script>window.CHECKLIST_MARCOS_PADRAO = {{ checklist_marcos_padrao | tojson }};</script>
+  <script>window.EQUIPE_REGRAS = {{ equipe_regras | tojson }};</script>
   <script>window.FICHA_ABAS_INICIAIS = {{ ficha_abas_iniciais | tojson }};</script>
 
   <div id="overlay-importar-clientes" class="overlay hidden">

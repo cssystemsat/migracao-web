@@ -801,17 +801,25 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   plataforma depois de definir uma senha nova (mínimo 4 caracteres, diferente
   da provisória). A seta de voltar sai e retorna ao login.
 - Perfis de acesso: `adm`, `analista`, `visualizacao`.
-- Área, subárea e cargo são campos separados:
-  - Área: `Comercial`, `Suporte`, `Treinamento`, `CS` ou `Financeiro`.
-  - Subárea (opcional, só nas áreas que têm): `Suporte` → `Hardware`;
-    `CS` → `Implantação`, `Onboarding` ou `Ongoing`. Quem não tem subárea
-    fica só com a área (ex.: Gestor de CS).
-  - Cargo: `Analista`, `Supervisor` ou `Gestor`. Por enquanto é só
-    informativo: as permissões continuam vindo do perfil de acesso. As
-    permissões por cargo estão planejadas, ainda sem regra definida.
-- Usuário com área `Comercial` entra no seletor de "Consultor Comercial" no
-  cadastro do cliente; usuário com área `CS` (qualquer subárea) entra no
-  seletor de Responsável (CSM).
+- Cadastro do usuário (modal em seções, 2026-12-05):
+  - **Identificação:** nome, nome de exibição, login, senha, área
+    (`Comercial`, `Suporte`, `Treinamento`, `CS`, `Financeiro`), cargo
+    (`Analista`, `Supervisor`, `Gestor`, só informativo) e Ativo.
+  - **Supervisão** (só área CS): fases supervisionadas (Implantação,
+    Onboarding, Ongoing). Só sugere acompanhante nas Flags; não dá permissão.
+  - **Carteira de clientes:** a área decide a lista. CS com carteira entra
+    como CSM (fase do cliente) e Implantador (fase Implantação), nas fases
+    marcadas (mínimo 1). Comercial com carteira entra como Consultor
+    Comercial, sem fase. Outras áreas não têm carteira. Ao escolher a área,
+    a carteira vem pré-marcada (CS/Comercial ligada, demais desligada),
+    editável.
+  - **Acesso:** perfil (`adm`, `analista`, `visualizacao`) — é o que define
+    permissão.
+  - Desligar a carteira, desmarcar uma fase, trocar a área ou desativar
+    alguém que ainda é responsável por clientes ativos é **bloqueado** e a
+    tela lista os clientes a reatribuir.
+  - A antiga subárea ainda existe no banco e alimenta as listas de
+    responsável até a fase 3 do plano do perfil (ver HISTORICO_DECISOES).
 - Usuário pode estar ligado a um nome da lista de Responsável (CSM) dos
   clientes.
 - Configurações (só admin, pelo menu do avatar) abre primeiro uma tela com
@@ -819,7 +827,7 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   um abre seu painel (`/configuracoes/admin`, `/templates`,
   `/integracoes`), e "Voltar" de um painel retorna aos cartões.
 - A tabela de usuários ordena por qualquer coluna (Usuário, Tipo de acesso,
-  Área, Subárea, Cargo, Responsável): clique no cabeçalho alterna entre
+  Área, Cargo, Supervisão e carteira, Clientes, Responsável): clique no cabeçalho alterna entre
   crescente e decrescente. Valores vazios ficam sempre no fim.
 - Controle de usuários ativos (2026-12-02, só admin, em Configurações >
   Usuários):

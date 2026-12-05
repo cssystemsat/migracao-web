@@ -18731,9 +18731,9 @@ const inputUsuarioNome = el("usuario-nome");
 const inputUsuarioSenha = el("usuario-senha");
 const inputUsuarioTipoAcesso = el("usuario-tipo-acesso");
 const inputUsuarioArea = el("usuario-area");
-const inputUsuarioSubarea = el("usuario-subarea");
 const inputUsuarioCargo = el("usuario-cargo");
-const inputUsuarioSupervisorFase = el("usuario-supervisor-fase");
+const inputUsuarioAtivo = el("usuario-ativo");
+const inputUsuarioTemCarteira = el("usuario-tem-carteira");
 const inputUsuarioResponsavel = el("usuario-responsavel");
 const inputUsuarioPrimeiroNome = el("usuario-primeiro-nome");
 const inputUsuarioSobrenome = el("usuario-sobrenome");
@@ -18752,8 +18752,10 @@ const USUARIOS_COLUNAS = [
   { chave: "usuario", rotulo: "Usuário", valor: (u) => u.usuario },
   { chave: "perfil", rotulo: "Tipo de acesso", valor: (u) => TIPO_ACESSO_LABELS[u.perfil] || u.perfil },
   { chave: "area", rotulo: "Área", valor: (u) => u.area },
-  { chave: "subarea", rotulo: "Subárea", valor: (u) => u.subarea },
   { chave: "cargo", rotulo: "Cargo", valor: (u) => u.cargo },
+  { chave: "atribuicoes", rotulo: "Supervisão e carteira", valor: (u) => chipsAtribuicoesUsuario(u).join(" ") },
+  // padStart: a ordenação compara texto; sem carteira = vazio (vai pro fim).
+  { chave: "clientes", rotulo: "Clientes", valor: (u) => (u.tem_carteira ? String(totalClientesUsuario(u)).padStart(6, "0") : "") },
   { chave: "ultimo_acesso", rotulo: "Último acesso", valor: (u) => u.ultimo_acesso },
   { chave: "ativo", rotulo: "Ativo", valor: (u) => (u.ativo === false ? "Inativo" : "Ativo") },
 ];
@@ -18761,7 +18763,9 @@ const USUARIOS_COLUNAS = [
 const TIPO_ACESSO_LABELS = { adm: "Administrador", analista: "Analista", visualizacao: "Visualização" };
 
 // Área -> subáreas (lista vazia = área sem subárea). Mesma lista do backend
-// (AREAS_USUARIO em app.py) — manter as duas iguais.
+// (AREAS_USUARIO em app.py) — manter as duas iguais. A subárea saiu do
+// modal (2026-12-05): carteira e supervisão substituem; só as chaves
+// (áreas) são usadas aqui.
 const AREAS_USUARIO = {
   Comercial: [],
   Suporte: ["Hardware"],
@@ -18784,16 +18788,110 @@ function preencherSelectUsuario(select, rotuloVazio, opcoes, valorAtual) {
   select.value = valorAtual || "";
 }
 
-function atualizarSelectSubareaUsuario(selArea, selSubarea, valorAtual = "") {
-  const subareas = AREAS_USUARIO[selArea.value] || [];
-  preencherSelectUsuario(selSubarea, subareas.length ? "Sem subárea" : "Área sem subárea", subareas, valorAtual);
-  selSubarea.disabled = !subareas.length && !valorAtual;
+function montarSelectsAreaUsuario(selArea, selCargo, { area = "", cargo = "" } = {}) {
+  preencherSelectUsuario(selArea, "Sem área definida", Object.keys(AREAS_USUARIO), area);
+  preencherSelectUsuario(selCargo, "Sem cargo definido", CARGOS_USUARIO, cargo);
 }
 
-function montarSelectsAreaUsuario(selArea, selSubarea, selCargo, { area = "", subarea = "", cargo = "" } = {}) {
-  preencherSelectUsuario(selArea, "Sem área definida", Object.keys(AREAS_USUARIO), area);
-  atualizarSelectSubareaUsuario(selArea, selSubarea, subarea);
-  preencherSelectUsuario(selCargo, "Sem cargo definido", CARGOS_USUARIO, cargo);
+// --- Carteira e supervisão (2026-12-05) ---
+// A área decide a lista de responsável: CS -> CSM/Implantador nas fases
+// marcadas; Comercial -> Consultor Comercial, sem fase; outras áreas, nada.
+// Regras validadas de novo no backend (usuarios_sql.validar_atribuicoes).
+const EQUIPE_FASES = (window.EQUIPE_REGRAS && window.EQUIPE_REGRAS.fases) || [];
+const AREA_CARTEIRA_COM_FASES = (window.EQUIPE_REGRAS && window.EQUIPE_REGRAS.area_carteira_com_fases) || "CS";
+const AREA_CARTEIRA_SEM_FASES = (window.EQUIPE_REGRAS && window.EQUIPE_REGRAS.area_carteira_sem_fases) || "Comercial";
+const ROTULO_FASE_EQUIPE = Object.fromEntries(EQUIPE_FASES.map((f) => [f.valor, f.rotulo]));
+const ROTULO_VINCULO_CLIENTE = { csm: "CSM", implantador: "Implantador", comercial: "Consultor Comercial" };
+
+function areaTemCarteira(area) {
+  return area === AREA_CARTEIRA_COM_FASES || area === AREA_CARTEIRA_SEM_FASES;
+}
+
+function rotulosFases(fases) {
+  return (fases || []).map((f) => ROTULO_FASE_EQUIPE[f] || f).join(", ");
+}
+
+// Componente único de checks de fase (Supervisão, Carteira, lote).
+function criarGrupoFases(container) {
+  container.innerHTML = "";
+  const inputs = EQUIPE_FASES.map((f) => {
+    const label = document.createElement("label");
+    label.className = "usuario-check";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = f.valor;
+    label.append(input, ` ${f.rotulo}`);
+    container.appendChild(label);
+    return input;
+  });
+  return {
+    container,
+    get: () => inputs.filter((i) => i.checked).map((i) => i.value),
+    set: (fases) => inputs.forEach((i) => { i.checked = (fases || []).includes(i.value); }),
+  };
+}
+
+// Liga área + toggle de carteira + checks de fase (modal e lote). `preMarcar`
+// (só quando o usuário troca a área): CS/Comercial ligam a carteira, as
+// outras desligam — tudo editável depois.
+function ligarCarteiraUsuario({ selArea, toggle, rotulo, fases, secaoCarteira, secaoSupervisao = null }) {
+  function atualizar(preMarcar = false) {
+    const area = selArea.value;
+    const cs = area === AREA_CARTEIRA_COM_FASES;
+    if (preMarcar) toggle.checked = areaTemCarteira(area);
+    secaoCarteira.classList.toggle("hidden", !areaTemCarteira(area));
+    if (secaoSupervisao) secaoSupervisao.classList.toggle("hidden", !cs);
+    rotulo.textContent = cs
+      ? "Tem carteira — aparece como CSM/Implantador nas fases marcadas"
+      : "Tem carteira — aparece como Consultor Comercial";
+    fases.container.classList.toggle("hidden", !(cs && toggle.checked));
+  }
+  selArea.addEventListener("change", () => atualizar(true));
+  toggle.addEventListener("change", () => atualizar(false));
+  return {
+    atualizar,
+    // Payload já no formato da API; null + mensagem quando inválido.
+    ler(supervisao = null) {
+      const area = selArea.value;
+      const cs = area === AREA_CARTEIRA_COM_FASES;
+      const temCarteira = areaTemCarteira(area) && toggle.checked;
+      const carteiraFases = cs && temCarteira ? fases.get() : [];
+      if (cs && temCarteira && !carteiraFases.length) return { erro: "Marque pelo menos uma fase da carteira." };
+      const payload = { tem_carteira: temCarteira, carteira_fases: carteiraFases };
+      if (supervisao) payload.supervisiona = cs ? supervisao.get() : [];
+      return { payload };
+    },
+  };
+}
+
+function chipsAtribuicoesUsuario(u) {
+  const chips = [];
+  if ((u.supervisiona || []).length) chips.push(`Supervisiona: ${rotulosFases(u.supervisiona)}`);
+  if (u.tem_carteira) {
+    chips.push(u.area === AREA_CARTEIRA_SEM_FASES ? "Carteira: Comercial" : `Carteira: ${rotulosFases(u.carteira_fases)}`);
+  }
+  return chips;
+}
+
+function totalClientesUsuario(u) {
+  const c = u.clientes || {};
+  return (c.csm || 0) + (c.implantador || 0) + (c.comercial || 0);
+}
+
+// Lista do 409 (clientes que ainda são da pessoa) — modal e tabela.
+function renderClientesPendentesUsuario(container, data) {
+  container.innerHTML = "";
+  const p = document.createElement("p");
+  p.textContent = data.error || "Há clientes que precisam ser reatribuídos antes.";
+  const ul = document.createElement("ul");
+  (data.clientes || []).forEach((c) => {
+    const li = document.createElement("li");
+    const fase = c.fase ? ` · ${ROTULO_FASE_EQUIPE[c.fase] || c.fase}` : "";
+    li.textContent = `${c.cliente}${c.idcentral ? ` (${c.idcentral})` : ""} — ${ROTULO_VINCULO_CLIENTE[c.vinculo] || c.vinculo}${fase}`;
+    ul.appendChild(li);
+  });
+  container.append(p, ul);
+  container.classList.remove("hidden");
 }
 
 // "CS - Implantação" / "Suporte" / "" — usado onde área e subárea aparecem juntas.
@@ -18808,6 +18906,19 @@ function mostrarErroUsuarios(msg) {
   usuariosErro.textContent = msg ? "Erro: " + msg : "";
   usuariosErro.classList.toggle("hidden", !msg);
 }
+
+const usuarioPendentes = el("usuario-pendentes");
+const usuarioSupervisao = criarGrupoFases(el("usuario-supervisiona"));
+const usuarioCarteiraFases = criarGrupoFases(el("usuario-carteira-fases"));
+const usuarioCarteira = ligarCarteiraUsuario({
+  selArea: inputUsuarioArea,
+  toggle: inputUsuarioTemCarteira,
+  rotulo: el("usuario-tem-carteira-rotulo"),
+  fases: usuarioCarteiraFases,
+  secaoCarteira: el("usuario-secao-carteira"),
+  secaoSupervisao: el("usuario-secao-supervisao"),
+});
+let editandoUsuarioAtivo = true;
 
 async function carregarAppUsuarios() {
   try {
@@ -18894,8 +19005,31 @@ function renderListaUsuarios() {
       const tdArea = document.createElement("td");
       tdArea.textContent = u.area || "-";
 
-      const tdSubarea = document.createElement("td");
-      tdSubarea.textContent = u.subarea || "-";
+      const tdAtribuicoes = document.createElement("td");
+      const chips = chipsAtribuicoesUsuario(u);
+      if (!chips.length) tdAtribuicoes.textContent = "-";
+      chips.forEach((texto) => {
+        const chip = document.createElement("span");
+        chip.className = "tag-resumo usuario-chip";
+        chip.textContent = texto;
+        tdAtribuicoes.appendChild(chip);
+      });
+
+      // Contagem só pra quem tem carteira; sem carteira mas com cliente
+      // pendurado (dado antigo) aparece com alerta.
+      const tdClientes = document.createElement("td");
+      const totalClientes = totalClientesUsuario(u);
+      const c = u.clientes || {};
+      tdClientes.title = ["csm", "implantador", "comercial"]
+        .filter((k) => c[k]).map((k) => `${ROTULO_VINCULO_CLIENTE[k]}: ${c[k]}`).join(" · ");
+      if (u.tem_carteira) {
+        tdClientes.textContent = String(totalClientes);
+      } else if (totalClientes) {
+        tdClientes.textContent = `⚠ ${totalClientes}`;
+        tdClientes.title = `Sem carteira, mas ainda responsável por clientes. ${tdClientes.title}`;
+      } else {
+        tdClientes.textContent = "-";
+      }
 
       const tdCargo = document.createElement("td");
       tdCargo.textContent = u.cargo || "-";
@@ -18949,8 +19083,9 @@ function renderListaUsuarios() {
       tr.appendChild(tdNome);
       tr.appendChild(tdTipoAcesso);
       tr.appendChild(tdArea);
-      tr.appendChild(tdSubarea);
       tr.appendChild(tdCargo);
+      tr.appendChild(tdAtribuicoes);
+      tr.appendChild(tdClientes);
       tr.appendChild(tdUltimoAcesso);
       tr.appendChild(tdAtivo);
       tr.appendChild(tdAcoes);
@@ -18983,6 +19118,12 @@ async function alternarAtivoUsuario(u, input) {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ativo }),
     });
     const data = await parseJsonResponse(r);
+    if (r.status === 409 && data.codigo === "clientes_pendentes") {
+      input.checked = !ativo;
+      input.disabled = false;
+      renderClientesPendentesUsuario(usuariosErro, data);
+      return;
+    }
     if (!data.ok) throw new Error(data.error || "Falha ao alterar o status.");
     u.ativo = ativo;
     mentionUsuariosCache = null;
@@ -19001,8 +19142,14 @@ function resetFormUsuario() {
   inputUsuarioSenha.placeholder = "Senha";
   inputUsuarioSenha.required = true;
   inputUsuarioTipoAcesso.value = "analista";
-  montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo);
-  inputUsuarioSupervisorFase.value = "";
+  montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioCargo);
+  usuarioSupervisao.set([]);
+  usuarioCarteiraFases.set([]);
+  inputUsuarioTemCarteira.checked = false;
+  inputUsuarioAtivo.checked = true;
+  el("usuario-ativo-linha").classList.add("hidden"); // usuário novo nasce ativo
+  usuarioPendentes.classList.add("hidden");
+  usuarioCarteira.atualizar();
   btnSalvarUsuario.textContent = "Adicionar";
   btnCancelarEdicaoUsuario.classList.add("hidden");
   usuarioFormTitulo.textContent = "Adicionar usuário";
@@ -19032,12 +19179,19 @@ function abrirEdicaoUsuario(u) {
   inputUsuarioSenha.placeholder = "Senha (deixe em branco pra manter)";
   inputUsuarioSenha.required = false;
   inputUsuarioTipoAcesso.value = u.perfil || "analista";
-  montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo, u);
-  inputUsuarioSupervisorFase.value = u.supervisor_fase || "";
+  montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioCargo, u);
+  usuarioSupervisao.set(u.supervisiona);
+  usuarioCarteiraFases.set(u.carteira_fases);
+  inputUsuarioTemCarteira.checked = !!u.tem_carteira;
+  inputUsuarioAtivo.checked = u.ativo !== false;
+  el("usuario-ativo-linha").classList.remove("hidden");
+  usuarioPendentes.classList.add("hidden");
+  usuarioCarteira.atualizar();
   inputUsuarioResponsavel.value = u.nome_responsavel || "";
   inputUsuarioPrimeiroNome.value = u.nome || "";
   inputUsuarioSobrenome.value = u.sobrenome || "";
   editandoUsuarioId = u.id;
+  editandoUsuarioAtivo = u.ativo !== false;
   btnSalvarUsuario.textContent = "Salvar edição";
   btnCancelarEdicaoUsuario.classList.remove("hidden");
   usuarioFormTitulo.textContent = "Editar usuário";
@@ -19047,8 +19201,15 @@ function abrirEdicaoUsuario(u) {
 }
 
 btnCancelarEdicaoUsuario.addEventListener("click", resetFormUsuario);
-montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo);
-inputUsuarioArea.addEventListener("change", () => atualizarSelectSubareaUsuario(inputUsuarioArea, inputUsuarioSubarea));
+montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioCargo);
+usuarioCarteira.atualizar();
+
+async function salvarAtivoUsuario(usuarioId, ativo) {
+  const r = await fetch(`/api/app-usuarios/${encodeURIComponent(usuarioId)}/ativo`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ativo }),
+  });
+  return { r, data: await parseJsonResponse(r) };
+}
 
 formNovoUsuario.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -19057,15 +19218,17 @@ formNovoUsuario.addEventListener("submit", async (e) => {
     senha: inputUsuarioSenha.value,
     perfil: inputUsuarioTipoAcesso.value,
     area: inputUsuarioArea.value,
-    subarea: inputUsuarioSubarea.value,
     cargo: inputUsuarioCargo.value,
-    supervisor_fase: inputUsuarioSupervisorFase.value,
     nome_responsavel: inputUsuarioResponsavel.value,
     nome: inputUsuarioPrimeiroNome.value,
     sobrenome: inputUsuarioSobrenome.value,
   };
   if (!payload.usuario) return;
   if (!editandoUsuarioId && !payload.senha) return;
+  const atribuicoes = usuarioCarteira.ler(usuarioSupervisao);
+  if (atribuicoes.erro) return alert(atribuicoes.erro);
+  Object.assign(payload, atribuicoes.payload);
+  usuarioPendentes.classList.add("hidden");
   try {
     const url = editandoUsuarioId ? `/api/app-usuarios/${editandoUsuarioId}` : "/api/app-usuarios";
     const method = editandoUsuarioId ? "PUT" : "POST";
@@ -19075,7 +19238,21 @@ formNovoUsuario.addEventListener("submit", async (e) => {
       body: JSON.stringify(payload),
     });
     const data = await parseJsonResponse(r);
+    if (r.status === 409 && data.codigo === "clientes_pendentes") return renderClientesPendentesUsuario(usuarioPendentes, data);
     if (!data.ok) return alert(data.error || "Falha ao salvar usuário."); // modal aberto: erro em cima dele
+    // Ativo/inativo tem rota própria (mesmas travas do switch da tabela).
+    if (editandoUsuarioId && inputUsuarioAtivo.checked !== editandoUsuarioAtivo) {
+      const { r: rAtivo, data: dAtivo } = await salvarAtivoUsuario(editandoUsuarioId, inputUsuarioAtivo.checked);
+      if (rAtivo.status === 409 && dAtivo.codigo === "clientes_pendentes") {
+        await carregarAppUsuarios();
+        return renderClientesPendentesUsuario(usuarioPendentes, dAtivo);
+      }
+      if (!dAtivo.ok) {
+        await carregarAppUsuarios();
+        return alert(dAtivo.error || "Dados salvos, mas falhou ao alterar o status.");
+      }
+      mentionUsuariosCache = null;
+    }
     mostrarErroUsuarios("");
     resetFormUsuario();
     await carregarAppUsuarios();
@@ -19092,10 +19269,17 @@ const usuariosLotePainel = el("usuarios-lote-painel");
 const usuariosLoteNomes = el("usuarios-lote-nomes");
 const usuariosLotePerfil = el("usuarios-lote-perfil");
 const usuariosLoteArea = el("usuarios-lote-area");
-const usuariosLoteSubarea = el("usuarios-lote-subarea");
 const usuariosLoteCargo = el("usuarios-lote-cargo");
-montarSelectsAreaUsuario(usuariosLoteArea, usuariosLoteSubarea, usuariosLoteCargo, { area: "Comercial" });
-usuariosLoteArea.addEventListener("change", () => atualizarSelectSubareaUsuario(usuariosLoteArea, usuariosLoteSubarea));
+montarSelectsAreaUsuario(usuariosLoteArea, usuariosLoteCargo, { area: "Comercial" });
+const usuariosLoteCarteira = ligarCarteiraUsuario({
+  selArea: usuariosLoteArea,
+  toggle: el("usuarios-lote-tem-carteira"),
+  rotulo: el("usuarios-lote-tem-carteira-rotulo"),
+  fases: criarGrupoFases(el("usuarios-lote-carteira-fases")),
+  secaoCarteira: el("usuarios-lote-carteira"),
+});
+el("usuarios-lote-tem-carteira").checked = areaTemCarteira(usuariosLoteArea.value);
+usuariosLoteCarteira.atualizar();
 const btnUsuariosLoteCriar = el("btn-usuarios-lote-criar");
 const usuariosLoteResultado = el("usuarios-lote-resultado");
 
@@ -19119,6 +19303,8 @@ overlayUsuariosLote.addEventListener("keydown", (e) => { if (e.key === "Escape")
 btnUsuariosLoteCriar.addEventListener("click", async () => {
   const nomes = usuariosLoteNomes.value.split("\n").map((n) => n.trim()).filter(Boolean);
   if (!nomes.length) return mostrarResultadoUsuariosLote("Cole pelo menos um nome.", true);
+  const atribuicoesLote = usuariosLoteCarteira.ler();
+  if (atribuicoesLote.erro) return mostrarResultadoUsuariosLote(atribuicoesLote.erro, true);
   btnUsuariosLoteCriar.disabled = true;
   try {
     const r = await fetch("/api/app-usuarios/lote", {
@@ -19128,8 +19314,8 @@ btnUsuariosLoteCriar.addEventListener("click", async () => {
         nomes,
         perfil: usuariosLotePerfil.value,
         area: usuariosLoteArea.value,
-        subarea: usuariosLoteSubarea.value,
         cargo: usuariosLoteCargo.value,
+        ...atribuicoesLote.payload,
       }),
     });
     const data = await parseJsonResponse(r);

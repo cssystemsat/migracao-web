@@ -13,11 +13,11 @@ listagens em massa, pra não carregar esse blob onde não precisa.
 import uuid
 from datetime import datetime, timedelta, timezone
 
-from sqlalchemy import func
+from sqlalchemy import func, or_, select
 from werkzeug.security import generate_password_hash
 
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
+from models import Cliente, ClienteChurn, Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
 
 
 # --- Atribuições: carteira e supervisão (2026-12-05) -------------------------
@@ -83,6 +83,68 @@ def validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona):
         raise AtribuicaoInvalida("Fases da carteira só existem para a área CS.")
     return {"tem_carteira": tem_carteira, "carteira_fases": _ordenar_fases(carteira_fases),
             "supervisiona": _ordenar_fases(supervisiona)}
+
+
+# --- Vínculos com clientes (contagem e bloqueio, 2026-12-05) ----------------
+# Vínculo = o usuário é CSM, Implantador (implantação em aberto) ou Consultor
+# Comercial de um cliente ATIVO (sem churn). A carteira "cobre" o vínculo se a
+# pessoa continua elegível pra ele; perder essa cobertura com clientes
+# pendurados é bloqueado (409) até reatribuir.
+VINCULOS = ("csm", "implantador", "comercial")
+
+
+def vinculos_clientes(usuario_ids=None, sessao=None):
+    """{usuario_id: [{cliente_id, idcentral, cliente, vinculo, fase}]}."""
+    def _consultar(s):
+        consulta = s.query(
+            Cliente.id, Cliente.idcentral, Cliente.cliente, Cliente.estagio, Cliente.tem_implantacao,
+            Cliente.implantado, Cliente.responsavel_usuario_id, Cliente.implantador_usuario_id,
+            Cliente.vendedor_usuario_id,
+        ).filter(Cliente.id.not_in(select(ClienteChurn.cliente_id)))
+        if usuario_ids is not None:
+            ids = list(usuario_ids)
+            consulta = consulta.filter(or_(Cliente.responsavel_usuario_id.in_(ids),
+                                           Cliente.implantador_usuario_id.in_(ids),
+                                           Cliente.vendedor_usuario_id.in_(ids)))
+        mapa = {}
+        for cid, idcentral, nome, estagio, tem_impl, implantado, csm_id, impl_id, vend_id in consulta:
+            base = {"cliente_id": cid, "idcentral": idcentral, "cliente": nome}
+            if csm_id:
+                mapa.setdefault(csm_id, []).append({**base, "vinculo": "csm", "fase": estagio or "onboarding"})
+            if impl_id and tem_impl is not False and not implantado:
+                mapa.setdefault(impl_id, []).append({**base, "vinculo": "implantador", "fase": "implantacao"})
+            if vend_id:
+                mapa.setdefault(vend_id, []).append({**base, "vinculo": "comercial", "fase": ""})
+        if usuario_ids is not None:
+            mapa = {k: v for k, v in mapa.items() if k in set(usuario_ids)}
+        return mapa
+
+    if sessao is not None:
+        return _consultar(sessao)
+    with obter_sessao_leitura() as s:
+        return _consultar(s)
+
+
+def carteira_cobre(vinculo, area, atribuicoes):
+    if not atribuicoes.get("tem_carteira"):
+        return False
+    if vinculo["vinculo"] == "comercial":
+        return area == AREA_CARTEIRA_SEM_FASES
+    return area == AREA_CARTEIRA_COM_FASES and vinculo["fase"] in (atribuicoes.get("carteira_fases") or [])
+
+
+def vinculos_perdidos(usuario_id, area_antes, atrib_antes, area_depois, atrib_depois):
+    """Vínculos que a carteira cobria e deixa de cobrir com a edição. Os que
+    já estavam descobertos (dado antigo inconsistente) não bloqueiam."""
+    return [v for v in vinculos_clientes([usuario_id]).get(usuario_id, [])
+            if carteira_cobre(v, area_antes, atrib_antes) and not carteira_cobre(v, area_depois, atrib_depois)]
+
+
+def contagem_vinculos(vinculos):
+    contagem = {k: 0 for k in VINCULOS}
+    for v in vinculos:
+        contagem[v["vinculo"]] += 1
+    return contagem
 
 
 def _fases_por_usuario(sessao, modelo, ids=None):
@@ -290,6 +352,7 @@ def listar_usuarios():
     with obter_sessao_leitura() as sessao:
         carteira = _fases_por_usuario(sessao, UsuarioCarteiraFase)
         supervisao = _fases_por_usuario(sessao, UsuarioSupervisaoFase)
+        vinculos = vinculos_clientes(sessao=sessao)
         return [
             {
                 "id": u.id,
@@ -299,6 +362,7 @@ def listar_usuarios():
                 "subarea": u.subarea or "",
                 "cargo": u.cargo or "",
                 **_atribuicoes_dict(u, carteira, supervisao),
+                "clientes": contagem_vinculos(vinculos.get(u.id, [])),
                 "nome_responsavel": u.nome_responsavel,
                 "nome": u.nome or "",
                 "sobrenome": u.sobrenome or "",

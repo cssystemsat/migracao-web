@@ -516,6 +516,10 @@ def editar_app_usuario(usuario_id):
         atribuicoes = _ler_atribuicoes(data, nova_area, nova_subarea, atual)
     except usuarios_sql.AtribuicaoInvalida as e:
         return jsonify(ok=False, error=str(e)), 400
+    perdidos = usuarios_sql.vinculos_perdidos(usuario_id, atual.get("area"), atual, nova_area, atribuicoes)
+    if perdidos:
+        return _resposta_vinculos_pendentes(
+            atual, perdidos, "Essa alteração tira a pessoa da carteira de clientes que ainda são dela.")
     if nova_senha and len(nova_senha) < 4:
         return jsonify(ok=False, error="A senha deve ter pelo menos 4 caracteres."), 400
 
@@ -558,6 +562,16 @@ def editar_app_usuario(usuario_id):
     return jsonify(ok=True, usuario=_usuario_resposta(salvo))
 
 
+def _resposta_vinculos_pendentes(usuario, vinculos, motivo):
+    """409 da tela de Equipe: lista os clientes que precisam ser reatribuídos
+    antes (desligar carteira, desmarcar fase, trocar área, desativar)."""
+    nome = usuario.get("nome_responsavel") or usuario.get("usuario") or ""
+    return jsonify(
+        ok=False, codigo="clientes_pendentes", clientes=vinculos,
+        error=f"{motivo} {nome} ainda é responsável por {len(vinculos)} cliente(s) — reatribua antes.",
+    ), 409
+
+
 @app.route("/api/app-usuarios/<usuario_id>/ativo", methods=["PUT"])
 def ativar_desativar_app_usuario(usuario_id):
     """Switch "Ativo" em Configurações > Usuários (só admin). Desativar não
@@ -573,6 +587,9 @@ def ativar_desativar_app_usuario(usuario_id):
             return jsonify(ok=False, error="Você não pode desativar o próprio usuário."), 400
         if _perfil_de_usuario(atual) == "adm" and usuarios_sql.contar_admins_ativos(excluir_id=usuario_id) == 0:
             return jsonify(ok=False, error="Precisa existir pelo menos um administrador ativo."), 400
+        pendentes = usuarios_sql.vinculos_clientes([usuario_id]).get(usuario_id, [])
+        if pendentes:
+            return _resposta_vinculos_pendentes(atual, pendentes, "Não dá pra desativar.")
     usuarios_sql.definir_ativo(usuario_id, ativo)
     return jsonify(ok=True, ativo=ativo)
 
@@ -1349,6 +1366,11 @@ def _renderizar_shell(ficha_abas_iniciais=None):
         app_usuario_tem_foto=session.get("app_usuario_tem_foto", False),
         app_usuario_foto_versao=session.get("app_usuario_foto_versao", 0),
         checklist_marcos_padrao=IMPLANTACAO_CHECKLIST_PADRAO,
+        equipe_regras={
+            "fases": [{"valor": f, "rotulo": usuarios_sql.FASES_EQUIPE_ROTULO[f]} for f in usuarios_sql.FASES_EQUIPE],
+            "area_carteira_com_fases": usuarios_sql.AREA_CARTEIRA_COM_FASES,
+            "area_carteira_sem_fases": usuarios_sql.AREA_CARTEIRA_SEM_FASES,
+        },
         ficha_abas_iniciais=ficha_abas_iniciais,
         notas_painel_ativo=NOTAS_PAINEL_ATIVO,
     )
