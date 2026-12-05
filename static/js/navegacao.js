@@ -678,3 +678,74 @@ function irParaTela(tela, opcoes) {
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
 }
 
+function irParaFicha(idcentral) {
+  if (!idcentral) return;
+  if (telaNavAtual === "ficha" && fichaClienteAtual?.idcentral !== String(idcentral) && !podeSairDaAbaFicha()) return;
+  // Origem = a tela de onde veio (qualquer uma da lateral, ou Minha conta);
+  // de outra Ficha, mantém a origem dela; sem tela conhecida, CRM → Clientes.
+  const origem = telaNavAtual === "ficha" ? fichaOrigem
+    : (NAV_BOTOES[telaNavAtual] || telaNavAtual === "minha-conta") ? telaNavAtual
+    : FICHA_ORIGEM_PADRAO;
+  irParaTela("ficha", { idcentral, origem, sub: "geral" });
+}
+
+// "Voltar" discreto do sidebar: só aparece em telas "filhas" — sub-tela de
+// Ferramentas → Ferramentas; Ficha → de onde foi aberta; Minha conta (aberta pelo
+// menu do usuário) → Dashboard. Nas telas iniciais do sidebar (Dashboard, Feed,
+// Implantação, Migração, Ferramentas) o próprio menu já é a navegação, então some.
+const sidebarVoltar = el("sidebar-voltar");
+
+function destinoVoltar() {
+  if (telaNavAtual === "ferramentas" && ferramentasSubAtual) {
+    // Sub-tela aberta a partir da Central de Importação SSX (ex.: Conversor de
+    // Clientes) volta pra Central, não direto pro grid de Ferramentas Auxiliares.
+    if (SUBTELAS_FILHAS_DA_CENTRAL_IMPORTACAO.includes(ferramentasSubAtual)) {
+      return { tela: "ferramentas", sub: "central-importacao" };
+    }
+    return { tela: "ferramentas" };
+  }
+  if (telaNavAtual === "ficha") return { tela: fichaOrigem || "dashboard" };
+  if (telaNavAtual === "minha-conta") return { tela: "dashboard" };
+  if (telaNavAtual === "notificacoes") return { tela: "dashboard" };
+  // Painel aberto (Usuários/Templates/Integrações) volta pros cards de
+  // Configurações; dos cards, volta pro Dashboard.
+  if (telaNavAtual === "configuracoes") {
+    return configPainelAtual !== "inicio" ? { tela: "configuracoes", sub: "inicio" } : { tela: "dashboard" };
+  }
+  return null;
+}
+
+function atualizarSidebarVoltar() {
+  const destino = destinoVoltar();
+  // Na Ficha o "Voltar" some: o breadcrumb "Clientes / NOME" já faz isso.
+  const naTelaInicial = telaNavAtual === "dashboard" || telaNavAtual === "ficha";
+  sidebarVoltar.classList.toggle("sidebar-voltar-invisivel", naTelaInicial);
+  sidebarVoltar.setAttribute("aria-hidden", String(naTelaInicial));
+  sidebarVoltar.tabIndex = naTelaInicial ? -1 : 0;
+  const temPaginaAnterior = Number.isInteger(history.state?.indiceHistoricoApp)
+    && history.state.indiceHistoricoApp > 0;
+  const tituloDestino = destino
+    ? (destino.tela === "ferramentas" && TITULO_TOPBAR_POR_SUB[destino.sub]) || TITULO_TOPBAR_POR_TELA[destino.tela] || "Dashboard"
+    : "Dashboard";
+  const titulo = temPaginaAnterior ? "a página anterior" : tituloDestino;
+  sidebarVoltar.title = `Voltar para ${titulo}`;
+  sidebarVoltar.setAttribute("aria-label", `Voltar para ${titulo}`);
+}
+
+sidebarVoltar.addEventListener("click", () => {
+  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
+  if (Number.isInteger(history.state?.indiceHistoricoApp) && history.state.indiceHistoricoApp > 0) {
+    history.back();
+    return;
+  }
+  const destino = destinoVoltar();
+  irParaTela(destino?.tela || "dashboard", { sub: destino?.sub });
+});
+
+// "Clientes" no breadcrumb da topbar (só aparece na Ficha) volta pra tela de
+// onde a Ficha foi aberta (link direto = CRM → Clientes).
+topbarBreadcrumbRaiz.addEventListener("click", (ev) => {
+  ev.preventDefault();
+  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
+  irParaTela(telaNavAtual === "ficha" ? (fichaOrigem || FICHA_ORIGEM_PADRAO) : "dashboard");
+});

@@ -19,28 +19,6 @@ document.querySelectorAll(".menu-cabecalho").forEach((cabecalho) => {
   });
 });
 
-const estado = {
-  autenticado: false,
-  // idcentral do cliente ao qual a sessão está vinculada (autenticação pela
-  // Ficha) — null = autenticação avulsa (Ferramentas Auxiliares).
-  idcentralAutenticado: null,
-  importTipo: null,
-  // idcentral da Ficha que abriu o modal de importação, se veio de lá — null
-  // quando o modal é aberto de Ferramentas Auxiliares (uso avulso).
-  importIdcentral: null,
-  fileId: null,
-  colunas: [],
-  campos: [],
-  // Só setado por abrirModalImportDeConvcli (mapeamento de significado
-  // conhecido, ver CONVERSOR_CLIENTES_PARA_API em app.py) — null = usa o
-  // auto-mapeamento por texto normal de renderMapaCampos().
-  mapeamentoSugerido: null,
-  credencialAtualNome: null,
-  conversorArquivo: null,
-  conversorCor: null,
-  ultimaConsulta: null,
-};
-
 // O endpoint /Login da SSX só devolve AccessToken + validade (confirmado no
 // Swagger) — nenhum "nome da base". app.py decodifica o AccessToken (JWT) e
 // devolve os claims crus em data.claims; aqui tenta achar, por um nome de
@@ -770,22 +748,6 @@ function placasCliente(c) {
   return Number.isNaN(urs) ? null : urs;
 }
 
-// Quem usa o plano de marcos (Marco 1 a 5): cliente que passou pela
-// Implantação, ou que ENTROU DIRETO em Onboarding (usa os 5 marcos, com prazo
-// contado da data de entrada — decisão da usuária em 2026-11-26). Quem entrou
-// direto em Ongoing, ou existe só por causa da Migração, não usa marcos: sem
-// aba Marcos e fora de todo KPI de marco/atraso.
-function clienteUsaMarcos(c) {
-  return !!c && (c.tem_implantacao !== false || c.fase_entrada === "onboarding");
-}
-
-// Cliente cancelado (churn): `em_churn` nas listas (/api/clientes), `churn`
-// na Ficha (/api/ficha). Cancelado nunca está atrasado — em nenhum lugar do
-// sistema (decisão da usuária, 2026-12-05).
-function clienteCancelado(c) {
-  return !!(c && (c.em_churn || c.churn));
-}
-
 function clienteAtrasadoNoMarco(c) {
   return !clienteCancelado(c) && c.etapa !== "concluido" && marcoAtrasado(c.data_entrada, c.etapa, c.marcos_concluidos);
 }
@@ -812,22 +774,6 @@ function motivoAtrasoAtual(c) {
 // salvamento do checklist de marcos) há mais de N dias. Cliente novo sem
 // nenhum registro conta a partir da data de entrada.
 const DIAS_IMPLANTACAO_PARADA = 15;
-
-function diasSemAtividade(c) {
-  const ultima = [c.ultima_acao_data, c.marcos_atualizado_em, c.data_entrada]
-    .filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d || ""))
-    .map((d) => d.slice(0, 10))
-    .sort()
-    .pop();
-  return ultima ? diasDesdeEntrada(ultima) : null;
-}
-
-// Dias entre duas datas ISO (YYYY-MM-DD); null se alguma for inválida.
-function diasEntre(inicioIso, fimIso) {
-  const ini = diasDesdeEntrada(inicioIso);
-  const fim = diasDesdeEntrada(fimIso);
-  return ini === null || fim === null ? null : ini - fim;
-}
 
 function clienteParado(c) {
   if (!c || c.etapa === "concluido") return false;
@@ -5617,22 +5563,6 @@ const KML_TIPO_OPCOES = [
   { value: "Polygon", label: "Área" },
 ];
 
-// Tabela de cores do manual de importação SSX (pág. 8).
-const CORES_SSX = [
-  { codigo: 1, hex: "#988383" },
-  { codigo: 2, hex: "#D65E5E" },
-  { codigo: 3, hex: "#D97B4C" },
-  { codigo: 4, hex: "#D66B98" },
-  { codigo: 5, hex: "#936BD6" },
-  { codigo: 6, hex: "#608CE0" },
-  { codigo: 7, hex: "#65D6B7" },
-  { codigo: 8, hex: "#9FD96D" },
-  { codigo: 9, hex: "#F0B132" },
-  { codigo: 10, hex: "#949191" },
-  { codigo: 11, hex: "#C2C0C0" },
-  { codigo: 12, hex: "#555555" },
-  { codigo: 13, hex: "#F6F6F6" },
-];
 const KML_CORES_VALIDAS = new Set(CORES_SSX.map((c) => String(c.codigo)));
 
 function kmlSemAcento(texto) {
@@ -6650,7 +6580,6 @@ const CONVCLI_LARGURAS_KEY = "larguraColunas_convcliClientes";
 // podem virar flex de altura esticada só por causa desta. Reage a resize da
 // janela E a mudanças no próprio main.conteudo (ex.: sidebar recolhendo não
 // muda a altura, mas é barato observar mesmo assim).
-const elConteudoPrincipal = document.querySelector("main.conteudo");
 function ajustarAlturaConvcliTabelaArea() {
   if (!convcliTabelaArea || !elConteudoPrincipal) return;
   // -24 = o margin-top da área (ver CSS) — sem descontar, margem + altura
@@ -13930,19 +13859,6 @@ function hexParaBytes(hexLimpo) {
 
 function hexParaInt(hex) {
   return parseInt(hex, 16);
-}
-
-function formatarDataBR(d) {
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}/${d.getUTCFullYear()}`;
-}
-
-function formatarHoraBR(d) {
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mi = String(d.getUTCMinutes()).padStart(2, "0");
-  const ss = String(d.getUTCSeconds()).padStart(2, "0");
-  return `${hh}:${mi}:${ss}`;
 }
 
 // Protocolo GT06 (Concox e compatíveis), conforme o GPS Tracker Communication Protocol v1.8.1.
@@ -21740,8 +21656,6 @@ el("flag-lista-fechar").addEventListener("click", () => el("overlay-flag-lista")
 el("overlay-flag-lista").addEventListener("keydown", (e) => { if (e.key === "Escape") el("overlay-flag-lista").classList.add("hidden"); });
 
 
-NAV_BOTOES["projetos-crm"].addEventListener("click", () => irParaTela("projetos-crm"));
-
 const PREPARAR_FERRAMENTA_PARA_ABRIR = {
   "conversor-kml": limparConversor,
   "conversor-clientes": limparConvcli,
@@ -21821,66 +21735,6 @@ el("card-central-abastecimento").addEventListener("click", () => {
 el("card-central-atalhos").addEventListener("click", () => {
   limparAtalhos();
   irParaTela("ferramentas", { sub: "atalhos" });
-});
-// "Voltar" discreto do sidebar: só aparece em telas "filhas" — sub-tela de
-// Ferramentas → Ferramentas; Ficha → de onde foi aberta; Minha conta (aberta pelo
-// menu do usuário) → Dashboard. Nas telas iniciais do sidebar (Dashboard, Feed,
-// Implantação, Migração, Ferramentas) o próprio menu já é a navegação, então some.
-const sidebarVoltar = el("sidebar-voltar");
-
-function destinoVoltar() {
-  if (telaNavAtual === "ferramentas" && ferramentasSubAtual) {
-    // Sub-tela aberta a partir da Central de Importação SSX (ex.: Conversor de
-    // Clientes) volta pra Central, não direto pro grid de Ferramentas Auxiliares.
-    if (SUBTELAS_FILHAS_DA_CENTRAL_IMPORTACAO.includes(ferramentasSubAtual)) {
-      return { tela: "ferramentas", sub: "central-importacao" };
-    }
-    return { tela: "ferramentas" };
-  }
-  if (telaNavAtual === "ficha") return { tela: fichaOrigem || "dashboard" };
-  if (telaNavAtual === "minha-conta") return { tela: "dashboard" };
-  if (telaNavAtual === "notificacoes") return { tela: "dashboard" };
-  // Painel aberto (Usuários/Templates/Integrações) volta pros cards de
-  // Configurações; dos cards, volta pro Dashboard.
-  if (telaNavAtual === "configuracoes") {
-    return configPainelAtual !== "inicio" ? { tela: "configuracoes", sub: "inicio" } : { tela: "dashboard" };
-  }
-  return null;
-}
-
-function atualizarSidebarVoltar() {
-  const destino = destinoVoltar();
-  // Na Ficha o "Voltar" some: o breadcrumb "Clientes / NOME" já faz isso.
-  const naTelaInicial = telaNavAtual === "dashboard" || telaNavAtual === "ficha";
-  sidebarVoltar.classList.toggle("sidebar-voltar-invisivel", naTelaInicial);
-  sidebarVoltar.setAttribute("aria-hidden", String(naTelaInicial));
-  sidebarVoltar.tabIndex = naTelaInicial ? -1 : 0;
-  const temPaginaAnterior = Number.isInteger(history.state?.indiceHistoricoApp)
-    && history.state.indiceHistoricoApp > 0;
-  const tituloDestino = destino
-    ? (destino.tela === "ferramentas" && TITULO_TOPBAR_POR_SUB[destino.sub]) || TITULO_TOPBAR_POR_TELA[destino.tela] || "Dashboard"
-    : "Dashboard";
-  const titulo = temPaginaAnterior ? "a página anterior" : tituloDestino;
-  sidebarVoltar.title = `Voltar para ${titulo}`;
-  sidebarVoltar.setAttribute("aria-label", `Voltar para ${titulo}`);
-}
-
-sidebarVoltar.addEventListener("click", () => {
-  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  if (Number.isInteger(history.state?.indiceHistoricoApp) && history.state.indiceHistoricoApp > 0) {
-    history.back();
-    return;
-  }
-  const destino = destinoVoltar();
-  irParaTela(destino?.tela || "dashboard", { sub: destino?.sub });
-});
-
-// "Clientes" no breadcrumb da topbar (só aparece na Ficha) volta pra tela de
-// onde a Ficha foi aberta (link direto = CRM → Clientes).
-topbarBreadcrumbRaiz.addEventListener("click", (ev) => {
-  ev.preventDefault();
-  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela(telaNavAtual === "ficha" ? (fichaOrigem || FICHA_ORIGEM_PADRAO) : "dashboard");
 });
 
 // --- SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app) ---
@@ -24237,20 +24091,6 @@ function formatarMoeda(valor) {
   const n = Number(valor) || 0;
   if (!n) return "";
   return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-}
-
-// data_entrada vem do <input type="date"> como "AAAA-MM-DD" — conta dias
-// corridos até hoje (zera hora dos dois lados pra não variar por horário).
-function diasDesdeEntrada(dataIso) {
-  const partes = String(dataIso || "").split("-");
-  if (partes.length !== 3) return null;
-  const [ano, mes, dia] = partes.map(Number);
-  const data = new Date(ano, mes - 1, dia);
-  if (Number.isNaN(data.getTime())) return null;
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  data.setHours(0, 0, 0, 0);
-  return Math.round((hoje - data) / 86400000);
 }
 
 // Atraso de marco (Implantação) é checado em 3 lugares da Visão Geral (tag do
@@ -27037,22 +26877,6 @@ async function obterFichaComentarios(clienteId, forcarRecarga) {
   fichaComentariosClienteId = clienteId;
   fichaComentariosCache = data.comentarios || [];
   return fichaComentariosCache;
-}
-
-// "AAAA-MM-DD" no fuso do navegador — é o que agrupa o comentário sob o
-// divisor de data certo (criado_em vem em UTC do backend).
-function dataLocalIsoDe(valor) {
-  const d = new Date(valor);
-  if (Number.isNaN(d.getTime())) return "";
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${mm}-${dd}`;
-}
-
-function horaLocalDe(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
 // Balão de nota (Detalhado e painel de Notas — mesmo visual nos dois).

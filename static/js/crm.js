@@ -239,17 +239,6 @@ async function carregarNpsCrm() {
   }
 }
 
-function irParaFicha(idcentral) {
-  if (!idcentral) return;
-  if (telaNavAtual === "ficha" && fichaClienteAtual?.idcentral !== String(idcentral) && !podeSairDaAbaFicha()) return;
-  // Origem = a tela de onde veio (qualquer uma da lateral, ou Minha conta);
-  // de outra Ficha, mantém a origem dela; sem tela conhecida, CRM → Clientes.
-  const origem = telaNavAtual === "ficha" ? fichaOrigem
-    : (NAV_BOTOES[telaNavAtual] || telaNavAtual === "minha-conta") ? telaNavAtual
-    : FICHA_ORIGEM_PADRAO;
-  irParaTela("ficha", { idcentral, origem, sub: "geral" });
-}
-
 // --- FLAGS (CRM) — quadro de OCORRÊNCIAS de flag (2026-12-05) ---
 // Cada cartão é uma ocorrência (models.Flag), não o cliente. A coluna é o
 // status; arrastar muda o status; arrastar pra Resolvida abre o modal de
@@ -1965,4 +1954,6 @@ overlayEscolherClienteProjeto.addEventListener("keydown", (e) => {
 });
 el("projetos-crm-novo").addEventListener("click", abrirEscolherClienteProjeto);
 if (USUARIO_PERFIL_ATUAL === "visualizacao") el("projetos-crm-novo").classList.add("hidden");
+
+NAV_BOTOES["projetos-crm"].addEventListener("click", () => irParaTela("projetos-crm"));
 

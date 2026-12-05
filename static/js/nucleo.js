@@ -443,3 +443,117 @@ function criarCampoFiltroLista(valorInicial, aoMudar) {
   return campo;
 }
 
+const estado = {
+  autenticado: false,
+  // idcentral do cliente ao qual a sessão está vinculada (autenticação pela
+  // Ficha) — null = autenticação avulsa (Ferramentas Auxiliares).
+  idcentralAutenticado: null,
+  importTipo: null,
+  // idcentral da Ficha que abriu o modal de importação, se veio de lá — null
+  // quando o modal é aberto de Ferramentas Auxiliares (uso avulso).
+  importIdcentral: null,
+  fileId: null,
+  colunas: [],
+  campos: [],
+  // Só setado por abrirModalImportDeConvcli (mapeamento de significado
+  // conhecido, ver CONVERSOR_CLIENTES_PARA_API em app.py) — null = usa o
+  // auto-mapeamento por texto normal de renderMapaCampos().
+  mapeamentoSugerido: null,
+  credencialAtualNome: null,
+  conversorArquivo: null,
+  conversorCor: null,
+  ultimaConsulta: null,
+};
+
+// Quem usa o plano de marcos (Marco 1 a 5): cliente que passou pela
+// Implantação, ou que ENTROU DIRETO em Onboarding (usa os 5 marcos, com prazo
+// contado da data de entrada — decisão da usuária em 2026-11-26). Quem entrou
+// direto em Ongoing, ou existe só por causa da Migração, não usa marcos: sem
+// aba Marcos e fora de todo KPI de marco/atraso.
+function clienteUsaMarcos(c) {
+  return !!c && (c.tem_implantacao !== false || c.fase_entrada === "onboarding");
+}
+
+// Cliente cancelado (churn): `em_churn` nas listas (/api/clientes), `churn`
+// na Ficha (/api/ficha). Cancelado nunca está atrasado — em nenhum lugar do
+// sistema (decisão da usuária, 2026-12-05).
+function clienteCancelado(c) {
+  return !!(c && (c.em_churn || c.churn));
+}
+
+function diasSemAtividade(c) {
+  const ultima = [c.ultima_acao_data, c.marcos_atualizado_em, c.data_entrada]
+    .filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d || ""))
+    .map((d) => d.slice(0, 10))
+    .sort()
+    .pop();
+  return ultima ? diasDesdeEntrada(ultima) : null;
+}
+
+// Dias entre duas datas ISO (YYYY-MM-DD); null se alguma for inválida.
+function diasEntre(inicioIso, fimIso) {
+  const ini = diasDesdeEntrada(inicioIso);
+  const fim = diasDesdeEntrada(fimIso);
+  return ini === null || fim === null ? null : ini - fim;
+}
+
+function formatarDataBR(d) {
+  const dd = String(d.getUTCDate()).padStart(2, "0");
+  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm}/${d.getUTCFullYear()}`;
+}
+
+function formatarHoraBR(d) {
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mi = String(d.getUTCMinutes()).padStart(2, "0");
+  const ss = String(d.getUTCSeconds()).padStart(2, "0");
+  return `${hh}:${mi}:${ss}`;
+}
+
+// data_entrada vem do <input type="date"> como "AAAA-MM-DD" — conta dias
+// corridos até hoje (zera hora dos dois lados pra não variar por horário).
+function diasDesdeEntrada(dataIso) {
+  const partes = String(dataIso || "").split("-");
+  if (partes.length !== 3) return null;
+  const [ano, mes, dia] = partes.map(Number);
+  const data = new Date(ano, mes - 1, dia);
+  if (Number.isNaN(data.getTime())) return null;
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  data.setHours(0, 0, 0, 0);
+  return Math.round((hoje - data) / 86400000);
+}
+
+// "AAAA-MM-DD" no fuso do navegador — é o que agrupa o comentário sob o
+// divisor de data certo (criado_em vem em UTC do backend).
+function dataLocalIsoDe(valor) {
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return "";
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
+
+function horaLocalDe(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+}
+
+// Tabela de cores do manual de importação SSX (pág. 8).
+const CORES_SSX = [
+  { codigo: 1, hex: "#988383" },
+  { codigo: 2, hex: "#D65E5E" },
+  { codigo: 3, hex: "#D97B4C" },
+  { codigo: 4, hex: "#D66B98" },
+  { codigo: 5, hex: "#936BD6" },
+  { codigo: 6, hex: "#608CE0" },
+  { codigo: 7, hex: "#65D6B7" },
+  { codigo: 8, hex: "#9FD96D" },
+  { codigo: 9, hex: "#F0B132" },
+  { codigo: 10, hex: "#949191" },
+  { codigo: 11, hex: "#C2C0C0" },
+  { codigo: 12, hex: "#555555" },
+  { codigo: 13, hex: "#F6F6F6" },
+];
+const elConteudoPrincipal = document.querySelector("main.conteudo");
