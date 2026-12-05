@@ -379,10 +379,20 @@ aplicação.
     `mostrarPlaceholder`, `mostrarTabela`, Exportar Excel, Limpar);
     `criarComboboxPesquisavel`; `formatarMoedaBRL`/`formatarDataBRSimples`;
     barra de filtros padrão.
+  - `static/js/navegacao.js` — tema escuro (`aplicarTema`), sidebar
+    minimizável e grupos da sidebar, navegação principal (`TELAS_NAV`,
+    `NAV_BOTOES`, `resolverCaminho`, `irParaTela`, `CAMINHO_POR_TELA`,
+    título/breadcrumb da topbar, Voltar) e busca global da topbar. Também
+    estão aqui, por estarem dentro dessas seções, `normalizarBusca` e
+    `criarCampoFiltroLista` (filtro das barras de Implantação/Migração).
+    Os listeners de clique dos botões da sidebar e o início do app
+    (`resolverCaminho(location.pathname)` + `irParaTela`, no fim do
+    `script.js`) continuam no `script.js` e usam esses nomes no
+    carregamento, por isso este arquivo vem antes dele.
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
-    `script.js`. Todos dividem o mesmo escopo global, então uma função de
+    `js/navegacao.js`, `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
   - **Regra da ordem:** código que roda ao carregar o arquivo (listener
     registrado no topo, `const x = el(...)`, IIFE, chamada solta) só pode
