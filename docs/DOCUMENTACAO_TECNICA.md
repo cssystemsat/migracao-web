@@ -427,6 +427,16 @@ nessas variáveis, nunca em regra de contexto.
 - Ainda existem estilos de contexto antigos (`.xxx .btn-primary { padding… }`)
   que só ajustam tamanho; podem ser trocados por `.btn-sm` aos poucos.
 
+## Base dos campos de texto (2026-12-05)
+
+Topo de `static/style.css`: uma regra-base de elemento para `input` de texto
+(text/search/date/tel/number/email/password), `select` e `textarea` — borda
+`--cinza-200`, raio 6px, fonte 0.8rem herdada do app (`font-family: inherit`),
+fundo `--painel`. `input`/`select` têm 32px de altura; `textarea` tem altura
+livre (mín. 64px, redimensiona só na vertical). Campo novo não precisa de CSS
+próprio para ter o visual padrão; regra de contexto só para o que for
+realmente diferente (ex.: composer de comentário sem borda).
+
 ## Componente de barra de filtros (2026-12-02)
 
 Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
