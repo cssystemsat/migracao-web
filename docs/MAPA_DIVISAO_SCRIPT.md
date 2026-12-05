@@ -20,7 +20,8 @@ declaração da faixa), não pelo número.
 | `js/crm.js` | feito (Dashboard CRM, Clientes, NPS, Flags, Churn, Projetos) |
 | `js/dashboard.js` | feito (Dashboard inicial, Dashboard de Implantação e modais, dashboards de Implantação/Onboarding) |
 | `js/implantacao.js` | feito (Clientes em Implantação, Kanban, Marcos, importação por planilha, linha do tempo, lista por fase) |
-| `script.js` | ~27.800 linhas restantes, divididas abaixo |
+| `js/migracao.js` | feito (Clientes em Migração, modelos de rastreador, veículos, sincronização SSX, "+ Adicionar migração") |
+| `script.js` | ~25.900 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -52,7 +53,7 @@ no servidor local.
 | ✓ | **Pendências** (seção abaixo; feito) | sem elas, `conversores/kml.js` quebraria (usa `estado` no carregamento) e os conversores dependeriam uns dos outros |
 | ✓ | `dashboard.js` | feito |
 | ✓ | `implantacao.js` | feito; precisa vir antes da Ficha (`ficha-historico` e `ficha-abas` usam constantes e elementos dele no carregamento) |
-| 4 | `migracao.js` | independente |
+| ✓ | `migracao.js` | feito |
 | 5 | `equipe.js` | independente |
 | 6 | `usuarios.js` | independente |
 | 7 | `quebra-string.js` e `quebra-string-suntech.js` | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
@@ -135,6 +136,7 @@ Cortar pelo conteúdo, não pelo título:
 | "Flag na Ficha" | depois de 21741: botão de Projetos da sidebar, botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`), Voltar e breadcrumb | flag: `ficha-historico.js`; Ferramentas (21745–21828): `ferramentas.js`; Voltar/breadcrumb e botão de Projetos: pendências |
 | "SINCRONIZAR PLANILHA" | `podeSairDaAbaFicha` (Ficha) e `carregarDashboardNovo` (Dashboard inicial) | sincronização → `ferramentas.js`; `podeSairDaAbaFicha` → `ficha.js`; `carregarDashboardNovo` → `dashboard.js` |
 | "ONBOARDING / ONGOING" | os dashboards de Implantação/Onboarding (vieram da seção de Churn) | lista por fase → `implantacao.js`; dashboards → `dashboard.js` |
+| "+ Adicionar migração" | depois do modal (`adicionar-migracao-fechar`): `marcarFichaAbaAtiva`, `atualizarUrlAbaFicha`, `mostrarFichaAba`, `abasFichaDoCliente`, `FICHA_ABAS_OPCIONAIS`, `rotuloAbaFicha`, `aplicarAbasFicha` | modal: `migracao.js` (feito); abas da Ficha (30782–30892): `ficha.js` |
 | "Busca + filtro por status" (veículos) | a partir de `abrirModalImport`: modal de importação SSX, "usar como upload" de cada conversor, mapeamento automático e polling | filtros/comando por linha → `migracao.js`; importação → `ferramentas.js` |
 | "CREDENCIAL SSX DA FICHA" | a partida do app (31124–31146) | credencial → `ficha.js`; partida fica no `script.js` |
 | início do arquivo (sem título) | refs de DOM do modal de importação, toggle `.menu-cabecalho`, `estado`, login SSX | `estado` → `nucleo.js` (pendência); refs de importação e login SSX → `ferramentas.js`; toggle `.menu-cabecalho` (16–21) fica no `script.js` |
@@ -205,12 +207,16 @@ Pontos de carregamento: **19**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `migracao.js` (~2040 linhas)
+### `migracao.js` (~1930 linhas) — feito
+
+A faixa "+ Adicionar migração" do mapa original (30703–30892) ia até
+`aplicarAbasFicha`; o modal termina em 30781 e o resto (abas da Ficha) foi
+para a faixa do `ficha.js` (ver "Seções com título enganoso").
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
 | 2556–4404 | CLIENTES EM MIGRAÇÃO; MODELOS DE RASTREADOR POR CLIENTE (padroniza o Comando pelo Equipament; VEÍCULOS DO CLIENTE EM MIGRAÇÃO; Contagem "Migrado/Total" por cliente, excluindo cancelados e veículos; SINCRONIZAÇÃO COM SSX + VERIFICAÇÃO DE COMUNICAÇÃO; Busca + filtro por status (ver STATUS_VEICULO_OPCOES) — filtra os dado | `overlayMigracao` | 1849 |
-| 30703–30892 | "+ Adicionar migração" (Controle de Migração) | `overlayAdicionarMigracao` | 190 |
+| 30703–30781 | "+ Adicionar migração" (Controle de Migração) | `overlayAdicionarMigracao` | 79 |
 
 Pontos de carregamento: **13**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js` e o próprio arquivo.
 
@@ -622,7 +628,7 @@ Pontos de carregamento: **31**. Usam outro arquivo de tela:
 | 23707–24241 | FICHA DO CLIENTE (Fase 3a) | `fichaClienteAtual` | 535 |
 | 24255–26063 | FICHA DO CLIENTE (Fase 3a); DOCUMENTOS DA FICHA (ficha de entrada assinada, contrato); FICHA CADASTRAL (sub-aba "Informações do Cliente" da Visão Geral) | `implantacaoAtrasada` | 1809 |
 | 27941–28115 | Painel lateral "Notas" da Ficha (2026-12-04) | `preencherSlotFicha` | 175 |
-| 30893–31123 | Overflow da barra de abas: "Mais ▾" (etapa 6); CREDENCIAL SSX DA FICHA (edição, admin-only) | `ajustarOverflowAbasFicha` | 231 |
+| 30782–31123 | "+ Adicionar migração" (só as abas da Ficha, depois do modal); Overflow da barra de abas: "Mais ▾" (etapa 6); CREDENCIAL SSX DA FICHA (edição, admin-only) | `marcarFichaAbaAtiva` | 342 |
 
 Pontos de carregamento: **2**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js` e o próprio arquivo.
 

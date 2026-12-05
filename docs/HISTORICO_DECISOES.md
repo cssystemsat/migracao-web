@@ -1640,3 +1640,25 @@ linhas; a única linha nova é a tag no `index.html`).
   elemento `implantacao-timeline-setores`, que não existe no
   `index.html`. O modal abre com o título e o botão "+ Adicionar
   acontecimento", mas sem os setores. Já era assim antes da divisão.
+
+## migracao.js (2026-12-05)
+
+Passo 4 do `docs/MAPA_DIVISAO_SCRIPT.md`. `static/js/migracao.js` (~1.930
+linhas), carregado entre `implantacao.js` e `script.js`. Só movimento
+(1.928 linhas; a única linha nova é a tag no `index.html`).
+
+- **O que entrou:** Clientes em Migração (lista/Kanban e modal da
+  migração), modelos de rastreador por cliente, veículos do cliente em
+  migração, sincronização com SSX e verificação de comunicação,
+  busca/filtro por status e o modal "+ Adicionar migração".
+- **Corte pelo conteúdo, ajuste no mapa:** a faixa "+ Adicionar migração"
+  do mapa ia até `aplicarAbasFicha`, mas depois do modal a seção tem as
+  funções das abas da Ficha (`marcarFichaAbaAtiva`, `mostrarFichaAba`,
+  `abasFichaDoCliente`, `aplicarAbasFicha`…). Ficaram no `script.js` e a
+  faixa delas passou para o `ficha.js` no mapa, colada à faixa seguinte
+  da Ficha ("Overflow da barra de abas").
+- **Carregamento:** os pontos que rodam ao carregar o arquivo usam só
+  arquivos anteriores e o próprio `migracao.js` (conferido com parser).
+- **Teste local:** o banco local não tinha migração; para abrir o modal da
+  migração e o de veículos, uma migração de teste foi criada pelo "+
+  Adicionar migração" no SQLite do servidor local (nada em produção).

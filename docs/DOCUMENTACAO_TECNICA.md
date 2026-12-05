@@ -426,11 +426,16 @@ aplicação.
     Também as regras de Implantação usadas pela Ficha e pelos dashboards
     (`IMPLANTACAO_SETORES`, `EVENTO_TAG_*`, `IMPLANTACAO_MARCOS`,
     `clienteAtrasadoNoMarco`); por isso carrega antes da Ficha.
+  - `static/js/migracao.js` — Clientes em Migração (lista/Kanban, modal
+    da migração por etapa), modelos de rastreador por cliente, veículos do
+    cliente em migração, sincronização com SSX e verificação de
+    comunicação, busca/filtro por status dos veículos e o modal "+
+    Adicionar migração".
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
-    `js/implantacao.js`), `script.js`.
+    `js/implantacao.js`, `js/migracao.js`), `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
