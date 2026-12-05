@@ -1474,7 +1474,8 @@ scripts" na `DOCUMENTACAO_TECNICA.md`).
   arquivo só pode usar nomes de arquivos já carregados; dentro de função
   chamada depois (clique, `fetch`), qualquer um. Por isso `nucleo.js` vem
   primeiro; navegação, tema, sidebar e busca global vão para
-  `navegacao.js` num PR próprio, carregado por último. No `nucleo.js`,
+  `navegacao.js` num PR próprio, carregado por último (trocado depois:
+  ver "navegacao.js carregado antes do script.js"). No `nucleo.js`,
   `setSaida`, `mostrarTabela` e o Exportar Excel usam `estado` (que fica no
   `script.js`), mas só quando chamados, nunca no carregamento.
 - **Nome no topo é único entre os arquivos.** Hoje não há nenhum nome
@@ -1488,3 +1489,33 @@ scripts" na `DOCUMENTACAO_TECNICA.md`).
   de `input`/`change` no `document`, então a ordem entre eles não muda; o
   observer só pode disparar uma revarredura a mais das barras visíveis no
   carregamento, que só reflete o estado atual dos campos.
+
+## navegacao.js carregado antes do script.js (2026-12-05)
+
+Segundo passo da "Divisão do script.js por assunto": as seções Tema escuro,
+Sidebar minimizável, Navegação principal e Busca global da topbar foram
+para `static/js/navegacao.js` (só movimento, conferido com
+`git diff --color-moved`). Ordem de carregamento: `nucleo.js` →
+`navegacao.js` → `script.js`.
+
+- **Troca a decisão anterior de carregar a navegação por último.** O
+  parser mostrou 24 pontos do `script.js` que rodam no carregamento e usam
+  nomes da navegação: os `NAV_BOTOES.x.addEventListener(...)` espalhados
+  pelas seções (Feed, Equipe, dashboards, CRM, Projetos),
+  `NAV_BOTOES_FERRAMENTAS`, `topbarBreadcrumbRaiz`, `FICHA_ABAS` e o início
+  do app no fim do arquivo (`resolverCaminho(location.pathname)` +
+  `irParaTela`). Com a navegação por último, a página daria
+  `ReferenceError` ao carregar e nenhuma tela abriria. Carregada antes,
+  nenhum código da navegação que roda no carregamento usa nome do
+  `script.js` (0 casos no parser), então a divisão fica só movimento.
+  Levar esses 24 pontos para o `navegacao.js` seria remapear código de
+  outras seções; decisão da usuária: não agora.
+- Diferença de execução aceita: aplicar o tema salvo, aplicar o estado da
+  sidebar, montar os grupos da sidebar e ligar os listeners da busca global
+  passam a acontecer antes do resto do `script.js`, e não no meio dele.
+  Nenhum outro código mexe nesses elementos nem no tema no carregamento
+  (o tema salvo é aplicado antes por um script inline no `<head>`), então
+  o resultado é o mesmo.
+- Conferido no servidor local: telas pela sidebar, link direto, Voltar do
+  navegador, tema, sidebar recolhida após recarregar, busca global e Área
+  de Importação e Consulta com o painel de Saída.

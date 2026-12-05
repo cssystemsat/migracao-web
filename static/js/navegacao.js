@@ -1,0 +1,699 @@
+// --- TEMA ESCURO ---
+// Dois controles pro mesmo estado: o switch de dentro do menu do usuário
+// (chkTemaEscuro) e o botão de ícone solto na topbar (mockup) — aplicarTema
+// é o ponto único que muda o <html data-theme> e mantém os dois em sincronia.
+const chkTemaEscuro = el("chk-tema-escuro");
+const topbarTemaToggle = el("topbar-tema-toggle");
+const topbarTemaIcone = el("topbar-tema-icone");
+
+function aplicarTema(escuro) {
+  if (escuro) {
+    document.documentElement.setAttribute("data-theme", "dark");
+    localStorage.setItem("tema", "dark");
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+    localStorage.setItem("tema", "claro");
+  }
+  chkTemaEscuro.checked = escuro;
+  topbarTemaIcone.textContent = escuro ? "light_mode" : "dark_mode";
+  topbarTemaToggle.title = escuro ? "Alternar pro tema claro" : "Alternar pro tema escuro";
+}
+
+aplicarTema(document.documentElement.getAttribute("data-theme") === "dark");
+chkTemaEscuro.addEventListener("change", () => aplicarTema(chkTemaEscuro.checked));
+topbarTemaToggle.addEventListener("click", () => aplicarTema(!chkTemaEscuro.checked));
+
+// --- SIDEBAR MINIMIZÁVEL ---
+const sidebarEl = el("sidebar");
+const sidebarToggle = el("sidebar-toggle");
+
+function aplicarEstadoSidebar(recolhida) {
+  sidebarEl.classList.toggle("recolhida", recolhida);
+  sidebarToggle.title = recolhida ? "Expandir menu" : "Recolher menu";
+  sidebarToggle.setAttribute("aria-label", sidebarToggle.title);
+  sidebarToggle.setAttribute("aria-expanded", String(!recolhida));
+}
+
+aplicarEstadoSidebar(localStorage.getItem("sidebar_state") === "collapsed");
+
+sidebarToggle.addEventListener("click", () => {
+  const recolhida = !sidebarEl.classList.contains("recolhida");
+  aplicarEstadoSidebar(recolhida);
+  localStorage.setItem("sidebar_state", recolhida ? "collapsed" : "expanded");
+  // Abrir/recolher a sidebar fecha todos os grupos (pedido da usuária).
+  fecharTodosGruposSidebar();
+});
+
+const SIDEBAR_GRUPOS = {
+  migracao: { botao: el("sidebar-grupo-migracao"), submenu: el("sidebar-subnav-migracao") },
+  crm: { botao: el("sidebar-grupo-crm"), submenu: el("sidebar-subnav-crm") },
+  onboarding: { botao: el("sidebar-grupo-onboarding"), submenu: el("sidebar-subnav-onboarding") },
+  ongoing: { botao: el("sidebar-grupo-ongoing"), submenu: el("sidebar-subnav-ongoing") },
+  ferramentas: { botao: el("sidebar-grupo-ferramentas"), submenu: el("sidebar-subnav-ferramentas") },
+  equipe: { botao: el("sidebar-grupo-equipe"), submenu: el("sidebar-subnav-equipe") },
+};
+
+// Grupos do sidebar (CRM, Implantação, Onboarding...) NÃO lembram mais se
+// estavam abertos: sempre começam fechados ao carregar a página e fecham
+// todos ao abrir/recolher a sidebar (pedido da usuária). O grupo da tela
+// atual também não abre sozinho — só fica destacado (.ativo).
+function definirGrupoSidebar(nome, expandido) {
+  const grupo = SIDEBAR_GRUPOS[nome];
+  grupo.botao.setAttribute("aria-expanded", String(expandido));
+  grupo.submenu.classList.toggle("hidden", !expandido);
+}
+
+function fecharTodosGruposSidebar() {
+  Object.keys(SIDEBAR_GRUPOS).forEach((nome) => definirGrupoSidebar(nome, false));
+}
+
+Object.entries(SIDEBAR_GRUPOS).forEach(([nome, grupo]) => {
+  // Limpa o estado salvo pela versão antiga (que lembrava grupo aberto).
+  localStorage.removeItem(`sidebar_group_${nome}`);
+  definirGrupoSidebar(nome, false);
+  grupo.botao.addEventListener("click", () => {
+    if (sidebarEl.classList.contains("recolhida")) {
+      aplicarEstadoSidebar(false);
+      localStorage.setItem("sidebar_state", "expanded");
+      fecharTodosGruposSidebar();
+      definirGrupoSidebar(nome, true);
+      return;
+    }
+    definirGrupoSidebar(nome, grupo.botao.getAttribute("aria-expanded") !== "true");
+  });
+});
+
+// --- NAVEGAÇÃO PRINCIPAL (Fase 1: Dashboard / Controle de Implantação /
+// Controle de Migração / Ferramentas Auxiliares; Fase 3a: Ficha do Cliente) ---
+// Cada botão da sidebar só mostra/esconde um dos containers de tela e, quando
+// aplicável, chama a MESMA função que a tela antiga já usava pra carregar os
+// dados — nenhuma lógica de carregamento foi duplicada ou reescrita aqui.
+const TELAS_NAV = {
+  dashboard: el("tela-dashboard"),
+  "dashboard-implantacao": el("tela-dashboard-implantacao"),
+  "dashboard-onboarding": el("tela-dashboard-onboarding"),
+  implantacao: el("tela-saida-wrapper"),
+  migracao: el("tela-saida-wrapper"),
+  "dashboard-crm": el("tela-dashboard-crm"),
+  "clientes-crm": el("tela-clientes-crm"),
+  "churn-crm": el("tela-churn-crm"),
+  "nps-crm": el("tela-nps-crm"),
+  "flags-crm": el("tela-flags-crm"),
+  "projetos-crm": el("tela-projetos-crm"),
+  "clientes-ongoing": el("tela-clientes-ongoing"),
+  "dashboard-ongoing": el("tela-dashboard-ongoing"),
+  "dashboard-migracao": el("tela-dashboard-migracao"),
+  ferramentas: el("tela-ferramentas"),
+  ficha: el("tela-ficha-cliente"),
+  "minha-conta": el("tela-minha-conta"),
+  notificacoes: el("tela-notificacoes"),
+  feed: el("tela-feed"),
+  equipe: el("tela-equipe"),
+  "quadro-tarefas": el("tela-quadro-tarefas"),
+  configuracoes: el("tela-configuracoes"),
+};
+const NAV_BOTOES = {
+  dashboard: el("nav-dashboard"),
+  feed: el("nav-feed"),
+  equipe: el("nav-equipe"),
+  "quadro-tarefas": el("nav-sub-quadro-tarefas"),
+  "dashboard-implantacao": el("nav-sub-dashboard-implantacao"),
+  "dashboard-onboarding": el("nav-sub-dashboard-onboarding"),
+  implantacao: el("nav-sub-implantacao"),
+  migracao: el("nav-sub-migracao"),
+  "dashboard-crm": el("nav-sub-dashboard-crm"),
+  "clientes-crm": el("nav-sub-clientes-crm"),
+  "churn-crm": el("nav-sub-churn-crm"),
+  "nps-crm": el("nav-sub-nps-crm"),
+  "flags-crm": el("nav-sub-flags-crm"),
+  "projetos-crm": el("nav-sub-projetos-crm"),
+  "clientes-ongoing": el("nav-sub-clientes-ongoing"),
+  "dashboard-ongoing": el("nav-sub-dashboard-ongoing"),
+  "dashboard-migracao": el("nav-sub-dashboard-migracao"),
+};
+// Telas que pertencem ao mesmo grupo do sidebar, mas não têm o mesmo nome do
+// grupo (ex.: "dashboard-implantacao" mora dentro do grupo "implantacao") —
+// usado só pra manter o submenu certo expandido/ativo (ver SIDEBAR_GRUPOS).
+const TELA_PARA_GRUPO_SIDEBAR = {
+  // Implantação mora dentro do grupo Onboarding (2026-12-01).
+  "dashboard-implantacao": "onboarding",
+  "dashboard-onboarding": "onboarding",
+  implantacao: "onboarding",
+  migracao: "migracao",
+  "dashboard-crm": "crm",
+  "clientes-crm": "crm",
+  "churn-crm": "crm",
+  "nps-crm": "crm",
+  "flags-crm": "crm",
+  "projetos-crm": "crm",
+  "clientes-ongoing": "ongoing",
+  "dashboard-ongoing": "ongoing",
+  "dashboard-migracao": "migracao",
+  ferramentas: "ferramentas",
+  equipe: "equipe",
+  "quadro-tarefas": "equipe",
+};
+const NAV_BOTOES_FERRAMENTAS = {
+  overview: el("nav-tool-ferramentas"),
+  "central-importacao": el("nav-tool-central-importacao"),
+  comandos: el("nav-tool-comandos"),
+  "quebra-string": el("nav-tool-quebra-string"),
+};
+const sidebarRaiz = el("sidebar-raiz");
+
+// Cada tela raiz tem sua própria URL (o Flask serve o mesmo HTML nas rotas —
+// quem decide o que aparece é este arquivo, lendo/escrevendo a URL). A Ficha
+// do Cliente usa "/cliente/<idcentral>" (prefixo, não mapa fixo, já que o
+// idcentral muda por cliente). É isso que faz o botão Voltar/Avançar do
+// navegador funcionar entre as telas em vez de cair direto na tela de login.
+const CAMINHO_POR_TELA = {
+  dashboard: "/",
+  feed: "/feed",
+  equipe: "/equipe",
+  "quadro-tarefas": "/equipe/tarefas",
+  "dashboard-implantacao": "/implantacao/dashboard",
+  "dashboard-onboarding": "/onboarding/dashboard",
+  implantacao: "/implantacao",
+  migracao: "/migracao",
+  "dashboard-crm": "/crm/dashboard",
+  "clientes-crm": "/crm/clientes",
+  "churn-crm": "/crm/churn",
+  "nps-crm": "/crm/nps",
+  "flags-crm": "/crm/flags",
+  "projetos-crm": "/crm/projetos",
+  "clientes-ongoing": "/ongoing",
+  "dashboard-ongoing": "/ongoing/dashboard",
+  "dashboard-migracao": "/migracao/dashboard",
+  ferramentas: "/ferramentas",
+  "minha-conta": "/minha-conta",
+  notificacoes: "/notificacoes",
+  configuracoes: "/configuracoes",
+};
+const TELA_POR_CAMINHO_RAIZ = {
+  "/": "dashboard",
+  "/feed": "feed",
+  "/equipe": "equipe",
+  "/equipe/tarefas": "quadro-tarefas",
+  "/implantacao/dashboard": "dashboard-implantacao",
+  "/onboarding/dashboard": "dashboard-onboarding",
+  "/implantacao": "implantacao",
+  "/migracao": "migracao",
+  "/crm/dashboard": "dashboard-crm",
+  "/crm/clientes": "clientes-crm",
+  "/crm/churn": "churn-crm",
+  "/crm/nps": "nps-crm",
+  "/crm/flags": "flags-crm",
+  "/crm/projetos": "projetos-crm",
+  // Lista "Clientes em Onboarding" saiu (o Controle de Marcos já tem a visão
+  // em lista, com coluna Fase) — URL antiga cai lá.
+  "/onboarding": "implantacao",
+  "/ongoing": "clientes-ongoing",
+  "/ongoing/dashboard": "dashboard-ongoing",
+  "/migracao/dashboard": "dashboard-migracao",
+  "/ferramentas": "ferramentas",
+  "/minha-conta": "minha-conta",
+  "/notificacoes": "notificacoes",
+  "/configuracoes": "configuracoes",
+};
+
+// Abas da Ficha, na ordem da barra (2026-12-04). A aba "marcos" tem rótulo
+// "Onboarding" e URL /onboarding; /marcos continua abrindo ela (links salvos).
+// Ordem (etapa 6): Visão geral · Implantação · Onboarding · Ongoing ·
+// Migração · Projetos · Histórico · Financeiro · Informações. Implantação,
+// Onboarding, Ongoing, Migração e Projetos são condicionais.
+const FICHA_ABAS = ["geral", "implantacao", "marcos", "ongoing", "migracao", "projetos", "historico", "financeiro", "informacoes"];
+const FICHA_ABA_POR_SEGMENTO = {
+  "visao-geral": "geral",
+  informacoes: "informacoes",
+  implantacao: "implantacao",
+  marcos: "marcos", // rota antiga — fica ANTES de "onboarding" pra não ser a canônica
+  onboarding: "marcos",
+  ongoing: "ongoing",
+  migracao: "migracao",
+  projetos: "projetos",
+  financeiro: "financeiro",
+  historico: "historico",
+};
+// Segmento canônico de cada aba (o último que aparece acima ganha).
+const FICHA_SEGMENTO_POR_ABA = Object.fromEntries(
+  Object.entries(FICHA_ABA_POR_SEGMENTO).map(([segmento, aba]) => [aba, segmento])
+);
+
+function caminhoFichaCliente(idcentral, aba) {
+  const segmento = FICHA_SEGMENTO_POR_ABA[aba] || FICHA_SEGMENTO_POR_ABA.geral;
+  return `/cliente/${encodeURIComponent(idcentral)}/${segmento}`;
+}
+
+// Sub-telas de "Ferramentas Auxiliares" (cards -> Área de Importação e Consulta
+// / Envio de Comandos): cada uma tem sua própria URL "/ferramentas/<sub>", igual
+// à Ficha do Cliente usa prefixo em vez de mapa fixo pro idcentral.
+const FERRAMENTAS_SUBTELAS = {
+  "importacao-consulta": el("ferramentas-sub-importacao"),
+  "comandos": el("ferramentas-sub-comandos"),
+  "sync-planilha": el("ferramentas-sub-sync-planilha"),
+  "quebra-string": el("ferramentas-sub-quebra-string"),
+  "conversor-kml": el("ferramentas-sub-conversor-kml"),
+  "central-importacao": el("ferramentas-sub-central-importacao"),
+  "conversor-clientes": el("ferramentas-sub-conversor-clientes"),
+  "conversor-veiculos": el("ferramentas-sub-conversor-veiculos"),
+  "conversor-rastreadores": el("ferramentas-sub-conversor-rastreadores"),
+  "conversor-simcards": el("ferramentas-sub-conversor-simcards"),
+  "conversor-areas": el("ferramentas-sub-conversor-areas"),
+  "conversor-uo": el("ferramentas-sub-conversor-uo"),
+  "conversor-colaboradores": el("ferramentas-sub-conversor-colaboradores"),
+  "conversor-viagens": el("ferramentas-sub-conversor-viagens"),
+  "conversor-abastecimento": el("ferramentas-sub-conversor-abastecimento"),
+  "atalhos": el("ferramentas-sub-atalhos"),
+};
+// Sub-telas que são "filhas" da Central de Importação SSX — chegam por ela e
+// o Voltar do sidebar deve retornar pra lá (não pro grid de Ferramentas
+// Auxiliares). "conversor-kml" entrou aqui junto com "conversor-areas": os
+// dois cards de Áreas (Planilha e KML) agora vivem dentro da Central, não
+// mais soltos no grid raiz de Ferramentas Auxiliares.
+const SUBTELAS_FILHAS_DA_CENTRAL_IMPORTACAO = [
+  "importacao-consulta", "conversor-clientes", "conversor-veiculos", "conversor-rastreadores", "conversor-simcards",
+  "conversor-areas", "conversor-kml", "conversor-uo", "conversor-colaboradores",
+  "conversor-viagens", "conversor-abastecimento", "atalhos",
+];
+const ferramentasCardsHeader = el("ferramentas-cards-header");
+const ferramentasCards = el("ferramentas-cards");
+
+function mostrarFerramentasSub(sub) {
+  const alvo = FERRAMENTAS_SUBTELAS[sub] || null;
+  Object.values(FERRAMENTAS_SUBTELAS).forEach((elemento) => elemento.classList.add("hidden"));
+  ferramentasCardsHeader.classList.toggle("hidden", !!alvo);
+  ferramentasCards.classList.toggle("hidden", !!alvo);
+  if (alvo) alvo.classList.remove("hidden");
+}
+
+function resolverCaminho(caminho) {
+  const mCliente = caminho.match(/^\/cliente\/([^/]+)(?:\/([^/]+))?$/);
+  if (mCliente) {
+    const segmento = mCliente[2] || FICHA_SEGMENTO_POR_ABA.geral;
+    return {
+      tela: "ficha",
+      idcentral: decodeURIComponent(mCliente[1]),
+      sub: FICHA_ABA_POR_SEGMENTO[segmento] || "geral",
+    };
+  }
+  if (caminho === "/equipe/tarefas") return { tela: "quadro-tarefas" };
+  const mEquipe = caminho.match(/^\/equipe\/([^/]+)$/);
+  if (mEquipe) return { tela: "equipe", usuarioId: decodeURIComponent(mEquipe[1]) };
+  const mFerramentas = caminho.match(/^\/ferramentas\/([^/]+)$/);
+  if (mFerramentas && FERRAMENTAS_SUBTELAS[mFerramentas[1]]) return { tela: "ferramentas", sub: mFerramentas[1] };
+  const mConfig = caminho.match(/^\/configuracoes\/([^/]+)$/);
+  if (mConfig && CONFIG_PAINEIS_VALIDOS.includes(mConfig[1])) return { tela: "configuracoes", sub: mConfig[1] };
+  return { tela: TELA_POR_CAMINHO_RAIZ[caminho] || "dashboard" };
+}
+
+// Rastreia a tela atual só pra saber quando a navegação está SAINDO da
+// sub-tela de login avulso (Importação/Consulta) — dispara a limpeza da
+// autenticação nesse momento. É reforço de UX (a garantia de verdade é a
+// checagem no backend).
+let telaNavAtual = null;
+let ferramentasSubAtual = null;
+// De onde a Ficha do Cliente foi aberta (Implantação ou Migração) — usado
+// pelo botão Voltar da Ficha pra retornar pra lá em vez de sempre cair no
+// Dashboard. Guardado também no pushState pra sobreviver ao Voltar/Avançar
+// do navegador.
+// De qual tela a Ficha foi aberta — é a que fica destacada na lateral e pra
+// onde o "Clientes" do breadcrumb volta. Ficha aberta por link direto (sem
+// tela anterior no app) conta como vinda de CRM → Clientes.
+const FICHA_ORIGEM_PADRAO = "clientes-crm";
+let fichaOrigem = FICHA_ORIGEM_PADRAO;
+
+function telaNavDestacadaNaFicha() {
+  return NAV_BOTOES[fichaOrigem] ? fichaOrigem : FICHA_ORIGEM_PADRAO;
+}
+
+// Componente padrão: a tela de login avulso (Importação/Consulta) não deve
+// deixar essa autenticação viva depois que a pessoa sai da tela — dispara o
+// endpoint de "sair" certo e reflete a limpeza no estado local. `estavaLa`/
+// `continuaLa` já vêm calculados pelo chamador (precisam comparar com
+// telaNavAtual/ferramentasSubAtual ANTES desses valores serem sobrescritos
+// pela navegação atual). É reforço de UX — a garantia de verdade é sempre a
+// checagem no backend.
+function limparAuthSeSaiuDaTela(estavaLa, continuaLa, endpoint, idcentralParaConferir) {
+  if (!estavaLa || continuaLa) return;
+  fetch(endpoint, { method: "POST" }).catch(() => {});
+  if (idcentralParaConferir === undefined || estado.idcentralAutenticado === idcentralParaConferir) {
+    aplicarEstadoAuth(false, null);
+  }
+}
+
+// Liga o layout compacto de Implantação/Migração (ver .tela-lista-compacta no
+// CSS) — menos moldura em volta da lista/kanban = mais cards visíveis.
+function marcarTelaListaCompacta(naListaCompacta) {
+  document.body.classList.toggle("tela-lista-compacta", naListaCompacta);
+}
+
+// Minúsculo e sem acento — "sao joao" acha "São João".
+function normalizarBusca(texto) {
+  return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+// Campo "Filtrar clientes…" das barras de Implantação/Migração: só filtra a
+// lista da tela atual. Ícone de funil de propósito, pra não parecer a busca
+// da topbar (que é "ir para o cliente").
+function criarCampoFiltroLista(valorInicial, aoMudar) {
+  const input = document.createElement("input");
+  input.type = "search";
+  input.placeholder = "Nome ou IdCentral…";
+  input.value = valorInicial || "";
+  input.addEventListener("input", () => aoMudar(input.value));
+  const campo = filtroCampo("Filtrar", input);
+  campo.classList.add("filtro-busca");
+  return campo;
+}
+
+// --- BUSCA GLOBAL DA TOPBAR: "ir para o cliente" ---
+// Em qualquer tela: digita, aparece uma lista de clientes, Enter/clique abre a
+// Ficha (ou a linha do tempo, se o cliente não tem IdCentral). Nunca filtra a
+// página. A lista de clientes é carregada UMA vez, no primeiro foco (ou
+// reaproveitada da tela de Implantação), pra não gastar leitura a cada letra.
+const topbarBuscaInput = el("topbar-busca-input");
+const topbarBuscaResultados = el("topbar-busca-resultados");
+let buscaGlobalClientes = null; // null = ainda não carregou
+let buscaGlobalCarregando = null;
+let buscaGlobalItens = [];
+let buscaGlobalIndice = -1;
+
+async function garantirClientesBuscaGlobal() {
+  if (buscaGlobalClientes) return buscaGlobalClientes;
+  if (implantacaoClientesCache.length) {
+    buscaGlobalClientes = implantacaoClientesCache;
+    return buscaGlobalClientes;
+  }
+  if (!buscaGlobalCarregando) {
+    buscaGlobalCarregando = fetch("/api/clientes")
+      .then(parseJsonResponse)
+      .then((data) => { buscaGlobalClientes = data.ok ? (data.clientes || []) : []; return buscaGlobalClientes; })
+      .catch(() => [])
+      .finally(() => { buscaGlobalCarregando = null; });
+  }
+  return buscaGlobalCarregando;
+}
+
+function fecharBuscaGlobal() {
+  topbarBuscaResultados.classList.add("hidden");
+  topbarBuscaResultados.innerHTML = "";
+  buscaGlobalItens = [];
+  buscaGlobalIndice = -1;
+}
+
+function abrirResultadoBuscaGlobal(c) {
+  topbarBuscaInput.value = "";
+  topbarBuscaInput.blur();
+  fecharBuscaGlobal();
+  abrirClienteOuFicha(c, abrirTimelineImplantacao);
+}
+
+function destacarResultadoBuscaGlobal(indice) {
+  buscaGlobalIndice = indice;
+  topbarBuscaResultados.querySelectorAll(".busca-global-item").forEach((item, i) => {
+    item.classList.toggle("ativo", i === indice);
+    if (i === indice) item.scrollIntoView({ block: "nearest" });
+  });
+}
+
+async function renderizarBuscaGlobal() {
+  const termo = normalizarBusca(topbarBuscaInput.value);
+  if (!termo) return fecharBuscaGlobal();
+  topbarBuscaResultados.classList.remove("hidden");
+  if (!buscaGlobalClientes) {
+    topbarBuscaResultados.innerHTML = '<div class="busca-global-vazio">Carregando clientes…</div>';
+  }
+  const clientes = await garantirClientesBuscaGlobal();
+  // O usuário pode ter apagado o texto enquanto carregava.
+  if (normalizarBusca(topbarBuscaInput.value) !== termo) return;
+
+  // Nome que começa com o termo vem antes de nome que só contém.
+  buscaGlobalItens = clientes
+    .map((c) => {
+      const nome = normalizarBusca(c.cliente);
+      const id = normalizarBusca(c.idcentral);
+      const rank = nome.startsWith(termo) || id === termo ? 0 : (nome.includes(termo) || id.includes(termo) ? 1 : -1);
+      return { c, rank };
+    })
+    .filter((x) => x.rank >= 0)
+    .sort((a, b) => a.rank - b.rank || (a.c.cliente || "").localeCompare(b.c.cliente || "", "pt-BR"))
+    .slice(0, 8)
+    .map((x) => x.c);
+
+  topbarBuscaResultados.innerHTML = "";
+  if (buscaGlobalItens.length === 0) {
+    topbarBuscaResultados.innerHTML = '<div class="busca-global-vazio">Nenhum cliente encontrado.</div>';
+    buscaGlobalIndice = -1;
+    return;
+  }
+  buscaGlobalItens.forEach((c, i) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = "busca-global-item";
+    const nome = document.createElement("span");
+    nome.className = "busca-global-nome";
+    nome.textContent = c.cliente || "(sem nome)";
+    const meta = document.createElement("span");
+    meta.className = "busca-global-meta";
+    const etapa = c.implantado ? "Implantado" : nomeCurtoEtapaImplantacao(c.etapa || "marco-1");
+    meta.textContent = [c.idcentral ? `ID ${c.idcentral}` : "sem IdCentral", etapa].join(" · ");
+    item.appendChild(nome);
+    item.appendChild(meta);
+    // mousedown (não click): dispara antes do blur do input fechar a lista.
+    item.addEventListener("mousedown", (e) => { e.preventDefault(); abrirResultadoBuscaGlobal(c); });
+    item.addEventListener("mouseenter", () => destacarResultadoBuscaGlobal(i));
+    topbarBuscaResultados.appendChild(item);
+  });
+  destacarResultadoBuscaGlobal(0);
+}
+
+topbarBuscaInput.addEventListener("focus", () => {
+  garantirClientesBuscaGlobal();
+  if (topbarBuscaInput.value.trim()) renderizarBuscaGlobal();
+});
+topbarBuscaInput.addEventListener("input", renderizarBuscaGlobal);
+topbarBuscaInput.addEventListener("blur", fecharBuscaGlobal);
+topbarBuscaInput.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" && buscaGlobalItens.length) {
+    e.preventDefault();
+    destacarResultadoBuscaGlobal((buscaGlobalIndice + 1) % buscaGlobalItens.length);
+  } else if (e.key === "ArrowUp" && buscaGlobalItens.length) {
+    e.preventDefault();
+    destacarResultadoBuscaGlobal((buscaGlobalIndice - 1 + buscaGlobalItens.length) % buscaGlobalItens.length);
+  } else if (e.key === "Enter" && buscaGlobalItens[buscaGlobalIndice]) {
+    e.preventDefault();
+    abrirResultadoBuscaGlobal(buscaGlobalItens[buscaGlobalIndice]);
+  } else if (e.key === "Escape") {
+    topbarBuscaInput.value = "";
+    topbarBuscaInput.blur();
+  }
+});
+// Ctrl+K (ou Cmd+K) de qualquer lugar foca a busca.
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+    e.preventDefault();
+    topbarBuscaInput.focus();
+    topbarBuscaInput.select();
+  }
+});
+
+// Título da página fica na topbar (não repetido dentro do painel — os <h2>
+// das telas são escondidos via CSS). Subtelas de Ferramentas viram trilha:
+// "Ferramentas Auxiliares › Envio de Comandos", com o primeiro nível clicável.
+const topbarTitulo = el("topbar-titulo");
+const TITULO_TOPBAR_POR_TELA = {
+  dashboard: "Dashboard",
+  feed: "Feed",
+  equipe: "Pessoas",
+  "quadro-tarefas": "Quadro de tarefas",
+  "dashboard-implantacao": "Dashboard de Implantação",
+  "dashboard-onboarding": "Dashboard de Onboarding",
+  implantacao: "Controle de Marcos",
+  migracao: "Controle de Migração",
+  "dashboard-crm": "Dashboard CRM",
+  "clientes-crm": "Clientes",
+  "churn-crm": "Churn",
+  "nps-crm": "NPS",
+  "flags-crm": "Flags",
+  "projetos-crm": "Projetos",
+  "clientes-ongoing": "Clientes em Ongoing",
+  "dashboard-ongoing": "Dashboard de Ongoing",
+  "dashboard-migracao": "Dashboard de Migração",
+  ferramentas: "Ferramentas Auxiliares",
+  ficha: "Ficha do cliente",
+  "minha-conta": "Minha conta",
+  notificacoes: "Notificações",
+  configuracoes: "Configurações",
+};
+const TITULO_TOPBAR_POR_SUB = {
+  "importacao-consulta": "Área de Importação e Consulta",
+  comandos: "Envio de Comandos",
+  "sync-planilha": "Sincronizar Planilha",
+  "quebra-string": "Quebra-String",
+  "conversor-kml": "Conversor KML → SSX",
+  "central-importacao": "Central de Importação SSX",
+  "conversor-clientes": "Conversor de Clientes → SSX",
+  "conversor-veiculos": "Conversor de Veículos → SSX",
+  "conversor-rastreadores": "Conversor de Rastreadores → SSX",
+  "conversor-simcards": "Conversor de SIM Cards → SSX",
+  "conversor-areas": "Planilha de Áreas → SSX",
+  "conversor-uo": "Conversor de Unidades Organizacionais → SSX",
+  "conversor-colaboradores": "Conversor de Colaboradores → SSX",
+  "conversor-viagens": "Conversor de Viagens → SSX",
+  "conversor-abastecimento": "Conversor de Abastecimento → SSX",
+  "atalhos": "Operações em massa",
+};
+
+// Sub-telas de Ferramentas mostram só o próprio nome — a volta pra Ferramentas
+// Auxiliares fica no "Voltar" do sidebar.
+// "Clientes / <algo>" (breadcrumb) só faz sentido na Ficha — nas outras
+// telas o nome sozinho já basta. Na Ficha, o nome real do cliente
+// (ex.: "FOCUS (#837)") chega depois via carregarFichaCliente; até lá fica
+// o rótulo genérico "Ficha do cliente".
+const topbarBreadcrumbRaiz = el("topbar-breadcrumb-raiz");
+const topbarBreadcrumbSep = el("topbar-breadcrumb-sep");
+
+function atualizarTituloTopbar(tela, sub) {
+  const titulo = (tela === "ferramentas" && TITULO_TOPBAR_POR_SUB[sub]) || TITULO_TOPBAR_POR_TELA[tela] || "";
+  topbarTitulo.textContent = titulo;
+  const naFicha = tela === "ficha";
+  topbarBreadcrumbRaiz.classList.toggle("hidden", !naFicha);
+  topbarBreadcrumbSep.classList.toggle("hidden", !naFicha);
+}
+
+function irParaTela(tela, opcoes) {
+  opcoes = opcoes || {};
+
+  // Configurações é admin-only — o botão já some do menu pra quem não é,
+  // mas isso aqui barra navegação direta (voltar/avançar do navegador,
+  // URL digitada) tentando cair nessa tela sem ser admin. O backend também
+  // barra (GET /configuracoes), essa é só a camada de UI.
+  if (tela === "configuracoes" && USUARIO_PERFIL_ATUAL !== "adm") tela = "dashboard";
+
+  const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
+  const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
+  const abaFichaSolicitada = tela === "ficha"
+    ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] ? opcoes.sub : (fichaAbaAtual || "geral"))
+    : null;
+  const estadoHistoricoAtual = history.state;
+  const indiceHistoricoApp = Number.isInteger(estadoHistoricoAtual?.indiceHistoricoApp)
+    ? estadoHistoricoAtual.indiceHistoricoApp
+    : 0;
+
+  // /api/logout faz session.clear() de propósito (é o botão "Sair", desloga
+  // da ferramenta inteira) — aqui precisa só limpar o token avulso da SSX,
+  // por isso o endpoint dedicado.
+  limparAuthSeSaiuDaTela(
+    telaNavAtual === "ferramentas" && ferramentasSubAtual === "importacao-consulta" && estado.autenticado && !estado.idcentralAutenticado,
+    tela === "ferramentas" && novoSub === "importacao-consulta",
+    "/api/logout-avulso"
+  );
+
+  // Consultas de Ferramentas escrevem no mesmo #saida do Kanban/Lista (setSaida
+  // é compartilhado) — ao ENTRAR de novo na sub-tela de Importação/Consulta,
+  // limpa o que sobrou de uma consulta/tela anterior em vez de mostrar lixo.
+  const entrandoNaImportacaoConsulta = tela === "ferramentas" && novoSub === "importacao-consulta"
+    && !(telaNavAtual === "ferramentas" && ferramentasSubAtual === "importacao-consulta");
+
+  if (tela === "ficha") fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
+
+  if (tela !== "ficha") fecharPainelNotas();
+  telaNavAtual = tela;
+  ferramentasSubAtual = novoSub;
+
+  const telasUnicas = new Set(Object.values(TELAS_NAV));
+  telasUnicas.forEach((elemento) => elemento && elemento.classList.add("hidden"));
+  const alvo = TELAS_NAV[tela];
+  if (alvo) alvo.classList.remove("hidden");
+  // A sub-tela de Importação/Consulta precisa do painel de Saída visível
+  // JUNTO (ele mostra o resultado das Consultas) — os dois ficam empilhados
+  // porque .conteudo é flex-column.
+  if (tela === "ferramentas" && novoSub === "importacao-consulta") {
+    TELAS_NAV.implantacao.classList.remove("hidden");
+  }
+  if (tela === "ferramentas") mostrarFerramentasSub(novoSub);
+  // Na Ficha, a lateral não muda: fica destacada a lista de onde a Ficha foi
+  // aberta (ver telaNavDestacadaNaFicha).
+  const telaDestacada = tela === "ficha" ? telaNavDestacadaNaFicha() : tela;
+  Object.entries(NAV_BOTOES).forEach(([nome, botao]) => {
+    if (!botao) return;
+    const ativo = nome === telaDestacada;
+    botao.classList.toggle("ativo", ativo);
+    if (ativo) botao.setAttribute("aria-current", "page"); else botao.removeAttribute("aria-current");
+  });
+  Object.entries(NAV_BOTOES_FERRAMENTAS).forEach(([sub, botao]) => {
+    if (!botao) return;
+    const ativo = tela === "ferramentas" && (sub === "overview" ? !novoSub : sub === novoSub);
+    botao.classList.toggle("ativo", ativo);
+    if (ativo) botao.setAttribute("aria-current", "page"); else botao.removeAttribute("aria-current");
+  });
+  const grupoDestacado = TELA_PARA_GRUPO_SIDEBAR[telaDestacada] || telaDestacada;
+  Object.entries(SIDEBAR_GRUPOS).forEach(([nome, grupo]) => {
+    const ativo = nome === grupoDestacado;
+    grupo.botao.classList.toggle("ativo", ativo);
+  });
+  // Abrindo a Ficha, o grupo da lista de origem fica aberto pra o item
+  // destacado aparecer (não fecha nenhum outro que o usuário abriu).
+  if (tela === "ficha" && SIDEBAR_GRUPOS[grupoDestacado]) definirGrupoSidebar(grupoDestacado, true);
+
+  const naFicha = tela === "ficha";
+  // A lateral só tem navegação global e não muda ao entrar num cliente — as
+  // seções da Ficha são abas dentro dela (#ficha-abas, 2026-12-04). Em
+  // Configurações continua o bloco "Administração do sistema / Integrações".
+  sidebarConfig.classList.toggle("hidden", tela !== "configuracoes");
+
+  if (!opcoes.semHistorico) {
+    const caminho = naFicha
+      ? caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada)
+      : tela === "equipe" && opcoes.usuarioId ? `/equipe/${encodeURIComponent(opcoes.usuarioId)}`
+      : novoSub ? `/ferramentas/${novoSub}`
+      : tela === "configuracoes" && novoSubConfig !== "inicio" ? `/configuracoes/${novoSubConfig}`
+      : (CAMINHO_POR_TELA[tela] || "/");
+    if (window.location.pathname !== caminho) {
+      history.pushState({
+        tela,
+        idcentral: opcoes.idcentral,
+        usuarioId: tela === "equipe" ? (opcoes.usuarioId || undefined) : undefined,
+        sub: naFicha ? abaFichaSolicitada : (tela === "configuracoes" ? novoSubConfig : novoSub),
+        origem: naFicha ? fichaOrigem : undefined,
+        indiceHistoricoApp: indiceHistoricoApp + 1,
+      }, "", caminho);
+    }
+  } else if (naFicha) {
+    const caminho = caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada);
+    if (window.location.pathname !== caminho) {
+      history.replaceState({
+        ...(history.state || {}),
+        tela,
+        idcentral: opcoes.idcentral,
+        sub: abaFichaSolicitada,
+        origem: fichaOrigem,
+        indiceHistoricoApp,
+      }, "", caminho);
+    }
+  }
+  marcarTelaListaCompacta(tela === "implantacao" || tela === "migracao");
+  atualizarTituloTopbar(tela, novoSub);
+  atualizarSidebarVoltar();
+  if (tela === "implantacao") { atualizarSaidaHeader("Controle de Marcos", false); carregarImplantacaoClientes(); }
+  if (tela === "migracao") { atualizarSaidaHeader("Controle de Migração", false); carregarClientesMigracao(); }
+  if (tela === "dashboard") carregarDashboardNovo();
+  if (tela === "dashboard-implantacao") carregarDashboardImplantacao();
+  if (tela === "dashboard-onboarding") carregarDashboardOnboarding();
+  if (tela === "dashboard-crm") carregarDashboardCrm();
+  if (tela === "clientes-crm") carregarClientesCrm();
+  if (tela === "churn-crm") carregarChurn();
+  if (tela === "nps-crm") carregarNpsCrm();
+  if (tela === "flags-crm") carregarFlagsCrm();
+  if (tela === "projetos-crm") carregarProjetosCrm();
+  if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
+  if (tela === "feed") carregarFeed();
+  if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
+  if (tela === "quadro-tarefas") carregarQuadroTarefas();
+  if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
+  if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
+  if (tela === "notificacoes") carregarPaginaNotificacoes();
+  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig);
+  if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
+}
+
