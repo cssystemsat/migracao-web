@@ -1304,6 +1304,6 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   ficha de um cliente só).
 - **Próximas fases (aprovadas):** 2 modal/tabela da Equipe + bloqueio 409;
   3 listas de responsável e filtros por CSM/Comercial (incluindo quem já foi
-  responsável); 4 Transferir carteira (só adm; CSM, Implantador e Comercial; entradas: Equipe, seleção múltipla nas listas de clientes e o bloqueio 409; destino ativo e elegível por cliente; grava id + nome e registra no histórico do cliente); 5 Flags (fase do cliente, implantação
+  responsável); 4 Transferir carteira (só adm; CSM, Implantador e Comercial; entradas: Equipe, seleção múltipla nas listas de clientes e o bloqueio 409; destino ativo e elegível por cliente; grava id + nome e registra no histórico do cliente; decisões de 2026-12-05: flag aberta do cliente passa pro novo CSM com evento na flag; Implantador só em implantação aberta; uma notificação única ao destino; excluir usuário com clientes também bloqueia 409 e oferece transferir); 5 Flags (fase do cliente, implantação
   → supervisor de Implantação senão Onboarding, todos menos o próprio CSM);
   6 limpeza (`subarea`, compatibilidades, avaliar colunas Hunter/Farm).
