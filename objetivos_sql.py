@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import selectinload
 
 import db_sql
+import filtros_sql
 import impedimentos_sql
 from models import Cliente, ClienteObjetivo, ClienteObjetivoItem, ObjetivoTemplate, ObjetivoTemplateItem
 
@@ -314,6 +315,7 @@ def estatisticas_dashboard_ativacao(limite_clientes=10, hoje=None):
             )
             .all()
         )
+        cancelados = filtros_sql.ids_clientes_cancelados(sessao)
 
     total = 0
     com_valor = 0
@@ -328,8 +330,8 @@ def estatisticas_dashboard_ativacao(limite_clientes=10, hoje=None):
             if entrada and concluido and concluido >= entrada:
                 tempos_ate_valor.append((concluido - entrada).days)
             continue
-        if not entrada:
-            continue
+        if not entrada or cliente_id in cancelados:
+            continue  # cliente cancelado não vence nem entra em alerta (2026-12-05)
         dias_para_vencimento = (entrada + timedelta(days=30) - hoje).days
         if dias_para_vencimento <= 7:  # já venceu ou vence em até 7 dias, sem valor percebido ainda
             proximos_vencimento_sem_valor.append({
@@ -378,11 +380,12 @@ def clientes_por_objetivo_nome(nome):
             .order_by(Cliente.cliente)
             .all()
         )
+        cancelados = filtros_sql.ids_clientes_cancelados(sessao)
     resultado = []
     for objetivo, idcentral, cliente_nome in linhas:
         criado_em = objetivo.criado_em.date() if objetivo.criado_em else None
         prevista = criado_em + timedelta(days=objetivo.prazo_dias) if (criado_em and objetivo.prazo_dias) else None
-        atrasado = bool(not objetivo.feito and prevista and hoje > prevista)
+        atrasado = bool(not objetivo.feito and prevista and hoje > prevista and objetivo.cliente_id not in cancelados)
         resultado.append({
             "cliente_id": objetivo.cliente_id,
             "idcentral": idcentral,
@@ -408,6 +411,7 @@ def listar_objetivos_atrasados():
                 ClienteObjetivo.universal.is_(False),
                 ClienteObjetivo.feito.is_(False),
                 ClienteObjetivo.prazo_dias.isnot(None),
+                filtros_sql.cliente_ativo(),  # cancelado não fica atrasado (2026-12-05)
             )
             .all()
         )
@@ -442,7 +446,7 @@ def listar_clientes_sem_objetivo_especifico():
         }
         clientes = (
             sessao.query(Cliente.id, Cliente.idcentral, Cliente.cliente, Cliente.data_entrada)
-            .filter(Cliente.tem_implantacao.is_(True))
+            .filter(Cliente.tem_implantacao.is_(True), filtros_sql.cliente_ativo())
             .order_by(Cliente.cliente)
             .all()
         )
@@ -573,7 +577,8 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
 
     with db_sql.obter_sessao_leitura() as sessao:
         total_clientes_implantacao = (
-            sessao.query(func.count(Cliente.id)).filter(Cliente.tem_implantacao.is_(True)).scalar() or 0
+            sessao.query(func.count(Cliente.id))
+            .filter(Cliente.tem_implantacao.is_(True), filtros_sql.cliente_ativo()).scalar() or 0
         )
         objetivos = (
             sessao.query(ClienteObjetivo, Cliente.data_entrada)
@@ -581,6 +586,9 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
             .filter(Cliente.tem_implantacao.is_(True))
             .all()
         )
+        # Cliente cancelado não fica atrasado nem pendente (2026-12-05); o
+        # que ele já concluiu continua nas contas de histórico.
+        cancelados = filtros_sql.ids_clientes_cancelados(sessao)
 
     clientes_com_objetivo = set()
     objetivos_por_cliente = {}  # cliente_id -> [ClienteObjetivo específico, ...] (universal NUNCA entra aqui)
@@ -609,7 +617,8 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
         criado_em = objetivo.criado_em.date() if objetivo.criado_em else None
         concluido_em = _data_iso(objetivo.concluido_em)
         prevista = criado_em + timedelta(days=objetivo.prazo_dias) if (criado_em and objetivo.prazo_dias) else None
-        atrasado = bool(not objetivo.feito and prevista and hoje > prevista)
+        cancelado = objetivo.cliente_id in cancelados
+        atrasado = bool(not objetivo.feito and prevista and hoje > prevista and not cancelado)
 
         if objetivo.universal:
             universal_total += 1
@@ -624,7 +633,8 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
             continue
 
         total_objetivos += 1
-        clientes_com_objetivo.add(objetivo.cliente_id)
+        if not cancelado:  # bate com listar_clientes_sem_objetivo_especifico
+            clientes_com_objetivo.add(objetivo.cliente_id)
         objetivos_por_cliente.setdefault(objetivo.cliente_id, []).append(objetivo)
         contagem_cliente = progresso_por_cliente.setdefault(objetivo.cliente_id, [0, 0])
         contagem_cliente[1] += 1
@@ -658,7 +668,7 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
                 elif not concluido_em:
                     total_objetivos_sem_data_retroativa += 1
         else:
-            if not (data_de or data_ate):
+            if not (data_de or data_ate) and not cancelado:
                 entrada_nome["pendentes"] += 1
 
     progressos = [concluidos / total * 100 for concluidos, total in progresso_por_cliente.values() if total]

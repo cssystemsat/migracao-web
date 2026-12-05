@@ -1298,7 +1298,9 @@ table.tabela-credenciais th { background: var(--cinza-100); }
   cursor: pointer;
 }
 .app-menu-item:hover { background: var(--cinza-100); }
-.app-menu-sair { color: var(--vermelho); border-top: 1px solid var(--cinza-200); }
+/* .app-menu-perigo: ação destrutiva no fim de um menu (ex.: "Registrar
+   cancelamento" no ⋯ da Ficha) — mesmo visual do Sair. */
+.app-menu-sair, .app-menu-perigo { color: var(--vermelho); border-top: 1px solid var(--cinza-200); }
 
 .app-menu-tema { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: default; }
 .switch-tema { position: relative; display: inline-block; width: 29px; height: 16px; flex-shrink: 0; }
@@ -3556,7 +3558,7 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 .alerta-bloco { display: flex; align-items: center; gap: 6px; background: #fee2e2; border-radius: var(--radius); padding: 8px 11px; margin: 10px 0 0; color: var(--vermelho); font-size: 0.88rem; font-weight: 600; }
 :root[data-theme="dark"] .alerta-bloco { background: #4c1d1d; }
 
-input:disabled, select:disabled, input.input-travado {
+input:disabled, select:disabled, textarea:disabled, input.input-travado {
   opacity: 0.6;
   cursor: not-allowed;
   background: var(--cinza-100);
@@ -3596,7 +3598,7 @@ input:disabled, select:disabled, input.input-travado {
 /* Chip sólido, mesmo espírito do selo "Atrasado há N dias" em destaque no
    cabeçalho do cliente — precisa saltar mais aos olhos que o Red Flag (que é
    um estado, não uma contagem correndo). Cor fixa (igual às outras tags). */
-.tag-atrasado-solido { background: #ba1a1a; color: #ffffff; border-color: transparent; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.tag-atrasado-solido, .tag-cancelado { background: #ba1a1a; color: #ffffff; border-color: transparent; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
 .tag-estagio-implantacao { background: #fffbeb; color: #b45309; border-color: transparent; }
 .tag-estagio-onboarding { background: #f5f3ff; color: #5b21b6; border-color: transparent; }
 .tag-estagio-ongoing { background: #ecfdf5; color: #166534; border-color: transparent; }
@@ -5555,8 +5557,8 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .flag-acoes button { margin-top: 0; }
 .flag-acao-nivel { display: flex; align-items: center; gap: var(--esp-2); margin-right: auto; font-size: 0.8rem; color: var(--cinza-700); }
 .flag-acao-nivel select { width: auto; margin: 0; }
-.flag-desfechos { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; font-size: 0.82rem; }
-.flag-desfechos legend { padding: 0 var(--esp-1); color: var(--cinza-500); }
+.flag-desfechos, .churn-complementar { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; font-size: 0.82rem; }
+.flag-desfechos legend, .churn-complementar legend { padding: 0 var(--esp-1); color: var(--cinza-500); }
 .flag-desfechos label { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-2); cursor: pointer; }
 .flag-desfechos input { width: auto; margin: 0; }
 /* Flag na Ficha (fase 4) */

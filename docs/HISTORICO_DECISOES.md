@@ -1285,8 +1285,8 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   desfeito"). Cliente com churn registrado **não pode abrir flag nova**
   (FlagErro). Encerrar a flag como "virou churn" à mão continua sem criar
   registro de churn e sem aviso de inconsistência (decisão da usuária).
-  Sem tela/rota de churn ainda; a rota que vier a chamar essas funções faz
-  a auditoria (`registrar_acao`).
+  A rota `/api/clientes/<id>/churn` (registro de churn pela Ficha,
+  2026-12-05, ver abaixo) faz a auditoria (`registrar_acao`).
 - **Fase 7 (Notificar):** botão "Notificar" no modal da ocorrência abre um
   painel com a lista de usuários ativos (acompanhantes já marcados) e uma
   mensagem curta obrigatória (até 300 caracteres). `POST
@@ -1391,3 +1391,58 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   `zoom` no `html` (`--ui-zoom`), em vez de reduzir medida por medida.
   Somado à base de 14px que já existia. Detalhes técnicos (vh/vw e
   `escalaUi()` no JS) na Documentação Técnica.
+
+## Registro de churn pela Ficha (2026-12-05)
+
+Completa o "Churn preparado pra vir do banco (2026-11-30)": a tabela e as
+funções já existiam, faltava a tela. Decisões da usuária:
+
+1. **Entrada:** "Registrar cancelamento" no "⋯" do cabeçalho da Ficha,
+   último item, vermelho, depois de um divisor (`.app-menu-perigo`, mesma
+   regra visual do Sair). Não aparece pro perfil Visualização nem pra
+   cliente já cancelado — segue o "sem botão desabilitado/placeholder" da
+   reorganização da Ficha (2026-12-04).
+2. **"Tipo" = fase do cliente no registro**, automático
+   (`clientes_sql.fase_atual_do_cliente`, mesma regra de
+   `flags_sql.fases_supervisao_do_cliente`: em implantação → Implantação;
+   senão o `estagio`). Não se digita; numa edição se mantém mesmo que o
+   cliente mude de fase depois. A rota ignora "tipo" no corpo.
+   `ROTULOS_FASE` passou a morar em `clientes_sql.py` (o `app.py` importa).
+3. **Campos:** obrigatórios só data de saída (padrão hoje, data local) e
+   motivo do cancelamento; motivos cliente/CSM/financeiro/comercial e
+   valor do boleto podem ser completados depois, editando.
+   `registrado_em`/`registrado_por` só na criação (antes a função
+   sobrescrevia a cada chamada).
+4. **Cliente cancelado:** tag "Cancelado em dd/mm/aaaa" no cabeçalho, com
+   menu no padrão da tag da flag — "Ver / editar" ("Ver detalhes", só
+   leitura, pro perfil Visualização) e "Desfazer cancelamento" (pede
+   confirmação; a flag NÃO reabre). Cliente cancelado não mostra o
+   "Sinalizar". Sem aba nova na Ficha.
+5. **Flag → churn:** encerrar uma flag como "Virou churn" (Ficha ou página
+   Flags) abre em seguida o formulário de cancelamento do cliente; dá pra
+   fechar sem registrar (continua sem criar churn sozinho, como na fase 6).
+   Detalhe de implementação (não foi decisão da usuária): se o cliente já
+   estiver cancelado, o formulário não abre, pra não cair numa edição por
+   engano.
+
+6. **Cancelado não tem atraso nem entra nos dashboards das áreas** (pedido
+   da usuária no mesmo dia: "se está cancelado não tem como estar
+   atrasado"). Front: `clienteCancelado(c)` (`em_churn` nas listas, `churn`
+   na Ficha) zera atraso de marco em todo lugar. Back: filtro único
+   `filtros_sql.cliente_ativo()` (módulo neutro — `objetivos_sql` não pode
+   importar `clientes_sql`) nas contagens de situação atual dos dashboards
+   de Implantação e inicial (objetivos atrasados/pendentes, sem objetivo,
+   impedimentos ativos, alerta de ativação, migrações). Métricas históricas
+   (concluídos, tempos médios, iniciadas no período, impedimentos
+   resolvidos, veículos migrados) **continuam contando o cancelado**
+   (confirmado pela usuária): o cliente passou por lá de verdade e os
+   números do passado não mudam quando alguém cancela.
+   **Tarefas** do cliente cancelado seguem normais, com atraso e aviso
+   (confirmado pela usuária): tarefa é trabalho de alguém e pode ser
+   justamente do cancelamento (ex.: recolher equipamentos).
+
+Auditoria com `entidade_tipo="churn"` (origem "Churn" no Histórico); a
+edição registra só os campos que mudaram (datas em dd/mm/aaaa, boleto em R$)
+e, sem mudança, não registra nada. Fora do escopo desta rodada: desligar a
+planilha (`CHURN_LER_PLANILHA`), migrar churns antigos e abrir a Ficha pela
+linha da página CRM → Churn.

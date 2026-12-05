@@ -12,11 +12,15 @@ hoje só o caminho "resolver por nome" é exercido de verdade.
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func
 
+import filtros_sql
 import objetivos_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, ClienteChurn, ClienteProjeto, Migracao, Usuario
+
+
+ROTULOS_FASE = {"implantacao": "Implantação", "onboarding": "Onboarding", "ongoing": "Ongoing"}
 
 
 class IdCentralEmUsoError(Exception):
@@ -62,8 +66,9 @@ def _filtro_ativo():
     ATIVO (dashboards, Implantação, carteira) — quem virou churn sai delas e
     passa a contar só na página de Churn (decisão da usuária, 2026-11-30).
     Contagens históricas (ex. tempo médio de implantação, implantações
-    iniciadas no período) NÃO usam isto: o cliente passou por lá de verdade."""
-    return Cliente.id.not_in(select(ClienteChurn.cliente_id))
+    iniciadas no período) NÃO usam isto: o cliente passou por lá de verdade.
+    Mesma regra de filtros_sql.cliente_ativo (usada pelos outros módulos)."""
+    return filtros_sql.cliente_ativo()
 
 
 def _cliente_para_dict(c):
@@ -484,12 +489,13 @@ def listar_clientes_do_usuario(usuario_id):
 
 
 # --- Churn (cancelamento) do cliente ---
-# Preparado pra página CRM → Churn ler direto do banco (ver models.ClienteChurn).
-# Ainda sem rota/tela pra registrar — quando o botão da Ficha existir, ele
-# chama registrar_churn/remover_churn. As duas já avisam as flags na mesma
-# transação (flags_sql.ao_registrar_churn / ao_desfazer_churn): registrar
-# encerra a flag aberta como "virou churn"; desfazer NÃO reabre, só anota.
-# A rota que chamar estas funções faz a auditoria (registrar_acao).
+# Registrado pela Ficha (2026-12-05): "⋯" → "Registrar cancelamento" e a tag
+# "Cancelado em …" do cabeçalho, via /api/clientes/<id>/churn (app.py), que
+# faz a validação e a auditoria (registrar_acao). A página CRM → Churn lê
+# daqui (listar_churns) junto com a planilha. registrar_churn/remover_churn
+# avisam as flags na mesma transação (flags_sql.ao_registrar_churn /
+# ao_desfazer_churn): registrar encerra a flag aberta como "virou churn";
+# desfazer NÃO reabre, só anota.
 
 CAMPOS_CHURN = (
     "data_saida", "tipo", "motivo_cancelamento", "motivo_cliente", "motivo_csm",
@@ -497,16 +503,67 @@ CAMPOS_CHURN = (
 )
 
 
+def fase_atual_do_cliente(cliente):
+    """Rótulo da fase do cliente agora ("Implantação"/"Onboarding"/"Ongoing").
+    Mesma regra das flags (flags_sql.fases_supervisao_do_cliente): em
+    implantação (não ongoing, tem_implantacao e não implantado) ->
+    Implantação; senão, o estagio."""
+    import flags_sql  # import local: flags_sql não depende de clientes_sql
+    fase = flags_sql.fases_supervisao_do_cliente(cliente)[0]
+    return ROTULOS_FASE.get(fase, fase)
+
+
+def fase_atual_do_cliente_id(cliente_id):
+    """fase_atual_do_cliente a partir do id (None se o cliente não existe)."""
+    with obter_sessao_leitura() as sessao:
+        cliente = sessao.get(Cliente, cliente_id)
+        return fase_atual_do_cliente(cliente) if cliente else None
+
+
+def _churn_para_dict(churn):
+    return {
+        "cliente_id": churn.cliente_id,
+        "data_saida": churn.data_saida,
+        "tipo": churn.tipo,
+        "motivo_cancelamento": churn.motivo_cancelamento,
+        "motivo_cliente": churn.motivo_cliente,
+        "motivo_csm": churn.motivo_csm,
+        "motivo_financeiro": churn.motivo_financeiro,
+        "motivo_comercial": churn.motivo_comercial,
+        "boleto_valor": float(churn.boleto_valor) if churn.boleto_valor is not None else None,
+        "registrado_em": churn.registrado_em,
+        "registrado_por": churn.registrado_por,
+    }
+
+
+def obter_churn(cliente_id):
+    """Churn do cliente como dict, ou None se ele está ativo."""
+    with obter_sessao_leitura() as sessao:
+        churn = sessao.get(ClienteChurn, cliente_id)
+        return _churn_para_dict(churn) if churn else None
+
+
 def registrar_churn(cliente_id, campos, usuario_nome="", autor=None):
-    """Cria ou atualiza o churn do cliente. `campos`: chaves de CAMPOS_CHURN
-    (data_saida "AAAA-MM-DD" obrigatória; boleto_valor número ou None).
-    Devolve False se o cliente não existe."""
-    data_saida = str(campos.get("data_saida") or "").strip()
-    date.fromisoformat(data_saida)  # ValueError se vier fora do formato
+    """Cria ou edita o churn do cliente. `campos`: chaves de CAMPOS_CHURN
+    (data_saida "AAAA-MM-DD", obrigatória só na criação; boleto_valor número
+    ou None). Campo ausente numa edição fica como está.
+
+    Na criação sem "tipo", grava a fase atual do cliente; numa edição o tipo
+    se mantém (a rota nunca manda "tipo"). registrado_em/registrado_por só
+    são gravados na criação.
+
+    Devolve (churn_dict, novo), ou None se o cliente não existe (continua
+    falso em `if`)."""
     with obter_sessao() as sessao:
-        if not sessao.get(Cliente, cliente_id):
-            return False
-        churn = sessao.get(ClienteChurn, cliente_id) or ClienteChurn(cliente_id=cliente_id, data_saida=data_saida)
+        cliente = sessao.get(Cliente, cliente_id)
+        if not cliente:
+            return None
+        churn = sessao.get(ClienteChurn, cliente_id)
+        novo = churn is None
+        if novo or "data_saida" in campos:
+            date.fromisoformat(str(campos.get("data_saida") or "").strip())  # ValueError se fora do formato
+        if novo:
+            churn = ClienteChurn(cliente_id=cliente_id)
         for campo in CAMPOS_CHURN:
             if campo not in campos:
                 continue
@@ -516,12 +573,16 @@ def registrar_churn(cliente_id, campos, usuario_nome="", autor=None):
             else:
                 valor = str(valor or "").strip()
             setattr(churn, campo, valor)
-        churn.registrado_em = datetime.now().isoformat(timespec="seconds")
-        churn.registrado_por = usuario_nome or ""
+        if novo:
+            if not churn.tipo:
+                churn.tipo = fase_atual_do_cliente(cliente)
+            churn.registrado_em = datetime.now().isoformat(timespec="seconds")
+            churn.registrado_por = usuario_nome or ""
         sessao.add(churn)
-        import flags_sql  # import local: flags_sql não depende de clientes_sql
+        import flags_sql
         flags_sql.ao_registrar_churn(cliente_id, autor or (None, usuario_nome), _sessao=sessao)
-        return True
+        sessao.flush()
+        return _churn_para_dict(churn), novo
 
 
 def remover_churn(cliente_id, autor=None):

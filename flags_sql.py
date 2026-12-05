@@ -10,10 +10,10 @@ enquanto a página Flags antiga existir.
 levantam FlagErro (mensagem pronta pra mostrar na tela).
 
 Ganchos pra integrações futuras:
-- Churn: `encerrar(..., desfecho="virou_churn")` é o ponto onde, quando o
-  registro de churn existir no app, ele será aberto/pré-preenchido;
-  `ao_registrar_churn` e `ao_desfazer_churn` são os ganchos do caminho
-  inverso (registrar/desfazer churn do cliente).
+- Churn: encerrar com desfecho="virou_churn" só fica na flag; a tela abre
+  em seguida o formulário de cancelamento do cliente (registro de churn pela
+  Ficha, 2026-12-05). `ao_registrar_churn` e `ao_desfazer_churn` são os
+  ganchos do caminho inverso (registrar/desfazer churn do cliente).
 """
 from datetime import date, datetime, timezone
 
@@ -396,8 +396,9 @@ def _gravar_acompanhantes(sessao, flag_id, usuario_ids):
 def encerrar(flag_id, resolucao, desfecho, autor, _sessao=None):
     """Caminho ÚNICO de encerramento (kanban → Resolvida e Ficha → Encerrar).
     desfecho "virou_churn" escolhido à mão só fica registrado na flag (não
-    cria ClienteChurn). O inverso vale: registrar churn do cliente encerra a
-    flag por aqui (ao_registrar_churn)."""
+    cria ClienteChurn); a tela abre em seguida o formulário de cancelamento,
+    que pode ser fechado sem registrar. O inverso vale: registrar churn do
+    cliente encerra a flag por aqui (ao_registrar_churn)."""
     if desfecho not in DESFECHOS:
         raise FlagErro("Escolha o desfecho da flag.")
     resolucao = (resolucao or "").strip()[:TEXTO_MAX]
@@ -424,7 +425,7 @@ def encerrar(flag_id, resolucao, desfecho, autor, _sessao=None):
         return _fazer(sessao)
 
 
-# --- Ganchos de churn (fase 6 / registro de churn futuro) ---------------------
+# --- Ganchos de churn (chamados por clientes_sql.registrar_churn/remover_churn) -
 
 def ao_registrar_churn(cliente_id, autor, texto="Cliente registrado como churn.", _sessao=None):
     """Encerra a flag aberta do cliente (se houver) com desfecho virou_churn.
