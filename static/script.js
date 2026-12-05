@@ -24727,6 +24727,23 @@ async function popularFiltroResponsaveis(selectEl, tipo, valores, placeholder) {
   crmPopularSelectDistinto(selectEl, [...valores, ...nomes], placeholder);
 }
 
+// "Sem CSM" só aparece quando existe cliente nessa situação (pendente depois
+// de mudar de fase, por exemplo).
+const CRM_FILTRO_SEM_CSM = "__sem_csm__";
+function adicionarOpcaoSemCsm(selectEl) {
+  const atual = selectEl.value;
+  selectEl.querySelector(`option[value="${CRM_FILTRO_SEM_CSM}"]`)?.remove();
+  if (!crmClientesCache.some((c) => !c.csm)) {
+    if (atual === CRM_FILTRO_SEM_CSM) selectEl.value = "";
+    return;
+  }
+  const opt = document.createElement("option");
+  opt.value = CRM_FILTRO_SEM_CSM;
+  opt.textContent = "Sem CSM";
+  selectEl.insertBefore(opt, selectEl.options[1] || null);
+  selectEl.value = atual;
+}
+
 function crmPopularSelectDistinto(selectEl, valores, placeholder) {
   const atual = selectEl.value;
   selectEl.innerHTML = "";
@@ -24818,7 +24835,8 @@ function renderClientesCrmTabela() {
   const filtrados = crmClientesCache.filter((c) => {
     if (etapa && chaveFaseExibida(c) !== etapa) return false;
     if (estado && (c.estado || "") !== estado) return false;
-    if (csm && responsavelExibido(c) !== csm) return false;
+    if (csm === CRM_FILTRO_SEM_CSM) { if (c.csm) return false; }
+    else if (csm && responsavelExibido(c) !== csm) return false;
     if (vendedor && (c.vendedor || "") !== vendedor) return false;
     if (busca) {
       const alvo = `${c.cliente || ""} ${c.idcentral || ""} ${c.estado || ""}`.toLowerCase();
@@ -24887,7 +24905,8 @@ async function carregarClientesCrm() {
     crmPopularSelectDistinto(el("crm-clientes-filtro-estado"), crmClientesCache.map((c) => c.estado), "Todos os estados");
     aplicarFiltroEstadoPendenteCrm();
     crmFiltroEstadoPendente = "";
-    popularFiltroResponsaveis(el("crm-clientes-filtro-csm"), "cs", crmClientesCache.map(responsavelExibido), "Todos os responsáveis");
+    popularFiltroResponsaveis(el("crm-clientes-filtro-csm"), "cs", crmClientesCache.map(responsavelExibido), "Todos os responsáveis")
+      .then(() => adicionarOpcaoSemCsm(el("crm-clientes-filtro-csm")));
     popularFiltroResponsaveis(el("crm-clientes-filtro-vendedor"), "comercial", crmClientesCache.map((c) => c.vendedor), "Todos os comerciais");
 
     if (!crmClientesFiltrosPreparados) {
@@ -28194,7 +28213,10 @@ function construirFichaCadastroCampo(campo, valores, emEdicao) {
       }
       controle.value = valor;
     }
-    controle.addEventListener("change", () => atualizar(controle.value));
+    controle.addEventListener("change", () => {
+      atualizar(controle.value);
+      if (campo.chave === "estagio") trocarCsmPelaFase(valores);
+    });
   } else if (campo.tipo === "textarea") {
     controle = document.createElement("textarea");
     controle.rows = 2;
@@ -28218,6 +28240,31 @@ function construirFichaCadastroCampo(campo, valores, emEdicao) {
     item.appendChild(ajuda);
   }
   return item;
+}
+
+// Mudou a fase de vida na edição da ficha (2026-12-05): o campo CS passa a
+// listar quem tem carteira na fase nova. Se o CSM atual não atende essa
+// fase, o campo fica em "Deixar pendente (sem CSM)" até alguém escolher —
+// é o que o backend grava se salvar assim (ver liberar_csm_fora_da_fase).
+async function trocarCsmPelaFase(valores) {
+  const select = el("ficha-cad-csm");
+  if (!select) return;
+  const rotulo = select.closest(".ficha-cad-campo")?.querySelector(".ficha-cad-rotulo");
+  if (rotulo) rotulo.textContent = normalizarFase(valores.estagio) === "ongoing" ? "CS de ongoing" : "CS de onboarding";
+  const usuarios = await buscarUsuariosOpcoes(queryCsDaFase(valores.estagio));
+  select.innerHTML = "";
+  const pendente = document.createElement("option");
+  pendente.value = "";
+  pendente.textContent = "Deixar pendente (sem CSM)";
+  select.appendChild(pendente);
+  usuarios.forEach((u) => {
+    const opt = document.createElement("option");
+    opt.value = u.nome;
+    opt.textContent = u.nome;
+    select.appendChild(opt);
+  });
+  if (!usuarios.some((u) => u.nome === valores.csm)) valores.csm = "";
+  select.value = valores.csm;
 }
 
 // Estado + Cidade em modo edição: comboboxes pesquisáveis próprios (o par

@@ -1352,3 +1352,7 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   existentes são corrigidos uma vez no deploy por
   `scripts/migracoes_unicas/liberar_csm_fora_da_fase.py --aplicar`.
   Flags abertas não mudam de responsável nesse momento.
+  Na ficha, ao trocar a fase de vida, o campo CS passa a listar a carteira
+  da fase nova, com a opção "Deixar pendente (sem CSM)" (padrão quando o
+  CSM atual não atende a fase). A lista de clientes ganha o filtro
+  "Sem CSM", que só aparece quando existe cliente sem CSM.
