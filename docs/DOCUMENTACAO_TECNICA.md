@@ -485,3 +485,19 @@ Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
 - Erros de regra levantam `flags_sql.FlagErro` (mensagem pronta pra tela).
 - Supervisor por fase: `flags_sql.sugerir_acompanhantes(estagio)` lê
   `usuario_supervisao_fases` (usuários ativos) — independente da carteira.
+
+## Ambiente local (2026-12-05)
+
+- **Padrão: isolado da produção.** `.venv/Scripts/python.exe -m scripts.dev.servidor_local`
+  → http://127.0.0.1:5052 (admin / admin123; exemplos: `<login>` / 123456).
+  SQLite em `%LOCALAPPDATA%\migracao-web-teste\local.db` (o `DATABASE_URL`
+  do `.env` é ignorado e o script aborta se não for esse arquivo), Firestore
+  fake (`scripts/dev/firestore_fake.py`), SSX Desk/Wootric desligados.
+  `--recriar` apaga e recria com exemplos (CS, Comercial, Suporte,
+  Treinamento, um CS inativo; clientes em implantação, onboarding e ongoing).
+  Banco novo nasce do `models.py` + `alembic stamp head` (migrações antigas
+  usam ALTER COLUMN, que o SQLite não tem); banco existente roda `upgrade`.
+- **Produção (só quando for preciso):** `scripts/dev/run_local.py` lê o `.env`
+  inteiro, inclusive o `DATABASE_URL` do Render — grava em produção.
+- `scripts/dev/dev_offline_preview.py` está desatualizado (chama funções que
+  saíram do `app.py`); use o `servidor_local`.
