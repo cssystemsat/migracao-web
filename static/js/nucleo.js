@@ -401,3 +401,45 @@ document.addEventListener("change", (e) => filtrosAtualizarEstado(e.target.close
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 })();
 
+// Fase de vida: só Onboarding -> Ongoing desde 2026-12-01 (Implantação virou
+// trilha paralela). "implantacao" de dado antigo é lido como Onboarding.
+const CRM_ESTAGIO_ORDEM = ["onboarding", "ongoing"];
+const CRM_ESTAGIO_LABELS = { onboarding: "Onboarding", ongoing: "Ongoing" };
+function normalizarFase(estagio) {
+  return CRM_ESTAGIO_LABELS[estagio] ? estagio : "onboarding";
+}
+// Exibição (decisão da usuária, 2026-12-01): enquanto a implantação está em
+// andamento, a fase mostrada é "Implantação" (sobrepõe Onboarding) e o
+// responsável mostrado é o implantador. No banco a fase continua Onboarding.
+function emImplantacao(c) {
+  return !!c && c.tem_implantacao !== false && !c.implantado;
+}
+function chaveFaseExibida(c) {
+  return emImplantacao(c) ? "implantacao" : normalizarFase(c && c.estagio);
+}
+function faseExibida(c) {
+  return emImplantacao(c) ? "Implantação" : CRM_ESTAGIO_LABELS[normalizarFase(c && c.estagio)];
+}
+function responsavelExibido(c) {
+  if (!c) return "";
+  return emImplantacao(c) ? (c.implantador || c.csm || "") : (c.csm || "");
+}
+// Minúsculo e sem acento — "sao joao" acha "São João".
+function normalizarBusca(texto) {
+  return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+}
+
+// Campo "Filtrar clientes…" das barras de Implantação/Migração: só filtra a
+// lista da tela atual. Ícone de funil de propósito, pra não parecer a busca
+// da topbar (que é "ir para o cliente").
+function criarCampoFiltroLista(valorInicial, aoMudar) {
+  const input = document.createElement("input");
+  input.type = "search";
+  input.placeholder = "Nome ou IdCentral…";
+  input.value = valorInicial || "";
+  input.addEventListener("input", () => aoMudar(input.value));
+  const campo = filtroCampo("Filtrar", input);
+  campo.classList.add("filtro-busca");
+  return campo;
+}
+

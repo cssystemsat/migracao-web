@@ -23628,29 +23628,6 @@ function renderDiEnvelhecimentoCarteira(clientes) {
 }
 
 // --- CRM: Dashboard CRM e lista de Clientes (todos os estágios) ---
-// Fase de vida: só Onboarding -> Ongoing desde 2026-12-01 (Implantação virou
-// trilha paralela). "implantacao" de dado antigo é lido como Onboarding.
-const CRM_ESTAGIO_ORDEM = ["onboarding", "ongoing"];
-const CRM_ESTAGIO_LABELS = { onboarding: "Onboarding", ongoing: "Ongoing" };
-function normalizarFase(estagio) {
-  return CRM_ESTAGIO_LABELS[estagio] ? estagio : "onboarding";
-}
-// Exibição (decisão da usuária, 2026-12-01): enquanto a implantação está em
-// andamento, a fase mostrada é "Implantação" (sobrepõe Onboarding) e o
-// responsável mostrado é o implantador. No banco a fase continua Onboarding.
-function emImplantacao(c) {
-  return !!c && c.tem_implantacao !== false && !c.implantado;
-}
-function chaveFaseExibida(c) {
-  return emImplantacao(c) ? "implantacao" : normalizarFase(c && c.estagio);
-}
-function faseExibida(c) {
-  return emImplantacao(c) ? "Implantação" : CRM_ESTAGIO_LABELS[normalizarFase(c && c.estagio)];
-}
-function responsavelExibido(c) {
-  if (!c) return "";
-  return emImplantacao(c) ? (c.implantador || c.csm || "") : (c.csm || "");
-}
 const CRM_ESTAGIO_CORES = {
   implantacao: "var(--amarelo-escuro)",
   onboarding: "var(--violeta)",

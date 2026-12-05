@@ -347,25 +347,6 @@ function marcarTelaListaCompacta(naListaCompacta) {
   document.body.classList.toggle("tela-lista-compacta", naListaCompacta);
 }
 
-// Minúsculo e sem acento — "sao joao" acha "São João".
-function normalizarBusca(texto) {
-  return String(texto || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-}
-
-// Campo "Filtrar clientes…" das barras de Implantação/Migração: só filtra a
-// lista da tela atual. Ícone de funil de propósito, pra não parecer a busca
-// da topbar (que é "ir para o cliente").
-function criarCampoFiltroLista(valorInicial, aoMudar) {
-  const input = document.createElement("input");
-  input.type = "search";
-  input.placeholder = "Nome ou IdCentral…";
-  input.value = valorInicial || "";
-  input.addEventListener("input", () => aoMudar(input.value));
-  const campo = filtroCampo("Filtrar", input);
-  campo.classList.add("filtro-busca");
-  return campo;
-}
-
 // --- BUSCA GLOBAL DA TOPBAR: "ir para o cliente" ---
 // Em qualquer tela: digita, aparece uma lista de clientes, Enter/clique abre a
 // Ficha (ou a linha do tempo, se o cliente não tem IdCentral). Nunca filtra a
