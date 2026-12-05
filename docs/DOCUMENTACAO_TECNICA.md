@@ -371,7 +371,9 @@ aplicação.
   dados de cliente).
 - Frontend: `templates/index.html` (todas as telas), `static/style.css` e o
   JavaScript, que está sendo dividido por assunto (ver "Divisão do
-  script.js por assunto" no `HISTORICO_DECISOES.md`):
+  script.js por assunto" no `HISTORICO_DECISOES.md`). O plano dos próximos
+  arquivos, a ordem dos PRs e as pendências estão em
+  `docs/MAPA_DIVISAO_SCRIPT.md`:
   - `static/js/nucleo.js` — base usada por todas as telas: `el`,
     `escalaUi`, `parseJsonResponse`, `USUARIO_PERFIL_ATUAL`/
     `USUARIO_ID_ATUAL`, ícone da engrenagem, colar data em
