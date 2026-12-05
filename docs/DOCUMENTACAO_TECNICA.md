@@ -419,11 +419,18 @@ aplicação.
     "Impedimentos filtrados", e os dashboards de Implantação/Onboarding
     (`carregarDashboardImplantacao` até `renderDashboardVeiculosStatus`).
     O Dashboard CRM fica no `crm.js`.
+  - `static/js/implantacao.js` — Clientes em Implantação: modal do cliente
+    (cadastro, UF/município), Kanban e lista, modal "Implantados", Marcos
+    da Implantação (checklist com prazo/atrasado), importação de clientes
+    por planilha, linha do tempo e a lista de clientes por fase (Ongoing).
+    Também as regras de Implantação usadas pela Ficha e pelos dashboards
+    (`IMPLANTACAO_SETORES`, `EVENTO_TAG_*`, `IMPLANTACAO_MARCOS`,
+    `clienteAtrasadoNoMarco`); por isso carrega antes da Ficha.
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
-    `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`),
-    `script.js`.
+    `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
+    `js/implantacao.js`), `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.

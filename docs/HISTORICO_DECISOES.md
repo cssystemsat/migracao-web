@@ -1615,3 +1615,28 @@ linhas; a única linha nova é a tag no `index.html`).
 - **Sem chamador, já antes da divisão:** `carregarDashboard` (antigo "Ver
   indicadores" das Ferramentas Auxiliares), mantida de propósito para
   reaproveitar no Dashboard, como diz o comentário acima dela.
+
+## implantacao.js (2026-12-05)
+
+Passo 3 do `docs/MAPA_DIVISAO_SCRIPT.md`. `static/js/implantacao.js` (~2.050
+linhas), carregado entre `dashboard.js` e `script.js`. Só movimento (2.053
+linhas; a única linha nova é a tag no `index.html`).
+
+- **O que entrou:** Clientes em Implantação (modal do cliente com UF e
+  município), Kanban, modal "Implantados", Marcos da Implantação,
+  importação de clientes por planilha, linha do tempo e a lista de
+  clientes por fase (Ongoing). Junto vão as regras de Implantação que a
+  Ficha e os dashboards usam (`IMPLANTACAO_SETORES`, `EVENTO_TAG_*`,
+  `IMPLANTACAO_MARCOS`, `clienteAtrasadoNoMarco`).
+- **Carregamento:** os pontos que rodam ao carregar o arquivo usam só o
+  `nucleo.js`, o `navegacao.js`, o `crm.js` e o próprio arquivo
+  (conferido com parser). Precisa vir antes da Ficha, que usa
+  `EVENTO_TAG_COR`, `IMPLANTACAO_SETOR_COR` e os elementos do modal
+  "Adicionar objetivo" no carregamento.
+- **Comportamento antigo encontrado, não corrigido:** a linha do tempo de
+  Implantação (`abrirTimelineImplantacao`, aberta ao clicar num cliente
+  **sem IdCentral** no Kanban, na lista ou nos dashboards) quebra com
+  "Cannot set properties of null (setting 'innerHTML')": o código usa o
+  elemento `implantacao-timeline-setores`, que não existe no
+  `index.html`. O modal abre com o título e o botão "+ Adicionar
+  acontecimento", mas sem os setores. Já era assim antes da divisão.

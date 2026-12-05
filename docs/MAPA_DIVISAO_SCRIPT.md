@@ -19,7 +19,8 @@ declaração da faixa), não pelo número.
 | `js/navegacao.js` | feito (tema, sidebar, navegação principal, Voltar/breadcrumb, `irParaFicha`, busca global) |
 | `js/crm.js` | feito (Dashboard CRM, Clientes, NPS, Flags, Churn, Projetos) |
 | `js/dashboard.js` | feito (Dashboard inicial, Dashboard de Implantação e modais, dashboards de Implantação/Onboarding) |
-| `script.js` | ~29.900 linhas restantes, divididas abaixo |
+| `js/implantacao.js` | feito (Clientes em Implantação, Kanban, Marcos, importação por planilha, linha do tempo, lista por fase) |
+| `script.js` | ~27.800 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -50,7 +51,7 @@ no servidor local.
 | ✓ | `crm.js` | feito |
 | ✓ | **Pendências** (seção abaixo; feito) | sem elas, `conversores/kml.js` quebraria (usa `estado` no carregamento) e os conversores dependeriam uns dos outros |
 | ✓ | `dashboard.js` | feito |
-| 3 | `implantacao.js` | precisa vir antes da Ficha (`ficha-historico` e `ficha-abas` usam constantes e elementos dele no carregamento) |
+| ✓ | `implantacao.js` | feito; precisa vir antes da Ficha (`ficha-historico` e `ficha-abas` usam constantes e elementos dele no carregamento) |
 | 4 | `migracao.js` | independente |
 | 5 | `equipe.js` | independente |
 | 6 | `usuarios.js` | independente |
@@ -169,7 +170,7 @@ Pontos de carregamento: **1**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js
 
 </details>
 
-### `implantacao.js` (~2060 linhas)
+### `implantacao.js` (~2060 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
