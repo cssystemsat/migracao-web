@@ -25,7 +25,8 @@ declaração da faixa), não pelo número.
 | `js/usuarios.js` | feito (usuários, notificações, Configurações, Minha Conta) |
 | `js/quebra-string.js`, `js/quebra-string-suntech.js` | feito (Quebra-String e protocolos) |
 | `js/conversores/*.js` | feito (KML, clientes, veículos, rastreadores, SIM cards, colaboradores, UO, áreas) |
-| `script.js` | ~10.500 linhas restantes, divididas abaixo |
+| `js/ferramentas.js` | feito (login SSX, importação, comandos, operações em massa, validador, sincronizar planilha) |
+| `script.js` | ~7.600 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -62,7 +63,7 @@ no servidor local.
 | ✓ | `usuarios.js` | feito |
 | ✓ | `quebra-string.js` e `quebra-string-suntech.js` (feito) | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
 | ✓ | `conversores/*.js` (8 arquivos; feito) | independentes entre si depois das pendências |
-| 9 | `ferramentas.js` | depende dos 8 conversores no carregamento (`PREPARAR_FERRAMENTA_PARA_ABRIR`) |
+| ✓ | `ferramentas.js` | feito; depende dos 8 conversores no carregamento (`PREPARAR_FERRAMENTA_PARA_ABRIR`) |
 | 10 | `ficha.js`, `ficha-historico.js`, `ficha-abas.js` | por último: é o que mais depende dos outros e onde a Ficha concentra as seções mistas |
 
 Ordem final das tags: `nucleo` → `navegacao` → `crm` → `dashboard` →
@@ -138,7 +139,7 @@ Cortar pelo conteúdo, não pelo título:
 | "CRM → Projetos" | depois do botão "Novo", ~1.590 linhas de objetivos de implantação, diagnóstico de prontidão, impedimentos, e-mail de boas-vindas e acessos da Ficha | Projetos: `crm.js` (feito). O resto: hoje dentro de "Painel lateral Notas" (28713–30299) → `ficha-abas.js` |
 | "Painel lateral Notas da Ficha" (2.797 linhas) | painel de notas; composer/chat do Detalhado; slots e Visão geral da Ficha; aba Projetos da Ficha; objetivos/diagnóstico/impedimentos; e-mail e acessos | notas/Detalhado (27503–27940) → `ficha-historico.js`; slots/Visão geral/aba Implantação (27941–28115) → `ficha.js`; aba Projetos + objetivos + e-mail/acessos (28116–30299) → `ficha-abas.js` |
 | "Flag na Ficha" | depois de 21741: botão de Projetos da sidebar, botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`), Voltar e breadcrumb | flag: `ficha-historico.js`; Ferramentas (21745–21828): `ferramentas.js`; Voltar/breadcrumb e botão de Projetos: pendências |
-| "SINCRONIZAR PLANILHA" | `podeSairDaAbaFicha` (Ficha) e `carregarDashboardNovo` (Dashboard inicial) | sincronização → `ferramentas.js`; `podeSairDaAbaFicha` → `ficha.js`; `carregarDashboardNovo` → `dashboard.js` |
+| "SINCRONIZAR PLANILHA" | `popstate` (Voltar/Avançar do navegador), `podeSairDaAbaFicha` (Ficha) e `carregarDashboardNovo` (Dashboard inicial) | sincronização → `ferramentas.js` (feito); `popstate` → `navegacao.js` (feito); `podeSairDaAbaFicha` → `ficha.js`; `carregarDashboardNovo` → `dashboard.js` (feito) |
 | "ONBOARDING / ONGOING" | os dashboards de Implantação/Onboarding (vieram da seção de Churn) | lista por fase → `implantacao.js`; dashboards → `dashboard.js` |
 | "EQUIPE" | no fim (21447–21468), os cliques de Central CRC, logo e botões gerais da sidebar | Equipe: `equipe.js` (feito); cliques gerais: `navegacao.js` (feito) |
 | "+ Adicionar migração" | depois do modal (`adicionar-migracao-fechar`): `marcarFichaAbaAtiva`, `atualizarUrlAbaFicha`, `mostrarFichaAba`, `abasFichaDoCliente`, `FICHA_ABAS_OPCIONAIS`, `rotuloAbaFicha`, `aplicarAbasFicha` | modal: `migracao.js` (feito); abas da Ficha (30782–30892): `ficha.js` |
@@ -575,7 +576,13 @@ Pontos de carregamento: **11**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `ferramentas.js` (~2880 linhas)
+### `ferramentas.js` (~2850 linhas) — feito
+
+No fim da seção SINCRONIZAR PLANILHA havia o `popstate` (Voltar/Avançar
+do navegador, 22013–22038), que foi para o `navegacao.js`, e o comentário
+de `podeSairDaAbaFicha` (22039), que foi para a faixa do `ficha.js`. A
+faixa "Flag na Ficha" (`PREPARAR_FERRAMENTA_PARA_ABRIR`) termina em 21824:
+as linhas seguintes eram o comentário do Voltar, já movido nas pendências.
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -587,8 +594,8 @@ Pontos de carregamento: **11**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 | 5315–5582 | DELETAR VEÍCULOS EM MASSA; ASSOCIAR RASTREADORES EM MASSA | `overlayDeletarVeiculos` | 268 |
 | 11430–12035 | OPERAÇÕES EM MASSA (Atalhos -> SSX); EXECUTAR EXCLUSÃO EM MASSA (Atalhos) | `atalhosSsxOk` | 606 |
 | 17939–18433 | VALIDADOR DE PLANILHA DE IMPORTAÇÃO (Ferramentas Auxiliares); COMANDOS DE RASTREADORES (Ferramentas > Comandos) | `overlayValidador` | 495 |
-| 21886–22039 | SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app) | `syncPlanilhaIdAtual` | 154 |
-| 21745–21828 | Flag na Ficha (fase 4, 2026-12-05) | `PREPARAR_FERRAMENTA_PARA_ABRIR` | 84 |
+| 21745–21824 | Flag na Ficha (fase 4, 2026-12-05) | `PREPARAR_FERRAMENTA_PARA_ABRIR` | 80 |
+| 21886–22013 | SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app) | `syncPlanilhaIdAtual` | 128 |
 
 Pontos de carregamento: **31**. Usam outro arquivo de tela:
 - 21745: `const PREPARAR_FERRAMENTA_PARA_ABRIR = {` → `limparConversor` (conversores/kml.js), `limparConvcli` (conversores/clientes.js), `limparConvvei` (conversores/veiculos.js), `limparConvrst` (conversores/rastreadores.js) …
@@ -633,7 +640,7 @@ Pontos de carregamento: **31**. Usam outro arquivo de tela:
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
-| 22040–22055 | SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app) | `podeSairDaAbaFicha` | 16 |
+| 22039–22055 | SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app; inclui o comentário de `podeSairDaAbaFicha`) | `podeSairDaAbaFicha` | 17 |
 | 23707–24241 | FICHA DO CLIENTE (Fase 3a) | `fichaClienteAtual` | 535 |
 | 24255–26063 | FICHA DO CLIENTE (Fase 3a); DOCUMENTOS DA FICHA (ficha de entrada assinada, contrato); FICHA CADASTRAL (sub-aba "Informações do Cliente" da Visão Geral) | `implantacaoAtrasada` | 1809 |
 | 27941–28115 | Painel lateral "Notas" da Ficha (2026-12-04) | `preencherSlotFicha` | 175 |

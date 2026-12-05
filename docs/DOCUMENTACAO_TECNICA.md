@@ -397,7 +397,8 @@ aplicação.
     título/breadcrumb da topbar, Voltar da sidebar e clique na raiz do
     breadcrumb), `irParaFicha`, busca global da topbar e os cliques de
     Central CRC, logo e botões gerais da sidebar (Dashboard, Implantação,
-    Migração, CRM, Ongoing, Churn, NPS, Flags). Botões de uma área só
+    Migração, CRM, Ongoing, Churn, NPS, Flags) e o `popstate`
+    (Voltar/Avançar do navegador). Botões de uma área só
     ficam no arquivo da área (Projetos no `crm.js`, Equipe e Quadro de
     tarefas no `equipe.js`). As telas e o início do app usam esses nomes
     no carregamento, por isso este arquivo vem antes delas.
@@ -459,14 +460,21 @@ aplicação.
     linha e verificação de duplicidade/referências na SSX. Independentes
     entre si; o `ferramentas.js` (Central de Importação) usa as funções
     de limpar de todos no carregamento, por isso vem depois deles.
+  - `static/js/ferramentas.js` — Ferramentas Auxiliares e Central de
+    Importação SSX: login SSX e Logins salvos, modal de importação SSX
+    (com o "usar como upload" de cada conversor), envio de comando (SMS
+    Market), deletar veículos e associar rastreadores em massa, operações
+    em massa (Atalhos), validador de planilha, Comandos de rastreadores,
+    botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`) e
+    Sincronizar planilha. A partida do app usa `atualizarStatus` daqui.
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`,
     `js/usuarios.js`, `js/quebra-string.js`,
-    `js/quebra-string-suntech.js`, os 8 de `js/conversores/`),
-    `script.js`.
+    `js/quebra-string-suntech.js`, os 8 de `js/conversores/`,
+    `js/ferramentas.js`), `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.

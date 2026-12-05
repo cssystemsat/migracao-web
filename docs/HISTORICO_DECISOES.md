@@ -1738,3 +1738,31 @@ carregados entre `quebra-string-suntech.js` e `script.js`: `kml.js`,
 - **Conferência:** os 7 conversores de planilha receberam o mesmo CSV de
   teste e o KML um arquivo de teste, antes e depois, com resultado
   idêntico (mapeamento, prévia e resultado do KML).
+
+## ferramentas.js; popstate no navegacao.js (2026-12-05)
+
+Passo 9 do `docs/MAPA_DIVISAO_SCRIPT.md`. `static/js/ferramentas.js` (~2.850
+linhas), carregado entre os conversores e o `script.js`. Só movimento
+(2.874 linhas; a única linha nova é a tag no `index.html`).
+
+- **O que entrou:** login SSX e Logins salvos, modal de importação SSX
+  (com o "usar como upload" de cada conversor), envio de comando (SMS
+  Market), deletar veículos e associar rastreadores em massa, operações
+  em massa (Atalhos), validador de planilha, Comandos de rastreadores,
+  botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`, que usa
+  as funções de limpar dos 8 conversores no carregamento) e Sincronizar
+  planilha.
+- **Corte pelo conteúdo:** o fim da seção SINCRONIZAR PLANILHA tinha o
+  listener de `popstate` (Voltar/Avançar do navegador), que é navegação
+  do app inteiro: foi para o `navegacao.js`. O comentário de
+  `podeSairDaAbaFicha` (última linha da faixa do mapa) ficou junto da
+  função, que vai para o `ficha.js`. Voltar/Avançar do navegador
+  conferido antes e depois com o mesmo resultado.
+- **Comportamento antigo encontrado, não corrigido:** o botão de
+  engrenagem "Gerenciar modelos de comando" da tela Ferramentas → Comandos
+  abre um modal que chama `/api/comando-modelos` e `/api/comando-itens`.
+  Essas rotas saíram do backend no commit `c933066` (v4.0), quando o
+  catálogo de comandos foi refeito (ver comentário "Substitui o antigo par
+  comando_modelos/comando_itens" no `app.py`). Hoje o modal abre vazio e a
+  tela mostra "O servidor demorou para responder", porque a resposta 404
+  vem em HTML. Já era assim antes da divisão.
