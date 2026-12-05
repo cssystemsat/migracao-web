@@ -451,13 +451,22 @@ aplicação.
     ligação da tela (render inicial e listeners do botão, do campo e do
     modal "Protocolos disponíveis"). Usa elementos e constantes do
     `quebra-string.js` no carregamento, por isso vem depois dele.
+  - `static/js/conversores/` — um arquivo por conversor, como os
+    `conversor_<tipo>.py` do backend: `kml.js` (Áreas/Rotas de KML/KMZ),
+    `clientes.js`, `veiculos.js`, `rastreadores.js`, `simcards.js`,
+    `colaboradores.js`, `uo.js` e `areas.js` (de planilha). Cada um tem
+    upload, mapeamento de colunas, tabela editável, exclusão/adição de
+    linha e verificação de duplicidade/referências na SSX. Independentes
+    entre si; o `ferramentas.js` (Central de Importação) usa as funções
+    de limpar de todos no carregamento, por isso vem depois deles.
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`,
     `js/usuarios.js`, `js/quebra-string.js`,
-    `js/quebra-string-suntech.js`), `script.js`.
+    `js/quebra-string-suntech.js`, os 8 de `js/conversores/`),
+    `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.

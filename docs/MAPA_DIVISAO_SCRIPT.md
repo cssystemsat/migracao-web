@@ -24,7 +24,8 @@ declaração da faixa), não pelo número.
 | `js/equipe.js` | feito (menção, Feed, Equipe, Tarefas, Presença) |
 | `js/usuarios.js` | feito (usuários, notificações, Configurações, Minha Conta) |
 | `js/quebra-string.js`, `js/quebra-string-suntech.js` | feito (Quebra-String e protocolos) |
-| `script.js` | ~18.050 linhas restantes, divididas abaixo |
+| `js/conversores/*.js` | feito (KML, clientes, veículos, rastreadores, SIM cards, colaboradores, UO, áreas) |
+| `script.js` | ~10.500 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -60,7 +61,7 @@ no servidor local.
 | ✓ | `equipe.js` | feito |
 | ✓ | `usuarios.js` | feito |
 | ✓ | `quebra-string.js` e `quebra-string-suntech.js` (feito) | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
-| 8 | `conversores/*.js` (8 arquivos) | independentes entre si depois das pendências |
+| ✓ | `conversores/*.js` (8 arquivos; feito) | independentes entre si depois das pendências |
 | 9 | `ferramentas.js` | depende dos 8 conversores no carregamento (`PREPARAR_FERRAMENTA_PARA_ABRIR`) |
 | 10 | `ficha.js`, `ficha-historico.js`, `ficha-abas.js` | por último: é o que mais depende dos outros e onde a Ficha concentra as seções mistas |
 
@@ -388,7 +389,7 @@ Pontos de carregamento: **14**. Usam outro arquivo de tela:
 
 </details>
 
-### `conversores/kml.js` (~1020 linhas)
+### `conversores/kml.js` (~1020 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -410,11 +411,11 @@ Pontos de carregamento: **8**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js
 
 </details>
 
-### `conversores/clientes.js` (~1020 linhas)
+### `conversores/clientes.js` (~1030 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
-| 6621–6645 | CONVERSOR DE CLIENTES -> SSX | `convcliInputArquivo` | 25 |
+| 6621–6652 | CONVERSOR DE CLIENTES -> SSX (inclui o comentário de `ajustarAlturaConvcliTabelaArea`, que ficou para trás nas pendências) | `convcliInputArquivo` | 32 |
 | 6654–7649 | CONVERSOR DE CLIENTES -> SSX; EXCLUIR / ADICIONAR LINHA; VERIFICAR DUPLICIDADE NA SSX (opcional — exige login na API da SSX) | `ajustarAlturaConvcliTabelaArea` | 996 |
 
 Pontos de carregamento: **8**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js` e o próprio arquivo.
@@ -432,7 +433,7 @@ Pontos de carregamento: **8**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js
 
 </details>
 
-### `conversores/veiculos.js` (~1130 linhas)
+### `conversores/veiculos.js` (~1130 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -455,7 +456,7 @@ Pontos de carregamento: **10**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `conversores/rastreadores.js` (~1040 linhas)
+### `conversores/rastreadores.js` (~1040 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -479,7 +480,7 @@ Pontos de carregamento: **11**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `conversores/simcards.js` (~800 linhas)
+### `conversores/simcards.js` (~800 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -502,7 +503,7 @@ Pontos de carregamento: **10**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `conversores/colaboradores.js` (~820 linhas)
+### `conversores/colaboradores.js` (~820 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -526,7 +527,7 @@ Pontos de carregamento: **11**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `conversores/uo.js` (~750 linhas)
+### `conversores/uo.js` (~750 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
@@ -550,7 +551,7 @@ Pontos de carregamento: **11**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `conversores/areas.js` (~970 linhas)
+### `conversores/areas.js` (~970 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|

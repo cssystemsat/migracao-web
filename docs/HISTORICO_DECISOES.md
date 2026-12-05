@@ -1717,3 +1717,24 @@ Passo 7 do `docs/MAPA_DIVISAO_SCRIPT.md`. Dois arquivos, carregados entre
 - **Conferência:** 17 protocolos × 5 amostras decodificados antes e
   depois com resultado idêntico; parser sem nenhum ponto de carregamento
   usando arquivo posterior.
+
+## Conversores em static/js/conversores/ (2026-12-05)
+
+Passo 8 do `docs/MAPA_DIVISAO_SCRIPT.md`. Oito arquivos, um por conversor,
+carregados entre `quebra-string-suntech.js` e `script.js`: `kml.js`,
+`clientes.js`, `veiculos.js`, `rastreadores.js`, `simcards.js`,
+`colaboradores.js`, `uo.js` e `areas.js`. Só movimento (7.549 linhas; as
+únicas linhas novas são as 8 tags no `index.html`).
+
+- **Pasta própria**, como os `conversor_<tipo>.py` do backend.
+- **Sobra das pendências:** o comentário de
+  `ajustarAlturaConvcliTabelaArea` (7 linhas logo acima de onde estava o
+  `elConteudoPrincipal`) tinha ficado no `script.js` quando só a linha do
+  `elConteudoPrincipal` foi para o núcleo. Foi junto com a função para o
+  `conversores/clientes.js`; a faixa do mapa foi ajustada.
+- **Carregamento:** nenhum ponto usa arquivo posterior (conferido com
+  parser). O `limparConversor()` do KML, única violação prevista no mapa
+  original, usa o `estado`, que já está no `nucleo.js`.
+- **Conferência:** os 7 conversores de planilha receberam o mesmo CSV de
+  teste e o KML um arquivo de teste, antes e depois, com resultado
+  idêntico (mapeamento, prévia e resultado do KML).
