@@ -40,6 +40,7 @@ import conversorkml
 import credenciais_sql
 import diagnostico_sql
 import feed_sql
+import flags_sql
 import impedimentos_sql
 import migracoes_sql
 import municipios_sql
@@ -2204,7 +2205,7 @@ ROTULOS_CLIENTE = {
     "estagio": "Fase de vida",
     "fase_entrada": "Fase de entrada",
     "momento": "Momento do cliente",
-    "flag": "Flag",
+    # "flag" saiu daqui (2026-12-05): só flags_sql altera e audita.
     "vendedor": "Vendedor",
     "persona": "Persona",
     "decisor_nome": "Nome do decisor",
@@ -2233,9 +2234,6 @@ def _dados_cliente(data):
     momento = str(data.get("momento", "")).strip()
     if momento not in MOMENTO_CLIENTE_OPCOES:
         momento = ""
-    flag = str(data.get("flag", "")).strip()
-    if flag not in FLAG_CLIENTE_OPCOES:
-        flag = ""
     persona = str(data.get("persona", "")).strip()
     if persona not in PERSONA_CLIENTE_OPCOES:
         persona = ""
@@ -2264,7 +2262,8 @@ def _dados_cliente(data):
         "marcos_concluidos": [m for m in (data.get("marcos_concluidos") or []) if m in IMPLANTACAO_MARCOS],
         "estagio": estagio,
         "momento": momento,
-        "flag": flag,
+        # Sem "flag" (2026-12-05): a flag do cliente é derivada da ocorrência
+        # aberta e só muda por flags_sql — formulário/importação não gravam.
         # Vendedor ainda é texto livre — vira lista suspensa quando a base de
         # funcionários com a tag "Comercial" for integrada (ainda não existe).
         "vendedor": str(data.get("vendedor", "")).strip(),
@@ -2394,6 +2393,11 @@ def editar_cliente(cliente_id):
     # formulário geral não manda mais esses campos, então sem isso qualquer
     # edição comum (nome, objetivo...) resetaria o progresso pro Marco 1.
     dados["etapa"] = atual["etapa"]
+def _usuario_autor():
+    return (session.get("app_usuario_id"),
+            session.get("app_usuario_responsavel") or session.get("app_usuario_nome", ""))
+
+
     dados["marcos_concluidos"] = atual["marcos_concluidos"]
     # Descrição da implantação só muda pelo endpoint dedicado (PUT
     # .../descricao-implantacao, na aba Implantação da Ficha) — o formulário
@@ -3115,29 +3119,200 @@ def api_diagnostico_prontidao(cliente_id):
     return jsonify(ok=True, diagnostico=diagnostico)
 
 
-# Página Flags (2026-12-01): colunas do quadro de tratativa de flags.
-FLAG_STATUS_OPCOES = ["nova", "plano", "tratativa", "escalonar", "fora_setor", "resolvida"]
+# --- Flags como ocorrência (fase 2, 2026-12-05) -----------------------------
+# Toda escrita passa por flags_sql (que mantém clientes.flag sincronizado).
+# Erro de regra de negócio (FlagErro) -> 400 com a mensagem pronta.
+FLAG_ROTULO_NIVEL = {"yellow": "Yellow", "red": "Red", "black": "Black"}
+FLAG_ROTULO_STATUS = {
+    "nova": "Nova Flag", "plano": "Plano de ação", "tratativa": "Em tratativa", "escalonar": "Escalonar",
+    "fora_setor": "Fora do setor", "resolvida": "Resolvida",
+}
+FLAG_ROTULO_DESFECHO = {"resolvida": "Resolvida", "virou_churn": "Virou churn", "cancelada": "Cancelada"}
 
 
-@app.route("/api/clientes/<int:cliente_id>/flag-tratativa", methods=["PUT"])
-def salvar_flag_tratativa(cliente_id):
+def _flag_auditar(flag, acao, titulo, mudancas=None):
+    cliente = clientes_sql.buscar_cliente_por_id(flag["cliente_id"]) or {}
+    registrar_acao(
+        acao=acao, entidade_tipo="flag", entidade_id=flag["id"],
+        entidade_nome=cliente.get("cliente", ""), titulo=titulo, mudancas=mudancas,
+        cliente_id=flag["cliente_id"], idcentral=cliente.get("idcentral", ""),
+        cliente_nome=cliente.get("cliente", ""),
+    )
+
+
+def _flag_mudanca(campo, rotulo, de, para):
+    return [{"campo": campo, "rotulo": rotulo, "valor_de": de or "", "valor_para": para or ""}]
+
+
+def _flag_executar(operacao):
+    """Roda a operação do serviço; perfil visualização -> 403; FlagErro -> 400."""
     if not _posso_operar():
-        return jsonify(ok=False, error="Perfil de visualização não pode alterar."), 403
-    data = request.get_json(force=True) or {}
-    campos = {}
-    if "status" in data:
-        status = str(data.get("status") or "").strip()
-        if status not in FLAG_STATUS_OPCOES:
-            return jsonify(ok=False, error="Status inválido."), 400
-        campos["flag_status"] = "" if status == "nova" else status
-    if "problema" in data:
-        campos["flag_problema"] = str(data.get("problema") or "").strip()[:4000]
-    if "prazo" in data:
-        campos["flag_prazo"] = str(data.get("prazo") or "").strip()[:10]
-    cliente = clientes_sql.atualizar_cliente(cliente_id, campos)
+        return None, (jsonify(ok=False, error="Perfil de visualização não pode alterar."), 403)
+    try:
+        return operacao(), None
+    except flags_sql.FlagErro as e:
+        return None, (jsonify(ok=False, error=str(e)), 400)
+
+
+@app.route("/api/flags", methods=["GET"])
+def listar_flags():
+    """Quadro: abertas + encerradas nos últimos 30 dias. `usuario_id` volta
+    junto pro filtro "flags que eu acompanho" ser feito na tela."""
+    return jsonify(ok=True, flags=flags_sql.listar_quadro(), usuario_id=session.get("app_usuario_id"))
+
+
+@app.route("/api/flags/<int:flag_id>", methods=["GET"])
+def obter_flag(flag_id):
+    flag = flags_sql.obter(flag_id)
+    if not flag:
+        return jsonify(ok=False, error="Flag não encontrada."), 404
+    return jsonify(ok=True, flag=flag)
+
+
+@app.route("/api/clientes/<int:cliente_id>/flags", methods=["GET"])
+def listar_flags_cliente(cliente_id):
+    return jsonify(ok=True, flags=flags_sql.listar_do_cliente(cliente_id))
+
+
+@app.route("/api/clientes/<int:cliente_id>/flags/sugestao-acompanhantes", methods=["GET"])
+def sugerir_acompanhantes_flag(cliente_id):
+    """Supervisor(es) da fase do cliente — pra pré-preencher "Nova flag"."""
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not cliente:
         return jsonify(ok=False, error="Cliente não encontrado."), 404
-    return jsonify(ok=True, cliente=cliente)
+    return jsonify(ok=True, usuario_ids=flags_sql.sugerir_acompanhantes(cliente.get("estagio")))
+
+
+@app.route("/api/flags", methods=["POST"])
+def abrir_flag():
+    data = request.get_json(force=True) or {}
+    try:
+        cliente_id = int(data.get("cliente_id"))
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="Escolha o cliente."), 400
+    acompanhantes = data.get("acompanhantes")  # ausente -> sugestão automática
+    if acompanhantes is not None and not isinstance(acompanhantes, list):
+        return jsonify(ok=False, error="Acompanhantes inválidos."), 400
+    flag, erro = _flag_executar(lambda: flags_sql.abrir(
+        cliente_id, data.get("nivel"), str(data.get("problema") or ""), _usuario_autor(),
+        plano_acao=str(data.get("plano_acao") or ""), prazo=str(data.get("prazo") or ""),
+        acompanhantes=acompanhantes,
+    ))
+    if erro:
+        return erro
+    _flag_auditar(flag, "criar", f"{FLAG_ROTULO_NIVEL[flag['nivel']]} Flag aberta",
+                  _flag_mudanca("problema", "Problema", "", flag["problema"]))
+    return jsonify(ok=True, flag=flag)
+
+
+@app.route("/api/flags/<int:flag_id>/nivel", methods=["PUT"])
+def mudar_nivel_flag(flag_id):
+    data = request.get_json(force=True) or {}
+    antes = flags_sql.obter(flag_id)
+    flag, erro = _flag_executar(lambda: flags_sql.mudar_nivel(
+        flag_id, data.get("nivel"), _usuario_autor(), texto=str(data.get("texto") or "")))
+    if erro:
+        return erro
+    if antes and antes["nivel"] != flag["nivel"]:
+        _flag_auditar(flag, "editar", "Nível da flag alterado", _flag_mudanca(
+            "nivel", "Nível", FLAG_ROTULO_NIVEL[antes["nivel"]], FLAG_ROTULO_NIVEL[flag["nivel"]]))
+    return jsonify(ok=True, flag=flag)
+
+
+@app.route("/api/flags/<int:flag_id>/status", methods=["PUT"])
+def mudar_status_flag(flag_id):
+    data = request.get_json(force=True) or {}
+    antes = flags_sql.obter(flag_id)
+    flag, erro = _flag_executar(lambda: flags_sql.mudar_status(flag_id, data.get("status"), _usuario_autor()))
+    if erro:
+        return erro
+    if antes and antes["status"] != flag["status"]:
+        _flag_auditar(flag, "editar", "Status da flag alterado", _flag_mudanca(
+            "status", "Status", FLAG_ROTULO_STATUS.get(antes["status"]), FLAG_ROTULO_STATUS.get(flag["status"])))
+    return jsonify(ok=True, flag=flag)
+
+
+@app.route("/api/flags/<int:flag_id>", methods=["PUT"])
+def editar_flag(flag_id):
+    """Problema / plano de ação / prazo (só os campos enviados)."""
+    data = request.get_json(force=True) or {}
+    antes = flags_sql.obter(flag_id)
+
+    def _campo(nome):
+        return str(data.get(nome) or "") if nome in data else None
+
+    flag, erro = _flag_executar(lambda: flags_sql.editar_detalhes(
+        flag_id, _usuario_autor(), problema=_campo("problema"), plano_acao=_campo("plano_acao"),
+        prazo=_campo("prazo")))
+    if erro:
+        return erro
+    mudancas = [
+        {"campo": c, "rotulo": r, "valor_de": antes[c], "valor_para": flag[c]}
+        for c, r in (("problema", "Problema"), ("plano_acao", "Plano de ação"), ("prazo", "Prazo"))
+        if antes and antes[c] != flag[c]
+    ]
+    if mudancas:
+        _flag_auditar(flag, "editar", "Flag editada", mudancas)
+    return jsonify(ok=True, flag=flag)
+
+
+@app.route("/api/flags/<int:flag_id>/data-abertura", methods=["PUT"])
+def corrigir_data_flag(flag_id):
+    data = request.get_json(force=True) or {}
+    antes = flags_sql.obter(flag_id)
+    flag, erro = _flag_executar(lambda: flags_sql.corrigir_data_abertura(
+        flag_id, str(data.get("data") or ""), _usuario_autor()))
+    if erro:
+        return erro
+    _flag_auditar(flag, "editar", "Data de abertura da flag corrigida", _flag_mudanca(
+        "aberta_em", "Data de abertura", (antes or {}).get("aberta_em", "")[:10], flag["aberta_em"][:10]))
+    return jsonify(ok=True, flag=flag)
+
+
+@app.route("/api/flags/<int:flag_id>/acompanhantes", methods=["PUT"])
+def definir_acompanhantes_flag(flag_id):
+    data = request.get_json(force=True) or {}
+    ids = data.get("usuario_ids")
+    if not isinstance(ids, list):
+        return jsonify(ok=False, error="Acompanhantes inválidos."), 400
+    antes = flags_sql.obter(flag_id)
+    flag, erro = _flag_executar(lambda: flags_sql.definir_acompanhantes(flag_id, ids, _usuario_autor()))
+    if erro:
+        return erro
+
+    def _nomes(f):
+        return ", ".join(a["nome"] for a in (f or {}).get("acompanhantes", []))
+
+    if _nomes(antes) != _nomes(flag):
+        _flag_auditar(flag, "editar", "Acompanhantes da flag alterados",
+                      _flag_mudanca("acompanhantes", "Acompanhantes", _nomes(antes), _nomes(flag)))
+    return jsonify(ok=True, flag=flag)
+
+
+@app.route("/api/flags/<int:flag_id>/notas", methods=["POST"])
+def adicionar_nota_flag(flag_id):
+    data = request.get_json(force=True) or {}
+    texto = str(data.get("texto") or "")
+    flag, erro = _flag_executar(lambda: flags_sql.adicionar_nota(flag_id, texto, _usuario_autor()))
+    if erro:
+        return erro
+    _flag_auditar(flag, "editar", "Nota na flag", _flag_mudanca("nota", "Nota", "", texto.strip()))
+    return jsonify(ok=True, flag=flags_sql.obter(flag_id))
+
+
+@app.route("/api/flags/<int:flag_id>/encerrar", methods=["POST"])
+def encerrar_flag(flag_id):
+    """Caminho único de encerramento (quadro → Resolvida e Ficha → Encerrar).
+    Desfecho "virou_churn": hoje só fica registrado na flag (o registro de
+    churn no app é um projeto separado — ver flags_sql.encerrar)."""
+    data = request.get_json(force=True) or {}
+    flag, erro = _flag_executar(lambda: flags_sql.encerrar(
+        flag_id, str(data.get("resolucao") or ""), str(data.get("desfecho") or ""), _usuario_autor()))
+    if erro:
+        return erro
+    _flag_auditar(flag, "concluir", f"Flag encerrada ({FLAG_ROTULO_DESFECHO[flag['desfecho']]})",
+                  _flag_mudanca("desfecho", "Desfecho", "", FLAG_ROTULO_DESFECHO[flag["desfecho"]]))
+    return jsonify(ok=True, flag=flag)
 
 
 @app.route("/api/clientes/<int:cliente_id>/implantado", methods=["PUT"])
@@ -3281,7 +3456,7 @@ CAMPOS_SYNC_PLANILHA = [
     ("csm", "CS/Responsável"),
     ("data_entrada", "Data de entrada"),
     ("momento", "Momento do cliente"),
-    ("flag", "Flag"),
+    # Sem flag (2026-12-05): controle de flag é só pelo sistema (flags_sql).
     ("vendedor", "Vendedor"),
     ("persona", "Persona"),
     ("objetivo", "Objetivo"),
@@ -3435,9 +3610,6 @@ def _linha_planilha_para_dados(row, colunas=None):
         return str(row.get(nome, "")).strip() if nome else ""
 
     vendedor = col("vendedor") or col("vendedor_alt")
-    flag = col("flag")
-    if flag not in FLAG_CLIENTE_OPCOES:
-        flag = ""
     persona = col("persona")
     if persona not in PERSONA_CLIENTE_OPCOES:
         persona = ""
@@ -3462,7 +3634,6 @@ def _linha_planilha_para_dados(row, colunas=None):
         "implantador": implantador,
         "data_entrada": _parse_data_planilha(col("data_entrada")),
         "momento": _mapear_momento_planilha(col("momento")),
-        "flag": flag,
         "vendedor": vendedor,
         "persona": persona,
         "objetivo": col("objetivo"),
@@ -5405,6 +5576,9 @@ def _validar_documento_cliente(tipo, nome_arquivo, conteudo):
 
 @app.route("/api/clientes/<int:cliente_id>/documentos/<tipo>", methods=["POST"])
 @requer_operador
+    # Ocorrências de flag (aberta + histórico, mais recente primeiro) — tag
+    # do cabeçalho com dias, painel da Visão Geral e modal (fase 4).
+    implantacao["flags"] = flags_sql.listar_do_cliente(implantacao["id"])
 def salvar_documento_cliente(cliente_id, tipo):
     atual = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not atual:

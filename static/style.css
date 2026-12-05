@@ -5391,7 +5391,89 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .flags-card-prazo { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.75rem; font-weight: 600; color: #7c3aed; }
 .flags-card-prazo .material-symbols-outlined { font-size: 15px; }
 .flags-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--cinza-700); }
-.flags-campo textarea, .flags-campo input, .flags-campo select { width: 100%; margin: 0; }
+/* Flags como ocorrência (2026-12-05): cartão, modal da ocorrência,
+   encerramento e nova flag. */
+.flags-card.encerrada { cursor: pointer; opacity: 0.85; }
+.flags-card:hover { border-color: var(--cinza-300, var(--cinza-200)); box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08); }
+.flags-card-dias { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-bottom: var(--esp-2); }
+.flags-card-pilula { display: inline-flex; align-items: center; gap: var(--esp-1); padding: 1px var(--esp-2); border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 0.72rem; font-weight: 600; }
+.flags-card-pilula .material-symbols-outlined { font-size: 14px; }
+.flags-card-pilula.desfecho-resolvida { background: #d1fae5; color: #065f46; }
+.flags-card-pilula.desfecho-virou_churn { background: #fee2e2; color: #991b1b; }
+.flags-card-pilula.desfecho-cancelada { background: var(--cinza-100); color: var(--cinza-500); }
+.flags-card-csm { margin: 0; font-size: 0.74rem; color: var(--cinza-500); }
+.flags-card-prazo.vencido { color: #dc2626; }
+.flag-modal { width: min(680px, 94vw); max-height: 92vh; display: flex; flex-direction: column; }
+.flag-modal-corpo { overflow-y: auto; display: flex; flex-direction: column; gap: var(--esp-4); }
+.flag-modal-titulo { display: flex; align-items: center; gap: var(--esp-2); }
+.flag-meta { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-2) var(--esp-4); margin: 0; font-size: 0.82rem; }
+.flag-meta dt { color: var(--cinza-500); }
+.flag-meta dd { margin: 0; color: var(--cinza-900); }
+.flag-meta select { width: auto; margin: 0; }
+.flag-correcao-data { display: flex; align-items: flex-end; gap: var(--esp-3); padding: var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; }
+.flag-correcao-data .flags-campo { flex: 0 0 200px; }
+.flag-encerramento { padding: var(--esp-3); border-radius: 8px; background: var(--cinza-100); font-size: 0.82rem; }
+.flag-encerramento p { margin: var(--esp-1) 0 0; white-space: pre-wrap; color: var(--cinza-700); }
+.flag-form { display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-3); text-align: left; }
+.flag-form .form-credencial-botoes button { margin-top: 0; }
+.flag-campo-prazo { max-width: 200px; }
+.flag-secao h4 { margin: 0 0 var(--esp-2); font-size: 0.85rem; color: var(--cinza-900); }
+.flag-secao-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--esp-2); }
+.flag-secao-topo h4 { margin: 0; }
+.flag-acompanhantes { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
+.flag-chip { padding: 2px var(--esp-2); border-radius: 999px; background: var(--cinza-100); font-size: 0.76rem; color: var(--cinza-700); }
+.flag-acomp-escolha { margin-top: var(--esp-2); }
+.flag-usuarios-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--esp-1) var(--esp-3); max-height: 180px; overflow-y: auto; padding: var(--esp-2); border: 1px solid var(--cinza-200); border-radius: 8px; }
+.flag-usuario-opcao { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-2); font-size: 0.8rem; color: var(--cinza-700); text-align: left; cursor: pointer; }
+.flag-usuario-opcao input { width: auto; margin: 0; }
+.flag-timeline { list-style: none; margin: 0 0 var(--esp-3); padding: 0 0 0 var(--esp-3); border-left: 2px solid var(--cinza-200); display: flex; flex-direction: column; gap: var(--esp-3); }
+.flag-evento { position: relative; font-size: 0.8rem; }
+.flag-evento::before { content: ""; position: absolute; left: calc(-1 * var(--esp-3) - 5px); top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--cinza-400, var(--cinza-500)); }
+.flag-evento-abertura::before, .flag-evento-mudou_nivel::before { background: #dc2626; }
+.flag-evento-encerramento::before { background: #10b981; }
+.flag-evento-cab { display: flex; justify-content: space-between; gap: var(--esp-2); }
+.flag-evento-cab small { color: var(--cinza-500); white-space: nowrap; }
+.flag-evento p { margin: var(--esp-1) 0 0; color: var(--cinza-700); white-space: pre-wrap; }
+.flag-nota { display: flex; gap: var(--esp-2); }
+.flag-nota input { flex: 1; margin: 0; }
+.flag-nota button { margin-top: 0; }
+.flag-acoes { display: flex; align-items: center; gap: var(--esp-2); padding-top: var(--esp-3); border-top: 1px solid var(--cinza-200); }
+.flag-acoes button { margin-top: 0; }
+.flag-acao-nivel { display: flex; align-items: center; gap: var(--esp-2); margin-right: auto; font-size: 0.8rem; color: var(--cinza-700); }
+.flag-acao-nivel select { width: auto; margin: 0; }
+.flag-desfechos { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; font-size: 0.82rem; }
+.flag-desfechos legend { padding: 0 var(--esp-1); color: var(--cinza-500); }
+.flag-desfechos label { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-2); cursor: pointer; }
+.flag-desfechos input { width: auto; margin: 0; }
+/* Flag na Ficha (fase 4) */
+.ficha-flag-wrap { display: inline-flex; }
+.ficha-flag-tag { cursor: pointer; width: auto; height: auto; margin: 0; font-family: inherit; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.33px; padding: 2px 10px; }
+.ficha-flag-tag:hover { filter: brightness(0.96); }
+.ficha-flag-sinalizar { gap: var(--esp-1); color: var(--cinza-500); }
+.ficha-flag-sinalizar .material-symbols-outlined { font-size: 16px; }
+.ficha-flag-popover { width: 300px; padding: var(--esp-3); display: flex; flex-direction: column; gap: var(--esp-2); white-space: normal; z-index: 30; }
+.ficha-flag-popover .form-credencial-botoes button { margin-top: 0; }
+.ficha-flag-menu-encerrar { color: #b91c1c; }
+.ficha-flag-historico-linha { display: flex; align-items: center; gap: var(--esp-2); margin: 0 0 var(--esp-4); font-size: 0.8rem; color: var(--cinza-500); }
+.ficha-flag-historico-linha .material-symbols-outlined { font-size: 16px; }
+.ficha-flag-painel { margin-bottom: var(--esp-4); padding: var(--esp-3) var(--esp-4); border: 1px solid; border-left-width: 4px; border-radius: 10px; display: flex; flex-direction: column; gap: var(--esp-2); }
+.ficha-flag-painel-yellow { background: #fffbeb; border-color: #fcd34d; }
+.ficha-flag-painel-red { background: #fef2f2; border-color: #fca5a5; border-left-color: #dc2626; }
+.ficha-flag-painel-black { background: #f4f4f5; border-color: #a1a1aa; border-left-color: #18181b; }
+.ficha-flag-painel-topo { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; font-size: 0.88rem; color: var(--cinza-900); }
+.ficha-flag-painel-status { margin-left: auto; font-size: 0.76rem; color: var(--cinza-700); }
+.ficha-flag-painel-problema { margin: 0; font-size: 0.84rem; color: var(--cinza-700); white-space: pre-wrap; }
+.ficha-flag-painel-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); font-size: 0.76rem; color: var(--cinza-500); }
+.ficha-flag-painel-acoes { display: flex; gap: var(--esp-2); }
+.ficha-flag-painel-acoes button { margin-top: 0; }
+.flag-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.flag-lista-item { width: 100%; margin: 0; display: flex; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 8px; text-align: left; color: var(--cinza-900); cursor: pointer; }
+.flag-lista-item:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.flag-lista-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.flag-lista-info strong { font-size: 0.82rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flag-lista-info small { font-size: 0.74rem; color: var(--cinza-500); }
+.flag-encerrar-cliente { margin: 0; font-size: 0.82rem; color: var(--cinza-700); font-weight: 600; }
+.flags-campo textarea, .flags-campo input, .flags-campo select { width: 100%; margin: 0; font: inherit; }
 
 /* Quadro de tarefas (Equipe) — usa o kanban das Flags; aqui só o que muda. */
 .quadro-tarefas-board { grid-template-columns: repeat(4, minmax(220px, 1fr)); }

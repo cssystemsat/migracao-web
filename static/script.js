@@ -850,7 +850,6 @@ const inputImplantacaoClienteValor = el("implantacao-cliente-valor");
 const inputImplantacaoClienteCsm = el("implantacao-cliente-csm");
 const inputImplantacaoClienteEstagio = el("implantacao-cliente-estagio");
 const inputImplantacaoClienteMomento = el("implantacao-cliente-momento");
-const inputImplantacaoClienteFlag = el("implantacao-cliente-flag");
 const inputImplantacaoClienteVendedor = el("implantacao-cliente-vendedor");
 const inputImplantacaoClientePersona = el("implantacao-cliente-persona");
 const inputImplantacaoClienteDecisorNome = el("implantacao-cliente-decisor-nome");
@@ -1791,7 +1790,6 @@ async function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
   inputImplantacaoClienteObjetivo.value = cliente ? cliente.objetivo || "" : "";
   inputImplantacaoClienteValor.value = cliente && cliente.valor_contrato ? cliente.valor_contrato : "";
   inputImplantacaoClienteMomento.value = cliente ? cliente.momento || "" : "";
-  inputImplantacaoClienteFlag.value = cliente ? cliente.flag || "" : "";
   await popularSelectUsuariosPorArea(inputImplantacaoClienteVendedor, cliente ? cliente.vendedor || "" : "", "area=Comercial");
   inputImplantacaoClientePersona.value = cliente ? cliente.persona || "" : "";
   inputImplantacaoClienteDecisorNome.value = cliente ? cliente.decisor_nome || "" : "";
@@ -1866,7 +1864,6 @@ formImplantacaoCliente.addEventListener("submit", async (e) => {
     implantador: el("implantacao-cliente-implantador").value.trim(),
     estagio: inputImplantacaoClienteEstagio.value,
     momento: inputImplantacaoClienteMomento.value,
-    flag: inputImplantacaoClienteFlag.value,
     vendedor: inputImplantacaoClienteVendedor.value.trim(),
     persona: inputImplantacaoClientePersona.value,
     decisor_nome: inputImplantacaoClienteDecisorNome.value.trim(),
@@ -18736,6 +18733,7 @@ const inputUsuarioTipoAcesso = el("usuario-tipo-acesso");
 const inputUsuarioArea = el("usuario-area");
 const inputUsuarioSubarea = el("usuario-subarea");
 const inputUsuarioCargo = el("usuario-cargo");
+const inputUsuarioSupervisorFase = el("usuario-supervisor-fase");
 const inputUsuarioResponsavel = el("usuario-responsavel");
 const inputUsuarioPrimeiroNome = el("usuario-primeiro-nome");
 const inputUsuarioSobrenome = el("usuario-sobrenome");
@@ -19004,6 +19002,7 @@ function resetFormUsuario() {
   inputUsuarioSenha.required = true;
   inputUsuarioTipoAcesso.value = "analista";
   montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo);
+  inputUsuarioSupervisorFase.value = "";
   btnSalvarUsuario.textContent = "Adicionar";
   btnCancelarEdicaoUsuario.classList.add("hidden");
   usuarioFormTitulo.textContent = "Adicionar usuário";
@@ -19034,6 +19033,7 @@ function abrirEdicaoUsuario(u) {
   inputUsuarioSenha.required = false;
   inputUsuarioTipoAcesso.value = u.perfil || "analista";
   montarSelectsAreaUsuario(inputUsuarioArea, inputUsuarioSubarea, inputUsuarioCargo, u);
+  inputUsuarioSupervisorFase.value = u.supervisor_fase || "";
   inputUsuarioResponsavel.value = u.nome_responsavel || "";
   inputUsuarioPrimeiroNome.value = u.nome || "";
   inputUsuarioSobrenome.value = u.sobrenome || "";
@@ -19059,6 +19059,7 @@ formNovoUsuario.addEventListener("submit", async (e) => {
     area: inputUsuarioArea.value,
     subarea: inputUsuarioSubarea.value,
     cargo: inputUsuarioCargo.value,
+    supervisor_fase: inputUsuarioSupervisorFase.value,
     nome_responsavel: inputUsuarioResponsavel.value,
     nome: inputUsuarioPrimeiroNome.value,
     sobrenome: inputUsuarioSobrenome.value,
@@ -22359,10 +22360,12 @@ NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("das
 NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
 NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
 NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
-// --- FLAGS (CRM) — quadro de tratativa dos clientes com flag (2026-12-01) ---
-// Cliente aparece aqui quando tem Yellow/Red/Black Flag. A coluna é o
-// `flag_status` (vazio = Nova Flag); arrastar muda o status; clicar no
-// problema abre o modal de problema/prazo.
+// --- FLAGS (CRM) — quadro de OCORRÊNCIAS de flag (2026-12-05) ---
+// Cada cartão é uma ocorrência (models.Flag), não o cliente. A coluna é o
+// status; arrastar muda o status; arrastar pra Resolvida abre o modal de
+// encerramento (resolução + desfecho). Clicar no cartão abre o modal da
+// ocorrência — componente único (abrirOcorrenciaFlag / abrirEncerrarFlag /
+// abrirNovaFlag), reaproveitado pela Ficha.
 const FLAGS_COLUNAS = [
   ["nova", "Nova Flag", "#f59e0b"],
   ["plano", "Plano de ação feito", "#0ea5e9"],
@@ -22371,19 +22374,49 @@ const FLAGS_COLUNAS = [
   ["fora_setor", "Fora do setor", "#64748b"],
   ["resolvida", "Resolvida", "#10b981"],
 ];
-const FLAGS_BADGE = { "Yellow Flag": "yellow", "Red Flag": "red", "Black Flag": "black" };
-let flagsClientes = [];
-let flagsEditando = null;
+const FLAGS_STATUS_ROTULO = Object.fromEntries(FLAGS_COLUNAS.map(([v, r]) => [v, r]));
+const FLAGS_NIVEL_ROTULO = { yellow: "Yellow", red: "Red", black: "Black" };
+const FLAGS_DESFECHO_ROTULO = { resolvida: "Resolvida", virou_churn: "Virou churn", cancelada: "Cancelada" };
+let flagsOcorrencias = [];
+let flagsUsuarioId = null;
 
-const flagStatusDe = (c) => c.flag_status || "nova";
+// "12d" ou "~12d" quando a data de abertura é aproximada (flags migradas).
+function flagDiasTexto(f) {
+  return `${f.data_aproximada ? "~" : ""}${f.dias_em_flag}d`;
+}
+
+function flagDataBR(iso, comHora = false) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  const data = d.toLocaleDateString("pt-BR");
+  return comHora ? `${data} ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : data;
+}
+
+function flagBadge(nivel) {
+  const b = document.createElement("span");
+  b.className = `flags-badge flags-badge-${nivel}`;
+  b.textContent = FLAGS_NIVEL_ROTULO[nivel] || nivel;
+  return b;
+}
+
+async function flagApi(url, metodo = "GET", corpo) {
+  const opcoes = { method: metodo };
+  if (corpo !== undefined) {
+    opcoes.headers = { "Content-Type": "application/json" };
+    opcoes.body = JSON.stringify(corpo);
+  }
+  const data = await parseJsonResponse(await fetch(url, opcoes));
+  if (!data.ok) throw new Error(data.error || "Falha na operação.");
+  return data;
+}
 
 async function carregarFlagsCrm() {
   const erro = el("flags-erro");
   erro.classList.add("hidden");
   try {
-    const data = await parseJsonResponse(await fetch("/api/clientes"));
-    if (!data.ok) throw new Error(data.error || "Falha ao carregar os clientes.");
-    flagsClientes = (data.clientes || []).filter((c) => !c.em_churn && FLAGS_BADGE[c.flag]);
+    const data = await flagApi("/api/flags");
+    flagsOcorrencias = data.flags || [];
+    flagsUsuarioId = data.usuario_id;
     const popular = (id, valores, todos) => {
       const sel = el(id);
       const atual = sel.value;
@@ -22396,8 +22429,8 @@ async function carregarFlagsCrm() {
       });
       sel.value = [...sel.options].some((o) => o.value === atual) ? atual : "";
     };
-    popular("flags-filtro-csm", flagsClientes.map(responsavelExibido), "Todos os CSMs");
-    popular("flags-filtro-persona", flagsClientes.map((c) => c.persona), "Todas as personas");
+    popular("flags-filtro-csm", flagsOcorrencias.map((f) => f.cliente.csm), "Todos os CSMs");
+    popular("flags-filtro-persona", flagsOcorrencias.map((f) => f.cliente.persona), "Todas as personas");
     const selStatus = el("flags-filtro-status");
     if (selStatus.options.length <= 1) {
       FLAGS_COLUNAS.forEach(([v, r]) => {
@@ -22407,6 +22440,7 @@ async function carregarFlagsCrm() {
         selStatus.appendChild(o);
       });
     }
+    el("flags-nova").classList.toggle("hidden", !podeOperarFicha());
     renderizarFlags();
   } catch (e) {
     erro.textContent = e.message;
@@ -22420,158 +22454,766 @@ function flagsFiltrados() {
   const persona = el("flags-filtro-persona").value;
   const status = el("flags-filtro-status").value;
   const fase = el("flags-filtro-fase").value;
-  return flagsClientes.filter((c) =>
-    (!fase || normalizarFase(c.estagio) === fase)
-    && (!csm || responsavelExibido(c) === csm)
-    && (!flag || c.flag === flag)
-    && (!persona || c.persona === persona)
-    && (!status || flagStatusDe(c) === status));
+  const acompanho = el("flags-filtro-acompanho").value === "eu";
+  return flagsOcorrencias.filter((f) =>
+    (!fase || normalizarFase(f.cliente.estagio) === fase)
+    && (!csm || f.cliente.csm === csm)
+    && (!flag || f.flag === flag)
+    && (!persona || f.cliente.persona === persona)
+    && (!status || f.status === status)
+    && (!acompanho || (f.acompanhantes || []).some((a) => a.id === flagsUsuarioId)));
 }
 
-function flagsMontarCartao(c) {
+function flagsMontarCartao(f) {
   const card = document.createElement("div");
-  card.className = "flags-card";
-  card.draggable = podeOperarFicha();
-  card.dataset.id = c.id;
+  card.className = "flags-card" + (f.aberta ? "" : " encerrada");
+  card.draggable = f.aberta && podeOperarFicha();
+  card.dataset.id = f.id;
+  card.title = "Abrir a ocorrência";
   card.addEventListener("dragstart", (e) => {
-    e.dataTransfer.setData("text/plain", String(c.id));
+    e.dataTransfer.setData("text/plain", String(f.id));
     card.classList.add("arrastando");
   });
   card.addEventListener("dragend", () => card.classList.remove("arrastando"));
+  card.addEventListener("click", () => abrirOcorrenciaFlag(f.id, { aoMudar: carregarFlagsCrm }));
 
   const topo = document.createElement("div");
   topo.className = "flags-card-topo";
   const nome = document.createElement("button");
   nome.type = "button";
   nome.className = "flags-card-nome";
-  nome.textContent = c.cliente;
+  nome.textContent = f.cliente.nome;
   nome.title = "Abrir a Ficha do cliente";
-  nome.addEventListener("click", () => irParaFicha(c.idcentral));
-  const badge = document.createElement("span");
-  badge.className = `flags-badge flags-badge-${FLAGS_BADGE[c.flag]}`;
-  badge.textContent = c.flag.replace(" Flag", "");
-  topo.append(nome, badge);
+  nome.addEventListener("click", (e) => { e.stopPropagation(); irParaFicha(f.cliente.idcentral); });
+  topo.append(nome, flagBadge(f.nivel));
 
-  const problema = document.createElement("button");
-  problema.type = "button";
-  problema.className = "flags-card-problema" + (c.flag_problema ? "" : " vazio");
-  problema.textContent = c.flag_problema || "Clique para registrar o problema.";
-  problema.addEventListener("click", () => abrirModalFlag(c));
+  const problema = document.createElement("p");
+  problema.className = "flags-card-problema";
+  problema.textContent = f.problema;
 
-  const info = document.createElement("div");
-  info.className = "flags-card-info";
-  const linha = (icone, texto) => {
-    const p = document.createElement("p");
-    p.innerHTML = `<span class="material-symbols-outlined"></span><span></span>`;
-    p.firstChild.textContent = icone;
-    p.lastChild.textContent = texto;
-    return p;
+  const dias = document.createElement("div");
+  dias.className = "flags-card-dias";
+  const pilula = (icone, texto, titulo, extra = "") => {
+    const s = document.createElement("span");
+    s.className = `flags-card-pilula ${extra}`.trim();
+    s.title = titulo;
+    s.innerHTML = '<span class="material-symbols-outlined"></span><span></span>';
+    s.firstChild.textContent = icone;
+    s.lastChild.textContent = texto;
+    return s;
   };
-  info.appendChild(linha("payments", Number(c.valor_contrato) ? formatarMoeda(c.valor_contrato) : "—"));
-  info.appendChild(linha("person", `CSM: ${responsavelExibido(c) || "-"}`));
-  const comercial = linha("", `Comercial: ${c.vendedor || "-"}`);
-  comercial.classList.add("sem-icone");
-  info.appendChild(comercial);
+  const tituloDias = f.data_aproximada
+    ? "Dias em flag (data de abertura aproximada — corrija no detalhe)"
+    : "Dias em flag";
+  if (f.aberta) {
+    dias.append(
+      pilula("flag", `${flagDiasTexto(f)} em flag`, tituloDias),
+      pilula("hourglass_top", `${f.dias_no_status}d no status`, "Dias no status atual"),
+    );
+  } else {
+    dias.append(
+      pilula("check_circle", FLAGS_DESFECHO_ROTULO[f.desfecho] || f.desfecho, `Encerrada em ${flagDataBR(f.encerrada_em)}`,
+        `desfecho-${f.desfecho}`),
+      pilula("flag", `durou ${flagDiasTexto(f)}`, tituloDias),
+    );
+  }
 
-  card.append(topo, problema, info);
-  if (c.flag_prazo) {
+  const info = document.createElement("p");
+  info.className = "flags-card-csm";
+  info.textContent = `CSM: ${f.cliente.csm || f.responsavel_nome || "-"}`;
+
+  card.append(topo, problema, dias, info);
+  if (f.prazo && f.aberta) {
+    const vencido = f.prazo < new Date().toISOString().slice(0, 10);
     const prazo = document.createElement("p");
-    prazo.className = "flags-card-prazo";
+    prazo.className = "flags-card-prazo" + (vencido ? " vencido" : "");
     prazo.innerHTML = '<span class="material-symbols-outlined">calendar_month</span><span></span>';
-    prazo.lastChild.textContent = `Prazo: ${formatarDataBRSimples(c.flag_prazo)}`;
+    prazo.lastChild.textContent = `Prazo: ${formatarDataBRSimples(f.prazo)}${vencido ? " (vencido)" : ""}`;
     card.appendChild(prazo);
   }
   return card;
 }
 
+function flagsOrdenarColuna(chave, lista) {
+  if (chave === "resolvida") {
+    return lista.sort((a, b) => String(b.encerrada_em).localeCompare(String(a.encerrada_em)));
+  }
+  // Mais dias em flag primeiro; empate -> mais dias no status.
+  return lista.sort((a, b) => (b.dias_em_flag - a.dias_em_flag) || (b.dias_no_status - a.dias_no_status));
+}
+
 function renderizarFlags() {
   const board = el("flags-board");
   const visiveis = flagsFiltrados();
-  el("flags-contagem").textContent = `${visiveis.length} de ${flagsClientes.length} cards`;
+  el("flags-contagem").textContent = `${visiveis.length} de ${flagsOcorrencias.length} cards`;
   board.innerHTML = "";
   FLAGS_COLUNAS.forEach(([chave, rotulo, cor]) => {
-    const doStatus = visiveis.filter((c) => flagStatusDe(c) === chave)
-      .sort((a, b) => a.cliente.localeCompare(b.cliente, "pt-BR"));
+    const doStatus = flagsOrdenarColuna(chave, visiveis.filter((f) => f.status === chave));
     const col = document.createElement("section");
     col.className = "flags-coluna";
     col.style.setProperty("--flags-cor", cor);
     const cab = document.createElement("header");
     cab.className = "flags-coluna-cabecalho";
     cab.innerHTML = "<h3></h3><span></span>";
-    cab.firstChild.textContent = rotulo;
+    cab.firstChild.textContent = chave === "resolvida" ? `${rotulo} · 30 dias` : rotulo;
     cab.lastChild.textContent = String(doStatus.length);
     const lista = document.createElement("div");
     lista.className = "flags-coluna-lista";
-    doStatus.forEach((c) => lista.appendChild(flagsMontarCartao(c)));
-    if (!doStatus.length) lista.innerHTML = '<p class="flags-vazio">Nenhum cliente</p>';
+    doStatus.forEach((f) => lista.appendChild(flagsMontarCartao(f)));
+    if (!doStatus.length) lista.innerHTML = '<p class="flags-vazio">Nenhuma flag</p>';
     col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("alvo"); });
     col.addEventListener("dragleave", () => col.classList.remove("alvo"));
     col.addEventListener("drop", (e) => {
       e.preventDefault();
       col.classList.remove("alvo");
-      const c = flagsClientes.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
-      if (c && flagStatusDe(c) !== chave) salvarFlag(c, { status: chave });
+      const f = flagsOcorrencias.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
+      if (!f || !f.aberta || f.status === chave) return;
+      if (chave === "resolvida") abrirEncerrarFlag(f, carregarFlagsCrm);
+      else flagsMudarStatus(f, chave);
     });
     col.append(cab, lista);
     board.appendChild(col);
   });
 }
 
-async function salvarFlag(c, payload) {
+async function flagsMudarStatus(f, status) {
   try {
-    const data = await parseJsonResponse(await fetch(`/api/clientes/${c.id}/flag-tratativa`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    }));
-    if (!data.ok) return alert(data.error || "Falha ao salvar.");
-    Object.assign(c, {
-      flag_status: data.cliente.flag_status, flag_problema: data.cliente.flag_problema, flag_prazo: data.cliente.flag_prazo,
-    });
+    const { flag } = await flagApi(`/api/flags/${f.id}/status`, "PUT", { status });
+    Object.assign(f, { status: flag.status, status_desde: flag.status_desde, dias_no_status: flag.dias_no_status });
     renderizarFlags();
-    return true;
   } catch (e) {
-    alert(String(e));
+    alert(e.message);
   }
 }
 
-function abrirModalFlag(c) {
-  flagsEditando = c;
-  el("flag-modal-titulo").textContent = `${c.cliente} · ${c.flag}`;
-  const sel = el("flag-status");
-  sel.innerHTML = "";
-  FLAGS_COLUNAS.forEach(([v, r]) => {
-    const o = document.createElement("option");
-    o.value = v;
-    o.textContent = r;
-    sel.appendChild(o);
-  });
-  sel.value = flagStatusDe(c);
-  el("flag-problema").value = c.flag_problema || "";
-  el("flag-prazo").value = c.flag_prazo || "";
-  const somenteLeitura = !podeOperarFicha();
-  ["flag-status", "flag-problema", "flag-prazo", "flag-salvar"].forEach((id) => { el(id).disabled = somenteLeitura; });
-  el("overlay-flag").classList.remove("hidden");
-  el("flag-problema").focus();
+// --- Componente: modal da ocorrência ---------------------------------------
+let flagAtual = null;
+let flagAoMudar = null;
+let flagUsuariosOpcoes = null;
+
+async function flagGarantirUsuarios() {
+  if (flagUsuariosOpcoes) return flagUsuariosOpcoes;
+  const data = await flagApi("/api/app-usuarios/opcoes");
+  flagUsuariosOpcoes = data.usuarios || [];
+  return flagUsuariosOpcoes;
 }
 
-el("form-flag").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!flagsEditando) return;
-  const ok = await salvarFlag(flagsEditando, {
-    status: el("flag-status").value, problema: el("flag-problema").value, prazo: el("flag-prazo").value,
+function flagRenderUsuarios(container, selecionados) {
+  container.innerHTML = "";
+  const marcados = new Set(selecionados);
+  (flagUsuariosOpcoes || []).forEach((u) => {
+    const lbl = document.createElement("label");
+    lbl.className = "flag-usuario-opcao";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = u.id;
+    cb.checked = marcados.has(u.id);
+    lbl.append(cb, document.createTextNode(` ${u.nome || "(sem nome)"}`));
+    container.appendChild(lbl);
   });
-  if (ok) el("overlay-flag").classList.add("hidden");
-});
-el("flag-modal-fechar").addEventListener("click", () => el("overlay-flag").classList.add("hidden"));
-el("overlay-flag").addEventListener("keydown", (e) => { if (e.key === "Escape") el("overlay-flag").classList.add("hidden"); });
-el("flag-abrir-ficha").addEventListener("click", () => {
+  if (!container.children.length) container.innerHTML = '<p class="flags-vazio">Nenhum usuário.</p>';
+}
+
+function flagUsuariosMarcados(container) {
+  return [...container.querySelectorAll("input[type=checkbox]:checked")].map((cb) => cb.value);
+}
+
+function flagMostrarErro(id, msg) {
+  const p = el(id);
+  p.textContent = msg || "";
+  p.classList.toggle("hidden", !msg);
+}
+
+async function abrirOcorrenciaFlag(flagId, { aoMudar } = {}) {
+  flagAoMudar = aoMudar || null;
+  try {
+    const { flag } = await flagApi(`/api/flags/${flagId}`);
+    flagAtual = flag;
+    flagMostrarErro("flag-modal-erro", "");
+    el("flag-correcao-data").classList.add("hidden");
+    el("flag-acomp-escolha").classList.add("hidden");
+    renderizarOcorrenciaFlag();
+    el("overlay-flag").classList.remove("hidden");
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+async function flagRecarregar() {
+  const { flag } = await flagApi(`/api/flags/${flagAtual.id}`);
+  flagAtual = flag;
+  renderizarOcorrenciaFlag();
+  if (flagAoMudar) flagAoMudar(flag);
+}
+
+// Executa uma ação do modal: erro aparece no topo do modal.
+async function flagAcao(fn) {
+  flagMostrarErro("flag-modal-erro", "");
+  try {
+    await fn();
+    await flagRecarregar();
+    return true;
+  } catch (e) {
+    flagMostrarErro("flag-modal-erro", e.message);
+    return false;
+  }
+}
+
+const FLAG_EVENTO_TITULO = {
+  abertura: (e) => `Flag aberta como ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
+  mudou_nivel: (e) => `Nível: ${FLAGS_NIVEL_ROTULO[e.de] || e.de} → ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
+  mudou_status: (e) => `Status: ${FLAGS_STATUS_ROTULO[e.de] || e.de} → ${FLAGS_STATUS_ROTULO[e.para] || e.para}`,
+  nota: () => "Nota",
+  data_corrigida: (e) => {
+    const [data, ...resto] = String(e.de).split(" ");
+    const de = `${formatarDataBRSimples(data) || data}${resto.length ? ` ${resto.join(" ")}` : ""}`;
+    return `Data de abertura corrigida: ${de} → ${formatarDataBRSimples(e.para) || e.para}`;
+  },
+  notificacao: (e) => `Notificou ${e.para}`,
+  encerramento: (e) => `Encerrada · ${FLAGS_DESFECHO_ROTULO[e.para] || e.para}`,
+  churn_desfeito: () => "Churn desfeito",
+};
+
+function renderizarOcorrenciaFlag() {
+  const f = flagAtual;
+  const pode = podeOperarFicha();
+  const editavel = pode && f.aberta;
+
+  const titulo = el("flag-modal-titulo");
+  titulo.innerHTML = "";
+  const nome = document.createElement("span");
+  nome.textContent = f.cliente ? f.cliente.nome : "Flag";
+  titulo.append(flagBadge(f.nivel), nome);
+
+  // Metadados
+  const meta = el("flag-meta");
+  meta.innerHTML = "";
+  const item = (rotulo, conteudo) => {
+    const dt = document.createElement("dt");
+    dt.textContent = rotulo;
+    const dd = document.createElement("dd");
+    if (typeof conteudo === "string") dd.textContent = conteudo;
+    else dd.appendChild(conteudo);
+    meta.append(dt, dd);
+    return dd;
+  };
+  if (editavel) {
+    const sel = document.createElement("select");
+    sel.id = "flag-status-sel";
+    FLAGS_COLUNAS.filter(([v]) => v !== "resolvida").forEach(([v, r]) => {
+      const o = document.createElement("option");
+      o.value = v;
+      o.textContent = r;
+      sel.appendChild(o);
+    });
+    sel.value = f.status;
+    sel.addEventListener("change", () => flagAcao(() => flagApi(`/api/flags/${f.id}/status`, "PUT", { status: sel.value })));
+    item("Status", sel);
+  } else {
+    item("Status", FLAGS_STATUS_ROTULO[f.status] || f.status);
+  }
+  const abertura = item("Aberta em", `${f.data_aproximada ? "~" : ""}${flagDataBR(f.aberta_em)}${f.data_aproximada ? " (aproximada)" : ""}`);
+  if (pode) {
+    const corrigir = document.createElement("button");
+    corrigir.type = "button";
+    corrigir.className = "btn-link-inline";
+    corrigir.textContent = "corrigir";
+    corrigir.addEventListener("click", () => {
+      el("flag-data-abertura").value = String(f.aberta_em).slice(0, 10);
+      el("flag-correcao-data").classList.remove("hidden");
+    });
+    abertura.appendChild(corrigir);
+  }
+  item(f.aberta ? "Dias em flag" : "Duração", flagDiasTexto(f));
+  if (f.aberta) item("Dias no status", `${f.dias_no_status}d`);
+  item("Responsável (CSM)", f.responsavel_nome || "—");
+  item("Aberta por", f.aberta_por_nome || "—");
+  if (f.caminho && f.caminho.includes(">")) {
+    item("Caminho", f.caminho.split(">").map((p) => FLAGS_NIVEL_ROTULO[p] || (p === "churn" ? "Churn" : FLAGS_DESFECHO_ROTULO[p] || p)).join(" → "));
+  }
+
+  // Encerramento
+  const enc = el("flag-encerramento");
+  enc.classList.toggle("hidden", f.aberta);
+  enc.innerHTML = "";
+  if (!f.aberta) {
+    const h = document.createElement("strong");
+    h.textContent = `Encerrada em ${flagDataBR(f.encerrada_em)} · ${FLAGS_DESFECHO_ROTULO[f.desfecho] || f.desfecho}`;
+    const p = document.createElement("p");
+    p.textContent = f.resolucao || "Sem descrição da resolução.";
+    enc.append(h, p);
+  }
+
+  // Detalhes
+  el("flag-problema").value = f.problema;
+  el("flag-plano").value = f.plano_acao || "";
+  el("flag-prazo").value = f.prazo || "";
+  ["flag-problema", "flag-plano", "flag-prazo", "flag-salvar"].forEach((id) => { el(id).disabled = !pode; });
+
+  // Acompanhantes
+  const acomp = el("flag-acompanhantes");
+  acomp.innerHTML = "";
+  (f.acompanhantes || []).forEach((a) => {
+    const chip = document.createElement("span");
+    chip.className = "flag-chip";
+    chip.textContent = a.nome;
+    acomp.appendChild(chip);
+  });
+  if (!(f.acompanhantes || []).length) acomp.innerHTML = '<span class="flags-vazio">Ninguém acompanhando.</span>';
+  el("flag-acomp-editar").classList.toggle("hidden", !pode);
+
+  // Linha do tempo (mais recente primeiro)
+  const tl = el("flag-timeline");
+  tl.innerHTML = "";
+  [...(f.eventos || [])].reverse().forEach((ev) => {
+    const li = document.createElement("li");
+    li.className = `flag-evento flag-evento-${ev.tipo}`;
+    const cab = document.createElement("div");
+    cab.className = "flag-evento-cab";
+    const t = document.createElement("strong");
+    t.textContent = (FLAG_EVENTO_TITULO[ev.tipo] || (() => ev.tipo))(ev);
+    const quando = document.createElement("small");
+    quando.textContent = `${flagDataBR(ev.data, true)}${ev.autor_nome ? ` · ${ev.autor_nome}` : ""}`;
+    cab.append(t, quando);
+    li.appendChild(cab);
+    if (ev.texto) {
+      const p = document.createElement("p");
+      p.textContent = ev.texto;
+      li.appendChild(p);
+    }
+    tl.appendChild(li);
+  });
+  el("form-flag-nota").classList.toggle("hidden", !pode);
+
+  // Ações
+  el("flag-nivel").value = f.nivel;
+  el("flag-nivel").closest("label").classList.toggle("hidden", !editavel);
+  el("flag-encerrar").classList.toggle("hidden", !editavel);
+  el("flag-abrir-ficha").classList.toggle("hidden", !f.cliente);
+}
+
+function fecharOcorrenciaFlag() {
   el("overlay-flag").classList.add("hidden");
-  if (flagsEditando) irParaFicha(flagsEditando.idcentral);
+}
+
+el("flag-modal-fechar").addEventListener("click", fecharOcorrenciaFlag);
+el("overlay-flag").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharOcorrenciaFlag(); });
+el("form-flag").addEventListener("submit", (e) => {
+  e.preventDefault();
+  flagAcao(() => flagApi(`/api/flags/${flagAtual.id}`, "PUT", {
+    problema: el("flag-problema").value, plano_acao: el("flag-plano").value, prazo: el("flag-prazo").value,
+  }));
 });
-["flags-filtro-fase", "flags-filtro-csm", "flags-filtro-flag", "flags-filtro-persona", "flags-filtro-status"].forEach((id) =>
-  el(id).addEventListener("change", renderizarFlags));
+el("flag-data-salvar").addEventListener("click", async () => {
+  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/data-abertura`, "PUT", { data: el("flag-data-abertura").value }));
+  if (ok) el("flag-correcao-data").classList.add("hidden");
+});
+el("flag-data-cancelar").addEventListener("click", () => el("flag-correcao-data").classList.add("hidden"));
+el("flag-acomp-editar").addEventListener("click", async () => {
+  try {
+    await flagGarantirUsuarios();
+  } catch (e) {
+    return flagMostrarErro("flag-modal-erro", e.message);
+  }
+  flagRenderUsuarios(el("flag-acomp-lista"), (flagAtual.acompanhantes || []).map((a) => a.id));
+  el("flag-acomp-escolha").classList.remove("hidden");
+});
+el("flag-acomp-cancelar").addEventListener("click", () => el("flag-acomp-escolha").classList.add("hidden"));
+el("flag-acomp-salvar").addEventListener("click", async () => {
+  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/acompanhantes`, "PUT", {
+    usuario_ids: flagUsuariosMarcados(el("flag-acomp-lista")),
+  }));
+  if (ok) el("flag-acomp-escolha").classList.add("hidden");
+});
+el("form-flag-nota").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const texto = el("flag-nota-texto").value.trim();
+  if (!texto) return;
+  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/notas`, "POST", { texto }));
+  if (ok) el("flag-nota-texto").value = "";
+});
+el("flag-nivel").addEventListener("change", () => {
+  const nivel = el("flag-nivel").value;
+  if (nivel === flagAtual.nivel) return;
+  const acao = ["yellow", "red", "black"].indexOf(nivel) > ["yellow", "red", "black"].indexOf(flagAtual.nivel) ? "Escalar" : "Rebaixar";
+  if (!confirm(`${acao} a flag para ${FLAGS_NIVEL_ROTULO[nivel]}?`)) {
+    el("flag-nivel").value = flagAtual.nivel;
+    return;
+  }
+  flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/nivel`, "PUT", { nivel }));
+});
+el("flag-encerrar").addEventListener("click", () => abrirEncerrarFlag(flagAtual, () => flagRecarregar()));
+el("flag-abrir-ficha").addEventListener("click", () => {
+  fecharOcorrenciaFlag();
+  if (flagAtual && flagAtual.cliente) irParaFicha(flagAtual.cliente.idcentral);
+});
+
+// --- Componente: encerrar flag (caminho único: quadro e Ficha) -------------
+let flagEncerrando = null;
+let flagAoEncerrar = null;
+
+function abrirEncerrarFlag(f, aoEncerrar) {
+  flagEncerrando = f;
+  flagAoEncerrar = aoEncerrar || null;
+  const nomeCliente = f.cliente ? f.cliente.nome : "";
+  el("flag-encerrar-cliente").textContent = `${nomeCliente} · ${FLAGS_NIVEL_ROTULO[f.nivel]} Flag · ${flagDiasTexto(f)} em flag`;
+  el("form-flag-encerrar").querySelector('input[value="resolvida"]').checked = true;
+  el("flag-encerrar-resolucao").value = "";
+  flagMostrarErro("flag-encerrar-erro", "");
+  el("overlay-flag-encerrar").classList.remove("hidden");
+  el("flag-encerrar-resolucao").focus();
+}
+
+function fecharEncerrarFlag() {
+  el("overlay-flag-encerrar").classList.add("hidden");
+}
+
+el("flag-encerrar-fechar").addEventListener("click", fecharEncerrarFlag);
+el("overlay-flag-encerrar").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharEncerrarFlag(); });
+el("form-flag-encerrar").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const desfecho = el("form-flag-encerrar").querySelector('input[name="flag-desfecho"]:checked').value;
+  try {
+    const { flag } = await flagApi(`/api/flags/${flagEncerrando.id}/encerrar`, "POST", {
+      desfecho, resolucao: el("flag-encerrar-resolucao").value,
+    });
+    fecharEncerrarFlag();
+    if (flagAoEncerrar) flagAoEncerrar(flag);
+  } catch (err) {
+    flagMostrarErro("flag-encerrar-erro", err.message);
+  }
+});
+
+// --- Componente: nova flag ----------------------------------------------------
+let flagNovaClienteFixo = null;
+let flagNovaAoCriar = null;
+let flagNovaClientesMapa = {};
+
+async function flagNovaCarregarClientes() {
+  const data = await flagApi("/api/clientes");
+  const lista = el("flag-nova-clientes");
+  lista.innerHTML = "";
+  flagNovaClientesMapa = {};
+  (data.clientes || []).filter((c) => !c.em_churn).forEach((c) => {
+    const rotulo = `${c.cliente} (${c.idcentral})`;
+    flagNovaClientesMapa[rotulo] = c;
+    const o = document.createElement("option");
+    o.value = rotulo;
+    lista.appendChild(o);
+  });
+}
+
+function flagNovaClienteEscolhido() {
+  return flagNovaClienteFixo || flagNovaClientesMapa[el("flag-nova-cliente").value.trim()] || null;
+}
+
+async function flagNovaSugerirAcompanhantes() {
+  const c = flagNovaClienteEscolhido();
+  if (!c) return;
+  try {
+    const data = await flagApi(`/api/clientes/${c.id}/flags/sugestao-acompanhantes`);
+    flagRenderUsuarios(el("flag-nova-acomp"), data.usuario_ids || []);
+  } catch (e) {
+    // Sem sugestão: a lista continua editável manualmente.
+  }
+}
+
+// `cliente` opcional ({id, cliente, idcentral}) — vindo da Ficha, o campo de
+// busca some e o cliente já fica escolhido.
+async function abrirNovaFlag({ cliente = null, aoCriar = null } = {}) {
+  flagNovaClienteFixo = cliente;
+  flagNovaAoCriar = aoCriar;
+  el("flag-nova-campo-cliente").classList.toggle("hidden", !!cliente);
+  el("flag-nova-titulo").textContent = cliente ? `Nova flag · ${cliente.cliente}` : "Nova flag";
+  el("flag-nova-cliente").value = "";
+  el("flag-nova-nivel").value = "yellow";
+  el("flag-nova-problema").value = "";
+  flagMostrarErro("flag-nova-erro", "");
+  try {
+    await Promise.all([flagGarantirUsuarios(), cliente ? null : flagNovaCarregarClientes()]);
+  } catch (e) {
+    flagMostrarErro("flag-nova-erro", e.message);
+  }
+  flagRenderUsuarios(el("flag-nova-acomp"), []);
+  el("overlay-flag-nova").classList.remove("hidden");
+  if (cliente) {
+    flagNovaSugerirAcompanhantes();
+    el("flag-nova-problema").focus();
+  } else {
+    el("flag-nova-cliente").focus();
+  }
+}
+
+function fecharNovaFlag() {
+  el("overlay-flag-nova").classList.add("hidden");
+}
+
+el("flag-nova-fechar").addEventListener("click", fecharNovaFlag);
+el("overlay-flag-nova").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharNovaFlag(); });
+el("flag-nova-cliente").addEventListener("change", flagNovaSugerirAcompanhantes);
+el("form-flag-nova").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const c = flagNovaClienteEscolhido();
+  if (!c) return flagMostrarErro("flag-nova-erro", "Escolha o cliente na lista.");
+  const botao = el("flag-nova-salvar");
+  botao.disabled = true;
+  try {
+    const { flag } = await flagApi("/api/flags", "POST", {
+      cliente_id: c.id,
+      nivel: el("flag-nova-nivel").value,
+      problema: el("flag-nova-problema").value,
+      acompanhantes: flagUsuariosMarcados(el("flag-nova-acomp")),
+    });
+    fecharNovaFlag();
+    if (flagNovaAoCriar) flagNovaAoCriar(flag);
+  } catch (err) {
+    flagMostrarErro("flag-nova-erro", err.message);
+  } finally {
+    botao.disabled = false;
+  }
+});
+
+["flags-filtro-fase", "flags-filtro-csm", "flags-filtro-flag", "flags-filtro-persona", "flags-filtro-status",
+  "flags-filtro-acompanho"].forEach((id) => el(id).addEventListener("change", renderizarFlags));
 el("flags-atualizar").addEventListener("click", carregarFlagsCrm);
+el("flags-nova").addEventListener("click", () => abrirNovaFlag({ aoCriar: carregarFlagsCrm }));
+
+// --- Flag na Ficha (fase 4, 2026-12-05) -------------------------------------
+// As ocorrências vêm junto com /api/ficha (implantacao.flags, mais recente
+// primeiro). Toda ação usa os componentes da página Flags
+// (abrirOcorrenciaFlag / abrirEncerrarFlag) e, no fim, fichaFlagsAtualizar()
+// rebusca só as flags e redesenha cabeçalho + Visão Geral.
+const FLAG_NIVEIS_ORDEM = ["yellow", "red", "black"];
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+function fichaFlagAberta(implantacao) {
+  return ((implantacao && implantacao.flags) || []).find((f) => f.aberta) || null;
+}
+
+function fichaFlagTextoResumo(implantacao) {
+  const f = fichaFlagAberta(implantacao);
+  return f ? `${f.flag} · ${flagDiasTexto(f)}` : "Sem flag";
+}
+
+function fichaFlagComCliente(f, implantacao) {
+  return { ...f, cliente: { id: implantacao.id, nome: implantacao.cliente, idcentral: implantacao.idcentral } };
+}
+
+async function fichaFlagsAtualizar() {
+  const atual = fichaClienteAtual;
+  if (!atual || !atual.implantacao) return;
+  try {
+    const { flags } = await flagApi(`/api/clientes/${atual.implantacao.id}/flags`);
+    if (fichaClienteAtual !== atual) return; // trocou de cliente nesse meio tempo
+    atual.implantacao.flags = flags;
+    const aberta = flags.find((f) => f.aberta);
+    atual.implantacao.flag = aberta ? aberta.flag : "";
+    fichaClienteCache.delete(atual.idcentral);
+    const cab = el("ficha-cliente-cabecalho");
+    cab.innerHTML = "";
+    cab.appendChild(construirFichaHeader(atual.implantacao, atual.migracao, true));
+    if (fichaAbaAtual === "geral") mostrarFichaAba("geral", { semHistorico: true });
+  } catch (e) {
+    // Silencioso: a ação em si já deu certo; o F5 mostra o estado novo.
+  }
+}
+
+function fichaAbrirTratativa(f) {
+  abrirOcorrenciaFlag(f.id, { aoMudar: fichaFlagsAtualizar });
+}
+
+// Tag da flag aberta (clicável, com menu) ou botão discreto "Sinalizar".
+function construirFichaFlagCabecalho(implantacao) {
+  if (!implantacao || !implantacao.id) return null;
+  const aberta = fichaFlagAberta(implantacao);
+  const pode = podeOperarFicha();
+  if (!aberta && !pode) return null;
+
+  const wrap = document.createElement("span");
+  wrap.className = "ficha-header-nova-tarefa-wrap ficha-flag-wrap";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  const menu = document.createElement("div");
+  menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";
+  wrap.append(btn, menu);
+
+  if (aberta) {
+    btn.className = `tag-resumo ${classeFlagTag(aberta.flag)} ficha-flag-tag`;
+    btn.innerHTML = '<span class="tag-resumo-bolinha"></span><span></span>';
+    btn.lastChild.textContent = `${aberta.flag} · ${flagDiasTexto(aberta)}`;
+    btn.title = `${FLAGS_STATUS_ROTULO[aberta.status] || aberta.status} · ${aberta.dias_no_status}d no status`;
+    menu.setAttribute("role", "menu");
+    const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
+    menu.appendChild(criarItemMenuCabecalhoFicha("Ver tratativa", () => { fechar(); fichaAbrirTratativa(aberta); }));
+    if (pode) {
+      FLAG_NIVEIS_ORDEM.filter((n) => n !== aberta.nivel).forEach((n) => {
+        const subir = FLAG_NIVEIS_ORDEM.indexOf(n) > FLAG_NIVEIS_ORDEM.indexOf(aberta.nivel);
+        menu.appendChild(criarItemMenuCabecalhoFicha(`${subir ? "Escalar" : "Rebaixar"} para ${FLAGS_NIVEL_ROTULO[n]}`, async () => {
+          fechar();
+          try {
+            await flagApi(`/api/flags/${aberta.id}/nivel`, "PUT", { nivel: n });
+            fichaFlagsAtualizar();
+          } catch (e) {
+            alert(e.message);
+          }
+        }));
+      });
+      menu.appendChild(criarItemMenuCabecalhoFicha("Encerrar flag", () => {
+        fechar();
+        abrirEncerrarFlag(fichaFlagComCliente(aberta, implantacao), fichaFlagsAtualizar);
+      }, "ficha-flag-menu-encerrar"));
+    }
+    return wrap;
+  }
+
+  // Sem flag aberta: "Sinalizar" -> popover com nível + problema (obrigatório).
+  btn.className = "btn-ghost btn-sm ficha-flag-sinalizar";
+  btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">flag</span><span>Sinalizar</span>';
+  btn.title = "Abrir uma flag para este cliente";
+  menu.classList.add("ficha-flag-popover");
+  menu.setAttribute("role", "dialog");
+  menu.setAttribute("aria-label", "Sinalizar flag");
+  menu.innerHTML = `
+    <label class="flags-campo"><span>Nível</span><select>
+      <option value="yellow">Yellow</option><option value="red">Red</option><option value="black">Black</option>
+    </select></label>
+    <label class="flags-campo"><span>Problema</span><textarea rows="3" maxlength="4000" placeholder="Qual é o problema do cliente?"></textarea></label>
+    <p class="feed-erro hidden"></p>
+    <div class="form-credencial-botoes">
+      <button type="button" class="btn-primary btn-sm">Abrir flag</button>
+      <button type="button" class="btn-ghost btn-sm">Cancelar</button>
+    </div>`;
+  const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
+  const [sel] = menu.getElementsByTagName("select");
+  const [txt] = menu.getElementsByTagName("textarea");
+  const erro = menu.querySelector(".feed-erro");
+  const [btnAbrir, btnCancelar] = menu.querySelectorAll(".form-credencial-botoes button");
+  btn.addEventListener("click", () => setTimeout(() => txt.focus(), 0));
+  btnCancelar.addEventListener("click", () => fechar());
+  btnAbrir.addEventListener("click", async () => {
+    erro.classList.add("hidden");
+    btnAbrir.disabled = true;
+    try {
+      // Sem "acompanhantes": o servidor sugere o supervisor da fase.
+      await flagApi("/api/flags", "POST", { cliente_id: implantacao.id, nivel: sel.value, problema: txt.value });
+      fechar();
+      fichaFlagsAtualizar();
+    } catch (e) {
+      erro.textContent = e.message;
+      erro.classList.remove("hidden");
+    } finally {
+      btnAbrir.disabled = false;
+    }
+  });
+  return wrap;
+}
+
+function flagMesAno(iso) {
+  const d = new Date(iso);
+  return `${MESES_CURTOS[d.getMonth()]}/${d.getFullYear()}`;
+}
+
+// Painel da Visão Geral: flag aberta -> card na cor do nível; só histórico ->
+// linha discreta; nunca teve -> nada.
+function construirFichaFlagsPainel(implantacao) {
+  const flags = (implantacao && implantacao.flags) || [];
+  if (!flags.length) return null;
+  const aberta = fichaFlagAberta(implantacao);
+
+  if (!aberta) {
+    const ultima = flags[0];
+    const linha = document.createElement("p");
+    linha.className = "ficha-flag-historico-linha";
+    linha.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">flag</span><span></span>';
+    const qtd = `${flags.length} ocorrência${flags.length === 1 ? "" : "s"}`;
+    const desfecho = FLAGS_DESFECHO_ROTULO[ultima.desfecho] || ultima.desfecho;
+    linha.lastChild.textContent = `Histórico de flags: ${qtd} · última ${FLAGS_NIVEL_ROTULO[ultima.nivel]} em ${flagMesAno(ultima.aberta_em)} (${desfecho})`;
+    const ver = document.createElement("button");
+    ver.type = "button";
+    ver.className = "btn-link-inline";
+    ver.textContent = "ver";
+    ver.addEventListener("click", () => abrirListaFlagsFicha(implantacao));
+    linha.appendChild(ver);
+    return linha;
+  }
+
+  const card = document.createElement("section");
+  card.className = `ficha-flag-painel ficha-flag-painel-${aberta.nivel}`;
+  const topo = document.createElement("div");
+  topo.className = "ficha-flag-painel-topo";
+  const titulo = document.createElement("strong");
+  titulo.textContent = `${aberta.flag} · ${flagDiasTexto(aberta)} em flag`;
+  const status = document.createElement("span");
+  status.className = "ficha-flag-painel-status";
+  status.textContent = `${FLAGS_STATUS_ROTULO[aberta.status] || aberta.status} há ${aberta.dias_no_status}d`;
+  topo.append(flagBadge(aberta.nivel), titulo, status);
+
+  const problema = document.createElement("p");
+  problema.className = "ficha-flag-painel-problema";
+  problema.textContent = aberta.problema;
+
+  const rodape = document.createElement("div");
+  rodape.className = "ficha-flag-painel-rodape";
+  const resp = document.createElement("span");
+  resp.textContent = `Responsável: ${aberta.responsavel_nome || "—"}`;
+  rodape.appendChild(resp);
+  const acoes = document.createElement("div");
+  acoes.className = "ficha-flag-painel-acoes";
+  if (flags.length > 1) {
+    const hist = document.createElement("button");
+    hist.type = "button";
+    hist.className = "btn-ghost btn-sm";
+    hist.textContent = `Histórico (${flags.length})`;
+    hist.addEventListener("click", () => abrirListaFlagsFicha(implantacao));
+    acoes.appendChild(hist);
+  }
+  const ver = document.createElement("button");
+  ver.type = "button";
+  ver.className = "btn-secondary btn-sm";
+  ver.textContent = "Ver tratativa";
+  ver.addEventListener("click", () => fichaAbrirTratativa(aberta));
+  acoes.appendChild(ver);
+  rodape.appendChild(acoes);
+
+  card.append(topo, problema, rodape);
+  return card;
+}
+
+// Várias ocorrências -> lista primeiro, depois o detalhe; uma só -> direto.
+function abrirListaFlagsFicha(implantacao) {
+  const flags = (implantacao && implantacao.flags) || [];
+  if (flags.length === 1) return fichaAbrirTratativa(flags[0]);
+  el("flag-lista-titulo").textContent = `Flags · ${implantacao.cliente}`;
+  const lista = el("flag-lista");
+  lista.innerHTML = "";
+  flags.forEach((f) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "flag-lista-item";
+    const info = document.createElement("span");
+    info.className = "flag-lista-info";
+    const periodo = f.aberta
+      ? `Aberta desde ${f.data_aproximada ? "~" : ""}${flagDataBR(f.aberta_em)} · ${flagDiasTexto(f)}`
+      : `${f.data_aproximada ? "~" : ""}${flagDataBR(f.aberta_em)} → ${flagDataBR(f.encerrada_em)} · ${flagDiasTexto(f)}`;
+    const estado = f.aberta ? (FLAGS_STATUS_ROTULO[f.status] || f.status) : (FLAGS_DESFECHO_ROTULO[f.desfecho] || f.desfecho);
+    info.innerHTML = "<strong></strong><small></small>";
+    info.firstChild.textContent = f.problema;
+    info.lastChild.textContent = `${periodo} · ${estado}`;
+    b.append(flagBadge(f.nivel), info);
+    b.addEventListener("click", () => {
+      el("overlay-flag-lista").classList.add("hidden");
+      fichaAbrirTratativa(f);
+    });
+    li.appendChild(b);
+    lista.appendChild(li);
+  });
+  el("overlay-flag-lista").classList.remove("hidden");
+}
+
+el("flag-lista-fechar").addEventListener("click", () => el("overlay-flag-lista").classList.add("hidden"));
+el("overlay-flag-lista").addEventListener("keydown", (e) => { if (e.key === "Escape") el("overlay-flag-lista").classList.add("hidden"); });
+
 
 NAV_BOTOES["projetos-crm"].addEventListener("click", () => irParaTela("projetos-crm"));
 
@@ -25362,26 +26004,26 @@ function fichaWootricAtuaisValidas(clienteId) {
 // "Implantado" também não — virou o card de Status na aba Implantação
 // (construirInfoItemStatusImplantacao), não é mais badge/tag em lugar nenhum.
 function construirFichaTagsResumo(implantacao) {
-  if (!clienteUsaMarcos(implantacao)) return null;
+  if (!implantacao) return null;
+  // Momento/Persona/Atraso são da jornada de Implantação; a flag (ou o
+  // "Sinalizar") vale pra qualquer cliente cadastrado.
+  const usaMarcos = clienteUsaMarcos(implantacao);
   const tags = document.createElement("div");
   tags.className = "ficha-tags-resumo";
-  if (implantacao.momento) {
+  if (usaMarcos && implantacao.momento) {
     const classeMomento = FICHA_MOMENTOS_CRITICOS.includes(implantacao.momento) ? "tag-momento-critico" : "tag-momento";
     const tagMomento = criarTagResumo(implantacao.momento, classeMomento);
     tagMomento.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>');
     tags.appendChild(tagMomento);
   }
-  if (implantacao.persona) {
+  if (usaMarcos && implantacao.persona) {
     const tagPersona = criarTagResumo(implantacao.persona, "tag-persona");
     tagPersona.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"></path></svg>');
     tags.appendChild(tagPersona);
   }
-  if (implantacao.flag) {
-    const tagFlag = criarTagResumo(implantacao.flag, classeFlagTag(implantacao.flag));
-    tagFlag.insertAdjacentHTML("afterbegin", '<span class="tag-resumo-bolinha"></span>');
-    tags.appendChild(tagFlag);
-  }
-  if (implantacaoAtrasada(implantacao)) {
+  const flagCabecalho = construirFichaFlagCabecalho(implantacao);
+  if (flagCabecalho) tags.appendChild(flagCabecalho);
+  if (usaMarcos && implantacaoAtrasada(implantacao)) {
     const diasAtraso = diasAtrasoImplantacao(implantacao);
     const tagAtraso = criarTagResumo(
       diasAtraso !== null ? `Atrasado há ${diasAtraso} dia${diasAtraso === 1 ? "" : "s"}` : "Atrasado",
@@ -26930,7 +27572,6 @@ function valoresFichaCadastro(c, migracaoAtiva) {
     valor_contrato: Number(c.valor_contrato) ? String(c.valor_contrato) : "",
     objetivo: c.objetivo || "",
     momento: c.momento || "",
-    flag: c.flag || "",
     estado: c.estado || "",
     cidade: c.cidade || "",
     implantado: c.implantado ? "sim" : "nao",
@@ -26997,7 +27638,6 @@ async function salvarFichaCadastro() {
     csm: v.csm.trim(),
     implantador: v.implantador.trim(),
     momento: v.momento,
-    flag: v.flag,
     vendedor: v.vendedor.trim(),
     persona: v.persona,
     decisor_nome: v.decisor_nome.trim(),
@@ -27391,7 +28031,9 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
   principal.appendChild(construirFichaCadastroSecao("Contrato & momento", [
     { chave: "valor_contrato", rotulo: "Valor de contrato", tipo: "moeda", exibir: (v) => (Number(v) ? formatarMoeda(v) : "") },
     { chave: "momento", rotulo: "Momento do Cliente", tipo: "select", opcoes: opcoesDoSelectModal(inputImplantacaoClienteMomento) },
-    { chave: "flag", rotulo: "Flag", tipo: "select", opcoes: opcoesDoSelectModal(inputImplantacaoClienteFlag), exibir: (v) => v || "Sem flag" },
+    // Flag só leitura (2026-12-05): abrir/mudar/encerrar é pelo cabeçalho da
+    // Ficha (tag da flag / "Sinalizar") ou pela página Flags — ver flags_sql.
+    { chave: "flag", rotulo: "Flag", tipo: "leitura", exibir: () => fichaFlagTextoResumo(implantacao) },
     {
       chave: "implantado", rotulo: "Cliente implantado?", tipo: "select",
       opcoes: [{ value: "nao", label: "Não" }, { value: "sim", label: "Sim" }],
@@ -29461,6 +30103,11 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
   // Atenção/Pendências — concentra tudo que precisa de ação num só lugar, em
   // vez de espalhado pela tela. Sem nenhuma pendência, o card nem aparece.
   // Card "Atenção" removido da Visão Geral a pedido da usuária (2026-12-01).
+
+  // Painel de flags (fase 4): aberta -> card na cor do nível; só histórico
+  // -> linha discreta; nunca teve -> nada.
+  const painelFlags = construirFichaFlagsPainel(implantacao);
+  if (painelFlags) wrap.appendChild(painelFlags);
 
   if (implantacao) {
     wrap.appendChild(construirFichaContatosSecao(implantacao));

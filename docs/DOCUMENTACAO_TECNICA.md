@@ -456,3 +456,18 @@ Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
   vão sendo trocados conforme cada tela for revisada.
 - Barra de filtros dentro de um painel com moldura (Flags, Churn, Central
   de tarefas) fica sem margem própria — o padding do painel dá o respiro.
+
+## Flags do cliente (2026-12-05)
+
+- Tabelas `flags` (ocorrência), `flag_eventos`, `flag_acompanhantes`
+  (models.py). Uma aberta por cliente (índice único parcial
+  `uq_flags_cliente_aberta`).
+- **Toda escrita de flag passa por `flags_sql.py`** (`abrir`,
+  `mudar_nivel`, `mudar_status`, `editar_detalhes`,
+  `corrigir_data_abertura`, `adicionar_nota`, `registrar_notificacao`,
+  `definir_acompanhantes`, `encerrar`, ganchos `ao_registrar_churn` /
+  `ao_desfazer_churn`). Ele mantém `clientes.flag` sincronizado na mesma
+  transação — não gravar `clientes.flag` em nenhum outro lugar.
+- Erros de regra levantam `flags_sql.FlagErro` (mensagem pronta pra tela).
+- Supervisor por fase: `flags_sql.sugerir_acompanhantes(estagio)` lê
+  `usuario_supervisao_fases` (usuários ativos) — independente da carteira.

@@ -239,8 +239,9 @@ class Cliente(Base):
     fase_entrada: Mapped[str] = mapped_column(default="implantacao", server_default="implantacao")
     momento: Mapped[str] = mapped_column(default="")
     flag: Mapped[str] = mapped_column(default="")
-    # Tratativa da flag (página Flags, 2026-12-01): coluna do quadro, problema
-    # registrado e prazo ("AAAA-MM-DD"). Status vazio = "Nova Flag".
+    # LEGADO (página Flags antiga, 2026-12-01) — espelhados por flags_sql
+    # enquanto a página antiga existir; saem quando a página nova (ocorrências)
+    # entrar. Status vazio = "Nova Flag".
     flag_status: Mapped[str] = mapped_column(default="", server_default="")
     flag_problema: Mapped[str] = mapped_column(Text, default="", server_default="")
     flag_prazo: Mapped[str] = mapped_column(default="", server_default="")
@@ -272,6 +273,9 @@ class Cliente(Base):
     motivo_atraso: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     ultima_acao: Mapped[str] = mapped_column(default="")
+    # "Yellow Flag" | "Red Flag" | "Black Flag" | "". Desde 2026-12-05 é
+    # DERIVADO da ocorrência aberta (models.Flag) — só flags_sql escreve aqui;
+    # formulário, sync da planilha e importação não mexem mais.
     ultima_acao_data: Mapped[str] = mapped_column(default="")
 
     # Código de associação usado por sistemas externos (ex. Suporte) que não
@@ -594,6 +598,81 @@ class ClienteProjeto(Base):
 
     etapas: Mapped[list["ClienteProjetoEtapa"]] = relationship(
         back_populates="projeto", cascade="all, delete-orphan", passive_deletes=True,
+class Flag(Base):
+    """Ocorrência de flag do cliente (2026-12-05). Mudar de nível NÃO cria
+    ocorrência nova (vira evento `mudou_nivel`). No máximo UMA aberta
+    (encerrada_em IS NULL) por cliente — índice único parcial abaixo.
+    Toda escrita passa por flags_sql, que mantém Cliente.flag sincronizado.
+
+    status: "nova" | "plano" | "tratativa" | "escalonar" | "fora_setor" |
+    "resolvida" (este só em ocorrência encerrada).
+    desfecho (só encerrada): "resolvida" | "virou_churn" | "cancelada".
+    caminho: níveis percorridos + desfecho, ex. "yellow>red>churn"."""
+
+    __tablename__ = "flags"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
+    nivel: Mapped[str] = mapped_column()  # "yellow" | "red" | "black"
+    status: Mapped[str] = mapped_column(default="nova", server_default="nova")
+    status_desde: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    problema: Mapped[str] = mapped_column(Text)
+    plano_acao: Mapped[str] = mapped_column(Text, default="", server_default="")
+    prazo: Mapped[str] = mapped_column(default="", server_default="")  # "AAAA-MM-DD", manual
+    aberta_por_id: Mapped[str | None] = mapped_column(nullable=True)
+    aberta_por_nome: Mapped[str] = mapped_column(default="", server_default="")
+    aberta_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)
+    data_aproximada: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # CSM do cliente, copiado na abertura.
+    responsavel_usuario_id: Mapped[str | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    responsavel_nome: Mapped[str] = mapped_column(default="", server_default="")
+    encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    resolucao: Mapped[str] = mapped_column(Text, default="", server_default="")
+    desfecho: Mapped[str] = mapped_column(default="", server_default="")
+    caminho: Mapped[str] = mapped_column(default="", server_default="")
+
+    __table_args__ = (
+        Index(
+            "uq_flags_cliente_aberta", "cliente_id", unique=True,
+            postgresql_where=text("encerrada_em IS NULL"),
+            sqlite_where=text("encerrada_em IS NULL"),
+        ),
+    )
+
+
+class FlagEvento(Base):
+    """Linha do tempo da ocorrência. tipo: abertura | mudou_nivel |
+    mudou_status | nota | data_corrigida | notificacao | encerramento |
+    churn_desfeito. `de`/`para` guardam o valor anterior/novo quando faz
+    sentido (nível, status, data)."""
+
+    __tablename__ = "flag_eventos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flag_id: Mapped[int] = mapped_column(ForeignKey("flags.id", ondelete="CASCADE"), index=True)
+    tipo: Mapped[str] = mapped_column()
+    de: Mapped[str] = mapped_column(default="", server_default="")
+    para: Mapped[str] = mapped_column(default="", server_default="")
+    autor_id: Mapped[str | None] = mapped_column(nullable=True)
+    autor_nome: Mapped[str] = mapped_column(default="", server_default="")
+    data: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    texto: Mapped[str] = mapped_column(Text, default="", server_default="")
+
+
+class FlagAcompanhante(Base):
+    """Usuários que acompanham a ocorrência (normalmente supervisores) —
+    pré-selecionados no Notificar e base do filtro "flags que eu acompanho"."""
+
+    __tablename__ = "flag_acompanhantes"
+
+    flag_id: Mapped[int] = mapped_column(ForeignKey("flags.id", ondelete="CASCADE"), primary_key=True)
+    usuario_id: Mapped[str] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True, index=True
+    )
+
+
         order_by="(ClienteProjetoEtapa.ordem, ClienteProjetoEtapa.id)",
     )
 

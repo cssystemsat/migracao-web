@@ -1175,3 +1175,95 @@ do cliente, rastreáveis e com histórico permanente.
   recadastrar pela tela nova; se precisar, script de uso único depois.
 - **Deploy:** a migração `b7e3d1f9a2c4` precisa rodar antes do código
   (as rotas novas leem as tabelas novas).
+
+## 2026-12-05 — Flags viram ocorrências (fase 1: modelo + serviço)
+
+Reformulação aprovada pela usuária, implementada em fases (ver plano na
+conversa). Fase 1 = dados + serviço, sem mudança visual.
+
+- **Flag = ocorrência** (`flags`), com eventos (`flag_eventos`) e
+  acompanhantes (`flag_acompanhantes`). Antes a flag era só um campo do
+  cliente e o histórico se perdia ao trocar/apagar.
+- **Uma aberta por cliente**, garantida no serviço e por índice único
+  parcial (`encerrada_em IS NULL`). Mudar de nível = evento `mudou_nivel`
+  na mesma ocorrência, nunca ocorrência nova.
+- **`Cliente.flag` continua existindo, mas é derivado**: só
+  `flags_sql.py` escreve (na mesma transação da ocorrência). Formulário do
+  cliente, sync da planilha de CS e importação por Excel **ignoram flag** —
+  a planilha e a importação vão deixar de ser usadas (decisão da usuária);
+  a exportação continua com a coluna.
+- **Chave = `cliente_id`** (o `idcentral` é editável e preenchido depois).
+- **Campos além do pedido:** `status_desde` (dias no status / ordenação) e
+  `caminho` (ex. `yellow>red>churn`) — aprovados pela usuária.
+- **Responsável = CSM do cliente** (copiado na abertura). **Acompanhantes**
+  sugeridos = supervisor da fase, sem nome fixo no código: campo novo
+  **"Supervisor da fase"** do usuário (`usuarios.supervisor_fase`:
+  onboarding | ongoing | vazio), em Configurações → Usuários. É separado da
+  subárea de propósito — a subárea é a carteira (ex.: o supervisor do
+  Onboarding tem carteira de Ongoing). Uma fase por pessoa. A migração
+  `c4f8a2d6b913` cria a coluna e já preenche luiz.felipe → onboarding e
+  rafaela → ongoing (nomes só no script de migração). Lista editável.
+- **Migração das flags ativas** (`c4f8a2d6b913`): data de abertura = dia da
+  migração com `data_aproximada`; cliente em churn → encerrada
+  `virou_churn`; coluna "resolvida" → encerrada `resolvida`; nas
+  encerradas `cliente.flag` é limpo. Problema vazio vira "(não registrado
+  antes da migração)" (problema é obrigatório).
+- **Churn:** não há registro de churn no app ainda (projeto separado).
+  O serviço já tem `ao_registrar_churn` (encerra com `virou_churn`) e
+  `ao_desfazer_churn` (NÃO reabre, só registra evento) pra plugar depois.
+- **Transição:** a rota antiga `PUT /api/clientes/<id>/flag-tratativa`
+  passou a agir sobre a ocorrência via serviço; arrastar pra Resolvida no
+  quadro antigo encerra a ocorrência. Sai na fase 3. Os campos legados
+  `flag_status/flag_problema/flag_prazo` são espelhados até lá.
+  Resolução gravada nesse caso: texto fixo "Resolvida pelo quadro de
+  flags.", desfecho `resolvida` (o quadro antigo não pede os dois).
+- **Select de flag do formulário (transição até a fase 4 — JÁ REMOVIDA na
+  fase 4, ver abaixo):** continua
+  funcionando, traduzido em operação do serviço — sem flag → nível =
+  `abrir` (problema provisório "(aberta pelo formulário do cliente —
+  registre o problema)"); outro nível = `mudar_nivel`; vazio = `encerrar`
+  com desfecho `resolvida` e resolução "Flag removida pelo formulário de
+  edição do cliente.". Assim a fase 1 pode ir pra produção sozinha
+  (pedido da usuária).
+- **Deploy:** migração `c4f8a2d6b913` precisa rodar antes do código.
+- **Fase 2 (API):** `GET/POST /api/flags`, `GET/PUT /api/flags/<id>`,
+  `PUT .../nivel`, `.../status`, `.../data-abertura`, `.../acompanhantes`,
+  `POST .../notas`, `.../encerrar`, `GET /api/clientes/<id>/flags` e
+  `.../flags/sugestao-acompanhantes`. Escrita barrada pro perfil
+  visualização; toda mutação vai pro log de auditoria com
+  `entidade_tipo="flag"`.
+- **Fase 3 (página Flags):** o cartão passa a ser a ocorrência (nível,
+  cliente, problema, dias em flag — "~" quando a data é aproximada — e
+  dias no status). Colunas abertas ordenadas por mais dias em flag (empate:
+  mais dias no status); Resolvida mostra as encerradas nos últimos 30 dias,
+  mais recente primeiro, com o desfecho. Arrastar pra Resolvida abre o
+  modal de encerramento (resolução + desfecho; resolução obrigatória só pra
+  "resolvida"). "+ Nova flag" com busca de cliente e acompanhantes
+  sugeridos pela fase (editáveis). Filtro novo "Flags que eu acompanho".
+  Clicar no cartão abre o **modal da ocorrência** (status, data de
+  abertura com "corrigir", dias, responsável, caminho, problema/plano/prazo,
+  acompanhantes, linha do tempo com notas, mudar nível, encerrar) —
+  componente único (`abrirOcorrenciaFlag`, `abrirEncerrarFlag`,
+  `abrirNovaFlag` no script.js) que a Ficha vai reaproveitar na fase 4.
+- Rota antiga `PUT /api/clientes/<id>/flag-tratativa` e o modal antigo
+  saíram. As colunas `clientes.flag_status/flag_problema/flag_prazo`
+  continuam no banco (ainda espelhadas pelo serviço, ninguém lê) — remoção
+  numa migração própria depois que as ocorrências estiverem estáveis.
+- A página não esconde mais clientes em churn: o que manda é a ocorrência
+  (quando o registro de churn existir, ele encerra a flag).
+- **Fase 4 (Ficha):** `/api/ficha` devolve `implantacao.flags` (todas as
+  ocorrências, mais recente primeiro). Cabeçalho: tag "Red Flag · 6d"
+  clicável com menu (Ver tratativa / Escalar ou Rebaixar para cada outro
+  nível / Encerrar flag); sem flag aberta, botão discreto "Sinalizar" com
+  popover (nível + problema obrigatório; acompanhantes = sugestão da fase).
+  A tag/Sinalizar aparece pra qualquer cliente cadastrado (Momento/Persona/
+  Atraso continuam só pra quem tem trilha de marcos). Visão Geral, sem aba
+  nova: flag aberta → card na cor do nível (nível, dias, status, problema,
+  responsável, "Ver tratativa", "Histórico (N)" se houver mais de uma);
+  só histórico → linha "Histórico de flags: N ocorrências · última X em
+  mês/ano (desfecho)"; nunca teve → nada. Várias ocorrências → lista
+  primeiro (`overlay-flag-lista`), depois o modal da ocorrência.
+- **Select de flag saiu do formulário de cliente** (modal e ficha
+  cadastral, que mostra a flag só leitura) e a ponte provisória do backend
+  (`_aplicar_flag_do_formulario`) foi removida: criar/editar cliente
+  ignora `flag` de novo.

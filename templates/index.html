@@ -675,12 +675,16 @@
             </select></label>
             <label class="filtro"><span class="filtro-rotulo">Persona</span><select id="flags-filtro-persona"><option value="">Todas</option></select></label>
             <label class="filtro"><span class="filtro-rotulo">Status</span><select id="flags-filtro-status"><option value="">Todos</option></select></label>
+            <label class="filtro"><span class="filtro-rotulo">Acompanhamento</span><select id="flags-filtro-acompanho">
+              <option value="">Todas as flags</option><option value="eu">Flags que eu acompanho</option>
+            </select></label>
             <div class="filtros-acoes">
               <span class="flags-contagem filtros-contagem" id="flags-contagem">–</span>
-              <button type="button" class="btn-secondary flags-atualizar" id="flags-atualizar"><span class="material-symbols-outlined">sync</span>Atualizar flags</button>
+              <button type="button" class="btn-secondary flags-atualizar" id="flags-atualizar"><span class="material-symbols-outlined">sync</span>Atualizar</button>
+              <button type="button" class="btn-primary flags-atualizar" id="flags-nova"><span class="material-symbols-outlined">add</span>Nova flag</button>
             </div>
           </div>
-          <div class="flags-legenda"><span>Kanban compartilhado · Yellow, Red e Black</span><span>Arraste o cartão pra mudar o status</span></div>
+          <div class="flags-legenda"><span>Cada cartão é uma ocorrência · mais dias primeiro · Resolvida mostra os últimos 30 dias</span><span>Arraste o cartão pra mudar o status</span></div>
         </div>
         <p id="flags-erro" class="feed-erro hidden"></p>
         <div class="flags-board" id="flags-board"></div>
@@ -2879,6 +2883,11 @@
                 <select id="usuario-area" class="select-area-usuario" title="Área do usuário na empresa — quem é de CS pode ter clientes na própria carteira"></select>
                 <select id="usuario-subarea" class="select-subarea-usuario" title="Subárea (opcional — só existe pra algumas áreas)"></select>
                 <select id="usuario-cargo" class="select-cargo-usuario" title="Cargo do usuário"></select>
+                <select id="usuario-supervisor-fase" title="Supervisor da fase — é sugerido como acompanhante das flags dos clientes dessa fase (independe da subárea/carteira)">
+                  <option value="">Não supervisiona fase</option>
+                  <option value="onboarding">Supervisor do Onboarding</option>
+                  <option value="ongoing">Supervisor do Ongoing</option>
+                </select>
                 <div class="form-credencial-botoes">
                   <button type="submit" id="btn-salvar-usuario" class="btn-primary">Adicionar</button>
                   <button type="button" id="btn-cancelar-edicao-usuario" class="btn-secondary hidden">Cancelar edição</button>
@@ -2916,22 +2925,114 @@
     </div>
   </div>
 
-  <!-- Problema / prazo da flag (página Flags, 2026-12-01) -->
+  <!-- Flags como ocorrência (2026-12-05) — componente único, usado pela
+       página Flags e (fase 4) pela Ficha. Ver bloco FLAGS no script.js. -->
   <div id="overlay-flag" class="overlay hidden">
-    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="flag-modal-titulo">
+    <div class="modal flag-modal" role="dialog" aria-modal="true" aria-labelledby="flag-modal-titulo">
       <div class="modal-header">
-        <h3 id="flag-modal-titulo">Flag</h3>
+        <h3 id="flag-modal-titulo" class="flag-modal-titulo"></h3>
         <button type="button" id="flag-modal-fechar" class="btn-secondary">Fechar</button>
       </div>
-      <div class="modal-body">
-        <form id="form-flag" class="form-credencial">
-          <label class="flags-campo"><span>Status</span><select id="flag-status"></select></label>
-          <label class="flags-campo"><span>Problema</span><textarea id="flag-problema" rows="5" maxlength="4000" placeholder="Descreva o problema do cliente..."></textarea></label>
-          <label class="flags-campo"><span>Prazo</span><input type="date" id="flag-prazo"></label>
+      <div class="modal-body flag-modal-corpo">
+        <p id="flag-modal-erro" class="feed-erro hidden"></p>
+        <dl class="flag-meta" id="flag-meta"></dl>
+        <div class="flag-correcao-data hidden" id="flag-correcao-data">
+          <label class="flags-campo"><span>Data real de abertura</span><input type="date" id="flag-data-abertura"></label>
           <div class="form-credencial-botoes">
-            <button type="submit" class="btn-primary" id="flag-salvar">Salvar</button>
-            <button type="button" class="btn-secondary" id="flag-abrir-ficha">Abrir ficha do cliente</button>
+            <button type="button" class="btn-secondary btn-sm" id="flag-data-salvar">Salvar data</button>
+            <button type="button" class="btn-ghost btn-sm" id="flag-data-cancelar">Cancelar</button>
           </div>
+        </div>
+        <div class="flag-encerramento hidden" id="flag-encerramento"></div>
+        <form id="form-flag" class="flag-form">
+          <label class="flags-campo"><span>Problema</span><textarea id="flag-problema" rows="3" maxlength="4000" required></textarea></label>
+          <label class="flags-campo"><span>Plano de ação</span><textarea id="flag-plano" rows="3" maxlength="4000" placeholder="O que vai ser feito..."></textarea></label>
+          <label class="flags-campo flag-campo-prazo"><span>Prazo (opcional)</span><input type="date" id="flag-prazo"></label>
+          <div class="form-credencial-botoes"><button type="submit" class="btn-primary" id="flag-salvar">Salvar</button></div>
+        </form>
+        <section class="flag-secao">
+          <div class="flag-secao-topo"><h4>Acompanhantes</h4><button type="button" class="btn-ghost btn-sm" id="flag-acomp-editar">Editar</button></div>
+          <div class="flag-acompanhantes" id="flag-acompanhantes"></div>
+          <div class="flag-acomp-escolha hidden" id="flag-acomp-escolha">
+            <div class="flag-usuarios-lista" id="flag-acomp-lista"></div>
+            <div class="form-credencial-botoes">
+              <button type="button" class="btn-secondary btn-sm" id="flag-acomp-salvar">Salvar acompanhantes</button>
+              <button type="button" class="btn-ghost btn-sm" id="flag-acomp-cancelar">Cancelar</button>
+            </div>
+          </div>
+        </section>
+        <section class="flag-secao">
+          <h4>Linha do tempo</h4>
+          <ol class="flag-timeline" id="flag-timeline"></ol>
+          <form id="form-flag-nota" class="flag-nota">
+            <input type="text" id="flag-nota-texto" maxlength="4000" placeholder="Adicionar uma nota...">
+            <button type="submit" class="btn-secondary btn-sm">Anotar</button>
+          </form>
+        </section>
+        <div class="flag-acoes" id="flag-acoes">
+          <label class="flag-acao-nivel"><span>Nível</span><select id="flag-nivel">
+            <option value="yellow">Yellow</option><option value="red">Red</option><option value="black">Black</option>
+          </select></label>
+          <button type="button" class="btn-secondary" id="flag-abrir-ficha">Abrir ficha do cliente</button>
+          <button type="button" class="btn-danger-outline" id="flag-encerrar">Encerrar flag</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-flag-lista" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="flag-lista-titulo">
+      <div class="modal-header">
+        <h3 id="flag-lista-titulo">Flags do cliente</h3>
+        <button type="button" id="flag-lista-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body"><ul class="flag-lista" id="flag-lista"></ul></div>
+    </div>
+  </div>
+
+  <div id="overlay-flag-encerrar" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="flag-encerrar-titulo">
+      <div class="modal-header">
+        <h3 id="flag-encerrar-titulo">Encerrar flag</h3>
+        <button type="button" id="flag-encerrar-fechar" class="btn-secondary">Cancelar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-flag-encerrar" class="flag-form">
+          <p class="flag-encerrar-cliente" id="flag-encerrar-cliente"></p>
+          <fieldset class="flag-desfechos">
+            <legend>Desfecho</legend>
+            <label><input type="radio" name="flag-desfecho" value="resolvida" checked> Resolvida</label>
+            <label><input type="radio" name="flag-desfecho" value="virou_churn"> Virou churn</label>
+            <label><input type="radio" name="flag-desfecho" value="cancelada"> Cancelada (aberta por engano / não se aplica)</label>
+          </fieldset>
+          <label class="flags-campo"><span>Resolução</span><textarea id="flag-encerrar-resolucao" rows="4" maxlength="4000" placeholder="Como a flag foi resolvida / o que aconteceu..."></textarea></label>
+          <p id="flag-encerrar-erro" class="feed-erro hidden"></p>
+          <div class="form-credencial-botoes"><button type="submit" class="btn-primary">Encerrar flag</button></div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-flag-nova" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="flag-nova-titulo">
+      <div class="modal-header">
+        <h3 id="flag-nova-titulo">Nova flag</h3>
+        <button type="button" id="flag-nova-fechar" class="btn-secondary">Cancelar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-flag-nova" class="flag-form">
+          <label class="flags-campo" id="flag-nova-campo-cliente"><span>Cliente</span>
+            <input type="text" id="flag-nova-cliente" list="flag-nova-clientes" placeholder="Digite o nome ou IdCentral..." autocomplete="off">
+            <datalist id="flag-nova-clientes"></datalist>
+          </label>
+          <label class="flags-campo"><span>Nível</span><select id="flag-nova-nivel">
+            <option value="yellow">Yellow</option><option value="red">Red</option><option value="black">Black</option>
+          </select></label>
+          <label class="flags-campo"><span>Problema</span><textarea id="flag-nova-problema" rows="4" maxlength="4000" placeholder="Descreva o problema do cliente..."></textarea></label>
+          <label class="flags-campo"><span>Acompanhantes</span></label>
+          <div class="flag-usuarios-lista" id="flag-nova-acomp"></div>
+          <p id="flag-nova-erro" class="feed-erro hidden"></p>
+          <div class="form-credencial-botoes"><button type="submit" class="btn-primary" id="flag-nova-salvar">Abrir flag</button></div>
         </form>
       </div>
     </div>
@@ -3112,15 +3213,6 @@
                 <option value="Implantado">Implantado</option>
                 <option value="Travado por Infraestrutura">Travado por Infraestrutura</option>
                 <option value="Possível Cancelamento">Possível Cancelamento</option>
-              </select>
-            </label>
-            <label class="campo-migracao">
-              <span>Flag</span>
-              <select id="implantacao-cliente-flag">
-                <option value="">Selecione...</option>
-                <option value="Yellow Flag">Yellow Flag</option>
-                <option value="Red Flag">Red Flag</option>
-                <option value="Black Flag">Black Flag</option>
               </select>
             </label>
             <label class="campo-migracao">
