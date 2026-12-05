@@ -436,12 +436,19 @@ aplicação.
     e perfil), Tarefas (lista compartilhada pela Ficha e pela Minha Conta,
     modais de detalhes/finalizar/nova tarefa, Quadro de tarefas) e
     Presença (heartbeat e bolinha de online).
+  - `static/js/usuarios.js` — usuários da ferramenta (lista, edição,
+    carteira e supervisão, transferir carteira, cadastro em massa), menu
+    da engrenagem, sininho e página Notificações, Configurações
+    (Administração de Usuários, Integrações, Templates de objetivos),
+    Minha senha, Minha Conta, Central de tarefas e ajuste da foto de
+    perfil. A partida do app usa `configPainelAtual` daqui (via
+    `destinoVoltar`).
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
-    `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`),
-    `script.js`.
+    `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`,
+    `js/usuarios.js`), `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.

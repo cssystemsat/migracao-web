@@ -1686,3 +1686,16 @@ linhas), carregado entre `migracao.js` e `script.js`. Só movimento
   qualquer jeito. Muda só a ordem em que essa chamada sai.
 - **Carregamento:** conferido com parser; nenhum ponto usa arquivo
   posterior.
+
+## usuarios.js (2026-12-05)
+
+Passo 6 do `docs/MAPA_DIVISAO_SCRIPT.md`. `static/js/usuarios.js` (~1.970
+linhas), carregado entre `equipe.js` e `script.js`. Só movimento (1.972
+linhas, uma faixa contínua; a única linha nova é a tag no `index.html`).
+
+- **O que entrou:** usuários da ferramenta (lista, edição, carteira e
+  supervisão, transferir carteira, cadastro em massa), menu da
+  engrenagem, sininho e página Notificações, Configurações, Minha senha,
+  Minha Conta, Central de tarefas e ajuste da foto de perfil.
+- **Carregamento:** os 47 pontos que rodam ao carregar o arquivo usam só
+  arquivos anteriores e o próprio `usuarios.js` (conferido com parser).

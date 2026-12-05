@@ -22,7 +22,8 @@ declaração da faixa), não pelo número.
 | `js/implantacao.js` | feito (Clientes em Implantação, Kanban, Marcos, importação por planilha, linha do tempo, lista por fase) |
 | `js/migracao.js` | feito (Clientes em Migração, modelos de rastreador, veículos, sincronização SSX, "+ Adicionar migração") |
 | `js/equipe.js` | feito (menção, Feed, Equipe, Tarefas, Presença) |
-| `script.js` | ~24.200 linhas restantes, divididas abaixo |
+| `js/usuarios.js` | feito (usuários, notificações, Configurações, Minha Conta) |
+| `script.js` | ~22.200 linhas restantes, divididas abaixo |
 
 ## Regra de carregamento
 
@@ -56,7 +57,7 @@ no servidor local.
 | ✓ | `implantacao.js` | feito; precisa vir antes da Ficha (`ficha-historico` e `ficha-abas` usam constantes e elementos dele no carregamento) |
 | ✓ | `migracao.js` | feito |
 | ✓ | `equipe.js` | feito |
-| 6 | `usuarios.js` | independente |
+| ✓ | `usuarios.js` | feito |
 | 7 | `quebra-string.js` e `quebra-string-suntech.js` | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
 | 8 | `conversores/*.js` (8 arquivos) | independentes entre si depois das pendências |
 | 9 | `ferramentas.js` | depende dos 8 conversores no carregamento (`PREPARAR_FERRAMENTA_PARA_ABRIR`) |
@@ -274,7 +275,7 @@ Pontos de carregamento: **15**; todos usam só `nucleo.js`/`navegacao.js`/`crm.j
 
 </details>
 
-### `usuarios.js` (~1970 linhas)
+### `usuarios.js` (~1970 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
