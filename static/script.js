@@ -1686,7 +1686,7 @@ async function mostrarTabelaImplantacaoClientes() {
 
 // Busca a lista enxuta de usuários ativos — filtrada pela carteira
 // ("carteira=CS&fase=..." / "carteira=Comercial"), ou sem filtro (todos,
-// ex.: responsável de tarefa). A Migração ainda usa "area_prefix=CS".
+// ex.: responsável de tarefa). A Migração usa a área CS inteira ("area=CS").
 // Trocou a fase no modal de cliente: refaz a lista de CS da fase nova.
 inputImplantacaoClienteEstagio.addEventListener("change", () => {
   popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, inputImplantacaoClienteCsm.value, queryCsDaFase(inputImplantacaoClienteEstagio.value));
@@ -3169,7 +3169,7 @@ async function mostrarTabelaMigracao() {
   optTodosCs.value = "";
   optTodosCs.textContent = "Todos";
   selectFiltroCs.appendChild(optTodosCs);
-  (await buscarUsuariosOpcoes("area_prefix=CS")).forEach((u) => {
+  (await buscarUsuariosOpcoes("area=CS")).forEach((u) => {
     const opt = document.createElement("option");
     opt.value = u.nome;
     opt.textContent = u.nome;
@@ -3294,7 +3294,7 @@ async function abrirModalMigracao(cliente) {
   const idcentralTravadoMig = USUARIO_PERFIL_ATUAL !== "adm";
   inputMigracaoIdcentral.disabled = idcentralTravadoMig;
   inputMigracaoIdcentral.title = idcentralTravadoMig ? "Só administradores podem alterar o IdCentral." : "";
-  await popularSelectUsuariosPorArea(inputMigracaoCs, cliente.cs || "", "area_prefix=CS");
+  await popularSelectUsuariosPorArea(inputMigracaoCs, cliente.cs || "", "area=CS");
   inputMigracaoEtapa.value = cliente.etapa || "analise";
   inputMigracaoPlataforma.value = cliente.plataforma_origem || "";
   inputMigracaoLinkAcessoOrigem.value = cliente.link_acesso_origem || "";
@@ -18766,18 +18766,10 @@ const USUARIOS_COLUNAS = [
 
 const TIPO_ACESSO_LABELS = { adm: "Administrador", analista: "Analista", visualizacao: "Visualização" };
 
-// Área -> subáreas (lista vazia = área sem subárea). Mesma lista do backend
-// (AREAS_USUARIO em app.py) — manter as duas iguais. A subárea saiu do
-// modal (2026-12-05): carteira e supervisão substituem; só as chaves
-// (áreas) são usadas aqui.
-const AREAS_USUARIO = {
-  Comercial: [],
-  Suporte: ["Hardware"],
-  Treinamento: [],
-  CS: ["Implantação", "Onboarding", "Ongoing"],
-  Financeiro: [],
-};
-const CARGOS_USUARIO = ["Analista", "Supervisor", "Gestor"];
+// Áreas e cargos vêm do backend (app.AREAS_USUARIO / CARGOS_USUARIO via
+// window.EQUIPE_REGRAS) — uma fonte só.
+const AREAS_USUARIO = (window.EQUIPE_REGRAS && window.EQUIPE_REGRAS.areas) || [];
+const CARGOS_USUARIO = (window.EQUIPE_REGRAS && window.EQUIPE_REGRAS.cargos) || [];
 
 // Preenche um <select> com as opções + um "vazio". Valor atual fora da lista
 // (área/cargo antigo) entra como "(antiga)" — sem isso o select caía no vazio
@@ -18793,7 +18785,7 @@ function preencherSelectUsuario(select, rotuloVazio, opcoes, valorAtual) {
 }
 
 function montarSelectsAreaUsuario(selArea, selCargo, { area = "", cargo = "" } = {}) {
-  preencherSelectUsuario(selArea, "Sem área definida", Object.keys(AREAS_USUARIO), area);
+  preencherSelectUsuario(selArea, "Sem área definida", AREAS_USUARIO, area);
   preencherSelectUsuario(selCargo, "Sem cargo definido", CARGOS_USUARIO, cargo);
 }
 
@@ -18838,19 +18830,23 @@ function criarGrupoFases(container) {
 // Liga área + toggle de carteira + checks de fase (modal e lote). `preMarcar`
 // (só quando o usuário troca a área): CS/Comercial ligam a carteira, as
 // outras desligam — tudo editável depois.
-function ligarCarteiraUsuario({ selArea, toggle, rotulo, fases, secaoCarteira, secaoSupervisao = null }) {
+// Supervisão só pra área CS com cargo Supervisor (2026-12-05).
+const CARGO_SUPERVISOR = "Supervisor";
+function ligarCarteiraUsuario({ selArea, toggle, rotulo, fases, secaoCarteira, secaoSupervisao = null, selCargo = null }) {
+  const supervisiona = () => selArea.value === AREA_CARTEIRA_COM_FASES && !!selCargo && selCargo.value === CARGO_SUPERVISOR;
   function atualizar(preMarcar = false) {
     const area = selArea.value;
     const cs = area === AREA_CARTEIRA_COM_FASES;
     if (preMarcar) toggle.checked = areaTemCarteira(area);
     secaoCarteira.classList.toggle("hidden", !areaTemCarteira(area));
-    if (secaoSupervisao) secaoSupervisao.classList.toggle("hidden", !cs);
+    if (secaoSupervisao) secaoSupervisao.classList.toggle("hidden", !supervisiona());
     rotulo.textContent = cs
       ? "Tem carteira — aparece como CSM/Implantador nas fases marcadas"
       : "Tem carteira — aparece como Consultor Comercial";
     (fases.container.closest(".usuario-subopcoes") || fases.container).classList.toggle("hidden", !(cs && toggle.checked));
   }
   selArea.addEventListener("change", () => atualizar(true));
+  if (selCargo) selCargo.addEventListener("change", () => atualizar(false));
   toggle.addEventListener("change", () => atualizar(false));
   return {
     atualizar,
@@ -18862,7 +18858,7 @@ function ligarCarteiraUsuario({ selArea, toggle, rotulo, fases, secaoCarteira, s
       const carteiraFases = cs && temCarteira ? fases.get() : [];
       if (cs && temCarteira && !carteiraFases.length) return { erro: "Marque pelo menos uma fase da carteira." };
       const payload = { tem_carteira: temCarteira, carteira_fases: carteiraFases };
-      if (supervisao) payload.supervisiona = cs ? supervisao.get() : [];
+      if (supervisao) payload.supervisiona = supervisiona() ? supervisao.get() : [];
       return { payload };
     },
   };
@@ -19123,9 +19119,9 @@ function selecaoTransferencia(chave, corpo, ancora, aoConcluir) {
   };
 }
 
-// "CS - Implantação" / "Suporte" / "" — usado onde área e subárea aparecem juntas.
+// Rótulo de área (a subárea saiu em 2026-12-05).
 function rotuloAreaUsuario(u) {
-  return [u.area, u.subarea].filter(Boolean).join(" - ");
+  return u.area || "";
 }
 
 // Erro dentro do próprio modal — mostrarErro() escreve na área principal, que
@@ -19146,6 +19142,7 @@ const usuarioCarteira = ligarCarteiraUsuario({
   fases: usuarioCarteiraFases,
   secaoCarteira: el("usuario-secao-carteira"),
   secaoSupervisao: el("usuario-secao-supervisao"),
+  selCargo: inputUsuarioCargo,
 });
 let editandoUsuarioAtivo = true;
 
@@ -22570,7 +22567,7 @@ function renderizarGradeEquipe() {
   const grid = el("equipe-grid");
   const termo = el("equipe-busca").value.trim().toLowerCase();
   const filtrados = equipeUsuarios.filter((u) => u.ativo !== false).filter((u) =>
-    !termo || `${u.nome} ${u.area} ${u.subarea || ""} ${u.cargo || ""}`.toLowerCase().includes(termo));
+    !termo || `${u.nome} ${u.area} ${u.cargo || ""}`.toLowerCase().includes(termo));
   grid.innerHTML = "";
   if (!filtrados.length) {
     grid.innerHTML = '<p class="placeholder">Ninguém encontrado.</p>';

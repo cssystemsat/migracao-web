@@ -108,24 +108,18 @@ db = firestore.client()
 #
 # Cada usuário tem: usuário, hash de senha (nunca a senha em texto puro), um "perfil": adm
 # (acesso total, único que gerencia outros usuários), analista (opera só nos clientes da
-# própria carteira) ou visualizacao (só lê, nenhuma ação), e, separados: área, subárea
-# (opcional, depende da área) e cargo (ver AREAS_USUARIO/CARGOS_USUARIO). Quem tem
-# area="Comercial" entra no select de Consultor Comercial do cadastro do cliente; quem tem
-# area="CS" entra no select de Responsável (CSM). O cargo por enquanto é só informativo —
-# as permissões continuam vindo do perfil. Sem nenhum usuário cadastrado ainda, a tela de login
+# própria carteira) ou visualizacao (só lê, nenhuma ação), área e cargo (ver
+# AREAS_USUARIO/CARGOS_USUARIO), carteira e supervisão (usuarios_sql,
+# validar_atribuicoes). A área + carteira decidem as listas de responsável
+# (CS -> CSM/Implantador por fase; Comercial -> Consultor Comercial). O cargo é
+# só informativo — as permissões vêm do perfil. Sem nenhum usuário cadastrado ainda, a tela de login
 # vira um assistente de primeiro acesso que cria o usuário administrador inicial.
 APP_USUARIOS_COLLECTION = "app_usuarios"
 PERFIS_USUARIO = ["adm", "analista", "visualizacao"]
 PERFIL_PADRAO = "analista"
-# Área -> subáreas permitidas (lista vazia = área sem subárea). Mesma lista
-# está no front (AREAS_USUARIO em static/script.js) — manter as duas iguais.
-AREAS_USUARIO = {
-    "Comercial": [],
-    "Suporte": ["Hardware"],
-    "Treinamento": [],
-    "CS": ["Implantação", "Onboarding", "Ongoing"],
-    "Financeiro": [],
-}
+# Áreas válidas (a subárea saiu em 2026-12-05). Vai pro front via
+# window.EQUIPE_REGRAS.areas.
+AREAS_USUARIO = ["Comercial", "Suporte", "Treinamento", "CS", "Financeiro"]
 CARGOS_USUARIO = ["Analista", "Supervisor", "Gestor"]
 
 
@@ -135,13 +129,13 @@ def _lista_do_payload(valor):
     return list(valor or [])
 
 
-def _ler_atribuicoes(data, area, subarea, atual=None):
+def _ler_atribuicoes(data, area, cargo, atual=None):
     """Carteira e supervisão do payload (2026-12-05), validadas contra a
     área (usuarios_sql.validar_atribuicoes — levanta AtribuicaoInvalida).
     Campo ausente: na criação usa o padrão da área; na edição mantém o
-    atual. `supervisor_fase` (1 fase, modal antigo) ainda é aceito."""
+    atual."""
     if atual is None:
-        base = usuarios_sql.atribuicoes_padrao(area, subarea)
+        base = usuarios_sql.atribuicoes_padrao(area)
     else:
         base = {k: atual.get(k) for k in ("tem_carteira", "carteira_fases", "supervisiona")}
     tem_carteira = data["tem_carteira"] if "tem_carteira" in data else base["tem_carteira"]
@@ -151,18 +145,15 @@ def _ler_atribuicoes(data, area, subarea, atual=None):
         carteira_fases = base["carteira_fases"]
     if "supervisiona" in data:
         supervisiona = _lista_do_payload(data["supervisiona"])
-    elif "supervisor_fase" in data:
-        supervisiona = _lista_do_payload(data["supervisor_fase"] or "")
     else:
         supervisiona = base["supervisiona"]
-    return usuarios_sql.validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona)
+    return usuarios_sql.validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona, cargo)
 
 
-def _ler_area_subarea_cargo(data, atual=None):
-    """Valida área/subárea/cargo vindos do form. Valor fora da lista vira None,
+def _ler_area_cargo(data, atual=None):
+    """Valida área/cargo vindos do form. Valor fora da lista vira None,
     exceto quando é o valor que o usuário já tinha (`atual`) — senão qualquer
-    edição apagava uma área antiga que saiu da lista. Subárea só vale se
-    pertencer à área escolhida."""
+    edição apagava uma área antiga que saiu da lista."""
     atual = atual or {}
 
     def _campo(nome, validos):
@@ -171,14 +162,7 @@ def _ler_area_subarea_cargo(data, atual=None):
             return valor
         return None
 
-    area = _campo("area", AREAS_USUARIO)
-    subarea = _campo("subarea", AREAS_USUARIO.get(area, []))
-    if subarea and area in AREAS_USUARIO and subarea not in AREAS_USUARIO[area]:
-        subarea = None
-    if not area:
-        subarea = None
-    cargo = _campo("cargo", CARGOS_USUARIO)
-    return area, subarea, cargo
+    return _campo("area", AREAS_USUARIO), _campo("cargo", CARGOS_USUARIO)
 
 
 def _perfil_de_usuario(dados_usuario):
@@ -383,21 +367,17 @@ def listar_app_usuarios():
 
 @app.route("/api/app-usuarios/opcoes", methods=["GET"])
 def listar_app_usuarios_opcoes():
-    """Versão enxuta de listar_app_usuarios pra popular dropdown: responsável de
-    tarefa, ?area=Comercial pro Consultor Comercial do cliente, ou
-    ?area_prefix=CS pro Responsável (Implantação/Migração) — casa a área "CS"
-    (qualquer subárea) e também valores antigos tipo "CS - Implantação", já
-    que qualquer subárea de CS pode ter carteira própria. Não é admin-only como
+    """Versão enxuta de listar_app_usuarios pra popular dropdown (ativos):
+    sem filtro (responsável de tarefa), ?carteira=CS&fase=... / ?carteira=
+    Comercial (listas de responsável do cliente) ou ?area=CS (Migração).
+    Não é admin-only como
     a rota acima, porque qualquer usuário logado precisa poder escolher, não só
     administradores."""
     area = request.args.get("area", "").strip()
-    area_prefix = request.args.get("area_prefix", "").strip()
-    # ?subarea=Onboarding,Implantação — separado por vírgula.
-    subareas = [s for s in request.args.get("subarea", "").split(",") if s.strip()]
     # ?carteira=CS&fase=onboarding | ?carteira=Comercial — lista de
-    # responsável pela carteira (2026-12-05); substitui area/subarea.
+    # responsável pela carteira (2026-12-05) (substituiu a subárea).
     lista = usuarios_sql.listar_usuarios_opcoes(
-        area=area, area_prefix=area_prefix, subareas=subareas,
+        area=area,
         carteira=request.args.get("carteira", ""), fase=request.args.get("fase", ""))
     return jsonify(ok=True, usuarios=lista)
 
@@ -458,7 +438,7 @@ def criar_app_usuario():
     perfil = str(data.get("perfil", "")).strip()
     if perfil not in PERFIS_USUARIO:
         perfil = PERFIL_PADRAO
-    area, subarea, cargo = _ler_area_subarea_cargo(data)
+    area, cargo = _ler_area_cargo(data)
     nome_responsavel = str(data.get("nome_responsavel", "")).strip()
     nome = str(data.get("nome", "")).strip()
     sobrenome = str(data.get("sobrenome", "")).strip()
@@ -469,11 +449,11 @@ def criar_app_usuario():
     if usuarios_sql.buscar_usuario(usuario):
         return jsonify(ok=False, error="Já existe um usuário com esse nome."), 400
     try:
-        atribuicoes = _ler_atribuicoes(data, area, subarea)
+        atribuicoes = _ler_atribuicoes(data, area, cargo)
     except usuarios_sql.AtribuicaoInvalida as e:
         return jsonify(ok=False, error=str(e)), 400
     novo = usuarios_sql.criar_usuario(
-        usuario, senha, perfil=perfil, area=area, subarea=subarea, cargo=cargo,
+        usuario, senha, perfil=perfil, area=area, cargo=cargo,
         nome_responsavel=nome_responsavel, nome=nome, sobrenome=sobrenome, senha_provisoria=True,
         atribuicoes=atribuicoes,
     )
@@ -483,9 +463,9 @@ def criar_app_usuario():
 def _usuario_resposta(u):
     return dict(
         id=u["id"], usuario=u["usuario"], perfil=u["perfil"], area=u["area"] or "",
-        subarea=u["subarea"] or "", cargo=u["cargo"] or "", nome_responsavel=u["nome_responsavel"],
+        cargo=u["cargo"] or "", nome_responsavel=u["nome_responsavel"],
         tem_carteira=u["tem_carteira"], carteira_fases=u["carteira_fases"],
-        supervisiona=u["supervisiona"], supervisor_fase=u["supervisor_fase"],
+        supervisiona=u["supervisiona"],
     )
 
 
@@ -516,9 +496,9 @@ def criar_app_usuarios_lote():
     perfil = str(data.get("perfil", "")).strip()
     if perfil not in PERFIS_USUARIO:
         perfil = "visualizacao"
-    area, subarea, cargo = _ler_area_subarea_cargo(data)
+    area, cargo = _ler_area_cargo(data)
     try:
-        atribuicoes = _ler_atribuicoes(data, area, subarea)
+        atribuicoes = _ler_atribuicoes(data, area, cargo)
     except usuarios_sql.AtribuicaoInvalida as e:
         return jsonify(ok=False, error=str(e)), 400
 
@@ -531,7 +511,7 @@ def criar_app_usuarios_lote():
             candidato = f"{base}{sufixo}"
             sufixo += 1
         novo = usuarios_sql.criar_usuario(
-            candidato, secrets.token_urlsafe(12), perfil=perfil, area=area, subarea=subarea,
+            candidato, secrets.token_urlsafe(12), perfil=perfil, area=area,
             cargo=cargo, nome_responsavel=nome, senha_provisoria=True, atribuicoes=atribuicoes,
         )
         criados.append({"usuario": novo["usuario"], "nome_responsavel": nome})
@@ -554,14 +534,14 @@ def editar_app_usuario(usuario_id):
     if novo_perfil not in PERFIS_USUARIO:
         novo_perfil = perfil_atual
     # Área/subárea antigas fora da lista atual continuam valendo enquanto
-    # ninguém trocar — ver _ler_area_subarea_cargo.
-    nova_area, nova_subarea, novo_cargo = _ler_area_subarea_cargo(data, atual)
+    # ninguém trocar — ver _ler_area_cargo.
+    nova_area, novo_cargo = _ler_area_cargo(data, atual)
     novo_responsavel = str(data.get("nome_responsavel", atual.get("nome_responsavel", ""))).strip()
 
     if not novo_nome:
         return jsonify(ok=False, error="Informe o nome do usuário."), 400
     try:
-        atribuicoes = _ler_atribuicoes(data, nova_area, nova_subarea, atual)
+        atribuicoes = _ler_atribuicoes(data, nova_area, novo_cargo, atual)
     except usuarios_sql.AtribuicaoInvalida as e:
         return jsonify(ok=False, error=str(e)), 400
     perdidos = usuarios_sql.vinculos_perdidos(usuario_id, atual.get("area"), atual, nova_area, atribuicoes)
@@ -585,7 +565,6 @@ def editar_app_usuario(usuario_id):
         "usuario_norm": novo_nome.lower(),
         "perfil": novo_perfil,
         "area": nova_area,
-        "subarea": nova_subarea,
         "cargo": novo_cargo,
         "nome_responsavel": novo_responsavel,
         "nome": str(data.get("nome", atual.get("nome", "")) or "").strip(),
@@ -1423,6 +1402,8 @@ def _renderizar_shell(ficha_abas_iniciais=None):
             "fases": [{"valor": f, "rotulo": usuarios_sql.FASES_EQUIPE_ROTULO[f]} for f in usuarios_sql.FASES_EQUIPE],
             "area_carteira_com_fases": usuarios_sql.AREA_CARTEIRA_COM_FASES,
             "area_carteira_sem_fases": usuarios_sql.AREA_CARTEIRA_SEM_FASES,
+            "areas": AREAS_USUARIO,
+            "cargos": CARGOS_USUARIO,
         },
         ficha_abas_iniciais=ficha_abas_iniciais,
         notas_painel_ativo=NOTAS_PAINEL_ATIVO,
@@ -3539,7 +3520,6 @@ COLUNAS_PLANILHA_CS = {
     "flag": "15 - Flag",
     "idcentral": "Id central",
     "vendedor": "24 - Vendedor atualizado",
-    "vendedor_alt": "23 - vendedor Hunter",
     "persona": "25 - Persona real",
     "objetivo": "27 - Objetivos do cliente",
     "decisor_nome": "31 - Decisor",
@@ -3564,7 +3544,6 @@ COLUNAS_PLANILHA_ONGOING = {
     "flag": "15 - Flag",
     "idcentral": "ID central",
     "vendedor": "vendedor",
-    "vendedor_alt": "Vendedor farm",
     "persona": "Persona real",
     "objetivo": "Objetivos do cliente",
     "decisor_nome": "Decisor",
@@ -3738,7 +3717,7 @@ def _linha_planilha_para_dados(row, colunas=None):
         nome = colunas.get(chave)
         return str(row.get(nome, "")).strip() if nome else ""
 
-    vendedor = col("vendedor") or col("vendedor_alt")
+    vendedor = col("vendedor")
     persona = col("persona")
     if persona not in PERSONA_CLIENTE_OPCOES:
         persona = ""

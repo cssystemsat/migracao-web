@@ -805,7 +805,7 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   - **Identificação:** nome, nome de exibição, login, senha, área
     (`Comercial`, `Suporte`, `Treinamento`, `CS`, `Financeiro`), cargo
     (`Analista`, `Supervisor`, `Gestor`, só informativo) e Ativo.
-  - **Supervisão** (só área CS): fases supervisionadas (Implantação,
+  - **Supervisão** (só área CS com cargo Supervisor): fases supervisionadas (Implantação,
     Onboarding, Ongoing). Só sugere acompanhante nas Flags; não dá permissão.
   - **Carteira de clientes:** a área decide a lista. CS com carteira entra
     como CSM (fase do cliente) e Implantador (fase Implantação), nas fases
@@ -827,8 +827,7 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   - Filtros por responsável (Implantação, CRM, listas por fase, Churn, NPS,
     Projetos, Flags; CS e Comercial) listam quem tem carteira hoje, quem é
     responsável hoje e quem já foi (trocas registradas no histórico).
-  - A antiga subárea ainda existe no banco, sem uso nas listas; sai na
-    limpeza final do plano do perfil.
+  - A antiga subárea foi removida (2026-12-05).
 - Usuário pode estar ligado a um nome da lista de Responsável (CSM) dos
   clientes.
 - Configurações (só admin, pelo menu do avatar) abre primeiro uma tela com

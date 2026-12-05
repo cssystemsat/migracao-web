@@ -77,7 +77,7 @@ assert app.db.__class__.__name__ == "FakeClient", "app.py não pegou o Firestore
 
 def _usuario(login, nome, senha="123456", perfil="analista", area=None, cargo=None, ativo=True, **atrib):
     atribuicoes = usuarios_sql.validar_atribuicoes(
-        area, atrib.get("tem_carteira", False), atrib.get("carteira_fases", []), atrib.get("supervisiona", []))
+        area, atrib.get("tem_carteira", False), atrib.get("carteira_fases", []), atrib.get("supervisiona", []), cargo)
     u = usuarios_sql.criar_usuario(login, senha, perfil, area=area, cargo=cargo, nome_responsavel=nome,
                                    nome=nome.split()[0], atribuicoes=atribuicoes)
     usuarios_sql.atualizar_usuario(u["id"], senha_provisoria=False, ativo=ativo)

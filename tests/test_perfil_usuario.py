@@ -23,13 +23,15 @@ from usuarios_sql import AtribuicaoInvalida, validar_atribuicoes
 
 class ValidarAtribuicoesTest(unittest.TestCase):
     def test_cs(self):
-        r = validar_atribuicoes("CS", True, ["ongoing", "implantacao"], ["onboarding"])
+        r = validar_atribuicoes("CS", True, ["ongoing", "implantacao"], ["onboarding"], "Supervisor")
         self.assertEqual(r, {"tem_carteira": True, "carteira_fases": ["implantacao", "ongoing"],
                              "supervisiona": ["onboarding"]})
         with self.assertRaisesRegex(AtribuicaoInvalida, "pelo menos uma fase"):
             validar_atribuicoes("CS", True, [], [])
         # Carteira desligada descarta as fases; supervisão sem carteira vale.
-        self.assertEqual(validar_atribuicoes("CS", False, ["ongoing"], ["ongoing"])["carteira_fases"], [])
+        self.assertEqual(validar_atribuicoes("CS", False, ["ongoing"], ["ongoing"], "Supervisor")["carteira_fases"], [])
+        with self.assertRaisesRegex(AtribuicaoInvalida, "Supervisor"):
+            validar_atribuicoes("CS", True, ["ongoing"], ["ongoing"], "Analista")
         with self.assertRaisesRegex(AtribuicaoInvalida, "Fase inválida"):
             validar_atribuicoes("CS", True, ["xpto"], [])
 
@@ -81,16 +83,16 @@ class _BaseSql(unittest.TestCase):
 
 class ApiAtribuicoesTest(_BaseSql):
     def test_criacao_usa_padrao_da_area(self):
-        cs = self._criar(usuario="ana", area="CS", subarea="Onboarding").get_json()["usuario"]
+        cs = self._criar(usuario="ana", area="CS", tem_carteira=True, carteira_fases=["onboarding"]).get_json()["usuario"]
         self.assertEqual((cs["tem_carteira"], cs["carteira_fases"]), (True, ["onboarding"]))
         com = self._criar(usuario="caio", area="Comercial").get_json()["usuario"]
         self.assertEqual((com["tem_carteira"], com["carteira_fases"]), (True, []))
-        sup = self._criar(usuario="sara", area="Suporte", subarea="Hardware").get_json()["usuario"]
+        sup = self._criar(usuario="sara", area="Suporte").get_json()["usuario"]
         self.assertFalse(sup["tem_carteira"])
 
     def test_criacao_explicita_e_erros(self):
         r = self._criar(usuario="luiz", area="CS", tem_carteira=True, carteira_fases=["ongoing"],
-                        supervisiona=["onboarding"])
+                        supervisiona=["onboarding"], cargo="Supervisor")
         self.assertEqual(r.status_code, 200, r.get_json())
         uid = r.get_json()["usuario"]["id"]
         self.assertEqual(self._fases(UsuarioCarteiraFase, uid), ["ongoing"])
@@ -100,7 +102,7 @@ class ApiAtribuicoesTest(_BaseSql):
         self.assertIsNone(usuarios_sql.buscar_usuario("sara"))  # nada criado
 
     def test_edicao_parcial_mantem_e_valida(self):
-        uid = self._criar(usuario="ana", area="CS", subarea="Onboarding").get_json()["usuario"]["id"]
+        uid = self._criar(usuario="ana", area="CS", tem_carteira=True, carteira_fases=["onboarding"]).get_json()["usuario"]["id"]
         r = self.client.put(f"/api/app-usuarios/{uid}", json={"usuario": "ana", "carteira_fases": ["onboarding", "implantacao"]})
         self.assertEqual(r.get_json()["usuario"]["carteira_fases"], ["implantacao", "onboarding"])
         # Payload sem os campos (modal antigo) não mexe.
@@ -122,7 +124,7 @@ class ApiAtribuicoesTest(_BaseSql):
         self.assertTrue(usuarios_sql.buscar_usuario("caio.lima")["tem_carteira"])
 
     def test_excluir_usuario_apaga_fases(self):
-        uid = self._criar(usuario="ana", area="CS", subarea="Onboarding", supervisiona=["onboarding"]).get_json()["usuario"]["id"]
+        uid = self._criar(usuario="ana", area="CS", subarea="Onboarding", supervisiona=["onboarding"], cargo="Supervisor").get_json()["usuario"]["id"]
         usuarios_sql.excluir_usuario(uid)
         self.assertEqual(self._fases(UsuarioCarteiraFase, uid), [])
         self.assertEqual(self._fases(UsuarioSupervisaoFase, uid), [])
@@ -138,9 +140,9 @@ class OpcoesPorCarteiraTest(_BaseSql):
         super().setUp()
         self._criar(usuario="ana", nome_responsavel="Ana", area="CS", tem_carteira=True, carteira_fases=["onboarding"])
         self._criar(usuario="luiz", nome_responsavel="Luiz", area="CS", tem_carteira=True,
-                    carteira_fases=["ongoing"], supervisiona=["onboarding"])
+                    carteira_fases=["ongoing"], supervisiona=["onboarding"], cargo="Supervisor")
         self._criar(usuario="ivo", nome_responsavel="Ivo", area="CS", tem_carteira=True, carteira_fases=["implantacao"])
-        self._criar(usuario="sup", nome_responsavel="Sup", area="CS", tem_carteira=False, supervisiona=["ongoing"])
+        self._criar(usuario="sup", nome_responsavel="Sup", area="CS", tem_carteira=False, supervisiona=["ongoing"], cargo="Supervisor")
         self._criar(usuario="caio", nome_responsavel="Caio", area="Comercial")
         self._criar(usuario="sem", nome_responsavel="Sem", area="Comercial", tem_carteira=False)
         uid = self._criar(usuario="ex", nome_responsavel="Ex", area="CS", tem_carteira=True,

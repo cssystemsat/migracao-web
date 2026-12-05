@@ -1333,3 +1333,15 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   cai pra outra fase). Vale na abertura da flag e na rota de sugestão. O
   Notificar ainda não tem tela (fase futura das Flags) — vai pré-selecionar
   os acompanhantes, então segue a mesma regra.
+- **Supervisão só pro cargo Supervisor (2026-12-05, pedido da usuária):**
+  muda a decisão de "cargo só informativo" — agora o cargo `Supervisor` (e
+  área CS) é condição pra supervisionar fases; analista não vê a seção. A
+  `a9d3f6c2e815` passa a gravar cargo Supervisor em luiz.felipe/rafaela.
+  Permissão de acesso continua vindo só do perfil.
+- **Fase 6 (feita, 2026-12-05):** removidos `usuarios.subarea` (migração
+  `f6b2d8e4a1c7`, downgrade recria e preenche CS com 1 fase), o
+  compatível `supervisor_fase` da API, `?area_prefix`/`?subarea` na lista de
+  usuários (Migração usa `?area=CS`) e a leitura das colunas "23 - vendedor
+  Hunter" / "Vendedor farm" da planilha (não são mais usadas; vale só
+  "Vendedor atualizado"/"vendedor"). Áreas e cargos vão pro front via
+  `window.EQUIPE_REGRAS` (uma fonte só).

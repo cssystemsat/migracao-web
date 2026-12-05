@@ -75,6 +75,8 @@ def _migrar_dados():
         if fase_sup:
             if area == "CS":
                 conn.execute(supervisao_t.insert().values(usuario_id=uid, fase=fase_sup))
+                # Só o cargo Supervisor supervisiona (regra de 2026-12-05).
+                conn.execute(sa.text("UPDATE usuarios SET cargo = 'Supervisor' WHERE id = :id"), {"id": uid})
             else:
                 # Só CS supervisiona; quem não é de CS fica pra ajuste manual.
                 print(f"[a9d3f6c2e815] {login}: supervisão de {fase_sup} ignorada (área {area!r}, não CS)")

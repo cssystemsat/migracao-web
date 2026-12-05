@@ -34,9 +34,9 @@ class _Base(unittest.TestCase):
                 # Supervisor do Onboarding com carteira Ongoing: vale a
                 # supervisão, não a subárea.
                 Usuario(id="sup-on", usuario="luiz", usuario_norm="luiz", senha_hash="x", nome="Luiz",
-                        area="CS", subarea="Ongoing", cargo="Supervisor"),
+                        area="CS", cargo="Supervisor"),
                 Usuario(id="sup-og", usuario="rafa", usuario_norm="rafa", senha_hash="x", nome="Rafa",
-                        area="CS", subarea="Ongoing", cargo="Supervisor"),
+                        area="CS", cargo="Supervisor"),
                 Usuario(id="sup-inativo", usuario="x", usuario_norm="x", senha_hash="x", nome="X",
                         area="CS", ativo=False),
                 Usuario(id="csm", usuario="bia", usuario_norm="bia", senha_hash="x", nome="Bia", area="CS"),
@@ -308,7 +308,7 @@ class SupervisorFaseUsuarioTest(_Base):
             return sorted(s.scalars(select(UsuarioSupervisaoFase.fase).where(UsuarioSupervisaoFase.usuario_id == uid)))
 
     def test_supervisao_em_varias_fases_sugere_nas_duas(self):
-        r = self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "supervisiona": ["onboarding", "ongoing"]})
+        r = self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "cargo": "Supervisor", "supervisiona": ["onboarding", "ongoing"]})
         self.assertEqual(r.status_code, 200, r.get_json())
         self.assertIn("csm", flags_sql.sugerir_acompanhantes("onboarding"))
         self.assertIn("csm", flags_sql.sugerir_acompanhantes("ongoing"))
@@ -321,8 +321,10 @@ class SupervisorFaseUsuarioTest(_Base):
         self.assertNotIn("csm", flags_sql.sugerir_acompanhantes("onboarding"))
 
     def test_editar_supervisao(self):
-        # Campo antigo (modal de 1 fase) ainda aceito até a tela nova.
-        r = self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "supervisor_fase": "ongoing"})
+        # Analista não supervisiona; Supervisor sim.
+        r = self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "supervisiona": ["ongoing"]})
+        self.assertEqual(r.status_code, 400)
+        r = self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "cargo": "Supervisor", "supervisiona": ["ongoing"]})
         self.assertEqual(r.status_code, 200, r.get_json())
         self.assertEqual(self._supervisiona("csm"), ["ongoing"])
         self.assertIn("csm", flags_sql.sugerir_acompanhantes("ongoing"))

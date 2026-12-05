@@ -165,7 +165,8 @@
    + `csm_nome`/`implantador_nome` ou `vendedor_nome` de todos os clientes
    + valores de/para da auditoria de cliente (`log_auditoria_mudanca`,
    campos csm/implantador/vendedor). No front, `popularFiltroResponsaveis`.
-   `subarea` é legado (sem uso nas listas) até a limpeza final.
+   `subarea` removida (migração `f6b2d8e4a1c7`); supervisão só pra área CS
+   com cargo `Supervisor` (`usuarios_sql.CARGO_SUPERVISOR`).
 2. **Credencial SSX do cliente**: sessão/login na plataforma de rastreamento
    real (`BASE_URL = https://integration.systemsatx.com.br`), usada para
    autenticar operações (importação, consulta, comando) em nome de uma

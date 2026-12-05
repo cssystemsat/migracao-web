@@ -96,15 +96,10 @@ class Usuario(Base):
     senha_hash: Mapped[str] = mapped_column()
 
     perfil: Mapped[str] = mapped_column(default="analista")  # "adm" | "analista" | "visualizacao"
-    # Área / subárea / cargo separados (antes "CS - Implantação" era um texto
-    # só em `area`). Valores válidos em app.AREAS_USUARIO / CARGOS_USUARIO.
-    # area: "Comercial" | "Suporte" | "Treinamento" | "CS" | "Financeiro" —
-    # usuário com area="Comercial" entra no select de Consultor Comercial do
-    # cliente; area="CS" entra no select de Responsável (CSM).
+    # area: "Comercial" | "Suporte" | "Treinamento" | "CS" | "Financeiro"
+    # (app.AREAS_USUARIO). Junto com a carteira decide as listas de
+    # responsável (ver tem_carteira). A subárea saiu em 2026-12-05.
     area: Mapped[str | None] = mapped_column(nullable=True)
-    # LEGADO (sai na limpeza final): Suporte -> "Hardware"; CS -> "Implantação" |
-    # "Onboarding" | "Ongoing".
-    subarea: Mapped[str | None] = mapped_column(nullable=True)
     # "Analista" | "Supervisor" | "Gestor" — só informativo; as permissões
     # continuam vindo de `perfil` (ver HISTORICO_DECISOES).
     cargo: Mapped[str | None] = mapped_column(nullable=True)

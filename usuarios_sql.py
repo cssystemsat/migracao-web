@@ -29,37 +29,23 @@ AREA_CARTEIRA_COM_FASES = "CS"
 AREA_CARTEIRA_SEM_FASES = "Comercial"
 AREAS_COM_CARTEIRA = (AREA_CARTEIRA_COM_FASES, AREA_CARTEIRA_SEM_FASES)
 AREAS_COM_SUPERVISAO = (AREA_CARTEIRA_COM_FASES,)
-
-# Subárea legada (texto da tela antiga) -> código de fase.
-_FASE_POR_SUBAREA = {"implantação": "implantacao", "implantacao": "implantacao",
-                     "onboarding": "onboarding", "ongoing": "ongoing"}
-
+CARGO_SUPERVISOR = "Supervisor"  # só esse cargo supervisiona (2026-12-05)
 
 class AtribuicaoInvalida(ValueError):
     """Combinação de área/carteira/supervisão que as regras não permitem."""
-
-
-def fase_da_subarea(subarea):
-    return _FASE_POR_SUBAREA.get((subarea or "").strip().lower())
 
 
 def _ordenar_fases(fases):
     return [f for f in FASES_EQUIPE if f in set(fases)]
 
 
-def atribuicoes_padrao(area, subarea=None):
-    """Pré-marcação a partir da área (e da subárea legada, enquanto existir):
-    CS -> carteira na fase da subárea (sem subárea = sem carteira); Comercial
-    -> com carteira; demais -> nada. Mesma regra da migração de dados."""
-    if area == AREA_CARTEIRA_SEM_FASES:
-        return {"tem_carteira": True, "carteira_fases": [], "supervisiona": []}
-    if area == AREA_CARTEIRA_COM_FASES:
-        fase = fase_da_subarea(subarea)
-        return {"tem_carteira": bool(fase), "carteira_fases": [fase] if fase else [], "supervisiona": []}
-    return {"tem_carteira": False, "carteira_fases": [], "supervisiona": []}
+def atribuicoes_padrao(area):
+    """Padrão quando a criação não manda carteira: Comercial -> com carteira;
+    CS e demais -> sem (CS precisa escolher as fases)."""
+    return {"tem_carteira": area == AREA_CARTEIRA_SEM_FASES, "carteira_fases": [], "supervisiona": []}
 
 
-def validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona):
+def validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona, cargo=None):
     """Normaliza e valida. Devolve dict pronto pra gravar ou levanta
     AtribuicaoInvalida com a mensagem pro usuário. Fase fora da lista é erro
     (não é descartada em silêncio)."""
@@ -72,8 +58,8 @@ def validar_atribuicoes(area, tem_carteira, carteira_fases, supervisiona):
     if not tem_carteira:
         carteira_fases = []  # carteira desligada descarta as fases, em qualquer área
 
-    if supervisiona and area not in AREAS_COM_SUPERVISAO:
-        raise AtribuicaoInvalida("Só usuários da área CS podem supervisionar fases.")
+    if supervisiona and (area not in AREAS_COM_SUPERVISAO or cargo != CARGO_SUPERVISOR):
+        raise AtribuicaoInvalida("Só usuários da área CS com cargo Supervisor podem supervisionar fases.")
     if tem_carteira and area not in AREAS_COM_CARTEIRA:
         raise AtribuicaoInvalida("Só usuários das áreas CS e Comercial podem ter carteira de clientes.")
     if area == AREA_CARTEIRA_COM_FASES:
@@ -219,8 +205,6 @@ def _atribuicoes_dict(usuario, carteira, supervisao):
         "tem_carteira": bool(usuario.tem_carteira),
         "carteira_fases": carteira.get(usuario.id, []),
         "supervisiona": supervisiona,
-        # Compatibilidade com o modal antigo (1 fase só) até a tela nova.
-        "supervisor_fase": supervisiona[0] if supervisiona else "",
     }
 
 
@@ -251,7 +235,6 @@ def _usuario_para_dict(usuario, foto=None):
         "senha_hash": usuario.senha_hash,
         "perfil": usuario.perfil,
         "area": usuario.area,
-        "subarea": usuario.subarea,
         "cargo": usuario.cargo,
         "nome_responsavel": usuario.nome_responsavel,
         "nome": usuario.nome,
@@ -301,11 +284,11 @@ def contar_admins(excluir_id=None):
         return consulta.scalar()
 
 
-def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subarea=None, cargo=None,
+def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", cargo=None,
                   nome="", sobrenome="", senha_provisoria=False, atribuicoes=None):
     """`atribuicoes` já validado (validar_atribuicoes); None = padrão da área."""
     if atribuicoes is None:
-        atribuicoes = atribuicoes_padrao(area, subarea)
+        atribuicoes = atribuicoes_padrao(area)
     novo = Usuario(
         id=uuid.uuid4().hex,
         usuario=usuario,
@@ -313,7 +296,6 @@ def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", subare
         senha_hash=generate_password_hash(senha),
         perfil=perfil,
         area=area or None,
-        subarea=subarea or None,
         cargo=cargo or None,
         nome_responsavel=nome_responsavel,
         nome=nome or "",
@@ -415,7 +397,6 @@ def listar_usuarios():
                 "usuario": u.usuario,
                 "perfil": u.perfil,
                 "area": u.area or "",
-                "subarea": u.subarea or "",
                 "cargo": u.cargo or "",
                 **_atribuicoes_dict(u, carteira, supervisao),
                 "clientes": contagem_vinculos(vinculos.get(u.id, [])),
@@ -430,12 +411,9 @@ def listar_usuarios():
         ]
 
 
-def listar_usuarios_opcoes(area="", area_prefix="", subareas=None, carteira="", fase=""):
-    """`subareas` (lista) filtra pela subárea — ex.: CS de Onboarding não
-    aparece onde só cabe CS de Ongoing (2026-12-01). LEGADO: as telas passam
-    a usar `carteira` (área: "CS" | "Comercial") + `fase` (só CS), que
-    lista os ativos daquela área COM carteira, na fase pedida."""
-    subareas = {s.strip().lower() for s in (subareas or []) if s.strip()}
+def listar_usuarios_opcoes(area="", carteira="", fase=""):
+    """Ativos, opcionalmente só da `area` exata, ou só quem tem `carteira`
+    naquela área ("CS" | "Comercial") — com `fase` (só CS) na fase pedida."""
     carteira = (carteira or "").strip()
     fase = (fase or "").strip().lower()
     with obter_sessao_leitura() as sessao:
@@ -449,10 +427,6 @@ def listar_usuarios_opcoes(area="", area_prefix="", subareas=None, carteira="", 
         for u in consulta.all():
             area_usuario = u.area or ""
             if area and area_usuario != area:
-                continue
-            if area_prefix and not area_usuario.startswith(area_prefix):
-                continue
-            if subareas and (u.subarea or "").strip().lower() not in subareas:
                 continue
             lista.append({"id": u.id, "nome": (u.nome_responsavel or u.usuario or "")})
         lista.sort(key=lambda x: x["nome"].lower())
@@ -499,7 +473,6 @@ def listar_equipe():
                 "id": u.id,
                 "nome": _nome_exibicao(u),
                 "area": u.area or "",
-                "subarea": u.subarea or "",
                 "cargo": u.cargo or "",
                 "aniversario": u.aniversario or "",
                 "email": u.email or "",
@@ -524,7 +497,6 @@ def perfil_publico(usuario_id):
             "nome": _nome_exibicao(u),
             "usuario": u.usuario,
             "area": u.area or "",
-            "subarea": u.subarea or "",
             "cargo": u.cargo or "",
             "aniversario": u.aniversario or "",
             "email": u.email or "",
