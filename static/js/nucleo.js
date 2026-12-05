@@ -443,6 +443,9 @@ function criarCampoFiltroLista(valorInicial, aoMudar) {
   return campo;
 }
 
+// Estado global da sessão SSX, da Importação/Consulta e dos conversores.
+// Fica no núcleo pela ordem de carregamento: o conversor KML já usa no
+// carregamento. Não pendurar estado novo de tela aqui.
 const estado = {
   autenticado: false,
   // idcentral do cliente ao qual a sessão está vinculada (autenticação pela
