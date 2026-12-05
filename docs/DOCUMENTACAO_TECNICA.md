@@ -467,14 +467,28 @@ aplicação.
     em massa (Atalhos), validador de planilha, Comandos de rastreadores,
     botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`) e
     Sincronizar planilha. A partida do app usa `atualizarStatus` daqui.
-  - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
+  - `static/js/ficha.js` — estrutura da Ficha do Cliente: abrir
+    (`abrirFichaCliente`/`fichaClienteAtual`), cabeçalho, abas
+    (`mostrarFichaAba`, `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão
+    geral e seus slots, documentos, ficha cadastral (Informações do
+    Cliente) e credencial SSX da Ficha.
+  - `static/js/ficha-historico.js` — Flag na Ficha, aba Histórico
+    (Timeline e Detalhado em formato de chat), Notas e o modal "Novo
+    acontecimento". Usa `EVENTO_TAG_COR` e `IMPLANTACAO_SETOR_COR` do
+    `implantacao.js` no carregamento.
+  - `static/js/ficha-abas.js` — aba Projetos da Ficha, objetivos de
+    implantação, diagnóstico de prontidão, impedimentos, e-mail de
+    boas-vindas, acessos e aba Migração. Usa os elementos do modal
+    "Adicionar objetivo" do `implantacao.js` no carregamento.
+  - `static/script.js` — só o toggle `.menu-cabecalho` e a partida do app.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`,
     `js/usuarios.js`, `js/quebra-string.js`,
     `js/quebra-string-suntech.js`, os 8 de `js/conversores/`,
-    `js/ferramentas.js`), `script.js`.
+    `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
+    `js/ficha-abas.js`), `script.js`.
     A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
     `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.

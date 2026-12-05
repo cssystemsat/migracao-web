@@ -26,7 +26,8 @@ declaração da faixa), não pelo número.
 | `js/quebra-string.js`, `js/quebra-string-suntech.js` | feito (Quebra-String e protocolos) |
 | `js/conversores/*.js` | feito (KML, clientes, veículos, rastreadores, SIM cards, colaboradores, UO, áreas) |
 | `js/ferramentas.js` | feito (login SSX, importação, comandos, operações em massa, validador, sincronizar planilha) |
-| `script.js` | ~7.600 linhas restantes, divididas abaixo |
+| `js/ficha.js`, `js/ficha-historico.js`, `js/ficha-abas.js` | feito (estrutura da Ficha, Histórico/Notas/Flag, abas Projetos/objetivos/Migração) |
+| `script.js` | 30 linhas: toggle `.menu-cabecalho` e partida do app |
 
 ## Regra de carregamento
 
@@ -64,7 +65,7 @@ no servidor local.
 | ✓ | `quebra-string.js` e `quebra-string-suntech.js` (feito) | o Suntech usa elementos e constantes do Quebra-String no carregamento, então vem depois |
 | ✓ | `conversores/*.js` (8 arquivos; feito) | independentes entre si depois das pendências |
 | ✓ | `ferramentas.js` | feito; depende dos 8 conversores no carregamento (`PREPARAR_FERRAMENTA_PARA_ABRIR`) |
-| 10 | `ficha.js`, `ficha-historico.js`, `ficha-abas.js` | por último: é o que mais depende dos outros e onde a Ficha concentra as seções mistas |
+| ✓ | `ficha.js`, `ficha-historico.js`, `ficha-abas.js` (feito) | por último: é o que mais depende dos outros e onde a Ficha concentra as seções mistas |
 
 Ordem final das tags: `nucleo` → `navegacao` → `crm` → `dashboard` →
 `implantacao` → `migracao` → `equipe` → `usuarios` → `quebra-string` →
@@ -636,14 +637,20 @@ Pontos de carregamento: **31**. Usam outro arquivo de tela:
 
 </details>
 
-### `ficha.js` (~2770 linhas)
+### `ficha.js` (~2870 linhas) — feito
+
+Inclui as abas da Ficha que estavam depois do modal "+ Adicionar
+migração" e o comentário de `podeSairDaAbaFicha`. A divisa com o
+`ficha-historico.js` e com o `ficha-abas.js` foi corrigida para os
+comentários de cabeçalho ficarem com suas declarações (`preencherSlotFicha`
+começa em 27937; "Projetos do cliente" em 28109).
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
 | 22039–22055 | SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app; inclui o comentário de `podeSairDaAbaFicha`) | `podeSairDaAbaFicha` | 17 |
 | 23707–24241 | FICHA DO CLIENTE (Fase 3a) | `fichaClienteAtual` | 535 |
 | 24255–26063 | FICHA DO CLIENTE (Fase 3a); DOCUMENTOS DA FICHA (ficha de entrada assinada, contrato); FICHA CADASTRAL (sub-aba "Informações do Cliente" da Visão Geral) | `implantacaoAtrasada` | 1809 |
-| 27941–28115 | Painel lateral "Notas" da Ficha (2026-12-04) | `preencherSlotFicha` | 175 |
+| 27937–28108 | Painel lateral "Notas" da Ficha (2026-12-04) | `preencherSlotFicha` (com o comentário dele) | 172 |
 | 30782–31123 | "+ Adicionar migração" (só as abas da Ficha, depois do modal); Overflow da barra de abas: "Mais ▾" (etapa 6); CREDENCIAL SSX DA FICHA (edição, admin-only) | `marcarFichaAbaAtiva` | 342 |
 
 Pontos de carregamento: **2**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js` e o próprio arquivo.
@@ -655,13 +662,13 @@ Pontos de carregamento: **2**; todos usam só `nucleo.js`/`navegacao.js`/`crm.js
 
 </details>
 
-### `ficha-historico.js` (~2140 linhas)
+### `ficha-historico.js` (~2130 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
 | 21469–21741 | Flag na Ficha (fase 4, 2026-12-05) | `FLAG_NIVEIS_ORDEM` | 273 |
 | 26064–27041 | Aba Timeline (Histórico da Ficha); Aba Detalhado (Histórico da Ficha) — eventos em formato de chat; Notas (Histórico → Detalhado) | `fichaTimelineTagsExcluidas` | 978 |
-| 27057–27940 | Notas (Histórico → Detalhado); Modal "Novo acontecimento" compartilhado pela Timeline e Detalhado; Histórico da Ficha (2026-12-04); Painel lateral "Notas" da Ficha (2026-12-04) | `ICONE_ACONTECIMENTO_SVG` | 884 |
+| 27057–27936 | Notas (Histórico → Detalhado); Modal "Novo acontecimento" compartilhado pela Timeline e Detalhado; Histórico da Ficha (2026-12-04); Painel lateral "Notas" da Ficha (2026-12-04) | `ICONE_ACONTECIMENTO_SVG` | 880 |
 
 Pontos de carregamento: **9**. Usam outro arquivo de tela:
 - 27224: `el("ficha-chat-evento-setores").querySelectorAll("input` → `IMPLANTACAO_SETOR_COR` (implantacao.js)
@@ -681,11 +688,11 @@ Pontos de carregamento: **9**. Usam outro arquivo de tela:
 
 </details>
 
-### `ficha-abas.js` (~2590 linhas)
+### `ficha-abas.js` (~2590 linhas) — feito
 
 | Faixa (b7aeb93) | Seção `// ---` | Começa em | Linhas |
 |---|---|---|---|
-| 28116–30702 | Painel lateral "Notas" da Ficha (2026-12-04); ABA MIGRAÇÃO DA FICHA: Ativa / Histórico (2026-11-26); Formulário de finalização | `PROJETO_STATUS_LABELS` | 2587 |
+| 28109–30702 | Painel lateral "Notas" da Ficha (2026-12-04); ABA MIGRAÇÃO DA FICHA: Ativa / Histórico (2026-11-26); Formulário de finalização | `PROJETO_STATUS_LABELS` (com o comentário "Projetos do cliente") | 2594 |
 
 Pontos de carregamento: **11**. Usam outro arquivo de tela:
 - 29893: `overlayAdicionarObjetivo.addEventListener("click", (eve` → `overlayAdicionarObjetivo` (implantacao.js)

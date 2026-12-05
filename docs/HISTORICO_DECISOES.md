@@ -1766,3 +1766,29 @@ linhas), carregado entre os conversores e o `script.js`. Só movimento
   comando_modelos/comando_itens" no `app.py`). Hoje o modal abre vazio e a
   tela mostra "O servidor demorou para responder", porque a resposta 404
   vem em HTML. Já era assim antes da divisão.
+
+## ficha.js, ficha-historico.js e ficha-abas.js (2026-12-05)
+
+Passo 10 do `docs/MAPA_DIVISAO_SCRIPT.md`. Três arquivos, carregados entre
+`ferramentas.js` e `script.js`, nesta ordem. Só movimento (7.597 linhas;
+as únicas linhas novas são as 3 tags no `index.html`).
+
+- **`ficha.js` (~2.870):** estrutura da Ficha (abrir, cabeçalho, abas,
+  overflow "Mais", Visão geral e slots, documentos, ficha cadastral,
+  credencial SSX).
+- **`ficha-historico.js` (~2.130):** Flag na Ficha, Timeline, Detalhado,
+  Notas e o modal "Novo acontecimento".
+- **`ficha-abas.js` (~2.590):** aba Projetos, objetivos, diagnóstico de
+  prontidão, impedimentos, e-mail de boas-vindas, acessos e aba Migração.
+- **Divisas corrigidas no mapa:** duas faixas do mapa cortavam logo antes
+  da declaração e deixavam o comentário de cabeçalho dela no arquivo
+  anterior ("Preenche (ou re-preenche) o cartão…" de `preencherSlotFicha`
+  e "Projetos do cliente" de `PROJETO_STATUS_LABELS`). O movedor passou a
+  avisar quando uma faixa termina em comentário colado na linha seguinte,
+  e uma checagem em todos os arquivos já publicados confirmou que nenhum
+  outro comentário ficou separado da sua declaração.
+- **Carregamento:** nenhum ponto usa arquivo posterior (parser). A Ficha
+  usa constantes e elementos do `implantacao.js` no carregamento, que
+  vem antes.
+- **Sobra:** o `script.js` fica com 30 linhas: o toggle `.menu-cabecalho`
+  e a partida do app.
