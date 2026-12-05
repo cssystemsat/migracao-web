@@ -749,3 +749,25 @@ topbarBreadcrumbRaiz.addEventListener("click", (ev) => {
   if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
   irParaTela(telaNavAtual === "ficha" ? (fichaOrigem || FICHA_ORIGEM_PADRAO) : "dashboard");
 });
+// Central CRC leva ao Dashboard e protege o checklist de marcos não salvo.
+el("topbar-central-crc").addEventListener("click", () => {
+  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
+  irParaTela("dashboard");
+});
+el("sidebar-marca-btn").addEventListener("click", () => {
+  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
+  irParaTela("dashboard");
+});
+NAV_BOTOES.dashboard.addEventListener("click", () => irParaTela("dashboard"));
+NAV_BOTOES["dashboard-implantacao"].addEventListener("click", () => irParaTela("dashboard-implantacao"));
+NAV_BOTOES["dashboard-onboarding"].addEventListener("click", () => irParaTela("dashboard-onboarding"));
+NAV_BOTOES.implantacao.addEventListener("click", () => irParaTela("implantacao"));
+NAV_BOTOES.migracao.addEventListener("click", () => irParaTela("migracao"));
+NAV_BOTOES["dashboard-crm"].addEventListener("click", () => irParaTela("dashboard-crm"));
+NAV_BOTOES["clientes-crm"].addEventListener("click", () => irParaTela("clientes-crm"));
+NAV_BOTOES["clientes-ongoing"].addEventListener("click", () => irParaTela("clientes-ongoing"));
+NAV_BOTOES["dashboard-ongoing"].addEventListener("click", () => irParaTela("dashboard-ongoing"));
+NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("dashboard-migracao"));
+NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
+NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
+NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
