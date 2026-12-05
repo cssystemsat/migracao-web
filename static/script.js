@@ -23343,8 +23343,126 @@ el("form-flag-encerrar").addEventListener("submit", async (e) => {
     });
     fecharEncerrarFlag();
     if (flagAoEncerrar) flagAoEncerrar(flag);
+    // "Virou churn" só fica na flag; em seguida abre o cancelamento do
+    // cliente (dá pra fechar sem registrar). Cliente já cancelado: não abre.
+    if (desfecho === "virou_churn" && flag.cliente_id) {
+      abrirFormularioChurn(flag.cliente_id, { aoSalvar: () => aposChurnVindoDaFlag(flag.cliente_id), somenteSeAtivo: true });
+    }
   } catch (err) {
     flagMostrarErro("flag-encerrar-erro", err.message);
+  }
+});
+
+// --- Componente: registro de churn (cancelamento) do cliente ----------------
+// Um formulário só (2026-12-05) pro "⋯" da Ficha, a tag "Cancelado em …" e a
+// flag encerrada como "Virou churn". Cliente ativo -> registra; já cancelado
+// -> edita. Perfil Visualização abre só leitura. O "tipo" (fase) é do
+// servidor: mostrado, nunca enviado.
+const CHURN_CAMPOS_TEXTO = {
+  motivo_cancelamento: "churn-motivo-cancelamento",
+  motivo_cliente: "churn-motivo-cliente",
+  motivo_csm: "churn-motivo-csm",
+  motivo_financeiro: "churn-motivo-financeiro",
+  motivo_comercial: "churn-motivo-comercial",
+};
+let churnClienteId = null;
+let churnAoSalvar = null;
+
+async function abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo = false } = {}) {
+  let dados;
+  try {
+    dados = await flagApi(`/api/clientes/${clienteId}/churn`);
+  } catch (e) {
+    alert(e.message);
+    return;
+  }
+  const { cliente, fase, churn } = dados;
+  if (churn && somenteSeAtivo) return;
+  const soLeitura = !podeOperarFicha();
+  churnClienteId = clienteId;
+  churnAoSalvar = aoSalvar || null;
+
+  el("churn-titulo").textContent = !churn ? "Registrar cancelamento" : (soLeitura ? "Cancelamento" : "Editar cancelamento");
+  el("churn-salvar").textContent = churn ? "Salvar alterações" : "Registrar cancelamento";
+  el("churn-salvar").classList.toggle("hidden", soLeitura);
+  el("churn-fechar").textContent = soLeitura ? "Fechar" : "Cancelar";
+  el("churn-cliente").textContent = cliente.idcentral ? `${cliente.nome} · IdCentral ${cliente.idcentral}` : cliente.nome;
+  el("churn-data-saida").value = churn ? churn.data_saida : dataLocalIsoDe(Date.now());
+  el("churn-fase").value = (churn ? churn.tipo : fase) || "";
+  Object.entries(CHURN_CAMPOS_TEXTO).forEach(([campo, id]) => { el(id).value = churn ? churn[campo] || "" : ""; });
+  el("churn-boleto-valor").value = churn && churn.boleto_valor != null ? churn.boleto_valor : "";
+  el("form-churn").querySelectorAll("input:not([readonly]), textarea").forEach((c) => { c.disabled = soLeitura; });
+
+  const registrado = el("churn-registrado");
+  registrado.classList.toggle("hidden", !churn);
+  if (churn) {
+    const quando = formatarDataBRSimples(String(churn.registrado_em || "").slice(0, 10));
+    registrado.textContent = `Registrado por ${churn.registrado_por || "—"}${quando ? ` em ${quando}` : ""}`;
+  }
+  flagMostrarErro("churn-erro", "");
+  el("overlay-churn").classList.remove("hidden");
+  (soLeitura ? el("churn-fechar") : el("churn-motivo-cancelamento")).focus();
+}
+
+function fecharFormularioChurn() {
+  el("overlay-churn").classList.add("hidden");
+}
+
+// Listas ativas filtram por em_churn: acerta o cache sem recarregar tudo.
+function churnMarcarNoCache(clienteId, emChurn) {
+  const c = implantacaoClientesCache.find((x) => x.id === clienteId);
+  if (c) c.em_churn = emChurn;
+}
+
+async function desfazerChurn(clienteId, nomeCliente, aoDesfazer) {
+  if (!confirm(`Desfazer o cancelamento de "${nomeCliente}"?\n\nO cliente volta a ser ativo. A flag encerrada como "virou churn" não reabre.`)) return;
+  try {
+    await flagApi(`/api/clientes/${clienteId}/churn`, "DELETE");
+    churnMarcarNoCache(clienteId, false);
+    if (aoDesfazer) aoDesfazer();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+// Depois de registrar/editar/desfazer na Ficha: recarrega a ficha na aba atual.
+function fichaRecarregarAposChurn() {
+  const atual = fichaClienteAtual;
+  if (!atual || !atual.idcentral) return;
+  fichaClienteCache.delete(atual.idcentral);
+  carregarFichaCliente(atual.idcentral, fichaAbaAtual);
+}
+
+// Vindo da flag (quadro de Flags ou Ficha): recarrega só a tela que está
+// aberta — a Ficha nunca é recarregada em segundo plano (mexe em título/rota).
+function aposChurnVindoDaFlag(clienteId) {
+  if (!el("tela-flags-crm").classList.contains("hidden")) {
+    carregarFlagsCrm();
+    return;
+  }
+  const atual = fichaClienteAtual;
+  if (!el("tela-ficha-cliente").classList.contains("hidden") && atual && atual.implantacao && atual.implantacao.id === clienteId) {
+    fichaRecarregarAposChurn();
+  }
+}
+
+el("churn-fechar").addEventListener("click", fecharFormularioChurn);
+el("overlay-churn").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharFormularioChurn(); });
+el("form-churn").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const corpo = { data_saida: el("churn-data-saida").value, boleto_valor: el("churn-boleto-valor").value };
+  Object.entries(CHURN_CAMPOS_TEXTO).forEach(([campo, id]) => { corpo[campo] = el(id).value; });
+  const btn = el("churn-salvar");
+  btn.disabled = true;
+  try {
+    const { churn } = await flagApi(`/api/clientes/${churnClienteId}/churn`, "PUT", corpo);
+    fecharFormularioChurn();
+    churnMarcarNoCache(churnClienteId, true);
+    if (churnAoSalvar) churnAoSalvar(churn);
+  } catch (err) {
+    flagMostrarErro("churn-erro", err.message);
+  } finally {
+    btn.disabled = false;
   }
 });
 
@@ -23492,6 +23610,8 @@ function construirFichaFlagCabecalho(implantacao) {
   const aberta = fichaFlagAberta(implantacao);
   const pode = podeOperarFicha();
   if (!aberta && !pode) return null;
+  // Cliente cancelado não abre flag nova (o servidor também recusa).
+  if (!aberta && implantacao.churn) return null;
 
   const wrap = document.createElement("span");
   wrap.className = "ficha-header-nova-tarefa-wrap ficha-flag-wrap";
@@ -23569,6 +23689,41 @@ function construirFichaFlagCabecalho(implantacao) {
       btnAbrir.disabled = false;
     }
   });
+  return wrap;
+}
+
+// Tag "Cancelado em dd/mm/aaaa" (cliente com churn), clicável, no mesmo
+// padrão da tag da flag. Sem aba nova na Ficha (decisão 2026-12-05).
+function construirFichaChurnCabecalho(implantacao) {
+  const churn = implantacao && implantacao.churn;
+  if (!churn) return null;
+  const pode = podeOperarFicha();
+
+  const wrap = document.createElement("span");
+  wrap.className = "ficha-header-nova-tarefa-wrap ficha-flag-wrap";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "tag-resumo tag-cancelado ficha-flag-tag";
+  btn.textContent = `Cancelado em ${formatarDataBRSimples(churn.data_saida) || churn.data_saida}`;
+  const motivo = String(churn.motivo_cancelamento || "");
+  btn.title = [churn.tipo && `Fase: ${churn.tipo}`, motivo && `Motivo: ${motivo.length > 200 ? `${motivo.slice(0, 200)}…` : motivo}`]
+    .filter(Boolean).join("\n");
+  const menu = document.createElement("div");
+  menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";
+  menu.setAttribute("role", "menu");
+  wrap.append(btn, menu);
+
+  const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
+  menu.appendChild(criarItemMenuCabecalhoFicha(pode ? "Ver / editar" : "Ver detalhes", () => {
+    fechar();
+    abrirFormularioChurn(implantacao.id, { aoSalvar: fichaRecarregarAposChurn });
+  }));
+  if (pode) {
+    menu.appendChild(criarItemMenuCabecalhoFicha("Desfazer cancelamento", () => {
+      fechar();
+      desfazerChurn(implantacao.id, implantacao.cliente, fichaRecarregarAposChurn);
+    }, "app-menu-perigo"));
+  }
   return wrap;
 }
 
@@ -26522,6 +26677,9 @@ function construirFichaTagsResumo(implantacao) {
   const usaMarcos = clienteUsaMarcos(implantacao);
   const tags = document.createElement("div");
   tags.className = "ficha-tags-resumo";
+  // Cancelado vem primeiro: é o estado que mais importa sobre o cliente.
+  const churnCabecalho = construirFichaChurnCabecalho(implantacao);
+  if (churnCabecalho) tags.appendChild(churnCabecalho);
   if (usaMarcos && implantacao.momento) {
     const classeMomento = FICHA_MOMENTOS_CRITICOS.includes(implantacao.momento) ? "tag-momento-critico" : "tag-momento";
     const tagMomento = criarTagResumo(implantacao.momento, classeMomento);
@@ -26642,10 +26800,10 @@ function construirFichaNovaTarefaDropdown(implantacao, migracaoAtiva) {
 }
 
 // "⋯" (mais ações) do cabeçalho da Ficha, ao lado do lápis (2026-12-04).
-// Ações de uso comum; "Registrar cancelamento" entra aqui como último item
-// (vermelho, depois de um divisor, nunca pro perfil Visualização) quando o
-// formulário de churn estiver pronto — até lá, não aparece.
-function construirFichaMaisAcoes(idcentral) {
+// Ações de uso comum; "Registrar cancelamento" é o último item (vermelho,
+// depois de um divisor), só pra quem opera e só pra cliente ativo — o
+// cancelado usa a tag "Cancelado em …" (2026-12-05).
+function construirFichaMaisAcoes(idcentral, implantacao) {
   const wrap = document.createElement("div");
   wrap.className = "ficha-header-nova-tarefa-wrap";
 
@@ -26677,6 +26835,12 @@ function construirFichaMaisAcoes(idcentral) {
   };
   menu.appendChild(itemCopiar("Copiar link da ficha", () => window.location.href));
   menu.appendChild(itemCopiar("Copiar IdCentral", () => String(idcentral)));
+  if (implantacao && implantacao.id && !implantacao.churn && podeOperarFicha()) {
+    menu.appendChild(criarItemMenuCabecalhoFicha("Registrar cancelamento", () => {
+      fechar();
+      abrirFormularioChurn(implantacao.id, { aoSalvar: fichaRecarregarAposChurn });
+    }, "app-menu-perigo"));
+  }
 
   wrap.appendChild(btn);
   wrap.appendChild(menu);
@@ -26713,7 +26877,7 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
     acoes.className = "ficha-header-acoes";
     acoes.appendChild(construirFichaEngrenagem(implantacao, migracao));
     if (implantacao && painelNotasHabilitado()) acoes.appendChild(construirBotaoNotasCabecalho(implantacao));
-    if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral));
+    if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral, implantacao));
     // "Adicionar" cria coisas — não aparece pro perfil Visualização.
     if (implantacao && podeOperarFicha()) {
       acoes.appendChild(construirFichaNovaTarefaDropdown(implantacao, migracao));
