@@ -18868,6 +18868,49 @@ function ligarCarteiraUsuario({ selArea, toggle, rotulo, fases, secaoCarteira, s
   };
 }
 
+const ICONE_LAPIS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICONE_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+function criarBotaoIconeUsuario(rotulo, svg, perigo = false) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = `btn-icone${perigo ? " btn-icone-perigo" : ""}`;
+  b.title = rotulo;
+  b.setAttribute("aria-label", rotulo);
+  b.innerHTML = svg;
+  return b;
+}
+
+// Barra lateral do modal de usuário: "dados" | "transferir".
+let usuarioEmEdicao = null;
+function mostrarPainelUsuario(painel) {
+  document.querySelectorAll("#usuario-modal-nav .usuario-modal-nav-item").forEach((b) =>
+    b.classList.toggle("ativo", b.dataset.painel === painel));
+  document.querySelectorAll(".usuario-modal-conteudo > [data-painel]").forEach((d) =>
+    d.classList.toggle("hidden", d.dataset.painel !== painel));
+}
+
+function abrirTransferenciaNoModal(u, opcoes = {}) {
+  mostrarPainelUsuario("transferir");
+  abrirTransferirCarteira({
+    area: u.area, tipo: u.area === AREA_CARTEIRA_SEM_FASES ? "comercial" : "csm",
+    origemId: u.id, origemNome: u.nome_responsavel || u.usuario,
+    container: el("usuario-painel-transferir"),
+    aoConcluir: async () => {
+      await carregarAppUsuarios();
+      usuarioEmEdicao = usuariosCache.find((x) => x.id === u.id) || u;
+      transferirSimular();
+    },
+    ...opcoes,
+  });
+}
+
+document.querySelectorAll("#usuario-modal-nav .usuario-modal-nav-item").forEach((b) => {
+  b.addEventListener("click", () => {
+    if (b.dataset.painel === "transferir" && usuarioEmEdicao) abrirTransferenciaNoModal(usuarioEmEdicao);
+    else mostrarPainelUsuario(b.dataset.painel);
+  });
+});
+
 function chipsAtribuicoesUsuario(u) {
   const chips = [];
   if ((u.supervisiona || []).length) chips.push(`Supervisiona: ${rotulosFases(u.supervisiona)}`);
@@ -18903,11 +18946,17 @@ function renderClientesPendentesUsuario(container, data, usuario = null) {
     btn.type = "button";
     btn.className = "btn-secondary";
     btn.textContent = "Transferir agora";
-    btn.addEventListener("click", () => abrirTransferirCarteira({
-      tipo, origemId: usuario.id, origemNome: usuario.nome_responsavel || usuario.usuario,
-      clienteIds: pendentes.filter((c) => c.vinculo === tipo).map((c) => c.cliente_id),
-      aoConcluir: () => { container.classList.add("hidden"); carregarAppUsuarios(); },
-    }));
+    const clienteIds = pendentes.filter((c) => c.vinculo === tipo).map((c) => c.cliente_id);
+    btn.addEventListener("click", () => {
+      if (container === usuarioPendentes) {
+        container.classList.add("hidden");
+        return abrirTransferenciaNoModal(usuario, { tipo, clienteIds });
+      }
+      abrirTransferirCarteira({
+        area: usuario.area, tipo, origemId: usuario.id, origemNome: usuario.nome_responsavel || usuario.usuario,
+        clienteIds, aoConcluir: () => { container.classList.add("hidden"); carregarAppUsuarios(); },
+      });
+    });
     container.appendChild(btn);
   }
   container.classList.remove("hidden");
@@ -18917,14 +18966,25 @@ function renderClientesPendentesUsuario(container, data, usuario = null) {
 const QUERY_DESTINO_TRANSFERIR = { csm: "carteira=CS", implantador: "carteira=CS&fase=implantacao", comercial: "carteira=Comercial" };
 let transferirCtx = null;
 
-function abrirTransferirCarteira({ tipo = "csm", origemId = null, origemNome = "", clienteIds = null, aoConcluir = null }) {
+// `container`: onde o formulário aparece (painel do modal de usuário); sem
+// ele, abre no overlay próprio. `area` da origem limita o tipo: CS só
+// transfere CSM/Implantador, Comercial só Consultor Comercial.
+function abrirTransferirCarteira({ tipo = "csm", origemId = null, origemNome = "", clienteIds = null,
+  aoConcluir = null, area = "", container = null }) {
   transferirCtx = { origemId, clienteIds, aoConcluir };
+  const form = el("transferir-form");
+  (container || el("transferir-casa")).appendChild(form);
+  if (container) container.classList.remove("hidden");
+  [...el("transferir-tipo").options].forEach((o) => {
+    o.hidden = (area === AREA_CARTEIRA_SEM_FASES && o.value !== "comercial")
+      || (area === AREA_CARTEIRA_COM_FASES && o.value === "comercial");
+  });
   el("transferir-origem").textContent = origemId
     ? `De: ${origemNome}${clienteIds ? ` · ${clienteIds.length} cliente(s)` : " · todos os clientes"}`
     : `${clienteIds.length} cliente(s) selecionado(s) — sai de cada responsável atual`;
   el("transferir-tipo").value = tipo;
   el("transferir-motivo").value = "";
-  el("overlay-transferir").classList.remove("hidden");
+  if (!container) el("overlay-transferir").classList.remove("hidden");
   transferirCarregarDestinos();
 }
 
@@ -19234,29 +19294,14 @@ function renderListaUsuarios() {
       const tdAcoes = document.createElement("td");
       tdAcoes.className = "acoes-credencial";
 
-      const btnEditar = document.createElement("button");
-      btnEditar.textContent = "Editar";
-      btnEditar.className = "btn-secondary";
+      // Só dois ícones (2026-12-05): lápis = editar (a transferência de
+      // carteira fica dentro do modal), X = excluir.
+      const btnEditar = criarBotaoIconeUsuario("Editar usuário", ICONE_LAPIS);
       btnEditar.addEventListener("click", () => abrirEdicaoUsuario(u));
-
-      const btnExcluir = document.createElement("button");
-      btnExcluir.textContent = "Excluir";
-      btnExcluir.className = "btn-secondary";
+      const btnExcluir = criarBotaoIconeUsuario("Excluir usuário", ICONE_X, true);
       btnExcluir.addEventListener("click", () => excluirAppUsuario(u.id));
-
-      tdAcoes.appendChild(btnEditar);
-      if (u.tem_carteira || totalClientes) {
-        const btnTransferir = document.createElement("button");
-        btnTransferir.textContent = "Transferir carteira";
-        btnTransferir.className = "btn-secondary";
-        btnTransferir.addEventListener("click", () => abrirTransferirCarteira({
-          tipo: u.area === AREA_CARTEIRA_SEM_FASES ? "comercial" : "csm",
-          origemId: u.id, origemNome: u.nome_responsavel || u.usuario,
-          aoConcluir: carregarAppUsuarios,
-        }));
-        tdAcoes.appendChild(btnTransferir);
-      }
-      tdAcoes.appendChild(btnExcluir);
+      tdAcoes.classList.add("acoes-usuario-icone");
+      tdAcoes.append(btnEditar, btnExcluir);
 
       tr.appendChild(tdNomeCompleto);
       tr.appendChild(tdResponsavel);
@@ -19328,6 +19373,9 @@ function resetFormUsuario() {
   inputUsuarioTemCarteira.checked = false;
   inputUsuarioAtivo.checked = true;
   el("usuario-ativo-linha").classList.add("hidden"); // usuário novo nasce ativo
+  usuarioEmEdicao = null;
+  el("usuario-nav-transferir").classList.add("hidden");
+  mostrarPainelUsuario("dados");
   usuarioPendentes.classList.add("hidden");
   usuarioCarteira.atualizar();
   btnSalvarUsuario.textContent = "Adicionar";
@@ -19365,6 +19413,10 @@ function abrirEdicaoUsuario(u) {
   inputUsuarioTemCarteira.checked = !!u.tem_carteira;
   inputUsuarioAtivo.checked = u.ativo !== false;
   el("usuario-ativo-linha").classList.remove("hidden");
+  usuarioEmEdicao = u;
+  el("usuario-nav-transferir").classList.toggle("hidden",
+    !(areaTemCarteira(u.area) && (u.tem_carteira || totalClientesUsuario(u))));
+  mostrarPainelUsuario("dados");
   usuarioPendentes.classList.add("hidden");
   usuarioCarteira.atualizar();
   inputUsuarioResponsavel.value = u.nome_responsavel || "";

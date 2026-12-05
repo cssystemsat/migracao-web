@@ -5341,17 +5341,49 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .modal-usuario .form-credencial > input, .modal-usuario .form-credencial > select { width: 100%; margin: 0; }
 .modal-usuario #usuarios-lote-painel .form-credencial-botoes { flex-wrap: wrap; }
 
-/* Modal de usuário em seções (2026-12-05): Identificação → Supervisão →
-   Carteira → Acesso. Espaçamento pela escala --esp-*. */
-.modal-usuario .form-usuario { gap: var(--esp-4); }
-.usuario-secao {
-  display: flex; flex-direction: column; gap: var(--esp-2);
-  margin: 0; padding: var(--esp-3) var(--esp-4) var(--esp-4);
-  border: 1px solid var(--cinza-300); border-radius: var(--radius);
+/* Modal de usuário (2026-12-05): barra lateral + seções com rótulo.
+   Espaçamento pela escala --esp-*. */
+.modal-usuario-largo { width: min(760px, 96vw); }
+.usuario-modal-corpo { display: grid; grid-template-columns: 180px 1fr; min-height: 420px; }
+.usuario-modal-nav {
+  display: flex; flex-direction: column; gap: var(--esp-1);
+  padding: var(--esp-4) var(--esp-3); border-right: 1px solid var(--cinza-300);
+  background: var(--cinza-100);
 }
-.usuario-secao > input, .usuario-secao > select { width: 100%; margin: 0; }
-.usuario-secao legend { padding: 0 var(--esp-1); font-size: 0.8rem; font-weight: 600; color: var(--cinza-700, #374151); }
-.usuario-secao-ajuda { margin: 0; font-size: 0.78rem; color: var(--cinza-500, #6b7280); }
+.usuario-modal-nav-item {
+  text-align: left; padding: var(--esp-2) var(--esp-3); border: 0; border-radius: var(--radius);
+  background: transparent; color: var(--cinza-700); font-size: 0.85rem; cursor: pointer;
+}
+.usuario-modal-nav-item:hover { color: var(--azul); }
+.usuario-modal-nav-item.ativo { color: var(--azul); font-weight: 600; box-shadow: inset 3px 0 0 var(--azul); }
+.usuario-modal-conteudo { padding: var(--esp-4) var(--esp-5); overflow: auto; max-height: 72vh; }
+.form-usuario { display: flex; flex-direction: column; gap: var(--esp-5); }
+.usuario-secao { display: flex; flex-direction: column; gap: var(--esp-2); }
+.usuario-secao + .usuario-secao { padding-top: var(--esp-4); border-top: 1px solid var(--cinza-300); }
+.usuario-secao-titulo { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--cinza-500); }
+.usuario-secao-ajuda { margin: 0; font-size: 0.78rem; color: var(--cinza-500); }
+.usuario-grade { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3) var(--esp-4); }
+.usuario-campo { display: flex; flex-direction: column; gap: var(--esp-1); font-size: 0.78rem; color: var(--cinza-700); }
+.usuario-campo-largo { grid-column: 1 / -1; }
+.usuario-campo input, .usuario-campo select, .form-usuario > .usuario-secao > select, #transferir-form select, #transferir-form textarea {
+  width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--cinza-300); border-radius: var(--radius); font-size: 0.85rem;
+}
+.usuario-modal-rodape { display: flex; justify-content: flex-end; gap: var(--esp-2); }
+.usuario-modal-rodape .btn-primary { width: auto; margin-top: 0; }
+#transferir-form { display: flex; flex-direction: column; gap: var(--esp-3); }
+.acoes-usuario-icone { display: inline-flex; gap: var(--esp-1); }
+.btn-icone {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
+  border: 1px solid var(--cinza-300); border-radius: var(--radius); background: #fff; color: var(--cinza-700); cursor: pointer;
+}
+.btn-icone:hover { background: var(--cinza-100, #f3f4f6); }
+.btn-icone-perigo:hover { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+.btn-icone svg { width: 14px; height: 14px; }
+@media (max-width: 640px) {
+  .usuario-modal-corpo { grid-template-columns: 1fr; }
+  .usuario-modal-nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--cinza-300); }
+  .usuario-grade { grid-template-columns: 1fr; }
+}
 .usuario-check { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: 0.85rem; cursor: pointer; }
 .usuario-check input { flex: none; min-width: 0; width: auto; margin: 0; }
 .usuario-fases { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-4); }

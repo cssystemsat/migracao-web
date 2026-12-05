@@ -67,6 +67,13 @@ def _carregar(sessao, tipo, destino_id, origem_id, cliente_ids):
         raise TransferenciaErro("Escolha o usuário de destino.")
     if origem_id and destino_id == origem_id:
         raise TransferenciaErro("Origem e destino são a mesma pessoa.")
+    # CS só transfere pra CS (CSM/Implantador); Comercial só pra Comercial.
+    area_tipo = usuarios_sql.AREA_CARTEIRA_SEM_FASES if tipo == "comercial" else usuarios_sql.AREA_CARTEIRA_COM_FASES
+    origem = sessao.get(Usuario, origem_id) if origem_id else None
+    if origem and origem.area != area_tipo:
+        raise TransferenciaErro(f"{_nome(origem)} não é da área {area_tipo}: esse tipo não se aplica.")
+    if destino.area != area_tipo:
+        raise TransferenciaErro(f"Destino precisa ser da área {area_tipo}.")
     col_id = getattr(Cliente, TIPOS[tipo][0])
     consulta = sessao.query(Cliente).filter(Cliente.id.not_in(select(ClienteChurn.cliente_id)))
     if origem_id:

@@ -313,6 +313,11 @@ class TransferirCarteiraTest(_BaseSql):
         r = self._post(tipo="implantador", origem_id=self.ana, destino_id=self.bia).get_json()
         self.assertEqual([t["idcentral"] for t in r["transferidos"]], ["on"])
 
+    def test_area_cs_so_para_cs(self):
+        caio = self._criar(usuario="caio", nome_responsavel="Caio", area="Comercial").get_json()["usuario"]["id"]
+        self.assertEqual(self._post(tipo="csm", origem_id=self.ana, destino_id=caio).status_code, 400)
+        self.assertEqual(self._post(tipo="comercial", origem_id=self.ana, destino_id=caio).status_code, 400)
+
     def test_so_adm(self):
         with self.client.session_transaction() as s:
             s["app_usuario_perfil"] = "analista"
