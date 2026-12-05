@@ -771,3 +771,29 @@ NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("das
 NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
 NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
 NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
+
+// Voltar/Avançar do navegador: não empurra uma URL nova, só reflete a que já
+// está na barra de endereço (ou o estado salvo no pushState, se houver).
+window.addEventListener("popstate", (e) => {
+  const resolvido = resolverCaminho(window.location.pathname);
+  const estado = e.state && e.state.tela ? e.state : {};
+  const sub = resolvido.tela === "ficha" ? (resolvido.sub || estado.sub) : estado.sub;
+  if (resolvido.tela === "ficha"
+    && telaNavAtual === "ficha"
+    && fichaClienteAtual?.idcentral === resolvido.idcentral) {
+    fichaOrigem = estado.origem || fichaOrigem;
+    mostrarFichaAba(sub || "geral", { semHistorico: true });
+    return;
+  }
+  irParaTela(
+    estado.tela || resolvido.tela,
+    {
+      semHistorico: true,
+      idcentral: estado.idcentral || resolvido.idcentral,
+      usuarioId: resolvido.usuarioId,
+      sub: sub || resolvido.sub,
+      origem: estado.origem,
+    }
+  );
+});
+
