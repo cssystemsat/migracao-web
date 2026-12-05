@@ -1534,3 +1534,33 @@ para `static/js/navegacao.js` (só movimento, conferido com
 - **Sem PR enquanto só uma pessoa desenvolve** (decisão da usuária):
   commits direto no `main`, com testes passando antes do push. Registrado
   como exceção temporária no `CONTRIBUTING.md`.
+
+## crm.js (2026-12-05)
+
+Terceiro arquivo da "Divisão do script.js por assunto": `static/js/crm.js`
+(~2 mil linhas), carregado entre `navegacao.js` e `script.js`. Ordem geral
+passa a ser `nucleo.js` → `navegacao.js` → arquivos de tela → `script.js`,
+com a partida do app sempre no fim do `script.js`.
+
+- **O que entrou** (decisão da usuária): Dashboard CRM, CRM → Clientes,
+  NPS, Flags (quadro e componentes), página de Churn e formulário de
+  cancelamento, CRM → Projetos. **Não entrou:** a Ficha, inclusive "Flag na
+  Ficha" e a tag "Cancelado em" do cabeçalho, que vão para o `ficha.js`.
+- **Seções com título enganoso**, cortadas pelo conteúdo e não pelo título:
+  "CRM: Churn" termina em `carregarChurn`; depois dela, na mesma seção,
+  vêm os dashboards de Implantação/Onboarding (`carregarDashboardImplantacao`
+  e seguintes), que ficaram no `script.js`. "CRM → Projetos" só tem
+  Projetos até o botão "Novo"; o resto (~1.590 linhas: objetivos de
+  implantação, diagnóstico de prontidão, impedimentos, e-mail de
+  boas-vindas, acessos) é da Ficha e ficou no `script.js`.
+- **Carregamento:** os 49 pontos que rodam ao carregar o `crm.js` usam só
+  `el`/`USUARIO_PERFIL_ATUAL` do `nucleo.js` e nomes do próprio `crm.js`
+  (conferido com parser). Ficha, Implantação e o sininho chamam funções do
+  `crm.js` (`abrirOcorrenciaFlag`, `abrirFormularioChurn`, `desfazerChurn`,
+  `responsavelExibido`…) só dentro de funções, então funciona com o
+  `crm.js` antes do `script.js`.
+- **Lacuna anterior, não corrigida:** a página CRM → Churn não tem botão
+  de exportar. A rota `/api/churn/exportar` existe desde a criação da tela,
+  mas nenhuma versão do front chamou essa rota (conferido no histórico do
+  git), apesar da entrada "Tela Churn do CRM… (2026-11-26)" citar
+  "exportar Excel".

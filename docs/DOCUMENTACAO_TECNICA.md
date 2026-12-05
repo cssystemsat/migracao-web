@@ -392,10 +392,21 @@ aplicação.
     (`resolverCaminho(location.pathname)` + `irParaTela`, no fim do
     `script.js`) continuam no `script.js` e usam esses nomes no
     carregamento, por isso este arquivo vem antes dele.
+  - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
+    estado), CRM → Clientes, CRM → NPS (inclui `irParaFicha`), quadro de
+    Flags e os componentes de flag (modal da ocorrência, encerrar, nova
+    flag), formulário de churn/cancelamento (usado também pela Ficha e pelo
+    "Virou churn"), página CRM → Churn e CRM → Projetos (lista, "escolher
+    cliente" e modal "Novo projeto"). Ficam fora: Flag na Ficha e a tag
+    "Cancelado em" (vão para o `ficha.js`), a aba Projetos da Ficha
+    (`construirCardProjeto`, `requisicaoProjeto`), os dashboards de
+    Implantação/Onboarding e a lista Onboarding/Ongoing.
   - `static/script.js` — todo o resto, até ser dividido nos próximos PRs.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
-    `js/navegacao.js`, `script.js`. Todos dividem o mesmo escopo global, então uma função de
+    `js/navegacao.js`, arquivos de tela (hoje `js/crm.js`), `script.js`.
+    A partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
+    `script.js`. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
   - **Regra da ordem:** código que roda ao carregar o arquivo (listener
     registrado no topo, `const x = el(...)`, IIFE, chamada solta) só pode
