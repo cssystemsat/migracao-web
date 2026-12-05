@@ -16,7 +16,7 @@ from models import HistoricoCliente, LogAuditoria, LogAuditoriaMudanca
 logger = logging.getLogger(__name__)
 
 # Rótulo de exibição em historico_cliente.origem, por entidade que originou a ação.
-ORIGEM_HISTORICO_POR_ENTIDADE = {"cliente": "Cliente", "tarefa": "Tarefa", "projeto": "Projeto"}
+ORIGEM_HISTORICO_POR_ENTIDADE = {"cliente": "Cliente", "tarefa": "Tarefa", "projeto": "Projeto", "churn": "Churn"}
 
 
 def diff_campos(doc_atual: dict, doc_novo: dict, rotulos: dict) -> list:

@@ -1,0 +1,207 @@
+"""Registro de churn pela Ficha (2026-12-05): rotas /api/clientes/<id>/churn,
+fase automática como "tipo", validação, edição sem perder o registro
+original, auditoria só do que mudou, desfazer, permissão e ligação com a
+flag aberta."""
+import unittest
+from unittest.mock import patch
+
+from sqlalchemy import create_engine, event, select
+from sqlalchemy.orm import sessionmaker
+
+import app
+import clientes_sql
+import db_sql
+import flags_sql
+from models import Base, Cliente, ClienteChurn, Usuario
+
+AUTOR = ("u1", "Ana")
+
+
+class _Base(unittest.TestCase):
+    def setUp(self):
+        self.engine = create_engine("sqlite:///:memory:", future=True)
+        event.listen(self.engine, "connect", lambda c, _: c.execute("PRAGMA foreign_keys=ON"))
+        Base.metadata.create_all(self.engine)
+        self.SessionLocal = sessionmaker(bind=self.engine, future=True, expire_on_commit=False)
+        p = patch.object(db_sql, "SessionLocal", self.SessionLocal)
+        p.start()
+        self.addCleanup(p.stop)
+        self.addCleanup(self.engine.dispose)
+        with self.SessionLocal() as s:
+            s.add(Usuario(id="u1", usuario="ana", usuario_norm="ana", senha_hash="x", nome="Ana"))
+            s.flush()
+            # Em implantação (tem_implantacao padrão, não implantado).
+            s.add(Cliente(idcentral="c1", cliente="Central Impl", estagio="onboarding"))
+            s.add(Cliente(idcentral="c2", cliente="Central Onb", estagio="onboarding", implantado=True))
+            s.add(Cliente(idcentral="c3", cliente="Central Ong", estagio="ongoing", implantado=True))
+            s.commit()
+            ids = {c.idcentral: c.id for c in s.scalars(select(Cliente))}
+        self.impl, self.onb, self.ong = ids["c1"], ids["c2"], ids["c3"]
+
+        self.client = app.app.test_client()
+        self._login("analista")
+        p = patch.object(app, "registrar_acao")
+        self.reg = p.start()
+        self.addCleanup(p.stop)
+
+    def _login(self, perfil):
+        with self.client.session_transaction() as s:
+            s["app_ok"] = True
+            s["app_usuario_id"] = "u1"
+            s["app_usuario_nome"] = "Ana"
+            s["app_usuario_perfil"] = perfil
+
+    def _registrar(self, cid, **extra):
+        corpo = {"data_saida": "2026-12-01", "motivo_cancelamento": "Fechou a empresa", **extra}
+        return self.client.put(f"/api/clientes/{cid}/churn", json=corpo)
+
+    def _churn_bd(self, cid):
+        with self.SessionLocal() as s:
+            return s.get(ClienteChurn, cid)
+
+
+class ChurnFaseTest(_Base):
+
+    def test_fase_automatica_nos_tres_casos_e_tipo_do_corpo_ignorado(self):
+        for cid, esperado in ((self.impl, "Implantação"), (self.onb, "Onboarding"), (self.ong, "Ongoing")):
+            r = self._registrar(cid, tipo="Inventado")
+            self.assertEqual(r.status_code, 200, r.get_json())
+            self.assertTrue(r.get_json()["novo"])
+            self.assertEqual(r.get_json()["churn"]["tipo"], esperado)
+            self.assertEqual(self._churn_bd(cid).tipo, esperado)
+
+    def test_get_traz_cliente_fase_e_churn(self):
+        d = self.client.get(f"/api/clientes/{self.impl}/churn").get_json()
+        self.assertEqual(d["cliente"], {"id": self.impl, "nome": "Central Impl", "idcentral": "c1"})
+        self.assertEqual(d["fase"], "Implantação")
+        self.assertIsNone(d["churn"])
+        self._registrar(self.impl)
+        d = self.client.get(f"/api/clientes/{self.impl}/churn").get_json()
+        self.assertEqual(d["churn"]["motivo_cancelamento"], "Fechou a empresa")
+        self.assertEqual(d["churn"]["registrado_por"], "Ana")
+        self.assertEqual(self.client.get("/api/clientes/9999/churn").status_code, 404)
+
+    def test_servico_devolve_none_pra_cliente_inexistente(self):
+        self.assertIsNone(clientes_sql.registrar_churn(9999, {"data_saida": "2026-12-01"}))
+
+
+class ChurnValidacaoTest(_Base):
+
+    def test_obrigatorios_no_registro(self):
+        r = self.client.put(f"/api/clientes/{self.impl}/churn", json={"motivo_cancelamento": "x"})
+        self.assertEqual(r.status_code, 400)
+        r = self.client.put(f"/api/clientes/{self.impl}/churn", json={"data_saida": "01/12/2026", "motivo_cancelamento": "x"})
+        self.assertEqual(r.status_code, 400)
+        r = self.client.put(f"/api/clientes/{self.impl}/churn", json={"data_saida": "2026-12-01", "motivo_cancelamento": "  "})
+        self.assertEqual(r.status_code, 400)
+        self.assertIsNone(self._churn_bd(self.impl))
+        self.reg.assert_not_called()
+
+    def test_boleto_invalido(self):
+        for valor in ("abc", -1, "-0.5", "nan", "inf"):
+            r = self._registrar(self.impl, boleto_valor=valor)
+            self.assertEqual(r.status_code, 400, valor)
+        self.assertIsNone(self._churn_bd(self.impl))
+        r = self._registrar(self.impl, boleto_valor="199,90")
+        self.assertEqual(r.get_json()["churn"]["boleto_valor"], 199.9)
+
+    def test_motivo_nunca_vazio_na_edicao(self):
+        self._registrar(self.impl)
+        r = self.client.put(f"/api/clientes/{self.impl}/churn", json={"motivo_cancelamento": ""})
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self._churn_bd(self.impl).motivo_cancelamento, "Fechou a empresa")
+
+
+class ChurnEdicaoTest(_Base):
+
+    def test_edicao_mantem_tipo_e_registro_e_audita_so_o_que_mudou(self):
+        self._registrar(self.impl, boleto_valor=100)
+        original = self._churn_bd(self.impl)
+        self.reg.reset_mock()
+        # Cliente muda de fase depois do cancelamento: o tipo não acompanha.
+        with self.SessionLocal() as s:
+            s.get(Cliente, self.impl).estagio = "ongoing"
+            s.commit()
+        self._login("adm")
+        with self.client.session_transaction() as s:
+            s["app_usuario_nome"] = "Outra Pessoa"
+        r = self.client.put(f"/api/clientes/{self.impl}/churn", json={
+            "data_saida": "2026-12-03", "motivo_cancelamento": "Fechou a empresa",
+            "motivo_csm": "Sem contato", "boleto_valor": 100, "tipo": "Ongoing",
+        })
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertFalse(r.get_json()["novo"])
+        depois = self._churn_bd(self.impl)
+        self.assertEqual(depois.tipo, "Implantação")
+        self.assertEqual((depois.registrado_por, depois.registrado_em), (original.registrado_por, original.registrado_em))
+        self.assertEqual(depois.motivo_cliente, "")  # ausente no corpo: fica como está
+
+        self.reg.assert_called_once()
+        kw = self.reg.call_args.kwargs
+        self.assertEqual((kw["acao"], kw["entidade_tipo"], kw["titulo"], kw["cliente_id"]),
+                         ("editar", "churn", "Cancelamento editado", self.impl))
+        self.assertEqual(
+            [(m["campo"], m["valor_de"], m["valor_para"]) for m in kw["mudancas"]],
+            [("data_saida", "01/12/2026", "03/12/2026"), ("motivo_csm", "", "Sem contato")],
+        )
+
+    def test_edicao_sem_mudanca_nao_audita(self):
+        self._registrar(self.impl)
+        self.reg.reset_mock()
+        self.assertEqual(self._registrar(self.impl).status_code, 200)
+        self.reg.assert_not_called()
+
+    def test_auditoria_do_registro_e_do_boleto_em_reais(self):
+        self._registrar(self.impl)
+        kw = self.reg.call_args.kwargs
+        self.assertEqual((kw["acao"], kw["entidade_tipo"], kw["cliente_id"]), ("criar", "churn", self.impl))
+        self.assertEqual(kw["titulo"], "Cancelamento registrado (saída em 01/12/2026)")
+        self.client.put(f"/api/clientes/{self.impl}/churn", json={"boleto_valor": "1234.5"})
+        [m] = self.reg.call_args.kwargs["mudancas"]
+        self.assertEqual((m["valor_de"], m["valor_para"]), ("", "R$ 1.234,50"))
+
+
+class ChurnDesfazerEPermissaoTest(_Base):
+
+    def test_desfazer(self):
+        self._registrar(self.impl)
+        r = self.client.delete(f"/api/clientes/{self.impl}/churn")
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertIsNone(self._churn_bd(self.impl))
+        self.assertEqual(self.reg.call_args.kwargs["titulo"], "Cancelamento desfeito — cliente voltou a ser ativo")
+        self.assertEqual(self.client.delete(f"/api/clientes/{self.impl}/churn").status_code, 400)
+
+    def test_visualizacao_le_mas_nao_altera(self):
+        self._registrar(self.impl)
+        self._login("visualizacao")
+        self.assertEqual(self.client.get(f"/api/clientes/{self.impl}/churn").status_code, 200)
+        self.assertEqual(self._registrar(self.onb).status_code, 403)
+        self.assertEqual(self.client.delete(f"/api/clientes/{self.impl}/churn").status_code, 403)
+        self.assertIsNone(self._churn_bd(self.onb))
+        self.assertIsNotNone(self._churn_bd(self.impl))
+
+    def test_registrar_encerra_flag_aberta_como_virou_churn(self):
+        f = flags_sql.abrir(self.ong, "red", "Reclamação", AUTOR)
+        self.assertEqual(self._registrar(self.ong).status_code, 200)
+        enc = flags_sql.obter(f["id"])
+        self.assertEqual(enc["desfecho"], "virou_churn")
+        self.assertFalse(enc["aberta"])
+        # desfazer não reabre
+        self.client.delete(f"/api/clientes/{self.ong}/churn")
+        self.assertIsNone(flags_sql.ocorrencia_aberta(self.ong))
+
+
+class FichaTrazChurnTest(_Base):
+
+    def test_api_ficha_inclui_churn(self):
+        with patch.object(app.credenciais_sql, "obter_credencial_cliente", return_value=None), \
+             patch.object(app.cliente_documentos_sql, "listar_metadados", return_value=[]):
+            d = self.client.get("/api/ficha/c3").get_json()
+            self.assertIsNone(d["implantacao"]["churn"])
+            self._registrar(self.ong)
+            d = self.client.get("/api/ficha/c3").get_json()
+        self.assertEqual(d["implantacao"]["churn"]["tipo"], "Ongoing")
+
+
+if __name__ == "__main__":
+    unittest.main()

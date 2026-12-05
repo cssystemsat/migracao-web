@@ -1,6 +1,7 @@
 import base64
 import io
 import json
+import math
 import os
 import re
 import secrets
@@ -10,7 +11,7 @@ import unicodedata
 import uuid
 import zipfile
 import zlib
-from datetime import datetime
+from datetime import date, datetime
 from functools import wraps
 from zoneinfo import ZoneInfo
 
@@ -2427,7 +2428,9 @@ def listar_clientes():
 # (desde 2026-12-01 a implantação é trilha paralela). Aplicado no backend
 # (criar/editar cliente); desmarcar "implantado" em Ongoing é recusado.
 FASES_SEMPRE_IMPLANTADO = ("ongoing",)
-ROTULOS_FASE = {"implantacao": "Implantação", "onboarding": "Onboarding", "ongoing": "Ongoing"}
+# Rótulos das fases moram em clientes_sql (o registro de churn grava o rótulo
+# da fase como "tipo"); importado aqui pra app.ROTULOS_FASE continuar valendo.
+from clientes_sql import ROTULOS_FASE  # noqa: E402
 
 
 def _garantir_implantado_por_fase(cliente):
@@ -3459,8 +3462,10 @@ def notificar_flag(flag_id):
 @app.route("/api/flags/<int:flag_id>/encerrar", methods=["POST"])
 def encerrar_flag(flag_id):
     """Caminho único de encerramento (quadro → Resolvida e Ficha → Encerrar).
-    Desfecho "virou_churn": hoje só fica registrado na flag (o registro de
-    churn no app é um projeto separado — ver flags_sql.encerrar)."""
+    Desfecho "virou_churn" escolhido aqui só fica registrado na flag (não cria
+    churn): a tela abre em seguida o formulário de cancelamento do cliente
+    (registro de churn pela Ficha, 2026-12-05), que pode ser fechado sem
+    registrar — ver flags_sql.encerrar."""
     data = request.get_json(force=True) or {}
     flag, erro = _flag_executar(lambda: flags_sql.encerrar(
         flag_id, str(data.get("resolucao") or ""), str(data.get("desfecho") or ""), _usuario_autor()))
@@ -4187,6 +4192,122 @@ def listar_churn():
         if not (r.get("idcentral") and r["idcentral"] in chaves_app)
     ]
     return jsonify(ok=True, registros=registros_app + planilha, aviso=aviso)
+
+
+# --- Registro de churn pela Ficha (2026-12-05) ---------------------------------
+# Um formulário só (Ficha "⋯", tag "Cancelado em …" e flag encerrada como
+# "virou churn"). O "tipo" é a fase do cliente no registro, gravada por
+# clientes_sql.registrar_churn — a rota ignora "tipo" do corpo.
+CHURN_CAMPOS_TEXTO = {
+    "motivo_cancelamento": "Motivo do cancelamento", "motivo_cliente": "Motivo cliente",
+    "motivo_csm": "Motivo CSM", "motivo_financeiro": "Motivo financeiro",
+    "motivo_comercial": "Motivo comercial",
+}
+CHURN_ROTULOS = {"data_saida": "Data de saída", **CHURN_CAMPOS_TEXTO, "boleto_valor": "Valor do boleto"}
+CHURN_TEXTO_MAX = 4000
+
+
+def _churn_valor_legivel(campo, valor):
+    if campo == "data_saida":
+        return clientes_sql._iso_para_br(valor)
+    if campo == "boleto_valor":
+        return clientes_sql._formatar_brl(valor) if valor is not None else ""
+    return valor or ""
+
+
+def _churn_auditar(cliente, acao, titulo, mudancas=None, descricao=None):
+    registrar_acao(
+        acao=acao, entidade_tipo="churn", entidade_id=cliente["id"], entidade_nome=cliente["cliente"],
+        mudancas=mudancas, titulo=titulo, cliente_id=cliente["id"], idcentral=cliente.get("idcentral") or "",
+        cliente_nome=cliente["cliente"], descricao=descricao,
+    )
+
+
+@app.route("/api/clientes/<int:cliente_id>/churn", methods=["GET"])
+def obter_churn_cliente(cliente_id):
+    """O que o formulário precisa pra abrir: cliente, fase atual e o churn
+    (null = cliente ativo). Liberado pra todos os perfis (Visualização lê)."""
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    if not cliente:
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    return jsonify(
+        ok=True,
+        cliente={"id": cliente["id"], "nome": cliente["cliente"], "idcentral": cliente.get("idcentral") or ""},
+        fase=clientes_sql.fase_atual_do_cliente_id(cliente_id),
+        churn=clientes_sql.obter_churn(cliente_id),
+    )
+
+
+@app.route("/api/clientes/<int:cliente_id>/churn", methods=["PUT"])
+@requer_operador
+def salvar_churn_cliente(cliente_id):
+    """Registra (cliente ativo) ou edita (já cancelado). Numa edição, campo
+    ausente no corpo fica como está."""
+    data = request.get_json(force=True) or {}
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    if not cliente:
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    antes = clientes_sql.obter_churn(cliente_id)
+
+    campos = {}
+    if "data_saida" in data or not antes:
+        data_saida = str(data.get("data_saida") or "").strip()
+        try:
+            date.fromisoformat(data_saida)
+        except ValueError:
+            return jsonify(ok=False, error="Informe a data de saída."), 400
+        campos["data_saida"] = data_saida
+    for campo in CHURN_CAMPOS_TEXTO:
+        if campo in data:
+            campos[campo] = str(data.get(campo) or "").strip()[:CHURN_TEXTO_MAX]
+    if not antes or "motivo_cancelamento" in campos:
+        if not campos.get("motivo_cancelamento"):
+            return jsonify(ok=False, error="Informe o motivo do cancelamento."), 400
+    if "boleto_valor" in data:
+        bruto = data.get("boleto_valor")
+        if bruto in (None, ""):
+            campos["boleto_valor"] = None
+        else:
+            try:
+                valor = float(str(bruto).replace(",", "."))
+            except ValueError:
+                valor = None
+            if valor is None or not math.isfinite(valor) or valor < 0:
+                return jsonify(ok=False, error="Valor do boleto inválido (use um número maior ou igual a zero)."), 400
+            campos["boleto_valor"] = round(valor, 2)
+
+    resultado = clientes_sql.registrar_churn(cliente_id, campos, _usuario_atual_nome(), autor=_usuario_autor())
+    if not resultado:
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    churn, novo = resultado
+
+    if novo:
+        _churn_auditar(cliente, "criar",
+                       f"Cancelamento registrado (saída em {clientes_sql._iso_para_br(churn['data_saida'])})",
+                       descricao=churn["motivo_cancelamento"])
+    else:
+        mudancas = [
+            {"campo": c, "rotulo": r, "valor_de": _churn_valor_legivel(c, antes.get(c)),
+             "valor_para": _churn_valor_legivel(c, churn.get(c))}
+            for c, r in CHURN_ROTULOS.items() if antes.get(c) != churn.get(c)
+        ]
+        if mudancas:
+            _churn_auditar(cliente, "editar", "Cancelamento editado", mudancas)
+    return jsonify(ok=True, churn=churn, novo=novo)
+
+
+@app.route("/api/clientes/<int:cliente_id>/churn", methods=["DELETE"])
+@requer_operador
+def desfazer_churn_cliente(cliente_id):
+    """Cliente volta a ser ativo. A flag encerrada como "virou churn" NÃO
+    reabre (só ganha um evento — flags_sql.ao_desfazer_churn)."""
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    if not cliente:
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    if not clientes_sql.remover_churn(cliente_id, autor=_usuario_autor()):
+        return jsonify(ok=False, error="Este cliente não está cancelado."), 400
+    _churn_auditar(cliente, "excluir", "Cancelamento desfeito — cliente voltou a ser ativo")
+    return jsonify(ok=True)
 
 
 CHURN_EXPORT_COLUNAS = [
@@ -5692,6 +5813,8 @@ def obter_ficha_cliente(idcentral):
     # Ocorrências de flag (aberta + histórico, mais recente primeiro) — tag
     # do cabeçalho com dias, painel da Visão Geral e modal (fase 4).
     implantacao["flags"] = flags_sql.listar_do_cliente(implantacao["id"])
+    # Churn (dict ou None) — tag "Cancelado em …" do cabeçalho sem fetch extra.
+    implantacao["churn"] = clientes_sql.obter_churn(implantacao["id"])
 
     dados_cred = credenciais_sql.obter_credencial_cliente(implantacao["id"])
     credencial_configurada = bool(dados_cred and dados_cred.get("login") and dados_cred.get("senha"))

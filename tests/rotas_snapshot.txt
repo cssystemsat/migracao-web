@@ -24,6 +24,9 @@
 /api/clientes/<int:cliente_id>  [DELETE]  excluir_cliente
 /api/clientes/<int:cliente_id>  [PUT]  editar_cliente
 /api/clientes/<int:cliente_id>/chamados  [GET]  listar_chamados_cliente
+/api/clientes/<int:cliente_id>/churn  [DELETE]  desfazer_churn_cliente
+/api/clientes/<int:cliente_id>/churn  [GET]  obter_churn_cliente
+/api/clientes/<int:cliente_id>/churn  [PUT]  salvar_churn_cliente
 /api/clientes/<int:cliente_id>/comentarios  [GET]  listar_comentarios_cliente
 /api/clientes/<int:cliente_id>/comentarios  [POST]  criar_comentario_cliente
 /api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>  [DELETE]  excluir_comentario_cliente

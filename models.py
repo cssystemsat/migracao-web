@@ -572,9 +572,10 @@ class ClienteChurn(Base):
     Só guarda o que é do cancelamento em si; persona, CSM, vendedor, data de
     entrada etc. vêm do próprio Cliente (sem duplicar). Cliente com churn sai
     das listas e contagens de cliente ativo (ver clientes_sql._filtro_ativo),
-    mas continua existindo — a Ficha segue acessível. Ainda não há tela pra
-    registrar (decisão da usuária em 2026-11-30: só preparar); as funções
-    ficam em clientes_sql.registrar_churn/remover_churn."""
+    mas continua existindo — a Ficha segue acessível. Registrado pela Ficha
+    (2026-12-05: "⋯" → "Registrar cancelamento", tag "Cancelado em …");
+    `tipo` = fase do cliente no registro, automático. As funções ficam em
+    clientes_sql.registrar_churn/remover_churn."""
 
     __tablename__ = "cliente_churn"
 
