@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import selectinload
 
 import db_sql
+import filtros_sql
 from models import Cliente, ClienteObjetivo, ClienteObjetivoImpedimento
 
 _FUSO_BR = ZoneInfo("America/Sao_Paulo")
@@ -229,6 +230,10 @@ def estatisticas_dashboard_impedimentos(limite_clientes=10, hoje=None):
             .join(Cliente, Cliente.id == ClienteObjetivo.cliente_id)
             .all()
         )
+        # Impedimento ativo de cliente cancelado não bloqueia mais nada:
+        # sai de "ativos" e de "clientes mais atrasados" (2026-12-05). O
+        # histórico (total, resolvidos, tempo de resolução) continua.
+        cancelados = filtros_sql.ids_clientes_cancelados(sessao)
 
     total_ativos = 0
     total_resolvidos = 0
@@ -249,6 +254,8 @@ def estatisticas_dashboard_impedimentos(limite_clientes=10, hoje=None):
         cat = por_categoria.setdefault((imp.responsabilidade, imp.categoria), {"total": 0, "ativos": 0})
         cat["total"] += 1
         if imp.status == "ativo":
+            if cliente_id in cancelados:
+                continue
             total_ativos += 1
             resp["ativos"] += 1
             cat["ativos"] += 1
@@ -262,7 +269,7 @@ def estatisticas_dashboard_impedimentos(limite_clientes=10, hoje=None):
     dias_por_cliente = {}  # cliente_id -> {cliente_id, idcentral, cliente_nome, dias, objetivos: [...]}
     for objetivo_id, info in por_objetivo.items():
         ativos = [i for i in info["impedimentos"] if i["status"] == "ativo"]
-        if not ativos:
+        if not ativos or info["cliente_id"] in cancelados:
             continue
         dias = dias_impedimento_objetivo(ativos, hoje=hoje)
         if dias <= 0:

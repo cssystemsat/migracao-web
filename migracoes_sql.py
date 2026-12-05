@@ -12,6 +12,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import case, func, or_
 
 import criptografia
+import filtros_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 import migracao_status
 from models import Migracao, MigracaoModeloComando, MigracaoVeiculo
@@ -612,9 +613,14 @@ def excluir_modelo(modelo_id):
 def _contar_por_coluna(coluna, valores, padrao):
     # 1 SELECT só: `coluna` nunca é NULL (sempre tem default no model), então
     # o total é a soma dos grupos — não precisa de uma 2ª consulta repetindo
-    # a mesma contagem só pra pegar o agregado total.
+    # a mesma contagem só pra pegar o agregado total. Migração de cliente
+    # cancelado (churn) não conta nos dashboards (2026-12-05).
     with obter_sessao_leitura() as sessao:
-        linhas = dict(sessao.query(coluna, func.count(coluna)).group_by(coluna).all())
+        linhas = dict(
+            sessao.query(coluna, func.count(coluna))
+            .filter(filtros_sql.cliente_ativo(Migracao.cliente_id))
+            .group_by(coluna).all()
+        )
     total = sum(linhas.values())
     contagem = {v: linhas.get(v, 0) for v in valores}
     contagem[padrao] = contagem.get(padrao, 0) + sum(c for v, c in linhas.items() if v not in valores)

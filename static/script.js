@@ -1078,8 +1078,15 @@ function clienteUsaMarcos(c) {
   return !!c && (c.tem_implantacao !== false || c.fase_entrada === "onboarding");
 }
 
+// Cliente cancelado (churn): `em_churn` nas listas (/api/clientes), `churn`
+// na Ficha (/api/ficha). Cancelado nunca está atrasado — em nenhum lugar do
+// sistema (decisão da usuária, 2026-12-05).
+function clienteCancelado(c) {
+  return !!(c && (c.em_churn || c.churn));
+}
+
 function clienteAtrasadoNoMarco(c) {
-  return c.etapa !== "concluido" && marcoAtrasado(c.data_entrada, c.etapa, c.marcos_concluidos);
+  return !clienteCancelado(c) && c.etapa !== "concluido" && marcoAtrasado(c.data_entrada, c.etapa, c.marcos_concluidos);
 }
 
 // Motivo do atraso — árvore de decisão do Playbook SSX (seção 17). As chaves
@@ -2190,7 +2197,8 @@ function renderizarSubmenuMarcos() {
       sub.textContent = info.nome;
       nome.appendChild(sub);
     }
-    const prazo = textoPrazoMarco(cliente.data_entrada, marco, concluidos);
+    // Cliente cancelado: marco não tem mais prazo (nem atraso, nem "Faltam").
+    const prazo = clienteCancelado(cliente) ? null : textoPrazoMarco(cliente.data_entrada, marco, concluidos);
     if (prazo) {
       const linhaPrazo = document.createElement("small");
       linhaPrazo.className = `subitem-prazo ${prazo.classe}`;
@@ -2224,7 +2232,7 @@ function renderizarSubmenuMarcos() {
       status.classList.add("concluido");
     } else {
       status.textContent = `${feitos}/${total}`;
-      if (marcoAtrasado(cliente.data_entrada, marco, concluidos)) {
+      if (!clienteCancelado(cliente) && marcoAtrasado(cliente.data_entrada, marco, concluidos)) {
         status.classList.add("atrasado");
         btn.title = "Atrasado";
       }
@@ -2391,13 +2399,13 @@ function renderizarPainelMarco() {
   const partes = [];
   if (info) partes.push(`${info.dono} · dias ${info.inicio}–${IMPLANTACAO_MARCO_PRAZOS[marco]}`);
   partes.push(`${feitos} de ${total} ite${total === 1 ? "m feito" : "ns feitos"}`);
-  const prazo = dataPrazoMarco(cliente.data_entrada, marco);
+  const prazo = clienteCancelado(cliente) ? null : dataPrazoMarco(cliente.data_entrada, marco);
   if (prazo) partes.push(`prazo: ${prazo}`);
   implantacaoMarcoResumo.className = "marco-resumo";
   if (concluidos.includes(marco)) {
     partes.push("Concluído");
     implantacaoMarcoResumo.classList.add("concluido");
-  } else if (marcoAtrasado(cliente.data_entrada, marco, concluidos)) {
+  } else if (!clienteCancelado(cliente) && marcoAtrasado(cliente.data_entrada, marco, concluidos)) {
     partes.push("Atrasado");
     implantacaoMarcoResumo.classList.add("atrasado");
   }
@@ -24166,7 +24174,7 @@ async function carregarDashboardNovo() {
     insights.innerHTML = "";
     // Atrasados/Parados/Tempo nos marcos/Funil são de marcos = onboarding:
     // moraram pro Dashboard de Onboarding (carregarDashboardOnboarding).
-    insights.appendChild(renderDashboardFlags(clientes));
+    insights.appendChild(renderDashboardFlags(clientes.filter((c) => !clienteCancelado(c))));
     insights.appendChild(renderDashboardVeiculosStatus(data));
   } catch (err) {
     // Silencioso — os tiles ficam com "–" e o resto do app continua normal.
@@ -25624,7 +25632,7 @@ async function carregarDashboardImplantacao() {
     // populado mesmo que a usuária não tenha passado pela tela de lista antes.
     if (dataClientes.ok) implantacaoClientesCache = dataClientes.clientes || [];
     const clientesImplantacao = dataClientes.ok
-      ? (dataClientes.clientes || []).filter((c) => c.tem_implantacao !== false)
+      ? (dataClientes.clientes || []).filter((c) => c.tem_implantacao !== false && !clienteCancelado(c))
       : [];
     const insightsClientes = el("di-insights-clientes");
     insightsClientes.innerHTML = "";
@@ -25658,7 +25666,7 @@ el("di-periodo-aplicar").addEventListener("click", () => {
 // tile e a lista de atenção do Dashboard.
 function clientesComMarcoAtrasado(clientes) {
   return clientes
-    .filter((c) => c.etapa !== "concluido" && marcoAtrasado(c.data_entrada, c.etapa, c.marcos_concluidos))
+    .filter(clienteAtrasadoNoMarco)
     .map((c) => ({ ...c, diasAtraso: (diasDesdeEntrada(c.data_entrada) || 0) - IMPLANTACAO_MARCO_PRAZOS[c.etapa] }))
     .sort((a, b) => b.diasAtraso - a.diasAtraso);
 }
@@ -27117,8 +27125,7 @@ function diasDesdeEntrada(dataIso) {
 // cabeçalho, card de Atenção e callout do Progresso) — centraliza aqui pra não
 // triplicar a mesma conta de dias.
 function implantacaoAtrasada(implantacao) {
-  return clienteUsaMarcos(implantacao) && implantacao.etapa !== "concluido"
-    && marcoAtrasado(implantacao.data_entrada, implantacao.etapa, implantacao.marcos_concluidos);
+  return clienteUsaMarcos(implantacao) && clienteAtrasadoNoMarco(implantacao);
 }
 
 function diasAtrasoImplantacao(implantacao) {

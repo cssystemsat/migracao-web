@@ -3,6 +3,7 @@ fase automática como "tipo", validação, edição sem perder o registro
 original, auditoria só do que mudou, desfazer, permissão e ligação com a
 flag aberta."""
 import unittest
+from datetime import datetime, timedelta, timezone
 from unittest.mock import patch
 
 from sqlalchemy import create_engine, event, select
@@ -12,7 +13,11 @@ import app
 import clientes_sql
 import db_sql
 import flags_sql
-from models import Base, Cliente, ClienteChurn, Usuario
+import impedimentos_sql
+import migracoes_sql
+import objetivos_sql
+from models import (Base, Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento, Migracao,
+                    Usuario)
 
 AUTOR = ("u1", "Ana")
 
@@ -189,6 +194,56 @@ class ChurnDesfazerEPermissaoTest(_Base):
         # desfazer não reabre
         self.client.delete(f"/api/clientes/{self.ong}/churn")
         self.assertIsNone(flags_sql.ocorrencia_aberta(self.ong))
+
+
+class CanceladoForaDosDashboardsTest(_Base):
+    """Cliente cancelado não fica atrasado nem conta na situação atual dos
+    dashboards (2026-12-05); o que ele já concluiu segue no histórico."""
+
+    def setUp(self):
+        super().setUp()
+        antigo = datetime.now(timezone.utc) - timedelta(days=90)
+        with self.SessionLocal() as s:
+            for cid in (self.impl, self.onb):
+                atrasado = ClienteObjetivo(cliente_id=cid, nome="Telemetria", prazo_dias=10, criado_em=antigo)
+                s.add_all([atrasado, ClienteObjetivo(cliente_id=cid, nome="Vídeo", feito=True,
+                                                    concluido_em=antigo.date().isoformat(), criado_em=antigo)])
+                s.flush()
+                s.add(ClienteObjetivoImpedimento(
+                    cliente_objetivo_id=atrasado.id, categoria="Infra",
+                    responsabilidade=impedimentos_sql.RESPONSABILIDADES[0],
+                    data_inicio=antigo.date().isoformat(), status="ativo"))
+                s.add(Migracao(cliente_id=cid, status="em_andamento"))
+            s.commit()
+        self._registrar(self.impl)  # impl cancelado; onb segue ativo
+
+    def test_objetivos_atrasados_e_pendentes_so_de_ativo(self):
+        self.assertEqual([o["cliente_id"] for o in objetivos_sql.listar_objetivos_atrasados()], [self.onb])
+        est = objetivos_sql.estatisticas_dashboard_implantacao()
+        self.assertEqual(est["total_objetivos_atrasados"], 1)
+        [tele] = [r for r in est["ranking_objetivos"] if r["nome"] == "Telemetria"]
+        self.assertEqual((tele["atrasados"], tele["pendentes"], tele["usados"]), (1, 1, 2))  # uso = histórico
+        [video] = [r for r in est["ranking_objetivos"] if r["nome"] == "Vídeo"]
+        self.assertEqual(video["concluidos"], 2)  # concluído pelo cancelado continua
+        por_nome = {c["cliente_id"]: c["atrasado"] for c in objetivos_sql.clientes_por_objetivo_nome("Telemetria")}
+        self.assertEqual(por_nome, {self.impl: False, self.onb: True})
+
+    def test_sem_objetivo_bate_com_drill_down(self):
+        est = objetivos_sql.estatisticas_dashboard_implantacao()
+        ids = {c["cliente_id"] for c in objetivos_sql.listar_clientes_sem_objetivo_especifico()}
+        self.assertNotIn(self.impl, ids)
+        self.assertEqual(est["clientes_sem_objetivo"], len(ids))
+
+    def test_impedimentos_ativos_so_de_ativo(self):
+        est = impedimentos_sql.estatisticas_dashboard_impedimentos()
+        self.assertEqual(est["total_ativos"], 1)
+        self.assertEqual([c["cliente_id"] for c in est["clientes_mais_atrasados"]], [self.onb])
+
+    def test_migracoes_do_cancelado_nao_contam(self):
+        por_status, total = migracoes_sql.contar_por_status(["em_andamento"], "em_andamento")
+        self.assertEqual((por_status["em_andamento"], total), (1, 1))
+        self.client.delete(f"/api/clientes/{self.impl}/churn")  # desfez: volta a contar
+        self.assertEqual(migracoes_sql.contar_por_status(["em_andamento"], "em_andamento")[1], 2)
 
 
 class FichaTrazChurnTest(_Base):

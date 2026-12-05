@@ -12,8 +12,9 @@ hoje só o caminho "resolver por nome" é exercido de verdade.
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import func
 
+import filtros_sql
 import objetivos_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, ClienteChurn, ClienteProjeto, Migracao, Usuario
@@ -65,8 +66,9 @@ def _filtro_ativo():
     ATIVO (dashboards, Implantação, carteira) — quem virou churn sai delas e
     passa a contar só na página de Churn (decisão da usuária, 2026-11-30).
     Contagens históricas (ex. tempo médio de implantação, implantações
-    iniciadas no período) NÃO usam isto: o cliente passou por lá de verdade."""
-    return Cliente.id.not_in(select(ClienteChurn.cliente_id))
+    iniciadas no período) NÃO usam isto: o cliente passou por lá de verdade.
+    Mesma regra de filtros_sql.cliente_ativo (usada pelos outros módulos)."""
+    return filtros_sql.cliente_ativo()
 
 
 def _cliente_para_dict(c):

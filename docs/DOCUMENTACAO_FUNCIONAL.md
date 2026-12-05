@@ -156,6 +156,16 @@ contrário de Implantação/Migração, que olham só o processo específico).
 - **Histórico da Ficha** (origem "Churn"): "Cancelamento registrado (saída
   em dd/mm/aaaa)", "Cancelamento editado" (só os campos que mudaram) e
   "Cancelamento desfeito — cliente voltou a ser ativo".
+- **Cancelado nunca está atrasado** (2026-12-05): some a tag "Atrasado", o
+  alerta e o stepper vermelho do Progresso, o bloco de motivo de atraso e o
+  prazo/atraso dos marcos na aba Onboarding. Nos dashboards, o cliente
+  cancelado sai do que é situação atual: objetivos atrasados e pendentes,
+  clientes sem objetivo, impedimentos ativos e "clientes mais atrasados",
+  alerta de ativação (30 dias sem valor percebido), envelhecimento da
+  carteira, flags do painel inicial e migrações ativas/em andamento. O que
+  ele já concluiu continua nas métricas de histórico (objetivos concluídos,
+  tempos, impedimentos resolvidos). Desfazer o cancelamento traz tudo de
+  volta.
 
 ## Ficha do cliente — navegação (2026-12-04)
 

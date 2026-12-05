@@ -1425,6 +1425,20 @@ funções já existiam, faltava a tela. Decisões da usuária:
    estiver cancelado, o formulário não abre, pra não cair numa edição por
    engano.
 
+6. **Cancelado não tem atraso nem entra nos dashboards das áreas** (pedido
+   da usuária no mesmo dia: "se está cancelado não tem como estar
+   atrasado"). Front: `clienteCancelado(c)` (`em_churn` nas listas, `churn`
+   na Ficha) zera atraso de marco em todo lugar. Back: filtro único
+   `filtros_sql.cliente_ativo()` (módulo neutro — `objetivos_sql` não pode
+   importar `clientes_sql`) nas contagens de situação atual dos dashboards
+   de Implantação e inicial (objetivos atrasados/pendentes, sem objetivo,
+   impedimentos ativos, alerta de ativação, migrações). Métricas históricas
+   (concluídos, tempos médios, iniciadas no período, veículos migrados)
+   ficaram como estavam — o comentário de `clientes_sql._filtro_ativo` já
+   dizia que histórico não exclui churn; em aberto com a usuária.
+   Tarefas do cliente cancelado continuam com o status normal (tarefa é
+   trabalho de alguém, não atraso do cliente) — também em aberto.
+
 Auditoria com `entidade_tipo="churn"` (origem "Churn" no Histórico); a
 edição registra só os campos que mudaram (datas em dd/mm/aaaa, boleto em R$)
 e, sem mudança, não registra nada. Fora do escopo desta rodada: desligar a
