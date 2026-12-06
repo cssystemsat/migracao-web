@@ -12,12 +12,18 @@
 - **Frontend**: uma única SPA server-rendered — `templates/index.html`
   (seções por `id`, mostradas/escondidas via JS) + os arquivos de
   `static/js/` (JavaScript puro, sem framework, sem build; ver
-  "Organização de pastas e scripts"). Não usar um framework de frontend aqui
-  sem decisão explícita — é um padrão deliberado deste projeto.
+  "Organização de pastas e scripts"). Migração gradual para React em
+  TypeScript, uma tela por vez (decisão "Organização do código e migração
+  gradual para React" no `HISTORICO_DECISOES.md`): as telas React ficam em
+  `frontend/` e entram como "ilhas" dentro do mesmo `index.html` (ver
+  "Telas React (frontend/)" abaixo). Tela nova nasce em React; tela
+  existente só migra na vez dela.
 - Existe um componente Angular isolado (`standalone-kml-converter/`) fora
   deste padrão — não faz parte do fluxo normal da aplicação, não acoplar
   funcionalidades novas a ele sem necessidade.
-- **Deploy de produção**: Render, via `gunicorn`.
+- **Deploy de produção**: Render, serviço nativo Python, via `gunicorn`
+  (Start Command `gunicorn app:app`). O Build Command também gera o build
+  do frontend React (ver "Telas React (frontend/)").
 
 ## Dados: dois bancos, dois papéis diferentes
 
@@ -506,6 +512,7 @@ aplicação.
     repetido em outro arquivo derruba o arquivo inteiro (SyntaxError);
     `function` repetida não dá erro, a do arquivo carregado depois vence
     em silêncio.
+- Telas React (`frontend/`): ver "Telas React (frontend/)" abaixo.
 - Fluxo de trabalho em dupla (branches, commits, migrações): ver
   `CONTRIBUTING.md`.
 
@@ -681,3 +688,60 @@ mudar a escala, alterar só essa variável.
   → http://127.0.0.1:5000.
 - `scripts/dev/dev_offline_preview.py` está desatualizado (chama funções que
   saíram do `app.py`); use o `servidor_local`.
+- **Frontend React (`frontend/`)**, com Node 22 (o mesmo do Render,
+  `NODE_VERSION`). Uma vez: `cd frontend && npm ci`.
+  - **Só usar as telas React (sem mexer nelas):** `cd frontend && npm run
+    build` gera `static/dist/`; o Flask (qualquer um dos dois acima) já
+    carrega. Sem build o sistema funciona igual, só as telas React mostram
+    o aviso "Tela React não carregada".
+  - **Desenvolvendo tela React:** dois terminais.
+    1. Flask apontando para o Vite:
+       `VITE_DEV_SERVER=http://localhost:5173 .venv/Scripts/python.exe -m scripts.dev.servidor_local`
+       (no PowerShell: `$env:VITE_DEV_SERVER="http://localhost:5173"` antes).
+    2. Vite: `cd frontend && npm run dev`.
+    Abrir **http://localhost:5173** (não a 5052). O Vite serve o código das
+    telas React e repassa para o Flask (proxy) todo o resto: páginas,
+    `/static` e `/api`. Página e API ficam na mesma origem, então o login
+    funciona normal, e a tela React recarrega sozinha ao salvar. Outro
+    Flask: `FLASK_URL=http://127.0.0.1:5000 npm run dev`.
+  - **Testes:** `cd frontend && npm test` (Vitest + Testing Library) e
+    `npm run typecheck`. A suíte Python não depende do Node.
+
+## Telas React (frontend/) (2026-12-06)
+
+- **Estrutura:** `frontend/` com `package.json` próprio (Vite + React +
+  TypeScript). `src/main.tsx` é a entrada; `src/api.ts` tem o fetch único;
+  `src/ilhas.tsx` monta uma raiz React por container; `src/telas/` tem as
+  telas e seus testes (`*.test.tsx`).
+- **Build:** `npm run build` roda o typecheck e gera `static/dist/`
+  (`manifest.json` + `assets/` com hash). `static/dist/` e
+  `frontend/node_modules/` não vão para o git; o Render gera no deploy.
+- **Como entra no `index.html`:** `{{ vite_tags() }}` (helper
+  `vite_assets.py`, registrado no Jinja pelo `app.py`) logo depois do
+  `js/inicio.js`. Lê o `static/dist/manifest.json` e devolve o
+  `<script type="module">` da entrada (mais CSS/preload, se houver). Sem
+  manifest devolve vazio; com `VITE_DEV_SERVER` aponta para o Vite.
+- **Ilha:** cada tela React é registrada pelo `main.tsx` como
+  `window.montarTela<Nome>(container)`. O roteador atual chama essa função
+  ao abrir a tela (`montarIlhaReact` no `navegacao.js`, mapa
+  `ILHAS_REACT_POR_SUB`). Como o build é `type="module"`, ele roda depois
+  dos `<script>` comuns: se a página abre direto na URL da tela, o
+  roteador espera o evento `ilhas-react-prontas`.
+- **Peso:** a entrada (`main.tsx`) vai em toda página e fica mínima
+  (~1 KB gzip). O React e a tela só descem quando a tela abre (`import()`
+  dinâmico de `src/telas/<Tela>.montar.tsx`).
+- **Fetch:** `api<T>(url, init)` em `src/api.ts` trata a resposta igual ao
+  `parseJsonResponse` do `nucleo.js` (mesmas mensagens: sessão expirada,
+  "O servidor demorou para responder…", "Resposta inesperada do
+  servidor."). JSON com `{ok: false}` volta como veio.
+- **Visual:** as telas usam as classes e variáveis do `style.css` (ex.:
+  `dashboard-tiles`, `stat-tile`); nada de CSS próprio por tela.
+- **Tela de teste:** `/ferramentas/teste-react` (sub-tela de Ferramentas
+  sem card, só pela URL), mostra quantos usuários estão online via
+  `/api/presenca`. Serve para conferir build e deploy; sai quando a
+  primeira tela real (Churn, Fase 3) estiver no ar.
+- **Tela nova React, passo a passo:** componente em `src/telas/`,
+  `<Tela>.montar.tsx` chamando `montarIlha`, registro
+  `window.montarTela<Nome>` no `main.tsx`, container no `index.html` e a
+  entrada no `ILHAS_REACT_POR_SUB` (ou o equivalente do roteador para
+  telas fora de Ferramentas).

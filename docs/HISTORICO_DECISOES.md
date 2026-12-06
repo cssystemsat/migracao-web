@@ -399,6 +399,10 @@ Escopo combinado com a usuária, dividido em 2 rodadas:
   não existe neste projeto (LLM e escrita autenticada no Google Sheets).
   Avaliar de novo se a usuária pedir.
 
+> **Atualização (2026-12-06):** a regra "sem lib de gráfico" foi substituída
+> pela decisão "Organização do código e migração gradual para React" (vale
+> para as telas React).
+
 ## Campo `estagio` (onboarding/ongoing) mantido dormente
 
 O cadastro de cliente já tem o campo `estagio` com os valores `implantacao`,
@@ -1822,3 +1826,72 @@ tag do `index.html` passou de `script.js` para `js/inicio.js`; foi a
 - **Correção de documentação:** a descrição do `ficha.js` citava
   `abrirFichaCliente`, que não existe; o nome certo é
   `carregarFichaCliente`.
+
+## Organização do código e migração gradual para React (2026-12-06)
+
+Decisão da usuária, a partir do plano de organização do código (fases 0 a
+3+): o frontend passa a migrar para React, tela por tela, em
+**TypeScript**. O Flask continua sendo o backend e continua servindo o
+`index.html`; as telas React entram como "ilhas" dentro dele, então tela
+antiga (JS puro em `static/js/`) e tela nova (React em `frontend/`)
+convivem até a migração acabar.
+
+- **Substitui a decisão de 26/11** ("Tela Churn do CRM inspirada em outro
+  projeto interno"), que mandava fazer gráficos com divs, sem biblioteca
+  de gráfico, nunca recharts. A partir das telas React, biblioteca de
+  gráfico está liberada; as telas que continuam em JS puro seguem como
+  estão até migrarem.
+- **Substitui também** a regra da `DOCUMENTACAO_TECNICA.md` "não usar um
+  framework de frontend sem decisão explícita": esta é a decisão.
+- **Tela nova nasce em React.** Tela existente só migra na vez dela,
+  inteira, sem mudar comportamento na mesma rodada.
+
+## Fase 2 (fundação React) antes de terminar a Fase 1 (2026-12-06)
+
+Mudança de ordem do plano, pedida pela usuária: da Fase 1 (organização do
+código atual) só a divisão do `script.js` foi feita (ver "Fim da divisão:
+script.js vira js/inicio.js"). A divisão do CSS, a do HTML e os
+Blueprints do Flask ficam para depois; a Fase 2 (fundação React) vem
+agora. Nenhuma tela existente muda na Fase 2.
+
+## Fundação React: frontend/, build no deploy e tela de teste (2026-12-06)
+
+Estrutura descrita em "Telas React (frontend/)" na
+`DOCUMENTACAO_TECNICA.md`. Escolhas desta rodada:
+
+- **Vite + React 19 + TypeScript**, `package.json` próprio em
+  `frontend/`; testes com Vitest + Testing Library (jsdom).
+- **Build em `static/dist/` com `manifest.json`**, fora do git. O Flask
+  lê o manifest (`vite_assets.py`, função `vite_tags()` no Jinja) e
+  coloca as tags no `index.html` depois do `js/inicio.js`. Sem build a
+  tag sai vazia e o resto do sistema funciona igual (a suíte Python não
+  precisa do Node).
+- **Render:** o serviço é nativo Python; o Node já existe na imagem. O
+  Build Command passou a ser
+  `node --version && pip install -r requirements.txt && cd frontend && npm ci --include=dev && npm run build`
+  com `NODE_VERSION=22.16.0` (Vitest e jsdom exigem Node 22.12+/22.13+).
+  `--include=dev` porque Vite e TypeScript são dependências de
+  desenvolvimento e o `npm ci` as pularia se `NODE_ENV=production`. O
+  Start Command continua `gunicorn app:app`. A troca no painel é feita
+  pela usuária antes do merge no main; sem ela o deploy sobe sem
+  `static/dist/` (as telas React mostram o aviso de build ausente).
+- **Ilha:** `window.montarTela<Nome>(container)`, chamada pelo roteador
+  atual (`montarIlhaReact` no `navegacao.js`). O build é
+  `type="module"`, que roda depois dos `<script>` comuns; por isso a
+  entrada avisa com o evento `ilhas-react-prontas` e o roteador espera por
+  ele quando a página abre direto na URL da tela.
+- **React só desce na tela React:** a entrada que vai em toda página tem
+  ~1 KB gzip; React (~69 KB gzip) e a tela vêm por `import()` quando a ilha
+  monta. Quem não abre tela React não baixa nada além disso.
+- **`api.ts`:** fetch único que trata a resposta igual ao
+  `parseJsonResponse` (mesmas mensagens), para as telas React e as
+  antigas falarem a mesma coisa quando o servidor falha.
+- **Tela de teste em `/ferramentas/teste-react`:** sub-tela de
+  Ferramentas sem card na grade (só pela URL), mostra os usuários online
+  (`/api/presenca`). Nenhuma rota do Flask mudou (a sub-tela já é
+  atendida pela rota de Ferramentas). Sai quando a primeira tela real
+  estiver no ar.
+- **Ambiente local:** Vite na 5173 com proxy de tudo que não é dele
+  (páginas, `/static`, `/api`) para o Flask local; o Flask, com
+  `VITE_DEV_SERVER`, aponta as tags para o Vite. Abrindo pela 5173 a
+  sessão funciona sem CORS e a tela React recarrega ao salvar.
