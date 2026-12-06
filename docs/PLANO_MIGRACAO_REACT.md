@@ -1,0 +1,465 @@
+# Plano de organização e migração para React — Central CRC
+
+5 de dez. de 2026 · @Duda — atualizado em 06/12/2026
+
+> **Situação em 06/12/2026**
+>
+> - **Fase 0:** concluída. A migração para React segue, em **TypeScript**.
+> - **Fase 1:** a divisão do `script.js` está concluída (23 arquivos em
+>   `static/js/`). Faltam a divisão do CSS e do HTML e os Blueprints do
+>   `app.py`.
+> - **Fase 2:** concluída antes de terminar a Fase 1, por decisão de
+>   06/12. Os componentes base (`frontend/src/componentes/`) **não**
+>   entraram nela (ver "Fase 2 — Fundação React").
+> - **Render:** o serviço é nativo Python e já tem Node, fixado com
+>   `NODE_VERSION=22.16.0`.
+> - **Próxima:** Fase 3, o piloto da página de Churn.
+>
+> As decisões estão no `HISTORICO_DECISOES.md`, nas entradas
+> "Organização do código e migração gradual para React", "Fase 2 (fundação
+> React) antes de terminar a Fase 1" e "Fundação React: frontend/, build no
+> deploy e tela de teste". Ao longo do texto, as notas que começam com
+> **Atualização** dizem o que mudou em relação ao plano original.
+
+## Resumo
+
+O Flask continua como backend e o frontend migra para React aos poucos, uma
+tela por vez, sem parar a entrega de funcionalidades. Antes da primeira tela
+em React, o código atual é reorganizado em arquivos por assunto, sem mudar
+comportamento; essa parte vale mesmo se a migração para React não seguir.
+
+O problema que isso resolve: todo o frontend está num `script.js` de 34 mil
+linhas e o backend num `app.py` de 10 mil. Arquivos desse tamanho são
+difíceis de navegar e geram conflito sempre que duas frentes mexem neles, e
+cada tela nova reinventa peças que bibliotecas prontas já resolvem, como os
+gráficos da página de Churn.
+
+As fases:
+
+1. **Fase 0, pré-requisitos.** Terminar o churn pela Ficha e definir como o
+   trabalho segue. *Concluída.*
+2. **Fase 1, organizar o código atual.** Dividir `script.js`, `style.css`,
+   `index.html` e `app.py` por assunto, só movendo código. *JS concluído;
+   CSS, HTML e Blueprints pendentes.*
+3. **Fase 2, fundação React.** Vite, pasta `frontend/`, build no Render e
+   componentes base. *Concluída, sem os componentes base.*
+4. **Fase 3, piloto.** A página de Churn em React, com Recharts e as
+   melhorias combinadas. *Próxima.*
+5. **Fase 4 em diante, migração tela a tela.** A Ficha fica por último; o
+   fim é o React assumir a navegação inteira.
+
+## Onde estamos hoje
+
+O backend já está pronto para servir um frontend separado: quase todas as
+rotas devolvem JSON. O que pesa é o tamanho dos arquivos de tela e de rotas.
+
+| Arquivo | Linhas | O que tem |
+|---|---|---|
+| `static/script.js` | 34.077 | Todo o frontend, em cerca de 110 seções marcadas com `// ---` |
+| `app.py` | 10.384 | 303 rotas, das quais 273 em `/api/...` |
+| `static/style.css` | 5.873 | Todo o CSS, com variáveis de tema claro e escuro |
+| `templates/index.html` | 4.727 | Todas as telas e modais numa página só |
+| `models.py` | 1.057 | Modelos SQLAlchemy |
+
+*Contagem do branch main em 05/12/2026.*
+
+> **Atualização (06/12/2026):**
+>
+> - O `static/script.js` não existe mais. O código está em 23 arquivos em
+>   `static/js/` (34.301 linhas no total), e o mapa da divisão está no
+>   `docs/MAPA_DIVISAO_SCRIPT.md`.
+> - Os outros arquivos continuam inteiros: `app.py` tem 10.399 linhas e
+>   303 rotas, `style.css` tem 5.915, `index.html` 4.766 e `models.py`
+>   1.058.
+> - A suíte Python tem 139 testes. O frontend tem os testes do Vitest em
+>   `frontend/`.
+
+O que já funciona bem e a migração aproveita:
+
+- Regras de negócio fora das rotas, nos módulos `*_sql.py` (`clientes_sql`,
+  `flags_sql`, `projetos_sql`…).
+- Componentes únicos catalogados na `DOCUMENTACAO_TECNICA.md` (abas, botões,
+  barra de filtros, escala de espaçamento). Eles viram os primeiros
+  componentes React.
+- Documentação e histórico de decisões mantidos a cada mudança.
+- 117 testes automatizados, incluindo um teste de fumaça que chama todas as
+  rotas GET e um retrato das rotas (`tests/rotas_snapshot.txt`).
+
+## Princípios da migração
+
+Cada passo tem que poder ir para produção sozinho, sem deixar o sistema pela
+metade.
+
+- **Nada para.** Funcionalidades continuam sendo entregues durante toda a
+  migração; nenhuma fase congela o produto.
+- **Uma tela por vez.** Cada tela migrada é testada e publicada antes de
+  começar a próxima.
+- **Organizar não muda comportamento.** Na Fase 1, commits só movem código.
+  Correção ou melhoria vai num commit separado.
+- **Mesmo visual.** O React usa as classes e as variáveis do `style.css`;
+  quem usa o sistema não percebe qual tela é React.
+- **Mesmas rotas.** O React consome as rotas `/api/...` que já existem. Rota
+  nova só quando a tela precisar de um dado que ainda não tem.
+- **Regra de tela nova.** Depois da Fase 2, tela nova nasce em React. Tela
+  existente só migra quando chegar a vez dela no plano.
+- **Decisão registrada.** Cada fase concluída entra no
+  `HISTORICO_DECISOES.md`, e a `DOCUMENTACAO_TECNICA.md` descreve a
+  estrutura nova.
+
+## Fase 0 — Pré-requisitos ✅
+
+A reorganização só começa com o main sem trabalho grande em andamento,
+porque ela mexe em todos os arquivos ao mesmo tempo.
+
+1. ✅ Terminar o registro de churn pela Ficha (branch
+   `feat/registro-churn-ficha`) e fazer o merge no main.
+2. ✅ Decidir se a migração para React segue: a Fase 1 vale de qualquer
+   jeito e já começou; a decisão sobre React fica para antes da Fase 2.
+   **Decidido: segue.**
+3. ✅ Registrar no `HISTORICO_DECISOES.md` a entrada "Organização do código
+   e migração gradual para React". Ela substitui a decisão de 26/11 de não
+   usar biblioteca de gráfico.
+4. ✅ Sem PR enquanto só uma pessoa desenvolve: commits direto no main, com
+   testes e conferência no navegador antes de cada push. A exceção fica
+   registrada no `CONTRIBUTING.md`.
+5. ✅ Decidir JavaScript ou TypeScript para o React. TypeScript pega erro
+   antes de rodar e conta no mercado, mas tem curva de aprendizado; dá para
+   começar em JavaScript e adotar depois. **Decidido: TypeScript desde o
+   início.**
+
+## Fase 1 — Organizar o código atual
+
+> **Status (06/12/2026):** o `script.js` está concluído. Faltam o
+> `style.css`, o `index.html` e o `app.py` em Blueprints. Esse restante
+> ficou para depois da Fase 2 (ver "Fase 2 (fundação React) antes de
+> terminar a Fase 1" no `HISTORICO_DECISOES.md`).
+
+Os arquivos grandes viram vários arquivos por assunto, só movendo código.
+Isso já reduz conflito na dupla e deixa claro o que cada tela usa, o que
+depois guia a migração.
+
+### script.js em arquivos por assunto ✅
+
+O `script.js` vira `static/js/<assunto>.js`, carregados no `index.html` como
+scripts comuns, em ordem. Scripts comuns compartilham as mesmas variáveis
+globais, então o código funciona igual sem precisar de ferramenta de build.
+As seções `// ---` que já existem marcam os cortes.
+
+| Arquivo | O que entra |
+|---|---|
+| `nucleo.js` | `el`, `parseJsonResponse`, formatadores de data e moeda, componentes genéricos (combobox, abas, filtros, menus) |
+| `navegacao.js` | Roteador (`irParaTela`), sidebar, topbar, busca global, tema |
+| `dashboard.js` | Dashboard geral e Dashboard de Implantação |
+| `implantacao.js` | Clientes em implantação, kanban, marcos, linha do tempo, importação |
+| `migracao.js` | Clientes e veículos em migração, sincronização SSX, comandos |
+| `ficha.js` | Cabeçalho, abas, Histórico, notas, tarefas da Ficha |
+| `crm.js` | Dashboard CRM, Clientes, NPS, Flags, Churn, Projetos |
+| `equipe.js` | Equipe, Feed, notificações, usuários, carteira, configurações, Minha Conta |
+| `conversores.js` | Conversores para SSX (KML, clientes, veículos, rastreadores, SIM cards, colaboradores, UO, áreas) e atalhos |
+| `ferramentas.js` | Quebra-String, validador de planilha, deletar veículos, associar rastreadores |
+
+Arquivo que passar de umas 3 mil linhas se divide de novo (por exemplo
+`ficha-historico.js`).
+
+Ordem de carregamento: `nucleo.js` → `navegacao.js` → arquivos de tela →
+`script.js`. No carregamento, cada arquivo só usa o que veio antes dele;
+listeners e funções podem chamar qualquer coisa, porque rodam depois. A
+partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
+`script.js`. O mapa completo da divisão fica em
+`docs/MAPA_DIVISAO_SCRIPT.md`.
+
+> **Atualização (06/12/2026):**
+>
+> - A divisão final seguiu o `MAPA_DIVISAO_SCRIPT.md` e ficou um pouco
+>   diferente da tabela acima. Também existem `usuarios.js`,
+>   `quebra-string.js`, `quebra-string-suntech.js`, a pasta `conversores/`
+>   (8 arquivos) e a Ficha em `ficha.js`, `ficha-historico.js` e
+>   `ficha-abas.js`.
+> - O que sobrou do `script.js` virou `static/js/inicio.js`, carregado por
+>   último. É nele que fica a partida do app.
+> - O build React entra depois do `inicio.js`.
+
+### style.css e index.html — pendente
+
+- **CSS:** `static/css/base.css` (variáveis, tipografia, componentes) mais
+  um arquivo por assunto, com os mesmos nomes dos arquivos de JS.
+- **HTML:** cada tela vira `templates/telas/<tela>.html` e cada modal
+  `templates/modais/<modal>.html`, juntados no `index.html` com
+  `{% include %}` do Jinja. A página final continua idêntica.
+
+### app.py em Blueprints — pendente
+
+As rotas saem do `app.py` para Blueprints do Flask por assunto
+(`rotas/clientes.py`, `rotas/flags.py`, `rotas/churn.py`…), com as mesmas
+URLs. O `app.py` fica só com configuração, login e o registro dos
+Blueprints.
+
+**Cuidado:** Blueprint muda o nome interno das rotas (`criar_cliente` vira
+`clientes.criar_cliente`). Os `url_for(...)` e o `tests/rotas_snapshot.txt`
+precisam acompanhar, e o teste de fumaça confirma que nenhuma URL sumiu.
+
+### Como fazer sem quebrar
+
+1. Um assunto por vez, começando pelo `nucleo.js`.
+2. Commit só de mover. Na revisão, `git diff --color-moved` mostra que nada
+   foi alterado.
+3. A cada assunto, antes do push: rodar a suíte de testes e abrir as telas
+   daquele assunto no navegador.
+4. Atualizar a seção "Organização de pastas e scripts" da
+   `DOCUMENTACAO_TECNICA.md`.
+
+## Fase 2 — Fundação React ✅
+
+> **Status (06/12/2026):** concluída e publicada.
+>
+> - A tela de teste fica em `/ferramentas/teste-react`.
+> - Os detalhes estão em "Telas React (frontend/)" na
+>   `DOCUMENTACAO_TECNICA.md`.
+> - Os **componentes base** (`frontend/src/componentes/`) não foram feitos
+>   nesta fase.
+
+O React entra como "ilhas": cada tela migrada é desenhada pelo React dentro
+da `<section>` que ela já ocupa no `index.html`. O roteador atual continua
+decidindo qual tela aparece.
+
+### Estrutura
+
+- `frontend/`, um projeto Vite + React com `package.json` próprio.
+- `frontend/src/telas/<tela>/`: um ponto de entrada por tela, que registra
+  uma função global de montagem (`window.montarTelaChurn`).
+- `frontend/src/componentes/`: as versões React dos componentes do catálogo
+  (Botão, Modal, Abas, BarraFiltros, Tabela, Gráfico), com as mesmas
+  classes CSS.
+- `frontend/src/api.js`: um fetch único que trata erro do mesmo jeito que o
+  `parseJsonResponse` de hoje.
+- O build gera arquivos em `static/dist/` com um `manifest.json`. Um helper
+  no Flask lê o manifest e coloca as tags `<script>` certas no `index.html`.
+
+> **Atualização (06/12/2026): como ficou**
+>
+> - **TypeScript:** os arquivos são `.ts`/`.tsx`, e o fetch é
+>   `frontend/src/api.ts`.
+> - **Uma entrada só no build:** `frontend/src/main.tsx` registra todas as
+>   funções `window.montarTela<Nome>`. Cada uma carrega a sua tela com
+>   `import()`, então o React e a tela só descem quando a ilha monta.
+> - **Arquivos por tela:** cada tela tem um arquivo `<Tela>.montar.tsx`,
+>   que fica em `frontend/src/telas/`.
+> - **Helper no Flask:** `vite_assets.py`, que fica disponível no Jinja
+>   como `vite_tags()`.
+> - **Componentes base:** a pasta `frontend/src/componentes/` ainda não
+>   existe.
+
+### Como uma tela é montada
+
+```js
+// script.js (roteador atual)
+if (tela === "churn-crm") window.montarTelaChurn(el("tela-churn-crm"));
+```
+
+```jsx
+// frontend/src/telas/churn/main.jsx
+import { createRoot } from "react-dom/client";
+import TelaChurn from "./TelaChurn";
+
+window.montarTelaChurn = (container) => {
+  container._raiz ??= createRoot(container);
+  container._raiz.render(<TelaChurn />);
+};
+```
+
+> **Atualização (06/12/2026):**
+>
+> - **Roteador:** `montarIlhaReact(nome, idContainer)` fica no
+>   `static/js/navegacao.js`. A lista `ILHAS_REACT_POR_SUB` diz qual
+>   sub-tela é React.
+> - **Evento de prontidão:** o build é `type="module"` e roda depois dos
+>   scripts comuns. Por isso a entrada dispara o evento
+>   `ilhas-react-prontas`, e o roteador espera por ele quando a página
+>   abre direto na URL da tela.
+> - **Raiz do React:** `montarIlha` (`frontend/src/ilhas.tsx`) guarda a
+>   raiz num `WeakMap`, no lugar de `container._raiz`.
+
+### Desenvolvimento e deploy
+
+- **Local:** Flask na porta de sempre e `npm run dev` do Vite ao lado, com
+  proxy de `/api` para o Flask. A seção "Ambiente local" da
+  `DOCUMENTACAO_TECNICA.md` ganha esse passo.
+- **Render:** o comando de build passa a rodar `npm ci && npm run build`
+  dentro de `frontend/` antes de instalar o Python. O Node precisa estar
+  disponível no ambiente do serviço.
+- **`.gitignore`:** `frontend/node_modules/` e `static/dist/` ficam fora do
+  repositório; o build roda no deploy.
+- **Testes:** Vitest + Testing Library para os componentes React, rodando
+  junto com a suíte Python antes de cada push.
+
+> **Atualização (06/12/2026):**
+>
+> - **Render:** o serviço é nativo Python e o Node já vem disponível.
+>   - Build Command:
+>     `node --version && pip install -r requirements.txt && cd frontend && npm ci --include=dev && npm run build`
+>   - Variável `NODE_VERSION=22.16.0`.
+>   - O Start Command continua `gunicorn app:app`.
+>   - O `--include=dev` garante que o Vite e o TypeScript sejam
+>     instalados mesmo com `NODE_ENV=production`.
+> - **Local:** o Vite roda na porta 5173 e repassa para o Flask tudo que
+>   não é dele (páginas, `/static`, `/api`). O Flask, com
+>   `VITE_DEV_SERVER`, aponta as tags para o Vite. O passo a passo está em
+>   "Ambiente local", na `DOCUMENTACAO_TECNICA.md`.
+
+A Fase 2 termina quando uma tela de teste simples monta em produção pelo
+caminho acima, sem mudar nada para quem usa o sistema.
+
+## Fase 3 — Piloto: página de Churn
+
+A página CRM → Churn é a primeira tela em React. Ela é isolada, só lê dados
+e é a que mais ganha com uma biblioteca de gráficos, então mede o custo real
+da migração com pouco risco.
+
+### O que a tela passa a ter
+
+- **Gráficos com Recharts**, com tooltip, legenda e animação, no lugar dos
+  SVG desenhados à mão.
+- **Taxa de churn (%)** no período, cancelados divididos pela base ativa,
+  além da contagem.
+- **Evolução mês a mês** em linha: cancelamentos e receita perdida (soma dos
+  boletos).
+- **Cancelamentos por motivo**, que hoje não aparecem.
+- **Os gráficos que já existem:** tempo de casa, tipo (fase), persona,
+  comercial e CSM.
+- **Filtros, tabela e exportar Excel.** Filtros e tabela como hoje; o botão
+  de exportar é novo, porque a rota já existe mas a tela nunca o teve.
+  Reaproveita `/api/churn` e `/api/churn/exportar`.
+- **Clique numa linha abre a Ficha do cliente**, pela função global que já
+  existe.
+
+A taxa de churn precisa do tamanho da base ativa por mês. Se nenhuma rota
+devolver esse número, o piloto inclui uma rota nova de leitura.
+
+### Como avaliar o piloto
+
+Ao final, a dupla compara com a tela atual:
+
+- quanto tempo levou, contando a Fase 2;
+- se o código ficou mais fácil de ler e de mudar;
+- se o deploy e o ambiente local continuaram simples;
+- se alguém que usa o sistema notou diferença fora as melhorias.
+
+Com a resposta, decide-se seguir para a Fase 4 ou parar (ver Riscos).
+
+## Fase 4 em diante — Migração tela a tela
+
+As telas migram das mais isoladas para as mais ligadas ao resto, e a Ficha
+fica por último. Tela nova nasce em React desde o fim da Fase 2, fora desta
+lista.
+
+1. **CRM:** Flags, NPS e Dashboard CRM. São recentes, leem poucas rotas e
+   já seguem os componentes do catálogo.
+2. **Equipe, Feed e Notificações.** Telas de leitura com pouca ligação com
+   a Ficha.
+3. **Configurações, usuários e Minha Conta.** Formulários simples, usados
+   por pouca gente.
+4. **Implantação:** controle, kanban, marcos e Dashboard de Implantação.
+5. **Migração:** clientes, veículos e sincronização SSX.
+6. **Conversores e ferramentas auxiliares.** Funcionam e mudam pouco; só
+   migram quando precisarem de mudança.
+7. **Ficha do cliente**, uma aba por vez: Visão geral, Histórico,
+   Implantação, Onboarding, Ongoing, Migração, Projetos, Financeiro,
+   Informações. O cabeçalho migra junto com a primeira aba.
+
+### Quando a migração termina
+
+Quando a última tela sair do JavaScript antigo:
+
+- o React assume a navegação com React Router, mantendo as URLs de hoje
+  (`/crm/churn`, `/ficha/...`);
+- os arquivos de `static/js/` e as `<section>` do `index.html` são
+  removidos;
+- o `index.html` vira só a página que carrega o React;
+- o Flask fica só como API, login e servidor dos arquivos do build.
+
+## Regras de convivência
+
+Durante a migração, as telas antigas e as telas em React rodam na mesma
+página e conversam por poucas pontes, todas documentadas.
+
+O roteador antigo monta as telas React; as telas React só chamam o lado
+antigo para abrir a Ficha e outras ações globais. Os dois lados leem e
+gravam pelas mesmas rotas do Flask.
+
+- **Pontes pelo `window`, poucas e listadas.** Do antigo para o React:
+  `window.montarTela<Nome>(container)`. Do React para o antigo: funções que
+  já existem, como `carregarFichaCliente(idcentral)`. Toda ponte nova entra
+  numa lista na `DOCUMENTACAO_TECNICA.md`.
+- **Dados sempre frescos.** A tela React busca os dados de novo toda vez
+  que é montada, sem depender dos caches do `script.js`
+  (`implantacaoClientesCache` e outros).
+- **Aviso de mudança por evento.** Quando um lado grava algo que o outro
+  mostra (registrar churn, encerrar flag), ele dispara um evento no
+  `window` (por exemplo `crc:cliente-alterado`, com o id do cliente) e quem
+  estiver na tela recarrega.
+- **CSS compartilhado.** O React usa as classes e as variáveis do
+  `style.css`, incluindo o tema escuro. Estilo novo vai para o arquivo de
+  CSS do assunto, não para dentro do componente.
+- **Permissões iguais.** O perfil do usuário continua vindo do
+  `data-usuario-perfil` do `<body>`, e o Flask continua barrando ações do
+  perfil Visualização.
+- **Testes nos dois lados.** A suíte Python continua cobrindo as rotas; o
+  Vitest cobre os componentes React; o teste de fumaça continua abrindo
+  todas as rotas GET.
+
+> **Atualização (06/12/2026):** as pontes que já existem são
+> `window.montarTela<Nome>(container)` e o evento `ilhas-react-prontas`.
+> As duas estão descritas em "Telas React (frontend/)" na
+> `DOCUMENTACAO_TECNICA.md`.
+
+## Riscos
+
+O maior risco é a migração parar no meio do caminho e o sistema ficar
+dividido entre dois jeitos de fazer tela por muito tempo.
+
+| Risco | Como reduzir |
+|---|---|
+| Dois jeitos de fazer tela convivendo por muito tempo | Regra "tela nova = React"; revisar o andamento a cada tela migrada |
+| Build do frontend quebrar o deploy no Render | Build roda localmente antes do push; comando de build documentado |
+| Telas vanilla e React mostrando dados diferentes | Tela React busca os dados de novo sempre que monta; aviso por evento quando algo muda |
+| Visual da tela React destoar | Mesmas classes e variáveis do `style.css`; comparar lado a lado na revisão |
+| Pouca experiência com React | Piloto pequeno antes de decidir o resto |
+| Conflitos grandes durante a Fase 1 | Commits só de mover, curtos, um assunto por vez |
+| Página mais pesada | Cada tela React carrega só o próprio código; Recharts só nas telas com gráfico |
+
+### Seguir ou parar depois do piloto
+
+- **Seguir** se a tela de Churn ficou mais fácil de mudar, o deploy
+  continuou simples e a dupla quer continuar.
+- **Parar** se o custo foi muito maior que o esperado ou o deploy ficou
+  frágil. Nesse caso a Churn pode ficar em React como tela única, ou voltar
+  para o JavaScript puro com uma biblioteca de gráficos sem React
+  (ApexCharts). A Fase 1 vale de qualquer jeito.
+
+## Próximos passos
+
+- [x] Fazer o merge do registro de churn pela Ficha
+- [x] Fase 1: `nucleo.js` e `navegacao.js`
+- [x] Fase 1: helpers genéricos para o `nucleo.js`
+- [x] Fase 1: `crm.js`
+- [x] Commitar o `docs/MAPA_DIVISAO_SCRIPT.md` aprovado
+- [x] Pendências do mapa: estado e helpers para o `nucleo.js`, Voltar e
+      `irParaFicha` para o `navegacao.js`, botão de Projetos para o `crm.js`
+- [x] Fase 1: `dashboard.js`
+- [x] Pela ordem do mapa: `implantacao.js`, `migracao.js`, `equipe.js`,
+      `usuarios.js`, Quebra-String, `conversores/`, `ferramentas.js` e a
+      Ficha (três arquivos)
+- [x] O que sobrar do `script.js` vira `static/js/inicio.js`, carregado por
+      último
+- [ ] Fase 1: dividir CSS e HTML; `app.py` em Blueprints *(fica para
+      depois, por decisão de 06/12)*
+- [x] Antes da Fase 2: decidir se segue com React e se é JavaScript ou
+      TypeScript, e registrar no `HISTORICO_DECISOES.md` *(segue, em
+      TypeScript)*
+- [x] Conferir se o Render tem Node (`node --version` no comando de build)
+      *(tem; fixado em `NODE_VERSION=22.16.0`)*
+- [x] Fase 2: fundação React (`frontend/`, build em `static/dist/`,
+      `vite_tags()`, `api.ts`, tela de teste, Vitest)
+- [ ] Componentes base em `frontend/src/componentes/` (Botão, Modal, Abas,
+      BarraFiltros, Tabela, Gráfico)
+- [ ] Fase 3: piloto da página de Churn

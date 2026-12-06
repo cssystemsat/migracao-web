@@ -1836,6 +1836,9 @@ Decisão da usuária, a partir do plano de organização do código (fases 0 a
 antiga (JS puro em `static/js/`) e tela nova (React em `frontend/`)
 convivem até a migração acabar.
 
+O plano completo, com as fases e o andamento, está em
+[`docs/PLANO_MIGRACAO_REACT.md`](PLANO_MIGRACAO_REACT.md).
+
 - **Substitui a decisão de 26/11** ("Tela Churn do CRM inspirada em outro
   projeto interno"), que mandava fazer gráficos com divs, sem biblioteca
   de gráfico, nunca recharts. A partir das telas React, biblioteca de
