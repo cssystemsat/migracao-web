@@ -1960,3 +1960,11 @@ Depois do import, a página de Churn lê só do banco
   - `/api/clientes` passa a trazer os importados com `em_churn`;
   - os filtros por responsável ganham os nomes de CSM e vendedor dos
     importados, como já acontece com quem "já foi" responsável.
+- **Decisões da usuária para a taxa de churn (2026-12-06):**
+  - "Protestado" conta como cancelamento. O script ainda lista essas
+    linhas como duvidosas na prévia, só para conferir o nome; a decisão
+    padrão é `criar`.
+  - Data de corte provisória: janeiro de 2025. Antes dela a tela mostra
+    só a contagem. O corte aparece como "a confirmar" no plano e na tela,
+    porque a usuária ainda não sabe desde quando a planilha tem todos os
+    cancelamentos.

@@ -384,12 +384,14 @@ devolver esse número, o piloto inclui uma rota nova de leitura.
 > - **Rota nova de leitura:** devolve a base no início de cada mês.
 > - **Confiabilidade:** a taxa só aparece a partir da data em que os
 >   cancelamentos estão completos na planilha. Antes dela, a tela mostra
->   só a contagem, com um aviso. *Data de corte: a confirmar pela
->   usuária.*
+>   só a contagem, com um aviso. **Data de corte: janeiro de 2025, a
+>   confirmar** (a usuária ainda não tem certeza de quando a planilha
+>   passou a ter todos os cancelamentos). A tela também mostra o corte
+>   como "a confirmar".
 > - **Mês em andamento:** marcado como parcial.
 > - **"Cancelamento anunciado":** só conta quando chegar a data de saída.
-> - **"Protestado":** *se conta como cancelamento ainda está a confirmar
->   pela usuária.*
+> - **"Protestado":** conta como cancelamento na taxa. No import, essas
+>   linhas são criadas como clientes cancelados.
 >
 > **Gráfico por motivo:**
 >
