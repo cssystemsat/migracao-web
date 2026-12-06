@@ -1898,3 +1898,25 @@ Estrutura descrita em "Telas React (frontend/)" na
   (páginas, `/static`, `/api`) para o Flask local; o Flask, com
   `VITE_DEV_SERVER`, aponta as tags para o Vite. Abrindo pela 5173 a
   sessão funciona sem CORS e a tela React recarrega ao salvar.
+
+## Churn: aba CHURNS pelo cabeçalho e motivo em lista (2026-12-06)
+
+Dois passos antes do piloto React da Churn (ver Fase 3 em
+`docs/PLANO_MIGRACAO_REACT.md`).
+
+- **Aba CHURNS lida pelo texto do cabeçalho** (`COLUNAS_PLANILHA_CHURN`),
+  não pela posição. A coluna 5 ("ANO") virava número do decisor e a 18
+  ("Soma das perdas por contrato") virava ID central. A aba não tem ID
+  central, então a junção app × planilha por ID nunca achava ninguém e
+  saiu. Até o import da aba para o banco, um cliente cancelado pela Ficha
+  que também esteja na planilha aparece duas vezes.
+- **Motivo do cancelamento em lista fechada.** São os 12 motivos da coluna
+  "Motivo" da planilha (`clientes_sql.CHURN_MOTIVOS`), com acento e grafia
+  corrigidos ("inadiplente" → "inadimplente", "Discordancia contratual
+  valores/técnica" → "Discordância contratual (valores)/(técnica)",
+  "sistema proprio" → "próprio"). O texto livre vai para a coluna nova
+  `motivo_detalhe`.
+- **Migração `a4d9e2c7b318`:** cria `motivo_detalhe` e move o texto livre
+  dos cancelamentos já registrados pela Ficha para ele, deixando o motivo
+  "sem categoria". A usuária categoriza esses registros pela Ficha. O
+  exportar Excel ganhou as colunas Motivo e Detalhe do motivo.

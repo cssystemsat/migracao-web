@@ -583,7 +583,10 @@ class ClienteChurn(Base):
 
     data_saida: Mapped[str] = mapped_column()  # "AAAA-MM-DD", igual às outras datas do Cliente
     tipo: Mapped[str] = mapped_column(default="")
+    # Um dos clientes_sql.CHURN_MOTIVOS (2026-12-06; antes era texto livre).
+    # "" = cancelamento antigo ainda sem categoria (o texto foi pro detalhe).
     motivo_cancelamento: Mapped[str] = mapped_column(Text, default="")
+    motivo_detalhe: Mapped[str] = mapped_column(Text, default="")
     motivo_cliente: Mapped[str] = mapped_column(Text, default="")
     motivo_csm: Mapped[str] = mapped_column(Text, default="")
     motivo_financeiro: Mapped[str] = mapped_column(Text, default="")

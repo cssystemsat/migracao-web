@@ -140,7 +140,11 @@ contrário de Implantação/Migração, que olham só o processo específico).
   item, vermelho). Não aparece pro perfil Visualização nem pra cliente já
   cancelado. Não há aba própria.
 - **Formulário (um só):** data de saída (padrão hoje) e motivo do
-  cancelamento são obrigatórios; a **fase** ("tipo" na página Churn) é
+  cancelamento são obrigatórios. O motivo é escolhido numa lista com os 12
+  motivos da aba CHURNS da planilha de CS (2026-12-06; antes era texto
+  livre), com o campo "Detalhe do motivo" (texto livre, opcional) logo
+  abaixo. Cancelamento registrado antes da lista fica "sem categoria" (o
+  texto antigo foi para o detalhe) até alguém escolher o motivo ao editar; a **fase** ("tipo" na página Churn) é
   preenchida sozinha com a fase do cliente no momento do registro
   (Implantação se ainda está implantando, senão Onboarding/Ongoing) e não se
   edita. Seção "Complementar · pode preencher depois": motivo cliente, CSM,

@@ -57,7 +57,7 @@ class _Base(unittest.TestCase):
             s["app_usuario_perfil"] = perfil
 
     def _registrar(self, cid, **extra):
-        corpo = {"data_saida": "2026-12-01", "motivo_cancelamento": "Fechou a empresa", **extra}
+        corpo = {"data_saida": "2026-12-01", "motivo_cancelamento": "Fechamento da empresa", **extra}
         return self.client.put(f"/api/clientes/{cid}/churn", json=corpo)
 
     def _churn_bd(self, cid):
@@ -82,7 +82,7 @@ class ChurnFaseTest(_Base):
         self.assertIsNone(d["churn"])
         self._registrar(self.impl)
         d = self.client.get(f"/api/clientes/{self.impl}/churn").get_json()
-        self.assertEqual(d["churn"]["motivo_cancelamento"], "Fechou a empresa")
+        self.assertEqual(d["churn"]["motivo_cancelamento"], "Fechamento da empresa")
         self.assertEqual(d["churn"]["registrado_por"], "Ana")
         self.assertEqual(self.client.get("/api/clientes/9999/churn").status_code, 404)
 
@@ -114,7 +114,54 @@ class ChurnValidacaoTest(_Base):
         self._registrar(self.impl)
         r = self.client.put(f"/api/clientes/{self.impl}/churn", json={"motivo_cancelamento": ""})
         self.assertEqual(r.status_code, 400)
-        self.assertEqual(self._churn_bd(self.impl).motivo_cancelamento, "Fechou a empresa")
+        self.assertEqual(self._churn_bd(self.impl).motivo_cancelamento, "Fechamento da empresa")
+
+
+class ChurnMotivoListaTest(_Base):
+    """Motivo em lista fechada + detalhe em texto livre (2026-12-06)."""
+
+    def test_motivo_fora_da_lista_recusado(self):
+        r = self._registrar(self.impl, motivo_cancelamento="Fechou a empresa")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("lista", r.get_json()["error"])
+        self.assertIsNone(self._churn_bd(self.impl))
+
+    def test_todos_os_motivos_da_lista_aceitos(self):
+        self.assertEqual(len(clientes_sql.CHURN_MOTIVOS), 12)
+        for motivo in clientes_sql.CHURN_MOTIVOS:
+            r = self._registrar(self.impl, motivo_cancelamento=motivo)
+            self.assertEqual(r.status_code, 200, motivo)
+
+    def test_detalhe_gravado_auditado_e_na_listagem(self):
+        r = self._registrar(self.impl, motivo_detalhe="Cliente vendeu a frota")
+        self.assertEqual(r.get_json()["churn"]["motivo_detalhe"], "Cliente vendeu a frota")
+        self.reg.reset_mock()
+        self.client.put(f"/api/clientes/{self.impl}/churn", json={"motivo_detalhe": "Vendeu metade da frota"})
+        [m] = self.reg.call_args.kwargs["mudancas"]
+        self.assertEqual((m["campo"], m["rotulo"]), ("motivo_detalhe", "Detalhe do motivo"))
+        [linha] = clientes_sql.listar_churns()
+        self.assertEqual((linha["motivo_cancelamento"], linha["motivo_detalhe"]),
+                         ("Fechamento da empresa", "Vendeu metade da frota"))
+
+    def test_sem_categoria_obriga_escolher_ao_editar_motivo(self):
+        self._registrar(self.impl)
+        with self.SessionLocal() as s:  # como fica um registro antigo depois da migração
+            s.get(ClienteChurn, self.impl).motivo_cancelamento = ""
+            s.commit()
+        self.assertEqual(self.client.put(f"/api/clientes/{self.impl}/churn",
+                                         json={"motivo_cancelamento": ""}).status_code, 400)
+        self.assertEqual(self.client.put(f"/api/clientes/{self.impl}/churn",
+                                         json={"boleto_valor": 10}).status_code, 200)
+        self.assertEqual(self.client.put(f"/api/clientes/{self.impl}/churn",
+                                         json={"motivo_cancelamento": "Falha interna"}).status_code, 200)
+
+    def test_formulario_tem_select_com_os_12(self):
+        self._login("adm")
+        html = self.client.get("/").get_data(as_text=True)
+        inicio = html.index('<select id="churn-motivo-cancelamento"')
+        trecho = html[inicio:html.index("</select>", inicio)]
+        self.assertEqual(trecho.count("<option"), 13)  # placeholder + 12
+        self.assertIn('id="churn-motivo-detalhe"', html)
 
 
 class ChurnEdicaoTest(_Base):
@@ -131,7 +178,7 @@ class ChurnEdicaoTest(_Base):
         with self.client.session_transaction() as s:
             s["app_usuario_nome"] = "Outra Pessoa"
         r = self.client.put(f"/api/clientes/{self.impl}/churn", json={
-            "data_saida": "2026-12-03", "motivo_cancelamento": "Fechou a empresa",
+            "data_saida": "2026-12-03", "motivo_cancelamento": "Fechamento da empresa",
             "motivo_csm": "Sem contato", "boleto_valor": 100, "tipo": "Ongoing",
         })
         self.assertEqual(r.status_code, 200, r.get_json())
@@ -306,3 +353,39 @@ class PlanilhaChurnPorCabecalhoTest(unittest.TestCase):
     def test_linha_sem_cliente_e_ignorada(self):
         vazia = [""] * len(self.CABECALHO)
         self.assertEqual(len(self._carregar([self.CABECALHO, vazia, self.LINHA])), 1)
+
+
+class MigracaoMotivoDetalheTest(unittest.TestCase):
+    """a4d9e2c7b318: texto livre vai pro detalhe; motivo da lista fica."""
+
+    def test_upgrade_e_downgrade(self):
+        import importlib.util
+        import pathlib
+        import sqlalchemy as sa
+        from alembic.migration import MigrationContext
+        from alembic.operations import Operations
+        nome = "a4d9e2c7b318_churn_motivo_detalhe.py"
+        caminho = pathlib.Path(__file__).resolve().parent.parent / "migrations" / "versions" / nome
+        spec = importlib.util.spec_from_file_location(nome[:-3], caminho)
+        mig = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mig)
+        self.assertEqual(mig.MOTIVOS, clientes_sql.CHURN_MOTIVOS)
+
+        engine = create_engine("sqlite:///:memory:", future=True)
+        self.addCleanup(engine.dispose)
+        with engine.begin() as conn:
+            conn.execute(sa.text("CREATE TABLE cliente_churn (cliente_id INTEGER PRIMARY KEY, "
+                                 "motivo_cancelamento TEXT NOT NULL DEFAULT '')"))
+            conn.execute(sa.text("INSERT INTO cliente_churn VALUES (1, 'Cliente vendeu a frota'), "
+                                 "(2, 'Falha interna'), (3, '')"))
+            with Operations.context(MigrationContext.configure(conn)):
+                mig.upgrade()
+            linhas = conn.execute(sa.text("SELECT cliente_id, motivo_cancelamento, motivo_detalhe "
+                                          "FROM cliente_churn ORDER BY cliente_id")).all()
+            self.assertEqual([tuple(x) for x in linhas],
+                             [(1, "", "Cliente vendeu a frota"), (2, "Falha interna", ""), (3, "", "")])
+            with Operations.context(MigrationContext.configure(conn)):
+                mig.downgrade()
+            linhas = conn.execute(sa.text("SELECT * FROM cliente_churn ORDER BY cliente_id")).all()
+            self.assertEqual([tuple(x) for x in linhas],
+                             [(1, "Cliente vendeu a frota"), (2, "Falha interna"), (3, "")])

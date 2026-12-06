@@ -143,8 +143,9 @@ function construirFichaChurnCabecalho(implantacao) {
   btn.type = "button";
   btn.className = "tag-resumo tag-cancelado ficha-flag-tag";
   btn.textContent = `Cancelado em ${formatarDataBRSimples(churn.data_saida) || churn.data_saida}`;
-  const motivo = String(churn.motivo_cancelamento || "");
-  btn.title = [churn.tipo && `Fase: ${churn.tipo}`, motivo && `Motivo: ${motivo.length > 200 ? `${motivo.slice(0, 200)}…` : motivo}`]
+  const motivo = String(churn.motivo_cancelamento || "") || "sem categoria";
+  const detalhe = String(churn.motivo_detalhe || "");
+  btn.title = [churn.tipo && `Fase: ${churn.tipo}`, `Motivo: ${motivo}`, detalhe && (detalhe.length > 200 ? `${detalhe.slice(0, 200)}…` : detalhe)]
     .filter(Boolean).join("\n");
   const menu = document.createElement("div");
   menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";

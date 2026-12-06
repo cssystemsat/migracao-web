@@ -498,8 +498,26 @@ def listar_clientes_do_usuario(usuario_id):
 # desfazer NÃO reabre, só anota.
 
 CAMPOS_CHURN = (
-    "data_saida", "tipo", "motivo_cancelamento", "motivo_cliente", "motivo_csm",
+    "data_saida", "tipo", "motivo_cancelamento", "motivo_detalhe", "motivo_cliente", "motivo_csm",
     "motivo_financeiro", "motivo_comercial", "boleto_valor",
+)
+
+# Motivo do cancelamento (2026-12-06): lista fechada, a mesma da coluna
+# "Motivo" da aba CHURNS da planilha de CS (com acento e grafia corrigidos).
+# O texto livre fica em `motivo_detalhe`. Ordem alfabética = ordem do select.
+CHURN_MOTIVOS = (
+    "Adaptação do sistema",
+    "Discordância contratual (técnica)",
+    "Discordância contratual (valores)",
+    "Falha interna",
+    "Fechamento da empresa",
+    "Migração para concorrente",
+    "Migração para sistema próprio",
+    "Não evoluiu no mercado",
+    "Não viu valor no produto",
+    "Problemas pessoais/empresariais",
+    "Sem contato e se torna inadimplente",
+    "Venda de carteira",
 )
 
 
@@ -526,6 +544,7 @@ def _churn_para_dict(churn):
         "data_saida": churn.data_saida,
         "tipo": churn.tipo,
         "motivo_cancelamento": churn.motivo_cancelamento,
+        "motivo_detalhe": churn.motivo_detalhe,
         "motivo_cliente": churn.motivo_cliente,
         "motivo_csm": churn.motivo_csm,
         "motivo_financeiro": churn.motivo_financeiro,
@@ -650,6 +669,7 @@ def listar_churns():
                 "csm": c.csm_nome,
                 "vendedor": c.vendedor_nome,
                 "motivo_cancelamento": churn.motivo_cancelamento,
+                "motivo_detalhe": churn.motivo_detalhe,
                 "motivo_cliente": churn.motivo_cliente,
                 "motivo_csm": churn.motivo_csm,
                 "motivo_financeiro": churn.motivo_financeiro,

@@ -787,6 +787,7 @@ el("form-flag-encerrar").addEventListener("submit", async (e) => {
 // servidor: mostrado, nunca enviado.
 const CHURN_CAMPOS_TEXTO = {
   motivo_cancelamento: "churn-motivo-cancelamento",
+  motivo_detalhe: "churn-motivo-detalhe",
   motivo_cliente: "churn-motivo-cliente",
   motivo_csm: "churn-motivo-csm",
   motivo_financeiro: "churn-motivo-financeiro",
@@ -818,7 +819,7 @@ async function abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo = fals
   el("churn-fase").value = (churn ? churn.tipo : fase) || "";
   Object.entries(CHURN_CAMPOS_TEXTO).forEach(([campo, id]) => { el(id).value = churn ? churn[campo] || "" : ""; });
   el("churn-boleto-valor").value = churn && churn.boleto_valor != null ? churn.boleto_valor : "";
-  el("form-churn").querySelectorAll("input:not([readonly]), textarea").forEach((c) => { c.disabled = soLeitura; });
+  el("form-churn").querySelectorAll("input:not([readonly]), textarea, select").forEach((c) => { c.disabled = soLeitura; });
 
   const registrado = el("churn-registrado");
   registrado.classList.toggle("hidden", !churn);

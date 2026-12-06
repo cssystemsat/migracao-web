@@ -3128,7 +3128,11 @@
             <label class="flags-campo"><span>Data de saída</span><input type="date" id="churn-data-saida" required></label>
             <label class="flags-campo"><span>Fase (automática)</span><input type="text" id="churn-fase" class="input-travado" readonly tabindex="-1"></label>
           </div>
-          <label class="flags-campo"><span>Motivo do cancelamento</span><textarea id="churn-motivo-cancelamento" rows="3" maxlength="4000" required placeholder="Por que o cliente cancelou?"></textarea></label>
+          <label class="flags-campo"><span>Motivo do cancelamento</span><select id="churn-motivo-cancelamento" required>
+            <option value="">Escolha o motivo…</option>
+            {% for motivo in churn_motivos %}<option value="{{ motivo }}">{{ motivo }}</option>
+            {% endfor %}</select></label>
+          <label class="flags-campo"><span>Detalhe do motivo</span><textarea id="churn-motivo-detalhe" rows="3" maxlength="4000" placeholder="O que aconteceu, com as palavras de quem acompanhou"></textarea></label>
           <fieldset class="churn-complementar">
             <legend>Complementar · pode preencher depois</legend>
             <div class="usuario-grade">

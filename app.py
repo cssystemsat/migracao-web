@@ -72,6 +72,7 @@ app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.jinja_env.auto_reload = True
 # Tags das telas React (build do Vite em static/dist/, ver vite_assets.py).
 app.jinja_env.globals["vite_tags"] = vite_assets.tags
+app.jinja_env.globals["churn_motivos"] = clientes_sql.CHURN_MOTIVOS
 
 # Sobe 0.1 a cada edição publicada (3.0 -> 3.1 -> 3.2 ...); só sobe o inteiro quando pedido.
 APP_VERSION = "4.0"
@@ -4185,6 +4186,7 @@ def _linha_churn_para_dict(row, indice_linha, indices):
         "motivo_comercial": col("motivo_comercial"),
         "boleto": boleto,
         "boleto_valor": _parse_valor_planilha(boleto) if boleto else None,
+        "motivo_detalhe": "",
         "idcentral": "",
     }
 
@@ -4239,7 +4241,8 @@ def listar_churn():
 # "virou churn"). O "tipo" é a fase do cliente no registro, gravada por
 # clientes_sql.registrar_churn — a rota ignora "tipo" do corpo.
 CHURN_CAMPOS_TEXTO = {
-    "motivo_cancelamento": "Motivo do cancelamento", "motivo_cliente": "Motivo cliente",
+    "motivo_cancelamento": "Motivo do cancelamento", "motivo_detalhe": "Detalhe do motivo",
+    "motivo_cliente": "Motivo cliente",
     "motivo_csm": "Motivo CSM", "motivo_financeiro": "Motivo financeiro",
     "motivo_comercial": "Motivo comercial",
 }
@@ -4303,6 +4306,8 @@ def salvar_churn_cliente(cliente_id):
     if not antes or "motivo_cancelamento" in campos:
         if not campos.get("motivo_cancelamento"):
             return jsonify(ok=False, error="Informe o motivo do cancelamento."), 400
+        if campos["motivo_cancelamento"] not in clientes_sql.CHURN_MOTIVOS:
+            return jsonify(ok=False, error="Motivo do cancelamento inválido: escolha um da lista."), 400
     if "boleto_valor" in data:
         bruto = data.get("boleto_valor")
         if bruto in (None, ""):
@@ -4353,6 +4358,7 @@ def desfazer_churn_cliente(cliente_id):
 CHURN_EXPORT_COLUNAS = [
     ("nome", "Cliente"), ("tipo", "Tipo"), ("persona", "Persona"),
     ("data_entrada", "Entrada"), ("data_saida", "Saída"), ("meses_casa", "Tempo (meses)"),
+    ("motivo_cancelamento", "Motivo"), ("motivo_detalhe", "Detalhe do motivo"),
     ("motivo_cliente", "Motivo Cliente"), ("motivo_csm", "Motivo CSM"),
     ("motivo_financeiro", "Motivo Financeiro"), ("motivo_comercial", "Motivo Comercial"),
     ("boleto", "Boleto"), ("csm", "CSM"), ("vendedor", "Vendedor"),
