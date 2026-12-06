@@ -59,6 +59,7 @@ import wootric_sql
 import validador_importacao
 import auditoria
 import transferencia_sql
+import vite_assets
 from auditoria import diff_campos, registrar_acao
 
 app = Flask(__name__)
@@ -69,6 +70,8 @@ app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
 # servidor, e cada reinício custava leitura no Firestore (login + Dashboard).
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.jinja_env.auto_reload = True
+# Tags das telas React (build do Vite em static/dist/, ver vite_assets.py).
+app.jinja_env.globals["vite_tags"] = vite_assets.tags
 
 # Sobe 0.1 a cada edição publicada (3.0 -> 3.1 -> 3.2 ...); só sobe o inteiro quando pedido.
 APP_VERSION = "4.0"

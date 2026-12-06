@@ -33,3 +33,9 @@ debug_*.png
 # Stitch (ferramenta de design local).
 .stitch/
 .stitch.json
+
+# Frontend React (frontend/, Vite): dependências e build ficam fora do git.
+# O build é gerado no deploy (Build Command do Render) e localmente com
+# "cd frontend && npm run build".
+frontend/node_modules/
+static/dist/
