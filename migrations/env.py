@@ -2,18 +2,20 @@ import os
 import sys
 from logging.config import fileConfig
 
-from dotenv import load_dotenv
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 from alembic import context
 
-# Alembic roda como processo separado (não passa por app.py/db_sql.py), então
-# precisa carregar o .env por conta própria também.
-load_dotenv()
-
 # Raiz do projeto (pai de migrations/) precisa estar no path pra achar models.py
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+# Alembic roda como processo separado (não passa por app.py/db_sql.py), então
+# carrega o ambiente por conta própria: .env (local) por padrão; produção só
+# com `python -m scripts.dev.em_producao alembic ...` (ver ambiente.py).
+import ambiente  # noqa: E402
+
+ambiente.carregar()
 from models import Base  # noqa: E402
 
 # this is the Alembic Config object, which provides

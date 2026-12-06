@@ -6,15 +6,16 @@ Uso (na raiz do projeto):
 
 - Banco: %LOCALAPPDATA%\\migracao-web-teste\\local.db (fora do projeto e do
   OneDrive). Migrado até o head com o Alembic a cada subida.
-- O DATABASE_URL do .env (produção) é IGNORADO: a URL é forçada pro SQLite
+- O DATABASE_URL do .env é IGNORADO: a URL é forçada pro SQLite
   acima antes de qualquer import, e o script confere antes de subir.
 - Firestore: fake (scripts/dev/firestore_fake.py), gravado ao lado do banco.
 - Integrações externas (SSX Desk, Wootric) ficam DESLIGADAS (chaves vazias);
   a chave de criptografia é local, gerada na 1ª vez.
 - http://127.0.0.1:5052 — login admin / admin123 (os outros exemplos: senha 123456).
 
-Pra voltar a apontar pra produção é o fluxo antigo (scripts/dev/run_local.py,
-que lê o .env) — ver docs/DOCUMENTACAO_TECNICA.md, "Ambiente local".
+O app com o banco de produção (porta 5000) é outro caminho, só de propósito:
+python -m scripts.dev.em_producao scripts.dev.run_local — ver CONTRIBUTING.md,
+seção 8.
 """
 import os
 import sys

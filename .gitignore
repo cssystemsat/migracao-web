@@ -17,8 +17,10 @@ local_dev.db
 .dados_offline_um_cliente.json.tmp
 
 # Variáveis de ambiente locais (DATABASE_URL com senha, etc.) — cada máquina
-# tem o seu, nunca deve ir pro repo.
+# tem o seu, nunca deve ir pro repo. .env = ambiente local (padrão);
+# .env.producao = produção, usado só de propósito (CONTRIBUTING.md, seção 8).
 .env
+.env.*
 
 # Backups gerados pelos scripts (contêm dados de cliente) — ficam só local.
 backups/

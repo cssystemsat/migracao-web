@@ -11,9 +11,9 @@ trate como segredo crítico, mesmo nível de cuidado que DATABASE_URL.
 import os
 
 from cryptography.fernet import Fernet
-from dotenv import load_dotenv
+import ambiente
 
-load_dotenv()
+ambiente.carregar()
 
 _CHAVE = os.environ.get("CREDENCIAIS_ENCRYPTION_KEY")
 if not _CHAVE:

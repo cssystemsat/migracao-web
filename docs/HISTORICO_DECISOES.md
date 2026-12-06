@@ -1968,3 +1968,24 @@ Depois do import, a página de Churn lê só do banco
     só a contagem. O corte aparece como "a confirmar" no plano e na tela,
     porque a usuária ainda não sabe desde quando a planilha tem todos os
     cancelamentos.
+
+## Ambientes separados: .env local e .env.producao (2026-12-06)
+
+Até aqui o `.env` era o da produção: qualquer script ou `alembic` rodado
+sem cuidado gravava no Postgres do Render, e o servidor local precisava
+forçar o SQLite. Decisão da usuária: o `.env` passa a ser o local, como
+padrão, e a produção vai para `.env.producao`, usado só de propósito.
+
+- **Quem escolhe o arquivo:** `ambiente.py`. Ele lê o `.env.producao` só
+  quando `MIGRACAO_AMBIENTE=producao`; senão, o `.env`.
+- **Atalho:** `python -m scripts.dev.em_producao <módulo> [args]` liga a
+  variável só para aquele comando e avisa `*** PRODUÇÃO ***`.
+- **`run_local.py`** (app na porta 5000 com o banco de produção) se recusa
+  a rodar fora do atalho.
+- **`.env` local:** a URL é o SQLite do servidor local, com a chave de
+  criptografia local e SSX Desk e Wootric vazios. A credencial do Firebase
+  continua, porque o `import app` exige; o servidor local troca o Firestore
+  por um fake.
+- **`copiar_producao_para_sqlite`** lê a URL do `.env.producao`.
+- Os dois arquivos estão no `.gitignore` (`.env` e `.env.*`). O passo a
+  passo está no `CONTRIBUTING.md`, seção 8.

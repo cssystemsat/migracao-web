@@ -13,15 +13,16 @@ DATABASE_URL:
 import os
 from contextlib import contextmanager
 
-from dotenv import load_dotenv
+import ambiente
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
 
 from models import Base
 
-# Lê .env na raiz do projeto se existir (dev local) — em produção as env vars
-# já vêm do provedor, load_dotenv() não sobrescreve o que já estiver setado.
-load_dotenv()
+# Lê .env (local, padrão) ou .env.producao (só com MIGRACAO_AMBIENTE=producao,
+# ver ambiente.py). No Render as env vars já vêm do provedor e não são
+# sobrescritas.
+ambiente.carregar()
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///local_dev.db")
 

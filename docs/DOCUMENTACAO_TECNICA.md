@@ -337,7 +337,8 @@ operações demoradas.
 
 ## Ambiente de desenvolvimento local
 
-- `scripts/dev/run_local.py` sobe o app com o `.env` (produção — cuidado).
+- `scripts/dev/run_local.py` sobe o app com o banco de **produção**; só roda
+  pelo atalho `scripts.dev.em_producao` (ver "Ambiente local" abaixo).
 - `scripts/dev/dev_offline_preview.py` sobe o Flask com um Firestore **falso** em
   memória — serve para testar layout/fluxo de tela sem gastar cota real do
   Firestore nem depender de credencial de produção.
@@ -674,18 +675,24 @@ mudar a escala, alterar só essa variável.
 
 - **Padrão: isolado da produção.** `.venv/Scripts/python.exe -m scripts.dev.servidor_local`
   → http://127.0.0.1:5052 (admin / admin123; exemplos: `<login>` / 123456).
-  SQLite em `%LOCALAPPDATA%\migracao-web-teste\local.db` (o `DATABASE_URL`
-  do `.env` é ignorado e o script aborta se não for esse arquivo), Firestore
+  SQLite em `%LOCALAPPDATA%\migracao-web-teste\local.db` (o script força essa
+  URL e aborta se não for esse arquivo), Firestore
   fake (`scripts/dev/firestore_fake.py`), SSX Desk/Wootric desligados.
   `--recriar` apaga e recria com exemplos (CS, Comercial, Suporte,
   Treinamento, um CS inativo; clientes em implantação, onboarding e ongoing).
   Banco novo nasce do `models.py` + `alembic stamp head` (migrações antigas
   usam ALTER COLUMN, que o SQLite não tem); banco existente roda `upgrade`.
-- **Produção (só quando for preciso):** `scripts/dev/run_local.py` lê o `.env`
-  inteiro, inclusive o `DATABASE_URL` do Render — grava em produção.
-  Rodar da raiz com a raiz no path (senão dá `No module named 'app'`):
-  `PYTHONPATH=. .venv/Scripts/python.exe scripts/dev/run_local.py`
-  → http://127.0.0.1:5000.
+- **Dois arquivos de ambiente (desde 2026-12-06), decididos por `ambiente.py`:**
+  `.env` é o local (padrão: SQLite local, chave de criptografia local, SSX
+  Desk e Wootric vazios) e `.env.producao` é a produção, lida só com
+  `MIGRACAO_AMBIENTE=producao`. `db_sql.py`, `criptografia.py` e
+  `migrations/env.py` chamam `ambiente.carregar()`. No Render nenhum dos dois
+  existe. Detalhes e exemplos: `CONTRIBUTING.md`, seção 8.
+- **Produção (só quando for preciso), um comando por vez:**
+  `.venv/Scripts/python.exe -m scripts.dev.em_producao <módulo> [args]`.
+  Ex.: `... em_producao alembic current`; `... em_producao scripts.dev.run_local`
+  → http://127.0.0.1:5000 gravando em produção (sem o atalho o `run_local`
+  se recusa a rodar).
 - `scripts/dev/dev_offline_preview.py` está desatualizado (chama funções que
   saíram do `app.py`); use o `servidor_local`.
 - **Frontend React (`frontend/`)**, com Node 22 (o mesmo do Render,

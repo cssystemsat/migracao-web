@@ -35,7 +35,7 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
 - Mensagem em português, no imperativo ou descritiva, dizendo **o que** muda:
   `Painel de tarefas como componente na Ficha e na Equipe`.
 - Um assunto por commit. Não misture refatoração com funcionalidade nova.
-- Nunca commitar: `.env`, `credenciais.json`,
+- Nunca commitar: `.env`, `.env.producao`, `credenciais.json`,
   `firebase-service-account.json`, `backups/`, logs, prints de debug
   (já estão no `.gitignore` — se algo aparecer no `git status`, confira antes
   de adicionar). Use `git add <arquivo>` em vez de `git add .`.
@@ -61,8 +61,8 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
 
 ## 5. Testes
 
-- `DATABASE_URL` padrão aponta para **produção** (via `.env`). Rode testes
-  sempre com banco local explícito:
+- Rode os testes sempre com banco em memória explícito (o `.env` é local,
+  mas os testes não devem depender dele):
 
   ```
   DATABASE_URL=sqlite:///:memory: python -m unittest discover tests
@@ -80,3 +80,36 @@ Catálogo de componentes: `docs/DOCUMENTACAO_TECNICA.md`.
 Scripts manuais ficam em `scripts/` e rodam da raiz:
 `python -m scripts.backup_postgres`. Scripts em `scripts/migracoes_unicas/`
 podem ser destrutivos — leia o cabeçalho antes de rodar.
+
+## 8. Ambientes: local e produção (desde 2026-12-06)
+
+Dois arquivos na raiz, os dois fora do git (`.gitignore`):
+
+| Arquivo | Ambiente | Quando é lido |
+|---|---|---|
+| `.env` | **Local** (padrão): SQLite em `%LOCALAPPDATA%\migracao-web-teste\local.db`, chave de criptografia local, SSX Desk e Wootric desligados | Sempre, a menos que se peça produção |
+| `.env.producao` | **Produção**: Postgres do Render e as chaves reais | Só com `MIGRACAO_AMBIENTE=producao`, pelo atalho abaixo |
+
+Quem decide é `ambiente.py` (usado por `db_sql.py`, `criptografia.py` e
+`migrations/env.py`). No Render nenhum dos dois arquivos existe: as
+variáveis vêm do próprio Render.
+
+**Para usar produção, de propósito e um comando por vez:**
+
+```
+.venv/Scripts/python.exe -m scripts.dev.em_producao <módulo> [args...]
+```
+
+Exemplos:
+
+- `... -m scripts.dev.em_producao alembic current` (qual migração está aplicada);
+- `... -m scripts.dev.em_producao alembic upgrade head` (aplicar migração, seção 4);
+- `... -m scripts.dev.em_producao scripts.migracoes_unicas.<script>`;
+- `... -m scripts.dev.em_producao scripts.dev.run_local`: o app em
+  http://127.0.0.1:5000 **gravando em produção**. Sem o atalho, o
+  `run_local` se recusa a rodar.
+
+O atalho escreve `*** PRODUÇÃO ***` no início, e a variável vale só para
+aquele comando. Para testar telas, use o servidor local isolado
+(`python -m scripts.dev.servidor_local`, porta 5052; ver
+`docs/DOCUMENTACAO_TECNICA.md`, "Ambiente local").

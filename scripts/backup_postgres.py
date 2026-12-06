@@ -5,9 +5,9 @@ conta do Render seja perdida: os dados ficam salvos no próprio projeto.
 Uso:
     python -m scripts.backup_postgres
 
-Lê DATABASE_URL do .env/ambiente (ver db_sql.py). Para fazer backup do banco
-de PRODUÇÃO a partir da sua máquina local, aponte DATABASE_URL para a
-"External Database URL" que o Render mostra na página do banco Postgres.
+Lê DATABASE_URL do ambiente (ver ambiente.py): o .env é o local. Para o
+banco de PRODUÇÃO, rode pelo atalho que usa o .env.producao:
+    python -m scripts.dev.em_producao scripts.backup_postgres
 """
 import json
 from datetime import datetime, date

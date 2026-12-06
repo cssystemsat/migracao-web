@@ -4,7 +4,7 @@ testar telas com dados reais sem risco de gravar na produção.
 Uso:
     python -m scripts.dev.copiar_producao_para_sqlite
 
-- Lê a URL da produção do DATABASE_URL do .env.
+- Lê a URL da produção do DATABASE_URL do .env.producao (o .env é o local).
 - A conexão com a produção é aberta em modo SÓ-LEITURA no próprio Postgres
   (default_transaction_read_only), então mesmo um erro neste script não
   consegue gravar lá.
@@ -33,11 +33,11 @@ ARQUIVO_DESTINO = PASTA_DESTINO / "copia_producao.db"
 
 
 def _url_producao():
-    url = dotenv_values(Path(__file__).resolve().parents[2] / ".env").get("DATABASE_URL") or ""
+    url = dotenv_values(Path(__file__).resolve().parents[2] / ".env.producao").get("DATABASE_URL") or ""
     if url.startswith("postgres://"):
         url = url.replace("postgres://", "postgresql://", 1)
     if not url.startswith("postgresql"):
-        raise SystemExit("DATABASE_URL do .env não é Postgres — nada a copiar.")
+        raise SystemExit("DATABASE_URL do .env.producao não é Postgres (o arquivo existe?) — nada a copiar.")
     return url
 
 

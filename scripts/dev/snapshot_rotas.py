@@ -35,7 +35,7 @@ def gerar_texto(flask_app):
 
 def main():
     if not os.environ.get("DATABASE_URL"):
-        sys.exit("Defina DATABASE_URL=sqlite:///:memory: antes (o .env aponta pra produção).")
+        sys.exit("Defina DATABASE_URL=sqlite:///:memory: antes (não depender do banco do .env).")
     sys.path.insert(0, str(RAIZ))
     import app
 
