@@ -1920,3 +1920,43 @@ Dois passos antes do piloto React da Churn (ver Fase 3 em
   dos cancelamentos já registrados pela Ficha para ele, deixando o motivo
   "sem categoria". A usuária categoriza esses registros pela Ficha. O
   exportar Excel ganhou as colunas Motivo e Detalhe do motivo.
+
+## Import da aba CHURNS para o banco (2026-12-06)
+
+Decisão da usuária: em vez de juntar app e planilha a cada consulta, a aba
+CHURNS é importada uma vez, com cada linha virando um cliente cancelado.
+Depois do import, a página de Churn lê só do banco
+(`CHURN_LER_PLANILHA = False`, em commit separado).
+
+- **Script:** `scripts/migracoes_unicas/importar_churns_planilha.py`.
+  - Sem argumento, faz só a prévia, que não grava nada e escreve um
+    arquivo de decisões fora do projeto.
+  - Com `--aplicar <arquivo>`, grava seguindo a coluna "decisao". Recusa
+    se faltar decisão em algum caso duvidoso ou se a planilha tiver mudado
+    desde a prévia.
+  - Rodar de novo não duplica.
+- **Ligação com o cadastro:** pelo nome normalizado (sem acento,
+  maiúscula, pontuação e LTDA/ME/EIRELI), só neste import.
+  - **Duvidosos:** nome igual a um cliente ativo (ligar quer dizer
+    cancelar esse cliente), igual a mais de um, parecido (85% ou mais),
+    repetido na planilha, data de saída inválida, motivo fora da lista ou
+    situação "Protestado".
+  - **Já cancelado no sistema:** a linha é pulada e vale o registro do
+    sistema.
+- **Cliente novo:**
+  - ID central provisório `churn-planilha-<linha da planilha>`, que pode
+    ser trocado depois na Ficha;
+  - fora da implantação (`tem_implantacao=False`), com fase de entrada e
+    estágio iguais ao Tipo da planilha;
+  - campos de cadastro vindos da planilha (entrada, persona, objetivo,
+    decisor, CSM e vendedor só pelo nome);
+  - registrado por "Importação da aba CHURNS", com uma entrada no
+    Histórico da Ficha.
+- **Motivo:** a grafia da planilha é convertida para a lista
+  `CHURN_MOTIVOS`. Motivo vazio continua vazio ("não informado"). Motivo
+  que não está na lista vai para o detalhe.
+- **Efeitos conferidos numa cópia do banco local:**
+  - nenhum dashboard nem lista de clientes ativos muda;
+  - `/api/clientes` passa a trazer os importados com `em_churn`;
+  - os filtros por responsável ganham os nomes de CSM e vendedor dos
+    importados, como já acontece com quem "já foi" responsável.
