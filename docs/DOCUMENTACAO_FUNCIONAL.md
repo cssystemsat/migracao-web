@@ -122,13 +122,39 @@ contrário de Implantação/Migração, que olham só o processo específico).
   (Controle de Implantação, listas de fase, CRM → Clientes, Dashboard CRM,
   cards de Implantação, carteira na Equipe); a busca global e a Ficha
   continuam achando ele. O churn é registrado pela Ficha (ver "Registro de
-  churn (cancelamento)" abaixo). KPIs (cancelamentos no período, média de
-  tempo de casa, cliente mais antigo, total de boletos), 3 gráficos de barra
-  (tempo de casa/tipo/persona), tabela filtrável (período com atalhos ou
-  seleção manual de mês/ano, cliente, CSM, vendedor, persona). **Não tem
-  botão de exportar:** a rota `/api/churn/exportar` existe, mas a tela
-  nunca a chamou (correção de 06/12/2026). O botão entra no piloto React
-  (ver `docs/PLANO_MIGRACAO_REACT.md`, Fase 3). Inspirada na tela Churn de outro projeto
+  churn (cancelamento)" abaixo).
+
+  **Tela em React desde 06/12/2026** (piloto da Fase 3,
+  `docs/PLANO_MIGRACAO_REACT.md`), com gráficos Recharts (tooltip ao passar
+  o mouse). Busca os dados de novo toda vez que abre.
+  - **Filtros** (iguais aos de antes): período com atalhos (mês atual,
+    últimos 3 e 6 meses, esse ano) ou seleção manual de mês e ano, "Todos"
+    os anos, cliente, CSM, vendedor e persona. "Últimos 3/6 meses" agora
+    atravessa a virada do ano.
+  - **KPIs:** cancelamentos no período, **taxa de churn**, média de tempo
+    de casa, cliente mais antigo e total dos boletos.
+  - **Taxa de churn** = cancelados no período ÷ base ativa no início do
+    período (rota `/api/churn/base-mensal`), com a média das taxas mensais.
+    Base no início do mês = clientes com entrada antes do mês e sem
+    cancelamento, ou com saída no mês ou depois; cliente sem data de
+    entrada conta desde sempre (a tela diz quantos). A taxa só aparece com
+    o período inteiro a partir do **corte: jan/2025, a confirmar** (antes
+    dele, só a contagem, com aviso) e sem filtro de cliente, CSM, vendedor
+    ou persona (a base é a carteira inteira). Mês em andamento = parcial.
+  - **Saída futura** ("cancelamento anunciado"): aparece na tabela com
+    "(prevista)", mas não conta em KPI, gráfico nem taxa até a data chegar.
+  - **Gráficos:** cancelamentos, receita perdida (soma dos boletos) e taxa
+    mês a mês (os meses do período; período com menos de 12 meses mostra
+    os 12 últimos até o fim dele); por motivo (uma barra por motivo da
+    lista, do maior para o menor, mais "Não informado" para os importados
+    sem motivo e "Sem categoria" para os da Ficha ainda sem motivo da
+    lista); por tempo de casa, tipo, persona, comercial e CSM.
+  - **Tabela:** ganhou a coluna Motivo; clicar na linha (ou Enter) abre a
+    Ficha do cliente.
+  - **Exportar Excel:** botão novo acima da tabela; exporta as linhas da
+    tabela (filtradas) pela rota `/api/churn/exportar`.
+
+  Inspirada na tela Churn de outro projeto
   interno (ver `docs/HISTORICO_DECISOES.md`) — sem o botão de análise por IA
   nem edição de motivo/persona/boleto (que escreveriam na planilha), fora do
   escopo combinado nesta rodada.

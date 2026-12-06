@@ -678,6 +678,54 @@ def listar_churns():
                 "boleto_valor": boleto_valor,
                 "idcentral": c.idcentral,
                 "codigo_idcentral": c.codigo_idcentral or "",
+                "registrado_por": churn.registrado_por or "",
             })
     return registros
+
+
+# Taxa de churn (2026-12-06, Fase 3 do docs/PLANO_MIGRACAO_REACT.md). A aba
+# CHURNS (importada pro banco) só tem todos os cancelamentos a partir de um
+# mês: antes dele a tela mostra só a contagem. Corte provisório, A CONFIRMAR
+# pela usuária — quando confirmar, trocar a flag (a tela tira o "a confirmar").
+CHURN_TAXA_CORTE = "2025-01"
+CHURN_TAXA_CORTE_CONFIRMADO = False
+
+
+def _mes_seguinte(mes):
+    ano, m = int(mes[:4]), int(mes[5:7])
+    return f"{ano + (m == 12)}-{1 if m == 12 else m + 1:02d}"
+
+
+def base_ativa_mensal(hoje=None):
+    """Base ativa no INÍCIO de cada mês, do primeiro mês com cancelamento (ou
+    do corte, se for antes) até o mês de `hoje`.
+
+    Base no início do mês M = clientes com entrada antes de M (cliente sem data
+    de entrada conta como se estivesse desde sempre) e sem cancelamento, ou com
+    data de saída em M ou depois. Cancelamento com saída no futuro
+    ("cancelamento anunciado") ainda conta como base até a data chegar."""
+    hoje = hoje or date.today()
+    mes_atual = hoje.strftime("%Y-%m")
+    with obter_sessao_leitura() as sessao:
+        entradas = {cid: (d or "") for cid, d in sessao.query(Cliente.id, Cliente.data_entrada)}
+        saidas = {cid: (d or "") for cid, d in sessao.query(ClienteChurn.cliente_id, ClienteChurn.data_saida)}
+    meses_saida = [d[:7] for d in saidas.values() if len(d) >= 7 and d[:7] <= mes_atual]
+    mes = min(meses_saida + [CHURN_TAXA_CORTE, mes_atual])
+    sem_entrada = sum(1 for cid, d in entradas.items() if not d and cid not in saidas)
+    meses = []
+    while mes <= mes_atual:
+        inicio = f"{mes}-01"
+        base = sum(
+            1 for cid, entrada in entradas.items()
+            if entrada < inicio and (cid not in saidas or not saidas[cid] or saidas[cid] >= inicio)
+        )
+        meses.append({"mes": mes, "base": base})
+        mes = _mes_seguinte(mes)
+    return {
+        "meses": meses,
+        "sem_entrada": sem_entrada,
+        "corte": CHURN_TAXA_CORTE,
+        "corte_confirmado": CHURN_TAXA_CORTE_CONFIRMADO,
+        "mes_atual": mes_atual,
+    }
 

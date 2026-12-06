@@ -264,7 +264,6 @@ const FERRAMENTAS_SUBTELAS = {
   "conversor-viagens": el("ferramentas-sub-conversor-viagens"),
   "conversor-abastecimento": el("ferramentas-sub-conversor-abastecimento"),
   "atalhos": el("ferramentas-sub-atalhos"),
-  "teste-react": el("ferramentas-sub-teste-react"),
 };
 // Sub-telas que são "filhas" da Central de Importação SSX — chegam por ela e
 // o Voltar do sidebar deve retornar pra lá (não pro grid de Ferramentas
@@ -288,14 +287,14 @@ function mostrarFerramentasSub(sub) {
   if (ILHAS_REACT_POR_SUB[sub]) montarIlhaReact(...ILHAS_REACT_POR_SUB[sub]);
 }
 
-// Telas React ("ilhas", frontend/): sub-tela -> [nome em window.montarTela<Nome>,
-// id do container]. O build do Vite é type="module" e roda depois destes
-// scripts; se a função ainda não existe (ex.: a página abriu direto nessa
-// URL), monta quando o frontend avisar com o evento "ilhas-react-prontas".
-// Sem build, o aviso do index.html continua no container.
-const ILHAS_REACT_POR_SUB = {
-  "teste-react": ["TesteReact", "teste-react-raiz"],
-};
+// Telas React ("ilhas", frontend/). Sub-tela de Ferramentas -> [nome em
+// window.montarTela<Nome>, id do container]; telas da lateral chamam
+// montarIlhaReact direto em irParaTela (ex.: Churn). O build do Vite é
+// type="module" e roda depois destes scripts; se a função ainda não existe
+// (ex.: a página abriu direto nessa URL), monta quando o frontend avisar com o
+// evento "ilhas-react-prontas". Sem build, o aviso do index.html continua no
+// container.
+const ILHAS_REACT_POR_SUB = {};
 
 function montarIlhaReact(nome, idContainer) {
   const montar = () => window[`montarTela${nome}`](el(idContainer));
@@ -540,7 +539,6 @@ const TITULO_TOPBAR_POR_SUB = {
   "conversor-viagens": "Conversor de Viagens → SSX",
   "conversor-abastecimento": "Conversor de Abastecimento → SSX",
   "atalhos": "Operações em massa",
-  "teste-react": "Teste React",
 };
 
 // Sub-telas de Ferramentas mostram só o próprio nome — a volta pra Ferramentas
@@ -681,7 +679,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "dashboard-onboarding") carregarDashboardOnboarding();
   if (tela === "dashboard-crm") carregarDashboardCrm();
   if (tela === "clientes-crm") carregarClientesCrm();
-  if (tela === "churn-crm") carregarChurn();
+  if (tela === "churn-crm") montarIlhaReact("Churn", "churn-raiz");
   if (tela === "nps-crm") carregarNpsCrm();
   if (tela === "flags-crm") carregarFlagsCrm();
   if (tela === "projetos-crm") carregarProjetosCrm();

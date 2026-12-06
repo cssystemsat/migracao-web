@@ -15,6 +15,9 @@ export default defineConfig(({ command }) => ({
     outDir: "../static/dist",
     emptyOutDir: true,
     manifest: "manifest.json",
+    // A tela de Churn (React + Recharts) dá ~680 kB (~200 kB gzip). Ela só
+    // desce quando a tela abre (import() no main.tsx); a entrada fica em ~2 kB.
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
       // Sem index.html próprio: as telas React são "ilhas" montadas dentro do
       // index.html do Flask (window.montarTela<Nome>(container)).

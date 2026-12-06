@@ -718,8 +718,29 @@ mudar a escala, alterar só essa variável.
 
 - **Estrutura:** `frontend/` com `package.json` próprio (Vite + React +
   TypeScript). `src/main.tsx` é a entrada; `src/api.ts` tem o fetch único;
-  `src/ilhas.tsx` monta uma raiz React por container; `src/telas/` tem as
-  telas e seus testes (`*.test.tsx`).
+  `src/ilhas.tsx` monta uma raiz React por container; `src/telas/<tela>/`
+  tem cada tela e seus testes (`*.test.ts(x)`); `src/componentes/` tem os
+  componentes base.
+- **Telas React no ar:** CRM → Churn (`src/telas/churn/`, desde
+  06/12/2026). `dados.ts` tem as regras puras (período, filtros,
+  agrupamentos, taxa) e `TelaChurn.tsx` a tela. O roteador chama
+  `montarIlhaReact("Churn", "churn-raiz")` em `irParaTela`; o container
+  `#churn-raiz` fica dentro da `<section id="tela-churn-crm">`. Cada
+  abertura remonta a tela (`key` nova), então os dados vêm de novo.
+- **Componentes base (`src/componentes/`)**, só os que a
+  Churn usa, com as classes do `style.css`: `Botao` (papéis do sistema
+  unificado de botões), `BarraFiltros`/`CampoFiltro`/`Chip`/`SelectFiltro`
+  (componente `.filtros`), `CartaoKpi`/`CartaoGrafico` (`.churn-kpi-card`,
+  `.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
+  `BarrasVerticais`, `LinhaMensal`; uma série por gráfico, sem eixo duplo,
+  cores e textos por variável CSS, então o tema escuro funciona sozinho).
+- **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
+  linha da Churn).
+- **Rotas da Churn:** `/api/churn` (registros + `motivos`, a lista
+  `CHURN_MOTIVOS`), `/api/churn/base-mensal` (base ativa no início de cada
+  mês, `clientes_sql.base_ativa_mensal`; corte da taxa em
+  `CHURN_TAXA_CORTE`, `CHURN_TAXA_CORTE_CONFIRMADO = False` até a usuária
+  confirmar) e `/api/churn/exportar` (POST com os registros filtrados).
 - **Build:** `npm run build` roda o typecheck e gera `static/dist/`
   (`manifest.json` + `assets/` com hash). `static/dist/` e
   `frontend/node_modules/` não vão para o git; o Render gera no deploy.
@@ -743,10 +764,12 @@ mudar a escala, alterar só essa variável.
   servidor."). JSON com `{ok: false}` volta como veio.
 - **Visual:** as telas usam as classes e variáveis do `style.css` (ex.:
   `dashboard-tiles`, `stat-tile`); nada de CSS próprio por tela.
-- **Tela de teste:** `/ferramentas/teste-react` (sub-tela de Ferramentas
-  sem card, só pela URL), mostra quantos usuários estão online via
-  `/api/presenca`. Serve para conferir build e deploy; sai quando a
-  primeira tela real (Churn, Fase 3) estiver no ar.
+- **Tela de teste:** a `/ferramentas/teste-react` da Fase 2 foi removida em
+  06/12/2026, junto com a entrada da Churn em React.
+- **Tamanho:** a Churn (React + Recharts) dá ~680 kB (~200 kB gzip) e só
+  desce quando a tela abre (`chunkSizeWarningLimit: 800` no
+  `vite.config.ts`). Os testes do Vitest simulam `ResizeObserver`
+  (`src/testes/setup.ts`), que o Recharts usa e o jsdom não tem.
 - **Tela nova React, passo a passo:** componente em `src/telas/`,
   `<Tela>.montar.tsx` chamando `montarIlha`, registro
   `window.montarTela<Nome>` no `main.tsx`, container no `index.html` e a

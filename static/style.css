@@ -3681,9 +3681,9 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
 .crm-mapa-legenda a { color: inherit; }
 
 /* Tela Churn — barra de filtros escura (estilo do dashboard de referência
-   interno) + cards de KPI e gráficos em SVG (sem biblioteca de gráficos:
-   desenhados à mão com grade/eixos, pra ficar parecido com recharts sem
-   adicionar dependência nova). */
+   interno) + cards de KPI e gráficos. Desde a Fase 3 (06/12/2026) a tela é
+   React (frontend/src/telas/churn/) e os gráficos são Recharts, com as cores
+   e textos por variável daqui. */
 .churn-panel { padding: 0; }
 .churn-topbar {
   background: var(--painel);
@@ -3706,11 +3706,12 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
 .churn-graficos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .churn-grafico-card { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 12px; }
 .churn-grafico-card h3 { margin: 0 0 8px; font-size: 0.9rem; color: var(--cinza-900, #111827); }
-.churn-grafico-svg { width: 100%; height: auto; overflow: visible; }
-.churn-grafico-svg .churn-eixo-linha { stroke: var(--cinza-300, #d1d5db); stroke-width: 1; }
-.churn-grafico-svg .churn-grade-linha { stroke: var(--cinza-200, #e5e7eb); stroke-dasharray: 3 3; stroke-width: 1; }
-.churn-grafico-svg .churn-eixo-texto { fill: var(--cinza-500, #6b7280); font-size: 10px; }
-.churn-grafico-svg .churn-barra-rotulo { fill: var(--cinza-900, #111827); font-size: 11px; font-weight: 700; }
+.churn-grafico-nota { margin: var(--esp-2) 0 0; font-size: 0.75rem; color: var(--cinza-500); }
+.churn-nota { margin: 0 0 var(--esp-3); font-size: 0.8rem; color: var(--cinza-500); }
+.churn-tabela-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin-bottom: var(--esp-2); }
+.churn-tabela-topo h3 { margin: 0; }
+/* Recharts: sem contorno de foco no SVG ao clicar. */
+#churn-raiz .recharts-wrapper svg { outline: none; }
 
 table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: normal; }
 

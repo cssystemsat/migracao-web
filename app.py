@@ -4228,7 +4228,7 @@ def listar_churn():
         except Exception as e:  # rede/Google fora do ar — página segue com o que tem
             aviso = f"Não foi possível ler a planilha de churn agora ({type(e).__name__})."
     planilha = [dict(r, origem="planilha") for r in registros_planilha]
-    return jsonify(ok=True, registros=registros_app + planilha, aviso=aviso)
+    return jsonify(ok=True, registros=registros_app + planilha, aviso=aviso, motivos=list(clientes_sql.CHURN_MOTIVOS))
 
 
 # --- Registro de churn pela Ficha (2026-12-05) ---------------------------------
@@ -4358,6 +4358,13 @@ CHURN_EXPORT_COLUNAS = [
     ("motivo_financeiro", "Motivo Financeiro"), ("motivo_comercial", "Motivo Comercial"),
     ("boleto", "Boleto"), ("csm", "CSM"), ("vendedor", "Vendedor"),
 ]
+
+
+@app.route("/api/churn/base-mensal")
+def churn_base_mensal():
+    """Base ativa no início de cada mês, para a taxa de churn da tela de Churn
+    (regras em clientes_sql.base_ativa_mensal). Só leitura."""
+    return jsonify(ok=True, **clientes_sql.base_ativa_mensal())
 
 
 @app.route("/api/churn/exportar", methods=["POST"])

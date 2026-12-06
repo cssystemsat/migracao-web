@@ -18,6 +18,7 @@
 /api/atalhos/excluir/status/<job_id>  [GET]  atalhos_excluir_status
 /api/atalhos/listar/<tipo>  [POST]  atalhos_listar
 /api/churn  [GET]  listar_churn
+/api/churn/base-mensal  [GET]  churn_base_mensal
 /api/churn/exportar  [POST]  exportar_churn
 /api/clientes  [GET]  listar_clientes
 /api/clientes  [POST]  criar_cliente

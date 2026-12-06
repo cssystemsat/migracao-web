@@ -11,13 +11,13 @@ type MontarTela = (container: Element) => Promise<void>;
 
 declare global {
   interface Window {
-    montarTelaTesteReact?: MontarTela;
+    montarTelaChurn?: MontarTela;
   }
 }
 
-window.montarTelaTesteReact = async (container) => {
-  const { montarTesteReact } = await import("./telas/TelaTesteReact.montar");
-  montarTesteReact(container);
+window.montarTelaChurn = async (container) => {
+  const { montarChurn } = await import("./telas/churn/TelaChurn.montar");
+  montarChurn(container);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

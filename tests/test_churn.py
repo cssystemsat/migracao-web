@@ -389,3 +389,60 @@ class MigracaoMotivoDetalheTest(unittest.TestCase):
             linhas = conn.execute(sa.text("SELECT * FROM cliente_churn ORDER BY cliente_id")).all()
             self.assertEqual([tuple(x) for x in linhas],
                              [(1, "Cliente vendeu a frota"), (2, "Falha interna"), (3, "")])
+
+
+class ChurnBaseMensalTest(_Base):
+    """Base ativa no início de cada mês, para a taxa de churn (2026-12-06)."""
+
+    def setUp(self):
+        super().setUp()
+        with self.SessionLocal() as s:
+            # c1 sem entrada (conta desde sempre); c2 entra em 15/01/2025; c3 em 2024.
+            s.get(Cliente, self.onb).data_entrada = "2025-01-15"
+            s.get(Cliente, self.ong).data_entrada = "2024-06-10"
+            s.add(Cliente(idcentral="c4", cliente="Saiu", estagio="ongoing", data_entrada="2024-01-01"))
+            s.add(Cliente(idcentral="c5", cliente="Anunciado", estagio="ongoing", data_entrada="2024-01-01"))
+            s.commit()
+            c4 = s.scalars(select(Cliente.id).where(Cliente.idcentral == "c4")).one()
+            c5 = s.scalars(select(Cliente.id).where(Cliente.idcentral == "c5")).one()
+            s.add(ClienteChurn(cliente_id=c4, data_saida="2025-02-10", registrado_em="x", registrado_por="Importação da aba CHURNS"))
+            s.add(ClienteChurn(cliente_id=c5, data_saida="2025-05-20", registrado_em="x", registrado_por="Ana"))
+            s.commit()
+
+    def test_base_por_mes(self):
+        from datetime import date
+        d = clientes_sql.base_ativa_mensal(hoje=date(2025, 4, 3))
+        base = {m["mes"]: m["base"] for m in d["meses"]}
+        # Começa no corte (jan/2025): o 1º cancelamento (fev) é depois dele.
+        self.assertEqual(list(base), ["2025-01", "2025-02", "2025-03", "2025-04"])
+        # jan: c1 (sem entrada), c3, c4, c5 = 4 (c2 entrou em 15/01, ainda não).
+        # fev: + c2, c4 sai em fev mas ainda conta no início = 5. mar: sem c4 = 4.
+        self.assertEqual(base, {"2025-01": 4, "2025-02": 5, "2025-03": 4, "2025-04": 4})
+        self.assertEqual(d["mes_atual"], "2025-04")
+        self.assertEqual(d["corte"], "2025-01")
+        self.assertFalse(d["corte_confirmado"])
+        # Só o c1 está sem entrada (e não cancelou).
+        self.assertEqual(d["sem_entrada"], 1)
+
+    def test_saida_anunciada_no_futuro_continua_na_base(self):
+        from datetime import date
+        d = clientes_sql.base_ativa_mensal(hoje=date(2025, 4, 3))
+        # c5 sai em maio (depois de "hoje"): continua na base de abril, e o mês
+        # de saída dele não puxa a lista pra frente.
+        self.assertEqual(d["meses"][-1], {"mes": "2025-04", "base": 4})
+
+    def test_comeca_no_primeiro_cancelamento_antes_do_corte(self):
+        from datetime import date
+        with self.SessionLocal() as s:
+            s.add(ClienteChurn(cliente_id=self.ong, data_saida="2024-11-05", registrado_em="x", registrado_por="Ana"))
+            s.commit()
+        d = clientes_sql.base_ativa_mensal(hoje=date(2025, 1, 10))
+        self.assertEqual([m["mes"] for m in d["meses"]], ["2024-11", "2024-12", "2025-01"])
+
+    def test_rota_e_registrado_por_na_listagem(self):
+        r = self.client.get("/api/churn/base-mensal")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.get_json()["ok"])
+        self.assertIn("meses", r.get_json())
+        por = {x["nome"]: x["registrado_por"] for x in self.client.get("/api/churn").get_json()["registros"]}
+        self.assertEqual(por, {"Saiu": "Importação da aba CHURNS", "Anunciado": "Ana"})

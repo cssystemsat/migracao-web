@@ -1995,3 +1995,32 @@ padrão, e a produção vai para `.env.producao`, usado só de propósito.
 - **`copiar_producao_para_sqlite`** lê a URL do `.env.producao`.
 - Os dois arquivos estão no `.gitignore` (`.env` e `.env.*`). O passo a
   passo está no `CONTRIBUTING.md`, seção 8.
+
+## Piloto React: página de Churn (2026-12-06)
+
+Fim da Fase 3 do `docs/PLANO_MIGRACAO_REACT.md`. A página CRM → Churn é a
+primeira tela real em React, e a tela de teste da Fase 2 saiu.
+
+- **Gráficos com Recharts**, um gráfico por medida. Cancelamentos, receita
+  perdida e taxa mês a mês ficam em três gráficos separados, em vez de um
+  só com dois eixos, que confunde a leitura. Cores e textos vêm das
+  variáveis do `style.css`, então o tema escuro funciona sem regra própria.
+- **Taxa de churn** com a base ativa por mês (rota nova de leitura
+  `/api/churn/base-mensal`), nas regras do plano.
+  - Corte provisório em jan/2025, marcado "a confirmar" na tela
+    (`CHURN_TAXA_CORTE_CONFIRMADO = False`).
+  - **Sem taxa com filtro de cliente, CSM, vendedor ou persona:** a base é
+    a carteira inteira, e dividir uma parte filtrada por ela dá número
+    errado.
+- **Saída no futuro** ("cancelamento anunciado"): aparece na tabela como
+  "prevista", mas só conta em KPI, gráfico e taxa quando a data chegar. O
+  banco não guarda a situação da planilha, então a regra vale pela data.
+- **Motivo:** "Não informado" quando o importado não tem motivo; "Sem
+  categoria" quando um cancelamento da Ficha ainda não tem motivo da lista.
+  A tela separa os dois pelo `registrado_por`, que agora vem na
+  `/api/churn`, junto com a lista de motivos.
+- **Componentes base:** só os que a Churn usa, em `frontend/src/componentes/`.
+- **Tempo de casa:** "Média de tempo" e "Cliente mais antigo" mudaram um
+  pouco (28 → 27 meses no ano). O banco calcula o tempo entre a entrada e a
+  saída; a planilha trazia a coluna "Mêses" pronta.
+- **Tamanho:** a tela tem ~200 kB gzip e só desce quando abre.

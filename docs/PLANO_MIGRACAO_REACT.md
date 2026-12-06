@@ -13,9 +13,10 @@
 >   entraram nela (ver "Fase 2 — Fundação React").
 > - **Render:** o serviço é nativo Python e já tem Node, fixado com
 >   `NODE_VERSION=22.16.0`.
-> - **Próxima:** Fase 3, o piloto da página de Churn. Antes do React vêm
->   três passos: corrigir a leitura da aba CHURNS, criar a lista de
->   motivos na Ficha e importar a aba CHURNS para o banco (ver "Fase 3").
+> - **Fase 3:** concluída em 06/12/2026. A aba CHURNS foi importada para o
+>   banco, a tela lê só dele e a página de Churn está em React, com
+>   Recharts, taxa de churn, os gráficos novos e o exportar. A tela de
+>   teste saiu. Falta a avaliação do piloto (ver "Como avaliar o piloto").
 >
 > As decisões estão no `HISTORICO_DECISOES.md`, nas entradas
 > "Organização do código e migração gradual para React", "Fase 2 (fundação
@@ -46,7 +47,7 @@ As fases:
 3. **Fase 2, fundação React.** Vite, pasta `frontend/`, build no Render e
    componentes base. *Concluída, sem os componentes base.*
 4. **Fase 3, piloto.** A página de Churn em React, com Recharts e as
-   melhorias combinadas. *Próxima.*
+   melhorias combinadas. *Concluída; falta a avaliação.*
 5. **Fase 4 em diante, migração tela a tela.** A Ficha fica por último; o
    fim é o React assumir a navegação inteira.
 
@@ -313,6 +314,18 @@ caminho acima, sem mudar nada para quem usa o sistema.
 
 ## Fase 3 — Piloto: página de Churn
 
+> **Status (06/12/2026):** concluída e publicada.
+>
+> - **Antes do React:** leitura da aba CHURNS pelo cabeçalho, lista de 12
+>   motivos na Ficha e import da aba para o banco (124 clientes criados, 2
+>   linhas puladas), com `CHURN_LER_PLANILHA = False`.
+> - **Tela:** `frontend/src/telas/churn/`, componentes base em
+>   `frontend/src/componentes/`, rota nova `/api/churn/base-mensal`.
+> - **Em aberto:** a data de corte da taxa (jan/2025) segue "a confirmar".
+>
+> A descrição da tela está na `DOCUMENTACAO_FUNCIONAL.md` e a estrutura em
+> "Telas React (frontend/)" na `DOCUMENTACAO_TECNICA.md`.
+
 A página CRM → Churn é a primeira tela em React. Ela é isolada, só lê dados
 e é a que mais ganha com uma biblioteca de gráficos, então mede o custo real
 da migração com pouco risco.
@@ -525,10 +538,14 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       *(tem; fixado em `NODE_VERSION=22.16.0`)*
 - [x] Fase 2: fundação React (`frontend/`, build em `static/dist/`,
       `vite_tags()`, `api.ts`, tela de teste, Vitest)
-- [ ] Componentes base em `frontend/src/componentes/` (Botão, Modal, Abas,
-      BarraFiltros, Tabela, Gráfico)
-- [ ] Fase 3: corrigir a leitura das colunas da aba CHURNS
-- [ ] Fase 3: lista de 12 motivos na Ficha, com campo de detalhe
-- [ ] Fase 3: importar a aba CHURNS para o banco; a tela passa a ler só do
+- [x] Componentes base em `frontend/src/componentes/`, só os que a Churn
+      usa (Botão, BarraFiltros, Cartões, Gráficos). *Modal, Abas e Tabela
+      entram com a tela que precisar deles.*
+- [x] Fase 3: corrigir a leitura das colunas da aba CHURNS
+- [x] Fase 3: lista de 12 motivos na Ficha, com campo de detalhe
+- [x] Fase 3: importar a aba CHURNS para o banco; a tela passa a ler só do
       banco
-- [ ] Fase 3: piloto da página de Churn em React
+- [x] Fase 3: piloto da página de Churn em React (e remover a tela de teste)
+- [ ] Confirmar a data de corte da taxa de churn (hoje jan/2025, "a
+      confirmar")
+- [ ] Avaliar o piloto e decidir seguir para a Fase 4 ou parar

@@ -770,92 +770,10 @@
       </section>
 
       <section id="tela-churn-crm" class="panel churn-panel hidden">
-        <div class="churn-topbar filtros">
-          <label class="churn-filtro-campo filtro">
-            <span class="filtro-rotulo">Período</span>
-            <select id="churn-filtro-periodo">
-              <option value="">Seleção manual</option>
-              <option value="currentMonth">Mês atual</option>
-              <option value="last3Months">Últimos 3 meses</option>
-              <option value="last6Months">Últimos 6 meses</option>
-              <option value="thisYear">Esse ano</option>
-            </select>
-          </label>
-          <div class="churn-filtro-campo filtro churn-filtro-meses">
-            <span class="filtro-rotulo">Mês</span>
-            <div class="churn-chips filtro-chips" id="churn-chips-meses"></div>
-          </div>
-          <div class="churn-filtro-campo filtro churn-filtro-ano">
-            <span class="filtro-rotulo">Ano</span>
-            <div class="churn-chips filtro-chips">
-              <button type="button" class="churn-chip filtro-chip" id="churn-ano-todos">Todos</button>
-              <select id="churn-filtro-ano"></select>
-            </div>
-          </div>
-          <label class="churn-filtro-campo filtro filtro-busca">
-            <span class="filtro-rotulo">Cliente</span>
-            <input type="search" id="churn-filtro-cliente" placeholder="Buscar cliente...">
-          </label>
-          <label class="churn-filtro-campo filtro">
-            <span class="filtro-rotulo">CSM</span>
-            <select id="churn-filtro-csm"><option value="">Todos</option></select>
-          </label>
-          <label class="churn-filtro-campo filtro">
-            <span class="filtro-rotulo">Vendedor</span>
-            <select id="churn-filtro-vendedor"><option value="">Todos</option></select>
-          </label>
-          <label class="churn-filtro-campo filtro">
-            <span class="filtro-rotulo">Persona</span>
-            <select id="churn-filtro-persona"><option value="">Todos</option></select>
-          </label>
-        </div>
-
-        <div class="churn-conteudo">
-          <p id="churn-aviso" class="feed-erro hidden" role="status"></p>
-          <div class="churn-kpis" id="churn-kpis">
-            <div class="churn-kpi-card" style="--kpi-cor: var(--vermelho);">
-              <div class="churn-kpi-label" id="churn-kpi-cancelamentos-label">Cancelamentos</div>
-              <div class="churn-kpi-valor" id="churn-kpi-cancelamentos">–</div>
-            </div>
-            <div class="churn-kpi-card" style="--kpi-cor: var(--azul);">
-              <div class="churn-kpi-label">Média de tempo</div>
-              <div class="churn-kpi-valor" id="churn-kpi-media-tempo">–</div>
-            </div>
-            <div class="churn-kpi-card" style="--kpi-cor: var(--verde);">
-              <div class="churn-kpi-label">Cliente mais antigo</div>
-              <div class="churn-kpi-valor" id="churn-kpi-mais-antigo">–</div>
-              <div class="churn-kpi-sub" id="churn-kpi-mais-antigo-nome"></div>
-            </div>
-            <div class="churn-kpi-card" style="--kpi-cor: var(--laranja);">
-              <div class="churn-kpi-label">Valor total dos boletos</div>
-              <div class="churn-kpi-valor" id="churn-kpi-boletos">–</div>
-            </div>
-          </div>
-
-          <div class="churn-graficos-grid">
-            <div class="churn-grafico-card"><h3>Cancelamento por tempo de casa</h3><div id="churn-grafico-tempo"></div></div>
-            <div class="churn-grafico-card"><h3>Cancelamento por tipo</h3><div id="churn-grafico-tipo"></div></div>
-            <div class="churn-grafico-card"><h3>Cancelamento por Persona</h3><div id="churn-grafico-persona"></div></div>
-            <div class="churn-grafico-card"><h3>Cancelamento por Comercial</h3><div id="churn-grafico-vendedor"></div></div>
-            <div class="churn-grafico-card"><h3>Cancelamento por CSM</h3><div id="churn-grafico-csm"></div></div>
-          </div>
-
-          <div class="churn-grafico-card">
-            <h3>Clientes cancelados</h3>
-            <div class="crm-clientes-tabela-wrap">
-              <table class="tabela-saida churn-tabela">
-                <thead>
-                  <tr>
-                    <th>Cliente</th><th>Tipo</th><th>Persona</th><th>Entrada</th><th>Saída</th>
-                    <th>Tempo (meses)</th><th>Motivo Cliente</th><th>Motivo CSM</th>
-                    <th>Motivo Financeiro</th><th>Motivo Comercial</th><th>Boleto</th>
-                  </tr>
-                </thead>
-                <tbody id="churn-corpo"></tbody>
-              </table>
-              <p class="placeholder hidden" id="churn-vazio">Nenhum cancelamento encontrado para os filtros atuais.</p>
-            </div>
-          </div>
+        <!-- Tela em React (Fase 3, frontend/src/telas/churn/): o roteador chama
+             window.montarTelaChurn, que substitui o aviso abaixo. -->
+        <div id="churn-raiz">
+          <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
         </div>
       </section>
 
@@ -1893,15 +1811,6 @@
             </div>
           </div>
           <p class="placeholder">Em construção — essa tela ainda não está disponível.</p>
-        </div>
-
-        <!-- Tela de teste da fundação React (Fase 2): sem card, só pela URL
-             /ferramentas/teste-react. O React substitui o aviso ao montar
-             (window.montarTelaTesteReact, frontend/src/main.tsx). -->
-        <div id="ferramentas-sub-teste-react" class="ferramentas-subtela hidden">
-          <div id="teste-react-raiz">
-            <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
-          </div>
         </div>
 
         <div id="ferramentas-sub-atalhos" class="ferramentas-subtela hidden">
