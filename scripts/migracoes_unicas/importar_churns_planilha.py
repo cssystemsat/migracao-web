@@ -10,6 +10,8 @@ Uso (DATABASE_URL apontando pro banco certo):
     python -m scripts.migracoes_unicas.importar_churns_planilha --aplicar <decisoes.csv>
         Grava, seguindo a coluna "decisao" do arquivo. Recusa se algum caso
         duvidoso estiver sem decisão ou se a planilha mudou desde a prévia.
+        Coluna opcional "detalhe" no arquivo: texto que entra no "Detalhe do
+        motivo" daquela linha (somado ao motivo fora da lista, se houver).
 
 Como cada linha é tratada (coluna "situacao_import" da prévia):
 - novo: o nome não bate com nenhum cliente do cadastro. Decisão padrão
@@ -185,6 +187,9 @@ def ler_decisoes(caminho):
 def _campos_churn(item):
     r = item["_registro"]
     detalhe = "" if item["motivo_lista"] or not r["motivo_cancelamento"] else r["motivo_cancelamento"]
+    # Coluna opcional "detalhe" do arquivo de decisões: texto da usuária pra
+    # essa linha (ex.: "Cliente voltou depois: ver cadastro 272").
+    detalhe = "\n".join(t for t in (detalhe, item.get("detalhe_extra", "")) if t)
     return {
         "data_saida": r["data_saida_iso"],
         "tipo": r["tipo"],
@@ -233,6 +238,7 @@ def aplicar(itens, decisoes):
         if decisao != "pular" and not item["_registro"]["data_saida_iso"]:
             erros.append(f"linha {item['linha']} ({item['nome']}): sem data de saída válida, só dá pra pular")
         item["decisao"] = decisao
+        item["detalhe_extra"] = (d.get("detalhe") or "").strip()
     if len(decisoes) != len(itens):
         erros.append(f"o arquivo tem {len(decisoes)} linhas e a planilha {len(itens)}")
     if erros:

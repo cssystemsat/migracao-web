@@ -100,9 +100,10 @@ class AplicarTest(unittest.TestCase):
             s.commit()
             self.ativo_id = s.query(Cliente).filter_by(idcentral="c1").one().id
 
-    def _aplicar(self, linhas, decisoes):
+    def _aplicar(self, linhas, decisoes, detalhes=None):
         itens = imp.classificar(linhas, imp.ler_cadastro())
-        arquivo = {i["linha"]: {"nome": i["nome"], "decisao": decisoes.get(i["linha"], i["decisao"])} for i in itens}
+        arquivo = {i["linha"]: {"nome": i["nome"], "decisao": decisoes.get(i["linha"], i["decisao"]),
+                                "detalhe": (detalhes or {}).get(i["linha"], "")} for i in itens}
         imp.aplicar(itens, arquivo)
 
     def test_cria_liga_e_pula(self):
@@ -143,3 +144,12 @@ class AplicarTest(unittest.TestCase):
         with self.Session() as s:
             churn = s.query(ClienteChurn).one()
             self.assertEqual((churn.motivo_cancelamento, churn.motivo_detalhe), ("", "Outra coisa"))
+
+    def test_detalhe_do_arquivo_de_decisoes(self):
+        self._aplicar([(2, _linha("Nova Empresa")), (3, _linha("Outra Empresa", motivo_cancelamento="Outra coisa"))],
+                      {3: "criar"}, {2: "Cliente voltou depois: ver cadastro 272", 3: "extra"})
+        with self.Session() as s:
+            por_nome = {c.cliente: s.get(ClienteChurn, c.id) for c in s.query(Cliente).filter(Cliente.idcentral.like("churn-planilha-%"))}
+            self.assertEqual((por_nome["Nova Empresa"].motivo_cancelamento, por_nome["Nova Empresa"].motivo_detalhe),
+                             ("Falha interna", "Cliente voltou depois: ver cadastro 272"))
+            self.assertEqual(por_nome["Outra Empresa"].motivo_detalhe, "Outra coisa\nextra")
