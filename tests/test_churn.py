@@ -260,3 +260,49 @@ class FichaTrazChurnTest(_Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PlanilhaChurnPorCabecalhoTest(unittest.TestCase):
+    """Aba CHURNS lida pelo texto do cabeçalho (2026-12-06): a coluna "ANO"
+    não vira número do decisor e "Soma das perdas" não vira ID central."""
+
+    CABECALHO = ["Cliente", "Tipo", "Persona", "Situação", "Decisor", "ANO", "Data de entrada",
+                 "Data de saida", "Mêses", "Objetivo da contratação", "CSM", "Vendedor", "Motivo",
+                 "Motivo declarado pelo cliente", "Motivo declarado pelo CSM",
+                 "Motivo declarado pelo Financeiro", "Motivo declarado pelo Comercial",
+                 "Ultimo boleto", "Soma das perdas por contrato (<12 mês)",
+                 "Soma das perdas recorrentes (>12m)"]
+    LINHA = ["Transportes X", "Ongoing", "Frotista", "Cancelado", "Fulano", "2026", "10/01/2024",
+             "15/03/2026", "26", "Rastrear", "Bia", "Caio", "Falha interna", "cli", "csm", "fin",
+             "com", "R$ 1.234,50", "4321", "999"]
+
+    def _carregar(self, linhas):
+        import pandas as pd
+        with patch.object(app, "_buscar_planilha_churn", return_value=pd.DataFrame(linhas)):
+            return app._carregar_churn_registros()
+
+    def test_campos_pelo_cabecalho(self):
+        [r] = self._carregar([self.CABECALHO, self.LINHA])
+        self.assertEqual(r["nome"], "Transportes X")
+        self.assertEqual(r["data_entrada"], "10/01/2024")
+        self.assertEqual(r["data_saida_iso"], "2026-03-15")
+        self.assertEqual(r["meses_casa"], 26)
+        self.assertEqual(r["motivo_cancelamento"], "Falha interna")
+        self.assertEqual(r["motivo_comercial"], "com")
+        self.assertEqual(r["boleto_valor"], 1234.5)
+        self.assertEqual(r["idcentral"], "")
+        self.assertEqual(r["numero"], "")
+
+    def test_colunas_em_outra_ordem_e_cabecalho_faltando(self):
+        cab = list(reversed(self.CABECALHO))
+        linha = list(reversed(self.LINHA))
+        sem_motivo = [c for c in cab if c != "Motivo"]
+        linha_sem = [v for c, v in zip(cab, linha) if c != "Motivo"]
+        [r] = self._carregar([cab, linha])
+        self.assertEqual((r["nome"], r["csm"], r["motivo_cancelamento"]), ("Transportes X", "Bia", "Falha interna"))
+        [r] = self._carregar([sem_motivo, linha_sem])
+        self.assertEqual((r["nome"], r["motivo_cancelamento"]), ("Transportes X", ""))
+
+    def test_linha_sem_cliente_e_ignorada(self):
+        vazia = [""] * len(self.CABECALHO)
+        self.assertEqual(len(self._carregar([self.CABECALHO, vazia, self.LINHA])), 1)

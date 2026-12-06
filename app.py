@@ -4100,8 +4100,7 @@ def modelo_import_clientes():
 # Aba "CHURNS" da MESMA planilha de CS (ver PLANILHA_CS_URL acima) — leitura
 # só (nunca escreve de volta nela, diferente do board React de referência que
 # tinha edição de motivo/persona/boleto + análise por IA; ficou de fora desta
-# rodada por depender de integração nova — ver conversa). Colunas pela posição
-# (sem cabeçalho nomeado), igual ao projeto de referência que inspirou esta tela.
+# rodada por depender de integração nova — ver conversa).
 CHURN_SHEET_URL = (
     "https://docs.google.com/spreadsheets/d/1EJnd8R_3dSSBn9ERl3nRcYcBZWJJiI16tkuaT026Hhc"
     "/export?format=csv&gid=1060737054"
@@ -4115,53 +4114,93 @@ def _buscar_planilha_churn():
 
 
 def _col(row, i):
-    return str(row[i]).strip() if i < len(row) and row[i] is not None else ""
+    return str(row[i]).strip() if i is not None and i < len(row) and row[i] is not None else ""
 
 
-def _linha_churn_para_dict(row, indice_linha):
-    data_saida = _col(row, 7)
-    boleto = _col(row, 17)
-    idcentral = _col(row, 18)
-    nome = _col(row, 0)
+# Colunas da aba CHURNS pelo TEXTO do cabeçalho (comparado sem acento e sem
+# maiúscula), não pela posição. Até 06/12/2026 era pela posição, e duas não
+# batiam com a planilha: a 5 (lida como número do decisor) é "ANO" e a 18
+# (lida como ID central) é "Soma das perdas por contrato". A aba não tem ID
+# central nem número do decisor — esses campos vêm vazios. Cabeçalho que
+# sumir da planilha deixa o campo vazio, sem derrubar a página.
+COLUNAS_PLANILHA_CHURN = {
+    "nome": "Cliente",
+    "tipo": "Tipo",
+    "persona": "Persona",
+    "situacao": "Situação",
+    "decisor": "Decisor",
+    "data_entrada": "Data de entrada",
+    "data_saida": "Data de saida",
+    "meses_casa": "Mêses",
+    "objetivo": "Objetivo da contratação",
+    "csm": "CSM",
+    "vendedor": "Vendedor",
+    "motivo_cancelamento": "Motivo",
+    "motivo_cliente": "Motivo declarado pelo cliente",
+    "motivo_csm": "Motivo declarado pelo CSM",
+    "motivo_financeiro": "Motivo declarado pelo Financeiro",
+    "motivo_comercial": "Motivo declarado pelo Comercial",
+    "boleto": "Ultimo boleto",
+}
+
+
+def _indices_colunas_churn(cabecalho):
+    """{campo: índice da coluna} a partir da linha de cabeçalho da aba."""
+    posicao = {}
+    for i, txt in enumerate(cabecalho):
+        posicao.setdefault(_normalizar_texto_planilha(txt), i)
+    return {campo: posicao.get(_normalizar_texto_planilha(rotulo))
+            for campo, rotulo in COLUNAS_PLANILHA_CHURN.items()}
+
+
+def _linha_churn_para_dict(row, indice_linha, indices):
+    def col(campo):
+        return _col(row, indices.get(campo))
+    data_saida = col("data_saida")
+    boleto = col("boleto")
+    nome = col("nome")
     try:
-        meses_casa = int(_col(row, 8) or 0)
+        meses_casa = int(col("meses_casa") or 0)
     except ValueError:
         meses_casa = 0
     return {
-        "id": f"{idcentral or nome}-{indice_linha}",
+        "id": f"{nome}-{indice_linha}",
         "nome": nome,
-        "tipo": _col(row, 1),
-        "persona": _col(row, 2),
-        "situacao": _col(row, 3),
-        "decisor": _col(row, 4),
-        "numero": _col(row, 5),
-        "data_entrada": _col(row, 6),
+        "tipo": col("tipo"),
+        "persona": col("persona"),
+        "situacao": col("situacao"),
+        "decisor": col("decisor"),
+        "numero": "",
+        "data_entrada": col("data_entrada"),
         "data_saida": data_saida,
         "data_saida_iso": _parse_data_planilha(data_saida),
         "meses_casa": meses_casa,
-        "objetivo": _col(row, 9),
-        "csm": _col(row, 10),
-        "vendedor": _col(row, 11),
-        "motivo_cancelamento": _col(row, 12),
-        "motivo_cliente": _col(row, 13),
-        "motivo_csm": _col(row, 14),
-        "motivo_financeiro": _col(row, 15),
-        "motivo_comercial": _col(row, 16),
+        "objetivo": col("objetivo"),
+        "csm": col("csm"),
+        "vendedor": col("vendedor"),
+        "motivo_cancelamento": col("motivo_cancelamento"),
+        "motivo_cliente": col("motivo_cliente"),
+        "motivo_csm": col("motivo_csm"),
+        "motivo_financeiro": col("motivo_financeiro"),
+        "motivo_comercial": col("motivo_comercial"),
         "boleto": boleto,
         "boleto_valor": _parse_valor_planilha(boleto) if boleto else None,
-        "idcentral": idcentral,
+        "idcentral": "",
     }
 
 
 def _carregar_churn_registros():
     df = _buscar_planilha_churn()
+    if len(df) == 0:
+        return []
+    indices = _indices_colunas_churn(df.iloc[0].tolist())
     registros = []
-    # Linha 0 é cabeçalho (sem nome de coluna, só posição) — começa na 1.
+    # Linha 0 é o cabeçalho — começa na 1.
     for indice_linha in range(1, len(df)):
         row = df.iloc[indice_linha].tolist()
-        if not _col(row, 0):
+        if not _col(row, indices.get("nome")):
             continue
-        registros.append(_linha_churn_para_dict(row, indice_linha))
+        registros.append(_linha_churn_para_dict(row, indice_linha, indices))
     return registros
 
 
@@ -4175,10 +4214,14 @@ CHURN_LER_PLANILHA = True
 @app.route("/api/churn")
 def listar_churn():
     """Churns do app (sempre, sem cache — registrou, aparece) + linhas da
-    planilha (cache de 5 min) enquanto CHURN_LER_PLANILHA. Mesmo cliente nos
-    dois (mesmo ID central, comparando com idcentral e codigo_idcentral do
-    app) = vale o do app. Planilha fora do ar não derruba a página: devolve
-    só os do app, com `aviso`."""
+    planilha (cache de 5 min) enquanto CHURN_LER_PLANILHA. Planilha fora do
+    ar não derruba a página: devolve só os do app, com `aviso`.
+
+    Sem tirar repetidos: a aba CHURNS não tem ID central (a junção antiga
+    comparava com a coluna errada e nunca achava ninguém, ver
+    COLUNAS_PLANILHA_CHURN). Cliente cancelado pela Ficha que também está na
+    planilha aparece duas vezes até a aba ser importada pro banco (Fase 3 do
+    docs/PLANO_MIGRACAO_REACT.md), quando a página passa a ler só do banco."""
     registros_app = clientes_sql.listar_churns()
     aviso = ""
     registros_planilha = []
@@ -4187,13 +4230,7 @@ def listar_churn():
             registros_planilha = _cache_api_obter("churn_planilha", _carregar_churn_registros, ttl=300)
         except Exception as e:  # rede/Google fora do ar — página segue com o que tem
             aviso = f"Não foi possível ler a planilha de churn agora ({type(e).__name__})."
-    chaves_app = set()
-    for r in registros_app:
-        chaves_app.update(k for k in (r["idcentral"], r["codigo_idcentral"]) if k)
-    planilha = [
-        dict(r, origem="planilha") for r in registros_planilha
-        if not (r.get("idcentral") and r["idcentral"] in chaves_app)
-    ]
+    planilha = [dict(r, origem="planilha") for r in registros_planilha]
     return jsonify(ok=True, registros=registros_app + planilha, aviso=aviso)
 
 

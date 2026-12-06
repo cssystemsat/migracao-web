@@ -621,9 +621,7 @@ def _formatar_brl(valor):
 def listar_churns():
     """Churns registrados no app, no MESMO formato que a página de Churn já
     usa pras linhas da planilha (ver _linha_churn_para_dict em app.py) — a
-    página não precisa saber de onde veio cada linha. `origem` = "app";
-    `codigo_idcentral` vai junto pra app.py tirar da planilha a linha
-    repetida do mesmo cliente."""
+    página não precisa saber de onde veio cada linha. `origem` = "app"."""
     with obter_sessao_leitura() as sessao:
         linhas = (
             sessao.query(ClienteChurn, Cliente)
