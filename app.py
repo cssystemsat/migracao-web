@@ -4206,24 +4206,19 @@ def _carregar_churn_registros():
     return registros
 
 
-# Transição planilha -> banco: hoje a página junta a aba "CHURNS" (histórico)
-# com os churns registrados no app (models.ClienteChurn). Quando a planilha
-# não for mais necessária, é só trocar pra False — a página passa a ler só do
-# banco, sem outra mudança.
-CHURN_LER_PLANILHA = True
+# Transição planilha -> banco: até 06/12/2026 a página juntava a aba "CHURNS"
+# com os churns do app. A aba foi importada para o banco nesse dia
+# (scripts/migracoes_unicas/importar_churns_planilha.py) e a página passou a
+# ler só do banco. A leitura da aba fica no código só para o script de import.
+CHURN_LER_PLANILHA = False
 
 
 @app.route("/api/churn")
 def listar_churn():
-    """Churns do app (sempre, sem cache — registrou, aparece) + linhas da
-    planilha (cache de 5 min) enquanto CHURN_LER_PLANILHA. Planilha fora do
-    ar não derruba a página: devolve só os do app, com `aviso`.
-
-    Sem tirar repetidos: a aba CHURNS não tem ID central (a junção antiga
-    comparava com a coluna errada e nunca achava ninguém, ver
-    COLUNAS_PLANILHA_CHURN). Cliente cancelado pela Ficha que também está na
-    planilha aparece duas vezes até a aba ser importada pro banco (Fase 3 do
-    docs/PLANO_MIGRACAO_REACT.md), quando a página passa a ler só do banco."""
+    """Churns do banco (sem cache — registrou, aparece). Desde 06/12/2026 a
+    aba CHURNS está importada no banco e CHURN_LER_PLANILHA é False; com True,
+    as linhas da planilha (cache de 5 min) voltariam a ser somadas, sem tirar
+    repetidos (a aba não tem ID central)."""
     registros_app = clientes_sql.listar_churns()
     aviso = ""
     registros_planilha = []

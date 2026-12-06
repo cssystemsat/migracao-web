@@ -1928,6 +1928,12 @@ CHURNS é importada uma vez, com cada linha virando um cliente cancelado.
 Depois do import, a página de Churn lê só do banco
 (`CHURN_LER_PLANILHA = False`, em commit separado).
 
+**Aplicado em produção em 06/12/2026:** 124 clientes criados, 0 ligados e
+2 linhas puladas: FEDERAL ASSISTÊNCIA, que segue ativo (cliente 406) até a
+usuária decidir, e VSS CONTROL, "Cancelamento anunciado" sem data de saída.
+Rodar de novo não criou nada. Vip Sat ficou com o detalhe "Cliente voltou
+depois: ver cadastro 272". Depois do import, `CHURN_LER_PLANILHA = False`.
+
 - **Script:** `scripts/migracoes_unicas/importar_churns_planilha.py`.
   - Sem argumento, faz só a prévia, que não grava nada e escreve um
     arquivo de decisões fora do projeto.

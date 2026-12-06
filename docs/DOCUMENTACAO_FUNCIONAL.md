@@ -112,14 +112,13 @@ contrário de Implantação/Migração, que olham só o processo específico).
   Onboarding e ongoing aparecem aqui só como o nome da etapa — ainda não têm
   um controle próprio (equivalente ao Controle de Implantação) por trás; ver
   decisão acima e `docs/HISTORICO_DECISOES.md`.
-- **Churn** (`/crm/churn`): junta duas fontes, no mesmo formato — os
-  churns registrados no app (tabela `cliente_churn`, sem cache) e a aba
-  "CHURNS" da mesma planilha de CS (cache de 5 min). O objetivo é ler só do
-  banco: a planilha fica enquanto for necessária e sai trocando
-  `CHURN_LER_PLANILHA` pra `False` em `app.py`. Mesmo cliente nos dois (mesmo
-  ID central, comparando com `idcentral` e `codigo_idcentral`) = vale o do
-  app. Se a planilha não puder ser lida, a página mostra só os do app, com um
-  aviso. Cliente com churn sai das listas e contagens de cliente ativo
+- **Churn** (`/crm/churn`): lê só do banco (tabela `cliente_churn`, sem
+  cache) desde 06/12/2026. Até essa data juntava também a aba "CHURNS" da
+  planilha de CS; a aba foi importada uma vez para o banco, cada linha como
+  cliente cancelado (ID central provisório `churn-planilha-<linha>`,
+  registrado por "Importação da aba CHURNS"; ver
+  `docs/HISTORICO_DECISOES.md`). A planilha não é mais lida pela tela:
+  cancelamento novo se registra pela Ficha. Cliente com churn sai das listas e contagens de cliente ativo
   (Controle de Implantação, listas de fase, CRM → Clientes, Dashboard CRM,
   cards de Implantação, carteira na Equipe); a busca global e a Ficha
   continuam achando ele. O churn é registrado pela Ficha (ver "Registro de
