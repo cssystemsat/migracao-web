@@ -13,7 +13,9 @@
 >   entraram nela (ver "Fase 2 — Fundação React").
 > - **Render:** o serviço é nativo Python e já tem Node, fixado com
 >   `NODE_VERSION=22.16.0`.
-> - **Próxima:** Fase 3, o piloto da página de Churn.
+> - **Próxima:** Fase 3, o piloto da página de Churn. Antes do React vêm
+>   três passos: corrigir a leitura da aba CHURNS, criar a lista de
+>   motivos na Ficha e importar a aba CHURNS para o banco (ver "Fase 3").
 >
 > As decisões estão no `HISTORICO_DECISOES.md`, nas entradas
 > "Organização do código e migração gradual para React", "Fase 2 (fundação
@@ -335,6 +337,67 @@ da migração com pouco risco.
 A taxa de churn precisa do tamanho da base ativa por mês. Se nenhuma rota
 devolver esse número, o piloto inclui uma rota nova de leitura.
 
+> **Atualização (06/12/2026): escopo combinado para a Fase 3**
+>
+> **Antes do React, nesta ordem e cada passo num commit separado:**
+>
+> 1. **Corrigir a leitura da aba CHURNS.** O código lia as colunas pela
+>    posição, e duas não batiam com a planilha:
+>    - a coluna 18, lida como ID central, é "Soma das perdas por contrato";
+>    - a coluna 5, lida como número do decisor, é "ANO".
+>
+>    A planilha não tem coluna de ID central. A leitura passa a ser pelo
+>    nome do cabeçalho.
+> 2. **Lista de motivos na Ficha.** O motivo do cancelamento vira uma lista
+>    com os 12 motivos da planilha, com um campo de texto ao lado para o
+>    detalhe. É uma coluna nova no banco, e a migração é aplicada pela
+>    usuária antes do deploy. Os cancelamentos já registrados pela Ficha
+>    são categorizados pela usuária.
+> 3. **Importar a aba CHURNS para o banco, uma vez só, como clientes
+>    cancelados.** Isso substitui a junção entre app e planilha que hoje
+>    acontece a cada consulta.
+>    - O cliente da planilha é ligado ao cadastro pelo nome normalizado,
+>      só neste import.
+>    - Os casos duvidosos são mostrados à usuária antes de gravar.
+>    - Depois do import, a tela de Churn lê só do banco
+>      (`CHURN_LER_PLANILHA = False`).
+>
+> **Na tela React:**
+>
+> - **Botão de exportar Excel:** é novo, porque a tela nunca o teve; a
+>   rota `/api/churn/exportar` já existe.
+> - **Componentes base:** entram junto com o piloto, só os que a tela de
+>   Churn usar.
+> - **Tela de teste:** a `/ferramentas/teste-react` sai no mesmo trabalho.
+> - **Evento `crc:cliente-alterado`:** fica para depois, porque a tela já
+>   busca os dados de novo toda vez que monta.
+>
+> **Taxa de churn:**
+>
+> - **Base no início do mês M** = clientes com entrada antes de M e sem
+>   cancelamento, ou com data de saída em M ou depois. Cliente sem data
+>   de entrada conta como se estivesse na base desde sempre, e a tela
+>   informa quantos estão assim.
+> - **Taxa do mês** = cancelados no mês ÷ base no início do mês.
+> - **Taxa do período** = cancelados no período ÷ base no início do
+>   período, com a média mensal ao lado.
+> - **Rota nova de leitura:** devolve a base no início de cada mês.
+> - **Confiabilidade:** a taxa só aparece a partir da data em que os
+>   cancelamentos estão completos na planilha. Antes dela, a tela mostra
+>   só a contagem, com um aviso. *Data de corte: a confirmar pela
+>   usuária.*
+> - **Mês em andamento:** marcado como parcial.
+> - **"Cancelamento anunciado":** só conta quando chegar a data de saída.
+> - **"Protestado":** *se conta como cancelamento ainda está a confirmar
+>   pela usuária.*
+>
+> **Gráfico por motivo:**
+>
+> - uma barra por motivo da lista, do maior para o menor;
+> - "Não informado" para os cancelamentos sem motivo;
+> - "Sem categoria" para os registrados pela Ficha que ainda não foram
+>   categorizados.
+
 ### Como avaliar o piloto
 
 Ao final, a dupla compara com a tela atual:
@@ -462,4 +525,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       `vite_tags()`, `api.ts`, tela de teste, Vitest)
 - [ ] Componentes base em `frontend/src/componentes/` (Botão, Modal, Abas,
       BarraFiltros, Tabela, Gráfico)
-- [ ] Fase 3: piloto da página de Churn
+- [ ] Fase 3: corrigir a leitura das colunas da aba CHURNS
+- [ ] Fase 3: lista de 12 motivos na Ficha, com campo de detalhe
+- [ ] Fase 3: importar a aba CHURNS para o banco; a tela passa a ler só do
+      banco
+- [ ] Fase 3: piloto da página de Churn em React

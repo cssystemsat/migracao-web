@@ -126,8 +126,10 @@ contrário de Implantação/Migração, que olham só o processo específico).
   churn (cancelamento)" abaixo). KPIs (cancelamentos no período, média de
   tempo de casa, cliente mais antigo, total de boletos), 3 gráficos de barra
   (tempo de casa/tipo/persona), tabela filtrável (período com atalhos ou
-  seleção manual de mês/ano, cliente, CSM, vendedor, persona) e exportar
-  Excel (`/api/churn/exportar`). Inspirada na tela Churn de outro projeto
+  seleção manual de mês/ano, cliente, CSM, vendedor, persona). **Não tem
+  botão de exportar:** a rota `/api/churn/exportar` existe, mas a tela
+  nunca a chamou (correção de 06/12/2026). O botão entra no piloto React
+  (ver `docs/PLANO_MIGRACAO_REACT.md`, Fase 3). Inspirada na tela Churn de outro projeto
   interno (ver `docs/HISTORICO_DECISOES.md`) — sem o botão de análise por IA
   nem edição de motivo/persona/boleto (que escreveriam na planilha), fora do
   escopo combinado nesta rodada.
