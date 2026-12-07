@@ -14,16 +14,14 @@ import usuarios_sql
 import vite_assets
 
 from rotas.comum import (
-    APP_VERSION, AREAS_USUARIO, _CACHE_API, _CACHE_API_LOCK, CARGOS_USUARIO,
-    _marcar_foto_na_sessao, _perfil_de_usuario, _sou_admin,
+    APP_VERSION, _CACHE_API, _CACHE_API_LOCK, _marcar_foto_na_sessao, _perfil_de_usuario,
 )
-from rotas.implantacao import IMPLANTACAO_CHECKLIST_PADRAO
 # app.db: o servidor_local confere o Firestore falso por ele, e os scripts
 # antigos de scripts/migracoes_unicas/ leem app.db.
 from rotas.comum import db  # noqa: F401
 from rotas import (
     clientes, conversores, crm, dashboard, equipe, ferramentas, implantacao, migracao,
-    usuarios,
+    paginas, usuarios,
 )
 
 app = Flask(__name__)
@@ -129,7 +127,7 @@ def login_app():
     # Sessão ainda válida (ex.: usuário clicou "Voltar" no navegador e caiu aqui) —
     # manda direto pro app em vez de reexibir o formulário de login.
     if session.get("app_ok"):
-        return redirect(url_for("index"))
+        return redirect(url_for("paginas.index"))
     modo_setup = usuarios_sql.sem_usuarios_cadastrados()
     erro = None
     if request.method == "POST":
@@ -153,7 +151,7 @@ def login_app():
                     erro = "Alguém já concluiu o primeiro acesso agora — faça login normalmente."
                 else:
                     _sessao_login_app(novo)
-                    return redirect(url_for("index"))
+                    return redirect(url_for("paginas.index"))
         else:
             doc = usuarios_sql.buscar_usuario(usuario) if usuario else None
             if doc and check_password_hash(doc["senha_hash"], senha):
@@ -164,7 +162,7 @@ def login_app():
                     if doc.get("senha_provisoria"):
                         session["app_trocar_senha"] = True
                         return redirect(url_for("trocar_senha_app"))
-                    return redirect(url_for("index"))
+                    return redirect(url_for("paginas.index"))
             else:
                 erro = "Usuário ou senha incorretos."
 
@@ -178,7 +176,7 @@ def trocar_senha_app():
     acabou de entrar com ela."""
     usuario_id = session.get("app_usuario_id")
     if not session.get("app_trocar_senha"):
-        return redirect(url_for("index"))
+        return redirect(url_for("paginas.index"))
     erro = None
     if request.method == "POST":
         nova = request.form.get("senha_nova", "")
@@ -196,7 +194,7 @@ def trocar_senha_app():
         else:
             usuarios_sql.atualizar_senha(usuario_id, nova)
             session.pop("app_trocar_senha", None)
-            return redirect(url_for("index"))
+            return redirect(url_for("paginas.index"))
     return render_template("trocar_senha_app.html", erro=erro, app_version=APP_VERSION,
                            nome=session.get("app_usuario_responsavel") or session.get("app_usuario_nome", ""))
 
@@ -211,204 +209,6 @@ def logout_app():
     session.pop("app_usuario_tem_foto", None)
     session.pop("app_trocar_senha", None)
     return redirect(url_for("login_app"))
-
-
-# Painel lateral "Notas" da Ficha (2026-12-04). Interruptor pra desligar em
-# produção sem remover código: NOTAS_PAINEL_ATIVO=0 esconde o botão "Notas".
-NOTAS_PAINEL_ATIVO = os.environ.get("NOTAS_PAINEL_ATIVO", "1").strip().lower() not in ("0", "false", "nao", "não", "off")
-
-
-def _renderizar_shell(ficha_abas_iniciais=None):
-    if usuarios_sql.senha_e_provisoria(session.get("app_usuario_id")):
-        session["app_trocar_senha"] = True
-        return redirect(url_for("trocar_senha_app"))
-    return render_template(
-        "index.html",
-        app_version=APP_VERSION,
-        app_usuario=session.get("app_usuario_nome"),
-        app_usuario_id=session.get("app_usuario_id", ""),
-        app_usuario_perfil=session.get("app_usuario_perfil", "adm"),
-        app_usuario_responsavel=session.get("app_usuario_responsavel", ""),
-        app_usuario_tem_foto=session.get("app_usuario_tem_foto", False),
-        app_usuario_foto_versao=session.get("app_usuario_foto_versao", 0),
-        checklist_marcos_padrao=IMPLANTACAO_CHECKLIST_PADRAO,
-        equipe_regras={
-            "fases": [{"valor": f, "rotulo": usuarios_sql.FASES_EQUIPE_ROTULO[f]} for f in usuarios_sql.FASES_EQUIPE],
-            "area_carteira_com_fases": usuarios_sql.AREA_CARTEIRA_COM_FASES,
-            "area_carteira_sem_fases": usuarios_sql.AREA_CARTEIRA_SEM_FASES,
-            "areas": AREAS_USUARIO,
-            "cargos": CARGOS_USUARIO,
-        },
-        ficha_abas_iniciais=ficha_abas_iniciais,
-        notas_painel_ativo=NOTAS_PAINEL_ATIVO,
-    )
-
-
-def _abas_ficha_do_cliente(cliente):
-    """Quais abas opcionais da Ficha o cliente tem — derivado do cadastro
-    (tem_implantacao/fase_entrada) e de ter ou já ter tido migração. MESMA
-    regra de abasFichaDoCliente / clienteUsaMarcos em static/js/ficha.js e static/js/nucleo.js."""
-    tem_implantacao = cliente.get("tem_implantacao", True) is not False
-    return {
-        "idcentral": cliente["idcentral"],
-        "implantacao": tem_implantacao,
-        "marcos": tem_implantacao or cliente.get("fase_entrada") == "onboarding",
-        "migracao": bool(migracoes_sql.listar_migracoes(cliente["id"])),
-        # Ongoing (cliente que foi pra Ongoing) ainda não existe: oculta.
-        "ongoing": False,
-        # Projetos: sempre visível pra cliente cadastrado (é onde se cria o
-        # primeiro projeto), com a contagem de ativos no rótulo (2026-12-04).
-        "projetos": True,
-        "projetos_ativos": projetos_sql.contar_ativos_por_cliente().get(cliente["id"], 0),
-    }
-
-
-@app.route("/")
-def index():
-    return _renderizar_shell()
-
-
-# As 3 rotas abaixo servem o mesmo shell de "/" — quem decide o que mostrar é o
-# JS, lendo window.location.pathname (ver "NAVEGAÇÃO PRINCIPAL" em
-# static/js/navegacao.js). É isso que faz o botão Voltar/Avançar do navegador
-# funcionar entre as telas em vez de cair na tela de login. Cada uma tem seu
-# próprio endpoint (em vez de todas empilhadas em "index") pra não confundir
-# os "url_for('index')" já usados nos redirects de login.
-@app.route("/implantacao")
-def tela_implantacao():
-    return _renderizar_shell()
-
-
-@app.route("/implantacao/dashboard")
-def tela_dashboard_implantacao():
-    return _renderizar_shell()
-
-
-@app.route("/migracao")
-def tela_migracao():
-    return _renderizar_shell()
-
-
-@app.route("/onboarding")
-def tela_clientes_onboarding():
-    return _renderizar_shell()
-
-
-@app.route("/onboarding/dashboard")
-def tela_dashboard_onboarding():
-    return _renderizar_shell()
-
-
-@app.route("/ongoing")
-def tela_clientes_ongoing():
-    return _renderizar_shell()
-
-
-# Dashboard do time de Ongoing — por enquanto só a página vazia.
-@app.route("/migracao/dashboard")
-def tela_dashboard_migracao():
-    return _renderizar_shell()
-
-
-@app.route("/ongoing/dashboard")
-def tela_dashboard_ongoing():
-    return _renderizar_shell()
-
-
-
-@app.route("/crm/dashboard")
-def tela_dashboard_crm():
-    return _renderizar_shell()
-
-
-@app.route("/crm/clientes")
-def tela_clientes_crm():
-    return _renderizar_shell()
-
-
-@app.route("/crm/churn")
-def tela_churn_crm():
-    return _renderizar_shell()
-
-
-# NPS, Flags e Projetos da CRM — por enquanto só a página vazia.
-@app.route("/crm/nps")
-def tela_nps_crm():
-    return _renderizar_shell()
-
-
-@app.route("/crm/flags")
-def tela_flags_crm():
-    return _renderizar_shell()
-
-
-@app.route("/crm/projetos")
-def tela_projetos_crm():
-    return _renderizar_shell()
-
-
-@app.route("/ferramentas")
-def tela_ferramentas():
-    return _renderizar_shell()
-
-
-@app.route("/notificacoes")
-def tela_notificacoes():
-    return _renderizar_shell()
-
-
-@app.route("/minha-conta")
-def tela_minha_conta():
-    return _renderizar_shell()
-
-
-@app.route("/configuracoes")
-@app.route("/configuracoes/<sub>")
-def tela_configuracoes(sub=None):
-    # Página só pra admin — quem não é cai de volta no Dashboard (o próprio
-    # menu do avatar já esconde o link pra quem não é admin, isso aqui é só
-    # pra barrar acesso direto pela URL). <sub> (admin/integracoes/templates)
-    # nem precisa ser validado aqui — mesmo racional de /ferramentas/<sub>,
-    # quem decide o conteúdo é o JS lendo o path (ver CONFIG_PAINEIS_VALIDOS).
-    if not _sou_admin():
-        return redirect(url_for("index"))
-    return _renderizar_shell()
-
-
-@app.route("/feed")
-def tela_feed():
-    return _renderizar_shell()
-
-
-@app.route("/equipe")
-@app.route("/equipe/<usuario_id>")
-def tela_equipe(usuario_id=None):
-    return _renderizar_shell()
-
-
-# Sub-telas de Ferramentas Auxiliares (cards -> Área de Importação e Consulta /
-# Envio de Comandos) — mesmo racional das rotas acima, quem decide o conteúdo é
-# o JS lendo o path; <sub> nem precisa ser validado aqui.
-@app.route("/ferramentas/<sub>")
-def tela_ferramentas_sub(sub):
-    return _renderizar_shell()
-
-
-@app.route("/cliente/<idcentral>")
-@app.route("/cliente/<idcentral>/<aba>")
-def tela_ficha_cliente(idcentral, aba=None):
-    # Abrindo a Ficha direto pela URL (link, F5): já manda na página quais
-    # abas esse cliente tem, pra lateral nascer certa — sem isso ela mostrava
-    # as abas padrão do HTML até /api/ficha responder e depois trocava.
-    abas = None
-    if session.get("app_ok"):
-        try:
-            cliente = clientes_sql.buscar_cliente_por_idcentral(idcentral)
-            if cliente:
-                abas = _abas_ficha_do_cliente(cliente)
-        except Exception:
-            app.logger.exception("Falha ao calcular abas iniciais da Ficha %s", idcentral)
-    return _renderizar_shell(ficha_abas_iniciais=abas)
 
 
 @app.after_request
@@ -471,10 +271,10 @@ def _bloquear_escrita_em_migracao_encerrada():
     return None
 
 
-
 # --- BLUEPRINTS (rotas/, ver docs/DOCUMENTACAO_TECNICA.md) ---
 # Os hooks acima (@app.before_request / @app.after_request) valem para
 # todas as rotas, inclusive as dos Blueprints.
+app.register_blueprint(paginas.bp)
 app.register_blueprint(usuarios.bp)
 app.register_blueprint(equipe.bp)
 app.register_blueprint(clientes.bp)
@@ -485,6 +285,7 @@ app.register_blueprint(migracao.bp)
 app.register_blueprint(ferramentas.bp)
 for _bp in conversores.BLUEPRINTS:
     app.register_blueprint(_bp)
+
 
 if __name__ == "__main__":
     # threaded=True: sem isso, o servidor de dev do Werkzeug atende 1

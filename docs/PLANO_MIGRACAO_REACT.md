@@ -1,13 +1,14 @@
 # Plano de organização e migração para React — Central CRC
 
-5 de dez. de 2026 · @Duda — atualizado em 06/12/2026
+5 de dez. de 2026 · @Duda — atualizado em 07/12/2026
 
 > **Situação em 06/12/2026**
 >
 > - **Fase 0:** concluída. A migração para React segue, em **TypeScript**.
-> - **Fase 1:** a divisão do `script.js` está concluída (23 arquivos em
->   `static/js/`). Faltam a divisão do CSS e do HTML e os Blueprints do
->   `app.py`.
+> - **Fase 1:** concluída. `script.js` em 23 arquivos de `static/js/`,
+>   `style.css` em `static/css/`, `index.html` em `templates/telas/`,
+>   `modais/` e `partes/`, e as rotas do `app.py` em Blueprints em `rotas/`
+>   (07/12/2026; mapa e provas em `docs/MAPA_FASE1.md`).
 > - **Fase 2:** concluída antes de terminar a Fase 1, por decisão de
 >   06/12. Os componentes base (`frontend/src/componentes/`) **não**
 >   entraram nela (ver "Fase 2 — Fundação React").
@@ -42,8 +43,8 @@ As fases:
 1. **Fase 0, pré-requisitos.** Terminar o churn pela Ficha e definir como o
    trabalho segue. *Concluída.*
 2. **Fase 1, organizar o código atual.** Dividir `script.js`, `style.css`,
-   `index.html` e `app.py` por assunto, só movendo código. *JS concluído;
-   CSS, HTML e Blueprints pendentes.*
+   `index.html` e `app.py` por assunto, só movendo código. *Concluída
+   (07/12/2026).*
 3. **Fase 2, fundação React.** Vite, pasta `frontend/`, build no Render e
    componentes base. *Concluída, sem os componentes base.*
 4. **Fase 3, piloto.** A página de Churn em React, com Recharts e as
@@ -132,10 +133,10 @@ porque ela mexe em todos os arquivos ao mesmo tempo.
 
 ## Fase 1 — Organizar o código atual
 
-> **Status (06/12/2026):** o `script.js`, o `style.css` e o `index.html`
-> estão concluídos. Falta o `app.py` em Blueprints. Esse restante
-> ficou para depois da Fase 2 (ver "Fase 2 (fundação React) antes de
-> terminar a Fase 1" no `HISTORICO_DECISOES.md`).
+> **Status (07/12/2026):** concluída. O `script.js`, o `style.css`, o
+> `index.html` e o `app.py` (em Blueprints) estão divididos por assunto. A
+> parte de CSS, HTML e Blueprints foi feita depois da Fase 2 (ver "Fase 2
+> (fundação React) antes de terminar a Fase 1" no `HISTORICO_DECISOES.md`).
 
 Os arquivos grandes viram vários arquivos por assunto, só movendo código.
 Isso já reduz conflito na dupla e deixa claro o que cada tela usa, o que
@@ -195,12 +196,14 @@ partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
   `{% include %}` do Jinja; sidebar e topbar em `templates/partes/`. A página
   renderizada ficou idêntica byte a byte nos 3 perfis.
 
-### app.py em Blueprints — pendente
+### app.py em Blueprints — concluído (07/12/2026)
 
-As rotas saem do `app.py` para Blueprints do Flask por assunto
-(`rotas/clientes.py`, `rotas/flags.py`, `rotas/churn.py`…), com as mesmas
-URLs. O `app.py` fica só com configuração, login e o registro dos
-Blueprints.
+As rotas saíram do `app.py` para Blueprints do Flask por assunto, em
+`rotas/` (`paginas`, `usuarios`, `equipe`, `clientes`, `implantacao`,
+`crm`, `dashboard`, `migracao`, `ferramentas` e `conversores/<tipo>`), com
+as mesmas URLs. O `app.py` ficou com configuração, login, os hooks globais
+e o registro dos Blueprints (10.444 → 299 linhas). Mapa e provas em
+`docs/MAPA_FASE1.md`.
 
 **Cuidado:** Blueprint muda o nome interno das rotas (`criar_cliente` vira
 `clientes.criar_cliente`). Os `url_for(...)` e o `tests/rotas_snapshot.txt`
@@ -535,8 +538,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       Ficha (três arquivos)
 - [x] O que sobrar do `script.js` vira `static/js/inicio.js`, carregado por
       último
-- [ ] Fase 1: dividir CSS e HTML; `app.py` em Blueprints *(fica para
-      depois, por decisão de 06/12)*
+- [x] Fase 1: dividir CSS e HTML; `app.py` em Blueprints *(feito depois
+      da Fase 2, por decisão de 06/12; concluído em 07/12)*
 - [x] Antes da Fase 2: decidir se segue com React e se é JavaScript ou
       TypeScript, e registrar no `HISTORICO_DECISOES.md` *(segue, em
       TypeScript)*

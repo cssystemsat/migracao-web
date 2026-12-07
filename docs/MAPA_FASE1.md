@@ -374,3 +374,83 @@ deles), depois um Blueprint por commit: `conversores/*` → `ferramentas` →
 `usuarios` → `paginas`. A cada commit: `git diff --color-moved`, suíte
 Python (com o teste de rotas comparando URL + métodos), teste de fumaça,
 Vitest e o roteiro das telas daquele assunto.
+
+### Resultado (07/12/2026, feito)
+
+11 commits, um assunto por commit, na ordem `comum` + `ssx` →
+`conversores/*` → `implantacao` → `ferramentas` → `migracao` → `clientes`
+→ `crm` → `dashboard` → `equipe` → `usuarios` → `paginas`. O `app.py`
+foi de 10.444 para 299 linhas.
+
+| Arquivo | Linhas |
+|---|---|
+| `app.py` (configuração, login, hooks, registro) | 299 |
+| `rotas/comum.py` / `rotas/ssx.py` | 408 / 317 |
+| `rotas/paginas.py`, `usuarios.py`, `equipe.py`, `clientes.py` | 216, 578, 554, 609 |
+| `rotas/implantacao.py`, `crm.py`, `dashboard.py`, `migracao.py` | 1.001, 585, 166, 964 |
+| `rotas/ferramentas.py` | 2.080 |
+| `rotas/conversores/` (8 arquivos) | 174 a 478 cada |
+
+Diferenças em relação ao plano:
+
+- **Ordem:** `implantacao` veio antes de `ferramentas`, porque Ferramentas
+  importa dela (`_etapa_a_partir_dos_marcos`, `_sincronizar_eventos_marcos`).
+  Os conversores não dependem de Ferramentas: só de `rotas/ssx.py`.
+- **Firestore em `rotas/comum.py`:** o mapa deixava o Firestore no
+  `app.py`, mas quem usa o `db` são as rotas de catálogo de Ferramentas, e
+  Blueprint não pode importar do `app.py`. O `app.py` reimporta o `db`
+  (`app.db` continua valendo para o `servidor_local` e os scripts antigos).
+- **O que foi para `comum.py`:** saiu de uma regra, não de lista manual:
+  item usado por mais de um assunto vai para `comum` (ou `ssx`, se for do
+  cliente SSX); o resto vai para o único assunto que usa. As constantes de
+  Implantação usadas fora dela ficam em `rotas/implantacao.py`, salvo as
+  que o próprio `comum.py` usa (`IMPLANTACAO_ETAPAS`, `_ETAPA_PADRAO`,
+  `_MARCOS`), que ficaram nele para não criar ciclo.
+- **Sem uso no código:** `FLAG_CLIENTE_OPCOES` foi para `crm`,
+  `CAMPOS_MIGRACAO_ATTEMPT_PADRAO` e `_contar` para `migracao`,
+  `_gerar_comando_sms_legado` para `ferramentas`. `APP_USUARIOS_COLLECTION`
+  ficou no `app.py` (o script antigo de migração de usuários lê
+  `app.APP_USUARIOS_COLLECTION`).
+- **Import no meio do arquivo:** o `from clientes_sql import ROTULOS_FASE`
+  subiu para os imports de cada módulo; o comentário dele (sobre
+  `app.ROTULOS_FASE`, que ninguém usa) saiu.
+
+Mudanças necessárias fora de mover (nenhuma muda comportamento):
+
+- `@app.route` → `@bp.route`; `app.logger` → `current_app.logger` (o mesmo
+  logger, pelo contexto da requisição), em 6 lugares.
+- Endpoints com prefixo: os 5 `url_for("index")` do login e o de
+  `/configuracoes/admin` (`rotas/paginas.py`) viraram `paginas.index`; o
+  `url_for('foto_meu_perfil')` da topbar virou `usuarios.foto_meu_perfil`.
+  O de `/configuracoes/admin` só apareceu na prova das páginas renderizadas
+  (analista e visualização recebiam 500 em vez do redirect para `/`), e foi
+  corrigido antes do commit.
+- `tests/rotas_snapshot.txt` regenerado a cada commit, depois de conferir
+  que URL e métodos não mudaram.
+- Testes: `patch.object(app, …)` passou para o módulo onde a rota procura o
+  nome (`rotas.implantacao`, `rotas.ferramentas`, `rotas.clientes`,
+  `rotas.crm`); `app.<modulo>_sql` e `app.threading` viraram o próprio
+  módulo (o mesmo objeto). O script
+  `scripts/migracoes_unicas/importar_churns_planilha.py` chama as funções de
+  churn por `rotas.crm`.
+
+Provas, em cada um dos 11 commits:
+
+1. **Diff só movido:** comparando as linhas adicionadas com as removidas
+   (contando `@bp.route` = `@app.route` e `current_app.logger` =
+   `app.logger`), sobram só cabeçalhos, imports, o registro dos Blueprints
+   e os `url_for` acima.
+2. **Rotas:** URL + métodos do snapshot idênticos (305 linhas), e o nome de
+   cada endpoint, sem o prefixo, é o mesmo de antes.
+3. **Roteamento:** para cada regra, uma URL de exemplo perguntada ao
+   `url_map` com 7 métodos (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS):
+   os 1.876 casamentos (endpoint e argumentos, 405 com os métodos aceitos,
+   redirect) idênticos aos de antes.
+4. **Suíte Python** (171, com o teste de fumaça) e **Vitest** (21) passando.
+5. **Telas:** o roteiro do navegador idêntico, e as 23 páginas renderizadas
+   pelo servidor local (7 telas × 3 perfis, login e troca de senha)
+   idênticas byte a byte.
+6. **No último commit, todas as páginas × perfis:** as 29 rotas de página
+   em 4 situações (sem login, adm, analista, visualização), comparadas com o
+   código de antes dos Blueprints: status, redirect e corpo idênticos nos
+   116 casos.

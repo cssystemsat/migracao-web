@@ -6,7 +6,9 @@
 
 ## Stack
 
-- **Backend**: Python + Flask, monolito em `app.py` (rotas) com módulos
+- **Backend**: Python + Flask. O `app.py` tem configuração, login e os
+  hooks globais; as rotas ficam em Blueprints por assunto em `rotas/` (ver
+  "Organização de pastas e scripts"). Módulos
   auxiliares por responsabilidade (`conversor_*.py`, `validador_importacao/`,
   `auditoria.py`, `db_sql.py`, `planilha_migracao.py`, `conversorkml.py`).
 - **Frontend**: uma única SPA server-rendered — `templates/index.html`
@@ -49,7 +51,7 @@
   `b7e3d1f9a2c4`): projetos do cliente (N por cliente, FK `clientes.id`
   CASCADE) e suas etapas (FK do projeto, CASCADE). Acesso em
   `projetos_sql.py`; regras nas rotas `/api/projetos` e
-  `/api/clientes/<id>/projetos...` (app.py). Progresso, prazo vencido e
+  `/api/clientes/<id>/projetos...` (`rotas/migracao.py`). Progresso, prazo vencido e
   sem movimentação são calculados na hora (nunca gravados);
   `atualizado_em` é carimbado em qualquer mudança do projeto ou das
   etapas. Escrita em projeto encerrado é barrada num `before_request`
@@ -104,7 +106,7 @@
   partir dos impedimentos pré-carregados em lote por
   `impedimentos_sql.listar_impedimentos_por_objetivos` (evita N+1 query em
   `listar_objetivos`); a mescla de intervalos sobrepostos está em
-  `impedimentos_sql.dias_impedimento_objetivo`. Rotas em `app.py`:
+  `impedimentos_sql.dias_impedimento_objetivo`. Rotas em `rotas/implantacao.py`:
   `/api/clientes/<id>/objetivos/<id>/impedimentos` (listar/criar) e
   `/api/impedimentos/<id>` (`PUT` editar, `/resolver`, `/reabrir`).
 
@@ -156,7 +158,7 @@
    é o que controla permissão, e três colunas separadas: `area`, `subarea`
    (opcional) e `cargo` (só informativo por enquanto). Os valores válidos
    ficam em `AREAS_USUARIO` (área → subáreas) e `CARGOS_USUARIO` no
-   `app.py`, com cópia igual no `static/js/usuarios.js`. A validação passa por
+   `rotas/comum.py`, com cópia igual no `static/js/usuarios.js`. A validação passa por
    `_ler_area_subarea_cargo`: valor antigo fora da lista é mantido enquanto
    ninguém o troca, e subárea que não pertence à área é descartada.
    **Carteira e supervisão (2026-12-05):** `usuarios.tem_carteira` +
@@ -240,7 +242,7 @@
   fundo, disparada (sem bloquear) toda vez que alguém abre uma Ficha, no
   máximo 1x a cada 5 min por worker do gunicorn (ver
   `_disparar_sync_wootric_em_segundo_plano`/`sincronizar_avaliacoes_wootric`
-  em app.py). Isso substituiu uma abordagem anterior que consultava a
+  em `rotas/comum.py`). Isso substituiu uma abordagem anterior que consultava a
   Wootric ao vivo a cada Ficha aberta (varredura de `/v1/end_users`,
   7-8s mesmo com cache) — ver `docs/HISTORICO_DECISOES.md`.
 
@@ -278,7 +280,7 @@
   não introduzir infra nova num app interno sem necessidade de tempo real.
 
   Disparo é sempre síncrono no ponto de origem do evento (`_notificar` em
-  app.py), exceto dois tipos gerados por job periódico em thread de fundo —
+  `rotas/comum.py`), exceto dois tipos gerados por job periódico em thread de fundo —
   mesmo padrão de throttle/lock de `_disparar_sync_wootric_em_segundo_plano`,
   disparado a cada `GET /api/notificacoes`:
   - `verificar_prazos_tarefas` (limiares em `_PRAZO_TAREFAS_LIMIARES`: 3
@@ -364,6 +366,34 @@ aplicação.
 
 - Raiz: `app.py`, `models.py`, `db_sql.py` e os módulos que o app importa
   (`*_sql.py`, `conversor_*.py`, integrações `ssx*`, `wootric*`).
+- `app.py`: configuração do Flask, login (`/login-app`, `/trocar-senha`,
+  `/logout-app`), os hooks globais (`exigir_login_app` →
+  `_bloquear_escrita_em_projeto_encerrado` →
+  `_bloquear_escrita_em_migracao_encerrada`, mais o `after_request`
+  `_cache_api_invalidar`) e o registro dos Blueprints. Os hooks são
+  `@app.before_request`/`@app.after_request` de propósito: valem para todas
+  as rotas, inclusive as dos Blueprints (um `@bp.before_request` valeria só
+  para o próprio Blueprint).
+- `rotas/` — as rotas, um Blueprint por assunto (07/12/2026; mapa e provas
+  em `docs/MAPA_FASE1.md`, decisão em "app.py em Blueprints" no
+  `HISTORICO_DECISOES.md`): `paginas` (rotas que devolvem a página),
+  `usuarios`, `equipe`, `clientes`, `implantacao`, `crm`, `dashboard`,
+  `migracao`, `ferramentas` e `conversores/<tipo>` (um por conversor de
+  planilha). Peças usadas por mais de um assunto ficam em `rotas/comum.py`
+  (Firestore, perfil e permissão, usuário atual, cache da API,
+  notificações, listas de valores) e `rotas/ssx.py` (cliente da API SSX);
+  as constantes de Implantação usadas fora dela ficam em
+  `rotas/implantacao.py`. Regras:
+  - Blueprint nunca importa do `app.py` (import circular; e no `run_local`
+    o app roda como módulo à parte). Importa de `rotas.comum`,
+    `rotas.ssx` ou de outro Blueprint, sem ciclo.
+  - O endpoint ganha o prefixo do Blueprint: `url_for("paginas.index")`,
+    `url_for('usuarios.foto_meu_perfil')`. Os do login não têm prefixo.
+  - Teste que troca uma função com `patch.object` precisa trocar no módulo
+    onde a rota procura o nome (ex.: `patch.object(rotas.crm,
+    "registrar_acao")`), não no `app`.
+  - Rota nova: entra no Blueprint do assunto; depois rodar
+    `python -m scripts.dev.snapshot_rotas` (ver `tests/rotas_snapshot.txt`).
 - `scripts/` — ferramentas rodadas à mão, **sempre a partir da raiz** com
   `python -m scripts.<nome>` (assim os imports de `db_sql`/`models`
   funcionam):

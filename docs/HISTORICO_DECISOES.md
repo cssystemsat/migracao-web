@@ -2144,3 +2144,31 @@ decisão da usuária), `telas/` (com as subtelas de Ferramentas em
   `{% for %}`), `tela-saida-wrapper` → `telas/saida.html`, `#overlay` →
   `modais/importacao-ssx.html`, `#marcos-pagina-reserva` →
   `telas/ficha-marcos-reserva.html`.
+
+## app.py em Blueprints (2026-12-07)
+
+As 301 rotas que não são de login saíram do `app.py` (10.444 linhas) para
+Blueprints por assunto em `rotas/`. O `app.py` ficou com 299 linhas:
+configuração, login, os hooks globais e o registro. Mapa, provas e
+números em `docs/MAPA_FASE1.md`; organização em "Organização de pastas e
+scripts" no `DOCUMENTACAO_TECNICA.md`.
+
+- **Hooks continuam no app:** `exigir_login_app`, os dois bloqueios de
+  escrita (projeto e migração encerrados) e o `_cache_api_invalidar` ficam
+  como `@app.before_request`/`@app.after_request`, na mesma ordem. Assim
+  valem para todas as rotas; num Blueprint valeriam só para ele.
+- **Blueprint não importa do `app.py`:** daria import circular, e no
+  `run_local` o app roda como módulo à parte (duas cópias). O que é usado
+  por mais de um assunto foi para `rotas/comum.py` e `rotas/ssx.py`,
+  inclusive o Firestore (o `app.py` reexporta `app.db`).
+- **Nomes de endpoint com prefixo** (`paginas.index`,
+  `usuarios.foto_meu_perfil`…); URLs e métodos iguais. Teste que troca
+  função com `patch.object` precisa trocar no módulo da rota.
+- **Por que gerado por script:** a divisão foi feita por um script que
+  move cada item de topo inteiro (com os comentários de cima), na ordem
+  original, e confere nomes indefinidos e ciclos de import antes de gravar.
+  Cortar à mão 10 mil linhas tinha risco alto de esquecer um nome.
+- **O que a prova pegou:** um `url_for("index")` dentro de uma rota de
+  página (`/configuracoes/admin` para quem não é adm) daria 500 em vez de
+  redirecionar. Não aparecia na suíte (o teste de fumaça entra como adm);
+  apareceu na comparação das páginas renderizadas por perfil.
