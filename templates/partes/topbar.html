@@ -39,7 +39,7 @@
       <div class="app-usuario-menu">
         <button type="button" id="btn-app-menu" class="topbar-usuario-btn" title="Perfil e configurações">
           <span class="topbar-avatar">
-            <img id="topbar-avatar-img" src="{{ url_for('foto_meu_perfil', v=app_usuario_foto_versao) if app_usuario_tem_foto else '' }}" alt="" class="topbar-avatar-img{{ '' if app_usuario_tem_foto else ' hidden' }}">
+            <img id="topbar-avatar-img" src="{{ url_for('usuarios.foto_meu_perfil', v=app_usuario_foto_versao) if app_usuario_tem_foto else '' }}" alt="" class="topbar-avatar-img{{ '' if app_usuario_tem_foto else ' hidden' }}">
             <svg id="topbar-avatar-placeholder" class="topbar-avatar-placeholder{{ '' if not app_usuario_tem_foto else ' hidden' }}" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"></path></svg>
           </span>
           <span class="topbar-usuario-texto">

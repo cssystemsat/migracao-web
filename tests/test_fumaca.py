@@ -12,6 +12,7 @@ Threads de segundo plano disparadas pelas rotas (sync Wootric, prazos de
 tarefas) não são iniciadas.
 """
 import socket
+import threading
 import requests
 import unittest
 from unittest.mock import MagicMock, patch
@@ -91,7 +92,7 @@ class FumacaTest(unittest.TestCase):
         mocks = [
             patch.object(db_sql, "SessionLocal", sessao_local),
             patch.object(rotas.ferramentas, "db", firestore_falso),
-            patch.object(app.threading, "Thread", _ThreadInerte),
+            patch.object(threading, "Thread", _ThreadInerte),
             # Integrações externas.
             patch.object(requests.sessions.Session, "request", _resposta_http_vazia),
             patch.object(planilha_migracao, "_servico_sheets", MagicMock(name="sheets")),
