@@ -1326,10 +1326,6 @@ table.tabela-credenciais th { background: var(--cinza-100); }
 .switch-tema input:checked + .switch-tema-trilho { background: var(--azul); }
 .switch-tema input:checked + .switch-tema-trilho::before { transform: translateX(16px); }
 
-.comandos-modelo-linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; margin-bottom: 11px; }
-.comandos-modelo-select { flex: 1; min-width: 176px; }
-.comandos-modelo-linha button { width: auto; white-space: nowrap; }
-.comandos-modelo-form { margin-bottom: 13px; }
 .comando-item-valor { font-family: monospace; }
 
 .tela-acesso {

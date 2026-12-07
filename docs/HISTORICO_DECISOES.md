@@ -2045,3 +2045,10 @@ da divisão do `script.js`, cada um num commit.
   um contêiner "cobrinha" vazio, que nenhum JS usa. O `implantacao.js`
   continuou desenhando nos setores e quebrava. O elemento voltou para o
   lugar do contêiner vazio, e o modal abre com os setores.
+- **"Gerenciar modelos de comando"** (engrenagem de Ferramentas → Comandos):
+  o modal chamava `/api/comando-modelos` e `/api/comando-itens`, que saíram
+  na v4.0 (`c933066`), quando o catálogo virou o `catalogo_comandos`. Saíram
+  o botão, o modal do `index.html`, o código do `ferramentas.js` (~260
+  linhas, que nenhuma outra parte usava; conferido nome a nome) e quatro
+  regras `.comandos-modelo-*` do `style.css`. O formulário de envio de
+  comando da mesma tela não mudou.
