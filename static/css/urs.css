@@ -55,3 +55,5 @@
 .ficha-urs-barra-sem-comunicacao { background: var(--amarelo); }
 .ficha-urs-pct-real { font-weight: 700; color: var(--verde); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ficha-urs-legenda { margin: 0; font-size: 0.78rem; color: var(--cinza-700); }
+.ficha-urs-stat.negativo .ficha-urs-stat-valor { color: var(--vermelho); }
+.ficha-urs-aviso { margin: 0; font-size: 0.8rem; color: var(--vermelho); }

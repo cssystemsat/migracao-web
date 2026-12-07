@@ -317,16 +317,26 @@ function construirFichaUrsCard(estado) {
     card.appendChild(topo);
     const stats = document.createElement("div");
     stats.className = "ficha-urs-stats";
-    // Planilha às vezes traz desatualizadas negativo (mais atualizadas que o
-    // total): mostra 0 / total em vez de número sem sentido.
-    const desatualizadas = Math.min(Math.max(0, com.desatualizadas), com.total);
+    // Desatualizadas negativo = mais atualizadas que o total (ex.: URs
+    // apagadas no dia, o total já sem elas). Mostra como veio, com aviso.
+    const pct = com.total ? (com.desatualizadas / com.total) * 100 : null;
     stats.append(
-      construirStatUrs("atualizadas", formatarNumeroUrs(com.total - desatualizadas)),
-      construirStatUrs("desatualizadas", formatarNumeroUrs(desatualizadas)),
+      construirStatUrs("atualizadas", formatarNumeroUrs(com.total - com.desatualizadas)),
+      construirStatUrs("desatualizadas", com.desatualizadas < 0
+        ? comSinalUrs(com.desatualizadas) : formatarNumeroUrs(com.desatualizadas),
+        com.desatualizadas < 0 ? "negativo" : ""),
       construirStatUrs("desatualizadas (%)",
-        com.pct_desatualizadas === null ? "—" : `${com.pct_desatualizadas.toLocaleString("pt-BR")}%`),
+        pct === null ? "—" : `${pct.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`,
+        com.desatualizadas < 0 ? "negativo" : ""),
     );
     card.appendChild(stats);
+    if (com.desatualizadas < 0) {
+      const aviso = document.createElement("p");
+      aviso.className = "ficha-urs-aviso";
+      aviso.textContent = `Mais URs atualizadas (${formatarNumeroUrs(com.total - com.desatualizadas)}) `
+        + `do que o total da base (${formatarNumeroUrs(com.total)}): possível exclusão de URs nessa data.`;
+      card.appendChild(aviso);
+    }
   }
 
   if (base) {
