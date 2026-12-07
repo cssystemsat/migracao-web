@@ -2068,3 +2068,13 @@ da divisão do `script.js`, cada um num commit.
   `overlay-liberar-planilha` (que falava de outro modal). Só comentários:
   nenhum código mudou. Ficam de fora a documentação (registro histórico) e
   as menções ao "quebra-string" do script.js, que descrevem a história.
+
+## Churn: média mensal só com os meses fechados (2026-12-06)
+
+A média das taxas mensais ao lado da taxa de churn incluía o mês em
+andamento, que puxava a média para baixo (em 05/12/2026, dezembro tinha
+1,19% com cinco dias). Agora a média usa só os meses fechados. O mês atual
+continua na taxa do período e no gráfico mês a mês, marcado como parcial, e
+o KPI diz "mês atual parcial, fora da média". Sem nenhum mês fechado no
+período (ex.: "Esse mês"), a média não aparece. Em produção, 2026: a média
+foi de 1,43% (jan–dez) para 1,45% (jan–nov).

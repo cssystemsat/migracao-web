@@ -140,7 +140,9 @@ contrário de Implantação/Migração, que olham só o processo específico).
     entrada conta desde sempre (a tela diz quantos). A taxa só aparece com
     o período inteiro a partir do **corte: jan/2025, a confirmar** (antes
     dele, só a contagem, com aviso) e sem filtro de cliente, CSM, vendedor
-    ou persona (a base é a carteira inteira). Mês em andamento = parcial.
+    ou persona (a base é a carteira inteira). Mês em andamento = parcial:
+    entra na taxa do período e no gráfico (com aviso), mas fica fora da
+    média mensal, que é só dos meses fechados.
   - **Saída futura** ("cancelamento anunciado"): aparece na tabela com
     "(prevista)", mas não conta em KPI, gráfico nem taxa até a data chegar.
   - **Gráficos:** cancelamentos, receita perdida (soma dos boletos) e taxa

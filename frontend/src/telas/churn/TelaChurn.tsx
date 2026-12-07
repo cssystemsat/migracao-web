@@ -155,8 +155,9 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
     if (taxa.ok) {
       return {
         valor: formatarPercentual(taxa.taxa),
-        sub: `${taxa.cancelados} de ${taxa.base} na base · média mensal ${formatarPercentual(taxa.mediaMensal, 2)}`
-          + (taxa.parcial ? " · mês atual parcial" : ""),
+        sub: `${taxa.cancelados} de ${taxa.base} na base`
+          + (taxa.mediaMensal !== null ? ` · média mensal ${formatarPercentual(taxa.mediaMensal, 2)}` : "")
+          + (taxa.parcial ? " · mês atual parcial, fora da média" : ""),
       };
     }
     if (taxa.motivo === "filtro") return { valor: "—", sub: "Só sem os filtros de cliente, CSM, vendedor e persona." };

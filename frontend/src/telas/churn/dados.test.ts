@@ -99,7 +99,16 @@ describe("taxa de churn", () => {
   it("mês atual marca a taxa como parcial", () => {
     const b2 = base([["2026-11", 400], ["2026-12", 410]]);
     const t = calcularTaxa([reg("A", "2026-12-01")], periodoDaFaixa("currentMonth", HOJE), SEM_FILTRO, b2, HOJE);
-    expect(t).toMatchObject({ ok: true, parcial: true, base: 410 });
+    expect(t).toMatchObject({ ok: true, parcial: true, base: 410, mediaMensal: null });
+  });
+
+  it("a média mensal deixa o mês atual (parcial) de fora", () => {
+    const b2 = base([["2026-10", 400], ["2026-11", 400], ["2026-12", 410]]);
+    const doisMeses = { faixa: "" as const, meses: new Set([11, 12]), ano: 2026, todosAnos: false };
+    const regs = [reg("A", "2026-11-03"), reg("B", "2026-11-20"), reg("C", "2026-12-01")];
+    const t = calcularTaxa(regs, doisMeses, SEM_FILTRO, b2, HOJE);
+    expect(t).toMatchObject({ ok: true, cancelados: 3, base: 400, parcial: true });
+    if (t.ok) expect(t.mediaMensal).toBeCloseTo(2 / 400);
   });
 
   it("evolução: período curto ganha os meses anteriores, taxa só a partir do corte", () => {

@@ -211,7 +211,7 @@ export function calcularKpis(registros: RegistroChurn[]): Kpis {
 }
 
 export type Taxa =
-  | { ok: true; taxa: number; mediaMensal: number; base: number; cancelados: number; parcial: boolean }
+  | { ok: true; taxa: number; mediaMensal: number | null; base: number; cancelados: number; parcial: boolean }
   | { ok: false; motivo: "filtro" | "antes-do-corte" | "sem-base" };
 
 function contarPorMes(registros: RegistroChurn[]) {
@@ -224,7 +224,9 @@ function contarPorMes(registros: RegistroChurn[]) {
 }
 
 // Taxa do período = cancelados no período ÷ base no início do período, com a
-// média das taxas mensais ao lado. Só sem filtro de cliente (a base é a
+// média das taxas mensais ao lado. A média é só dos meses fechados: o mês
+// atual (em andamento) fica fora dela, mas entra na taxa do período e no
+// gráfico, marcado como parcial; sem mês fechado, a média fica null. Só sem filtro de cliente (a base é a
 // carteira inteira) e só com o período todo a partir do corte.
 // `efetivados`: registros do período já sem as saídas futuras.
 export function calcularTaxa(
@@ -238,12 +240,14 @@ export function calcularTaxa(
   const baseInicio = baseDoMes.get(meses[0]) ?? 0;
   if (!baseInicio) return { ok: false, motivo: "sem-base" };
   const porMes = contarPorMes(efetivados);
-  const taxasMensais = meses.map((m) => (porMes.get(m)?.length ?? 0) / (baseDoMes.get(m) || baseInicio));
+  const taxasMensais = meses
+    .filter((m) => m !== base.mes_atual)
+    .map((m) => (porMes.get(m)?.length ?? 0) / (baseDoMes.get(m) || baseInicio));
   const cancelados = meses.reduce((s, m) => s + (porMes.get(m)?.length ?? 0), 0);
   return {
     ok: true,
     taxa: cancelados / baseInicio,
-    mediaMensal: taxasMensais.reduce((s, t) => s + t, 0) / taxasMensais.length,
+    mediaMensal: taxasMensais.length ? taxasMensais.reduce((s, t) => s + t, 0) / taxasMensais.length : null,
     base: baseInicio,
     cancelados,
     parcial: meses.includes(base.mes_atual),

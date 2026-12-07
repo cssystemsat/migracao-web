@@ -61,7 +61,7 @@ describe("TelaChurn", () => {
     // 2 cancelados ÷ base 100 em jan/2026; mês atual no período = parcial.
     const kpiTaxa = screen.getByText("Taxa de churn", { selector: ".churn-kpi-label" }).parentElement!;
     expect(within(kpiTaxa).getByText("2,0%")).toBeInTheDocument();
-    expect(within(kpiTaxa).getByText(/mês atual parcial/)).toBeInTheDocument();
+    expect(within(kpiTaxa).getByText(/mês atual parcial, fora da média/)).toBeInTheDocument();
     expect(screen.getByText(/dez\/2026|jan\/2025 \(a confirmar\)/)).toBeInTheDocument();
     expect(screen.getByText(/2 clientes sem data de entrada/)).toBeInTheDocument();
     expect(screen.getByText("20/12/2026 (prevista)")).toBeInTheDocument();

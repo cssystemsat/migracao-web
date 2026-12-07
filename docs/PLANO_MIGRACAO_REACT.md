@@ -393,7 +393,8 @@ devolver esse número, o piloto inclui uma rota nova de leitura.
 >   informa quantos estão assim.
 > - **Taxa do mês** = cancelados no mês ÷ base no início do mês.
 > - **Taxa do período** = cancelados no período ÷ base no início do
->   período, com a média mensal ao lado.
+>   período, com a média mensal ao lado (só dos meses fechados; o mês em
+>   andamento fica fora dela desde 06/12/2026).
 > - **Rota nova de leitura:** devolve a base no início de cada mês.
 > - **Confiabilidade:** a taxa só aparece a partir da data em que os
 >   cancelamentos estão completos na planilha. Antes dela, a tela mostra
