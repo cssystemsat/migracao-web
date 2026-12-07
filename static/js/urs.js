@@ -30,9 +30,23 @@ if (btnImportarUrs) {
     resumoEl.classList.remove("hidden");
     resumoEl.textContent = "Importando... (a primeira vez traz o histórico inteiro e pode levar alguns minutos)";
     try {
-      const r = await fetch("/api/admin/urs/importar", { method: "POST" });
-      const data = await parseJsonResponse(r);
-      if (!data.ok) {
+      const inicio = await parseJsonResponse(await fetch("/api/admin/urs/importar", { method: "POST" }));
+      if (!inicio.ok) {
+        resumoEl.textContent = `Erro: ${inicio.error || "falha desconhecida"}`;
+        return;
+      }
+      // Roda em segundo plano no servidor; consulta o andamento a cada 3 s.
+      let data;
+      for (;;) {
+        await new Promise((ok) => setTimeout(ok, 3000));
+        try {
+          data = await parseJsonResponse(await fetch(`/api/admin/urs/importar/${inicio.job_id}`));
+        } catch (err) {
+          continue; // oscilação de rede: tenta de novo na próxima volta
+        }
+        if (!data.ok || data.status !== "rodando") break;
+      }
+      if (!data.ok || data.status === "erro") {
         resumoEl.textContent = `Erro: ${data.error || "falha desconhecida"}`;
         return;
       }

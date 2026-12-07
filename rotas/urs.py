@@ -1,6 +1,10 @@
 """URs por cliente (ver urs_sql.py): importação manual (só admin) e leitura
 pra Ficha. O comando `flask importar-urs` fica em app.py."""
-from flask import Blueprint, jsonify, request
+import threading
+import time
+import uuid
+
+from flask import Blueprint, jsonify, request, session
 
 import clientes_sql
 import urs_sql
@@ -12,21 +16,58 @@ bp = Blueprint("urs", __name__)
 PERIODOS_CRESCIMENTO = (7, 30, 90)
 
 
+# A importação roda em segundo plano: a primeira traz ~100 mil linhas e passa
+# do tempo limite de uma requisição no Render (gunicorn derruba em 30 s).
+# Status em memória, mesmo padrão de IMPORT_JOBS em rotas/ferramentas.py.
+IMPORTACAO_URS_JOBS = {}
+IMPORTACAO_URS_LOCK = threading.Lock()
+
+
+def _executar_importacao(job_id, completo, usuario):
+    try:
+        resumo = urs_sql.importar_urs(completo=completo)
+        estado = {"status": "concluido", "resumo": resumo}
+    except Exception as e:  # planilha, rede ou banco: mostra na tela
+        estado = {"status": "erro", "error": str(e)}
+    with IMPORTACAO_URS_LOCK:
+        IMPORTACAO_URS_JOBS[job_id].update(estado, fim=time.time())
+    if estado["status"] == "concluido":
+        # registrar_acao lê o usuário da sessão: recria um contexto de requisição.
+        import app as _app
+        with _app.app.test_request_context():
+            session.update(usuario)
+            registrar_acao(
+                acao="importar", entidade_tipo="urs", entidade_id=0, entidade_nome="Planilha de URs",
+                titulo=(f"URs importadas: {resumo['comunicacao']['gravadas']} de comunicação, "
+                        f"{resumo['base']['gravadas']} de base"),
+            )
+
+
 @bp.route("/api/admin/urs/importar", methods=["POST"])
 def importar_urs():
     if not _sou_admin():
         return jsonify(ok=False, error="Apenas administradores podem importar URs."), 403
     completo = bool((request.get_json(silent=True) or {}).get("completo"))
-    try:
-        resumo = urs_sql.importar_urs(completo=completo)
-    except urs_sql.ErroPlanilhaUrs as e:
-        return jsonify(ok=False, error=str(e)), 502
-    registrar_acao(
-        acao="importar", entidade_tipo="urs", entidade_id=0, entidade_nome="Planilha de URs",
-        titulo=(f"URs importadas: {resumo['comunicacao']['gravadas']} de comunicação, "
-                f"{resumo['base']['gravadas']} de base"),
-    )
-    return jsonify(ok=True, resumo=resumo)
+    with IMPORTACAO_URS_LOCK:
+        rodando = next((jid for jid, j in IMPORTACAO_URS_JOBS.items() if j["status"] == "rodando"), None)
+        if rodando:
+            return jsonify(ok=True, job_id=rodando, ja_rodando=True)
+        job_id = uuid.uuid4().hex
+        IMPORTACAO_URS_JOBS[job_id] = {"status": "rodando", "inicio": time.time()}
+    usuario = {k: session.get(k) for k in ("app_usuario_id", "app_usuario_nome", "app_usuario_perfil")}
+    threading.Thread(target=_executar_importacao, args=(job_id, completo, usuario), daemon=True).start()
+    return jsonify(ok=True, job_id=job_id)
+
+
+@bp.route("/api/admin/urs/importar/<job_id>", methods=["GET"])
+def status_importacao_urs(job_id):
+    if not _sou_admin():
+        return jsonify(ok=False, error="Apenas administradores."), 403
+    with IMPORTACAO_URS_LOCK:
+        job = IMPORTACAO_URS_JOBS.get(job_id)
+        if not job:
+            return jsonify(ok=False, error="Importação não encontrada (o servidor pode ter reiniciado)."), 404
+        return jsonify(ok=True, **job)
 
 
 @bp.route("/api/urs/ultimas", methods=["GET"])

@@ -1,5 +1,6 @@
 /  [GET]  paginas.index
 /api/admin/urs/importar  [POST]  urs.importar_urs
+/api/admin/urs/importar/<job_id>  [GET]  urs.status_importacao_urs
 /api/admin/urs/sem-cliente  [GET]  urs.bases_sem_cliente
 /api/admin/urs/vincular  [POST]  urs.vincular_base
 /api/app-usuario/foto  [GET]  usuarios.foto_meu_perfil
