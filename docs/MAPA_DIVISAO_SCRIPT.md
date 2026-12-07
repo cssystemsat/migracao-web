@@ -27,7 +27,7 @@ declaração da faixa), não pelo número.
 | `js/conversores/*.js` | feito (KML, clientes, veículos, rastreadores, SIM cards, colaboradores, UO, áreas) |
 | `js/ferramentas.js` | feito (login SSX, importação, comandos, operações em massa, validador, sincronizar planilha) |
 | `js/ficha.js`, `js/ficha-historico.js`, `js/ficha-abas.js` | feito (estrutura da Ficha, Histórico/Notas/Flag, abas Projetos/objetivos/Migração) |
-| `js/inicio.js` | feito: o `script.js` virou `js/inicio.js` (partida do app); o toggle `.menu-cabecalho` foi para o `navegacao.js` |
+| `js/inicio.js` | feito: o `script.js` virou `js/inicio.js` (partida do app); o toggle `.menu-cabecalho` foi para o `navegacao.js` (removido em 06/12/2026, era código morto) |
 
 ## Regra de carregamento
 

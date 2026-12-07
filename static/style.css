@@ -476,25 +476,6 @@ td :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghos
   flex-shrink: 0;
 }
 
-.menu-lateral { padding: 6px 13px; overflow-y: auto; }
-
-.menu-grupo { border-bottom: 1px solid var(--cinza-200); }
-.menu-grupo:last-child { border-bottom: none; }
-
-.menu-cabecalho {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: none;
-  border: none;
-  padding: 10px 0;
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-}
-.menu-cabecalho:hover:not(:disabled) { background: none; opacity: 0.8; }
 .titulo-autenticacao { color: var(--verde-escuro); }
 .titulo-implantacao { color: var(--amarelo-escuro); }
 .titulo-consultas { color: var(--azul); }
@@ -502,20 +483,6 @@ td :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghos
 .titulo-migracao { color: var(--violeta); }
 .titulo-dashboard { color: var(--turquesa); }
 .titulo-ferramentas { color: var(--amarelo); }
-
-.menu-seta {
-  font-size: 0.7rem;
-  transition: transform 0.15s ease;
-  color: var(--cinza-500);
-}
-.menu-grupo.aberto .menu-seta { transform: rotate(180deg); }
-
-.menu-conteudo {
-  overflow: hidden;
-  max-height: 0;
-  transition: max-height 0.2s ease;
-}
-.menu-grupo.aberto .menu-conteudo { max-height: 480px; }
 
 .botoes { display: flex; flex-direction: column; gap: 5px; padding-bottom: 11px; }
 .botoes button { text-align: left; background: var(--cinza-100); color: var(--cinza-900); border: 1px solid var(--cinza-200); }

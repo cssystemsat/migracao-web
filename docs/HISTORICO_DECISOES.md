@@ -2052,3 +2052,8 @@ da divisão do `script.js`, cada um num commit.
   linhas, que nenhuma outra parte usava; conferido nome a nome) e quatro
   regras `.comandos-modelo-*` do `style.css`. O formulário de envio de
   comando da mesma tela não mudou.
+- **Toggle do `.menu-cabecalho`:** o menu saiu na v4.0 (`c933066`), trocado
+  pela sidebar. Saíram o toggle do `navegacao.js` e as regras sem uso do
+  menu antigo no `style.css`: `.menu-lateral`, `.menu-grupo`,
+  `.menu-cabecalho`, `.menu-seta` e `.menu-conteudo`. As `.titulo-*` e
+  `.botoes` ficaram, porque ainda são usadas.
