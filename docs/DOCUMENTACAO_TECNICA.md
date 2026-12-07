@@ -374,7 +374,24 @@ aplicação.
     `zerar_dados_cliente.py`, destrutivo).
 - `backups/` — gerado localmente pelos scripts; **não vai pro git** (contém
   dados de cliente).
-- Frontend: `templates/index.html` (todas as telas), `static/style.css` e o
+- CSS em `static/css/`, dividido por assunto a partir do antigo
+  `static/style.css` (06/12/2026; plano e prova em `docs/MAPA_FASE1.md`,
+  decisão em "Divisão do style.css por assunto" no `HISTORICO_DECISOES.md`).
+  Os três templates carregam a mesma lista, em `templates/partes/estilos.html`,
+  nesta ordem: `base.css` (fontes, variáveis e temas, elementos, botões,
+  modais, tabelas, formulários, combobox, switch e outros componentes) →
+  `acesso.css` (login e troca de senha) → um arquivo por assunto, com o
+  nome do JS correspondente (`navegacao`, `crm`, `dashboard`, `implantacao`,
+  `migracao`, `equipe`, `usuarios`, `quebra-string`, `quebra-string-suntech`,
+  `conversores/kml`, `ferramentas` — que inclui os conversores de planilha,
+  que dividem o mesmo visual —, `ficha`, `ficha-historico`, `ficha-abas`) →
+  `ajustes-gerais.css` por último (barra de filtros padrão e ajustes gerais
+  escritos para vencer o estilo próprio de cada tela). Dentro de cada
+  arquivo a ordem das regras é a do original. **Regra nova:** vai para o
+  arquivo do assunto; se for genérica mas precisar vencer regra de tela,
+  vai para o `ajustes-gerais.css`. Cuidado ao mover regra entre arquivos:
+  a ordem de carregamento decide empate de especificidade.
+- Frontend: `templates/index.html` (todas as telas) e o
   JavaScript em `static/js/`, dividido por assunto a partir do antigo
   `static/script.js` (ver "Divisão do script.js por assunto" e as entradas
   seguintes no `HISTORICO_DECISOES.md`; o registro de cada passo e das
@@ -537,7 +554,7 @@ Toda barra de sub-abas usa `construirAbasNavegador(abas, ativa, aoTrocar)` em `s
 
 Padrão único vindo do Stitch (projeto 2870052751203256181, tela "Sistema
 Unificado de Botões — Systemsat CRM"). Definido no topo de
-`static/style.css` (bloco "Sistema Unificado de Botões"). Todo botão novo
+`static/css/base.css` (bloco "Sistema Unificado de Botões"). Todo botão novo
 usa **um papel + modificadores**, nunca classe de cor avulsa.
 
 | Papel | Quando usar |
@@ -571,7 +588,7 @@ nessas variáveis, nunca em regra de contexto.
 
 ## Base dos campos de texto (2026-12-05)
 
-Topo de `static/style.css`: uma regra-base de elemento para `input` de texto
+Topo de `static/css/base.css`: uma regra-base de elemento para `input` de texto
 (text/search/date/tel/number/email/password), `select` e `textarea` — borda
 `--cinza-200`, raio 6px, fonte 0.8rem herdada do app (`font-family: inherit`),
 fundo `--painel`. `input`/`select` têm 32px de altura; `textarea` tem altura
@@ -582,7 +599,7 @@ realmente diferente (ex.: composer de comentário sem borda).
 ## Componente de barra de filtros (2026-12-02)
 
 Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
-"Barra de filtros" no fim de `static/style.css` + helpers em `static/js/nucleo.js`
+"Barra de filtros" em `static/css/ajustes-gerais.css` + helpers em `static/js/nucleo.js`
 (`filtroCampo`, `montarBarraFiltrosToolbar`, `filtrosAtualizarEstado`,
 `filtrosLimpar`).
 
@@ -613,7 +630,7 @@ Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
 
 ## Escala de espaçamento (2026-12-02)
 
-Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
+Variáveis no `:root` do `static/css/base.css`: `--esp-1` 4px · `--esp-2` 8px ·
 `--esp-3` 12px · `--esp-4` 16px · `--esp-5` 24px · `--esp-6` 32px.
 
 - 4 = rótulo ↔ campo · 8 = itens lado a lado (botões, chips) ·
@@ -627,7 +644,7 @@ Variáveis no `:root` do `style.css`: `--esp-1` 4px · `--esp-2` 8px ·
 ## Escala geral da interface (2026-12-05)
 
 O sistema inteiro aparece como se o navegador estivesse em 90% de zoom:
-`html { zoom: var(--ui-zoom) }` com `--ui-zoom: 0.9` no `style.css`. Para
+`html { zoom: var(--ui-zoom) }` com `--ui-zoom: 0.9` no `static/css/base.css`. Para
 mudar a escala, alterar só essa variável.
 
 - Com `zoom`, `vh`/`vw` também encolhem. Toda medida da tela no CSS é
@@ -735,7 +752,7 @@ mudar a escala, alterar só essa variável.
   `#churn-raiz` fica dentro da `<section id="tela-churn-crm">`. Cada
   abertura remonta a tela (`key` nova), então os dados vêm de novo.
 - **Componentes base (`src/componentes/`)**, só os que a
-  Churn usa, com as classes do `style.css`: `Botao` (papéis do sistema
+  Churn usa, com as classes de `static/css/`: `Botao` (papéis do sistema
   unificado de botões), `BarraFiltros`/`CampoFiltro`/`Chip`/`SelectFiltro`
   (componente `.filtros`), `CartaoKpi`/`CartaoGrafico` (`.churn-kpi-card`,
   `.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
@@ -769,7 +786,7 @@ mudar a escala, alterar só essa variável.
   `parseJsonResponse` do `nucleo.js` (mesmas mensagens: sessão expirada,
   "O servidor demorou para responder…", "Resposta inesperada do
   servidor."). JSON com `{ok: false}` volta como veio.
-- **Visual:** as telas usam as classes e variáveis do `style.css` (ex.:
+- **Visual:** as telas usam as classes e variáveis de `static/css/` (ex.:
   `dashboard-tiles`, `stat-tile`); nada de CSS próprio por tela.
 - **Tela de teste:** a `/ferramentas/teste-react` da Fase 2 foi removida em
   06/12/2026, junto com a entrada da Churn em React.

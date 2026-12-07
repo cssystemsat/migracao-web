@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 
 // Cartões da tela de Churn que viram componente (mesmas classes do
-// style.css: .churn-kpi-card, .churn-grafico-card). A cor do KPI vem por
+// static/css/crm.css: .churn-kpi-card, .churn-grafico-card). A cor do KPI vem por
 // variável CSS (--kpi-cor), como no HTML antigo.
 
 export function CartaoKpi({ rotulo, valor, sub, cor }: {

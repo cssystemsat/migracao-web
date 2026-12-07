@@ -1,0 +1,336 @@
+/* migracao.css — Clientes e veículos em migração (static/js/migracao.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+table.tabela-saida th.th-redimensionavel { position: sticky; top: 0; padding-right: 13px; }
+.col-resize-handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+  user-select: none;
+}
+.col-resize-handle:hover { background: rgba(29, 78, 216, 0.3); }
+.modal-header-acoes { display: flex; align-items: center; gap: 6px; }
+.modal-header-acoes button {
+  width: auto;
+  padding: 6px 11px;
+  margin-top: 0;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.modal-header-acoes .btn-primary { font-weight: 600; }
+
+.overlay-fullscreen { padding: 0; }
+.modal-fullscreen {
+  width: calc(100vw / var(--ui-zoom));
+  height: calc(100vh / var(--ui-zoom));
+  max-width: calc(100vw / var(--ui-zoom));
+  max-height: calc(100vh / var(--ui-zoom));
+  border-radius: 0;
+}
+.modal-fullscreen .modal-body { flex: 1; }
+
+.migracao-modelos-bloco { margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--cinza-200); }
+.migracao-modelos-dica { font-size: 0.8rem; margin-bottom: 10px; }
+.migracao-modelos-dica code {
+  background: var(--cinza-100);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.85em;
+}
+.migracao-modelo-status { margin-top: 8px; color: var(--verde-escuro); font-size: 0.82rem; }
+
+.comando-item-valor { font-family: monospace; }
+.linha-input-botao { display: flex; gap: 6px; }
+.linha-input-botao input { flex: 1; min-width: 0; }
+.linha-input-botao .btn-secondary { width: auto; flex-shrink: 0; padding: 6px 11px; margin-top: 0; font-size: 0.85rem; white-space: nowrap; }
+
+/* Agrupa os campos de acesso à plataforma de origem (link/login/senha) num
+   container separado do resto do formulário de migração, pra ficar claro
+   que são credenciais do cliente, não dados de progresso da migração. */
+.migracao-grupo-acesso {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--cinza-100);
+  border: 1px solid var(--cinza-200);
+  border-radius: 10px;
+  padding: 10px;
+}
+.migracao-grupo-titulo {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--cinza-500);
+}
+.migracao-grupo-linha-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.migracao-toolbar { display: flex; flex-wrap: wrap; }
+.migracao-toolbar .btn-primary { margin-top: 0; }
+
+.veiculos-migracao-corpo { width: 100%; }
+.veiculos-migracao-paginacao {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 4px;
+  color: var(--cinza-600);
+  font-size: 0.85rem;
+}
+.veiculos-migracao-paginacao button { width: auto; margin: 0; }
+
+.veiculo-chip-status.ativo { outline: 2px solid var(--brand); outline-offset: 1px; font-weight: 600; }
+.veiculo-chip-status.chip-aguardando { background: #dbeafe; color: #1e3a8a; border-color: transparent; }
+.veiculo-chip-status.chip-enviar { background: #fee2e2; color: #991b1b; border-color: transparent; }
+.veiculo-chip-status.chip-enviado { background: #fef9c3; color: #854d0e; border-color: transparent; }
+.veiculo-chip-status.chip-migrado { background: #dcfce7; color: #166534; border-color: transparent; }
+.veiculo-chip-status.chip-cancelado { background: #e5e7eb; color: #374151; border-color: transparent; }
+.veiculo-chip-status.chip-sem-rastreador { background: #f3f4f6; color: #4b5563; border-color: transparent; }
+
+/* Tabela de veículos: mais respiro e menos "grade de planilha" (sem a borda
+   vertical entre células) que o .tabela-saida padrão — a cor de fundo por
+   status (linha-status-*, mais abaixo) continua intacta, só ajusta
+   espaçamento/bordas. Escopado só aqui pra não afetar outras tabelas que
+   usam a mesma classe base. */
+.veiculos-migracao-corpo table.tabela-saida th,
+.veiculos-migracao-corpo table.tabela-saida td {
+  padding: 8px 10px;
+  border-right: none;
+}
+.veiculos-migracao-corpo table.tabela-saida th {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--cinza-500);
+}
+
+.veiculo-comando-input {
+  width: 100%;
+  min-width: 112px;
+  padding: 5px 7px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  font-size: 0.82rem;
+  background: transparent;
+}
+.veiculo-comando-input:hover, .veiculo-comando-input:focus { background: var(--painel); border-color: var(--cinza-500); }
+
+/* Linha de filtro "contém" por coluna, estilo Excel (ver trFiltros em
+   static/js/migracao.js) — fica embaixo do cabeçalho ordenável. Não acompanha o sticky
+   da 1ª linha do cabeçalho (ficaria sobreposta nela ao rolar); rola com o
+   corpo da tabela mesmo, é a opção mais simples e sem depender de altura
+   calculada do cabeçalho de cima. */
+table.tabela-saida tr.veiculos-migracao-filtros-coluna th {
+  position: static;
+  padding-top: 4px;
+  padding-bottom: 6px;
+  text-transform: none;
+  background: var(--cinza-100);
+}
+.veiculo-filtro-coluna-input {
+  width: 100%;
+  min-width: 90px;
+  padding: 4px 6px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  font-size: 0.78rem;
+  font-weight: 400;
+  background: var(--painel);
+}
+.veiculo-filtro-coluna-input:focus { border-color: var(--azul); }
+
+.btn-enviar-icone {
+  background: var(--verde);
+  color: var(--branco);
+  border: none;
+  padding: 4px 8px;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+.btn-enviar-icone:hover:not(:disabled) { background: var(--verde-escuro); }
+.btn-enviar-icone:disabled { opacity: 0.6; }
+
+.veiculo-status-select {
+  padding: 5px 6px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--painel);
+}
+
+table.tabela-saida tr.linha-status-aguardando td { background: #dbeafe; }
+table.tabela-saida tr.linha-status-enviado td { background: #fef9c3; }
+table.tabela-saida tr.linha-status-migrado td { background: #dcfce7; }
+table.tabela-saida tr.linha-status-enviar td { background: #fee2e2; }
+table.tabela-saida tr.linha-status-cancelado td { background: #e5e7eb; }
+table.tabela-saida tr.linha-status-sem-rastreador td { background: #f3f4f6; }
+table.tabela-saida tr.linha-status-aguardando:hover td { background: #bfdbfe; }
+table.tabela-saida tr.linha-status-enviado:hover td { background: #fef08a; }
+table.tabela-saida tr.linha-status-migrado:hover td { background: #bbf7d0; }
+table.tabela-saida tr.linha-status-enviar:hover td { background: #fecaca; }
+table.tabela-saida tr.linha-status-cancelado:hover td { background: #d1d5db; }
+table.tabela-saida tr.linha-status-sem-rastreador:hover td { background: #e5e7eb; }
+
+.veiculo-comando-textarea {
+  resize: vertical;
+  min-height: 2.4em;
+  font-family: inherit;
+}
+
+.badge-veiculo-nao-cadastrado,
+.badge-migracao-confirmada,
+.badge-migracao-nao-confirmada {
+  display: inline-flex; align-items: center; font-size: 0.68rem; font-weight: 700;
+  padding: 2px 6px; border-radius: 999px; white-space: nowrap;
+}
+.badge-veiculo-nao-cadastrado { background: #fee2e2; color: #991b1b; }
+.badge-migracao-confirmada { background: #dcfce7; color: #166534; }
+.badge-migracao-nao-confirmada { background: #e5e7eb; color: #4b5563; }
+:root[data-theme="dark"] .badge-veiculo-nao-cadastrado { background: #7f1d1d; color: #fecaca; }
+:root[data-theme="dark"] .badge-migracao-confirmada { background: #14532d; color: #bbf7d0; }
+:root[data-theme="dark"] .badge-migracao-nao-confirmada { background: #374151; color: #d1d5db; }
+
+.veiculo-contagem-cliente {
+  font-size: 0.75rem;
+  color: var(--cinza-700);
+  white-space: nowrap;
+}
+
+.btn-excluir-linha {
+  color: #b91c1c;
+}
+
+.veiculos-migracao-envio-status {
+  font-size: 0.8rem;
+  color: var(--cinza-700);
+}
+
+/* --- FASE 2: toggle segmentado + Kanban de Implantação/Migração --- */
+
+/* Wrapper das telas de Kanban/Lista (Implantação e Migração): toolbar
+   (busca/filtro/toggle) fica fixa no topo, só o corpo (board ou tabela)
+   rola — o scroll fica contido aqui dentro, sem afetar o resto da página. */
+.saida-view { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.saida-view-toolbar { flex-shrink: 0; }
+.saida-view-corpo { flex: 1; min-height: 0; overflow: auto; }
+
+/* O board preenche a altura disponível do painel (não cresce além da tela);
+   cada coluna rola seus próprios cards em vez de esticar o board inteiro
+   verticalmente. grid-template-columns vem inline (JS, construirKanban) —
+   uma coluna por etapa, então encolhe com a tela em vez de manter uma largura
+   mínima grande e forçar scroll horizontal à toa (ex.: sidebar aberta). */
+.kanban-board { display: grid; grid-template-rows: minmax(0, 1fr); gap: 11px; overflow-x: auto; padding-bottom: 10px; margin-top: 11px; height: 100%; min-height: 0; }
+.kanban-coluna { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 12px; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 8px; min-height: 80px; min-width: 0; overflow-y: auto; }
+/* padding-top fica aqui (não no .kanban-coluna) de propósito: o header é sticky
+   e gruda no topo do padding-box da coluna ao rolar — se o respiro de cima fosse
+   padding do container, ele nunca seria "coberto" pelo scroll e um card ficava
+   visível atrás dessa folga (efeito de canto quadrado/vazado). Com o respiro
+   dentro do próprio header, ele fica colado na borda de cima da coluna, onde o
+   recorte arredondado do overflow já cuida de arredondar os cantos dele. */
+.kanban-coluna-cabecalho { display: flex; align-items: center; justify-content: space-between; padding: 11px 5px 2px; flex-shrink: 0; position: sticky; top: 0; background: var(--painel); z-index: 1; }
+.kanban-coluna-nome { font-size: 0.78rem; font-weight: 700; color: var(--azul-escuro); }
+.kanban-coluna-contagem { font-size: 0.72rem; font-weight: 700; color: var(--cinza-500); background: var(--cinza-100); border-radius: 999px; padding: 1px 6px; }
+/* Mesmo padrão visual do card de Implantação (.kmarcos-card): compacto,
+   hierarquia por peso/cor (rótulo cinza + valor em negrito escuro), hover
+   com leve elevação em vez de trocar a borda. */
+.kanban-card {
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  padding: 6px 8px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-shadow: var(--shadow);
+  color: var(--cinza-900);
+  width: 100%;
+  margin-top: 0;
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.kanban-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+/* O conteúdo (nome/meta/meta/barra) é um único filho dentro de .kanban-card
+   — o gap do card de fora não tinha efeito nenhum nele; o espaçamento real
+   entre nome, metas e barra de progresso precisa estar aqui. */
+.kanban-card-conteudo { display: flex; flex-direction: column; gap: 2px; }
+.kanban-card-nome { font-size: 0.78rem; font-weight: 700; line-height: 1.25; color: var(--azul-escuro); word-break: break-word; }
+.kanban-card-meta { font-size: 0.72rem; color: var(--cinza-700); line-height: 1.3; }
+.kanban-card-meta strong { color: var(--cinza-900); font-weight: 600; }
+/* Heurística de risco (cliente antigo com poucas placas) — só cor, sem texto
+   extra no card; motivo explicado no title do atributo (ver JS). */
+.kanban-card-risco { border-color: var(--vermelho); border-width: 2px; }
+.kanban-vazio { font-size: 0.76rem; color: var(--cinza-500); text-align: center; padding: 10px 3px; }
+
+/* --- Kanban de Implantação (visual da tela de Marcos do painel de CS) ---
+   Prefixo kmarcos- pra não mexer no Kanban de Migração (.kanban-*).
+   Barra de números em cima + 5 colunas dividindo a largura; cada coluna
+   rola os próprios cards. Em tela estreita o board rola na horizontal. */
+/* padding (não margin) no topo: com height:100% + margin o bloco passava 10px
+   da área e aparecia uma barra de rolagem de fora. Só as colunas rolam. */
+.kmarcos-wrap { display: flex; flex-direction: column; gap: var(--esp-3); height: 100%; min-height: 0; box-sizing: border-box; }
+
+.kmarcos-stats { display: flex; align-items: stretch; flex-shrink: 0; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); overflow: hidden; }
+.kmarcos-stat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 5px;
+  border: none;
+  border-right: 1px solid var(--cinza-200);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cinza-900);
+  width: auto;
+  margin-top: 0;
+  font: inherit;
+}
+.kmarcos-stat:last-child { border-right: none; }
+button.kmarcos-stat { cursor: pointer; transition: background 0.15s; }
+button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity: 1; }
+.kmarcos-stat-rotulo { display: inline-flex; align-items: center; gap: 3px; font-size: 0.66rem; color: var(--cinza-500); line-height: 1; }
+.kmarcos-stat-valor { font-size: 1.05rem; font-weight: 700; line-height: 1; color: var(--azul-escuro); }
+.kmarcos-stat-ok .kmarcos-stat-valor { color: #059669; }
+.kmarcos-stat-atrasado .kmarcos-stat-valor { color: #dc2626; }
+.kmarcos-stat-ok.ativo, .kmarcos-stat-ok.ativo:hover:not(:disabled) { background: #d1fae5; }
+.kmarcos-stat-flag .kmarcos-stat-rotulo,
+.kmarcos-stat-flag .kmarcos-stat-valor { color: var(--kmarcos-flag-cor); }
+.kmarcos-stat-flag.ativo .kmarcos-stat-rotulo,
+.kmarcos-stat-flag.ativo .kmarcos-stat-valor { color: #ffffff; }
+
+.kmarcos-board { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(160px, 1fr)); grid-template-rows: minmax(0, 1fr); gap: 8px; overflow-x: auto; padding-bottom: 5px; }
+.kmarcos-card-linha { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--cinza-700); line-height: 1.3; }
+.kmarcos-card-linha strong { color: var(--cinza-900); font-weight: 600; }
+
+:root[data-theme="dark"] .kmarcos-stat-ok .kmarcos-stat-valor { color: #4ade80; }
+:root[data-theme="dark"] .kmarcos-stat-atrasado .kmarcos-stat-valor { color: #f87171; }
+:root[data-theme="dark"] .kmarcos-stat-ok.ativo, :root[data-theme="dark"] .kmarcos-stat-ok.ativo:hover:not(:disabled) { background: #14532d; }
+:root[data-theme="dark"] .kmarcos-stat-flag.ativo .kmarcos-stat-rotulo,
+:root[data-theme="dark"] .kmarcos-stat-flag.ativo .kmarcos-stat-valor { color: #0a0e17; }
+.adicionar-migracao-busca { width: 100%; box-sizing: border-box; margin-bottom: 10px; }
+.adicionar-migracao-lista { display: flex; flex-direction: column; gap: 6px; max-height: calc(50vh / var(--ui-zoom)); overflow-y: auto; }
+.adicionar-migracao-item-aviso { font-size: 11.5px; font-weight: 600; color: var(--amarelo-escuro); white-space: nowrap; }
+
+/* Tela de veículos aberta pelo Histórico: somente leitura. */
+.veiculos-somente-leitura #veiculos-migracao-verificar-comunicacao,
+.veiculos-somente-leitura #veiculos-migracao-selecionar-todos,
+.veiculos-somente-leitura #veiculos-migracao-enviar-selecionados { display: none; }
+.veiculos-somente-leitura tbody input,
+.veiculos-somente-leitura tbody select,
+.veiculos-somente-leitura tbody textarea,
+.veiculos-somente-leitura tbody button { pointer-events: none; }
+.veiculos-somente-leitura #veiculos-migracao-titulo::after { content: " — somente leitura (migração encerrada)"; font-weight: 400; font-size: 0.8em; color: var(--cinza-500); }
+.kmarcos-stat-parado .kmarcos-stat-valor { color: #b45309; }
+.kmarcos-stat-parado.ativo, .kmarcos-stat-parado.ativo:hover:not(:disabled) { background: #fef3c7; }
+:root[data-theme="dark"] .kmarcos-stat-parado .kmarcos-stat-valor { color: #fbbf24; }
+:root[data-theme="dark"] .kmarcos-stat-parado.ativo, :root[data-theme="dark"] .kmarcos-stat-parado.ativo:hover:not(:disabled) { background: #451a03; }

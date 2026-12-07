@@ -2578,7 +2578,7 @@ function mostrarFichaAba(aba, opcoes = {}) {
   // painel na tela toda e só o container da lista rola — padronizado, senão
   // a página também rolava (max-height do chat virava um segundo scroll).
   // Timeline é um board de colunas, com scroll próprio, não entra aqui.
-  // Ver regras em "Aba Detalhado (Histórico)" no style.css.
+  // Ver regras em "Aba Detalhado (Histórico)" em static/css/ficha-historico.css.
   el("tela-ficha-cliente").classList.toggle("ficha-na-aba-historico", aba === "historico");
   el("tela-ficha-cliente").classList.toggle(
     "ficha-historico-detalhado-ativo",

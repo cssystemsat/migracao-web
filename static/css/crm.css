@@ -1,0 +1,341 @@
+/* crm.css — Dashboard CRM, Clientes, NPS, Flags, Churn e Projetos (static/js/crm.js e a Churn em React).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+/* Valor em dinheiro (ex.: "Valor total em contrato" do Dashboard CRM) pode
+   ser bem grande (milhões) e estourava o card. A fonte é calculada pela
+   largura do card dividida pela quantidade de caracteres do valor (--chars,
+   definido no JS ao preencher — ver ajustarValorMoedaTile), então o número
+   inteiro sempre cabe: grande quando é curto, menor quando é longo, no
+   máximo o tamanho normal dos outros cards. Nunca quebra linha; o "..." é
+   só uma última garantia, e o valor completo fica no title. */
+.stat-tile:has(.stat-tile-valor-moeda) { container-type: inline-size; min-width: 0; }
+.stat-tile-valor-moeda {
+  font-size: clamp(0.9rem, calc(100cqi / (var(--chars, 12) * 0.6)), 2.5rem);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Tela Clientes (CRM): filtros + tabela clicável — mesmo padrão de tabela
+   das demais telas (table.tabela-saida), só que a linha inteira é clicável
+   pra abrir a ficha, em vez de um botão de ação por coluna. */
+.crm-clientes-tabela-wrap { overflow: auto; }
+table.crm-clientes-tabela .crm-clientes-linha { cursor: pointer; }
+table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza-100); }
+:root[data-theme="dark"] table.crm-clientes-tabela .crm-clientes-linha:hover td { background: #1e2a42; }
+
+/* Dashboard CRM: mapa de clientes por estado — bolhas posicionadas no
+   ponto de rótulo de cada UF do static/brasil-estados.svg (ver
+   CRM_UF_LABEL_POINTS em static/js/crm.js), sobre o mapa desse SVG. */
+.crm-mapa-card { grid-column: 1 / -1; }
+.crm-mapa-abas { display: flex; gap: 8px; margin-bottom: 12px; }
+.crm-mapa-aba {
+  border: 1px solid var(--cinza-200);
+  background: var(--cinza-100);
+  color: var(--cinza-700, #374151);
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.crm-mapa-aba.ativa { background: var(--verde); border-color: var(--verde); color: #ffffff; }
+.crm-mapa-tiles { max-width: 360px; grid-template-columns: 1fr 1fr; margin-bottom: 16px; }
+.crm-mapa-wrap {
+  position: relative;
+  width: 100%;
+  max-width: 760px;
+  /* Mesma proporção do viewBox do SVG (1000 x 912) — ver brasil-estados.svg. */
+  aspect-ratio: 1000 / 912;
+  margin: 0 auto;
+  background: var(--painel);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.crm-mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+:root[data-theme="dark"] .crm-mapa-svg { filter: brightness(0.85); }
+.crm-mapa-bolha {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  cursor: pointer;
+  z-index: 1;
+}
+.crm-mapa-bolha:hover { z-index: 2; }
+.crm-mapa-bolha-circulo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--verde);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.68rem;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s ease;
+}
+.crm-mapa-bolha:hover .crm-mapa-bolha-circulo { transform: scale(1.15); }
+.crm-mapa-bolha-uf {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--cinza-700, #374151);
+  background: #ffffff;
+  padding: 0 4px;
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+:root[data-theme="dark"] .crm-mapa-bolha-uf { color: #e5e7eb; background: #1e2a42; }
+.crm-mapa-legenda { font-size: 0.75rem; color: var(--cinza-500, #6b7280); text-align: center; margin-top: 8px; }
+.crm-mapa-legenda a { color: inherit; }
+
+/* Tela Churn — barra de filtros escura (estilo do dashboard de referência
+   interno) + cards de KPI e gráficos. Desde a Fase 3 (06/12/2026) a tela é
+   React (frontend/src/telas/churn/) e os gráficos são Recharts, com as cores
+   e textos por variável daqui. */
+.churn-panel { padding: 0; }
+.churn-topbar {
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.churn-conteudo { padding: 16px; }
+.churn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.churn-kpi-card { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 14px; }
+.churn-kpi-label { font-size: 0.78rem; font-weight: 700; color: var(--kpi-cor); margin-bottom: 4px; }
+.churn-kpi-valor { font-size: 1.6rem; font-weight: 800; color: var(--kpi-cor); }
+.churn-kpi-sub { font-size: 0.75rem; color: var(--cinza-500, #6b7280); margin-top: 2px; }
+
+.churn-graficos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.churn-grafico-card { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 12px; }
+.churn-grafico-card h3 { margin: 0 0 8px; font-size: 0.9rem; color: var(--cinza-900, #111827); }
+.churn-grafico-nota { margin: var(--esp-2) 0 0; font-size: 0.75rem; color: var(--cinza-500); }
+.churn-nota { margin: 0 0 var(--esp-3); font-size: 0.8rem; color: var(--cinza-500); }
+.churn-tabela-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); margin-bottom: var(--esp-2); }
+.churn-tabela-topo h3 { margin: 0; }
+/* Recharts: sem contorno de foco no SVG ao clicar. */
+#churn-raiz .recharts-wrapper svg { outline: none; }
+
+table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: normal; }
+
+/* "+ Adicionar cliente" nas listas de clientes (CRM, Onboarding, Ongoing):
+   .btn-primary global é largura cheia com margem — aqui fica na linha dos filtros. */
+.crm-clientes-adicionar { width: auto; margin: 0; padding: 0 14px; height: 32px; white-space: nowrap; flex-shrink: 0; }
+.adicionar-migracao-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  margin: 0; padding: 9px 12px; text-align: left; cursor: pointer;
+  background: var(--painel); color: var(--cinza-900); border: 1px solid var(--cinza-200); border-radius: var(--radius);
+}
+.adicionar-migracao-item:hover:not(:disabled) { border-color: var(--azul); background: rgba(29, 78, 216, 0.05); }
+.adicionar-migracao-item:disabled { cursor: not-allowed; opacity: 0.6; }
+.adicionar-migracao-item-textos { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.adicionar-migracao-item-textos strong { font-size: 14px; font-weight: 600; }
+.adicionar-migracao-item-textos span { font-size: 12px; color: var(--cinza-500); }
+
+/* Estado vazio das áreas da Timeline/Histórico sem fonte de dados ainda
+   (CS/Treinamento/Suporte/Comercial) — cartão discreto em vez de um
+   parágrafo solto, consistente com o resto da aba. */
+/* CRM → NPS: avaliações da Wootric dos últimos 30 dias. */
+#tela-nps-crm { --nps-detrator: var(--vermelho); --nps-passivo: var(--laranja); --nps-promotor: var(--verde); }
+.nps-cabecalho {
+  padding: 18px 20px 16px; margin-bottom: 14px; border: 1px solid var(--cinza-200);
+  border-radius: calc(var(--radius) + 4px); background: color-mix(in srgb, var(--azul) 5%, var(--painel));
+}
+.nps-cabecalho-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.nps-titulo { margin: 0; font-size: 1.15rem; }
+.nps-periodo { display: inline-flex; gap: 4px; padding: 3px; background: var(--cinza-100); border-radius: 999px; }
+.nps-periodo-btn {
+  border: none; background: none; padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  color: var(--cinza-600, #4b5563); cursor: pointer;
+}
+.nps-periodo-btn.ativo { background: var(--painel); color: var(--azul); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+.nps-subtitulo { margin: 4px 0 14px; color: var(--cinza-500); font-size: 0.82rem; }
+.nps-cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+/* Os cartões também são o filtro da lista (NPS = todas). */
+.nps-cartao {
+  --nps-cor: var(--azul);
+  display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer;
+  padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--nps-cor) 25%, var(--cinza-200));
+  border-radius: calc(var(--radius) + 2px); background: var(--painel);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.nps-cartao:hover { border-color: color-mix(in srgb, var(--nps-cor) 60%, var(--cinza-200)); }
+.nps-cartao-ativo {
+  border: 1px solid var(--nps-cor);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nps-cor) 30%, transparent);
+}
+.nps-cartao-detratores { --nps-cor: var(--nps-detrator); }
+.nps-cartao-passivos { --nps-cor: var(--nps-passivo); }
+.nps-cartao-promotores { --nps-cor: var(--nps-promotor); }
+.nps-cartao-rotulo { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--nps-cor); }
+.nps-cartao-nps .nps-cartao-rotulo { color: var(--cinza-600, var(--cinza-500)); }
+.nps-cartao-linha { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 2px 0; }
+.nps-cartao-linha strong { font-size: 1.5rem; }
+.nps-cartao small { color: var(--cinza-500); font-size: 0.72rem; }
+.nps-variacao { font-size: 0.75rem; font-weight: 700; white-space: nowrap; }
+.nps-variacao-boa { color: var(--verde); }
+.nps-variacao-ruim { color: var(--vermelho); }
+.nps-variacao-neutra { color: var(--cinza-500); }
+.nps-lista { display: flex; flex-direction: column; gap: 10px; }
+.nps-item {
+  display: block; width: 100%; text-align: left; font: inherit; color: inherit;
+  padding: 14px 16px; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 4px); background: var(--painel);
+}
+button.nps-item { cursor: pointer; }
+button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-100); }
+.nps-item-titulo { margin: 0; font-size: 0.98rem; font-weight: 700; }
+.nps-item-titulo-sem-cliente { color: var(--cinza-500); font-style: italic; }
+.nps-item-meta { margin: 3px 0 10px; font-size: 0.76rem; color: var(--cinza-500); }
+.nps-nota {
+  --nps-cor: var(--nps-promotor);
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+  color: var(--nps-cor); background: color-mix(in srgb, var(--nps-cor) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nps-cor) 30%, transparent);
+}
+.nps-nota .material-symbols-outlined { font-size: 15px; font-variation-settings: "FILL" 1; }
+.nps-nota-detrator { --nps-cor: var(--nps-detrator); }
+.nps-nota-passivo { --nps-cor: var(--nps-passivo); }
+.nps-item-texto { margin: 10px 0 0; font-size: 0.88rem; white-space: pre-wrap; }
+.nps-item-texto-vazio { color: var(--cinza-500); }
+.nps-item-anterior { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--cinza-200); font-size: 0.74rem; color: var(--cinza-500); }
+
+/* Modal de usuário (2026-12-05): barra lateral + seções com rótulo.
+   Espaçamento pela escala --esp-*. */
+.modal-usuario-largo { width: min(760px, calc(96vw / var(--ui-zoom))); }
+.usuario-grade { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3) var(--esp-4); }
+.btn-icone:hover { background: var(--cinza-100, #f3f4f6); }
+.crm-clientes-transferir-modo { width: 32px; height: 32px; flex-shrink: 0; }
+.crm-clientes-transferir-modo svg { width: 16px; height: 16px; }
+.crm-clientes-transferir-modo.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+/* Filtros do NPS (2026-12-01) */
+
+/* --- Página Flags (2026-12-01) --- */
+#tela-flags-crm { display: flex; flex-direction: column; gap: var(--esp-4); }
+#tela-flags-crm.hidden { display: none; }
+.flags-topo { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 12px; padding: var(--esp-3) var(--esp-4); }
+.flags-problemas { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--cinza-200); border-radius: 10px; }
+.flags-problemas > .material-symbols-outlined { color: #dc2626; font-size: 20px; }
+.flags-problemas div { display: flex; flex-direction: column; }
+.flags-problemas strong { font-size: 0.92rem; color: var(--cinza-900); }
+.flags-problemas small { font-size: 0.75rem; color: var(--cinza-500); }
+.flags-atualizar { display: inline-flex; align-items: center; gap: 6px; width: auto; margin: 0; height: 32px; min-height: 32px; padding: 0 12px; }
+.flags-atualizar .material-symbols-outlined { font-size: 18px; }
+/* Barra de filtros das Flags numa linha só: selects mais estreitos (os
+   valores são curtos — "Todas", "Todos", nome de CSM) e Atualizar só ícone. */
+#tela-flags-crm .filtro > select { min-width: 120px; }
+.flags-atualizar-icone { width: 32px; padding: 0; justify-content: center; }
+.flags-legenda { display: flex; justify-content: space-between; gap: var(--esp-3); margin-top: var(--esp-3); padding-top: var(--esp-2); border-top: 1px solid var(--cinza-100); font-size: 0.72rem; color: var(--cinza-500); }
+.flags-legenda > span:only-child { margin-left: auto; }
+.flags-board { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; align-items: stretch; min-height: 0; }
+.flags-coluna-cabecalho { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--cinza-200); }
+.flags-coluna-cabecalho h3 { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--cinza-900); }
+.flags-coluna-cabecalho span { min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--cinza-200); border-radius: 999px; font-size: 0.72rem; color: var(--cinza-700); }
+.flags-coluna-lista { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.flags-vazio { margin: 12px 0; text-align: center; font-size: 0.78rem; color: var(--cinza-400, var(--cinza-500)); }
+.flags-card-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.flags-card-nome { width: auto; margin: 0; padding: 0; background: none; color: var(--cinza-900); font-weight: 600; font-size: 0.86rem; text-align: left; text-transform: uppercase; }
+.flags-card-nome:hover:not(:disabled) { background: none; color: var(--azul); text-decoration: underline; }
+.flags-badge { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; }
+.flags-badge-yellow { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.flags-badge-black { background: #0f172a; color: #fff; }
+.flags-card-problema { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; margin: 0 0 8px; padding: 0 0 8px; background: none; border-bottom: 1px solid var(--cinza-200); border-radius: 0; color: var(--cinza-700); font-size: 0.8rem; line-height: 1.4; text-align: left; }
+.flags-card-problema:hover:not(:disabled) { background: none; color: var(--cinza-900); }
+.flags-card-problema.vazio { color: var(--cinza-500); }
+.flags-card-prazo { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.75rem; font-weight: 600; color: #7c3aed; }
+.flags-card-prazo .material-symbols-outlined { font-size: 15px; }
+.flags-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--cinza-700); }
+.flags-card-dias { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-bottom: var(--esp-2); }
+.flags-card-pilula { display: inline-flex; align-items: center; gap: var(--esp-1); padding: 1px var(--esp-2); border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 0.72rem; font-weight: 600; }
+.flags-card-pilula .material-symbols-outlined { font-size: 14px; }
+.flags-card-pilula.desfecho-resolvida { background: #d1fae5; color: #065f46; }
+.flags-card-pilula.desfecho-virou_churn { background: #fee2e2; color: #991b1b; }
+.flags-card-pilula.desfecho-cancelada { background: var(--cinza-100); color: var(--cinza-500); }
+.flags-card-csm { margin: 0; font-size: 0.74rem; color: var(--cinza-500); }
+.flags-card-prazo.vencido { color: #dc2626; }
+.flag-modal { width: min(680px, calc(94vw / var(--ui-zoom))); max-height: calc(92vh / var(--ui-zoom)); display: flex; flex-direction: column; }
+.flag-modal-corpo { overflow-y: auto; display: flex; flex-direction: column; gap: var(--esp-4); }
+.flag-modal-titulo { display: flex; align-items: center; gap: var(--esp-2); }
+.flag-meta { display: grid; grid-template-columns: max-content 1fr; gap: var(--esp-2) var(--esp-4); margin: 0; font-size: 0.82rem; }
+.flag-meta dt { color: var(--cinza-500); }
+.flag-meta dd { margin: 0; color: var(--cinza-900); }
+.flag-meta select { width: auto; margin: 0; }
+.flag-correcao-data { display: flex; align-items: flex-end; gap: var(--esp-3); padding: var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; }
+.flag-correcao-data .flags-campo { flex: 0 0 200px; }
+.flag-encerramento { padding: var(--esp-3); border-radius: 8px; background: var(--cinza-100); font-size: 0.82rem; }
+.flag-encerramento p { margin: var(--esp-1) 0 0; white-space: pre-wrap; color: var(--cinza-700); }
+.flag-form { display: flex; flex-direction: column; align-items: stretch; gap: var(--esp-3); text-align: left; }
+.flag-form .form-credencial-botoes button { margin-top: 0; }
+.flag-campo-prazo { max-width: 200px; }
+.flag-secao h4 { margin: 0 0 var(--esp-2); font-size: 0.85rem; color: var(--cinza-900); }
+.flag-secao-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--esp-2); }
+.flag-secao-topo h4 { margin: 0; }
+.flag-acompanhantes { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
+.flag-chip { padding: 2px var(--esp-2); border-radius: 999px; background: var(--cinza-100); font-size: 0.76rem; color: var(--cinza-700); }
+.flag-acomp-escolha { margin-top: var(--esp-2); }
+.flag-usuarios-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--esp-1) var(--esp-3); max-height: 180px; overflow-y: auto; padding: var(--esp-2); border: 1px solid var(--cinza-200); border-radius: 8px; }
+.flag-usuario-opcao { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-2); font-size: 0.8rem; color: var(--cinza-700); text-align: left; cursor: pointer; }
+.flag-usuario-opcao input { width: auto; margin: 0; }
+.flag-timeline { list-style: none; margin: 0 0 var(--esp-3); padding: 0 0 0 var(--esp-3); border-left: 2px solid var(--cinza-200); display: flex; flex-direction: column; gap: var(--esp-3); }
+.flag-evento { position: relative; font-size: 0.8rem; }
+.flag-evento::before { content: ""; position: absolute; left: calc(-1 * var(--esp-3) - 5px); top: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--cinza-400, var(--cinza-500)); }
+.flag-evento-abertura::before, .flag-evento-mudou_nivel::before { background: #dc2626; }
+.flag-evento-encerramento::before { background: #10b981; }
+.flag-evento-cab { display: flex; justify-content: space-between; gap: var(--esp-2); }
+.flag-evento-cab small { color: var(--cinza-500); white-space: nowrap; }
+.flag-evento p { margin: var(--esp-1) 0 0; color: var(--cinza-700); white-space: pre-wrap; }
+.flag-nota { display: flex; gap: var(--esp-2); }
+.flag-nota input { flex: 1; margin: 0; }
+.flag-nota button { margin-top: 0; }
+.flag-acoes { display: flex; align-items: center; gap: var(--esp-2); padding-top: var(--esp-3); border-top: 1px solid var(--cinza-200); }
+.flag-acoes button { margin-top: 0; }
+.flag-acao-nivel { display: flex; align-items: center; gap: var(--esp-2); margin-right: auto; font-size: 0.8rem; color: var(--cinza-700); }
+.flag-acao-nivel select { width: auto; margin: 0; }
+.flag-desfechos, .churn-complementar { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; font-size: 0.82rem; }
+.flag-desfechos legend, .churn-complementar legend { padding: 0 var(--esp-1); color: var(--cinza-500); }
+.flag-desfechos label { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-2); cursor: pointer; }
+.flag-desfechos input { width: auto; margin: 0; }
+.flag-encerrar-cliente { margin: 0; font-size: 0.82rem; color: var(--cinza-700); font-weight: 600; }
+.flags-campo textarea, .flags-campo input, .flags-campo select { width: 100%; margin: 0; font: inherit; }
+.filtros-contagem {
+  display: inline-flex; align-items: center; height: 28px; padding: 0 10px;
+  border: 1px solid var(--cinza-200); border-radius: 999px;
+  font-size: 12px; color: var(--cinza-500); white-space: nowrap;
+}
+/* Churn: a barra já é um painel colado no conteúdo — sem margem extra. */
+.churn-topbar.filtros { margin: 0; }
+/* Barra dentro de um painel/moldura: o painel já dá o respiro. */
+.flags-topo > .filtros, .central-tarefas-barra > .filtros, .churn-topbar.filtros { margin-bottom: 0; }
+.churn-conteudo { padding: var(--esp-4); }
+
+/* Quadro de tarefas e Flags ocupam toda a altura disponível (2026-12-02): a tela
+   vira coluna flex, o board estica (flex: 1) e cada coluna rola por dentro. */
+#tela-quadro-tarefas:not(.hidden), #tela-flags-crm:not(.hidden) { display: flex; flex-direction: column; gap: var(--esp-4); flex: 1 1 auto; min-height: 0; }
+#tela-quadro-tarefas > .flags-topo, #tela-flags-crm > .flags-topo { flex-shrink: 0; }
+#tela-quadro-tarefas > .quadro-tarefas-board, #tela-flags-crm > .flags-board { flex: 1 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+.proj-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--esp-4); }
+
+.proj-dados-grade, .proj-novo-corpo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--esp-3) var(--esp-4); }
+.proj-campo { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; }
+.proj-campo.largo, .proj-novo-corpo .largo { grid-column: 1 / -1; }
+.proj-campo-rotulo { font-size: 0.78rem; font-weight: 600; color: var(--cinza-700); }
+.proj-campo input, .proj-campo select, .proj-campo textarea { width: 100%; margin: 0; }
+.proj-novo-ajuda { margin: 0; font-size: 0.78rem; color: var(--cinza-500); }
+.proj-novo-erro { margin: 0; color: var(--vermelho); font-size: 0.85rem; }
+.proj-novo-acoes { display: flex; justify-content: flex-end; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4) var(--esp-4); }
+.proj-novo-acoes button { width: auto; }
+/* CRM → Projetos: 6 KPIs numa linha em 1366px; vazio ocupa a grade toda. */
+.proj-crm-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: var(--esp-5); }
+.proj-grade > .proj-crm-vazio { grid-column: 1 / -1; margin-bottom: 0; }
+/* Filtros + "Novo projeto" numa linha só em 1366px com a lateral aberta. */
+#tela-projetos-crm .filtro-busca > input { width: 220px; }
+#tela-projetos-crm .filtro select { width: 140px; }

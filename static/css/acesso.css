@@ -1,0 +1,122 @@
+/* acesso.css — telas de login e de troca de senha.
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+.tela-acesso {
+  min-height: calc(100vh / var(--ui-zoom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.35) 0%, transparent 45%),
+    radial-gradient(circle at 82% 78%, rgba(109, 40, 217, 0.35) 0%, transparent 45%),
+    linear-gradient(135deg, #0b1224 0%, #1a1440 100%);
+}
+.tela-acesso::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 42px 42px;
+  pointer-events: none;
+}
+.cartao-acesso {
+  position: relative;
+  z-index: 1;
+  background: var(--painel);
+  border-radius: 14px;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+  padding: 26px;
+  width: 100%;
+  max-width: 256px;
+  text-align: center;
+}
+.logo-acesso {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  margin: 0 auto 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 30px;
+  background: linear-gradient(135deg, var(--azul), var(--violeta));
+  box-shadow: 0 10px 24px rgba(29, 78, 216, 0.4);
+}
+.logo-acesso::before,
+.logo-acesso::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 2px solid rgba(99, 102, 241, 0.55);
+  animation: pulso-anel 2.6s ease-out infinite;
+}
+.logo-acesso::after { animation-delay: 1.3s; }
+
+.particulas-tech { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.particulas-tech span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(147, 197, 253, 0.85);
+  box-shadow: 0 0 10px 2px rgba(147, 197, 253, 0.65);
+  animation: flutuar-particula 9s ease-in-out infinite;
+}
+.particulas-tech span:nth-child(1) { top: 15%; left: 12%; animation-delay: 0s; }
+.particulas-tech span:nth-child(2) {
+  top: 70%; left: 8%; animation-delay: 1.4s;
+  background: rgba(196, 181, 253, 0.85);
+  box-shadow: 0 0 10px 2px rgba(196, 181, 253, 0.65);
+}
+.particulas-tech span:nth-child(3) { top: 22%; left: 88%; animation-delay: 2.8s; }
+.particulas-tech span:nth-child(4) {
+  top: 82%; left: 85%; animation-delay: 4.2s;
+  background: rgba(196, 181, 253, 0.85);
+  box-shadow: 0 0 10px 2px rgba(196, 181, 253, 0.65);
+}
+.particulas-tech span:nth-child(5) { top: 45%; left: 5%; animation-delay: 5.6s; }
+.particulas-tech span:nth-child(6) {
+  top: 10%; left: 62%; animation-delay: 7s;
+  background: rgba(196, 181, 253, 0.85);
+  box-shadow: 0 0 10px 2px rgba(196, 181, 253, 0.65);
+}
+.cartao-acesso h1 { margin: 0 0 3px; color: var(--azul-escuro); }
+.cartao-acesso h1 span { color: var(--vermelho); }
+.acesso-subtitulo { color: var(--cinza-500); margin: 0 0 16px; font-size: 0.9rem; }
+.acesso-erro { color: var(--vermelho); font-size: 0.85rem; margin-bottom: 10px; }
+.cartao-acesso input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  margin-bottom: 11px;
+  font-size: 0.95rem;
+}
+.cartao-acesso .btn-primary { margin-top: 0; }
+
+/* Troca obrigatória da senha provisória (/trocar-senha) — mesmo fundo e
+   cartão do login, texto alinhado à esquerda (referência enviada pela
+   usuária em 2026-12-02). */
+.cartao-trocar-senha { max-width: 340px; padding: var(--esp-5); text-align: left; }
+.trocar-senha-topo { display: flex; align-items: center; gap: var(--esp-3); margin-bottom: var(--esp-5); }
+.trocar-senha-voltar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; margin-left: calc(-1 * var(--esp-2));
+  border-radius: 50%; color: var(--cinza-500); text-decoration: none;
+  transition: background-color .15s, color .15s;
+}
+.trocar-senha-voltar:hover { background: var(--cinza-100); color: var(--cinza-900); }
+.cartao-acesso h1.trocar-senha-titulo { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--cinza-900); }
+.trocar-senha-texto { margin-bottom: var(--esp-5); color: var(--cinza-700); font-size: 0.95rem; line-height: 1.45; }
+.trocar-senha-texto p { margin: 0 0 var(--esp-3); }
+.trocar-senha-texto p:last-child { margin-bottom: 0; }
+.cartao-trocar-senha input { height: 40px; margin-bottom: var(--esp-3); }
+.cartao-trocar-senha .btn-primary { margin-top: var(--esp-2); }
+.cartao-trocar-senha .acesso-erro { margin: 0 0 var(--esp-3); }

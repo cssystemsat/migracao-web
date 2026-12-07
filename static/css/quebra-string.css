@@ -1,0 +1,70 @@
+/* quebra-string.css — Quebra-String (static/js/quebra-string.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+/* Sub-tela Quebra-String, empilhada: entrada, botão, faixa de bytes e tabela. A faixa
+   de bytes trava no topo ao rolar, pra o destaque do hover na tabela continuar visível;
+   string muito longa rola dentro da própria faixa. */
+/* Ritmo: itens do mesmo grupo a 6px (rótulo/campo/botão), blocos diferentes
+   (entrada, bytes, tabela) a 14px. Recuo lateral de 10px em campo, faixa e
+   células, pra os textos ficarem alinhados na mesma coluna. */
+.quebra-string-layout { display: flex; flex-direction: column; gap: 11px; }
+.quebra-string-layout .campo-migracao { gap: 3px; }
+.quebra-string-protocolo-cabecalho { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--cinza-700); }
+.quebra-string-protocolo-auto { color: var(--verde-600, #1a7f4e); font-size: 0.8rem; }
+.quebra-string-layout textarea { padding: 5px 8px; font-size: 0.82rem; font-family: monospace; resize: vertical; }
+.quebra-string-acoes { display: flex; align-items: center; gap: 6px; margin-top: -6px; }
+.quebra-string-acoes select:hover { border-color: #93a4bd; }
+.quebra-string-acoes select:focus-visible {
+  outline: none;
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+}
+.quebra-string-acoes select option,
+.quebra-string-acoes select optgroup { color: var(--cinza-900); background: var(--painel); }
+:root[data-theme="dark"] .quebra-string-acoes select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23a7b3cc' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.quebra-string-acoes button { width: auto; padding: 5px 11px; margin: 0; }
+.quebra-string-disponiveis { width: auto; flex-shrink: 0; margin: 0; padding: 6px 11px; }
+.quebra-string-disponiveis-conteudo p { margin: 0 0 9px; color: var(--cinza-700); }
+.quebra-string-disponiveis-conteudo ul { margin: 0; padding-left: 20px; }
+.quebra-string-disponiveis-conteudo li + li { margin-top: 5px; }
+/* Subtítulo da tela: o título fica na topbar, então ele abre a página — um pouco maior e
+   mais escuro que o subtítulo padrão, sem competir com o título. */
+#ferramentas-sub-quebra-string .conteudo-subtitulo,
+#ferramentas-sub-conversor-kml .conteudo-subtitulo {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--cinza-700);
+  letter-spacing: 0.01em;
+}
+
+/* Faixa de bytes: trava 14px abaixo do topo ao rolar a tabela (mesmo espaço
+   entre os blocos da tela). */
+.quebra-string-bytes {
+  position: sticky;
+  top: 11px;
+  z-index: 2;
+  max-height: calc(30vh / var(--ui-zoom));
+  overflow-y: auto;
+  /* O gap do flex (11px) é menor que a sombra de -14px abaixo, que existe pra
+     cobrir linhas da tabela ao rolar; sem essa margem extra, a sombra invade
+     a barra de botões (.quebra-string-acoes) logo acima. */
+  margin: 3px 0 0;
+  padding: 5px 8px;
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  background: var(--cinza-100);
+  /* Sombras sólidas da cor do painel, 14px acima e 14px abaixo da faixa: cobrem
+     os vãos até o topo e até o cabeçalho travado, pra as linhas da tabela não
+     aparecerem ali ao rolar. */
+  box-shadow: 0 -14px 0 0 var(--painel), 0 14px 0 0 var(--painel);
+  font-family: monospace;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  word-break: break-all;
+}
+.quebra-string-bytes:empty { display: none; }
+/* Cabeçalho de sub-tela com uma ação de configuração à direita (ex.: engrenagem de
+   "Gerenciar modelos de comando"): discreta, só ganha cor no hover. */
+.conteudo-header-com-acao { display: flex; align-items: center; justify-content: space-between; gap: 10px; }

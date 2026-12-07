@@ -1,6 +1,6 @@
 const el = (id) => document.getElementById(id);
 
-// Zoom da interface (html { zoom: var(--ui-zoom) } no style.css). Medidas da
+// Zoom da interface (html { zoom: var(--ui-zoom) } em static/css/base.css). Medidas da
 // tela (getBoundingClientRect, clientX) vêm já reduzidas; pra virar px de CSS
 // é preciso dividir por este fator.
 function escalaUi() {
@@ -309,7 +309,7 @@ function formatarDataBRSimples(iso) {
 }
 
 // --- Barra de filtros padrão (2026-12-02) — ver bloco "Barra de filtros"
-// no style.css. Só visual: cada tela mantém os próprios filtros.
+// em static/css/ajustes-gerais.css. Só visual: cada tela mantém os próprios filtros.
 function filtroCampo(rotulo, controle) {
   const campo = document.createElement(controle.tagName === "DIV" ? "div" : "label");
   campo.className = "filtro";

@@ -1,0 +1,181 @@
+/* dashboard.css — Dashboard inicial e Dashboard de Implantação (static/js/dashboard.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+/* KPI principal (ex.: TTFV) — mesma tile, só com mais peso visual: borda
+   esquerda mais grossa e um fundo levemente tingido pela --tile-accent. */
+.stat-tile-destaque { border-left-width: 6px; background: color-mix(in srgb, var(--tile-accent, var(--azul)) 6%, var(--painel)); }
+.stat-tile-destaque .stat-tile-valor { font-size: 2.8rem; }
+
+.dashboard-secao { margin-bottom: 19px; }
+.dashboard-secao h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--cinza-700);
+  margin: 0 0 8px;
+}
+
+.status-bar {
+  display: flex;
+  width: 100%;
+  height: 11px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--cinza-200);
+  gap: 2px;
+}
+.status-bar-seg {
+  height: 100%;
+  min-width: 2px;
+  transition: width 0.2s ease;
+}
+
+.status-legenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 6px;
+  margin-top: 11px;
+}
+.status-legenda-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--cinza-700);
+}
+.status-legenda-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.status-legenda-valor { margin-left: auto; font-weight: 600; color: var(--cinza-900); }
+
+/* Cards de insight do novo Dashboard (atrasados, funil de marcos, flags,
+   veículos por status) — mesma "receita" visual do card de decisor da Ficha
+   (.ficha-card-decisor), só generalizada pra qualquer conteúdo. */
+.dashboard-insights { display: grid; gap: 13px; margin-bottom: 19px; }
+.insight-card {
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+}
+.insight-card h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--cinza-700);
+  margin: 0 0 10px;
+}
+.stat-tile-valor-alerta { color: var(--vermelho); }
+
+/* Dashboard de Implantação (sub-tela do grupo Implantação) — resumo dos
+   Objetivos de Implantação (ver objetivos_sql.estatisticas_dashboard_implantacao)
+   e ranking dos objetivos mais usados entre os clientes. */
+.di-objetivos-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.di-objetivos-resumo-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 8px; background: var(--cinza-100); }
+.di-objetivos-resumo-label { font-size: 0.75rem; color: var(--cinza-500); }
+.di-objetivos-resumo-valor { font-size: 1.4rem; font-weight: 700; color: var(--cinza-900); }
+.di-ranking-titulo { margin: 16px 0 8px; padding-top: 12px; border-top: 1px solid #f1f5f9; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); font-weight: 600; }
+.di-ranking-titulo:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
+.di-ranking { display: flex; flex-direction: column; gap: 6px; }
+
+.di-ranking-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid #f1f5f9; border-radius: 10px; background: var(--painel); transition: border-color 0.15s ease, background 0.15s ease; }
+.di-ranking-linha:hover { border-color: var(--cinza-300); background: var(--cinza-100); }
+.di-ranking-linha-clicavel { cursor: pointer; }
+.di-ranking-linha-simples { grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) auto; }
+.di-objetivo-universal { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed var(--cinza-200); }
+
+.di-ranking-posicao { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--cinza-100); color: var(--cinza-500); font-size: 0.72rem; font-weight: 700; }
+.di-ranking-linha:nth-child(1) .di-ranking-posicao { background: #fef3c7; color: #92400e; }
+.di-ranking-linha:nth-child(2) .di-ranking-posicao { background: #e2e8f0; color: #475569; }
+.di-ranking-linha:nth-child(3) .di-ranking-posicao { background: #fde9d4; color: #9a5223; }
+
+.di-ranking-corpo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.di-ranking-nome { font-size: 0.86rem; font-weight: 600; color: var(--cinza-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-ranking-barra { height: 6px; border-radius: 999px; background: var(--cinza-200); overflow: hidden; }
+.di-ranking-barra-fill { display: block; height: 100%; border-radius: 999px; background: var(--azul); transition: width 0.3s ease; }
+.di-ranking-barra-fill.completa { background: var(--verde-escuro); }
+.di-ranking-barra-fill.tempo { background: var(--amarelo-escuro); }
+.di-ranking-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--cinza-500); }
+.di-ranking-chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; }
+.di-ranking-chip.atraso { background: #fef2f2; color: #b91c1c; }
+
+.di-ranking-valor-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
+.di-ranking-valor { font-size: 1rem; font-weight: 700; color: var(--cinza-900); white-space: nowrap; line-height: 1.1; }
+.di-ranking-valor-sub { font-size: 0.72rem; color: var(--cinza-500); white-space: nowrap; }
+
+.di-ranking-vazio { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border: 1px dashed var(--cinza-300); border-radius: 10px; color: var(--cinza-500); font-size: 0.85rem; background: #f8fafc; }
+.di-ranking-vazio .material-symbols-outlined { font-size: 20px; color: var(--cinza-500); flex-shrink: 0; }
+:root[data-theme="dark"] .di-ranking-linha { border-color: var(--cinza-200); }
+:root[data-theme="dark"] .di-ranking-titulo { border-color: var(--cinza-200); }
+:root[data-theme="dark"] .di-ranking-vazio { border-color: var(--cinza-300); background: rgba(148, 163, 184, 0.06); }
+
+.stat-tile-sub { font-size: 0.72rem; color: var(--cinza-500); min-height: 1em; }
+
+/* Seletor de período do Dashboard de Implantação. */
+.di-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 13px 0; }
+.di-periodo-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); }
+.di-periodo-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.di-periodo-btn { width: auto; margin: 0; height: 32px; padding: 0 12px; border: 1px solid var(--cinza-200); border-radius: 6px; background: var(--cinza-100); color: var(--cinza-700); font-size: 0.78rem; font-weight: 700; }
+.di-periodo-btn:hover:not(:disabled) { background: var(--cinza-200); }
+.di-periodo-btn.ativo { background: var(--azul); border-color: var(--azul); color: #fff; }
+.di-periodo-custom { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--cinza-700); }
+.di-periodo-custom button { width: auto; margin: 0; padding: 6px 12px; }
+
+.lista-atrasados { display: flex; flex-direction: column; gap: 5px; }
+.lista-atrasados-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  background: var(--cinza-100);
+}
+.lista-atrasados-item:hover { background: var(--cinza-200); }
+.lista-atrasados-nome { font-weight: 600; }
+.lista-atrasados-etapa { font-size: 0.78rem; font-weight: 400; color: var(--cinza-500); margin-left: 6px; }
+.lista-atrasados-dias { font-size: 0.8rem; font-weight: 700; color: var(--vermelho); white-space: nowrap; }
+.lista-atrasados-mais { font-size: 0.8rem; color: var(--cinza-500); margin-top: 6px; }
+
+/* Cores fixas (não seguem tema), mesmo racional das tags da Ficha. */
+.flags-resumo { display: flex; gap: 8px; flex-wrap: wrap; }
+.flag-resumo-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.modal-implantados { max-width: 608px; }
+.tabela-implantados-linha { cursor: pointer; }
+
+.lista-atrasados-motivo { font-size: 0.74rem; font-weight: 500; color: var(--azul-escuro); margin-left: 6px; }
+.lista-atrasados-motivo.sem-motivo { color: var(--cinza-500); font-style: italic; }
+.lista-parados-dias { color: #b45309; }
+:root[data-theme="dark"] .lista-parados-dias { color: #fbbf24; }
+.motivos-resumo { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.motivos-resumo-chip { font-size: 0.74rem; font-weight: 600; padding: 2px 6px; border-radius: 999px; background: #dbeafe; color: #1e3a8a; }
+.motivos-resumo-chip.sem-motivo { background: var(--cinza-100); color: var(--cinza-500); }
+:root[data-theme="dark"] .motivos-resumo-chip { background: #1e3a8a; color: #dbeafe; }
+
+.tempo-marcos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.tempo-marcos-bloco { border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 8px 10px; }
+.tempo-marcos-bloco.destaque { border-color: var(--azul); background: rgba(29, 78, 216, 0.05); }
+.tempo-marcos-rotulo { font-size: 0.74rem; color: var(--cinza-500); }
+.tempo-marcos-valor { font-size: 1.15rem; font-weight: 700; color: var(--azul-escuro); margin: 2px 0; }
+.tempo-marcos-detalhe { font-size: 0.7rem; color: var(--cinza-500); }
+.tempo-marcos-aviso { margin: 8px 0 0; font-size: 0.8rem; }
+.ficha-chat-lista > .placeholder, .ficha-chat-lista > .ficha-historico-vazio { margin: auto; }
+
+/* Páginas de Ongoing ainda sem conteúdo (Dashboard/Controle). */
+.ongoing-em-construcao { padding: 16px 0; }
+.ficha-historico-vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 38px 16px; color: var(--cinza-500); background: #fafbfc; border: 1px dashed var(--cinza-300); border-radius: calc(var(--radius) + 2px); }
+:root[data-theme="dark"] .ficha-historico-vazio { background: var(--cinza-100); }
+.ficha-historico-vazio svg { color: var(--cinza-300); }
+.ficha-historico-vazio-titulo { font-size: 0.92rem; font-weight: 700; color: var(--cinza-700); }
+.ficha-historico-vazio-texto { font-size: 0.82rem; max-width: 256px; line-height: 1.4; }

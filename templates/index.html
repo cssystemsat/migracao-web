@@ -7,7 +7,7 @@
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Inter agora é self-hosted (ver @font-face em style.css) — não depende
+  <!-- Inter agora é self-hosted (ver @font-face em static/css/base.css) — não depende
        mais do CDN do Google, só os ícones (Material Symbols) ainda vêm de lá. -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
   <script>
@@ -18,7 +18,7 @@
       }
     } catch (err) {}
   </script>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+{% include "partes/estilos.html" %}
 </head>
 <body data-usuario-id="{{ app_usuario_id }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}" data-painel-notas="{{ '1' if notas_painel_ativo else '0' }}">
   <nav class="sidebar" id="sidebar">

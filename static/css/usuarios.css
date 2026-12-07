@@ -1,0 +1,379 @@
+/* usuarios.css — usuários, notificações, Configurações e Minha Conta (static/js/usuarios.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+:root[data-theme="dark"] .minha-conta-aniversario-banner { background: #14532d; color: #4ade80; border-color: #166534; }
+
+.usuario-admin-linha { flex: none; }
+.usuario-admin-linha input { flex: none; min-width: 0; width: 13px; height: 13px; padding: 0; border: none; }
+.notif-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  border-radius: 999px;
+  background: var(--vermelho);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+.notif-dropdown { width: 340px; max-width: calc(calc(100vw / var(--ui-zoom)) - 24px); }
+.notif-ler-todas { background: none; border: none; color: var(--azul); font-size: 0.75rem; font-weight: 600; cursor: pointer; padding: 0; }
+.notif-ler-todas:hover { text-decoration: underline; }
+/* Sininho mostra só as NOTIF_DROPDOWN_LIMITE mais recentes, com rolagem
+   interna; "Ver todas" fica fixo embaixo, fora da área que rola. */
+.notif-lista { max-height: 360px; overflow-y: auto; }
+.notif-ver-todas {
+  display: block; width: 100%; padding: 10px 13px; border: none; border-top: 1px solid var(--cinza-200);
+  background: var(--painel); color: var(--azul); font-size: 0.8rem; font-weight: 600; cursor: pointer; text-align: center;
+}
+.notif-ver-todas:hover { background: var(--cinza-100); }
+
+/* Página "Notificações" (/notificacoes) — reaproveita .notif-item. */
+.notif-pagina { max-width: 760px; margin: 0 auto; }
+.notif-pagina-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--esp-3); margin-bottom: var(--esp-4); flex-wrap: wrap; }
+.notif-pagina-grupo { margin-bottom: 14px; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 2px); overflow: hidden; background: var(--painel); }
+.notif-pagina-grupo-titulo {
+  padding: 8px 13px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--cinza-500); background: var(--cinza-100); border-bottom: 1px solid var(--cinza-200);
+}
+.notif-pagina-mais { display: block; margin: 4px auto 0; }
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  text-align: left;
+  padding: 11px 13px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--cinza-200);
+  cursor: pointer;
+}
+.notif-item:last-child { border-bottom: none; }
+.notif-item:hover { background: var(--cinza-100); }
+.notif-item-nao-lida { background: color-mix(in srgb, var(--azul) 5%, transparent); }
+.notif-item-dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--azul);
+  visibility: hidden;
+}
+.notif-item-nao-lida .notif-item-dot { visibility: visible; }
+.notif-item-corpo { flex: 1; min-width: 0; }
+.notif-item-texto {
+  display: block;
+  font-size: 0.83rem;
+  line-height: 1.4;
+  color: var(--cinza-900);
+  font-weight: 500;
+}
+.notif-item-nao-lida .notif-item-texto { font-weight: 600; }
+.notif-item-quando { display: block; margin-top: 4px; font-size: 0.72rem; color: var(--cinza-500); }
+.notif-vazio { padding: 28px 13px; text-align: center; color: var(--cinza-500); font-size: 0.82rem; }
+.topbar-avatar-img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; display: block; }
+.topbar-avatar-placeholder { width: 12px; height: 12px; }
+.topbar-usuario-cargo { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.33px; color: #94a3b8; }
+
+.minha-conta-corpo { display: flex; gap: 26px; align-items: flex-start; flex-wrap: wrap; margin-top: 16px; }
+.minha-conta-foto-bloco { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+.minha-conta-foto {
+  width: 77px;
+  height: 77px;
+  border-radius: 50%;
+  padding: 0;
+  border: none;
+  background: var(--cinza-200);
+  color: var(--cinza-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.minha-conta-foto:hover { background: var(--cinza-300); }
+.minha-conta-foto img { width: 100%; height: 100%; object-fit: cover; }
+.minha-conta-form { display: flex; flex-direction: column; gap: 10px; max-width: 288px; }
+.minha-conta-aniversario { display: flex; gap: 6px; }
+.minha-conta-aniversario select { flex: 1; }
+.minha-conta-acoes { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+.minha-conta-acoes .btn-primary { margin-top: 0; }
+#minha-conta-msg { margin: 0; }
+
+/* Na Ficha, o contexto do cliente vem antes da navegação geral (mesma ordem
+   do mockup) — como os dois blocos são irmãos diretos de .sidebar (flex
+   column), basta reordenar visualmente em vez de mexer no DOM/JS que já
+   mostra/esconde cada um pelo id. */
+#sidebar-config { order: 1; display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; }
+.conteudo-titulo { font-size: 1.3rem; margin: 0 0 3px; }
+
+/* --- Minha Conta: hub pessoal (cabeçalho + Visão Geral reservada + Tarefas) --- */
+.minha-conta-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.minha-conta-identificacao { display: flex; align-items: center; gap: 11px; }
+.minha-conta-avatar-hub {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: var(--cinza-100);
+  color: var(--cinza-500);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.minha-conta-avatar-hub img { width: 100%; height: 100%; object-fit: cover; }
+.minha-conta-identificacao .conteudo-titulo { margin: 0; }
+.minha-conta-cargo { color: var(--cinza-500); font-size: 0.85rem; margin: 2px 0 0; }
+.minha-conta-aniversario-banner {
+  background: #ecfdf3;
+  color: var(--verde-escuro);
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin: 0 0 13px;
+}
+
+.minha-conta-hub { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 13px; align-items: start; }
+@media (max-width: 900px) {
+  .minha-conta-hub { grid-template-columns: 1fr; }
+}
+
+.minha-conta-visao-geral {
+  background: var(--cinza-100);
+  border: 1px dashed var(--cinza-300);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-height: 208px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.minha-conta-painel-tarefas {
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  padding: 13px;
+}
+.minha-conta-tarefas-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.minha-conta-tarefas-topo h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
+.minha-conta-tarefas-badge {
+  background: var(--cinza-200);
+  color: var(--cinza-700);
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 6px;
+  min-width: 16px;
+  text-align: center;
+  display: inline-block;
+}
+.minha-conta-painel-tarefas .btn-primary { min-height: var(--btn-h-sm); padding: 0 var(--btn-px-sm); font-size: var(--btn-fs-sm); }
+.minha-conta-tarefas-lista { margin-top: 3px; }
+.minha-conta-tarefas-secao { margin-bottom: 14px; }
+.minha-conta-tarefas-secao h4 {
+  margin: 0 0 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--cinza-700);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Cards da tela inicial de Configurações (mesmo visual de Ferramentas Auxiliares). */
+.card-config-usuarios,
+.card-config-templates,
+.card-config-integracoes { padding-right: 26px; }
+.card-config-usuarios { --accent-card: var(--turquesa); }
+.card-config-templates { --accent-card: var(--laranja); }
+.card-config-integracoes { --accent-card: var(--violeta); }
+/* CTAs de "Nova Tarefa" da Ficha — desde 2026-12-02 seguem o primário do
+   Stitch (antes era um azul próprio #2563eb), só mais compactos. */
+.ficha-header-nova-tarefa, .ficha-painel-tarefas .minha-conta-tarefas-topo .btn-primary {
+  width: auto; margin-top: 0; min-height: var(--btn-h); padding: 0 var(--btn-px); background: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); border-radius: var(--btn-radius); font-size: var(--btn-fs); font-weight: 500;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.ficha-header-nova-tarefa:hover:not(:disabled), .ficha-painel-tarefas .minha-conta-tarefas-topo .btn-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+.objetivos-templates-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.objetivos-templates-cabecalho h3 { margin-bottom: 4px; }
+.objetivos-templates-cabecalho .placeholder { margin-top: 0; }
+.objetivos-templates-cabecalho > button { width: auto; margin: 0; flex-shrink: 0; }
+.objetivos-templates-lista { display: grid; gap: 8px; margin: 12px 0 18px; }
+.objetivo-template-card { padding: 10px 12px; border: 1px solid var(--cinza-200); border-radius: var(--radius); }
+.objetivo-template-card-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.objetivo-template-card-cabecalho > div { display: flex; gap: 6px; }
+.objetivo-template-card-cabecalho button { width: auto; margin: 0; }
+.objetivo-template-prazo-chip { display: inline-flex; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-500); font-size: 0.72rem; font-weight: 500; }
+.objetivo-template-prazo-label { display: flex; flex-direction: column; gap: 4px; max-width: 220px; font-size: 0.78rem; font-weight: 600; color: var(--cinza-700); }
+.objetivo-template-prazo-label input { height: 36px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 400; }
+.objetivo-template-card ol { margin: 8px 0 0; padding-left: 24px; color: var(--cinza-700); }
+.objetivo-template-card li { padding: 2px 0; }
+.objetivo-template-modal { max-width: 620px; }
+#form-objetivo-template { display: grid; grid-template-columns: minmax(0, 1fr) 220px; align-items: start; gap: 16px 12px; }
+#form-objetivo-template > #objetivo-template-form-mensagem,
+#form-objetivo-template > .objetivo-editor-itens,
+#form-objetivo-template > .objetivo-editor-acoes,
+#form-objetivo-template > .objetivo-editor-varias,
+#form-objetivo-template > .form-credencial-botoes { grid-column: 1 / -1; }
+#form-objetivo-template > #objetivo-template-form-mensagem { align-self: start; margin: 0; }
+#form-objetivo-template > label { display: grid; grid-template-rows: auto 40px; align-content: start; gap: 5px; width: 100%; min-width: 0; max-width: none; color: var(--cinza-700); font-size: 0.82rem; font-weight: 600; }
+#form-objetivo-template > label > span { display: block; }
+#form-objetivo-template > label > input { display: block; box-sizing: border-box; width: 100%; min-width: 0; height: 40px; margin: 0; padding: 6px 10px; border: 1px solid var(--cinza-300); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 400; }
+#form-objetivo-template > .objetivo-template-prazo-label { max-width: 220px; }
+#form-objetivo-template > .objetivo-editor-itens { width: 100%; }
+#form-objetivo-template > .form-credencial-botoes { justify-content: flex-end; width: 100%; padding-top: 8px; border-top: 1px solid var(--cinza-200); }
+#form-objetivo-template > .form-credencial-botoes button { width: auto; margin: 0; }
+#objetivo-template-form-mensagem.erro { color: #b91c1c; }
+.objetivo-editor-itens { display: grid; gap: 6px; }
+.objetivo-editor-linha { display: flex; align-items: center; gap: 5px; }
+.objetivo-editor-linha input { flex: 1; min-width: 0; }
+.objetivo-editor-linha button { width: auto; margin: 0; flex-shrink: 0; }
+.objetivo-editor-linha .btn-remover-item-marco { font-size: 1.2rem; }
+.objetivo-editor-acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.objetivo-editor-acoes button { width: auto; margin: 0; }
+.objetivo-editor-varias { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--cinza-200); border-radius: var(--radius); background: var(--cinza-100); }
+.objetivo-editor-varias label { display: flex; flex-direction: column; gap: 5px; font-size: 0.82rem; font-weight: 600; color: var(--cinza-700); }
+.objetivo-editor-varias textarea { box-sizing: border-box; width: 100%; padding: 6px 10px; border: 1px solid var(--cinza-300); border-radius: 8px; font: inherit; font-size: 13px; font-weight: 400; resize: vertical; }
+.objetivo-editor-varias-botoes { display: flex; gap: 8px; }
+.objetivo-editor-varias-botoes button { width: auto; margin: 0; }
+#objetivos-templates-mensagem.erro { color: #b91c1c; }
+
+/* Central de tarefas: abas de status à esquerda, filtros à direita. */
+.central-tarefas-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--esp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--esp-4);
+}
+.central-tarefas-status { display: flex; gap: var(--esp-2); flex-wrap: wrap; }
+.central-tarefas-status button { width: auto; margin-top: 0; padding: 4px 10px; font-size: 0.8rem; }
+.central-tarefas-status button.ativo { background: var(--azul); color: var(--branco); border-color: var(--azul); }
+.central-tarefas-contagem { font-weight: 400; opacity: 0.8; }
+
+/* Ajuste da foto de perfil: quadrado com a imagem, máscara escurecendo tudo
+   fora do círculo (o formato do avatar), zoom embaixo. */
+.modal-foto-corte { max-width: 272px; }
+.foto-corte-dica { font-size: 0.85rem; color: var(--cinza-500); margin: 0 0 10px; text-align: center; }
+.foto-corte-area {
+  position: relative;
+  width: 208px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--cinza-200);
+}
+.foto-corte-area canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.foto-corte-area canvas.arrastando { cursor: grabbing; }
+.foto-corte-mascara {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+.foto-corte-zoom { display: flex; align-items: center; gap: 8px; margin: 11px auto 0; max-width: 208px; font-weight: 700; color: var(--cinza-500); }
+.foto-corte-zoom input { flex: 1; margin: 0; }
+
+/* Senha provisória (2026-12-01) */
+.minha-senha-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius); background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.85rem; line-height: 1.45; }
+.usuario-tag-senha-provisoria { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 600; }
+.modal-usuario #usuarios-lote-painel .form-credencial-botoes { flex-wrap: wrap; }
+.usuario-modal-corpo { display: grid; grid-template-columns: 180px 1fr; min-height: 420px; }
+.usuario-modal-nav {
+  display: flex; flex-direction: column; gap: var(--esp-1);
+  padding: var(--esp-4) var(--esp-3); border-right: 1px solid var(--cinza-300);
+  background: var(--cinza-100);
+}
+.usuario-modal-nav-item {
+  text-align: left; padding: var(--esp-2) var(--esp-3); border: 0; border-radius: var(--radius);
+  background: transparent; color: var(--cinza-700); font-size: 0.85rem; cursor: pointer;
+}
+.usuario-modal-nav-item:hover { color: var(--azul); }
+.usuario-modal-nav-item.ativo { color: var(--azul); font-weight: 600; box-shadow: inset 3px 0 0 var(--azul); }
+.usuario-modal-conteudo { padding: var(--esp-4) var(--esp-5); overflow: auto; max-height: calc(72vh / var(--ui-zoom)); }
+.form-usuario { display: flex; flex-direction: column; gap: var(--esp-5); }
+.usuario-secao { display: flex; flex-direction: column; gap: var(--esp-2); }
+.usuario-secao + .usuario-secao { padding-top: var(--esp-4); border-top: 1px solid var(--cinza-300); }
+.usuario-secao-titulo { margin: 0; font-size: 0.78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--cinza-500); }
+.usuario-secao-ajuda { margin: 0; font-size: 0.78rem; color: var(--cinza-500); }
+.usuario-campo { display: flex; flex-direction: column; gap: var(--esp-1); font-size: 0.78rem; color: var(--cinza-700); }
+.usuario-campo-largo { grid-column: 1 / -1; }
+.usuario-campo input, .usuario-campo select, .form-usuario > .usuario-secao > select, #transferir-form select, #transferir-form textarea {
+  width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--cinza-300); border-radius: var(--radius); font-size: 0.85rem;
+}
+.usuario-modal-rodape { display: flex; justify-content: flex-end; gap: var(--esp-2); }
+.usuario-modal-rodape .btn-primary { width: auto; margin-top: 0; }
+#transferir-form { display: flex; flex-direction: column; gap: var(--esp-3); }
+.acoes-usuario-icone { display: inline-flex; gap: var(--esp-1); }
+.btn-icone-perigo:hover { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+@media (max-width: 640px) {
+  .usuario-modal-corpo { grid-template-columns: 1fr; }
+  .usuario-modal-nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--cinza-300); }
+  .usuario-grade { grid-template-columns: 1fr; }
+}
+.usuario-check { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: 0.85rem; cursor: pointer; }
+.usuario-check input { flex: none; min-width: 0; width: auto; margin: 0; }
+.usuario-fases { display: flex; flex-wrap: wrap; gap: var(--esp-2) var(--esp-4); }
+/* Switch + fases em pílulas (2026-12-05). */
+.usuario-switch { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: 0.85rem; cursor: pointer; }
+.usuario-subopcoes {
+  display: flex; flex-direction: column; gap: var(--esp-2);
+  margin-left: var(--esp-5); padding: var(--esp-3) var(--esp-4);
+  border-left: 2px solid var(--azul); border-radius: 0 var(--radius) var(--radius) 0; background: var(--cinza-100);
+}
+.usuario-subopcoes-rotulo { font-size: 0.75rem; color: var(--cinza-500); }
+.usuario-fases { gap: var(--esp-2); }
+.usuario-pilula {
+  position: relative; display: inline-flex; align-items: center; padding: var(--esp-1) var(--esp-3);
+  border: 1px solid var(--cinza-300); border-radius: 999px; font-size: 0.8rem; cursor: pointer; user-select: none;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.usuario-pilula input { position: absolute; opacity: 0; pointer-events: none; }
+.usuario-pilula:has(input:checked) { background: var(--azul); border-color: var(--azul); color: #fff; }
+.usuario-pilula:has(input:focus-visible) { outline: 2px solid var(--azul); outline-offset: 2px; }
+.usuario-lote-carteira { display: flex; flex-direction: column; gap: var(--esp-2); margin-top: var(--esp-3); }
+.usuario-pendentes {
+  padding: var(--esp-3) var(--esp-4); border-radius: var(--radius);
+  background: #fef2f2; color: #991b1b; font-size: 0.82rem;
+}
+.usuario-pendentes p { margin: 0 0 var(--esp-2); font-weight: 600; }
+.usuario-pendentes ul { margin: 0; padding-left: var(--esp-5); max-height: 160px; overflow: auto; }
+.transferir-clientes { flex-direction: column; max-height: 240px; overflow: auto; }
+.th-selecao, .td-selecao { width: 36px; }
+/* Sem padding vertical nem margem no checkbox: a coluna não pode deixar a
+   linha mais alta que as outras células (a altura vem do texto delas). */
+.td-selecao { cursor: pointer; text-align: center; padding-top: 0; padding-bottom: 0; line-height: 0; vertical-align: middle; }
+.td-selecao input[type="checkbox"] { width: 16px; height: 16px; margin: 0; cursor: pointer; vertical-align: middle; }
+/* Modo "Transferir responsável" desligado: coluna de seleção some. */
+.selecao-oculta .th-selecao, .selecao-oculta .td-selecao { display: none; }
+.usuario-chip { background: #f1f5f9; color: #334155; margin: 0 var(--esp-1) var(--esp-1) 0; }
+
+.usuario-senha-linha { display: flex; gap: 6px; }
+.usuario-senha-linha input { flex: 1; margin: 0; }
+.usuario-senha-linha button { width: auto; margin: 0; white-space: nowrap; }
+.usuario-ultimo-acesso { white-space: nowrap; color: var(--cinza-700); }
+.usuario-ultimo-acesso.online { color: #16a34a; font-weight: 600; }
+.usuario-ultimo-acesso.nunca { color: var(--cinza-500); font-style: italic; }
+tr.usuario-inativo td { opacity: 0.55; }
+tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }

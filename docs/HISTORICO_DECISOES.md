@@ -2098,3 +2098,32 @@ nenhum código o usava: só documentação, um comentário e o `.gitignore`. O
 fake que ele usa já tinha saído para o `scripts/dev/firestore_fake.py`.
 Saíram o script, as entradas `.dados_offline*.json` do `.gitignore` e as
 menções na `DOCUMENTACAO_TECNICA.md`.
+
+## Divisão do style.css por assunto (2026-12-06)
+
+O `static/style.css` (5.852 linhas) virou 17 arquivos em `static/css/`,
+carregados por `templates/partes/estilos.html` (ordem e conteúdo em
+`docs/MAPA_FASE1.md` e na `DOCUMENTACAO_TECNICA.md`).
+
+- **Por que a prova mudou:** o pedido original era provar que "juntando os
+  arquivos na ordem de carregamento, o resultado é igual ao style.css". O
+  arquivo estava em ordem cronológica (a Ficha em 11 trechos, por exemplo),
+  então um arquivo por assunto obriga a mudar a ordem das regras. A usuária
+  escolheu a opção A: agrupar por assunto, com prova por (1) mesmas regras,
+  (2) conflitos de ordem e (3) estilo calculado, também nos 3 perfis.
+- **Classificação:** cada bloco vai para o arquivo de quem usa os nomes do
+  seletor (tela ou modal do `index.html`, arquivo de `static/js/`, React);
+  nome usado por 3+ assuntos fica no `base.css`, a não ser que o prefixo
+  diga o dono (`.ficha-*`, `.kmarcos-*`…). Ajustes manuais estão no mapa.
+- **`ajustes-gerais.css` por último:** a barra de filtros padrão e os ajustes
+  do fim do arquivo foram escritos para vencer o estilo de cada tela; no
+  `base.css` perderiam o empate de especificidade.
+- **Resultado das provas:** blocos idênticos (2.446); nenhum par de regras
+  que muda de ordem pega um mesmo elemento em 50 telas × 3 perfis; estilo
+  calculado idêntico em 304 páginas (3 perfis × 2 temas + login e troca de
+  senha); Churn em React idêntica pixel a pixel nos dois temas.
+- **Limite da prova:** estados só alcançáveis com interação (hover, modal
+  preenchido por JS) entram pela checagem de conflitos (que ignora estados),
+  não pela comparação de estilo calculado.
+- **Regra para CSS novo:** vai para o arquivo do assunto; regra genérica que
+  precise vencer a de uma tela vai para o `ajustes-gerais.css`.

@@ -99,7 +99,7 @@ metade.
   começar a próxima.
 - **Organizar não muda comportamento.** Na Fase 1, commits só movem código.
   Correção ou melhoria vai num commit separado.
-- **Mesmo visual.** O React usa as classes e as variáveis do `style.css`;
+- **Mesmo visual.** O React usa as classes e as variáveis de `static/css/`;
   quem usa o sistema não percebe qual tela é React.
 - **Mesmas rotas.** O React consome as rotas `/api/...` que já existem. Rota
   nova só quando a tela precisar de um dado que ainda não tem.
@@ -132,8 +132,8 @@ porque ela mexe em todos os arquivos ao mesmo tempo.
 
 ## Fase 1 — Organizar o código atual
 
-> **Status (06/12/2026):** o `script.js` está concluído. Faltam o
-> `style.css`, o `index.html` e o `app.py` em Blueprints. Esse restante
+> **Status (06/12/2026):** o `script.js` e o `style.css` estão concluídos.
+> Faltam o `index.html` e o `app.py` em Blueprints. Esse restante
 > ficou para depois da Fase 2 (ver "Fase 2 (fundação React) antes de
 > terminar a Fase 1" no `HISTORICO_DECISOES.md`).
 
@@ -182,10 +182,14 @@ partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
 >   último. É nele que fica a partida do app.
 > - O build React entra depois do `inicio.js`.
 
-### style.css e index.html — pendente
+### style.css e index.html — CSS ✅, HTML pendente
 
-- **CSS:** `static/css/base.css` (variáveis, tipografia, componentes) mais
-  um arquivo por assunto, com os mesmos nomes dos arquivos de JS.
+- **CSS (feito em 06/12/2026):** `static/css/base.css` (variáveis,
+  tipografia, componentes) mais um arquivo por assunto, com os mesmos nomes
+  dos arquivos de JS, e o `ajustes-gerais.css` por último. Como o
+  `style.css` estava em ordem cronológica, as regras mudaram de ordem; a
+  prova foi por regras, conflitos de ordem e estilo calculado (ver
+  `docs/MAPA_FASE1.md`).
 - **HTML:** cada tela vira `templates/telas/<tela>.html` e cada modal
   `templates/modais/<modal>.html`, juntados no `index.html` com
   `{% include %}` do Jinja. A página final continua idêntica.
@@ -476,8 +480,8 @@ gravam pelas mesmas rotas do Flask.
   mostra (registrar churn, encerrar flag), ele dispara um evento no
   `window` (por exemplo `crc:cliente-alterado`, com o id do cliente) e quem
   estiver na tela recarrega.
-- **CSS compartilhado.** O React usa as classes e as variáveis do
-  `style.css`, incluindo o tema escuro. Estilo novo vai para o arquivo de
+- **CSS compartilhado.** O React usa as classes e as variáveis de
+  `static/css/`, incluindo o tema escuro. Estilo novo vai para o arquivo de
   CSS do assunto, não para dentro do componente.
 - **Permissões iguais.** O perfil do usuário continua vindo do
   `data-usuario-perfil` do `<body>`, e o Flask continua barrando ações do
@@ -501,7 +505,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 | Dois jeitos de fazer tela convivendo por muito tempo | Regra "tela nova = React"; revisar o andamento a cada tela migrada |
 | Build do frontend quebrar o deploy no Render | Build roda localmente antes do push; comando de build documentado |
 | Telas vanilla e React mostrando dados diferentes | Tela React busca os dados de novo sempre que monta; aviso por evento quando algo muda |
-| Visual da tela React destoar | Mesmas classes e variáveis do `style.css`; comparar lado a lado na revisão |
+| Visual da tela React destoar | Mesmas classes e variáveis de `static/css/`; comparar lado a lado na revisão |
 | Pouca experiência com React | Piloto pequeno antes de decidir o resto |
 | Conflitos grandes durante a Fase 1 | Commits só de mover, curtos, um assunto por vez |
 | Página mais pesada | Cada tela React carrega só o próprio código; Recharts só nas telas com gráfico |

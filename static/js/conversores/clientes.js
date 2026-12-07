@@ -968,7 +968,7 @@ function baixarConvcliArquivo(modo) {
 }
 
 // Pop-up "tem cliente com erro" — mesmo padrão visual/fluxo do pop-up equivalente
-// do conversor KML (.modal-aviso-erro em style.css), com os textos certos pro
+// do conversor KML (.modal-aviso-erro em static/css/ferramentas.css), com os textos certos pro
 // contexto de clientes.
 const overlayConvcliBaixarErro = el("overlay-convcli-baixar-erro");
 const textoConvcliBaixarErro = el("convcli-baixar-erro-texto");

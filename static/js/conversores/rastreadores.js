@@ -304,7 +304,7 @@ function renderConvrstTabelaCabecalho() {
 
   // "Linha" e "Problema" — colunas próprias, congeladas, só com ordenação
   // (sem filtro) — reaproveita as classes "convvei-th-linha"/"convvei-td-
-  // linha"/etc. (só visuais, não específicas de veículo — ver style.css).
+  // linha"/etc. (só visuais, não específicas de veículo — ver static/css/ferramentas.css).
   const thLinha = criarThOrdenavel("Linha", "indice", 52);
   thLinha.classList.add("convvei-th-linha");
   tr.appendChild(thLinha);

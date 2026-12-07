@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-// Barra de filtros (componente .filtros do style.css): um campo = rótulo em
+// Barra de filtros (componente .filtros de static/css/ajustes-gerais.css): um campo = rótulo em
 // cima + controle. Chips = botões .filtro-chip (ativo/inativo).
 
 export function BarraFiltros({ children, className }: { children: ReactNode; className?: string }) {

@@ -3,7 +3,7 @@ import {
 } from "recharts";
 
 // Gráficos (Recharts) com o visual do sistema: cores e textos pelas
-// variáveis do style.css (tema claro e escuro), grade discreta, uma série por
+// variáveis de static/css/base.css (tema claro e escuro), grade discreta, uma série por
 // gráfico (sem eixo duplo), tooltip no hover e rótulo de valor na barra.
 
 const TEXTO_EIXO = { fill: "var(--cinza-500)", fontSize: 11 };

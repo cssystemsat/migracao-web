@@ -1,0 +1,239 @@
+/* implantacao.css — Clientes em Implantação, Kanban, Marcos, importação e linha do tempo (static/js/implantacao.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+.tabela-implantacao-clientes td.td-objetivo-implantacao {
+  white-space: normal;
+  word-break: break-word;
+}
+
+.btn-engrenagem {
+  background: var(--cinza-100);
+  border: 1px solid var(--cinza-200);
+  color: var(--cinza-700);
+  padding: 3px 6px;
+  font-size: 0.9rem;
+  line-height: 1;
+}
+.btn-engrenagem:hover:not(:disabled) { background: var(--cinza-200); }
+.btn-engrenagem.btn-excluir:hover:not(:disabled) { background: #fee2e2; border-color: #fecaca; color: var(--vermelho); }
+/* Engrenagem (ícone SVG único) dentro do chip das linhas de tabela/timeline: do tamanho do
+   emoji da lixeira ao lado, pra os dois botões ficarem alinhados. */
+.btn-engrenagem-icone { display: inline-flex; align-items: center; justify-content: center; }
+.btn-engrenagem-icone svg { display: block; width: 11px; height: 11px; }
+.timeline-card-acoes .btn-engrenagem-icone svg { width: 10px; height: 10px; }
+
+.modal-implantacao-cliente { max-width: 688px; }
+.form-implantacao-cliente-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px 13px; margin-bottom: 0; }
+.campo-migracao-full { grid-column: 1 / -1; }
+.campo-obrigatorio { color: var(--vermelho); }
+.campo-ajuda { color: var(--cinza-500); font-size: 0.72rem; font-weight: 400; }
+.form-implantacao-cliente-rodape {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 13px;
+  border-top: 1px solid var(--cinza-200);
+}
+.form-implantacao-cliente-rodape .btn-primary,
+.form-implantacao-cliente-rodape .btn-secondary { width: auto; min-width: 104px; margin-top: 0; }
+.implantacao-cliente-complementares {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 11px 13px;
+  border-top: 1px solid var(--cinza-200);
+  margin-top: 5px;
+  padding-top: 8px;
+}
+
+.implantacao-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.implantacao-busca { min-width: 192px; }
+
+.timeline-setor { border-bottom: 1px solid var(--cinza-200); padding: 11px 0; }
+.timeline-setor:last-child { border-bottom: none; }
+.timeline-setor-cabecalho { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.timeline-setor-nome { font-weight: 700; font-size: 0.95rem; }
+.timeline-setor-cabecalho button { width: auto; padding: 3px 10px; }
+.timeline-setor-vazio { color: var(--cinza-500); font-size: 0.82rem; margin: 0; }
+
+.timeline-setor[data-setor="Implantação"] .timeline-setor-nome { color: var(--amarelo-escuro); }
+.timeline-setor[data-setor="CS"] .timeline-setor-nome { color: var(--violeta); }
+.timeline-setor[data-setor="Migração"] .timeline-setor-nome { color: var(--violeta); }
+.timeline-setor[data-setor="Suporte"] .timeline-setor-nome { color: var(--turquesa); }
+.timeline-setor[data-setor="Comercial"] .timeline-setor-nome { color: var(--azul); }
+
+.timeline-setor-cards { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
+.timeline-card {
+  flex: 0 0 220px;
+  background: var(--cinza-100);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  position: relative;
+}
+.timeline-card-titulo { font-weight: 600; font-size: 0.85rem; margin: 0 48px 3px 0; }
+.timeline-card-data { font-size: 0.72rem; color: var(--cinza-500); margin-bottom: 5px; }
+.timeline-card-tag { display: inline-block; font-size: 0.68rem; font-weight: 600; color: #fff; border-radius: 999px; padding: 1px 6px; margin-bottom: 5px; }
+.timeline-card-descricao { font-size: 0.78rem; color: var(--cinza-700); white-space: pre-wrap; margin-bottom: 6px; }
+.timeline-card-responsavel { font-size: 0.72rem; color: var(--cinza-500); font-style: italic; }
+.timeline-card-acoes { display: flex; gap: 3px; position: absolute; top: 6px; right: 6px; }
+.timeline-card-acoes button { width: auto; padding: 2px 5px; font-size: 0.7rem; }
+.kanban-card-linha-nome { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
+.kanban-card-flag-icone { flex-shrink: 0; margin-top: 1px; }
+.kanban-card-badge-atrasado { margin-top: 5px; }
+.kmarcos-stat-atrasado.ativo, .kmarcos-stat-atrasado.ativo:hover:not(:disabled) { background: #fee2e2; }
+.kmarcos-stat-flag.ativo, .kmarcos-stat-flag.ativo:hover:not(:disabled) { background: var(--kmarcos-flag-cor); }
+.kmarcos-flag-yellow { --kmarcos-flag-cor: #d97706; }
+.kmarcos-flag-red { --kmarcos-flag-cor: #dc2626; }
+.kmarcos-flag-black { --kmarcos-flag-cor: #1f2937; }
+.kmarcos-coluna { display: flex; flex-direction: column; min-height: 0; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 8px 6px 6px 8px; }
+.kmarcos-coluna-cabecalho { flex-shrink: 0; padding: 0 2px 6px 0; }
+.kmarcos-coluna-linha { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.kmarcos-coluna-titulo { margin: 0; font-size: 0.88rem; font-weight: 700; color: var(--azul-escuro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kmarcos-coluna-contagem { flex-shrink: 0; font-size: 0.72rem; font-weight: 700; color: var(--cinza-700); background: var(--cinza-100); border-radius: 999px; padding: 1px 6px; }
+.kmarcos-coluna-sub { font-size: 0.68rem; color: var(--cinza-500); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kmarcos-coluna-cards { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.kmarcos-vazio { font-size: 0.8rem; color: var(--cinza-500); text-align: center; padding: 22px 3px; }
+
+.kmarcos-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-shrink: 0;
+  padding: 6px 8px;
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--cinza-900);
+  cursor: pointer;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.kmarcos-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); }
+.kmarcos-card-risco { border: 2px solid #dc2626; }
+.kmarcos-card-nome { font-size: 0.78rem; font-weight: 700; line-height: 1.25; color: var(--azul-escuro); word-break: break-word; }
+.kmarcos-card-status { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.kmarcos-card-flag { display: inline-flex; align-items: center; gap: 2px; font-size: 0.66rem; font-weight: 600; color: var(--kmarcos-flag-cor); }
+.kmarcos-selo { font-size: 0.66rem; font-weight: 600; padding: 2px 5px; border-radius: 4px; line-height: 1.1; }
+.kmarcos-selo-ok { background: #d1fae5; color: #059669; }
+.kmarcos-selo-atrasado { background: #fee2e2; color: #dc2626; }
+.kmarcos-card-linha-dupla { display: flex; align-items: center; flex-wrap: wrap; column-gap: 10px; }
+.kmarcos-card-icone { display: inline-flex; flex-shrink: 0; color: var(--cinza-500); }
+.kmarcos-icone-calendario, .kmarcos-icone-caminhao { color: var(--verde); }
+.kmarcos-card-apagado { color: var(--cinza-500); }
+.implantados-busca { width: 100%; margin-bottom: 10px; box-sizing: border-box; }
+:root[data-theme="dark"] .kmarcos-stat-atrasado.ativo, :root[data-theme="dark"] .kmarcos-stat-atrasado.ativo:hover:not(:disabled) { background: #4c1d1d; }
+:root[data-theme="dark"] .kmarcos-flag-yellow { --kmarcos-flag-cor: #fbbf24; }
+:root[data-theme="dark"] .kmarcos-flag-red { --kmarcos-flag-cor: #f87171; }
+:root[data-theme="dark"] .kmarcos-flag-black { --kmarcos-flag-cor: #9ca3af; }
+:root[data-theme="dark"] .kmarcos-selo-ok { background: #14532d; color: #4ade80; }
+:root[data-theme="dark"] .kmarcos-selo-atrasado { background: #4c1d1d; color: #f87171; }
+:root[data-theme="dark"] .kmarcos-card-risco { border-color: #f87171; }
+:root[data-theme="dark"] .kmarcos-card:hover { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+:root[data-theme="dark"] .kmarcos-icone-calendario,
+:root[data-theme="dark"] .kmarcos-icone-caminhao { color: #4ade80; }
+
+.marco-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 3px;
+  border-bottom: 1px solid var(--cinza-200);
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.marco-linha:last-child { border-bottom: none; }
+.marco-linha input[type="checkbox"] { width: 14px; height: 14px; flex-shrink: 0; }
+.marco-linha span:first-of-type { flex: 1; }
+.marco-linha.feito span:first-of-type { text-decoration: line-through; color: var(--cinza-500); }
+
+/* Checklist de um marco (painel dentro do modal do cliente, aberto pelo
+   submenu Marcos do sidebar). */
+.marco-resumo-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.marco-resumo { font-size: 0.85rem; color: var(--cinza-500); margin: 0; font-weight: 600; }
+.marco-resumo.concluido { color: var(--verde-escuro); }
+.marco-resumo.atrasado { color: var(--vermelho); }
+.marco-linha.marco-manual { border-top: 1px solid var(--cinza-200); border-bottom: none; color: var(--cinza-700); }
+.marco-item-data {
+  width: auto;
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  font-size: 0.78rem;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  color: var(--cinza-700);
+}
+.marco-data-conclusao {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--cinza-500);
+}
+.marco-adicionar { margin: 5px 0 8px; }
+.campo-implantado-info { font-size: 0.75rem; color: var(--verde-escuro); font-weight: 600; min-height: 1em; }
+/* Aba "Marcos" da Ficha: lista dos marcos à esquerda, checklist à direita. */
+.ficha-marcos-layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 13px; align-items: start; margin-top: 13px; }
+.ficha-marcos-lista { display: flex; flex-direction: column; gap: 3px; }
+.ficha-marcos-lista .modal-sidebar-subitem { padding: 8px 10px; font-size: 0.85rem; border: 1px solid var(--cinza-200); }
+.ficha-marcos-titulo { margin: 0 0 5px; }
+.ficha-marcos-layout .btn-primary#btn-salvar-implantacao-marcos { margin-top: 11px; }
+.objetivo-adicionar-modal { max-width: 640px; }
+.objetivo-adicionar-header { align-items: flex-start; gap: 14px; padding: 18px 22px; }
+.objetivo-adicionar-header > div { min-width: 0; }
+.objetivo-adicionar-header h3 { display: flex; align-items: center; gap: 9px; color: #0f172a; font-size: 17px; font-weight: 600; }
+.objetivo-adicionar-dot { width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%; background: #2563eb; }
+.objetivo-adicionar-header p { margin: 4px 0 0; color: #64748b; font-size: 13px; }
+.objetivo-adicionar-header > button { width: auto; flex: 0 0 auto; margin: 0; padding: 5px 10px; }
+.objetivo-adicionar-modal .modal-body { display: flex; flex-direction: column; gap: 16px; padding: 18px 22px 22px; }
+.objetivo-adicionar-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9px; background: #f1f5f9; }
+.objetivo-adicionar-painel { min-width: 0; }
+.objetivo-adicionar-secao-titulo { margin: 0 0 10px; color: #334155; font-size: 13px; font-weight: 600; }
+.objetivo-adicionar-grid { display: grid; max-height: min(calc(45vh / var(--ui-zoom)), 360px); gap: 8px; overflow-y: auto; padding: 1px 4px 1px 1px; }
+.objetivo-adicionar-templates-estado { margin: 10px 0 0; color: #64748b; font-size: 12px; }
+.objetivo-adicionar-rodape { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.objetivo-adicionar-rodape .material-symbols-outlined { font-size: 18px; }
+.objetivo-adicionar-rodape .btn-primary:disabled { opacity: 0.5; }
+#objetivo-adicionar-painel-zero { display: grid; gap: 12px; margin: 0; }
+#objetivo-adicionar-painel-zero .campo-migracao { margin: 0; }
+#objetivo-adicionar-painel-zero .objetivo-adicionar-rodape { margin-top: 2px; }
+#objetivo-adicionar-zero-previsao { margin: 0; font-size: 12px; }
+:root[data-theme="dark"] .objetivo-adicionar-header h3,
+:root[data-theme="dark"] .objetivo-adicionar-template-topo strong,
+:root[data-theme="dark"] .objetivo-adicionar-secao-titulo { color: var(--cinza-900); }
+:root[data-theme="dark"] .objetivo-adicionar-tabs { background: var(--cinza-100); }
+.modal-sidebar-subitem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: auto;
+  margin-top: 0;
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  background: none;
+  border: none;
+  color: var(--cinza-700);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+}
+.modal-sidebar-subitem:hover { background: var(--cinza-200); }
+.modal-sidebar-subitem.ativo { background: var(--cinza-200); color: var(--azul); }
+.subitem-status { font-size: 0.72rem; color: var(--cinza-500); }
+.modal-sidebar-subitem { gap: 6px; }
+.subitem-nome small { display: block; font-size: 0.68rem; font-weight: 500; color: var(--cinza-500); }
+.subitem-nome small.subitem-prazo { margin-top: 2px; font-weight: 700; color: var(--cinza-700); }
+.subitem-nome small.subitem-prazo.perto { color: #b45309; }
+.subitem-nome small.subitem-prazo.atrasado { color: var(--vermelho); }
+.subitem-status.concluido { color: var(--verde-escuro); font-weight: 700; }
+.subitem-status.atrasado { color: var(--vermelho); font-weight: 700; }
+
+/* --- Playbook Fase 1: parado, motivo do atraso, tempo nos marcos --- */
+.kmarcos-selo-parado { background: #fef3c7; color: #92400e; }
+:root[data-theme="dark"] .kmarcos-selo-parado { background: #451a03; color: #fbbf24; }
+.subitem-prazo.concluido-em { color: var(--verde-escuro); }
+.subitem-prazo.concluido-em.sem-data { color: var(--cinza-500); font-weight: 400; }

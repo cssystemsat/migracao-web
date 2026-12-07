@@ -1,0 +1,867 @@
+/* ferramentas.css — Ferramentas: cards, login SSX, importação, comandos, operações em massa, validador e os conversores de planilha (static/js/ferramentas.js e static/js/conversores/).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+:root[data-theme="dark"] .status-off { background: #4c1d1d; }
+:root[data-theme="dark"] .status-on { background: #14532d; }
+
+/* Vive dentro de Ferramentas Auxiliares (não mais na topbar), então usa o
+   tamanho padrão dos outros formulários — o encolhimento anterior era só
+   pra caber na faixa estreita ao lado da sidebar. */
+.login-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.login-form input,
+.login-form select {
+  padding: 6px 8px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.select-credencial {
+  max-width: 144px;
+  background: var(--cinza-100);
+}
+
+.titulo-autenticacao { color: var(--verde-escuro); }
+.titulo-consultas { color: var(--azul); }
+.titulo-import { color: var(--vermelho); }
+#botoes-consultas button:hover:not(:disabled) { background: #dbeafe; border-color: #bfdbfe; }
+#botoes-import button:not(:disabled):hover { background: #fee2e2; border-color: #fecaca; }
+
+.log-linha {
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 0.82rem;
+  white-space: pre-wrap;
+  padding: 2px 0;
+  border-bottom: 1px dashed var(--cinza-200);
+  color: var(--vermelho);
+}
+
+.resumo-final {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: var(--verde-escuro);
+  font-weight: 600;
+}
+
+/* Realce temporário na linha de destino, depois de pular pra ela — some
+   sozinho (ver setTimeout em irParaPrimeiroErroConvcli). Borda (não
+   box-shadow por célula) pra contornar a LINHA inteira como um retângulo só:
+   topo/base em toda célula (alinham entre si, viram uma linha contínua) +
+   esquerda só na 1ª célula e direita só na última fecham os dois lados sem
+   criar divisórias verticais extras entre as colunas do meio. Azul mais
+   claro/fino que o --azul padrão, de propósito, pra ficar suave. */
+table.convcli-tabela tr.convcli-linha-destacada td {
+  border-top: 2px solid #93c5fd;
+  border-bottom: 2px solid #93c5fd;
+  transition: border-color 0.4s ease;
+}
+table.convcli-tabela tr.convcli-linha-destacada td:first-child { border-left: 2px solid #93c5fd; }
+table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2px solid #93c5fd; }
+/* Modais de login da SSX (Conversor de Clientes/Veículos) podem ser abertos
+   por cima de OUTRO modal já aberto (ex.: o modal "Templates" chamando
+   "Verificar cadastro na SSX") — sem login/senha visível e clicável, a
+   pessoa fica travada. Como todo .overlay tem o mesmo z-index (50), quem
+   aparece na frente é só quem vem depois no HTML; em vez de depender da
+   ordem do documento (frágil — alterar onde um modal novo é declarado
+   quebra isso de novo), o login sempre fica acima de qualquer outro overlay. */
+#overlay-convcli-login, #overlay-convvei-login, #overlay-convrst-login, #overlay-convsim-login { z-index: 60; }
+
+.convvei-templates-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.convvei-templates-topo p { margin: 0; flex: 1 1 260px; }
+.convvei-templates-topo button { width: auto; margin: 0; padding: 5px 11px; font-size: 0.82rem; flex-shrink: 0; }
+.convvei-templates-colunas { display: flex; gap: 13px; margin-top: 8px; flex-wrap: wrap; }
+.convvei-templates-coluna { flex: 1 1 240px; min-width: 160px; }
+.convvei-templates-coluna h4 { margin: 0 0 5px; font-size: 0.85rem; color: var(--cinza-700); }
+.convvei-templates-lista {
+  list-style: none; margin: 0; padding: 0;
+  max-height: 224px; overflow-y: auto;
+  border: 1px solid var(--cinza-200); border-radius: var(--radius);
+}
+.convvei-templates-lista:empty::after {
+  content: "Nenhum valor encontrado na planilha.";
+  display: block; padding: 8px; font-size: 0.8rem; color: var(--cinza-500);
+}
+.convvei-templates-lista li {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 8px; font-size: 0.82rem;
+  border-bottom: 1px solid var(--cinza-200);
+}
+.convvei-templates-lista li:last-child { border-bottom: none; }
+.convvei-templates-lista li.convvei-templates-faltando { background: #fef2f2; color: #991b1b; }
+:root[data-theme="dark"] .convvei-templates-lista li.convvei-templates-faltando { background: #3b1a1a; color: #fca5a5; }
+.passo-num {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--azul);
+  color: var(--branco);
+  font-size: 0.75rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+
+.file-label {
+  background: var(--cinza-100);
+  border: 1px solid var(--cinza-300);
+  padding: 6px 10px;
+  border-radius: var(--radius);
+}
+#input-arquivo, #comando-input-arquivo { display: none; }
+.arquivo-nome { color: var(--cinza-500); font-size: 0.85rem; }
+
+.mapa-campos {
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  max-height: 256px;
+  overflow-y: auto;
+}
+.mapa-linha {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--cinza-200);
+}
+.mapa-linha:last-child { border-bottom: none; }
+.mapa-linha .campo-nome { flex: 1; font-size: 0.85rem; font-family: "Consolas", monospace; }
+.mapa-linha select { flex: 1; padding: 5px; border-radius: var(--radius); border: 1px solid var(--cinza-300); }
+
+.progresso-container { margin-top: 13px; }
+.progresso-bar-bg {
+  width: 100%;
+  height: 8px;
+  background: var(--cinza-200);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progresso-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--verde);
+  transition: width 0.2s ease;
+}
+.progresso-info {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--cinza-500);
+  margin-top: 3px;
+}
+
+.senha-mascarada {
+  cursor: pointer;
+  font-family: "Consolas", monospace;
+  color: var(--cinza-500);
+  user-select: none;
+}
+.senha-mascarada:hover { color: var(--cinza-900); }
+
+/* Pop-up "tem registro com erro" do conversor KML→SSX (ver baixarConversao em
+   static/js/conversores/kml.js). Visual de alerta próprio em vez do modal genérico: ícone +
+   ações empilhadas em ordem de risco (ação segura em destaque no topo). */
+.modal-aviso-erro { max-width: 352px; padding: 19px; position: relative; gap: 0; }
+.modal-aviso-erro-fechar {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cinza-500);
+  font-size: 0.8rem;
+}
+.modal-aviso-erro-fechar:hover { background: var(--cinza-100); color: var(--cinza-700); }
+.modal-aviso-erro-corpo { display: flex; gap: 11px; align-items: flex-start; padding-right: 16px; }
+.modal-aviso-erro-icone {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #fef3c7;
+  color: var(--amarelo-escuro);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  font-style: normal;
+}
+:root[data-theme="dark"] .modal-aviso-erro-icone { background: #78350f; }
+.modal-aviso-erro-titulo { margin: 0 0 5px; font-size: 1.05rem; }
+.modal-aviso-erro-texto { margin: 0; color: var(--cinza-700); line-height: 1.5; font-size: 0.92rem; }
+.modal-aviso-erro-acoes { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.modal-aviso-erro-acoes button {
+  width: 100%;
+  margin-top: 0;
+  padding: 9px 11px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.comando-auth-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-bottom: 5px;
+  margin-bottom: 5px;
+  border-bottom: 1px solid var(--cinza-200);
+  font-size: 0.8rem;
+}
+.comando-auth-titulo { font-weight: 600; color: var(--cinza-700); margin-right: 2px; }
+.comando-auth-campo { display: flex; align-items: center; gap: 3px; color: var(--cinza-700); }
+.comando-auth-campo input {
+  padding: 2px 5px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  width: 96px;
+  font-size: 0.8rem;
+}
+.comando-numero-campo { margin-left: auto; }
+.comando-numero-campo input { width: 120px; }
+.comando-auth-form button { padding: 3px 8px; font-size: 0.8rem; }
+
+.comando-colunas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 13px;
+}
+.comando-coluna { display: flex; flex-direction: column; }
+
+.comando-secao { padding: 4px 0; border-bottom: 1px solid var(--cinza-200); }
+.comando-coluna .comando-secao:first-child { padding-top: 0; }
+.comando-coluna .comando-secao:last-child { border-bottom: none; }
+.comando-secao h4 { margin: 0 0 4px; font-size: 0.78rem; color: var(--cinza-700); }
+
+.comando-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 3px;
+  margin-bottom: 4px;
+}
+.comando-grid .campo-migracao { gap: 1px; font-size: 0.72rem; }
+.comando-grid select, .comando-grid input {
+  padding: 2px 5px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  width: 100%;
+  font-size: 0.78rem;
+}
+
+.comando-acoes-topo { display: flex; gap: 4px; margin-bottom: 4px; }
+.comando-acoes-topo button { padding: 3px 6px; font-size: 0.76rem; }
+
+.comando-preview {
+  background: var(--cinza-100);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  padding: 4px 6px;
+  font-family: "Consolas", monospace;
+  font-size: 0.76rem;
+  margin-bottom: 4px;
+  word-break: break-all;
+}
+
+.comando-envio-linha { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.comando-envio-linha input[type="text"] {
+  flex: 1;
+  min-width: 80px;
+  padding: 3px 5px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  font-size: 0.78rem;
+}
+.comando-envio-linha button { padding: 3px 8px; font-size: 0.78rem; }
+.comando-envio-coluna { flex-direction: column; align-items: stretch; }
+.comando-envio-coluna input[type="text"] { min-width: 0; }
+
+.comando-massa-dica { font-size: 0.68rem; margin: 0 0 3px; }
+.comando-massa-arquivo-linha { display: flex; align-items: center; gap: 4px; }
+.comando-massa-arquivo-linha .file-label { padding: 3px 6px; font-size: 0.76rem; white-space: nowrap; }
+
+.comando-intervalo-input {
+  width: 43px;
+  padding: 3px 5px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--radius);
+  font-size: 0.78rem;
+}
+
+.comando-massa-log { max-height: 56px; overflow-y: auto; margin-top: 3px; font-size: 0.74rem; }
+.log-massa { max-height: 208px; overflow-y: auto; margin-top: 10px; font-size: 0.8rem; }
+
+.comando-resposta {
+  font-size: 0.78rem;
+  color: var(--cinza-700);
+  min-height: 1.1em;
+  margin-top: 3px;
+}
+
+@media (max-width: 720px) {
+  .comando-colunas { grid-template-columns: 1fr; }
+  .migracao-grupo-linha-dupla { grid-template-columns: 1fr; }
+}
+
+.conversor-resultado { margin-top: 13px; }
+.conversor-kml-layout .comando-grid { margin-bottom: 6px; }
+.conversor-kml-layout .conversor-resultado:empty { display: none; }
+
+/* Sub-tela Conversor de Clientes: tela cheia (não popup, ver overlay-validador
+   pro contraste) com passos empilhados — upload, mapeamento de colunas,
+   tabela editável com toolbar de transformação. */
+.convcli-layout { display: flex; flex-direction: column; gap: 3px; max-width: 100%; }
+.convcli-layout .passo { margin-bottom: 5px; }
+.convcli-secao { margin-top: 14px; }
+
+/* Resumo compacto que substitui a grade de 30 campos depois de aplicado o
+   mapeamento — é o que libera espaço de verdade pra tabela (ver
+   btnConvcliMapear em static/js/conversores/clientes.js). */
+.convcli-mapa-resumo { display: flex; align-items: center; gap: 11px; margin: 5px 0 3px; }
+.convcli-mapa-resumo button { width: auto; padding: 5px 13px; margin-top: 0; }
+
+/* CSS multi-coluna (não grid): preenche uma coluna inteira de cima pra baixo
+   antes de passar pra próxima, então a ordem de leitura continua batendo com
+   a ordem oficial do manual dentro de cada coluna — sem o zigue-zague que um
+   grid daria. O navegador decide 1/2/3 colunas sozinho conforme o espaço
+   (nunca fica menor que 260px por coluna), sem precisar de rolagem interna. */
+.convcli-mapa-campos {
+  columns: 3 260px;
+  column-gap: 18px;
+  margin: 8px 0 11px;
+}
+.convcli-mapa-linha {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  break-inside: avoid;
+}
+.convcli-mapa-linha:nth-child(odd) { background: var(--cinza-100); }
+.convcli-mapa-nome {
+  flex: 0 0 140px;
+  font-size: 0.78rem;
+  color: var(--cinza-700);
+  white-space: normal;
+  word-break: break-word;
+  padding-top: 4px;
+}
+.convcli-mapa-linha select { flex: 1; min-width: 0; padding: 3px 5px; font-size: 0.78rem; }
+.convcli-mapa-acoes { display: flex; gap: 6px; margin-top: 5px; }
+.convcli-mapa-acoes button { width: auto; padding: 5px 14px; margin-top: 0; }
+
+/* Toolbar de ajustes em massa: agrupada por assunto (documento, endereço,
+   telefone, login/senha, integração, preenchimento) em vez de uma fileira
+   só de botões soltos — cada .convcli-grupo é um "cartão" com título
+   discreto, pra dar pra escanear rápido o que cada um faz mesmo com texto
+   de botão curto. "Validar planilha" fica fora, numa barra própria embaixo,
+   porque é o próximo passo do fluxo, não mais um ajuste entre outros.
+
+   3 colunas fixas (.convcli-coluna, uma div por coluna no HTML — não CSS
+   multi-coluna nem grid implícito) com flex "row" + align-items:stretch:
+   isso estica as 3 colunas pra mesma altura (comportamento clássico e bem
+   suportado do flexbox) e o ÚLTIMO cartão de cada coluna (:last-child)
+   cresce com flex:1 até preencher o resto — assim as colunas terminam
+   todas na mesma linha em vez de cada uma parar numa altura diferente. */
+.convcli-toolbar { display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; margin: 8px 0 11px; }
+.convcli-coluna { display: flex; flex-direction: column; gap: 6px; flex: 1 1 230px; min-width: 184px; }
+.convcli-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px 8px 7px;
+  background: var(--cinza-100);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+}
+.convcli-coluna .convcli-grupo:last-child { flex: 1; }
+.convcli-grupo-titulo {
+  font-size: 0.66rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cinza-500);
+}
+/* align-items: flex-end (não center): quando tem rótulo em cima do input
+   (.convcli-campo-rotulado), o botão ao lado — que não tem rótulo — precisa
+   alinhar pela base, não pelo centro do bloco rótulo+input inteiro, senão
+   fica visualmente "flutuando" mais alto que o input. */
+.convcli-transformacao { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px; }
+.convcli-toolbar .convcli-transformacao button { padding: 4px 7px; font-size: 0.74rem; }
+.convcli-campo-rotulado { display: flex; flex-direction: column; gap: 1px; font-size: 0.66rem; color: var(--cinza-500); }
+.convcli-campo-rotulado .convcli-input-inline { margin: 0; }
+.convcli-input-inline { width: 120px; padding: 4px 6px; font-size: 0.78rem; border: 1px solid var(--cinza-300); border-radius: var(--radius); }
+.convcli-input-ddd { width: 38px; text-align: center; }
+.convcli-checkbox-inline { display: flex; align-items: center; gap: 3px; font-size: 0.72rem; color: var(--cinza-700); white-space: nowrap; }
+.convcli-checkbox-inline input { width: auto; }
+.convvei-gt06-lista {
+  display: flex; flex-direction: column; gap: 3px; max-height: 128px;
+  overflow-y: auto; margin: 5px 0; padding: 5px 6px;
+  border: 1px solid var(--cinza-200); border-radius: var(--radius); background: var(--cinza-100);
+}
+.convvei-gt06-lista:empty { display: none; }
+.convvei-gt06-vazio { font-size: 0.72rem; margin: 3px 0; }
+.convcli-toolbar-validar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 8px;
+  margin-bottom: 13px;
+  border-top: 1px solid var(--cinza-200);
+}
+.convcli-toolbar-validar .btn-primary { margin-top: 0; }
+
+/* Área de trabalho da tabela (Conversor de Clientes): tudo ANTES dela (passos
+   1/2/3, toolbar, resumo da validação) rola normal e pode sair de vista — só
+   a partir daqui a tela vira uma "mesa de trabalho" própria, com a altura
+   setada via JS (ver ajustarAlturaConvcliTabelaArea em static/js/conversores/clientes.js, que mede
+   main.conteudo) pra ocupar o espaço visível da tela sem crescer com a
+   quantidade de linhas. Coluna flex: o wrap da tabela cresce (flex:1) e o
+   rodapé (paginação + baixar) tem altura fixa — min-height:0 no item que
+   cresce é o que permite ele encolher e rolar por dentro em vez de estourar
+   o pai (armadilha clássica do flexbox). */
+.convcli-tabela-area {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Respiro fixo entre a topbar e o cabeçalho das colunas quando a área
+     ocupa a tela toda (rolada até o fim) — tem que ser margem AQUI FORA do
+     wrap, nunca um "top" sticky no th maior que 0: um offset sticky cria uma
+     fresta por onde as LINHAS da tabela aparecem passando por trás do
+     cabeçalho ao rolar (testado e descartado). A altura calculada via JS
+     (ajustarAlturaConvcliTabelaArea) já desconta essa margem. */
+  margin-top: 19px;
+}
+/* Único contêiner com rolagem (vertical E horizontal) — linhas e colunas da
+   tabela. O cabeçalho das colunas (table.tabela-saida th, regra genérica já
+   existente) gruda em cima dele sozinho, sem precisar de nenhum outro
+   elemento sticky por perto pra calcular offset. */
+.convcli-tabela-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+/* Sem min-width aqui de propósito: a largura da tabela agora é controlada
+   pelo JS (soma exata das colunas, ver tornarColunasRedimensionaveis) — um
+   min-width fixo brigaria com essa conta e faria o navegador "inventar"
+   espaço extra nas colunas, impedindo o redimensionar de funcionar direito. */
+table.convcli-tabela { font-size: 0.82rem; }
+table.convcli-tabela th, table.convcli-tabela td { padding: 4px 6px; vertical-align: top; white-space: normal; }
+table.convcli-tabela input { width: 100%; padding: 3px 5px; font-size: 0.8rem; border: 1px solid transparent; border-radius: 4px; }
+table.convcli-tabela input:hover, table.convcli-tabela input:focus { border-color: var(--cinza-300); background: var(--painel); }
+table.convcli-tabela tr.conversor-edicao-linha-erro td { background: #fef2f2; }
+:root[data-theme="dark"] table.convcli-tabela tr.conversor-edicao-linha-erro td { background: #3b1a1a; }
+
+/* Duplicata na SSX: destaque no PRÓPRIO campo (texto vermelho + borda), não
+   só no ícone da linha — passar o mouse mostra qual cliente já existe com
+   esse valor (ver title setado em montarLinhaConvcli). */
+table.convcli-tabela input.convcli-campo-duplicado {
+  color: var(--vermelho);
+  font-weight: 600;
+  border-color: var(--vermelho);
+  background: #fef2f2;
+}
+:root[data-theme="dark"] table.convcli-tabela input.convcli-campo-duplicado { background: #3b1a1a; }
+
+/* Duplicata só dentro da PRÓPRIA planilha (não confirmada na SSX) — mesmo
+   destaque por campo, mas amarelo: é um aviso mais leve que o vermelho
+   acima (pode ser coincidência, não bloqueia nada). */
+table.convcli-tabela input.convcli-campo-duplicado-planilha {
+  color: var(--amarelo);
+  font-weight: 600;
+  border-color: var(--amarelo);
+  background: #fffbeb;
+}
+:root[data-theme="dark"] table.convcli-tabela input.convcli-campo-duplicado-planilha { background: #3f2f0a; }
+
+/* Rodapé fixo da área de trabalho — não rola, não encolhe (flex-shrink:0):
+   "Por página" fica logo abaixo da tabela, "Baixar arquivo" por último.
+   Mesma borda do wrap acima, arrematando o card visualmente. */
+.convcli-tabela-rodape {
+  flex-shrink: 0;
+  border: 1px solid var(--cinza-200);
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: var(--painel);
+}
+.convcli-tabela-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--cinza-200);
+}
+/* Botões mais discretos aqui (Anterior/Próxima + select "Por página") do que
+   o padrão da tela — essa barra é só navegação de apoio, não precisa do
+   mesmo destaque dos botões de ação. */
+.convcli-tabela-cabecalho .conversor-edicao-por-pagina { font-size: 0.78rem; }
+.convcli-tabela-cabecalho .conversor-edicao-por-pagina select { padding: 2px 4px; font-size: 0.78rem; }
+.convcli-tabela-cabecalho .conversor-edicao-paginacao { margin: 0; gap: 6px; font-size: 0.78rem; }
+.convcli-tabela-cabecalho .conversor-edicao-paginacao button { padding: 3px 8px; font-size: 0.78rem; }
+.convcli-tabela-cabecalho-esquerda { display: flex; align-items: center; gap: 11px; }
+.convcli-tabela-cabecalho-esquerda button { padding: 3px 8px; font-size: 0.78rem; width: auto; margin: 0; }
+
+/* Primeira coluna (#) congelada — fica visível ao rolar a tabela pro lado,
+   igual trava de planilha. Fundo opaco é obrigatório aqui: sem ele, as
+   colunas que passam por baixo ao rolar apareceriam "vazando" por trás da
+   coluna congelada. th:first-child já herda position:sticky/top:0/background
+   da regra genérica (table.tabela-saida th, acima) — só soma left+z-index. */
+table.convcli-tabela th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 3; /* acima do th normal (só sticky-top) e do td congelado (sticky-left) */
+}
+table.convcli-tabela td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--painel);
+}
+
+/* Conversor de Veículos: "Linha" e "Problema" são 2 colunas congeladas (em
+   vez do "#" único acima, que combinava número+ícone numa célula só — ver
+   seção 7 do pedido). Largura sempre FIXA (não entram no redimensionamento
+   por arrasto — ver larguraFixaPorIndice em tornarColunasRedimensionaveis),
+   por isso dá pra travar o "left" da 2ª coluna num pixel fixo (52px, a
+   largura exata da 1ª) em vez de recalcular a cada resize. */
+table.convcli-tabela th.convvei-th-linha,
+table.convcli-tabela td.convvei-td-linha {
+  position: sticky;
+  left: 0;
+  width: 42px;
+  text-align: center;
+}
+table.convcli-tabela th.convvei-th-problema,
+table.convcli-tabela td.convvei-td-problema {
+  position: sticky;
+  left: 42px;
+  width: 32px;
+  text-align: center;
+}
+table.convcli-tabela th.convvei-th-linha,
+table.convcli-tabela th.convvei-th-problema { z-index: 3; }
+table.convcli-tabela td.convvei-td-linha,
+table.convcli-tabela td.convvei-td-problema { z-index: 1; background: var(--painel); }
+
+/* Coluna de ações (excluir linha): botão pequeno, só ícone. */
+table.convcli-tabela td.convcli-td-acoes { text-align: center; }
+.convcli-btn-excluir-linha {
+  width: auto;
+  padding: 2px 6px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  background: transparent;
+}
+.convcli-btn-excluir-linha:hover { background: #fee2e2; }
+:root[data-theme="dark"] .convcli-btn-excluir-linha:hover { background: #4a1f1f; }
+#convcli-downloads {
+  background: var(--painel);
+  padding: 6px 8px;
+  margin-top: 0;
+}
+#convcli-downloads button { padding: 5px 11px; font-size: 0.85rem; }
+.conversor-edicao-por-pagina { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; }
+.conversor-edicao-por-pagina select { width: auto; padding: 3px 5px; }
+table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #fef2f2; }
+:root[data-theme="dark"] table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #3b1a1a; }
+.conversor-cor-mini-grupo { display: flex; flex-wrap: wrap; gap: 2px; max-width: 120px; }
+.conversor-cor-mini {
+  width: 14px; height: 14px; padding: 0; border-radius: 50%;
+  border: 1.5px solid var(--cinza-300); font-size: 0.55rem; font-weight: 700;
+  color: rgba(0, 0, 0, 0.4); flex-shrink: 0;
+}
+.conversor-cor-mini:hover:not(:disabled) { border-color: var(--cinza-500); }
+.conversor-cor-mini.selecionada { border-color: var(--azul); box-shadow: 0 0 0 1px var(--branco) inset, 0 0 0 2px var(--azul); }
+.conversor-cor-mini-nenhuma.selecionada { background: #dbeafe; }
+.conversor-edicao-paginacao { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 0.85rem; }
+.conversor-edicao-paginacao:empty { display: none; }
+.conversor-edicao-paginacao button { width: auto; }
+.conversor-edicao-feedback-sucesso { background: #ecfdf3; color: var(--verde-escuro); border-color: #bbf7d0; }
+.conversor-edicao-feedback-erro { background: #fef2f2; color: var(--vermelho); border-color: #fecaca; }
+.conversor-edicao-feedback-info { background: #eff6ff; color: var(--azul); border-color: #bfdbfe; }
+.conversor-resultado h4 { margin: 11px 0 6px; font-size: 0.85rem; color: var(--cinza-700); }
+.conversor-downloads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.conversor-downloads button { width: auto; }
+/* Tabela de erros/avisos: o título e o cabeçalho travam juntos no topo ao rolar.
+   O título tem fundo da cor do painel na largura toda, então cobre as linhas e as
+   bordas laterais da tabela que passariam por trás. Sem overflow:hidden na tabela
+   (quebraria o sticky). Mensagem e código longos quebram linha na própria coluna. */
+.conversor-resultado h4.conversor-problemas-titulo {
+  position: sticky; top: 0; z-index: 2;
+  margin: 5px 0 0; padding: 11px 0 8px; line-height: 16px;
+  background: var(--painel);
+}
+.conversor-resultado table.tabela-saida { border: 1px solid var(--cinza-200); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
+.conversor-resultado table.tabela-saida th {
+  /* 14 + 20 + 10 = altura do título travado acima. */
+  top: 35px; z-index: 1; font-size: 0.8rem; border-bottom: none;
+  box-shadow: inset 0 -1px 0 var(--cinza-200);
+}
+.conversor-resultado table.tabela-saida th:first-child { border-top-left-radius: var(--radius); }
+.conversor-resultado table.tabela-saida th:last-child { border-top-right-radius: var(--radius); }
+.conversor-resultado table.tabela-saida tr:last-child td { border-bottom: none; }
+.conversor-resultado table.tabela-saida td:first-child, .conversor-resultado table.tabela-saida th:first-child { width: 1%; text-align: center; }
+.conversor-resultado table.tabela-saida td { vertical-align: top; }
+.conversor-resultado table.tabela-saida td.conversor-mensagens { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 208px; }
+.conversor-resultado table.tabela-saida td.conversor-codigo { white-space: normal; overflow-wrap: anywhere; min-width: 120px; max-width: 192px; }
+.conversor-cor-swatch.selecionada {
+  border-color: var(--azul);
+  box-shadow: 0 0 0 2px var(--branco) inset, 0 0 0 3px var(--azul);
+}
+.conversor-cor-swatch-nenhuma.selecionada { border-color: var(--azul); box-shadow: none; background: #dbeafe; }
+
+/* Títulos que agora estão na topbar — escondidos dentro das telas (o
+   subtítulo, quando tem, continua). Minha conta e Ficha mantêm o próprio
+   cabeçalho (nome/foto/tags), por isso não entram aqui. */
+.panel > .conteudo-header .conteudo-titulo,
+.ferramentas-subtela > .conteudo-header .conteudo-titulo { display: none; }
+
+.area-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 11px; margin-top: 16px; }
+.area-cards-separado { padding-top: 16px; border-top: 1px solid var(--cinza-200); }
+/* Título sozinho acima de um sub-grid de cards (ex.: "Áreas" na Central de
+   Importação) — zera a margem padrão de .ferramentas-secao-titulo pra não
+   somar com o margin-top do .area-cards logo abaixo (dobraria o espaço). */
+.central-importacao-secao-titulo { padding-top: 6px; }
+.central-importacao-secao-titulo .ferramentas-secao-titulo { margin-bottom: 0; }
+.central-importacao-secao-titulo + .area-cards { margin-top: 6px; }
+/* :not(:disabled) pra ganhar do button:hover geral (fundo azul escurecia o card todo). */
+.area-card:hover:not(:disabled) {
+  background: var(--painel);
+  border-color: var(--accent-card, var(--azul));
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.area-card-titulo { margin: 0; font-size: 1rem; }
+.area-card-desc { margin: 0; font-size: 0.82rem; color: var(--cinza-500); line-height: 1.4; }
+.area-card-implantacao .area-card-titulo,
+.area-card-migracao .area-card-titulo,
+.area-card-ferramentas .area-card-titulo { color: var(--accent-card); }
+
+/* Cards da tela "Ferramentas Auxiliares" — cada um leva pra uma sub-tela
+   própria (ou abre direto um modal, no caso do Validador). Cada card define
+   --accent-card; ícone, título e o destaque no hover usam essa mesma cor. */
+.area-card-topo { display: flex; align-items: center; gap: 10px; }
+.area-card-icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--accent-card, var(--azul));
+  background: color-mix(in srgb, var(--accent-card, var(--azul)) 14%, transparent);
+}
+.area-card-icone svg { width: 16px; height: 16px; }
+.area-card-seta {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  color: var(--cinza-300);
+  opacity: 0;
+  transform: translate(-4px, 4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease;
+}
+.area-card:hover .area-card-seta { opacity: 1; transform: translate(0, 0); color: var(--accent-card, var(--azul)); }
+.area-card:disabled { cursor: not-allowed; opacity: 0.6; }
+
+/* Cards da "Central de Importação SSX" (sub-tela aberta pelo card
+   "Central de Importação SSX" de Ferramentas Auxiliares) — cada tipo de
+   planilha tem sua própria cor, igual ao padrão dos cards de Ferramentas. */
+.card-central-clientes { --accent-card: var(--azul); }
+.card-central-veiculos { --accent-card: var(--laranja); }
+.card-central-rastreadores { --accent-card: var(--turquesa); }
+.card-central-simcards { --accent-card: var(--violeta); }
+.card-central-uo { --accent-card: var(--verde); }
+.card-central-colaboradores { --accent-card: var(--amarelo); }
+.card-central-clientes .area-card-titulo,
+.card-central-veiculos .area-card-titulo,
+.card-central-rastreadores .area-card-titulo,
+.card-central-simcards .area-card-titulo,
+.card-central-uo .area-card-titulo,
+.card-central-colaboradores .area-card-titulo { color: var(--accent-card); }
+.card-central-clientes,
+.card-central-veiculos,
+.card-central-rastreadores,
+.card-central-simcards,
+.card-central-uo,
+.card-central-colaboradores { padding-right: 26px; }
+/* Badge "via API" — mesma cor de .tag-implantado (único jeito de concluir
+   este cadastro, diferente dos outros conversores que também exportam
+   arquivo). NÃO é absolute (title longo quebra em 2 linhas em cards
+   estreitos — um badge fixo no canto ficava em cima do texto) — fica no
+   fluxo normal, logo abaixo do título, dentro de .area-card-titulo-wrap. */
+.area-card-titulo-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.area-card-badge-api {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  color: var(--verde-escuro);
+  border: 1px solid #bbf7d0;
+}
+.card-central-areas-planilha { --accent-card: var(--verde-escuro); }
+.card-central-areas-kml { --accent-card: var(--vermelho); }
+.card-central-areas-planilha .area-card-titulo,
+.card-central-areas-kml .area-card-titulo { color: var(--accent-card); }
+.card-central-areas-planilha,
+.card-central-areas-kml { padding-right: 26px; }
+.card-central-viagens { --accent-card: var(--azul-escuro); }
+.card-central-abastecimento { --accent-card: var(--amarelo-escuro); }
+.card-central-atalhos { --accent-card: var(--turquesa); }
+.card-central-viagens .area-card-titulo,
+.card-central-abastecimento .area-card-titulo,
+.card-central-atalhos .area-card-titulo { color: var(--accent-card); }
+.card-central-viagens,
+.card-central-abastecimento,
+.card-central-atalhos { padding-right: 26px; }
+
+/* Primeiro grid da Central de Importação (Clientes/Veículos/...) fica logo
+   abaixo do subtítulo — mais perto do que o padrão de .area-cards (usado em
+   telas onde o grid é o próprio topo da sub-tela, sem subtítulo acima). */
+#central-importacao-cards { margin-top: 8px; }
+
+.card-ferr-importacao,
+.card-ferr-comandos,
+.card-ferr-conversor,
+.card-ferr-quebrastring,
+.card-ferr-validador,
+.card-ferr-sync-planilha { padding-right: 26px; }
+.card-ferr-importacao { --accent-card: var(--vermelho); }
+.card-ferr-comandos { --accent-card: var(--turquesa); }
+.card-ferr-conversor { --accent-card: var(--laranja); }
+.card-ferr-quebrastring { --accent-card: var(--verde-escuro); }
+.card-ferr-validador { --accent-card: var(--amarelo-escuro); }
+.card-ferr-sync-planilha { --accent-card: var(--violeta); }
+.card-config-usuarios .area-card-titulo,
+.card-config-templates .area-card-titulo,
+.card-config-integracoes .area-card-titulo { color: var(--accent-card); }
+.card-ferr-importacao .area-card-titulo,
+.card-ferr-comandos .area-card-titulo,
+.card-ferr-conversor .area-card-titulo,
+.card-ferr-quebrastring .area-card-titulo,
+.card-ferr-validador .area-card-titulo,
+.card-ferr-sync-planilha .area-card-titulo { color: var(--accent-card); }
+
+/* Sub-telas de Ferramentas Auxiliares (Importação e Consulta / Envio de
+   Comandos): cada seção ocupa a largura toda, sem ficar espremida num
+   canto como o menu-acordeão antigo. */
+.ferramentas-subtela { display: flex; flex-direction: column; gap: 16px; }
+.ferramentas-secao { padding-bottom: 16px; border-bottom: 1px solid var(--cinza-200); }
+.ferramentas-secao:last-child { border-bottom: none; padding-bottom: 0; }
+.ferramentas-secao-titulo {
+  margin: 0 0 10px;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+/* "Operações em massa" (Atalhos -> SSX): painel único com 3 opções lado a
+   lado (ícone em cima, rótulo embaixo) — estilo mais flat/compacto que
+   .area-card (sem descrição, sem seta, sem fundo colorido no ícone),
+   pensado pra escolher UMA operação, não navegar pra telas diferentes. */
+.atalhos-operacoes {
+  border: 1px solid var(--cinza-200);
+  border-radius: 12px;
+  background: var(--painel);
+  overflow: hidden;
+}
+.atalhos-operacoes-grid {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+}
+.atalhos-operacao-card {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: none;
+  border: none;
+  border-left: 1px solid var(--cinza-200);
+  padding: 14px 8px;
+  color: var(--cinza-700);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.atalhos-operacao-card:first-child { border-left: none; }
+.atalhos-operacao-card:hover:not(:disabled) { background: var(--cinza-100); color: var(--azul); }
+.atalhos-operacao-card:disabled { cursor: not-allowed; opacity: 0.55; }
+.atalhos-operacao-card-ativo { background: var(--cinza-100); color: var(--azul); }
+.atalhos-operacao-icone { width: 21px; height: 21px; }
+.atalhos-operacao-label { font-size: 0.85rem; font-weight: 600; }
+
+/* Painel que aparece ao escolher "Exclusão" — por enquanto só o seletor de
+   "Tipo de cadastro"; o resto (lista de registros, contagens, exclusão de
+   verdade) continua em construção. */
+.atalhos-exclusao-painel {
+  border: 1px solid var(--cinza-200);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--painel);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+/* Lista com altura fixa + rolagem (não ocupa a tela inteira) — toolbar de
+   seleção fica acima, fora da área que rola, e o botão de excluir fica
+   abaixo da tabela (ver renderAtalhosExclusaoResultado). */
+#atalhos-exclusao-resultado { display: flex; flex-direction: column; gap: 10px; }
+.atalhos-exclusao-tabela-wrap { max-height: 288px; }
+.atalhos-exclusao-filtros th { padding-top: 5px; padding-bottom: 5px; }
+.atalhos-exclusao-filtro-coluna { width: 100%; min-width: 90px; box-sizing: border-box; padding: 5px 7px; font: inherit; font-size: 0.8rem; }
+/* .convcli-toolbar-validar (reaproveitada aqui pros dois toolbars — "Selecionar
+   elegíveis"/"Desmarcar todos" em cima e "Excluir selecionados" embaixo) já
+   vem com border-top/padding-top/margin-bottom pensados pra ficar sozinha
+   embaixo da área de mapeamento dos Conversores; aqui ela é só mais um item
+   dentro do column-gap de #atalhos-exclusao-resultado, então esse
+   padding/margin próprios SOMAVAM com o gap do pai (espaçamento dobrado) —
+   zera os três e deixa só o gap do pai controlar a distância entre
+   toolbar/legenda/tabela/botão, inclusive o espaço até a borda de baixo do
+   painel (vira só o padding do .atalhos-exclusao-painel). */
+#atalhos-exclusao-resultado .convcli-toolbar-validar {
+  border-top: none;
+  padding-top: 0;
+  margin-bottom: 0;
+}
+.atalhos-tipo-cadastro-titulo {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--cinza-500);
+}
+.atalhos-tipo-cadastro-opcoes { display: flex; flex-wrap: wrap; justify-content: center; gap: 32px; }
+.atalhos-radio-opcao {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--cinza-900);
+  cursor: pointer;
+}
+.atalhos-radio-opcao input[type="radio"] { width: 14px; height: 14px; accent-color: var(--cinza-900); cursor: pointer; }
+
+.botoes-linha {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 6px;
+  padding-bottom: 0;
+}
+.kanban-card-conteudo .progresso-bar-bg { margin-top: 2px; }

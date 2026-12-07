@@ -1,0 +1,681 @@
+/* ficha.css — estrutura da Ficha do Cliente: cabeçalho, abas e Visão Geral (static/js/ficha.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+/* .app-menu-perigo: ação destrutiva no fim de um menu (ex.: "Registrar
+   cancelamento" no ⋯ da Ficha) — mesmo visual do Sair. */
+.app-menu-sair, .app-menu-perigo { color: var(--vermelho); border-top: 1px solid var(--cinza-200); }
+.btn-engrenagem-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  background: none;
+  color: var(--cinza-500);
+  border-radius: var(--radius);
+}
+.btn-engrenagem-pagina:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.minha-conta-link-concluidas {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--cinza-200);
+  color: var(--azul);
+  font-size: 0.82rem;
+  text-align: center;
+  padding: 8px 0 0;
+  margin-top: 6px;
+  cursor: pointer;
+}
+.minha-conta-link-concluidas:hover { text-decoration: underline; }
+
+/* --- FASE 3a: sidebar contextual + Ficha do Cliente --- */
+
+/* "Executive Header Cockpit" — cartão branco no topo da Ficha, com o nome,
+   os chips de diagnóstico e as ações rápidas. */
+/* -11px faz o cartão "sangrar" até a borda do .panel (que tem 11px de
+   padding) — senão sobraria uma moldura cinza em volta dele. */
+#ficha-cliente-cabecalho { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); padding: 16px 24px; margin: -11px -11px 16px; }
+:root[data-theme="dark"] #ficha-cliente-cabecalho { background: var(--painel); }
+.ficha-header { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+/* Topo: título + IdCentral alinhados com os botões de edição/adicionar, na
+   mesma linha (quebra só se não couber). */
+.ficha-header-topo { display: flex; align-items: center; justify-content: space-between; gap: 13px; flex-wrap: wrap; min-width: 0; }
+.ficha-header h2 { margin: 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.6px; color: var(--cinza-900); }
+/* Nome do cliente + IdCentral na mesma linha. */
+.ficha-header-titulo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ficha-header-idcentral { font-family: "Consolas", monospace; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--cinza-700); background: var(--cinza-100); padding: 2px 8px; border-radius: 4px; }
+/* Linha de badges/tags abaixo do título (Migração + tags de diagnóstico). */
+.ficha-header-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; row-gap: 8px; }
+.ficha-header-badges .ficha-tags-resumo { margin: 0; }
+
+.ficha-header-acoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.ficha-engrenagem {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  background: var(--cinza-100);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+  color: var(--cinza-700);
+}
+.ficha-header-nova-tarefa svg { flex-shrink: 0; }
+.ficha-header-nova-tarefa-wrap { position: relative; }
+.ficha-header-nova-tarefa-menu { left: 0; right: auto; min-width: 100%; white-space: nowrap; }
+.info-item-subtitulo { font-size: 11px; line-height: 14px; color: var(--cinza-500); margin-top: 2px; }
+
+.stepper { display: flex; align-items: flex-start; margin: 10px 0 16px; }
+.stepper-etapa { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+.stepper-etapa:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 17px;
+  left: calc(50% + 19px);
+  right: calc(-50% + 19px);
+  height: 2px;
+  background: var(--cinza-300);
+}
+.stepper-etapa.concluida:not(:last-child)::after { background: var(--verde); }
+.stepper-bolha {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  border: 2px solid var(--cinza-300);
+  color: var(--cinza-500);
+  background: var(--painel);
+  box-shadow: var(--shadow);
+  position: relative;
+  z-index: 1;
+}
+.stepper-etapa.concluida .stepper-bolha { background: var(--verde); border-color: var(--verde); color: #fff; }
+.stepper-etapa.ativa .stepper-bolha { background: var(--azul); border-color: var(--azul); color: #fff; }
+/* Marco em andamento que já venceu o prazo — mesmo tom de vermelho do resto
+   dos avisos de atraso da Ficha, pra destacar no stepper qual marco é o
+   culpado sem precisar ler o texto ao lado. */
+.stepper-etapa.atrasada .stepper-bolha { background: #fef2f2; border-color: var(--vermelho); color: var(--vermelho); }
+:root[data-theme="dark"] .stepper-etapa.atrasada .stepper-bolha { background: rgba(185, 28, 28, 0.2); }
+.stepper-etapa.atrasada .stepper-nome { color: var(--vermelho); font-weight: 700; }
+.stepper-nome { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--cinza-700); max-width: 88px; }
+.stepper-etapa.ativa .stepper-nome { font-weight: 700; color: var(--cinza-900); }
+
+.ficha-secao { margin-bottom: 14px; }
+.ficha-secao h3 { font-size: 0.95rem; margin: 0 0 3px; }
+.ficha-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.ficha-acoes button { width: auto; margin-top: 0; }
+
+.ficha-credencial-linha { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ficha-credencial-linha button { width: auto; margin-top: 0; }
+.ficha-credencial-login { font-size: 0.82rem; color: var(--cinza-500); }
+.ficha-consulta-resultado { margin-top: 10px; }
+
+.badge-tipo { display: inline-flex; align-items: center; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+.badge-tipo.com-migracao { background: #ede9fe; color: var(--violeta); }
+
+/* Tags de destaque da Visão Geral (Momento/Flag/Etapa/Persona) — cor fixa
+   (não segue tema claro/escuro), igual às cores de status da tabela de
+   veículos: o significado da cor importa mais que combinar com o tema. */
+.ficha-tags-resumo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0; }
+.tag-momento { background: #eff6ff; color: #1e3a8a; border-color: transparent; }
+/* Momento crítico (ver FICHA_MOMENTOS_CRITICOS) vira âmbar em vez do azul
+   neutro — mesmo destaque do mockup pra "Sumido" etc. */
+.tag-momento-critico { background: #fffbeb; color: #b45309; border-color: transparent; }
+.tag-persona { background: #f1f5f9; color: #475569; border-color: transparent; }
+.tag-flag-yellow { background: #fffbeb; color: #b45309; border-color: transparent; }
+.tag-flag-red { background: #fef2f2; color: #b91c1c; border-color: transparent; }
+.tag-flag-black { background: #18181b; color: #ffffff; border-color: transparent; }
+/* Chip sólido, mesmo espírito do selo "Atrasado há N dias" em destaque no
+   cabeçalho do cliente — precisa saltar mais aos olhos que o Red Flag (que é
+   um estado, não uma contagem correndo). Cor fixa (igual às outras tags). */
+.tag-atrasado-solido, .tag-cancelado { background: #ba1a1a; color: #ffffff; border-color: transparent; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.ficha-painel.ficha-objetivos-painel { margin-top: 13px; padding: 16px 18px 18px; border-color: #e2e8f0; border-radius: 12px; box-shadow: none; }
+.ficha-objetivos-painel > h3 { margin: 0; }
+.ficha-objetivos-cabecalho { display: flex; align-items: center; gap: 16px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
+.ficha-objetivos-titulo-linha h3 { margin: 0; color: #0f172a; font-size: 17px; line-height: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.ficha-diagnostico-classificacao-pronto { background: #dcfce7; color: #166534; }
+.ficha-diagnostico-classificacao-parcial { background: #fef3c7; color: #92400e; }
+.ficha-diagnostico-classificacao-nao_preparado { background: #fee2e2; color: #b91c1c; }
+.ficha-objetivos-adicionar,
+.ficha-objetivos-personalizado { display: grid; gap: 5px; margin: 0; }
+.ficha-objetivos-personalizado { padding-top: 12px; border-top: 1px solid #e2e8f0; }
+.ficha-objetivos-adicionar h4,
+.ficha-objetivos-personalizado > label { margin: 0; color: #334155; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.ficha-objetivos-template-linha,
+.ficha-objetivos-personalizado-linha { display: flex; align-items: center; gap: 8px; }
+.ficha-objetivos-template-linha select,
+.ficha-objetivos-personalizado-linha input { box-sizing: border-box; min-width: 0; height: 34px; margin: 0; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1e293b; font: inherit; font-size: 13px; }
+.ficha-objetivos-template-linha select { flex: 1; }
+.ficha-objetivos-personalizado-linha input { flex: 1; }
+.ficha-objetivos-personalizado-linha input::placeholder { color: #94a3b8; }
+.ficha-objetivos-template-linha button,
+.ficha-objetivos-personalizado-linha button { display: inline-flex; width: auto; min-height: 34px; flex: 0 0 auto; align-items: center; justify-content: center; gap: 7px; margin: 0; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #f8fafc; color: #334155; font-size: 13px; font-weight: 500; white-space: nowrap; }
+.ficha-objetivos-template-linha button .material-symbols-outlined,
+.ficha-objetivos-personalizado-linha button .material-symbols-outlined { font-size: 18px; }
+.ficha-objetivos-template-linha button:hover:not(:disabled),
+.ficha-objetivos-personalizado-linha button:hover:not(:disabled) { background: #f1f5f9; }
+.ficha-objetivos-personalizado-linha .ficha-objetivos-criar { color: #2563eb; font-weight: 600; }
+.ficha-objetivos-template-estado { margin: 0; color: #64748b; font-size: 12px; }
+:root[data-theme="dark"] .ficha-diagnostico-classificacao-pronto { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+:root[data-theme="dark"] .ficha-diagnostico-classificacao-parcial { background: rgba(217, 119, 6, 0.2); color: #fdba74; }
+:root[data-theme="dark"] .ficha-diagnostico-classificacao-nao_preparado { background: rgba(185, 28, 28, 0.2); color: #fca5a5; }
+:root[data-theme="dark"] .ficha-objetivos-personalizado { border-color: var(--cinza-200); }
+:root[data-theme="dark"] .ficha-objetivos-template-linha select,
+:root[data-theme="dark"] .ficha-objetivos-personalizado-linha input { border-color: var(--cinza-300); background: var(--painel); color: var(--cinza-900); }
+:root[data-theme="dark"] .ficha-objetivos-template-linha button,
+:root[data-theme="dark"] .ficha-objetivos-personalizado-linha button { border-color: var(--cinza-300); background: var(--cinza-100); color: var(--cinza-700); }
+:root[data-theme="dark"] .ficha-objetivos-personalizado-linha .ficha-objetivos-criar { color: #60a5fa; }
+@media (max-width: 760px) {
+  .ficha-marcos-layout { grid-template-columns: 1fr; }
+  .ficha-objetivos-painel { padding: 20px 16px; }
+  .ficha-objetivo-progresso { grid-template-columns: minmax(0, 1fr) 96px; }
+  .ficha-objetivos-cabecalho { align-items: flex-start; flex-direction: column; }
+  .ficha-objetivos-template-linha,
+  .ficha-objetivos-personalizado-linha { align-items: stretch; flex-direction: column; }
+  .ficha-objetivos-template-linha button,
+  .ficha-objetivos-personalizado-linha button { width: 100%; }
+  .objetivo-adicionar-header { padding: 14px 16px; }
+  .objetivo-adicionar-modal .modal-body { padding: 14px 16px 16px; }
+  .objetivo-adicionar-header > button { font-size: 12px; }
+  .objetivo-adicionar-rodape { justify-content: stretch; }
+  .objetivo-adicionar-rodape .btn-primary { width: 100%; }
+  .ficha-objetivo-subatividade { gap: 5px; }
+  .ficha-objetivo.editando .ficha-objetivo-subatividade { grid-template-columns: 16px minmax(0, 1fr) auto auto auto; }
+  .ficha-objetivo-subatividade button { padding: 3px 4px; }
+  .objetivo-template-card-cabecalho { align-items: flex-start; flex-direction: column; }
+  .objetivos-templates-cabecalho { align-items: flex-start; flex-direction: column; }
+  .objetivos-templates-cabecalho > button { width: 100%; }
+  #form-objetivo-template { grid-template-columns: minmax(0, 1fr); }
+  #form-objetivo-template > .objetivo-template-prazo-label { max-width: none; }
+  #form-objetivo-template > .form-credencial-botoes { flex-wrap: wrap; }
+}
+.ficha-marco-atual { font-size: 0.82rem; color: var(--cinza-500); font-weight: 600; margin: 6px 0 0; }
+
+.ficha-card-decisor {
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  padding: 11px 13px;
+}
+
+/* Reorganização da Ficha > Visão Geral: painel de acompanhamento (cabeçalho →
+   atenção → resumo/tarefas → progresso → operacional) em vez de lista de
+   seções soltas. Cada bloco vira um cartão (.ficha-painel) pra dar hierarquia
+   visual clara sem mexer em .ficha-secao (ainda usada pelas outras abas). */
+.ficha-painel { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 16px; margin-bottom: 24px; }
+.ficha-painel:last-child { margin-bottom: 0; }
+.ficha-painel > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 15px; line-height: 20px; font-weight: 600; }
+.ficha-painel .info-item-valor { font-weight: 500; }
+
+/* Ícone do título de "Atenção" — círculo rosa no mesmo espírito dos ícones
+   dos cards de contato/alerta, só pra ancorar visualmente o card mais
+   crítico da Visão Geral. */
+.ficha-alertas-icone {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 9px; flex-shrink: 0;
+  background: #fef2f2; color: var(--vermelho);
+}
+:root[data-theme="dark"] .ficha-alertas-icone { background: rgba(185, 28, 28, 0.2); }
+/* Banner por fora rosa (como o mockup), tiles brancas por dentro — inverte o
+   que tinha antes (card branco com tiles rosa). */
+.ficha-painel.ficha-alertas { background: #fef2f2; border-color: #fecaca; }
+:root[data-theme="dark"] .ficha-painel.ficha-alertas { background: rgba(185, 28, 28, 0.12); border-color: rgba(185, 28, 28, 0.45); }
+
+/* Sub-abas da Ficha (Geral / Informações do Cliente / Progresso / Histórico),
+   acima do nome do cliente. Estilo de aba com sublinhado no ativo. */
+.ficha-subabas { display: flex; gap: 16px; overflow-x: auto; border-bottom: none; margin: 0 0 11px; scrollbar-width: none; -ms-overflow-style: none; }
+.ficha-subabas::-webkit-scrollbar { display: none; }
+.ficha-subaba { width: auto; margin: 0 0 -1px; padding: 4px 0 8px; background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0; color: var(--cinza-700); font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.ficha-subaba:hover:not(:disabled) { background: none; color: var(--cinza-900); border-bottom-color: var(--cinza-300); }
+.ficha-subaba.ativo { color: var(--azul-escuro); font-weight: 600; border-bottom-color: var(--azul-escuro); }
+.ficha-historico-item { padding: 7px 0; border-bottom: 1px solid var(--cinza-200); font-size: 0.88rem; }
+
+/* Cards da Visão Geral (CSM, Comercial, Decisor, Região) lado a lado, no
+   padrão dos tiles da Ficha: fundo cinza, ícone + rótulo, nome em destaque.
+   Empilha em tela estreita. */
+.ficha-contatos-secao { margin-bottom: 24px; }
+.ficha-contatos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ficha-contato-card { position: relative; display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--cinza-200); background: var(--painel); transition: border-color 0.15s; }
+.ficha-contato-card:hover { border-color: var(--cinza-300); }
+:root[data-theme="dark"] .ficha-contato-card { background: var(--cinza-100); }
+.ficha-contato-topo { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 0.78rem; font-weight: 500; color: var(--cinza-500); padding-right: 24px; }
+.ficha-contato-topo svg { flex-shrink: 0; color: var(--verde-escuro); }
+.ficha-contato-topo-rotulo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase; font-size: 11px; line-height: 14px; letter-spacing: 0.03em; font-weight: 600; }
+/* Avatar com iniciais, cor fixa por tipo de contato (CSM/Comercial/Decisor/
+   Região) — só decoração visual, não representa um dado novo. */
+.ficha-contato-avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 26px; height: 26px; border-radius: 50%; font-size: 0.68rem; font-weight: 700;
+}
+.ficha-contato-avatar-azul { background: #dce9ff; color: #004ac6; }
+.ficha-contato-avatar-violeta { background: #f5f3ff; color: #6d28d9; }
+.ficha-contato-avatar-verde { background: #ecfdf5; color: #047857; }
+.ficha-contato-avatar-turquesa { background: #ecfeff; color: #0e7490; }
+.ficha-contato-avatar-cinza { background: var(--cinza-200); color: var(--cinza-500); }
+:root[data-theme="dark"] .ficha-contato-avatar-azul { background: rgba(0, 74, 198, 0.22); color: #93c5fd; }
+:root[data-theme="dark"] .ficha-contato-avatar-violeta { background: rgba(109, 40, 217, 0.22); color: #d8b4fe; }
+:root[data-theme="dark"] .ficha-contato-avatar-verde { background: rgba(4, 120, 87, 0.22); color: #86efac; }
+:root[data-theme="dark"] .ficha-contato-avatar-turquesa { background: rgba(14, 116, 144, 0.25); color: #67e8f9; }
+.ficha-contato-nome { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--cinza-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ficha-contato-detalhe { font-size: 12px; line-height: 16px; color: var(--cinza-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ficha-contato-wpp { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #25d366; background: rgba(37, 211, 102, 0.12); text-decoration: none; transition: background 0.15s, color 0.15s; }
+.ficha-contato-wpp:hover { background: #25d366; color: #ffffff; }
+:root[data-theme="dark"] .ficha-contato-wpp { background: rgba(37, 211, 102, 0.18); }
+.ficha-contato-rotulo { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); }
+.ficha-alerta-rotulo-icone { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 7px; background: #fee2e2; color: #ba1a1a; flex-shrink: 0; }
+:root[data-theme="dark"] .ficha-alerta-rotulo-icone { background: rgba(185, 28, 28, 0.25); }
+/* Severidade por tipo de alerta (ver "severidade" em coletarFichaAlertas):
+   Marco atrasado = vermelho, Implantação parada = âmbar, Momento crítico =
+   neutro — mesma distinção do mockup, em vez de tudo vermelho igual antes. */
+.ficha-alerta-card-amarelo .ficha-alerta-rotulo-icone { background: #fffbeb; color: #b45309; }
+:root[data-theme="dark"] .ficha-alerta-card-amarelo .ficha-alerta-rotulo-icone { background: rgba(180, 83, 9, 0.22); }
+.ficha-alerta-card-amarelo .ficha-contato-rotulo { color: #b45309; }
+:root[data-theme="dark"] .ficha-alerta-card-amarelo .ficha-contato-rotulo { color: #fbbf24; }
+.ficha-alerta-card-neutro .ficha-alerta-rotulo-icone { background: var(--cinza-100); color: var(--cinza-700); }
+.ficha-alerta-card-neutro .ficha-contato-rotulo { color: var(--cinza-700); }
+@media (max-width: 900px) {
+  .ficha-contatos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .ficha-contatos { grid-template-columns: 1fr; }
+}
+
+/* Atenção: cada alerta é um card do mesmo padrão dos contatos, com o tom
+   vermelho. */
+.ficha-alertas-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ficha-alerta-card { border-color: #e2e8f0; background: var(--painel); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+.ficha-alerta-card .ficha-contato-rotulo { color: #ba1a1a; font-weight: 700; }
+:root[data-theme="dark"] .ficha-alerta-card .ficha-contato-rotulo { color: #fca5a5; }
+.ficha-alerta-texto { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--cinza-900); }
+:root[data-theme="dark"] .ficha-alerta-card { border-color: var(--cinza-200); background: var(--cinza-100); }
+@media (max-width: 700px) {
+  .ficha-alertas-grade { grid-template-columns: 1fr; }
+}
+
+/* Duas colunas da Visão Geral (50/50, igual ao mockup): esquerda = Tarefas +
+   NPS + Chamados; direita = Dados cadastrais + Operacional. Empilha abaixo
+   de 900px. */
+.ficha-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.ficha-coluna { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.ficha-coluna .ficha-painel, .ficha-coluna .ficha-painel-tarefas { margin-bottom: 0; }
+@media (max-width: 900px) {
+  .ficha-colunas { grid-template-columns: 1fr; }
+}
+
+/* Seção "Contatos Essenciais da Conta" — título + contagem acima da grade de
+   cards (ver construirFichaContatosSecao). */
+.ficha-contatos-secao-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ficha-contatos-secao-titulo h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+.ficha-contatos-secao-titulo span { font-size: 0.8rem; color: var(--cinza-500); }
+
+.ficha-alertas .alerta-item { display: flex; align-items: flex-start; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--cinza-200); font-size: 0.88rem; }
+.ficha-alertas .alerta-item:last-child { border-bottom: none; }
+
+/* Chamados de suporte (ssxdesk) — bloco "Chamados abertos" da Visão Geral e
+   sub-aba "Suporte" do Histórico (ver construirLinhaChamado em static/js/ficha.js). */
+.ficha-chamados-lista { display: flex; flex-direction: column; gap: 6px; }
+.ficha-chamado-item { border: 1px solid var(--cinza-200); border-radius: 10px; overflow: hidden; }
+.ficha-chamado-cabecalho {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+  padding: 9px 11px; background: none; border: none; cursor: pointer; text-align: left; font: inherit; color: inherit;
+}
+.ficha-chamado-cabecalho:hover { background: #fafbfc; }
+:root[data-theme="dark"] .ficha-chamado-cabecalho:hover { background: var(--cinza-100); }
+.ficha-chamado-titulo { font-size: 0.88rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-chamado-meta { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+.ficha-chamado-status { font-size: 0.78rem; color: var(--cinza-500); white-space: nowrap; }
+.ficha-chamado-prioridade { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: var(--cinza-500); }
+.ficha-chamado-prioridade.chamado-prioridade-urgente { background: var(--vermelho); }
+.ficha-chamado-prioridade.chamado-prioridade-alta { background: var(--laranja); }
+.ficha-chamado-prioridade.chamado-prioridade-media { background: var(--amarelo); }
+.ficha-chamado-prioridade.chamado-prioridade-baixa { background: var(--cinza-500); }
+.ficha-chamado-detalhe { padding: 0 11px 10px; border-top: 1px solid var(--cinza-200); }
+.ficha-chamado-info { padding-top: 8px; font-size: 0.78rem; color: var(--cinza-500); }
+.ficha-chamado-descricao { margin: 6px 0 0; font-size: 0.85rem; white-space: pre-wrap; }
+
+/* Avaliações de NPS (Wootric) — bloco "Avaliações NPS" da Visão Geral (ver
+   construirFichaWootricCard em static/js/ficha.js). Mesma família visual do
+   .stat-tile/.info-item (cantos arredondados, sombra leve, barra de
+   destaque à esquerda) — aqui a cor da barra e do score vêm da faixa NPS
+   (detrator/neutro/promotor) em vez de --tile-accent fixo. */
+.ficha-wootric-lista { display: flex; flex-direction: column; gap: 8px; }
+.ficha-wootric-item {
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-left: 3px solid var(--wootric-accent, var(--cinza-300));
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  padding: 11px 13px;
+}
+.ficha-wootric-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ficha-wootric-data { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); }
+.ficha-wootric-score { font-size: 1.5rem; font-weight: 700; line-height: 1; flex-shrink: 0; }
+.ficha-wootric-score-unidade { font-size: 0.8rem; font-weight: 600; opacity: 0.7; }
+.ficha-wootric-item.wootric-score-promotor { --wootric-accent: var(--verde-escuro); }
+.ficha-wootric-item.wootric-score-neutro { --wootric-accent: var(--amarelo); }
+.ficha-wootric-item.wootric-score-detrator { --wootric-accent: var(--vermelho); }
+.ficha-wootric-score.wootric-score-promotor { color: var(--verde-escuro); }
+.ficha-wootric-score.wootric-score-neutro { color: var(--amarelo); }
+.ficha-wootric-score.wootric-score-detrator { color: var(--vermelho); }
+.ficha-wootric-comentario { margin: 8px 0 0; font-size: 0.85rem; color: var(--cinza-700); white-space: pre-wrap; }
+
+.ficha-progresso-bloco { margin-bottom: 16px; }
+.ficha-progresso-bloco:last-child { margin-bottom: 0; }
+.ficha-progresso-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.ficha-progresso-titulo h4 { margin: 0; font-size: 0.8rem; color: var(--cinza-500); text-transform: uppercase; letter-spacing: 0.03em; }
+.ficha-progresso-pct { font-size: 0.82rem; font-weight: 500; color: var(--cinza-500); }
+.progresso-alerta-atraso { color: var(--vermelho); font-weight: 700; font-size: 0.85rem; margin: 3px 0 6px; }
+
+.ficha-operacional summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; list-style: none; display: flex; align-items: center; gap: 6px; }
+.ficha-operacional summary::-webkit-details-marker { display: none; }
+.ficha-operacional summary::before { content: "▸"; font-size: 0.75rem; color: var(--cinza-500); transition: transform 0.15s; }
+.ficha-operacional[open] summary::before { transform: rotate(90deg); }
+.ficha-operacional-bloco { margin-top: 11px; }
+.ficha-operacional-bloco h4 { margin: 0 0 6px; font-size: 0.85rem; color: var(--cinza-700); }
+
+/* Dados cadastrais (Resumo do cliente): seções com subtítulo em vez de um
+   grid só — "Identificação" fica sem h4 (é a primeira), "Comercial" e
+   "Migração" ganham o mesmo subtítulo usado em Informações operacionais. */
+.ficha-dados-cadastrais h4 { margin: 13px 0 6px; font-size: 0.85rem; color: var(--cinza-700); }
+.ficha-dados-cadastrais h4:first-of-type { margin-top: 13px; }
+
+/* Cartões de NPS/Chamados da Visão Geral: o slot não gera caixa própria
+   (os cartões continuam filhos diretos da coluna, mesmo espaçamento) e
+   vazio não ocupa espaço. Ver preencherSlotFicha. */
+.ficha-slot { display: contents; }
+.ficha-painel .ficha-migracao-iniciar { width: auto; margin: 0; padding: 8px 18px; }
+.ficha-acoes .ficha-migracao-finalizar { width: auto; margin: 0; padding: 6px 14px; }
+.ficha-migracao-historico .ficha-painel { margin-bottom: 0; }
+
+/* Ficha cadastral (Visão Geral > Informações do Cliente) — formato CRM/ERP:
+   coluna principal com as seções do cadastro (mesmas do formulário) e
+   lateral com contatos, completude, documentos e credencial. Modo leitura
+   por padrão; "Editar" troca a página toda pra inputs (classe .editando). */
+.ficha-cad-barra { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 14px; padding: 10px 0; }
+.ficha-cad.editando .ficha-cad-barra { position: sticky; top: 0; z-index: 5; background: var(--fundo-pagina); }
+.ficha-cad-barra-titulo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ficha-cad-barra-titulo h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; color: var(--cinza-900); }
+.ficha-cad-barra-titulo span { font-size: 12.5px; color: var(--cinza-500); }
+.ficha-cad.editando .ficha-cad-barra-titulo span { color: var(--azul); font-weight: 500; }
+.ficha-cad-barra-acoes { display: flex; gap: 8px; flex-shrink: 0; }
+.ficha-cad-barra-acoes button { width: auto; margin: 0; padding: 7px 14px; font-size: 13px; font-weight: 600; border-radius: var(--radius); }
+.ficha-cad-btn-editar { display: inline-flex; align-items: center; gap: 6px; }
+
+.ficha-cad-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+.ficha-cad-lateral { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ficha-cad-lateral .ficha-painel { margin-bottom: 0; }
+@media (max-width: 1100px) {
+  .ficha-cad-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+.ficha-painel.ficha-cad-principal { padding: 0; overflow: visible; }
+.ficha-cad.editando .ficha-painel.ficha-cad-principal { border-color: var(--azul); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1); }
+.ficha-cad-secao { padding: 16px 20px 18px; margin: 0; }
+.ficha-cad-secao + .ficha-cad-secao { border-top: 1px solid var(--cinza-200); }
+.ficha-cad-secao-cabecalho { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.ficha-cad-secao-cabecalho h4 { margin: 0; font-size: 11.5px; line-height: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--cinza-500); }
+.ficha-cad-selo { font-size: 11px; line-height: 16px; padding: 1px 8px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-500); border: 1px solid var(--cinza-200); }
+
+.ficha-cad-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 24px; }
+.ficha-cad-campo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ficha-cad-campo-full { grid-column: 1 / -1; }
+.ficha-cad-rotulo { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--cinza-500); }
+.ficha-cad-valor { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--cinza-900); overflow-wrap: anywhere; white-space: pre-line; }
+.ficha-cad-valor.vazio { color: var(--cinza-300); }
+.ficha-cad-valor.travado { padding: 6px 9px; border-radius: var(--radius); background: var(--cinza-100); color: var(--cinza-500); cursor: not-allowed; }
+.ficha-cad-ajuda { font-size: 11px; line-height: 14px; color: var(--cinza-500); }
+
+/* .ficha-cad na frente: a regra global input[type="text"]... é mais
+   específica que uma classe sozinha e encolhia a fonte dos inputs. */
+.ficha-cad .ficha-cad-input,
+.ficha-cad .ficha-cad-combo input {
+  width: 100%; box-sizing: border-box; height: 36px; padding: 0 10px;
+  border: 1px solid var(--cinza-300); border-radius: var(--radius);
+  background: var(--painel); color: var(--cinza-900);
+  font-size: 14px; font-family: inherit;
+}
+.ficha-cad textarea.ficha-cad-input { height: auto; padding: 8px 10px; resize: vertical; min-height: 60px; }
+.ficha-cad .ficha-cad-input:focus,
+.ficha-cad .ficha-cad-combo input:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
+.ficha-cad .ficha-cad-combo input:disabled { background: var(--cinza-100); }
+
+.ficha-cad-indicadores .info-grid { margin: 0; }
+
+/* Lateral */
+.ficha-cad-contatos { display: flex; flex-direction: column; }
+.ficha-cad-contato { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; }
+.ficha-cad-contato + .ficha-cad-contato { border-top: 1px solid var(--cinza-200); }
+.ficha-cad-contato-textos { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ficha-cad-contato-nome { font-size: 14px; font-weight: 500; color: var(--cinza-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ficha-cad-contato-nome.vazio { color: var(--cinza-300); font-weight: 400; }
+.ficha-cad-contato-wpp { flex-shrink: 0; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #25d366; background: rgba(37, 211, 102, 0.12); text-decoration: none; transition: background 0.15s, color 0.15s; }
+.ficha-cad-contato-wpp:hover { background: #25d366; color: #ffffff; }
+
+.ficha-cad-completude-topo { display: flex; align-items: baseline; justify-content: space-between; }
+.ficha-cad-completude-topo h3 { margin: 0 0 8px; }
+.ficha-cad-completude-num { font-size: 13px; font-weight: 600; color: var(--cinza-700); }
+.ficha-cad-completude-trilho { height: 6px; border-radius: 999px; background: var(--cinza-200); overflow: hidden; }
+.ficha-cad-completude-barra { height: 100%; border-radius: 999px; background: var(--azul); transition: width 0.2s; }
+.ficha-cad-completude-barra.completo { background: var(--verde); }
+.ficha-cad-completude-falta { margin: 8px 0 0; font-size: 12px; line-height: 17px; color: var(--cinza-500); }
+
+:root[data-theme="dark"] .ficha-cad.editando .ficha-painel.ficha-cad-principal { box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15); }
+:root[data-theme="dark"] .ficha-cad-contato-wpp { background: rgba(37, 211, 102, 0.18); }
+
+/* Card de Documentos (ficha de entrada, contrato) — mesma linha ERP: ícone +
+   rótulo + status à esquerda, ações à direita; quebra em coluna no mobile. */
+.ficha-documentos-lista { display: flex; flex-direction: column; gap: 8px; }
+.ficha-documento-linha {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 11px; border-radius: 10px; background: #fafbfc; flex-wrap: wrap;
+}
+:root[data-theme="dark"] .ficha-documento-linha { background: var(--cinza-100); }
+.ficha-documento-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.ficha-documento-topo { display: flex; align-items: center; gap: 6px; font-size: 0.9rem; font-weight: 600; color: var(--cinza-900); }
+.ficha-documento-topo svg { flex-shrink: 0; color: var(--azul-escuro); }
+.ficha-documento-status { font-size: 0.82rem; color: var(--cinza-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-documento-status.ficha-documento-vazio { font-style: italic; }
+.ficha-documento-acoes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex-shrink: 0; }
+.ficha-documento-acoes .btn-secondary, .ficha-documento-acoes a.btn-secondary {
+  min-height: var(--btn-h-sm); padding: 0 var(--btn-px-sm); font-size: var(--btn-fs-sm);
+}
+@media (max-width: 640px) {
+  .ficha-documento-linha { flex-direction: column; align-items: stretch; }
+  .ficha-documento-acoes { justify-content: flex-start; }
+}
+
+.credencial-compacta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; font-weight: 500; padding: 12px; border-radius: 8px; border: 1px solid var(--cinza-200); }
+.credencial-compacta button { width: auto; margin-top: 0; margin-left: auto; }
+.credencial-compacta-ok { color: var(--verde-escuro); }
+.credencial-compacta-erro { color: var(--vermelho); }
+/* Vira ribbon colorido (fundo + borda no tom do status), mesma ideia do
+   mockup de "Indicadores Operacionais": mais fácil de notar que uma linha de
+   texto solta. */
+.credencial-compacta:has(.credencial-compacta-erro) { background: #fef2f2; border-color: #fecaca; }
+.credencial-compacta:has(.credencial-compacta-ok) { background: #f0fdf4; border-color: #bbf7d0; }
+:root[data-theme="dark"] .credencial-compacta:has(.credencial-compacta-erro) { background: rgba(185, 28, 28, 0.15); border-color: rgba(185, 28, 28, 0.4); }
+:root[data-theme="dark"] .credencial-compacta:has(.credencial-compacta-ok) { background: rgba(22, 101, 52, 0.18); border-color: rgba(22, 101, 52, 0.45); }
+
+.motivo-atraso { margin-top: 8px; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 8px; background: var(--painel); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); font-size: 0.85rem; display: flex; flex-direction: column; gap: 3px; }
+:root[data-theme="dark"] .motivo-atraso { background: var(--cinza-100); border-color: var(--cinza-200); }
+.motivo-atraso-linha { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; }
+.motivo-atraso-acao { color: var(--azul-escuro); font-weight: 600; font-size: 0.82rem; }
+.motivo-atraso-meta { color: var(--cinza-500); font-size: 0.76rem; }
+.motivo-atraso-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.motivo-atraso-form select, .motivo-atraso-form input { padding: 5px 6px; border: 1px solid var(--cinza-300); border-radius: var(--radius); background: var(--painel); color: var(--cinza-900); font-size: 0.82rem; margin: 0; }
+.motivo-atraso-form input { flex: 1; min-width: 144px; }
+.motivo-atraso-form .btn-primary { min-height: 32px; width: auto; margin: 0; padding: 5px 11px; font-size: 0.82rem; }
+.motivo-atraso > .btn-link-inline { align-self: flex-start; margin: 0; font-size: 0.8rem; }
+.ficha-timeline-toolbar-acoes { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; flex-shrink: 0; }
+.ficha-timeline-toolbar-acoes button { width: auto; display: inline-flex; align-items: center; gap: 4px; padding: 4px 8px; font-size: 0.78rem; }
+.ficha-timeline-toolbar-acoes button svg { flex-shrink: 0; }
+.ficha-timeline-filtro-tag { width: auto; min-width: 0; padding: 4px 6px; font-size: 0.78rem; }
+.ficha-suporte-toolbar { margin-bottom: 10px; }
+
+/* Enquanto uma sub-aba de lista do Histórico está ativa (Detalhado, CS,
+   Comercial, Suporte, Treinamento, Financeiro, NPS — todas usam
+   .ficha-chat-lista), o painel inteiro da Ficha trava na altura da tela e
+   só o container dos acontecimentos rola — sem isso a página inteira
+   também rolava (max-height: 68vh do chat virava um segundo scroll) e o
+   composer de comentário do Detalhado ficava solto no fim do conteúdo em
+   vez de travado embaixo. As outras abas da Ficha (Visão Geral, Marcos,
+   Timeline etc.) não ganham essa classe e continuam rolando a página
+   normalmente — Timeline é um board de colunas, não uma lista. */
+#tela-ficha-cliente.ficha-historico-detalhado-ativo {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+#tela-ficha-cliente.ficha-historico-detalhado-ativo #ficha-cliente-cabecalho { flex-shrink: 0; }
+#tela-ficha-cliente.ficha-historico-detalhado-ativo #ficha-cliente-corpo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-historico-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-subabas { flex-shrink: 0; }
+#tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-detalhado-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-bottom: 0;
+}
+#tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-chat-lista {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+#tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-detalhado-card > .ficha-historico-vazio { flex: 1; min-height: 0; }
+/* Abas da Ficha (todas as abas): primeira aba alinhada à esquerda com o
+   conteúdo e 16px até a barra de filtros/conteúdo. */
+#ficha-abas.ficha-subabas-navegador { padding: 0; margin-bottom: var(--esp-4); }
+.ficha-chat-mensagem-topo { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; font-size: 0.7rem; color: var(--cinza-500); }
+.ficha-chat-mensagem-tipo { padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+.ficha-chat-mensagem-tipo[data-tipo="chamado"] { background: #dbeafe; color: #1d4ed8; }
+.ficha-chat-mensagem-tipo[data-tipo="atendimento"] { background: #ccfbf1; color: #0f766e; }
+.ficha-chat-mensagem-tipo[data-tipo="registrado"] { background: #dcfce7; color: #15803d; }
+.ficha-comentario-rotulo { color: var(--cinza-500); }
+
+/* Topo do Detalhado: filtro segmentado Tudo/Acontecimentos/Comentários
+   (com contador) + legenda explicando a diferença entre os dois tipos. */
+.ficha-detalhado-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; flex-shrink: 0; }
+.ficha-detalhado-legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.72rem; color: var(--cinza-500); }
+.ficha-detalhado-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.ficha-detalhado-legenda-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--amarelo-escuro); }
+
+/* Ficha > Financeiro: linha do tempo dos boletos (12 primeiros meses) */
+.fin-boletos { margin-top: 16px; border-top: 1px solid #e5e7eb; padding-top: 12px; }
+.fin-boletos-topo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.fin-boletos-topo h4 { margin: 0; font-size: 14px; }
+.fin-boletos-topo span { font-size: 12px; color: #6b7280; }
+.fin-boletos-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.fin-boleto { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 1px solid #e5e7eb; border-radius: 6px; background: #f9fafb; font-size: 12px; }
+.fin-boleto-mes { color: #6b7280; }
+.fin-boleto strong { font-size: 13px; color: #111827; }
+.fin-boleto.atual { border-color: #2563eb; background: #eff6ff; }
+.fin-boleto.atual .fin-boleto-mes, .fin-boleto.atual strong { color: #1d4ed8; }
+.fin-boleto-tag { font-size: 11px; color: #2563eb; }
+@media (max-width: 700px) { .fin-boletos-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* Botão "Acontecimento" na barra do Detalhado, fora do balão (2026-12-01) */
+.ficha-detalhado-btn-acontecimento { margin-left: auto; }
+
+/* Menos espaço embaixo do título do cliente no cabeçalho da Ficha (2026-12-01) */
+#ficha-cliente-cabecalho { padding-bottom: 10px; }
+#ficha-cliente-cabecalho .ficha-header { margin-bottom: 0; }
+
+/* Sub-abas da Visão Geral com o mesmo espaçamento (2026-12-01): Financeiro
+   em cartões separados (título dentro de cada um, igual Visão Geral) e a
+   barra da Ficha cadastral sem respiro extra em cima. */
+.ficha-painel > .fin-boletos { margin-top: 0; border-top: none; padding-top: 0; }
+.fin-boletos-topo h3 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+/* Título "Ficha cadastral" na mesma distância das abas e no mesmo tamanho
+   do título de seção da Visão Geral. */
+.ficha-cad-barra { padding: 0; margin-bottom: 10px; }
+.ficha-cad-barra-titulo h3 { font-size: 1rem; font-weight: 700; }
+.ficha-painel > .fin-boletos > .fin-boletos-topo { margin-bottom: 12px; }
+/* Mesma altura de linha de título nas 3 sub-abas da Visão Geral
+   (2026-12-01): a barra da Ficha cadastral tem botão (Editar) e centralizava
+   o título mais pra baixo — todas as linhas de título ganham a mesma altura
+   mínima e alinhamento, então o título não "pula" ao trocar de aba. */
+.ficha-contatos-secao-titulo, .ficha-cad-barra { min-height: 34px; align-items: center; margin: 0 0 10px; padding: 0; }
+.ficha-contatos-secao-titulo h3, .ficha-cad-barra-titulo h3 { margin: 0; font-size: 1rem; line-height: 22px; font-weight: 700; }
+.ficha-cad-barra-acoes button { padding-top: 6px; padding-bottom: 6px; }
+/* Sub-abas da Visão Geral com cara de aba de navegador (2026-12-01).
+   Toda aba tem SEMPRE a mesma borda (1px, cor que muda) e a mesma altura —
+   o hover só troca cor, nunca borda/tamanho, senão a tela "dança". */
+/* Etapa 6 (2026-12-04): mantém a cara de aba de navegador, com menos
+   padding (as 9 abas possíveis cabem em 1366px com a lateral aberta). */
+.ficha-subabas.ficha-subabas-navegador { gap: 4px; align-items: flex-end; border-bottom: 1px solid var(--cinza-200); margin: 0 0 16px; padding: 0 6px; overflow: visible; flex-wrap: nowrap; }
+.ficha-subabas-navegador .ficha-subaba { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; height: 38px; margin: 0 0 -1px; padding: 0 10px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--cinza-500); background: transparent; border: 1px solid transparent; border-radius: 10px 10px 0 0; transition: background 0.15s ease, color 0.15s ease; }
+.ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 60%, transparent); color: var(--cinza-900); border-color: transparent; }
+.ficha-subabas-navegador .ficha-subaba.ativo,
+.ficha-subabas-navegador .ficha-subaba.ativo:hover:not(:disabled) { color: var(--cinza-900); font-weight: 600; background: var(--painel); border-color: var(--cinza-200); border-bottom-color: var(--painel); box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.04); z-index: 1; }
+.ficha-subabas-navegador .ficha-subaba.ativo::before { content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 2px; border-radius: 2px; background: var(--azul-escuro); }
+/* Reserva a largura do negrito: a aba não muda de tamanho ao ficar ativa. */
+.ficha-subabas-navegador .ficha-subaba-texto { display: inline-flex; flex-direction: column; align-items: center; }
+.ficha-subabas-navegador .ficha-subaba-texto::after { content: attr(data-texto); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; user-select: none; pointer-events: none; }
+.ficha-subaba-icone { font-size: 17px; line-height: 1; color: var(--cinza-400, var(--cinza-500)); }
+.ficha-subaba.ativo .ficha-subaba-icone { color: var(--azul-escuro); }
+/* Aba que foi pro "Mais ▾" */
+#ficha-abas .ficha-subaba.ficha-aba-no-mais { display: none; }
+.ficha-abas-mais { position: relative; flex-shrink: 0; display: flex; }
+.ficha-abas-mais.hidden { display: none; }
+.ficha-abas-mais-seta { font-size: 16px; line-height: 1; margin-left: -2px; }
+.ficha-abas-mais-menu { position: absolute; top: 100%; right: 0; z-index: 30; min-width: 190px; margin-top: var(--esp-1); padding: var(--esp-1); display: flex; flex-direction: column; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 10px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.ficha-abas-mais-menu.hidden { display: none; }
+.ficha-abas-mais-item { width: 100%; margin: 0; display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); background: none; border: none; border-radius: 6px; color: var(--cinza-700); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
+.ficha-abas-mais-item:hover { background: var(--cinza-100); color: var(--cinza-900); }
+.ficha-abas-mais-item.ativo { color: var(--azul-escuro); font-weight: 600; }
+.ficha-abas-mais-item.ativo .ficha-subaba-icone { color: var(--azul-escuro); }
+
+/* Sem linha entre o cabeçalho da Ficha e as abas (2026-12-01) */
+#ficha-cliente-cabecalho { box-shadow: none; border-bottom: none; }
+/* Abas inativas com fundo bem clarinho, pra dar pra ver o formato de cada aba. */
+.ficha-subabas-navegador .ficha-subaba:not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 35%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
+.ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
+.ficha-flag-painel-yellow { background: #fffbeb; border-color: #fcd34d; }
+.ficha-flag-painel-black { background: #f4f4f5; border-color: #a1a1aa; border-left-color: #18181b; }
+
+/* =====================================================================
+   Painel lateral "Notas" da Ficha (2026-12-04) — drawer POR CIMA do
+   conteúdo (position: fixed): não empurra nem redimensiona a página, então
+   nenhuma aba muda de layout ao abrir/fechar. Fica abaixo dos modais
+   (.overlay, z-index 50) pra "Registrar como acontecimento" abrir por cima.
+   ===================================================================== */
+.painel-notas-fundo { position: fixed; inset: 0; z-index: 40; background: rgba(17, 24, 39, 0.25); }
+.painel-notas { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; width: 380px; max-width: calc(100vw / var(--ui-zoom)); display: flex; flex-direction: column; background: var(--painel); border-left: 1px solid var(--cinza-200); box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12); }
+.painel-notas-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: var(--esp-3) var(--esp-4); border-bottom: 1px solid var(--cinza-200); flex-shrink: 0; }
+.painel-notas-topo h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--cinza-900); }
+.painel-notas-contador { color: var(--cinza-500); font-weight: 500; }
+.painel-notas-fechar { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: none; border: none; border-radius: 8px; color: var(--cinza-500); cursor: pointer; }
+.painel-notas-fechar:hover { background: var(--cinza-100); color: var(--cinza-900); }
+.painel-notas-lista { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--esp-3); padding: var(--esp-4) var(--esp-4) var(--esp-3); }
+/* Chat: poucas notas ficam encostadas na caixa (sem vão no meio). */
+.painel-notas-lista > :first-child { margin-top: auto; }
+.painel-notas-rodape { flex-shrink: 0; padding: 0 var(--esp-4) var(--esp-4); }
+@media (max-width: 640px) {
+  /* left/right 0 em vez de 100vw: 100vw inclui o espaço reservado da
+     barra de rolagem e o painel vazava alguns px pra fora. */
+  .painel-notas { left: 0; width: auto; border-left: none; }
+}

@@ -1,0 +1,112 @@
+/* quebra-string-suntech.css — Quebra-String Suntech (static/js/quebra-string-suntech.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+/* "Ver posição no mapa": barra fina colada no topo da tabela (ação do resultado), link pequeno à direita. */
+.quebra-string-tabela-barra { display: flex; justify-content: flex-end; margin: 0 0 3px; }
+.quebra-string-mapa {
+  color: var(--azul);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+.quebra-string-mapa:hover { text-decoration: underline; }
+
+/* Título da faixa ("Tokens Extraídos"): pequeno, no mesmo estilo dos rótulos da tela. */
+.quebra-string-bytes-titulo {
+  margin-bottom: 2px;
+  font-family: "Inter", "Segoe UI", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--cinza-500);
+}
+
+/* Faixa de bytes: cada byte/token é clicável e leva até a linha da tabela. */
+.quebra-string-byte { cursor: pointer; }
+.quebra-string-byte:hover { background: var(--cinza-200); }
+.quebra-string-byte.sel { background: #bfdbfe; color: #1e3a8a; }
+:root[data-theme="dark"] .quebra-string-byte.sel { background: #1e3a8a; color: #dbeafe; }
+
+/* Tabela: linhas sem informação apagadas; linha escolhida pelo clique num byte em destaque. */
+table.quebra-string-tabela tr.qs-linha-vazia td { opacity: 0.45; }
+
+/* Badges de status no valor final. */
+.qs-badge { display: inline-block; padding: 0 6px; border-radius: 999px; line-height: 1.6; }
+.qs-badge.qs-ok { background: #dcfce7; color: #166534; }
+.qs-badge.qs-neutro { background: var(--cinza-200); color: var(--cinza-700); }
+.qs-badge.qs-alerta { background: #fef3c7; color: #92400e; }
+.qs-badge.qs-perigo { background: #fee2e2; color: #991b1b; }
+:root[data-theme="dark"] .qs-badge.qs-ok { background: #14532d; color: #bbf7d0; }
+:root[data-theme="dark"] .qs-badge.qs-alerta { background: #4a3b12; color: #fde68a; }
+:root[data-theme="dark"] .qs-badge.qs-perigo { background: #4c1d1d; color: #fecaca; }
+
+/* Barrinha de bateria ao lado do texto. */
+.qs-bateria {
+  display: inline-block;
+  vertical-align: middle;
+  width: 38px;
+  height: 5px;
+  margin-left: 6px;
+  border-radius: 3px;
+  background: var(--cinza-200);
+  overflow: hidden;
+}
+.qs-bateria > span { display: block; height: 100%; }
+.qs-bateria > .qs-ok { background: #16a34a; }
+.qs-bateria > .qs-alerta { background: #d97706; }
+.qs-bateria > .qs-perigo { background: #dc2626; }
+.quebra-string-byte {
+  display: inline-block;
+  margin-right: 2px;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.quebra-string-byte.hl { background: #fbbf24; color: #1f2937; }
+
+.quebra-string-aviso {
+  margin: 0 0 6px;
+  padding: 5px 8px;
+  border-left: 2px solid #d97706;
+  border-radius: var(--radius);
+  background: #fffbeb;
+  font-size: 0.8rem;
+  color: #92400e;
+}
+:root[data-theme="dark"] .quebra-string-aviso { background: #3a2a10; color: #fcd34d; }
+
+/* Tabela: o cabeçalho trava logo abaixo da faixa de bytes (--qs-topo = altura da
+   faixa, medida no JS) e textos longos quebram linha em vez de estourar a largura. */
+table.quebra-string-tabela { font-size: 0.8rem; }
+table.quebra-string-tabela th {
+  position: sticky;
+  /* 14px acima da faixa + altura da faixa + 14px de espaço até o cabeçalho. */
+  top: calc(var(--qs-topo, 1px) + 22px);
+  z-index: 1;
+  box-shadow: inset 0 -1px 0 var(--cinza-200);
+}
+table.quebra-string-tabela th, table.quebra-string-tabela td { padding: 4px 8px; white-space: normal; vertical-align: top; }
+table.quebra-string-tabela td:first-child { width: 28%; color: var(--cinza-700); }
+table.quebra-string-tabela td:nth-child(2) { width: 32%; font-family: monospace; word-break: break-all; }
+table.quebra-string-tabela td:last-child { width: 40%; font-weight: 500; overflow-wrap: anywhere; }
+table.quebra-string-tabela tbody tr:nth-child(even) td { background: var(--cinza-100); }
+table.quebra-string-tabela tbody tr:hover td { background: #f0f7ff; }
+:root[data-theme="dark"] table.quebra-string-tabela tbody tr:hover td { background: #1e2a42; }
+table.quebra-string-tabela tbody tr.qs-linha-selecionada td {
+  background: #bfdbfe;
+  opacity: 1;
+}
+table.quebra-string-tabela tbody tr.qs-linha-selecionada td:first-child {
+  box-shadow: inset 4px 0 #2563eb;
+  color: #1e40af;
+  font-weight: 700;
+}
+:root[data-theme="dark"] table.quebra-string-tabela tbody tr.qs-linha-selecionada td {
+  background: #1e3a5f;
+}
+:root[data-theme="dark"] table.quebra-string-tabela tbody tr.qs-linha-selecionada td:first-child {
+  box-shadow: inset 4px 0 #60a5fa;
+  color: #bfdbfe;
+}
+.quebra-string-bruto-ativo { cursor: help; text-decoration: underline dotted var(--cinza-300); text-underline-offset: 3px; }
+table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef3c7; }
+:root[data-theme="dark"] table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #4a3b12; }
+.quadro-tarefas-board .flags-card.bloqueado { cursor: pointer; user-select: none; -webkit-user-drag: none; }

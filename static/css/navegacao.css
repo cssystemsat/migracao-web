@@ -1,0 +1,371 @@
+/* navegacao.css — topbar, sidebar, busca global e menu do usuário (static/js/navegacao.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+.topbar {
+  grid-area: topbar;
+  height: 56px;
+  /* backdrop-filter cria stacking context próprio — sem z-index aqui, o
+     .app-body (content) pinta por cima da topbar inteira (DOM depois dela),
+     inclusive de dropdowns com z-index alto dentro dela (ex.: notificações,
+     menu do usuário) mesmo sendo "mais acima" na ordem visual. */
+  position: relative;
+  z-index: 10;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-bottom: none;
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+:root[data-theme="dark"] .topbar { background: rgba(22, 28, 43, 0.9); }
+
+/* Topbar mais enxuta — o espaço ao lado da sidebar em altura total é menor
+   do que a largura cheia de antes, então os elementos do topo (login,
+   busca, botões) ficam menores aqui pra não quebrar linha. */
+.topbar button {
+  padding: 4px 8px;
+  font-size: 0.78rem;
+}
+.topbar .btn-engrenagem-usuario {
+  width: 24px;
+  height: 24px;
+  font-size: 0.9rem;
+  /* Zera o padding do ".topbar button" acima — senão a foto fica encolhida
+     dentro do padding e o círculo do botão nunca a recorta (fica quadrada). */
+  padding: 0;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+/* Com foto, a troca de fundo do hover nem aparece — o anel é o que sinaliza. */
+.topbar .btn-engrenagem-usuario:hover,
+.topbar .btn-engrenagem-usuario:focus-visible {
+  box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px var(--azul);
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar .btn-engrenagem-usuario { transition: none; }
+  .topbar .btn-engrenagem-usuario:hover { transform: none; }
+}
+
+.topbar-direita { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.app-usuario-nome { font-weight: 600; }
+
+.app-usuario-menu { position: relative; }
+
+/* Botões de ícone soltos da topbar (tema). */
+.topbar-icone-btn { width: 28px; height: 28px; padding: 0; background: none; border: none; border-radius: 4px; color: #475569; display: flex; align-items: center; justify-content: center; position: relative; }
+.topbar-icone-btn:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.topbar-icone-btn .material-symbols-outlined { font-size: 20px; }
+.topbar-icone-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+/* Sininho de notificações — sem pop-up de propósito, só o contador +
+   painel ao clicar (ver app.py, seção NOTIFICAÇÕES). */
+.notif-menu { position: relative; }
+.notif-dropdown-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 11px;
+  border-bottom: 1px solid var(--cinza-200);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Avatar + nome/cargo do usuário (antes só o avatar sozinho). */
+.topbar-usuario-btn { display: flex; align-items: center; gap: 8px; padding: 2px; background: none; border: none; border-radius: var(--radius); }
+.topbar-usuario-btn:hover:not(:disabled) { background: var(--cinza-100); }
+.topbar-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #0f326d;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.topbar-usuario-btn:hover:not(:disabled) .topbar-avatar,
+.topbar-usuario-btn:focus-visible .topbar-avatar {
+  box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px var(--azul);
+}
+.topbar-usuario-texto { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
+.topbar-usuario-texto .topbar-usuario-nome { font-size: 12px; line-height: 15px; font-weight: 500; color: #0f172a; }
+@media (max-width: 700px) {
+  .topbar-usuario-texto { display: none; }
+}
+.app-menu-usuario {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px 11px;
+  border-bottom: 1px solid var(--cinza-200);
+  font-size: 0.85rem;
+}
+.app-usuario-badge {
+  background: var(--azul);
+  color: var(--branco);
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.app-menu-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 8px 11px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--cinza-700);
+  font-size: 0.85rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+.app-menu-item:hover { background: var(--cinza-100); }
+
+.app-menu-tema { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: default; }
+
+/* --- FASE 1: nova navegação (topbar + sidebar de 4 áreas + Dashboard) --- */
+
+.topbar-esquerda { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+
+.topbar-marca { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 2px; border: none; border-radius: var(--radius); background: none; color: inherit; font: inherit; text-align: left; }
+.topbar-marca:hover:not(:disabled) { background: var(--cinza-100); }
+.topbar-marca-icone { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 4px; background: #0f326d; color: #fff; flex-shrink: 0; }
+.topbar-marca-icone .material-symbols-outlined { font-size: 18px; }
+.topbar-marca-nome { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--cinza-900); white-space: nowrap; }
+
+.topbar-divisor { width: 1px; height: 20px; background: #e2e8f0; flex-shrink: 0; }
+.topbar-divisor-sm { height: 16px; }
+
+/* Breadcrumb — "Clientes / <nome do cliente>" só aparece na Ficha (ver
+   atualizarTituloTopbar); nas outras telas é só o nome da tela mesmo. */
+.topbar-breadcrumb { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 20px; }
+.topbar-breadcrumb-raiz { color: var(--cinza-700); text-decoration: none; white-space: nowrap; }
+.topbar-breadcrumb-raiz:hover { color: var(--azul); text-decoration: underline; }
+.topbar-breadcrumb-sep { color: var(--cinza-500); }
+.topbar-breadcrumb-atual { font-size: 16px; font-weight: 600; color: var(--cinza-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+.topbar-busca { width: 288px; max-width: calc(32vw / var(--ui-zoom)); min-width: 0; position: relative; }
+@media (max-width: 900px) {
+  .topbar-busca { display: none; }
+}
+.topbar-busca input::placeholder { color: #94a3b8; }
+.topbar-busca input:focus { background: var(--painel); outline: none; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
+.topbar-busca-icone { position: absolute; left: 14px; top: 5px; color: #94a3b8; pointer-events: none; }
+.topbar-busca-atalho {
+  position: absolute;
+  right: 8px;
+  top: 2px;
+  display: flex;
+  align-items: center;
+  width: auto;
+  height: 20px;
+  box-sizing: border-box;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #94a3b8;
+  background: #fff;
+  border: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  border-radius: 2px;
+  padding: 2px 6px;
+  pointer-events: none;
+}
+.topbar-busca input:focus ~ .topbar-busca-atalho { display: none; }
+
+/* Lista de resultados da busca global (ir para o cliente). */
+.busca-global-resultados { position: absolute; top: calc(100% + 5px); left: 0; right: 0; min-width: 224px; max-height: 288px; overflow-y: auto; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); padding: 3px; z-index: 60; }
+.topbar .busca-global-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; margin: 0; padding: 6px 8px; border: none; border-radius: 6px; background: transparent; color: var(--cinza-900); text-align: left; cursor: pointer; font-size: 0.82rem; }
+.topbar .busca-global-item.ativo, .topbar .busca-global-item:hover:not(:disabled) { background: var(--cinza-100); opacity: 1; }
+.busca-global-nome { font-weight: 600; }
+.busca-global-meta { font-size: 0.7rem; color: var(--cinza-500); }
+.busca-global-vazio { padding: 8px; font-size: 0.8rem; color: var(--cinza-500); }
+
+.sidebar {
+  grid-area: sidebar;
+  width: 256px;
+  flex-shrink: 0;
+  background: var(--painel);
+  border-right: none;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: width 0.3s ease;
+}
+/* Marca e controle de recolher compartilham o topo da sidebar. */
+.sidebar-topo-linha {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  box-sizing: border-box;
+  padding: 0 12px;
+  gap: 8px;
+  border-bottom: none;
+  flex-shrink: 0;
+}
+.sidebar-marca {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  min-width: 0;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.sidebar-marca-imagem { display: block; width: min(100%, 110px); height: 40px; object-fit: contain; }
+.sidebar-marca-escura { display: none; }
+:root[data-theme="dark"] .sidebar-marca-clara { display: none; }
+:root[data-theme="dark"] .sidebar-marca-escura { display: block; }
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  margin-left: 0;
+  background: none;
+  border: none;
+  color: var(--cinza-700);
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+/* :not(:disabled) pra ganhar do button:hover geral (fundo azul, sumia o ícone). */
+.sidebar-toggle:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.sidebar-toggle .material-symbols-outlined { font-size: 18px; }
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 24px);
+  margin: 0 12px;
+  text-align: left;
+  padding: 5px 12px;
+  height: 34px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: none;
+  border: none;
+  color: var(--cinza-700);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  transition: background 0.12s, color 0.12s;
+}
+.sidebar-item:hover:not(:disabled) { background: var(--cinza-100); }
+.sidebar-item.ativo { background: #eff6ff; color: #2563eb; font-weight: 600; }
+:root[data-theme="dark"] .sidebar-item.ativo { background: rgba(37, 99, 235, 0.18); color: #93c5fd; }
+.sidebar-item-icone { flex-shrink: 0; font-size: 15px; width: 15px; text-align: center; color: var(--cinza-700); }
+.sidebar-item.ativo .sidebar-item-icone { color: #2563eb; }
+:root[data-theme="dark"] .sidebar-item.ativo .sidebar-item-icone { color: #93c5fd; }
+.sidebar-item-texto { white-space: nowrap; }
+.sidebar-grupo { display: flex; flex-direction: column; gap: 1px; }
+.sidebar-grupo-toggle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: calc(100% - 24px);
+  height: 36px;
+  margin: 0 12px;
+  padding: 5px 12px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--cinza-700);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: left;
+}
+.sidebar-grupo-toggle:hover:not(:disabled) { background: var(--cinza-100); }
+.sidebar-grupo-toggle.ativo { color: var(--cinza-900); }
+.sidebar-grupo-toggle .sidebar-item-icone { font-size: 18px; width: 18px; }
+.sidebar-grupo-seta { margin-left: auto; font-size: 18px; color: #94a3b8; transition: transform 0.15s ease; }
+.sidebar-grupo-toggle[aria-expanded="false"] .sidebar-grupo-seta { transform: rotate(-90deg); }
+.sidebar-subnav { display: flex; flex-direction: column; gap: 1px; margin: 0 12px 3px 38px; padding-left: 10px; border-left: 2px solid #e8eef6; }
+:root[data-theme="dark"] .sidebar-subnav { border-left-color: var(--cinza-200); }
+.sidebar-subitem { width: 100%; margin: 0; height: 32px; padding: 4px 8px; gap: 10px; }
+.sidebar-subitem .sidebar-item-icone { font-size: 15px; }
+.sidebar-subitem .sidebar-item-texto { overflow: hidden; text-overflow: ellipsis; }
+#sidebar-raiz { order: 2; display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; }
+
+/* Rótulo de seção ("Navegação geral" / "Contexto operacional"). */
+/* nowrap+overflow sempre ligados (não só quando .recolhida) — a sidebar
+   anima a largura em 0.3s, então sem isso o texto quebra em 2 linhas no
+   meio da transição (largura ainda estreita) e só vira 1 linha no final. */
+.sidebar-secao-titulo { padding: 4px 8px; margin: 0 12px; font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.33px; color: #94a3b8; white-space: nowrap; overflow: hidden; }
+#sidebar-raiz > .sidebar-secao-titulo { margin-top: 12px; }
+/* Recolhido: o texto do rótulo some, mas o espaço de uma linha continua lá —
+   senão os ícones de "Navegação geral" colam direto embaixo dos de
+   "Contexto operacional". white-space+overflow trava a altura numa linha só
+   (sem isso o texto quebra na largura estreita e o espaço fica maior). */
+.sidebar.recolhida .sidebar-secao-titulo { color: transparent; white-space: nowrap; overflow: hidden; }
+
+/* "Voltar" — vive dentro de .sidebar-topo-linha, ao lado do botão de
+   recolher (ver acima); só aparece na Ficha. */
+.sidebar-voltar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: calc(100% - 24px);
+  margin: 4px 12px 0;
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--cinza-700);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  text-align: left;
+  flex-shrink: 0;
+}
+.sidebar-voltar-invisivel { visibility: hidden; pointer-events: none; }
+.sidebar-voltar .sidebar-item-icone { font-size: 12px; width: 12px; color: var(--cinza-700); }
+.sidebar-voltar:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.sidebar.recolhida .sidebar-topo-linha { justify-content: flex-start; padding: 0 12px; gap: 0; }
+.sidebar.recolhida .sidebar-marca { display: none; }
+.sidebar.recolhida .sidebar-toggle { width: 24px; height: 24px; margin-left: 0; }
+
+.sidebar.recolhida { width: 51px; }
+.sidebar.recolhida .sidebar-item,
+.sidebar.recolhida .sidebar-grupo-toggle { justify-content: center; padding: 8px; }
+.sidebar.recolhida .sidebar-voltar { justify-content: center; width: calc(100% - 12px); margin: 4px 6px 0; padding: 8px; }
+.sidebar.recolhida .sidebar-item-texto,
+.sidebar.recolhida .sidebar-grupo-seta,
+.sidebar.recolhida .sidebar-subnav { display: none; }
+.sidebar.recolhida .sidebar-grupo-toggle { width: calc(100% - 12px); margin: 0 6px; }
+.sidebar.recolhida .sidebar-item { width: calc(100% - 12px); margin: 0 6px; }
+.sidebar.recolhida .sidebar-grupo-toggle .sidebar-item-icone { width: 18px; }
+
+/* Layout compacto nas telas de Implantação e Migração (classe posta no body
+   por marcarTelaListaCompacta) — menos moldura em volta = mais cards no
+   Kanban. As duas telas compartilham a classe base .migracao-toolbar, então
+   as regras abaixo valem pras duas (implantacao-toolbar só soma ajustes
+   extras específicos da Implantação). */
+.tela-lista-compacta #tela-saida-wrapper .saida-corpo { border: none; padding: 0; background: transparent; }
+.tela-lista-compacta #tela-saida-wrapper { min-height: 0; }

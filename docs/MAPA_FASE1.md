@@ -76,6 +76,77 @@ Arquivo que ficar muito pequeno (ex.: `conversores/uo.css`) pode ir para o
 bloco a bloco (com a linha de origem de cada bloco) fica pronto depois da
 escolha, porque depende dela.
 
+### Resultado (06/12/2026, feito)
+
+17 arquivos em `static/css/`, carregados por `templates/partes/estilos.html`
+nos três templates, nesta ordem: `base`, `acesso`, `navegacao`, `crm`,
+`dashboard`, `implantacao`, `migracao`, `equipe`, `usuarios`,
+`quebra-string`, `quebra-string-suntech`, `conversores/kml`,
+`ferramentas`, `ficha`, `ficha-historico`, `ficha-abas`,
+`ajustes-gerais`.
+
+Diferenças em relação ao plano:
+
+- **Conversores de planilha:** só o KML tem CSS próprio. Os outros 7 dividem
+  as mesmas classes (`convcli-*` é reaproveitado por todos), então ficaram no
+  `ferramentas.css`.
+- **`acesso.css`:** login e troca de senha, que não têm JS.
+- **`ajustes-gerais.css`, por último:** a barra de filtros padrão (bloco de
+  2026-12-02) e os ajustes do fim do arquivo foram escritos para vencer o
+  estilo próprio de cada tela (`.implantacao-toolbar`, `.churn-topbar`, o
+  combobox do Quadro de tarefas). No `base.css` eles perderiam.
+- **Movidos para o `base.css` por causa da ordem:** `input:disabled`
+  (precisa vencer 3 regras anteriores e perder para 4 posteriores), e as 3
+  anteriores junto: o componente `.switch-tema`, `.quebra-string-acoes
+  select` e `.topbar-busca input`. Também foram para o base, por serem
+  componentes de várias telas: `.btn-icone`, `.area-card`, `.info-item`,
+  `.botoes`, `.dashboard-tiles` e todo o Sistema Unificado de Botões.
+- **Ficha:** `.ficha-objetivos-*` que convivem com `.ficha-painel` ficaram no
+  `ficha.css`; `.ficha-flag-painel-*` no `ficha-historico.css`.
+
+Provas:
+
+1. **Mesmas regras:** relendo os arquivos com o mesmo parser, os 2.446 blocos
+   de topo são exatamente os do original (texto idêntico), sem bloco a mais ou
+   a menos. `git diff --color-moved` marca 5.840 das 5.850 linhas como
+   movidas; o resto são os cabeçalhos de cada arquivo e o caminho das fontes
+   (`fonts/` → `../fonts/`, porque o arquivo mudou de pasta).
+2. **Conflitos de ordem:** 142.982 pares de regras mudam de ordem e declaram
+   a mesma propriedade com valor diferente e mesma especificidade. Rodando
+   todos os seletores (sem estados como `:hover`, `:not`, `:has` e tema,
+   o que só aumenta o que eles pegam) nas 50 telas e nos 3 perfis, **nenhum**
+   par pega um mesmo elemento.
+3. **Estilo calculado:** `getComputedStyle` (mais `::before`, `::after`,
+   `::placeholder`, `::marker`) de todos os elementos do documento (telas e
+   modais escondidos inclusos) em 50 páginas, 3 perfis (`adm`, `analista`,
+   `visualizacao`) e 2 temas, mais login e troca de senha: 304 páginas, ~1,1
+   milhão de elementos, **zero diferenças** (fora o `<head>`, que ganhou os
+   `<link>`). O único ruído entre duas rodadas "antes" foram as partículas
+   animadas do login.
+4. **Churn em React:** captura da tela inteira nos dois temas, idêntica pixel
+   a pixel a uma captura de antes (os gráficos variam 1–5 pixels de
+   antialiasing entre rodadas, antes e depois).
+
+Linhas do `style.css` original (commit `2daf4a0`) em cada arquivo:
+
+- **`base.css`** (63 trechos): 1–107, 113–218, 294–477, 480, 483–487, 491, 493–531, 568–591, 597–609, 625–629, 751–752, 765, 795–804, 814–832, 843–844, 870–912, 924, 983–991, 1001–1004, 1017–1031, 1224–1235, 1273–1294, 1355–1358, 1388–1391, 1426–1441, 1512, 1538–1566, 1696–1697, 1718, 1748–1787, 2264–2283, 2508–2523, 2558–2560, 2735–2737, 2755, 2863–2876, 2886–2888, 2920–2930, 3011–3013, 3137–3147, 3284, 3357–3361, 3363–3371, 3374–3377, 3492–3502, 3511–3524, 3530, 3539–3541, 3674–3684, 3708, 4106–4107, 4110–4112, 4193–4195, 4424–4428, 4439–4440, 4574, 4834, 5291–5294, 5303–5306, 5340–5343, 5346, 5546–5547, 5775–5779
+- **`acesso.css`** (3 trechos): 1298–1354, 1360–1387, 1392–1424
+- **`navegacao.css`** (14 trechos): 220–242, 267–292, 1080–1092, 1109–1118, 1195–1214, 1217–1218, 1220–1222, 1236–1267, 1272, 2477–2501, 2524–2556, 2562–2677, 2684–2733, 3289–3295
+- **`crm.css`** (25 trechos): 610–623, 3543–3652, 4400–4402, 4443–4452, 5103–5168, 5309–5311, 5330, 5344, 5387–5389, 5401–5420, 5423–5427, 5430–5434, 5436–5439, 5444–5446, 5451–5500, 5528–5529, 5680–5684, 5692–5693, 5709–5710, 5712, 5717–5721, 5760, 5807–5811, 5813–5816, 5847–5852
+- **`dashboard.css`** (9 trechos): 593–596, 646–750, 754–764, 767–793, 3285, 3287, 4634–4649, 4869, 5170–5176
+- **`implantacao.css`** (28 trechos): 534–537, 1491–1505, 1511, 1513–1536, 1568–1599, 3189, 3191, 3194, 3235, 3238, 3241–3243, 3246–3276, 3278–3280, 3282, 3286, 3300–3303, 3306–3311, 3654–3673, 3688–3706, 3709, 3711–3717, 3997–4005, 4010–4012, 4022–4033, 4113–4137, 4615–4616, 4619, 4650–4651
+- **`migracao.css`** (29 trechos): 533, 538–547, 833–841, 914–922, 1007–1015, 1296, 1442–1465, 1507–1508, 1601–1684, 1687–1694, 1699–1716, 1720–1746, 3128–3135, 3149–3188, 3190, 3192–3193, 3196–3234, 3236–3237, 3239–3240, 3245, 3277, 3281, 3297–3299, 3304–3305, 4441–4442, 4453, 4462–4470, 4617–4618, 4620–4621
+- **`equipe.css`** (19 trechos): 111, 1176–1193, 2849–2853, 3362, 4139–4171, 4394–4398, 4525, 4653–4752, 5178–5214, 5396–5399, 5421–5422, 5428–5429, 5435, 5440–5443, 5447–5450, 5531–5543, 5548–5550, 5556–5558, 5722–5725
+- **`usuarios.css`** (24 trechos): 110, 1077–1078, 1093–1108, 1119–1174, 1215–1216, 1219, 1467–1489, 2679–2683, 2754, 2757–2833, 3001–3007, 3344–3349, 3351–3353, 4039–4081, 4173–4185, 4583–4613, 5299–5301, 5307, 5312–5329, 5331–5339, 5345, 5347–5386, 5390–5394, 5551–5555
+- **`quebra-string.css`** (5 trechos): 2252–2263, 2284–2299, 2309–2317, 2364–2389, 2738–2740
+- **`quebra-string-suntech.css`** (4 trechos): 2300–2308, 2319–2361, 2390–2444, 5544
+- **`conversores/kml.css`** (10 trechos): 1894–1897, 1899, 2161–2189, 2192–2202, 2213, 2218, 2222–2224, 2228, 2446–2460, 2465–2474
+- **`ferramentas.css`** (32 trechos): 108–109, 244–265, 479, 481–482, 490, 492, 549–566, 631–644, 805–812, 846–868, 925–981, 993–999, 1033–1075, 1789–1893, 1898, 1900–2159, 2190–2191, 2203–2212, 2214–2217, 2219–2221, 2225–2227, 2229–2250, 2461–2464, 2475, 2503–2507, 2855–2862, 2877–2885, 2889–2919, 2932–3000, 3008–3010, 3014–3126, 3195
+- **`ficha.css`** (47 trechos): 1268–1270, 2741–2753, 2834–2847, 3313–3343, 3350, 3354–3355, 3372, 3379–3422, 3487–3490, 3504–3510, 3526–3529, 3531–3538, 3718–3720, 3723, 3892–3894, 3933–3952, 3986–3988, 3990, 3992–3996, 4082–4105, 4108, 4187–4192, 4197–4204, 4223–4393, 4404–4407, 4413, 4415, 4418, 4472–4524, 4527–4573, 4575–4581, 4623–4632, 4759–4763, 4871–4916, 4946–4948, 4994, 4997–5000, 5015, 5040–5042, 5049–5051, 5216–5228, 5237–5290, 5295–5297, 5513, 5515, 5727–5743, 5749–5753
+- **`ficha-historico.css`** (18 trechos): 488–489, 3525, 4754–4758, 4765–4833, 4835–4868, 4918–4945, 4950–4968, 4971–4993, 4995–4996, 5001–5014, 5016–5038, 5043–5048, 5052–5101, 5230–5235, 5501–5512, 5514, 5516–5527, 5744–5748
+- **`ficha-abas.css`** (25 trechos): 1005, 3424–3485, 3685–3687, 3710, 3721–3722, 3724–3891, 3895–3932, 3953–3985, 3989, 3991, 4006–4009, 4013–4021, 4034–4038, 4205–4221, 4409–4412, 4414, 4417, 4419–4423, 4429–4437, 4455–4460, 5755–5759, 5761–5774, 5780–5805, 5812, 5818–5846
+- **`ajustes-gerais.css`** (5 trechos): 5560–5679, 5685–5691, 5694–5708, 5711, 5713–5715
+
 ## 2. index.html
 
 Sem conflito. Cada tela e cada modal é um bloco contínuo, então o

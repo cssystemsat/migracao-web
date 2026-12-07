@@ -1,0 +1,321 @@
+/* ficha-historico.css — Histórico, notas e linha do tempo da Ficha (static/js/ficha-historico.js).
+   Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
+   regras dentro do arquivo é a do original. */
+.botoes button { text-align: left; background: var(--cinza-100); color: var(--cinza-900); border: 1px solid var(--cinza-200); }
+.botoes button:hover:not(:disabled) { background: var(--cinza-200); }
+.tag-resumo-bolinha { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+/* Timeline da Ficha (aba Histórico) — "Caminho do cliente" em zigue-zague,
+   mesmo formato do Acompanhamento de Cliente do kanban_dashboard_dev, mas
+   sempre pro cliente da Ficha (sem busca de cliente). */
+.ficha-timeline-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px 13px; flex-wrap: wrap; margin-bottom: 8px; }
+.ficha-timeline-toolbar > h3 { display: flex; align-items: center; gap: 6px; margin: 0; }
+
+/* Filtro "Excel" (AutoFiltro por exclusão, checkbox por valor) — usado nos
+   filtros de Tags/Setor da Timeline (ver construirFiltroExcelCheckbox). */
+.filtro-excel-wrap { position: relative; display: inline-block; }
+.filtro-excel-popover {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 190px; max-height: 260px;
+  overflow-y: auto; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18); padding: 6px;
+}
+.filtro-excel-item {
+  display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-radius: 5px; cursor: pointer;
+  font-size: 0.82rem; white-space: nowrap;
+}
+.filtro-excel-item:hover { background: #fafbfc; }
+:root[data-theme="dark"] .filtro-excel-item:hover { background: var(--cinza-100); }
+.filtro-excel-item input[type="checkbox"] { margin: 0; flex-shrink: 0; }
+.filtro-excel-item-todos { font-weight: 600; }
+.filtro-excel-separador { height: 1px; background: var(--cinza-200); margin: 4px 2px 6px; }
+.filtro-excel-bolinha { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* Legenda e botões ficam na mesma linha (space-between no toolbar) — só
+   quebra pra linha de baixo em telas estreitas, por causa do flex-wrap. */
+.ficha-timeline-legenda { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.68rem; color: var(--cinza-500); min-width: 0; }
+.ficha-timeline-legenda-titulo { font-weight: 700; letter-spacing: 0.06em; font-size: 0.64rem; color: var(--cinza-700); flex-shrink: 0; }
+.ficha-timeline-legenda-item { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.ficha-timeline-legenda-bolinha { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.12); }
+
+.ficha-timeline-corpo { background: #fafbfc; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 2px); padding: 10px 11px 5px; }
+:root[data-theme="dark"] .ficha-timeline-corpo { background: var(--cinza-100); }
+
+.ficha-timeline-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+.ficha-timeline-cabecalho-titulo { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.92rem; color: var(--azul-escuro); }
+.ficha-timeline-cabecalho-titulo svg { flex-shrink: 0; }
+.ficha-timeline-contador { font-size: 0.78rem; font-weight: 600; color: var(--cinza-500); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 999px; padding: 2px 8px; }
+
+/* gap: 24px substitui o espaço que antes vinha de .ficha-timeline-conector
+   (height: 24px, removido — virou só um badge posicionado por cima do
+   traçado SVG, ver atualizarTimelineCaminhoVisual em static/js/ficha-historico.js). */
+.ficha-timeline-caminho { display: flex; flex-direction: column; gap: 24px; position: relative; }
+.ficha-timeline-caminho > .placeholder { padding: 8px 0 13px; }
+
+/* Os itens ocupam a largura disponível com espaço reservado no lado da curva,
+   para que a descida permaneça dentro do container sem tocar nos rótulos. */
+.ficha-timeline-linha { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; padding: 6px calc(2px + var(--ficha-timeline-respiro-virada, 0px)) 3px; }
+.ficha-timeline-linha.invertida { flex-direction: row-reverse; }
+
+/* Traçado único "cobrinha" conectando Início + todos os acontecimentos, na
+   ordem do caminho — substitui a barra fixa por linha + a linha vertical
+   calculada em pixels (que não se redesenhava quando o sidebar retrátil
+   mudava a largura do container). O "d" do path é montado em JS
+   (atualizarTimelineCaminhoVisual), medindo a posição REAL de cada bolinha
+   via getBoundingClientRect, com cantos arredondados nas curvas — e
+   recalculado sempre que o container muda de tamanho (ResizeObserver),
+   inclusive ao recolher/expandir o sidebar. */
+.ficha-timeline-cobrinha-svg { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 0; overflow: visible; }
+.ficha-timeline-cobrinha-path { fill: none; stroke: var(--cinza-300); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ficha-timeline-inicio { display: flex; flex-direction: column; align-items: center; gap: 5px; flex-shrink: 0; position: relative; z-index: 1; }
+.ficha-timeline-inicio-rotulo, .ficha-timeline-item-rotulo { font-size: 0.76rem; font-weight: 600; line-height: 1.25; }
+.ficha-timeline-inicio-rotulo { color: var(--cinza-500); }
+.ficha-timeline-inicio-bolinha { width: 10px; height: 10px; flex: 0 0 10px; margin-block: 8px; border-radius: 50%; background: #f4b942; box-shadow: 0 0 0 3px #fdecc2; }
+.ficha-timeline-inicio-data, .ficha-timeline-item-data { font-size: 0.7rem; font-weight: 700; color: var(--cinza-500); white-space: nowrap; }
+
+.ficha-timeline-item { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px; flex: 1 1 0; min-width: 77px; max-width: 128px; }
+.ficha-timeline-item-bolinha { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--painel); box-shadow: 0 0 0 3px rgba(16, 42, 114, 0.12), 0 2px 6px rgba(16, 42, 114, 0.15); cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; padding: 0; }
+.ficha-timeline-item-bolinha:hover { transform: scale(1.1); box-shadow: 0 0 0 4px rgba(16, 42, 114, 0.16), 0 3px 8px rgba(16, 42, 114, 0.2); }
+.ficha-timeline-item-bolinha:focus-visible { outline: 2px solid var(--azul); outline-offset: 2px; }
+.ficha-timeline-item-rotulo { margin: 0; color: var(--cinza-900); line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: color 0.15s; }
+.ficha-timeline-item-bolinha[aria-expanded="true"] ~ .ficha-timeline-item-rotulo { color: var(--azul-escuro); }
+.ficha-timeline-item-detalhe { width: 100%; max-width: 168px; text-align: left; font-size: 0.72rem; line-height: 1.45; color: #fff; background: var(--azul-escuro); border-radius: 10px; padding: 8px 10px; box-shadow: 0 10px 24px rgba(16, 42, 114, 0.25); animation: ficha-timeline-detalhe-entrar 0.12s ease-out; }
+.ficha-timeline-item-detalhe p { margin: 0 0 3px; word-break: break-word; white-space: pre-wrap; }
+.ficha-timeline-item-detalhe p:last-child { margin-bottom: 0; }
+.ficha-timeline-item-detalhe-titulo { font-weight: 700; font-size: 0.76rem; margin-bottom: 5px !important; }
+.ficha-timeline-item-detalhe strong { color: #b9d7f5; font-weight: 600; }
+:root[data-theme="dark"] .ficha-timeline-item-detalhe { background: #1e3a8a; }
+:root[data-theme="dark"] .ficha-timeline-item-detalhe strong { color: #bfdbfe; }
+
+.ficha-timeline-gap { align-self: center; margin-top: 23px; flex-shrink: 0; white-space: nowrap; font-size: 0.64rem; font-weight: 700; color: var(--cinza-500); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 999px; padding: 2px 6px; position: relative; z-index: 1; }
+
+/* Badge "N dias" entre linhas do zigue-zague — mesma classe base
+   .ficha-timeline-gap acima, só que posicionado em cima do traçado SVG
+   (atualizarTimelineCaminhoVisual mede o ponto médio entre a última
+   bolinha de uma linha e a primeira da próxima e posiciona o badge ali). */
+.ficha-timeline-gap-entre-linhas { position: absolute; margin: 0; transform: translate(-50%, -50%); }
+
+:root[data-theme="dark"] .ficha-timeline-item-bolinha { border-color: var(--cinza-100); }
+:root[data-theme="dark"] .ficha-timeline-gap { background: var(--cinza-100); }
+
+@media (max-width: 760px) {
+  .ficha-timeline-linha, .ficha-timeline-linha.invertida { flex-direction: column; align-items: stretch; padding: 6px 2px 3px; }
+  .ficha-timeline-cobrinha-svg { display: none; }
+  .ficha-timeline-item { flex-direction: row; max-width: none; text-align: left; align-items: center; gap: 8px; }
+  .ficha-timeline-item-rotulo { -webkit-line-clamp: 2; }
+  .ficha-timeline-inicio-bolinha { margin-block: 0; }
+  .ficha-timeline-gap-entre-linhas { position: static; transform: none; }
+  .ficha-timeline-gap { align-self: flex-start; margin: 0 0 0 12px; }
+  .ficha-timeline-inicio { flex-direction: row; }
+}
+
+/* Aba Detalhado (Histórico) — acontecimentos em formato de chat: mais antigo
+   no topo, mais recente embaixo (igual mensagem chegando), aberto já rolado
+   pro final. Composer fixo embaixo pra registrar um novo acontecimento. */
+.ficha-chat-lista { display: flex; flex-direction: column; gap: 11px; max-height: calc(68vh / var(--ui-zoom)); min-height: 240px; overflow-y: auto; background: #fafbfc; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 4px); padding: 14px; margin-bottom: 10px; scroll-behavior: smooth; }
+:root[data-theme="dark"] .ficha-chat-lista { background: var(--cinza-100); }
+
+/* Histórico (2026-12-04): seletor [Timeline | Detalhado] no topo e, no
+   Detalhado, caixa de escrita → tipo → barra de filtros → avisos → lista.
+   Só a lista rola; o resto fica fixo (flex-shrink: 0). */
+/* Barra única do Histórico: [Timeline | Detalhado] + tipo + setor (+ tipo no
+   suporte) à esquerda; Tags + Atualizar + ⓘ à direita. */
+.ficha-historico-topo { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-2); margin-bottom: var(--esp-3); flex-shrink: 0; }
+.ficha-historico-topo-direita { display: flex; align-items: center; gap: var(--esp-2); margin-left: auto; }
+.ficha-historico-select { width: auto; max-width: 160px; height: 32px; margin: 0; padding: 0 28px 0 10px; font-size: 12px; border-radius: 8px; }
+.ficha-historico-topo .btn-secondary { height: 32px; padding-top: 0; padding-bottom: 0; }
+.ficha-historico-topo .ficha-historico-btn-icone { width: 32px; padding: 0; justify-content: center; }
+.ficha-historico-select.ativo { border-color: var(--brand); color: var(--brand); font-weight: 600; }
+.ficha-historico-info { font-size: 18px; color: var(--cinza-500); cursor: help; border-radius: 50%; }
+.ficha-historico-info:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+/* Caixa de escrita no rodapé: 1 linha vazia, cresce ao focar/digitar (até ~5). */
+.ficha-detalhado-card > .ficha-comentario-composer { margin-top: var(--esp-2); flex-shrink: 0; }
+.ficha-detalhado-card .ficha-comentario-composer-texto { max-height: 112px; }
+.ficha-detalhado-card .ficha-comentario-composer-texto:focus { min-height: 48px; }
+/* Uma linha: campo à esquerda, botões à direita; a dica do Ctrl+Enter só
+   aparece com o campo em uso. */
+.ficha-detalhado-card .ficha-comentario-composer { flex-direction: row; align-items: flex-end; gap: var(--esp-2); }
+.ficha-detalhado-card .ficha-comentario-composer-texto { flex: 1; min-width: 0; align-self: center; }
+.ficha-detalhado-card .ficha-comentario-composer-acoes { flex-shrink: 0; }
+.ficha-detalhado-card .ficha-comentario-composer:not(:focus-within) .ficha-comentario-composer-dica { display: none; }
+.ficha-detalhado-avisos { flex-shrink: 0; }
+.ficha-detalhado-avisos:empty { display: none; }
+.ficha-detalhado-avisos .placeholder { margin: 0 0 var(--esp-2); }
+.ficha-chat-mensagem-data { margin-left: auto; color: var(--cinza-500); white-space: nowrap; }
+.ficha-chat-mensagem-data + .ficha-chat-mensagem-editar { margin-left: 0; }
+
+/* Detalhado: lista sem moldura própria (fica só o cartão externo). */
+.ficha-detalhado-card .ficha-chat-lista { border: none; background: transparent; border-radius: 0; padding: var(--esp-1) 0; gap: var(--esp-2); margin-bottom: 0; }
+
+/* Cartão de acontecimento compacto: 2 linhas, faixa colorida à esquerda. */
+.ficha-detalhado-card .ficha-chat-mensagem { padding: var(--esp-1) var(--esp-3); }
+.ficha-detalhado-card .ficha-chat-mensagem.sintetico { border-style: solid; }
+.ficha-detalhado-card .ficha-chat-mensagem.com-descricao { cursor: pointer; }
+.ficha-chat-mensagem-linha1 { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; min-height: 24px; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tag { flex-shrink: 0; font-size: 0.7rem; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-titulo { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-data { flex-shrink: 0; font-size: 0.72rem; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-editado { flex-shrink: 0; font-size: 0.7rem; }
+.ficha-chat-mensagem-linha2 { display: flex; align-items: baseline; gap: var(--esp-2); min-width: 0; font-size: 0.74rem; color: var(--cinza-500); line-height: 1.5; }
+.ficha-chat-mensagem-linha2 .ficha-chat-mensagem-responsavel { margin: 0; padding: 0; border: none; flex-shrink: 0; align-self: center; font-size: inherit; }
+.ficha-chat-mensagem-linha2 .ficha-chat-mensagem-setor { padding: 0; border: none; background: none; font-weight: 500; color: var(--cinza-500); flex-shrink: 0; }
+.ficha-chat-mensagem-linha2 .ficha-chat-mensagem-sintetico-rotulo { flex-shrink: 0; font-style: italic; }
+.ficha-chat-mensagem-linha2 .ficha-chat-mensagem-descricao { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; color: var(--cinza-700); line-height: inherit; }
+.ficha-chat-mensagem.expandido .ficha-chat-mensagem-linha2 { flex-wrap: wrap; }
+.ficha-chat-mensagem.expandido .ficha-chat-mensagem-descricao { flex-basis: 100%; white-space: pre-wrap; word-break: break-word; }
+
+.ficha-chat-divisor { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; color: var(--cinza-500); }
+.ficha-chat-divisor::before, .ficha-chat-divisor::after { content: ""; flex: 1; height: 1px; background: var(--cinza-200); }
+.ficha-chat-divisor span { flex-shrink: 0; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; color: var(--cinza-500); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 999px; padding: 2px 10px; }
+
+/* Cada mensagem é "rail" (linha vertical contínua + bolinha, estilo timeline
+   clássica) + o cartão em si. A linha nasce/termina na bolinha de cada grupo
+   do mesmo dia (:has — navegadores modernos; sem isso a linha só fica alguns
+   px mais longa, não quebra nada). */
+.ficha-chat-item { display: flex; align-items: stretch; gap: 10px; }
+.ficha-chat-rail { position: relative; width: 11px; flex-shrink: 0; }
+.ficha-chat-rail::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: var(--cinza-200); transform: translateX(-50%); }
+.ficha-chat-divisor + .ficha-chat-item .ficha-chat-rail::before { top: 14px; }
+.ficha-chat-item:has(+ .ficha-chat-divisor) .ficha-chat-rail::before,
+.ficha-chat-item:last-child .ficha-chat-rail::before { bottom: calc(100% - 14px); }
+.ficha-chat-rail-ponto { position: absolute; left: 50%; top: 14px; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--painel); box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.1); z-index: 1; }
+/* Comentário: bolinha vazada (não é marco na linha do tempo, é conversa). */
+.ficha-chat-rail-ponto.comentario { background: var(--painel); border: 2px solid var(--cinza-300); box-shadow: none; width: 9px; height: 9px; }
+
+/* Acontecimento: cartão com faixa de cor à esquerda (cor da Tag/Setor, a
+   mesma da bolinha do rail — --ficha-chat-acento vem do JS). */
+.ficha-chat-mensagem { flex: 1; min-width: 0; background: var(--painel); border: 1px solid var(--cinza-200); border-left: 3px solid var(--ficha-chat-acento, var(--cinza-300)); border-radius: calc(var(--radius) + 2px); padding: 10px 13px 11px; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); transition: box-shadow 0.15s ease; }
+.ficha-chat-mensagem:hover { box-shadow: 0 3px 10px rgba(15, 23, 42, 0.08); }
+.ficha-chat-mensagem.sintetico { border-style: dashed; border-left-style: solid; box-shadow: none; }
+.ficha-chat-mensagem-setor { padding: 2px 7px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-weight: 600; border: 1px solid var(--cinza-200); }
+.ficha-chat-mensagem-tag { padding: 2px 7px; border-radius: 999px; font-weight: 700; }
+.ficha-chat-mensagem-sintetico-rotulo { font-style: italic; }
+.ficha-chat-mensagem-titulo { margin: 0 0 3px; font-weight: 700; font-size: 0.93rem; color: var(--cinza-900); line-height: 1.35; }
+.ficha-chat-mensagem-descricao { margin: 0; font-size: 0.85rem; color: var(--cinza-700); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.ficha-chat-mensagem-responsavel { display: flex; align-items: center; gap: 5px; margin: 8px 0 0; padding-top: 7px; border-top: 1px dashed var(--cinza-200); font-size: 0.74rem; color: var(--cinza-500); }
+.ficha-chat-mensagem-responsavel::before { content: ""; width: 12px; height: 12px; flex-shrink: 0; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E") center / contain no-repeat; }
+
+/* Comentário (só no Detalhado, não entra na Timeline): balão de conversa
+   com avatar de iniciais — visualmente diferente do cartão de acontecimento
+   pra ninguém confundir um com o outro. */
+.ficha-comentario { flex: 1; min-width: 0; display: flex; gap: 9px; align-items: flex-start; padding: 2px 0; }
+.ficha-comentario-avatar { flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em; color: var(--azul-escuro); background: color-mix(in srgb, var(--azul) 14%, var(--painel)); }
+.ficha-comentario-conteudo { flex: 1; min-width: 0; background: color-mix(in srgb, var(--azul) 5%, var(--painel)); border: 1px solid color-mix(in srgb, var(--azul) 14%, var(--cinza-200)); border-radius: 4px 12px 12px 12px; padding: 7px 11px 8px; }
+.ficha-comentario-topo { display: flex; align-items: baseline; gap: 5px; margin-bottom: 2px; font-size: 0.74rem; }
+.ficha-comentario-autor { font-weight: 700; color: var(--cinza-900); }
+.ficha-comentario-hora { color: var(--cinza-500); font-variant-numeric: tabular-nums; }
+.ficha-comentario-hora::before { content: "·"; margin-right: 5px; }
+/* Ações da nota: ícones no canto superior direito do balão, só no hover
+   (ou com foco). Em tela de toque: botão "⋯" que abre um menu. */
+.ficha-comentario-conteudo { position: relative; }
+.ficha-comentario-acoes { position: absolute; top: var(--esp-1); right: var(--esp-1); }
+.ficha-comentario-acoes-grupo { display: flex; gap: 2px; padding: 2px; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 8px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08); opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+.ficha-comentario:hover .ficha-comentario-acoes-grupo, .ficha-comentario-acoes:focus-within .ficha-comentario-acoes-grupo { opacity: 1; pointer-events: auto; }
+.ficha-comentario-acao { width: 24px; height: 24px; margin: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; gap: var(--esp-2); background: none; border: none; border-radius: 6px; color: var(--cinza-500); cursor: pointer; }
+.ficha-comentario-acao:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.ficha-comentario-acao.ficha-comentario-excluir:hover:not(:disabled) { background: #fee2e2; color: var(--vermelho); }
+.ficha-comentario-acao-rotulo { display: none; }
+.ficha-comentario-mais { display: none; }
+.ficha-comentario-mais .material-symbols-outlined { font-size: 18px; }
+@media (hover: none) {
+  .ficha-comentario-mais { display: inline-flex; }
+  .ficha-comentario-acoes-grupo { position: absolute; top: 100%; right: 0; z-index: 5; margin-top: 2px; flex-direction: column; min-width: 220px; padding: var(--esp-1); }
+  .ficha-comentario:hover .ficha-comentario-acoes-grupo, .ficha-comentario-acoes:focus-within .ficha-comentario-acoes-grupo { opacity: 0; pointer-events: none; }
+  .ficha-comentario-acoes.aberto .ficha-comentario-acoes-grupo { opacity: 1; pointer-events: auto; }
+  .ficha-comentario-acoes-grupo .ficha-comentario-acao { width: 100%; height: 36px; justify-content: flex-start; padding: 0 var(--esp-2); font-size: 0.85rem; color: var(--cinza-700); }
+  .ficha-comentario-acao-rotulo { display: inline; }
+}
+.ficha-comentario-texto { margin: 0; font-size: 0.86rem; color: var(--cinza-700); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.ficha-detalhado-filtros { display: inline-flex; gap: 2px; padding: 3px; background: var(--cinza-100); border: 1px solid var(--cinza-200); border-radius: 9px; }
+.ficha-detalhado-filtro { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; margin: 0; background: none; color: var(--cinza-700); font-size: 0.8rem; font-weight: 500; border-radius: 7px; }
+.ficha-detalhado-filtro:hover:not(:disabled) { background: var(--cinza-200); color: var(--cinza-900); }
+.ficha-detalhado-filtro.ativo { background: var(--painel); color: var(--cinza-900); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1); }
+.ficha-detalhado-filtro-contador { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--cinza-200); color: var(--cinza-700); font-size: 0.68rem; font-weight: 700; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.ficha-detalhado-filtro.ativo .ficha-detalhado-filtro-contador { background: var(--azul); color: var(--branco); }
+.ficha-detalhado-legenda-ponto.comentario { background: var(--painel); border: 2px solid var(--cinza-300); width: 6px; height: 6px; }
+
+/* Composer do Detalhado: campo de comentário (cresce com o texto) + botões
+   "Acontecimento" (abre o modal) e "Comentar". */
+.ficha-comentario-composer { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px 8px 12px; background: var(--painel); border: 1px solid var(--cinza-300); border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.ficha-comentario-composer:focus-within { border-color: var(--azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 15%, transparent); }
+.ficha-comentario-composer-texto { width: 100%; min-height: 24px; max-height: 160px; resize: none; border: none; outline: none; padding: 4px 0; background: transparent; color: var(--cinza-900); font: inherit; font-size: 0.88rem; line-height: 1.5; }
+.ficha-comentario-composer-acoes { display: flex; align-items: center; gap: 6px; }
+.ficha-comentario-composer-dica { margin-right: auto; font-size: 0.7rem; color: var(--cinza-500); }
+.ficha-comentario-composer-btn { width: auto; margin: 0; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; font-size: 0.8rem; font-weight: 600; }
+@media (max-width: 480px) {
+  .ficha-comentario-composer-dica { display: none; }
+  .ficha-detalhado-legenda { display: none; }
+}
+
+/* Modal "Novo acontecimento" — cabeçalho com ícone + subtítulo, Setor e Tag
+   como chips coloridos (radio; --chip-cor vem do JS), rodapé fixo com
+   Cancelar/Registrar. */
+.modal-acontecimento { max-width: 600px; overflow: hidden; }
+.modal-acontecimento-header { padding: 14px 16px; }
+.modal-acontecimento-header-texto { display: flex; align-items: center; gap: 11px; }
+.modal-acontecimento-header h3 { font-size: 1.02rem; }
+.modal-acontecimento-icone { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: var(--amarelo-escuro); background: color-mix(in srgb, var(--amarelo) 14%, var(--painel)); }
+.modal-acontecimento-fechar { width: auto; padding: 6px; margin: 0; display: inline-flex; background: none; color: var(--cinza-500); border-radius: 7px; }
+.modal-acontecimento-fechar:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.modal-acontecimento-form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.modal-acontecimento-corpo { display: flex; flex-direction: column; gap: 15px; padding: 16px; }
+.acontecimento-campo { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; border: none; min-width: 0; }
+.acontecimento-rotulo { padding: 0; font-size: 0.76rem; font-weight: 600; color: var(--cinza-700); }
+.acontecimento-rotulo em { font-style: normal; color: var(--vermelho); }
+.acontecimento-opcional { margin-left: 4px; font-weight: 400; color: var(--cinza-500); }
+.acontecimento-campo input[type="text"],
+.acontecimento-campo input[type="date"],
+.acontecimento-campo textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--cinza-300); border-radius: 8px; background: var(--painel); color: var(--cinza-900); font: inherit; font-size: 0.88rem; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.acontecimento-campo textarea { resize: vertical; min-height: 84px; line-height: 1.5; }
+.acontecimento-campo input:focus, .acontecimento-campo textarea:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 15%, transparent); }
+.acontecimento-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.acontecimento-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.acontecimento-chip { position: relative; display: inline-flex; cursor: pointer; }
+.acontecimento-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.acontecimento-chip span { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid var(--cinza-200); border-radius: 999px; background: var(--painel); color: var(--cinza-700); font-size: 0.79rem; font-weight: 500; transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease; user-select: none; }
+.acontecimento-chip span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--chip-cor, var(--cinza-500)); flex-shrink: 0; }
+.acontecimento-chip:hover span { border-color: var(--cinza-300); background: var(--cinza-100); }
+.acontecimento-chip input:checked + span { border-color: var(--chip-cor); background: color-mix(in srgb, var(--chip-cor) 12%, var(--painel)); color: var(--cinza-900); font-weight: 600; }
+.acontecimento-chip input:focus-visible + span { outline: 2px solid var(--azul); outline-offset: 2px; }
+.modal-acontecimento-rodape { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--cinza-200); background: var(--cinza-100); flex-shrink: 0; }
+.modal-acontecimento-rodape button { width: auto; margin: 0; padding: 8px 14px; font-size: 0.85rem; font-weight: 600; }
+@media (max-width: 480px) {
+  .acontecimento-linha { grid-template-columns: 1fr; }
+}
+
+/* Edição de acontecimento no Detalhado (2026-12-01) */
+.ficha-chat-mensagem-editado { color: var(--cinza-500); font-style: italic; cursor: help; }
+.ficha-chat-mensagem-editar { margin-left: auto; width: auto; padding: 2px 4px; background: none; color: var(--cinza-500); border-radius: 5px; opacity: 0; display: inline-flex; transition: opacity 0.15s ease; }
+.ficha-chat-mensagem:hover .ficha-chat-mensagem-editar, .ficha-chat-mensagem-editar:focus-visible { opacity: 1; }
+.ficha-chat-mensagem-editar:hover { background: var(--cinza-200); color: var(--cinza-900); }
+@media (hover: none) { .ficha-chat-mensagem-editar { opacity: 1; } }
+/* Flag na Ficha (fase 4) */
+.ficha-flag-wrap { display: inline-flex; }
+.ficha-flag-tag { cursor: pointer; width: auto; height: auto; margin: 0; font-family: inherit; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.33px; padding: 2px 10px; }
+.ficha-flag-tag:hover { filter: brightness(0.96); }
+.ficha-flag-sinalizar { gap: var(--esp-1); color: var(--cinza-500); }
+.ficha-flag-sinalizar .material-symbols-outlined { font-size: 16px; }
+.ficha-flag-popover { width: 300px; padding: var(--esp-3); display: flex; flex-direction: column; gap: var(--esp-2); white-space: normal; z-index: 30; }
+.ficha-flag-popover .form-credencial-botoes button { margin-top: 0; }
+.ficha-flag-menu-encerrar { color: #b91c1c; }
+.ficha-flag-historico-linha { display: flex; align-items: center; gap: var(--esp-2); margin: 0 0 var(--esp-4); font-size: 0.8rem; color: var(--cinza-500); }
+.ficha-flag-historico-linha .material-symbols-outlined { font-size: 16px; }
+.ficha-flag-painel { margin-bottom: var(--esp-4); padding: var(--esp-3) var(--esp-4); border: 1px solid; border-left-width: 4px; border-radius: 10px; display: flex; flex-direction: column; gap: var(--esp-2); }
+.ficha-flag-painel-red { background: #fef2f2; border-color: #fca5a5; border-left-color: #dc2626; }
+.ficha-flag-painel-topo { display: flex; align-items: center; gap: var(--esp-2); flex-wrap: wrap; font-size: 0.88rem; color: var(--cinza-900); }
+.ficha-flag-painel-status { margin-left: auto; font-size: 0.76rem; color: var(--cinza-700); }
+.ficha-flag-painel-problema { margin: 0; font-size: 0.84rem; color: var(--cinza-700); white-space: pre-wrap; }
+.ficha-flag-painel-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); font-size: 0.76rem; color: var(--cinza-500); }
+.ficha-flag-painel-acoes { display: flex; gap: var(--esp-2); }
+.ficha-flag-painel-acoes button { margin-top: 0; }
+.flag-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.flag-lista-item { width: 100%; margin: 0; display: flex; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 8px; text-align: left; color: var(--cinza-900); cursor: pointer; }
+.flag-lista-item:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
+.flag-lista-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.flag-lista-info strong { font-size: 0.82rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flag-lista-info small { font-size: 0.74rem; color: var(--cinza-500); }
+.painel-notas-composer .ficha-comentario-composer-texto { max-height: 112px; }
+.painel-notas-composer .ficha-comentario-composer-acoes { justify-content: flex-end; }
+.painel-notas-item .ficha-chat-rail { display: none; }
+.ficha-header-notas { display: inline-flex; align-items: center; gap: var(--esp-1); height: 36px; }
+.ficha-header-notas .material-symbols-outlined { font-size: 18px; }

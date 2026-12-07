@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-// Botão do sistema unificado (static/style.css, "Sistema Unificado de
+// Botão do sistema unificado (static/css/base.css, "Sistema Unificado de
 // Botões"; catálogo em docs/DOCUMENTACAO_TECNICA.md): um papel + tamanho.
 type Papel = "primary" | "secondary" | "danger" | "danger-outline" | "ghost";
 
