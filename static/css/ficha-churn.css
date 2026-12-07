@@ -1,0 +1,113 @@
+/* --- Aba Churn da Ficha (2026-12-07) — static/js/ficha-churn.js ---
+   Tudo derivado de var(--vermelho) com color-mix (sem cor fixa), pra seguir
+   o tema. Blocos por área ficam neutros, pra a aba não ficar toda vermelha. */
+
+/* Aba na barra: ícone e texto vermelhos; ativa com o indicador vermelho. */
+.ficha-subabas-navegador .ficha-subaba.ficha-subaba-churn,
+.ficha-subabas-navegador .ficha-subaba.ficha-subaba-churn .ficha-subaba-icone,
+.ficha-subabas-navegador .ficha-subaba.ficha-subaba-churn.ativo,
+.ficha-subabas-navegador .ficha-subaba.ficha-subaba-churn.ativo:hover:not(:disabled),
+.ficha-subabas-navegador .ficha-subaba.ficha-subaba-churn.ativo .ficha-subaba-icone { color: var(--vermelho); }
+.ficha-subabas-navegador .ficha-subaba.ficha-subaba-churn.ativo::before { background: var(--vermelho); }
+
+.ficha-churn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-4);
+  padding: var(--esp-4);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--vermelho) 6%, transparent);
+}
+
+.ficha-churn-rotulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cinza-500);
+}
+.ficha-churn-vazio { font-style: italic; color: var(--cinza-500); }
+.ficha-churn-titulo-secao { margin: 0 0 var(--esp-2); font-size: 0.9rem; color: var(--cinza-700); }
+
+/* Pendências: aviso amarelo no topo. */
+.ficha-churn-pendencias {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  border: 1px solid color-mix(in srgb, var(--amarelo-escuro) 40%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--amarelo-escuro) 12%, var(--painel));
+  color: var(--cinza-900);
+  font-size: 0.85rem;
+}
+.ficha-churn-pendencias .material-symbols-outlined { font-size: 18px; color: var(--amarelo-escuro); }
+
+/* Faixa de resumo: borda esquerda vermelha grossa. */
+.ficha-churn-resumo {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--esp-3) var(--esp-4);
+  padding: var(--esp-3) var(--esp-4);
+  border: 1px solid color-mix(in srgb, var(--vermelho) 20%, var(--cinza-200));
+  border-left: 5px solid var(--vermelho);
+  border-radius: 8px;
+  background: var(--painel);
+}
+.ficha-churn-resumo-item { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.ficha-churn-resumo-valor { font-size: 0.95rem; color: var(--cinza-900); }
+.ficha-churn-resumo-sub { font-size: 0.78rem; color: color-mix(in srgb, var(--vermelho) 75%, var(--cinza-900)); }
+
+/* Motivo: categoria em destaque, em vermelho escuro. */
+.ficha-churn-motivo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-4);
+  border: 1px solid color-mix(in srgb, var(--vermelho) 25%, var(--cinza-200));
+  border-radius: 8px;
+  background: var(--painel);
+}
+.ficha-churn-motivo-categoria {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: color-mix(in srgb, var(--vermelho) 70%, black);
+}
+.ficha-churn-motivo-categoria.ficha-churn-vazio { font-size: 1.1rem; font-weight: 500; color: var(--cinza-500); }
+.ficha-churn-motivo-detalhe { margin: 0; white-space: pre-wrap; color: var(--cinza-900); line-height: 1.5; }
+
+/* Visão por área: cards neutros. */
+.ficha-churn-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--esp-3); }
+.ficha-churn-area {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  padding: var(--esp-3);
+  border: 1px solid var(--cinza-200);
+  border-radius: 8px;
+  background: var(--painel);
+}
+.ficha-churn-area-texto { margin: 0; white-space: pre-wrap; line-height: 1.45; font-size: 0.88rem; }
+
+/* Campos da edição inline. */
+.ficha-churn input,
+.ficha-churn select,
+.ficha-churn textarea { width: 100%; margin: 0; box-sizing: border-box; }
+
+.ficha-churn-origem { display: flex; align-items: center; gap: var(--esp-1); margin: 0; font-size: 0.85rem; color: var(--cinza-700); }
+.ficha-churn-origem .material-symbols-outlined { font-size: 18px; color: var(--vermelho); }
+
+/* Rodapé: quem registrou + botões. */
+.ficha-churn-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-3);
+  padding-top: var(--esp-3);
+  border-top: 1px solid color-mix(in srgb, var(--vermelho) 20%, var(--cinza-200));
+}
+.ficha-churn-registrado { font-size: 0.82rem; color: var(--cinza-500); }
+.ficha-churn-botoes { display: flex; gap: var(--esp-2); margin-left: auto; }

@@ -300,8 +300,8 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .flag-acoes button { margin-top: 0; }
 .flag-acao-nivel { display: flex; align-items: center; gap: var(--esp-2); margin-right: auto; font-size: 0.8rem; color: var(--cinza-700); }
 .flag-acao-nivel select { width: auto; margin: 0; }
-.flag-desfechos, .churn-complementar { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; font-size: 0.82rem; }
-.flag-desfechos legend, .churn-complementar legend { padding: 0 var(--esp-1); color: var(--cinza-500); }
+.flag-desfechos { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-200); border-radius: 8px; font-size: 0.82rem; }
+.flag-desfechos legend { padding: 0 var(--esp-1); color: var(--cinza-500); }
 .flag-desfechos label { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-2); cursor: pointer; }
 .flag-desfechos input { width: auto; margin: 0; }
 .flag-encerrar-cliente { margin: 0; font-size: 0.82rem; color: var(--cinza-700); font-weight: 600; }

@@ -1,6 +1,8 @@
-  <!-- Registro de churn (cancelamento) do cliente — um formulário só, aberto
-       pelo "⋯" da Ficha, pela tag "Cancelado em …" e ao encerrar uma flag como
-       "Virou churn" (abrirFormularioChurn no static/js/crm.js). -->
+  <!-- Modal curto, SÓ pra registrar um cancelamento novo (2026-12-07): data de
+       saída, fase (automática), motivo e detalhe. Aberto pelo "⋯" da Ficha e ao
+       encerrar uma flag como "Virou churn" (abrirFormularioChurn no
+       static/js/crm.js). Ver/editar (motivos por área, boleto) e desfazer ficam
+       na aba Churn da Ficha (static/js/ficha-churn.js). -->
   <div id="overlay-churn" class="overlay hidden">
     <div class="modal modal-usuario modal-usuario-largo" role="dialog" aria-modal="true" aria-labelledby="churn-titulo">
       <div class="modal-header">
@@ -19,17 +21,6 @@
             {% for motivo in churn_motivos %}<option value="{{ motivo }}">{{ motivo }}</option>
             {% endfor %}</select></label>
           <label class="flags-campo"><span>Detalhe do motivo</span><textarea id="churn-motivo-detalhe" rows="3" maxlength="4000" placeholder="O que aconteceu, com as palavras de quem acompanhou"></textarea></label>
-          <fieldset class="churn-complementar">
-            <legend>Complementar · pode preencher depois</legend>
-            <div class="usuario-grade">
-              <label class="flags-campo"><span>Motivo cliente</span><textarea id="churn-motivo-cliente" rows="2" maxlength="4000"></textarea></label>
-              <label class="flags-campo"><span>Motivo CSM</span><textarea id="churn-motivo-csm" rows="2" maxlength="4000"></textarea></label>
-              <label class="flags-campo"><span>Motivo financeiro</span><textarea id="churn-motivo-financeiro" rows="2" maxlength="4000"></textarea></label>
-              <label class="flags-campo"><span>Motivo comercial</span><textarea id="churn-motivo-comercial" rows="2" maxlength="4000"></textarea></label>
-              <label class="flags-campo"><span>Valor do boleto (R$)</span><input type="number" id="churn-boleto-valor" min="0" step="0.01" placeholder="0,00"></label>
-            </div>
-          </fieldset>
-          <p id="churn-registrado" class="usuario-secao-ajuda hidden"></p>
           <p id="churn-erro" class="feed-erro hidden"></p>
           <div class="form-credencial-botoes"><button type="submit" id="churn-salvar" class="btn-primary">Registrar cancelamento</button></div>
         </form>

@@ -65,6 +65,8 @@ def _abas_ficha_do_cliente(cliente):
         # primeiro projeto), com a contagem de ativos no rótulo (2026-12-04).
         "projetos": True,
         "projetos_ativos": projetos_sql.contar_ativos_por_cliente().get(cliente["id"], 0),
+        # Churn (2026-12-07): só quem tem cancelamento registrado.
+        "churn": clientes_sql.obter_churn(cliente["id"]) is not None,
     }
 
 

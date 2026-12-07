@@ -221,8 +221,13 @@ const TELA_POR_CAMINHO_RAIZ = {
 // Ordem (etapa 6): Visão geral · Implantação · Onboarding · Ongoing ·
 // Migração · Projetos · Histórico · Financeiro · Informações. Implantação,
 // Onboarding, Ongoing, Migração e Projetos são condicionais.
-const FICHA_ABAS = ["geral", "implantacao", "marcos", "ongoing", "migracao", "projetos", "historico", "financeiro", "informacoes"];
+// Churn (2026-12-07): condicional, só cliente cancelado, e fica em PRIMEIRO.
+const FICHA_ABAS = ["churn", "geral", "implantacao", "marcos", "ongoing", "migracao", "projetos", "historico", "financeiro", "informacoes"];
+// "padrao" = nenhuma aba pedida (/cliente/<id> sem segmento, ou aberta de uma
+// lista): a Ficha escolhe — Churn pra cliente cancelado, senão Visão geral.
+const FICHA_ABA_PADRAO = "padrao";
 const FICHA_ABA_POR_SEGMENTO = {
+  churn: "churn",
   "visao-geral": "geral",
   informacoes: "informacoes",
   implantacao: "implantacao",
@@ -240,6 +245,7 @@ const FICHA_SEGMENTO_POR_ABA = Object.fromEntries(
 );
 
 function caminhoFichaCliente(idcentral, aba) {
+  if (aba === FICHA_ABA_PADRAO) return `/cliente/${encodeURIComponent(idcentral)}`;
   const segmento = FICHA_SEGMENTO_POR_ABA[aba] || FICHA_SEGMENTO_POR_ABA.geral;
   return `/cliente/${encodeURIComponent(idcentral)}/${segmento}`;
 }
@@ -305,11 +311,11 @@ function montarIlhaReact(nome, idContainer) {
 function resolverCaminho(caminho) {
   const mCliente = caminho.match(/^\/cliente\/([^/]+)(?:\/([^/]+))?$/);
   if (mCliente) {
-    const segmento = mCliente[2] || FICHA_SEGMENTO_POR_ABA.geral;
+    const segmento = mCliente[2];
     return {
       tela: "ficha",
       idcentral: decodeURIComponent(mCliente[1]),
-      sub: FICHA_ABA_POR_SEGMENTO[segmento] || "geral",
+      sub: !segmento ? FICHA_ABA_PADRAO : (FICHA_ABA_POR_SEGMENTO[segmento] || "geral"),
     };
   }
   if (caminho === "/equipe/tarefas") return { tela: "quadro-tarefas" };
@@ -570,7 +576,7 @@ function irParaTela(tela, opcoes) {
   const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
   const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
   const abaFichaSolicitada = tela === "ficha"
-    ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] ? opcoes.sub : (fichaAbaAtual || "geral"))
+    ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (fichaAbaAtual || "geral"))
     : null;
   const estadoHistoricoAtual = history.state;
   const indiceHistoricoApp = Number.isInteger(estadoHistoricoAtual?.indiceHistoricoApp)
@@ -702,7 +708,7 @@ function irParaFicha(idcentral) {
   const origem = telaNavAtual === "ficha" ? fichaOrigem
     : (NAV_BOTOES[telaNavAtual] || telaNavAtual === "minha-conta") ? telaNavAtual
     : FICHA_ORIGEM_PADRAO;
-  irParaTela("ficha", { idcentral, origem, sub: "geral" });
+  irParaTela("ficha", { idcentral, origem, sub: FICHA_ABA_PADRAO });
 }
 
 // "Voltar" discreto do sidebar: só aparece em telas "filhas" — sub-tela de

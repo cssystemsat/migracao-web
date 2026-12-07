@@ -781,20 +781,29 @@ el("form-flag-encerrar").addEventListener("submit", async (e) => {
 });
 
 // --- Componente: registro de churn (cancelamento) do cliente ----------------
-// Um formulário só (2026-12-05) pro "⋯" da Ficha, a tag "Cancelado em …" e a
-// flag encerrada como "Virou churn". Cliente ativo -> registra; já cancelado
-// -> edita. Perfil Visualização abre só leitura. O "tipo" (fase) é do
-// servidor: mostrado, nunca enviado.
+// Modal curto (2026-12-07), SÓ pra registrar um cancelamento novo: aberto pelo
+// "⋯" da Ficha e pela flag encerrada como "Virou churn". Ver/editar/desfazer
+// um churn existente é na aba Churn da Ficha (static/js/ficha-churn.js). O
+// "tipo" (fase) é do servidor: mostrado, nunca enviado.
 const CHURN_CAMPOS_TEXTO = {
   motivo_cancelamento: "churn-motivo-cancelamento",
   motivo_detalhe: "churn-motivo-detalhe",
-  motivo_cliente: "churn-motivo-cliente",
-  motivo_csm: "churn-motivo-csm",
-  motivo_financeiro: "churn-motivo-financeiro",
-  motivo_comercial: "churn-motivo-comercial",
 };
 let churnClienteId = null;
 let churnAoSalvar = null;
+
+// Leva pra aba Churn da Ficha do cliente (já aberta ou não).
+function irParaAbaChurn(idcentral) {
+  if (!idcentral) return;
+  const atual = fichaClienteAtual;
+  const naFicha = !el("tela-ficha-cliente").classList.contains("hidden");
+  if (naFicha && atual && String(atual.idcentral) === String(idcentral)) {
+    if (fichaAbaAtual !== "churn" && !podeSairDaAbaFicha()) return;
+    mostrarFichaAba("churn");
+    return;
+  }
+  irParaTela("ficha", { idcentral: String(idcentral), sub: "churn" });
+}
 
 async function abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo = false } = {}) {
   let dados;
@@ -805,31 +814,22 @@ async function abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo = fals
     return;
   }
   const { cliente, fase, churn } = dados;
-  if (churn && somenteSeAtivo) return;
-  const soLeitura = !podeOperarFicha();
+  if (churn) {
+    // Já cancelado: vindo da flag não faz nada; do resto, vai pra aba Churn.
+    if (!somenteSeAtivo) irParaAbaChurn(cliente.idcentral);
+    return;
+  }
+  if (!podeOperarFicha()) return;
   churnClienteId = clienteId;
   churnAoSalvar = aoSalvar || null;
 
-  el("churn-titulo").textContent = !churn ? "Registrar cancelamento" : (soLeitura ? "Cancelamento" : "Editar cancelamento");
-  el("churn-salvar").textContent = churn ? "Salvar alterações" : "Registrar cancelamento";
-  el("churn-salvar").classList.toggle("hidden", soLeitura);
-  el("churn-fechar").textContent = soLeitura ? "Fechar" : "Cancelar";
   el("churn-cliente").textContent = cliente.idcentral ? `${cliente.nome} · IdCentral ${cliente.idcentral}` : cliente.nome;
-  el("churn-data-saida").value = churn ? churn.data_saida : dataLocalIsoDe(Date.now());
-  el("churn-fase").value = (churn ? churn.tipo : fase) || "";
-  Object.entries(CHURN_CAMPOS_TEXTO).forEach(([campo, id]) => { el(id).value = churn ? churn[campo] || "" : ""; });
-  el("churn-boleto-valor").value = churn && churn.boleto_valor != null ? churn.boleto_valor : "";
-  el("form-churn").querySelectorAll("input:not([readonly]), textarea, select").forEach((c) => { c.disabled = soLeitura; });
-
-  const registrado = el("churn-registrado");
-  registrado.classList.toggle("hidden", !churn);
-  if (churn) {
-    const quando = formatarDataBRSimples(String(churn.registrado_em || "").slice(0, 10));
-    registrado.textContent = `Registrado por ${churn.registrado_por || "—"}${quando ? ` em ${quando}` : ""}`;
-  }
+  el("churn-data-saida").value = dataLocalIsoDe(Date.now());
+  el("churn-fase").value = fase || "";
+  Object.values(CHURN_CAMPOS_TEXTO).forEach((id) => { el(id).value = ""; });
   flagMostrarErro("churn-erro", "");
   el("overlay-churn").classList.remove("hidden");
-  (soLeitura ? el("churn-fechar") : el("churn-motivo-cancelamento")).focus();
+  el("churn-motivo-cancelamento").focus();
 }
 
 function fecharFormularioChurn() {
@@ -853,12 +853,14 @@ async function desfazerChurn(clienteId, nomeCliente, aoDesfazer) {
   }
 }
 
-// Depois de registrar/editar/desfazer na Ficha: recarrega a ficha na aba atual.
-function fichaRecarregarAposChurn() {
+// Depois de registrar/editar/desfazer na Ficha: recarrega a ficha. Registrar
+// e editar abrem na aba Churn; desfazer passa "geral" (a aba Churn some).
+function fichaRecarregarAposChurn(aba = "churn") {
   const atual = fichaClienteAtual;
   if (!atual || !atual.idcentral) return;
   fichaClienteCache.delete(atual.idcentral);
-  carregarFichaCliente(atual.idcentral, fichaAbaAtual);
+  if (aba !== fichaAbaAtual) atualizarUrlAbaFicha(aba, true);
+  carregarFichaCliente(atual.idcentral, aba);
 }
 
 // Vindo da flag (quadro de Flags ou Ficha): recarrega só a tela que está
@@ -878,7 +880,7 @@ el("churn-fechar").addEventListener("click", fecharFormularioChurn);
 el("overlay-churn").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharFormularioChurn(); });
 el("form-churn").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const corpo = { data_saida: el("churn-data-saida").value, boleto_valor: el("churn-boleto-valor").value };
+  const corpo = { data_saida: el("churn-data-saida").value };
   Object.entries(CHURN_CAMPOS_TEXTO).forEach(([campo, id]) => { corpo[campo] = el(id).value; });
   const btn = el("churn-salvar");
   btn.disabled = true;
@@ -1115,8 +1117,6 @@ function aplicarFiltroEstadoPendenteCrm() {
   sel.value = crmFiltroEstadoPendente;
 }
 
-function renderClientesCrmTabela() {
-  const busca = el("crm-clientes-busca").value.trim().toLowerCase();
 // Ponte React -> antigo: clique numa bolha do mapa do Dashboard CRM (React)
 // abre CRM > Clientes filtrada por estado e etapa ("" = todas, aba Geral).
 // O estado vai pro filtro próprio de Estado (não pra busca livre, que também
@@ -1133,6 +1133,8 @@ window.abrirClientesCrmFiltrados = ({ uf, estagio }) => {
   }, 0);
 };
 
+function renderClientesCrmTabela() {
+  const busca = el("crm-clientes-busca").value.trim().toLowerCase();
   const estado = el("crm-clientes-filtro-estado").value;
   const etapa = el("crm-clientes-filtro-etapa").value;
   const csm = el("crm-clientes-filtro-csm").value;

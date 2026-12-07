@@ -540,6 +540,9 @@ aplicação.
     (Timeline e Detalhado em formato de chat), Notas e o modal "Novo
     acontecimento". Usa `EVENTO_TAG_COR` e `IMPLANTACAO_SETOR_COR` do
     `implantacao.js` no carregamento.
+  - `static/js/ficha-churn.js` — aba Churn da Ficha (2026-12-07): resumo,
+    motivo, visão por área, edição inline com rascunho
+    (`fichaChurnEdicao`) e desfazer. CSS em `static/css/ficha-churn.css`.
   - `static/js/ficha-abas.js` — aba Projetos da Ficha, objetivos de
     implantação, diagnóstico de prontidão, impedimentos, e-mail de
     boas-vindas, acessos e aba Migração. Usa os elementos do modal
@@ -555,7 +558,7 @@ aplicação.
     `js/usuarios.js`, `js/quebra-string.js`,
     `js/quebra-string-suntech.js`, os 8 de `js/conversores/`,
     `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
-    `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
+    `js/ficha-churn.js`, `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
     do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
   - **Regra da ordem:** código que roda ao carregar o arquivo (listener
@@ -792,9 +795,6 @@ mudar a escala, alterar só essa variável.
   `montarIlhaReact("Churn", "churn-raiz")` em `irParaTela`; o container
   `#churn-raiz` fica dentro da `<section id="tela-churn-crm">`. Cada
   abertura remonta a tela (`key` nova), então os dados vêm de novo.
-- **Componentes base (`src/componentes/`)**, só os que a
-  Churn usa, com as classes de `static/css/`: `Botao` (papéis do sistema
-  unificado de botões), `BarraFiltros`/`CampoFiltro`/`Chip`/`SelectFiltro`
   CRM → Dashboard CRM (`src/telas/dashboard-crm/`, desde 07/12/2026):
   `dados.ts` tem a fase exibida (Em implantação sai de Onboarding), o
   ranking (top 8), o resumo do mapa (total, UF com mais clientes, bolhas
@@ -803,19 +803,22 @@ mudar a escala, alterar só essa variável.
   `GET /api/dashboard-crm`; container `#dashboard-crm-raiz`, roteador
   `montarIlhaReact("DashboardCrm", "dashboard-crm-raiz")`. A aba do mapa
   (Geral por padrão) é lembrada entre aberturas, como na versão antiga.
+- **Componentes base (`src/componentes/`)**, só os que a
+  Churn usa, com as classes de `static/css/`: `Botao` (papéis do sistema
+  unificado de botões), `BarraFiltros`/`CampoFiltro`/`Chip`/`SelectFiltro`
   (componente `.filtros`), `CartaoKpi`/`CartaoGrafico` (`.churn-kpi-card`,
   `.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
   `BarrasVerticais`, `LinhaMensal`; uma série por gráfico, sem eixo duplo,
   cores e textos por variável CSS, então o tema escuro funciona sozinho).
+  `Painel.tsx` (do Dashboard CRM, para os dashboards): `StatTile`
+  (`.stat-tile`, `moeda` usa `.stat-tile-valor-moeda` com `--chars` e
+  `title`), `BarraDistribuicao` (`.status-bar`/`.status-legenda`, igual ao
+  `construirBarraDistribuicao` do `dashboard.js`) e `RankingSimples`.
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
   linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio })`
   (`crm.js`; clique na bolha do mapa do Dashboard CRM: abre CRM → Clientes
   com o filtro de Estado e de etapa, `estagio` vazio = todas).
 - **Rotas da Churn:** `/api/churn` (registros + `motivos`, a lista
-  `Painel.tsx` (do Dashboard CRM, para os dashboards): `StatTile`
-  (`.stat-tile`, `moeda` usa `.stat-tile-valor-moeda` com `--chars` e
-  `title`), `BarraDistribuicao` (`.status-bar`/`.status-legenda`, igual ao
-  `construirBarraDistribuicao` do `dashboard.js`) e `RankingSimples`.
   `CHURN_MOTIVOS`), `/api/churn/base-mensal` (base ativa no início de cada
   mês, `clientes_sql.base_ativa_mensal`; corte da taxa em
   `CHURN_TAXA_CORTE`, `CHURN_TAXA_CORTE_CONFIRMADO = False` até a usuária

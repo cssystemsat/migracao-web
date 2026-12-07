@@ -2173,6 +2173,26 @@ scripts" no `DOCUMENTACAO_TECNICA.md`.
   redirecionar. Não aparecia na suíte (o teste de fumaça entra como adm);
   apareceu na comparação das páginas renderizadas por perfil.
 
+## Aba Churn na Ficha e modal curto de cancelamento (2026-12-07)
+
+Revê a decisão de 2026-12-05 ("sem aba nova na Ficha", churn só por modal e
+pela tag do cabeçalho), a pedido da usuária.
+
+- **Aba Churn** (`static/js/ficha-churn.js`, `static/css/ficha-churn.css`):
+  opcional como Implantação/Migração/Projetos, só pra cliente cancelado, e
+  em primeiro lugar. Ver, editar inline e desfazer ficam nela.
+- **Aba padrão:** cliente cancelado abre no Churn quando nenhuma aba é
+  pedida. Pra separar "nenhuma aba" de "Visão geral", a navegação ganhou o
+  valor `FICHA_ABA_PADRAO` ("padrao"): `irParaFicha` e `/cliente/<id>` sem
+  segmento usam ele; `/cliente/<id>/visao-geral` continua abrindo a Visão
+  geral.
+- **Modal só registra:** saíram dele os motivos por área, o boleto e os
+  modos editar/visualizar. Chamado pra cliente já cancelado, vai pra aba.
+- **API sem mudança:** a edição inline usa o mesmo `PUT
+  /api/clientes/<id>/churn` (campo ausente fica como está, então o modal
+  curto não apaga os complementares). `_abas_ficha_do_cliente` passou a
+  devolver `churn` pra aba nascer certa na Ficha aberta pela URL.
+
 ## Dashboard CRM em React (2026-12-07)
 
 Primeira tela da Fase 4 depois do piloto da Churn. Migração pura: mesmas

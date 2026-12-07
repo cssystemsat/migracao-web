@@ -3,6 +3,7 @@ function podeSairDaAbaFicha() {
   if (fichaAbaAtual === "marcos") return confirmarDescartarMarcos();
   if (fichaAbaAtual === "implantacao") return confirmarDescartarObjetivosImplantacao();
   if (fichaAbaAtual === "informacoes") return confirmarDescartarFichaCadastro();
+  if (fichaAbaAtual === "churn") return confirmarDescartarFichaChurn();
   return true;
 }
 FICHA_ABAS.forEach((aba) => {
@@ -2587,6 +2588,7 @@ function mostrarFichaAba(aba, opcoes = {}) {
   if (!fichaClienteAtual) return;
   const { idcentral, implantacao, migracao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
   // Visão geral e Informações usam a mesma função (eram sub-abas dela).
+  if (aba === "churn") corpo.appendChild(construirFichaChurn(implantacao));
   if (aba === "geral" || aba === "informacoes") corpo.appendChild(construirFichaVisaoGeral(idcentral, implantacao, migracao, credencial_configurada, credencial_login, aba, documentos, migracoes));
   if (aba === "implantacao") corpo.appendChild(construirFichaImplantacao(implantacao, migracao));
   if (aba === "marcos") corpo.appendChild(construirFichaMarcos(implantacao, migracao));
@@ -2620,11 +2622,13 @@ function abasFichaDoCliente(c, temMigracoes) {
     migracao: !!c && !!temMigracoes,
     projetos: !!c,
     projetos_ativos: (c && Number(c.projetos_ativos)) || 0,
+    // Churn: /api/ficha manda o objeto `churn`; as listas, `em_churn`.
+    churn: !!c && !!(c.churn || c.em_churn),
   };
 }
 
 // Abas que podem sumir conforme o cliente (as outras aparecem sempre).
-const FICHA_ABAS_OPCIONAIS = ["implantacao", "marcos", "ongoing", "migracao", "projetos"];
+const FICHA_ABAS_OPCIONAIS = ["churn", "implantacao", "marcos", "ongoing", "migracao", "projetos"];
 
 function rotuloAbaFicha(aba) {
   return el(`ficha-aba-${aba}`).querySelector(".ficha-subaba-texto").dataset.texto;
@@ -2775,9 +2779,10 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
   // abasFichaConhecidas). Desconhecido = abas opcionais escondidas — nunca
   // mostra uma aba que o cliente não tem pra depois tirar. A aba pedida já
   // fica marcada como ativa.
-  const abasPrevias = abasFichaConhecidas(idcentral) || { implantacao: false, marcos: false, migracao: false };
+  const abasPrevias = abasFichaConhecidas(idcentral) || { implantacao: false, marcos: false, migracao: false, churn: false };
   aplicarAbasFicha(abasPrevias);
-  marcarAbasSidebarFicha(abasPrevias[aba] === false ? "geral" : aba);
+  const abaPrevia = aba === FICHA_ABA_PADRAO ? (abasPrevias.churn ? "churn" : "geral") : aba;
+  marcarAbasSidebarFicha(abasPrevias[abaPrevia] === false ? "geral" : abaPrevia);
   try {
     const r = await fetch(`/api/ficha/${encodeURIComponent(idcentral)}`);
     const data = await parseJsonResponse(r);
@@ -2800,9 +2805,11 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     cabecalho.appendChild(construirFichaHeader(data.implantacao, data.migracao, true));
     const abasDoCliente = aplicarVisibilidadeAbasFicha(data);
     const rotaAtual = resolverCaminho(window.location.pathname);
-    const abaAtual = rotaAtual.tela === "ficha" && rotaAtual.idcentral === String(idcentral)
+    const abaPedida = rotaAtual.tela === "ficha" && rotaAtual.idcentral === String(idcentral)
       ? rotaAtual.sub
       : aba;
+    // Nenhuma aba pedida: cliente cancelado abre no Churn (2026-12-07).
+    const abaAtual = abaPedida === FICHA_ABA_PADRAO ? (abasDoCliente.churn ? "churn" : "geral") : abaPedida;
     const abasEscondidas = FICHA_ABAS_OPCIONAIS.filter((a) => !abasDoCliente[a]);
     const abaFinal = abasEscondidas.includes(abaAtual) ? "geral" : abaAtual;
     // Chamados (ssxdesk) e NPS (Wootric) em segundo plano, disparados ANTES
@@ -2811,7 +2818,7 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     // trocado (ver preencherSlotFicha) — a página não é redesenhada.
     if (data.implantacao) carregarChamadosFicha(data.implantacao.id);
     if (data.implantacao) carregarWootricFicha(data.implantacao.id);
-    mostrarFichaAba(abaFinal, { semHistorico: abaFinal !== abaAtual });
+    mostrarFichaAba(abaFinal, { semHistorico: abaFinal !== abaPedida });
   } catch (err) {
     if (carregamentoToken !== fichaClienteCarregamentoToken) return;
     mostrarErroEmNode(corpo, String(err));

@@ -130,40 +130,22 @@ function construirFichaFlagCabecalho(implantacao) {
   return wrap;
 }
 
-// Tag "Cancelado em dd/mm/aaaa" (cliente com churn), clicável, no mesmo
-// padrão da tag da flag. Sem aba nova na Ficha (decisão 2026-12-05).
+// Tag "Cancelado em dd/mm/aaaa" (cliente com churn): leva direto pra aba
+// Churn da Ficha (2026-12-07) — ver/editar/desfazer ficam lá.
 function construirFichaChurnCabecalho(implantacao) {
   const churn = implantacao && implantacao.churn;
   if (!churn) return null;
-  const pode = podeOperarFicha();
-
-  const wrap = document.createElement("span");
-  wrap.className = "ficha-header-nova-tarefa-wrap ficha-flag-wrap";
   const btn = document.createElement("button");
   btn.type = "button";
   btn.className = "tag-resumo tag-cancelado ficha-flag-tag";
   btn.textContent = `Cancelado em ${formatarDataBRSimples(churn.data_saida) || churn.data_saida}`;
   const motivo = String(churn.motivo_cancelamento || "") || "sem categoria";
-  const detalhe = String(churn.motivo_detalhe || "");
-  btn.title = [churn.tipo && `Fase: ${churn.tipo}`, `Motivo: ${motivo}`, detalhe && (detalhe.length > 200 ? `${detalhe.slice(0, 200)}…` : detalhe)]
-    .filter(Boolean).join("\n");
-  const menu = document.createElement("div");
-  menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";
-  menu.setAttribute("role", "menu");
-  wrap.append(btn, menu);
-
-  const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
-  menu.appendChild(criarItemMenuCabecalhoFicha(pode ? "Ver / editar" : "Ver detalhes", () => {
-    fechar();
-    abrirFormularioChurn(implantacao.id, { aoSalvar: fichaRecarregarAposChurn });
-  }));
-  if (pode) {
-    menu.appendChild(criarItemMenuCabecalhoFicha("Desfazer cancelamento", () => {
-      fechar();
-      desfazerChurn(implantacao.id, implantacao.cliente, fichaRecarregarAposChurn);
-    }, "app-menu-perigo"));
-  }
-  return wrap;
+  btn.title = [churn.tipo && `Fase: ${churn.tipo}`, `Motivo: ${motivo}`, "Abrir a aba Churn"].filter(Boolean).join("\n");
+  btn.addEventListener("click", () => {
+    if (fichaAbaAtual === "churn" || !podeSairDaAbaFicha()) return;
+    mostrarFichaAba("churn");
+  });
+  return btn;
 }
 
 function flagMesAno(iso) {
@@ -704,7 +686,7 @@ function renderFichaTimelineCaminho(container, contadorEl, eventosTodos, tagsExc
   const filtroAtivo = tagsExcluidas.size > 0 || setoresExcluidos.size > 0;
   const eventos = (eventosTodos || [])
     .filter((ev) => !tagsExcluidas.has(ev.tag || FICHA_TIMELINE_SEM_TAG))
-    .filter((ev) => !ev.setor || !setoresExcluidos.has(ev.setor))
+    .filter((ev) => !setorHistoricoExcluido(ev.setor, setoresExcluidos))
     .slice()
     .sort((a, b) => String(a.data || "").localeCompare(String(b.data || "")));
 
@@ -928,6 +910,7 @@ function construirFichaTimelineCard(implantacao, barra) {
     btnAdicionar.addEventListener("click", () => abrirModalFichaChatEvento(implantacao));
     direita.appendChild(btnAdicionar);
   }
+  direita.appendChild(construirFiltroExcelCheckbox("Setor", opcoesFiltroSetorHistorico(), fichaTimelineSetoresExcluidos, rerenderTimelineFiltrada));
   direita.appendChild(construirFiltroExcelCheckbox("Tags", opcoesTags, fichaTimelineTagsExcluidas, rerenderTimelineFiltrada));
   direita.appendChild(construirBotaoAtualizarHistorico(() => carregarFichaTimeline(implantacao, true, card)));
   direita.appendChild(construirInfoHistorico(
@@ -1544,7 +1527,22 @@ const FICHA_HISTORICO_SETORES = [
   ["financeiro", "Financeiro", ["Financeiro"]],
   ["nps", "NPS", ["NPS"]],
 ];
-let fichaDetalhadoSetor = "";
+
+// Filtro de setor (Timeline e Detalhado, mesmo estado): por exclusão, igual
+// às Tags. fichaTimelineSetoresExcluidos guarda as CHAVES dos grupos acima
+// (cs, suporte...). Setor fora de qualquer grupo nunca é escondido.
+function chaveSetorHistorico(setor) {
+  const grupo = FICHA_HISTORICO_SETORES.find(([chave, , setores]) => chave && setores.includes(setor));
+  return grupo ? grupo[0] : null;
+}
+function setorHistoricoExcluido(setor, excluidos = fichaTimelineSetoresExcluidos) {
+  const chave = chaveSetorHistorico(setor);
+  return !!chave && excluidos.has(chave);
+}
+function opcoesFiltroSetorHistorico() {
+  return FICHA_HISTORICO_SETORES.filter(([chave]) => chave)
+    .map(([chave, rotulo, setores]) => [chave, rotulo, IMPLANTACAO_SETOR_COR[setores[0]] || "var(--cinza-500)"]);
+}
 
 const FICHA_SUPORTE_FILTROS_CATEGORIA = [
   ["", "Todos os tipos"],
@@ -1579,19 +1577,17 @@ function categoriaSuporteDoEvento(ev) {
 // Aplica setor + tags (+ subfiltro do Suporte) e separa por tipo — os
 // contadores do filtro de tipo mostram o que sobra com os outros filtros.
 function filtrarFichaDetalhado(eventos, notas) {
-  const setores = (FICHA_HISTORICO_SETORES.find(([chave]) => chave === fichaDetalhadoSetor) || FICHA_HISTORICO_SETORES[0])[2];
-  const subfiltroSuporte = fichaDetalhadoSetor === "suporte" ? fichaSuporteFiltroCategoria : "";
+  const subfiltroSuporte = fichaTimelineSetoresExcluidos.has("suporte") ? "" : fichaSuporteFiltroCategoria;
   const filtroTagAtivo = fichaTimelineTagsExcluidas.size > 0;
 
   const eventosFiltrados = (eventos || []).filter((ev) =>
-    (!setores.length || setores.includes(ev.setor))
+    !setorHistoricoExcluido(ev.setor)
     && !fichaTimelineTagsExcluidas.has(ev.tag || FICHA_TIMELINE_SEM_TAG)
-    && (!subfiltroSuporte || categoriaSuporteDoEvento(ev) === subfiltroSuporte)
+    // Subfiltro do Suporte só age nos eventos do Suporte.
+    && (!subfiltroSuporte || chaveSetorHistorico(ev.setor) !== "suporte" || categoriaSuporteDoEvento(ev) === subfiltroSuporte)
   );
-  // Nota não tem tag nem categoria de suporte: some com esses filtros.
-  const notasFiltradas = filtroTagAtivo || subfiltroSuporte ? [] : (notas || []).filter((n) =>
-    !setores.length || setores.includes(n.autor_area)
-  );
+  // Nota não tem tag: some com o filtro de tag.
+  const notasFiltradas = filtroTagAtivo ? [] : (notas || []).filter((n) => !setorHistoricoExcluido(n.autor_area));
   const acontecimentos = eventosFiltrados.filter((ev) => !eventoHistoricoExterno(ev));
   return {
     tudo: { eventos: eventosFiltrados, notas: notasFiltradas },
@@ -1604,8 +1600,8 @@ function filtrarFichaDetalhado(eventos, notas) {
 // filtro atual mostraria dados dela.
 function avisosFichaDetalhado(implantacao) {
   const avisos = [];
-  const mostraChamados = fichaDetalhadoFiltro === "tudo" && ["", "suporte"].includes(fichaDetalhadoSetor);
-  const mostraWootric = fichaDetalhadoFiltro === "tudo" && ["", "nps"].includes(fichaDetalhadoSetor);
+  const mostraChamados = fichaDetalhadoFiltro === "tudo" && !fichaTimelineSetoresExcluidos.has("suporte");
+  const mostraWootric = fichaDetalhadoFiltro === "tudo" && !fichaTimelineSetoresExcluidos.has("nps");
   if (mostraChamados) {
     const carregando = fichaChamadosClienteId !== implantacao.id || fichaChamadosAtual === null;
     if (carregando) avisos.push("Buscando chamados e atendimentos do SSXDesk...");
@@ -1640,7 +1636,7 @@ function renderFichaDetalhado(card, implantacao) {
     card._fichaDetalhadoAvisos.appendChild(p);
   });
 
-  const filtroAtivo = fichaDetalhadoSetor || fichaTimelineTagsExcluidas.size > 0;
+  const filtroAtivo = fichaTimelineSetoresExcluidos.size > 0 || fichaSuporteFiltroCategoria || fichaTimelineTagsExcluidas.size > 0;
   const atual = porTipo[fichaDetalhadoFiltro] || porTipo.tudo;
   fichaChatAoEditarEvento = (ev) => abrirModalFichaChatEvento(implantacao, ev);
   renderFichaChat(card._fichaChatLista, atual.eventos, atual.notas, {
@@ -2020,26 +2016,8 @@ function construirFichaDetalhadoChat(implantacao, barra) {
   });
   barra.appendChild(tipos);
 
-  // Setor: dropdown (sem rótulo). CS = CS + Implantação + Migração.
-  const selectSetor = document.createElement("select");
-  selectSetor.className = "ficha-historico-select";
-  selectSetor.setAttribute("aria-label", "Setor");
-  FICHA_HISTORICO_SETORES.forEach(([chave, rotulo]) => {
-    const opt = document.createElement("option");
-    opt.value = chave;
-    opt.textContent = chave ? rotulo : "Todos os setores";
-    selectSetor.appendChild(opt);
-  });
-  selectSetor.value = fichaDetalhadoSetor;
-  selectSetor.classList.toggle("ativo", !!fichaDetalhadoSetor);
-  selectSetor.addEventListener("change", () => {
-    fichaDetalhadoSetor = selectSetor.value;
-    mostrarFichaAba("historico");
-  });
-  barra.appendChild(selectSetor);
-
   // Só com Suporte: Chamado / Atendimento / Registrado.
-  if (fichaDetalhadoSetor === "suporte") {
+  if (!fichaTimelineSetoresExcluidos.has("suporte")) {
     const selectCategoria = document.createElement("select");
     selectCategoria.className = "ficha-historico-select";
     selectCategoria.setAttribute("aria-label", "Tipo no suporte");
@@ -2063,6 +2041,7 @@ function construirFichaDetalhadoChat(implantacao, barra) {
   direita.className = "ficha-historico-topo-direita";
   const opcoesTags = EVENTO_TAGS_FILTRAVEIS.map(([nome, cor]) => [nome, nome, cor])
     .concat([[FICHA_TIMELINE_SEM_TAG, "(Sem tag)", EVENTO_TAG_COR_PADRAO]]);
+  direita.appendChild(construirFiltroExcelCheckbox("Setor", opcoesFiltroSetorHistorico(), fichaTimelineSetoresExcluidos, () => mostrarFichaAba("historico")));
   direita.appendChild(construirFiltroExcelCheckbox("Tags", opcoesTags, fichaTimelineTagsExcluidas, () => renderFichaDetalhado(card, implantacao)));
   direita.appendChild(construirBotaoAtualizarHistorico(() => carregarFichaDetalhadoChat(implantacao, true, card)));
   direita.appendChild(construirInfoHistorico(

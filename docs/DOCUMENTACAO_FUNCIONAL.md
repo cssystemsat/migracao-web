@@ -163,29 +163,49 @@ contrário de Implantação/Migração, que olham só o processo específico).
 
 ### Registro de churn (cancelamento) — Ficha (2026-12-05)
 
-- **Onde:** "⋯" do cabeçalho da Ficha → "Registrar cancelamento" (último
-  item, vermelho). Não aparece pro perfil Visualização nem pra cliente já
-  cancelado. Não há aba própria.
-- **Formulário (um só):** data de saída (padrão hoje) e motivo do
-  cancelamento são obrigatórios. O motivo é escolhido numa lista com os 12
-  motivos da aba CHURNS da planilha de CS (2026-12-06; antes era texto
-  livre), com o campo "Detalhe do motivo" (texto livre, opcional) logo
-  abaixo. Cancelamento registrado antes da lista fica "sem categoria" (o
-  texto antigo foi para o detalhe) até alguém escolher o motivo ao editar; a **fase** ("tipo" na página Churn) é
+- **Registrar (modal curto, 2026-12-07):** "⋯" do cabeçalho da Ficha →
+  "Registrar cancelamento" (último item, vermelho). Não aparece pro perfil
+  Visualização nem pra cliente já cancelado. O modal serve SÓ pra registrar:
+  data de saída (padrão hoje) e motivo do cancelamento obrigatórios, fase
+  automática e travada, e "Detalhe do motivo" (texto livre, opcional). O
+  motivo é escolhido numa lista com os 12 motivos da aba CHURNS da planilha
+  de CS (2026-12-06; antes era texto livre). Cancelamento registrado antes da
+  lista fica "sem categoria" (o texto antigo foi para o detalhe) até alguém
+  escolher o motivo ao editar. A **fase** ("tipo" na página Churn) é
   preenchida sozinha com a fase do cliente no momento do registro
   (Implantação se ainda está implantando, senão Onboarding/Ongoing) e não se
-  edita. Seção "Complementar · pode preencher depois": motivo cliente, CSM,
-  financeiro, comercial e valor do boleto (número ≥ 0). Na edição aparece
-  "Registrado por X em dd/mm/aaaa" (gravado só na criação).
-- **Cliente cancelado:** tag vermelha "Cancelado em dd/mm/aaaa" no
-  cabeçalho (tooltip com fase e motivo) com menu: "Ver / editar" (pro perfil
-  Visualização, "Ver detalhes", só leitura) e "Desfazer cancelamento" (só
-  quem opera; pede confirmação; cliente volta a ser ativo e a flag **não**
-  reabre). Cliente cancelado não mostra o "Sinalizar" da flag.
+  edita. Ao salvar, a Ficha recarrega na aba Churn. Se o modal for chamado
+  pra um cliente que já tem churn, vai direto pra aba Churn.
+- **Aba Churn (2026-12-07, `static/js/ficha-churn.js`):** só pra cliente
+  cancelado, em primeiro lugar (antes de Visão geral), URL
+  `/cliente/<id>/churn`. Cliente cancelado abre a Ficha nela quando nenhuma
+  aba é pedida (vindo de uma lista ou `/cliente/<id>` sem segmento); uma aba
+  pedida na URL é respeitada. Visual em tom de vermelho (aba, faixa de
+  resumo, categoria do motivo); blocos por área neutros. De cima pra baixo:
+  - aviso amarelo de pendências ("Falta: valor do boleto, motivo");
+  - faixa de resumo: data de saída (futura: "Sai em … · faltam N dias"),
+    fase no cancelamento, tempo de casa em meses (entrada → saída), CSM,
+    comercial e valor do boleto;
+  - motivo: categoria em destaque ("Sem categoria" se vazia) e o detalhe;
+  - visão por área: Cliente, CSM, Financeiro, Comercial ("Não preenchido" +
+    "Adicionar", que entra na edição com o campo em foco);
+  - origem: se houver flag encerrada como "virou churn", "Veio de uma flag
+    aberta em dd/mm/aaaa" com link que abre a flag;
+  - rodapé: "Registrado por X em dd/mm/aaaa", **Editar** e **Desfazer
+    cancelamento** (pede confirmação; cliente volta a ser ativo, a flag
+    **não** reabre, a aba some e a Ficha vai pra Visão geral).
+  **Editar** transforma a aba em campos (data de saída, motivo, detalhe, 4
+  motivos por área, boleto) com Salvar/Cancelar; rascunho em memória, sair
+  da aba com alteração não salva pede confirmação. Salva pela mesma rota do
+  modal (`PUT /api/clientes/<id>/churn`). Perfil Visualização só vê, sem
+  botões nem "Adicionar".
+- **Tag do cabeçalho:** "Cancelado em dd/mm/aaaa" (tooltip com fase e
+  motivo) leva direto pra aba Churn, sem menu. Cliente cancelado não mostra
+  o "Sinalizar" da flag.
 - **Flags:** registrar o cancelamento encerra a flag aberta como "virou
   churn". Ao encerrar uma flag com o desfecho "Virou churn" (Ficha ou página
-  Flags), o formulário de cancelamento do cliente abre em seguida; dá pra
-  fechar sem registrar.
+  Flags), o modal de cancelamento abre em seguida (só se o cliente ainda
+  está ativo); dá pra fechar sem registrar.
 - **Histórico da Ficha** (origem "Churn"): "Cancelamento registrado (saída
   em dd/mm/aaaa)", "Cancelamento editado" (só os campos que mudaram) e
   "Cancelamento desfeito — cliente voltou a ser ativo".
