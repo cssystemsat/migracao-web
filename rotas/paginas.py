@@ -154,6 +154,11 @@ def tela_projetos_crm():
     return _renderizar_shell()
 
 
+@bp.route("/app-personalizado")
+def tela_app_personalizado():
+    return _renderizar_shell()
+
+
 @bp.route("/ferramentas")
 def tela_ferramentas():
     return _renderizar_shell()

@@ -282,6 +282,7 @@
 /api/validador/rodar  [POST]  ferramentas.validador_rodar
 /api/validador/tipos  [GET]  ferramentas.validador_tipos
 /api/validador/upload  [POST]  ferramentas.validador_upload
+/app-personalizado  [GET]  paginas.tela_app_personalizado
 /cliente/<idcentral>  [GET]  paginas.tela_ficha_cliente
 /cliente/<idcentral>/<aba>  [GET]  paginas.tela_ficha_cliente
 /configuracoes  [GET]  paginas.tela_configuracoes
