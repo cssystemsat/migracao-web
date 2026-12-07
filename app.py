@@ -14,10 +14,8 @@ from sqlalchemy.exc import IntegrityError
 
 import clientes_sql
 import feed_sql
-import impedimentos_sql
 import migracoes_sql
 import notificacoes_sql
-import objetivos_sql
 import projetos_sql
 import tarefas_sql
 import usuarios_sql
@@ -27,18 +25,15 @@ import vite_assets
 from auditoria import diff_campos, registrar_acao
 
 from rotas.comum import (
-    APP_VERSION, AREAS_USUARIO, _CACHE_API, _CACHE_API_LOCK, _cache_api_obter,
-    CARGOS_USUARIO, _data_valida, ESTAGIO_CLIENTE_PADRAO, ESTAGIOS_CLIENTE, FUSO_BR,
-    _hoje_mm_dd, IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_ETAPAS, _marcar_foto_na_sessao,
-    MIGRACAO_ETAPA_PADRAO, MIGRACAO_ETAPAS, _notificar, _perfil_de_usuario, PERFIL_PADRAO,
-    PERFIS_USUARIO, requer_operador, _sou_admin, STATUS_MIGRACAO_PADRAO,
-    STATUS_VEICULO_VALIDOS, _usuario_autor,
+    APP_VERSION, AREAS_USUARIO, _CACHE_API, _CACHE_API_LOCK, CARGOS_USUARIO, _data_valida,
+    FUSO_BR, _hoje_mm_dd, _marcar_foto_na_sessao, _notificar, _perfil_de_usuario,
+    PERFIL_PADRAO, PERFIS_USUARIO, requer_operador, _sou_admin, _usuario_autor,
 )
 from rotas.implantacao import IMPLANTACAO_CHECKLIST_PADRAO
 # app.db: o servidor_local confere o Firestore falso por ele, e os scripts
 # antigos de scripts/migracoes_unicas/ leem app.db.
 from rotas.comum import db  # noqa: F401
-from rotas import clientes, conversores, crm, ferramentas, implantacao, migracao
+from rotas import clientes, conversores, crm, dashboard, ferramentas, implantacao, migracao
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("MIGRACAO_SECRET_KEY", os.urandom(24))
@@ -1290,13 +1285,6 @@ def excluir_tarefa(tarefa_id):
     return jsonify(ok=True)
 
 
-# --- MIGRAÇÃO COMO TENTATIVA DO CLIENTE (clientes/<id>/migracoes/<migracao_id>) ---
-# Cada tentativa tem início/fim/status/motivo — é o que falta hoje pra rastrear
-# migração cancelada ou incompleta (o motivo em si ainda não tem tela pra
-# preencher; o campo já existe pronto pra quando essa tela for construída).
-STATUS_MIGRACAO_VALIDOS = ["em_andamento", "concluida", "cancelada", "incompleta"]
-
-
 # Migração encerrada (concluída/cancelada) é histórico congelado: nenhuma
 # rota de escrita em /api/clientes/<id>/migracoes/<id>/... pode alterá-la
 # (veículos, modelos, planilha, verificação, edição). Uma trava central aqui
@@ -1347,145 +1335,6 @@ def _bloquear_escrita_em_migracao_encerrada():
     if migracao and migracao.get("status") != "em_andamento":
         return jsonify(ok=False, error="Essa migração já foi encerrada e está no histórico — não pode mais ser alterada."), 400
     return None
-
-
-STATUS_VEICULO_PADRAO = "Aguardando"
-
-
-@app.route("/api/dashboard")
-def dashboard_indicadores():
-    # Dashboard é a tela inicial: o resultado fica 5 min em cache (ver
-    # _cache_api_obter). Sem isso, cada abertura refazia as contagens.
-    return jsonify(**_cache_api_obter("dashboard", _carregar_dashboard, ttl=300))
-
-
-def _carregar_dashboard():
-    # Implantação (Postgres, tabela clientes) — contagem direto no banco.
-    # Antes lia a coleção Firestore legada (IMPLANTACAO_CLIENTES_COLLECTION),
-    # que parou de receber cliente novo desde a virada pra Postgres e ficava
-    # com número parado/errado.
-    total_implantacao, implantacao_ativos = clientes_sql.contar_clientes_implantacao()
-
-    # Migração (modelo unificado, Postgres) — mesma métrica de antes
-    # (total de tentativas rastreadas vs. quantas já concluíram todas as
-    # etapas), só que agora só sobre o Postgres (a coleção legada
-    # "migracao_clientes" foi descontinuada).
-    por_etapa_migracao, total_clientes = migracoes_sql.contar_por_etapa(MIGRACAO_ETAPAS, MIGRACAO_ETAPA_PADRAO)
-    migracao_ativos = total_clientes - por_etapa_migracao.get("concluido", 0)
-
-    por_status, total_veiculos = migracoes_sql.contar_veiculos_por_status(STATUS_VEICULO_VALIDOS, STATUS_VEICULO_PADRAO)
-
-    por_estagio, _ = clientes_sql.contar_por_estagio(ESTAGIOS_CLIENTE, ESTAGIO_CLIENTE_PADRAO)
-    migracoes_por_status, _ = migracoes_sql.contar_por_status(STATUS_MIGRACAO_VALIDOS, STATUS_MIGRACAO_PADRAO)
-    migracoes_em_andamento = migracoes_por_status["em_andamento"]
-
-    return dict(
-        ok=True,
-        total_clientes=total_clientes,
-        total_veiculos=total_veiculos,
-        por_status=por_status,
-        total_implantacao=total_implantacao,
-        implantacao_ativos=implantacao_ativos,
-        migracao_ativos=migracao_ativos,
-        por_estagio=por_estagio,
-        migracoes_em_andamento=migracoes_em_andamento,
-    )
-
-
-def _periodo_dashboard_implantacao():
-    """Lê ?de=AAAA-MM-DD&ate=AAAA-MM-DD da querystring — o front monta esse
-    par a partir do seletor de período (mês/trimestre/ano/custom); aqui só
-    valida o formato. Sem os dois, o dashboard mostra tudo (sem filtro)."""
-    def _parse(valor):
-        valor = (valor or "").strip()
-        if not valor:
-            return None
-        try:
-            return datetime.strptime(valor, "%Y-%m-%d").date()
-        except ValueError:
-            return None
-    return _parse(request.args.get("de")), _parse(request.args.get("ate"))
-
-
-@app.route("/api/dashboard-implantacao")
-def dashboard_implantacao_indicadores():
-    data_de, data_ate = _periodo_dashboard_implantacao()
-    # Cache só pra consulta sem período (a mais comum, abertura da tela) —
-    # igual racional do /api/dashboard, mas period-aware não vale a pena
-    # cachear (chave explodiria em combinações). Qualquer escrita em /api/ já
-    # invalida o cache de qualquer forma (ver _cache_api_invalidar).
-    if data_de is None and data_ate is None:
-        return jsonify(**_cache_api_obter("dashboard_implantacao", _carregar_dashboard_implantacao, ttl=300))
-    return jsonify(**_carregar_dashboard_implantacao(data_de, data_ate))
-
-
-@app.route("/api/dashboard-implantacao/impedimentos")
-def dashboard_implantacao_impedimentos_filtrados():
-    """Drill-down dos blocos "Por responsabilidade"/"Maiores categorias" de
-    Impedimentos e gargalos: clicar abre a lista de registros que batem."""
-    responsabilidade = (request.args.get("responsabilidade") or "").strip() or None
-    categoria = (request.args.get("categoria") or "").strip() or None
-    if responsabilidade and responsabilidade not in impedimentos_sql.RESPONSABILIDADES:
-        return jsonify(ok=False, error="Responsabilidade inválida."), 400
-    return jsonify(ok=True, impedimentos=impedimentos_sql.listar_por_filtro(responsabilidade, categoria))
-
-
-@app.route("/api/dashboard-implantacao/objetivos-atrasados")
-def dashboard_implantacao_objetivos_atrasados():
-    return jsonify(ok=True, objetivos=objetivos_sql.listar_objetivos_atrasados())
-
-
-@app.route("/api/dashboard-implantacao/sem-objetivo")
-def dashboard_implantacao_sem_objetivo():
-    return jsonify(ok=True, clientes=objetivos_sql.listar_clientes_sem_objetivo_especifico())
-
-
-@app.route("/api/dashboard-implantacao/concluidos-por-objetivos")
-def dashboard_implantacao_concluidos_por_objetivos():
-    data_de, data_ate = _periodo_dashboard_implantacao()
-    return jsonify(ok=True, clientes=objetivos_sql.listar_clientes_concluidos_por_objetivos(data_de, data_ate))
-
-
-@app.route("/api/dashboard-implantacao/objetivo-clientes")
-def dashboard_implantacao_objetivo_clientes():
-    """Drill-down do ranking "objetivos mais recorrentes"/"maior tempo":
-    clicar num objetivo abre a lista de clientes que o usam."""
-    nome = (request.args.get("nome") or "").strip()
-    if not nome:
-        return jsonify(ok=False, error="Informe o nome do objetivo."), 400
-    return jsonify(ok=True, clientes=objetivos_sql.clientes_por_objetivo_nome(nome))
-
-
-def _carregar_dashboard_implantacao(data_de=None, data_ate=None):
-    total_implantacao, implantacao_ativos = clientes_sql.contar_clientes_implantacao()
-    por_etapa, _ = clientes_sql.contar_por_etapa_implantacao(IMPLANTACAO_ETAPAS, IMPLANTACAO_ETAPA_PADRAO)
-    clientes_atrasados = clientes_sql.listar_clientes_implantacao_atrasados()
-    implantacoes_iniciadas_periodo = clientes_sql.contar_clientes_implantacao_iniciados(data_de, data_ate)
-    tempo_medio_dias, tempo_medio_amostra = clientes_sql.tempo_medio_implantacao()
-    objetivos = objetivos_sql.estatisticas_dashboard_implantacao(data_de, data_ate)
-    impedimentos = impedimentos_sql.estatisticas_dashboard_impedimentos()
-    ativacao = objetivos_sql.estatisticas_dashboard_ativacao()
-
-    return dict(
-        ok=True,
-        periodo_de=data_de.isoformat() if data_de else None,
-        periodo_ate=data_ate.isoformat() if data_ate else None,
-        total_implantacao=total_implantacao,
-        implantacao_ativos=implantacao_ativos,
-        # "Implantações concluídas" pelo switch "Implantado" (regra oficial
-        # de todo o sistema desde 2026-12-01, ver Cliente.implantado) — não confundir com
-        # implantacoes_concluidas_por_objetivos (métrica nova, só deste
-        # dashboard, calculada em objetivos_sql.estatisticas_dashboard_implantacao).
-        implantacao_concluidos=total_implantacao - implantacao_ativos,
-        implantacoes_iniciadas_periodo=implantacoes_iniciadas_periodo,
-        tempo_medio_implantacao_dias=tempo_medio_dias,
-        tempo_medio_implantacao_amostra=tempo_medio_amostra,
-        por_etapa=por_etapa,
-        clientes_atrasados=clientes_atrasados,
-        **objetivos,
-        impedimentos=impedimentos,
-        ativacao=ativacao,
-    )
 
 
 # --- FEED (publicações da equipe, estilo comunidade: curtidas e comentários) ---
@@ -1720,6 +1569,7 @@ def excluir_comentario_feed(comentario_id):
 app.register_blueprint(clientes.bp)
 app.register_blueprint(implantacao.bp)
 app.register_blueprint(crm.bp)
+app.register_blueprint(dashboard.bp)
 app.register_blueprint(migracao.bp)
 app.register_blueprint(ferramentas.bp)
 for _bp in conversores.BLUEPRINTS:
