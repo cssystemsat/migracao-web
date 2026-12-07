@@ -10,16 +10,11 @@ import time
 import unicodedata
 import uuid
 import zipfile
-import zlib
 from datetime import date, datetime
-from functools import wraps
-from zoneinfo import ZoneInfo
 
-import firebase_admin
 import openpyxl
 import pandas as pd
 import requests
-from firebase_admin import credentials, firestore
 from google.cloud.firestore_v1.base_query import FieldFilter
 from googleapiclient.errors import HttpError
 from flask import Flask, Response, jsonify, redirect, render_template, request, session, url_for
@@ -50,17 +45,34 @@ import objetivos_sql
 import planilha_migracao
 import projetos_sql
 import ssx_veiculos_sync
-import ssx_http
 import ssxdesk_api
 import tarefas_sql
 import usuarios_sql
-import wootric_api
 import wootric_sql
 import validador_importacao
 import auditoria
 import transferencia_sql
 import vite_assets
 from auditoria import diff_campos, registrar_acao
+from clientes_sql import ROTULOS_FASE
+
+from rotas.comum import (
+    APP_VERSION, AREAS_USUARIO, _CACHE_API, _CACHE_API_LOCK, _cache_api_obter,
+    CARGOS_USUARIO, _dados_cliente, _data_valida, db,
+    _disparar_sync_wootric_em_segundo_plano, ESTADOS_BRASIL, ESTAGIO_CLIENTE_PADRAO,
+    ESTAGIOS_CLIENTE, FASES_SEMPRE_IMPLANTADO, FUSO_BR, _hoje_mm_dd,
+    IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_ETAPAS, IMPLANTACAO_MARCOS,
+    _marcar_foto_na_sessao, MIGRACAO_ETAPA_PADRAO, MIGRACAO_ETAPAS, MOMENTO_CLIENTE_OPCOES,
+    _normalizar_texto_planilha, _notificar, _para_int, _parse_data_planilha,
+    _parse_valor_planilha, _perfil_de_usuario, PERFIL_PADRAO, PERFIS_USUARIO,
+    PERSONA_CLIENTE_OPCOES, _posso_operar, requer_operador, SIGLAS_ESTADOS_BRASIL,
+    _sou_admin, STATUS_MIGRACAO_PADRAO, STATUS_VEICULO_VALIDOS, _usuario_atual_nome,
+    _usuario_autor,
+)
+from rotas.ssx import (
+    _autenticar_ssx, BASE_URL, _ler_planilha_validador, LISTAGENS, PARAMS,
+    requisicao_padrao, _token_para, UPLOADS, UPLOADS_LOCK,
+)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("MIGRACAO_SECRET_KEY", os.urandom(24))
@@ -74,36 +86,10 @@ app.jinja_env.auto_reload = True
 app.jinja_env.globals["vite_tags"] = vite_assets.tags
 app.jinja_env.globals["churn_motivos"] = clientes_sql.CHURN_MOTIVOS
 
-# Sobe 0.1 a cada edição publicada (3.0 -> 3.1 -> 3.2 ...); só sobe o inteiro quando pedido.
-APP_VERSION = "4.0"
-
-BASE_URL = "https://integration.systemsatx.com.br"
-
-# "aniversario" (Minha Conta) é "MM-DD" sem fuso — compara sempre contra o
-# dia civil em Brasília, não o UTC do servidor (virada de dia diferente perto
-# da meia-noite senão).
-FUSO_BR = ZoneInfo("America/Sao_Paulo")
-
-
-def _hoje_mm_dd():
-    return datetime.now(FUSO_BR).strftime("%m-%d")
-
 
 def _hoje_iso():
     return datetime.now(FUSO_BR).strftime("%Y-%m-%d")
 
-# --- FIREBASE / FIRESTORE (banco de dados) ---
-# Credencial vem inteira (o JSON da chave de serviço) numa única variável de
-# ambiente, tanto local quanto no Render, pra não depender de upload de arquivo.
-_FIREBASE_CRED_JSON = os.environ.get("FIREBASE_CREDENTIALS_JSON")
-if not _FIREBASE_CRED_JSON:
-    raise RuntimeError(
-        "Variável de ambiente FIREBASE_CREDENTIALS_JSON não definida. "
-        "Configure-a com o conteúdo do arquivo de chave de serviço do Firebase."
-    )
-_firebase_cred = credentials.Certificate(json.loads(_FIREBASE_CRED_JSON))
-firebase_admin.initialize_app(_firebase_cred)
-db = firestore.client()
 
 # --- CONTAS DE ACESSO À PRÓPRIA FERRAMENTA (protege o app quando publicado na internet) ---
 # Login/usuários são Postgres (ver usuarios_sql.py e docs/HISTORICO_DECISOES.md).
@@ -120,12 +106,6 @@ db = firestore.client()
 # só informativo — as permissões vêm do perfil. Sem nenhum usuário cadastrado ainda, a tela de login
 # vira um assistente de primeiro acesso que cria o usuário administrador inicial.
 APP_USUARIOS_COLLECTION = "app_usuarios"
-PERFIS_USUARIO = ["adm", "analista", "visualizacao"]
-PERFIL_PADRAO = "analista"
-# Áreas válidas (a subárea saiu em 2026-12-05). Vai pro front via
-# window.EQUIPE_REGRAS.areas.
-AREAS_USUARIO = ["Comercial", "Suporte", "Treinamento", "CS", "Financeiro"]
-CARGOS_USUARIO = ["Analista", "Supervisor", "Gestor"]
 
 
 def _lista_do_payload(valor):
@@ -170,17 +150,6 @@ def _ler_area_cargo(data, atual=None):
     return _campo("area", AREAS_USUARIO), _campo("cargo", CARGOS_USUARIO)
 
 
-def _perfil_de_usuario(dados_usuario):
-    """Lê o perfil de um dict de usuário. Compatível com docs antigos (de antes da
-    migração pro Postgres) que só têm a flag booleana 'admin': admin=True vira 'adm',
-    o resto vira o perfil padrão. Toda linha no Postgres já tem 'perfil' resolvido
-    (o script de migração de dados já aplicou esse fallback na cópia)."""
-    perfil = dados_usuario.get("perfil")
-    if perfil in PERFIS_USUARIO:
-        return perfil
-    return "adm" if dados_usuario.get("admin") else PERFIL_PADRAO
-
-
 def _sessao_login_app(usuario_doc):
     session["app_ok"] = True
     session["app_usuario_id"] = usuario_doc["id"]
@@ -197,31 +166,6 @@ def _sessao_login_app(usuario_doc):
     # tela de login" mesmo com usuário/senha corretos. Por isso só a flag aqui — a
     # foto em si é servida por /api/app-usuario/foto, lida do Postgres por request.
     _marcar_foto_na_sessao(usuario_doc.get("foto") or "")
-
-
-def _sou_admin():
-    return session.get("app_usuario_perfil") == "adm"
-
-
-def _posso_operar():
-    """Perfil 'visualizacao' é só leitura — nenhuma ação (importar, deletar,
-    associar rastreador, enviar/gerenciar comando). 'analista' e 'adm' operam
-    normalmente. Consultas/Listagens continuam liberadas pra todo mundo, por
-    não mexerem em nada — só esse helper não cobre elas."""
-    return session.get("app_usuario_perfil") != "visualizacao"
-
-
-def requer_operador(view):
-    """Decorator pras rotas de ação de Ferramentas Auxiliares (Importação,
-    Deletar veículos, Associar rastreadores, Comandos — tanto o envio SMS
-    quanto os modelos salvos) — barra o perfil 'visualizacao' antes de
-    qualquer outra checagem da rota."""
-    @wraps(view)
-    def wrapper(*args, **kwargs):
-        if not _posso_operar():
-            return jsonify(ok=False, error="Perfil de visualização não pode executar essa ação — apenas consultar."), 403
-        return view(*args, **kwargs)
-    return wrapper
 
 
 @app.before_request
@@ -751,14 +695,6 @@ def _validar_foto_perfil(foto):
     return None
 
 
-def _marcar_foto_na_sessao(foto):
-    # A versão entra na URL da foto (?v=...) no template: /api/app-usuario/foto
-    # vai com cache de 5 min, então sem ela o navegador continuaria mostrando a
-    # foto antiga no topbar depois de trocar e recarregar a página.
-    session["app_usuario_tem_foto"] = bool(foto)
-    session["app_usuario_foto_versao"] = zlib.crc32(foto.encode()) if foto else 0
-
-
 @app.route("/api/app-usuario/foto", methods=["PUT"])
 def salvar_minha_foto():
     """Só a foto — gravada assim que a pessoa confirma o ajuste (Minha conta >
@@ -814,115 +750,6 @@ BOOL_FIELDS = ["Active", "ChangePasswordNextLogin", "SendPasswordEmail", "Daylig
 # dessa coerção (os já existentes eram todos int ou bool).
 FLOAT_FIELDS = ["Price", "MegabyteLimit"]
 
-PARAMS = {
-    "cliente": {
-        "titulo": "Cliente",
-        "endpoint": "/Administration/Client/Insert",
-        "defaults": {"Language": 1, "Country": 29, "TimeZone": 31},
-        "campos": [
-            "ClientIntegrationCode", "ClientTemplateIntegrationCode",
-            "OrganizationalUnitIntegrationCode", "Code", "ClientType",
-            "TradingName", "CompanyName", "DocumentNumber", "RegisterNumber",
-            "CustomerSupportProcedure", "UserName", "Login", "Password",
-            "UserProfileTemplateIntegrationCode", "PhoneNumber", "CellPhoneNumber",
-        ],
-    },
-    # Campos confirmados no Swagger (schema OrganizationalUnitInsertParameter,
-    # additionalProperties:false) em 2026-10-20 — a lista anterior ("Note",
-    # "Active", "ExternalIntegrationCode") não existe nesse schema e faltava
-    # "Description"; corrigido pra bater exatamente com a API real.
-    "uo": {
-        "titulo": "UO",
-        "endpoint": "/Administration/OrganizationalUnit/Insert",
-        "defaults": {},
-        "campos": [
-            "OrganizationalUnitIntegrationCode", "Name", "TypeOrganizationalUnit",
-            "ParentOrganizationalUnitIntegrationCode", "ClientIntegrationCode", "Description",
-        ],
-    },
-    "usuario": {
-        "titulo": "Usuário",
-        "endpoint": "/Administration/User/Insert",
-        "defaults": {},
-        "campos": [
-            "Name", "Login", "Password", "Email", "ClientIntegrationCode",
-            "OrganizationalUnitIntegrationCode", "ProfileTemplateIntegrationCode",
-            "UserIntegrationCode", "Active", "Note", "ExternalIntegrationCode",
-            "ChangePasswordNextLogin", "SendPasswordEmail", "PhoneNumber",
-            "DocumentNumber", "Language", "TimeZone", "UserType",
-        ],
-    },
-    "veiculo": {
-        "titulo": "Veículo",
-        "endpoint": "/Administration/Vehicle/Insert",
-        "defaults": {"IgnitionStatus": 1, "OperationalStatus": 1, "GPSStatus": 1, "WarningStatus": 1},
-        "campos": [
-            "VehicleIntegrationCode", "ClientIntegrationCode", "Identification",
-            "LicensePlate", "ChassiNumber", "RenavamNumber", "Color",
-            "FederalState", "City", "ModelYear", "FabricationYear", "Fuel",
-            "QRCode", "FipeCode", "IdMapIcon", "IdMapIconColor",
-            "ClientVehicleIntegrationCode",
-            "Tracker1.TrackerIntegrationCode", "Tracker1.IdTracker",
-            "Tracker1.TrackerTemplateIntegrationCode", "Tracker1.TrackerIMEI",
-            "Tracker1.Simcard1.ICCID", "Tracker1.Simcard1.APN",
-            "Tracker1.Simcard1.CountryCode", "Tracker1.Simcard1.AreaCode",
-            "Tracker1.Simcard1.PhoneNumber",
-        ],
-    },
-    "rastreador": {
-        "titulo": "Rastreador",
-        "endpoint": "/Administration/Tracker/Insert",
-        "defaults": {},
-        "campos": [
-            "TrackerIntegrationCode", "IdTracker", "AuxiliaryId",
-            "TrackerTemplateIntegrationCode", "StatusIntegrationCode",
-            "ClientIntegrationCode", "AcquisitionDate", "ICCID1", "ICCID2", "IMEI",
-        ],
-    },
-    "simcard": {
-        "titulo": "SIM Card",
-        "endpoint": "/Administration/SimCard/Insert",
-        "defaults": {},
-        "campos": [
-            "ICCID", "APNDomain", "CountryCallingCode", "AreaCallingCode", "PhoneNumber",
-            "BillingCylcleEndDay", "Price", "MegabyteLimit", "PIN", "PUK",
-        ],
-    },
-    # Geography/Insert não aceita "ColorCode" (cor é só do arquivo de
-    # importação/KML, não da API REST — confirmado no Swagger) e exige
-    # "Tolerance" sempre, mesmo pra Área/Rota (o manual de arquivo só exige
-    # pra Ponto) — ver conversor_areas_usar_como_upload, que preenche 0
-    # quando a planilha deixou em branco.
-    "area": {
-        "titulo": "Área",
-        "endpoint": "/Administration/Geography/Insert",
-        "defaults": {},
-        "campos": [
-            "GeographyIntegrationCode", "Name", "Description", "Type", "Area",
-            "Tolerance", "GroupIntegrationCode", "ListCategoryIntegrationCode",
-        ],
-    },
-    # Person/InsertPerson não tem campo pra "Passageiro ou motorista" (só
-    # existe no layout de arquivo) e "OrganizationUnitIntegrationCode" aqui
-    # é SEM o "al" de "Organizational" — nome diferente do campo
-    # equivalente em OrganizationalUnit/Insert, confirmado no Swagger (mesma
-    # pegadinha de nomenclatura já vista entre outros endpoints da SSX).
-    "colaborador": {
-        "titulo": "Colaborador",
-        "endpoint": "/Administration/Person/InsertPerson",
-        "defaults": {},
-        "campos": [
-            "PersonIntegrationCode", "OrganizationUnitIntegrationCode", "Name", "Email",
-            "CountryCode", "AreaCode", "CellPhoneNumber", "PhoneNumber", "IDCard", "CPF",
-            "DateOfBirth", "Gender", "IdentifierType", "AccessCodeType", "AccessCode",
-            "TimeZone", "DaylightSaving", "Language", "Country",
-            "PersonRoleIntegrationCode", "WorkScheduleIntegrationCode", "ConsolidationType",
-            "Registration", "LicenseDriver", "ExpirationDateLicenseDriver",
-            "EmissionDateLicenseDriver", "FirstDateLicenseDriver", "LicenseRegistrationType",
-            "UserProfileTemplateIntegrationCode", "Login", "Password",
-        ],
-    },
-}
 
 # Rótulos amigáveis exibidos para o usuário no mapeamento de colunas.
 # A chamada da API sempre usa o nome interno (chave do PARAMS["campos"]);
@@ -1221,115 +1048,6 @@ CONVERSOR_COLABORADORES_PARA_API = {
     "senha": "Password",
 }
 
-LISTAGENS = {
-    "clientes": dict(
-        endpoint="/Administration/Client/List",
-        payload=[{"PropertyName": "Active", "Condition": "Equal", "Value": True}],
-        headers=["COD", "NOME", "DOC", "LOGIN"],
-        campos=["ClientIntegrationCode", "TradingName", "DocumentNumber", "Login"],
-    ),
-    "veiculos": dict(
-        endpoint="/Administration/Vehicle/List",
-        payload=None,
-        headers=["CLIENTE", "IDENTIFICAÇÃO", "ID DO RASTREADOR", "MODELO DO RASTREADOR", "TELEFONE DO CHIP"],
-        campos=["ClientTradingName", "Identification", "IdTracker", "IdModelTracker", "PhoneNumber"],
-    ),
-    "rastreadores": dict(
-        endpoint="/Administration/Tracker/List",
-        payload=None,
-        headers=["ID", "COD", "MODELO"],
-        campos=["IdTracker", "TrackerIntegrationCode", "IdTrackerModel"],
-    ),
-    "pessoas": dict(
-        endpoint="/Administration/Person/ListPerson",
-        payload=None,
-        headers=["CLIENTE", "LOGIN", "ATIVO"],
-        campos=["ClientName", "Login", "IsActivatedClient"],
-    ),
-    "desatualizados": dict(
-        # payload=None (sem filtro) traz TODOS os desatualizados — o filtro
-        # antigo (EventDate Equal None) não era um bug, é um recorte válido
-        # de "nunca comunicou", mas restrito demais pra esta listagem geral
-        # (confirmado contra a API real: com filtro, só os que nunca tiveram
-        # EventDate; sem filtro, todos os desatualizados).
-        endpoint="/Administration/Tracker/ListOutdatedTrackedUnits",
-        payload=None,
-        headers=["CLIENTE", "TRACKER", "UNIT"],
-        campos=["ClientTradingName", "Tracker", "TrackedUnit"],
-    ),
-    "atualizados": dict(
-        endpoint="/Administration/Tracker/ListMonitoredTrackedUnits",
-        payload=None,
-        headers=["CLIENTE", "TRACKER", "UNIT"],
-        campos=["ClientTradingName", "Tracker", "TrackedUnit"],
-    ),
-    "uos": dict(
-        endpoint="/Administration/OrganizationalUnit/List",
-        payload=None,
-        headers=["NOME", "COD", "TIPO"],
-        campos=["Name", "OrganizationalUnitIntegrationCode", "TypeOrganizationalUnit"],
-    ),
-    # Usadas por conversor_veiculos_verificar_duplicidade pra conferir se as
-    # referências da planilha (template do rastreador, APN, responsável) já
-    # estão cadastradas na SSX (ver doc oficial em
-    # https://integration.systemsatx.com.br — spec "Administration").
-    "templates_rastreador": dict(
-        endpoint="/Administration/Tracker/ListTemplate",
-        payload=None,
-        headers=["NOME", "CÓDIGO DE INTEGRAÇÃO"],
-        campos=["Name", "TrackerTemplateIntegrationCode"],
-    ),
-    "simcards": dict(
-        endpoint="/Administration/SimCard/List",
-        payload=None,
-        headers=["ICCID", "APN", "TELEFONE"],
-        campos=["ICCID", "APNDomain", "PhoneNumber"],
-    ),
-    # Usada por conversor_rastreadores_verificar_duplicidade/listar_templates
-    # pra conferir se o "Status do rastreador" da planilha já está
-    # cadastrado na SSX (campo não existe pra Veículo, só surgiu aqui).
-    "status_rastreador": dict(
-        endpoint="/Administration/Tracker/ListStatusTracker",
-        payload=None,
-        headers=["NOME", "CÓDIGO DE INTEGRAÇÃO"],
-        campos=["Name", "TrackerStatusIntegrationCode"],
-    ),
-    # Idem, pro Conversor de Clientes (template do cliente, perfil de acesso).
-    "templates_cliente": dict(
-        endpoint="/Administration/Client/ListTemplate",
-        payload=None,
-        headers=["NOME", "CÓDIGO DE INTEGRAÇÃO"],
-        campos=["Name", "ClientTemplateIntegrationCode"],
-    ),
-    "perfis_acesso": dict(
-        endpoint="/Administration/Client/ListProfileTemplate",
-        payload=None,
-        headers=["NOME", "CÓDIGO DE INTEGRAÇÃO"],
-        campos=["Name", "ClientProfileTemplateIntegrationCode"],
-    ),
-    # Usadas por conversor_areas_verificar_referencias/listar_categorias_e_grupos
-    # pra conferir se Categoria/Grupo da planilha já estão cadastrados na SSX.
-    # Não existe "Geography/List" no Swagger (só Insert/Update/Delete) — por
-    # isso o Conversor de Áreas não tem checagem de duplicidade contra a SSX,
-    # diferente dos outros 4 conversores.
-    "categorias_area": dict(
-        endpoint="/Administration/Geography/ListCategories",
-        payload=None,
-        headers=["NOME", "CÓDIGO DE INTEGRAÇÃO"],
-        campos=["CategoryName", "CategoryIntegrationCode"],
-    ),
-    "grupos_area": dict(
-        endpoint="/Administration/Geography/ListGroups",
-        payload=None,
-        headers=["NOME", "CÓDIGO DE INTEGRAÇÃO"],
-        campos=["GroupName", "GroupIntegrationCode"],
-    ),
-}
-
-# Armazenamento em memória dos Excel enviados (uso local, um usuário por vez)
-UPLOADS = {}
-UPLOADS_LOCK = threading.Lock()
-
 
 def tratar_valor(caminho_completo, valor):
     """Trata o valor de acordo com o tipo esperado pelo campo (caminho completo, dot notation)."""
@@ -1371,17 +1089,6 @@ def montar_payload(tipo_config, mapping, row):
             if val is not None:
                 payload[param] = val
     return payload
-
-
-def requisicao_padrao(endpoint, payload, token, timeout=20, retries=0):
-    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    return ssx_http.post_json(
-        f"{BASE_URL}{endpoint}",
-        payload if payload is not None else [],
-        headers,
-        timeout=timeout,
-        retries=retries,
-    )
 
 
 # Painel lateral "Notas" da Ficha (2026-12-04). Interruptor pra desligar em
@@ -1619,20 +1326,6 @@ def status():
     return jsonify(authenticated=bool(session.get("token")), idcentral=session.get("token_idcentral"))
 
 
-def _autenticar_ssx(usuario, senha):
-    """Troca login/senha por um token de acesso da SSX. Retorna (token, None)
-    ou (None, mensagem_de_erro) — nunca levanta exceção."""
-    try:
-        r = requests.post(f"{BASE_URL}/Login", data={"Username": usuario, "Password": senha}, timeout=10)
-        r.raise_for_status()
-        token = r.json().get("AccessToken")
-        if not token:
-            return None, "Resposta sem token de acesso."
-        return token, None
-    except requests.exceptions.RequestException as e:
-        return None, f"Falha ao autenticar: {e}"
-
-
 def _claims_do_token(token):
     """O endpoint `/Login` da SSX (confirmado no Swagger) só devolve
     AccessToken + ExpiresIn — nenhum campo de "nome da base/central" nem
@@ -1673,31 +1366,6 @@ def login():
     # (ex.: nome da base, se existir como claim no JWT) — ver
     # _claims_do_token. Pode vir {} se o token não for um JWT decodificável.
     return jsonify(ok=True, claims=claims)
-
-
-def _token_para(idcentral_solicitado):
-    """Confere se o token da sessão pode ser usado pra esta chamada.
-    idcentral_solicitado=None => chamada avulsa (Ferramentas Auxiliares).
-    Retorna (token, None, None) se ok, ou (None, resposta_jsonify, status) se não —
-    é essa checagem que garante que uma ação nunca roda pro cliente errado,
-    mesmo com sessão desatualizada (aba antiga, outra aba autenticou outro
-    cliente, etc.)."""
-    token = session.get("token")
-    if not token:
-        return None, jsonify(ok=False, error="Autentique-se primeiro."), 401
-    vinculado = session.get("token_idcentral")
-    if idcentral_solicitado:
-        if vinculado != idcentral_solicitado:
-            return None, jsonify(
-                ok=False,
-                error="Sessão não corresponde a este cliente — autentique novamente na Ficha.",
-            ), 409
-    elif vinculado:
-        return None, jsonify(
-            ok=False,
-            error="Sessão está vinculada a um cliente específico. Reautentique em Ferramentas Auxiliares > Autenticação.",
-        ), 409
-    return token, None, None
 
 
 def _token_para_cliente(cliente_id):
@@ -2113,13 +1781,7 @@ EVENTO_TAGS = [
     # 2026-12-01 (vindas da aba Fricção da planilha)
     "Contato ativo", "Contato passivo", "Risco de cancelamento", "Novo projeto",
 ]
-# Etapas oficiais do Kanban de Implantação (Fase 1 só usa o campo pra guardar/exibir;
-# a visão em Kanban propriamente dita é de uma fase seguinte).
-IMPLANTACAO_ETAPAS = ["marco-1", "marco-2", "marco-3", "marco-4", "marco-5", "concluido"]
-IMPLANTACAO_ETAPA_PADRAO = "marco-1"
-# Marcos "marcáveis" (checkbox) — "concluido" fica de fora por ser o estado
-# derivado quando os 5 abaixo estão marcados, não um marco em si.
-IMPLANTACAO_MARCOS = ["marco-1", "marco-2", "marco-3", "marco-4", "marco-5"]
+
 
 # Checklist padrão de cada marco — vale pra todo cliente. O "id" é o que fica
 # salvo em marcos_itens_feitos, então NÃO mude o id de um item que já está em
@@ -2246,57 +1908,8 @@ def _sincronizar_eventos_marcos(cliente_id, marcos_concluidos, implantacao_concl
     )
 
 
-# Etapas oficiais do Kanban interno de uma tentativa de migração (mesmo racional
-# das etapas de Implantação acima) — usado tanto pela coleção antiga quanto pela
-# tentativa nova (definido aqui, antes das duas, pra não dar NameError em nenhuma).
-MIGRACAO_ETAPAS = ["analise", "importacao", "comandos", "concluido"]
-MIGRACAO_ETAPA_PADRAO = "analise"
-
-
-# --- CLIENTES (lista única, Postgres — ver clientes_sql.py) ---
-# Cada cliente tem um "estagio" = fase de vida (Onboarding -> Ongoing,
-# sequencial, um só por vez). Desde 2026-12-01 a Implantação NÃO é mais
-# fase: é uma trilha paralela ao onboarding (switch `implantado` + campo
-# `implantador`). "implantacao" só existe em dado antigo e é lido como
-# Onboarding. Migração também não é estágio — é condição paralela com
-# histórico de tentativas (ver "migracoes_sql.py").
-ESTAGIOS_CLIENTE = ["onboarding", "ongoing"]
-ESTAGIO_CLIENTE_PADRAO = "onboarding"
-
-# Campos complementares (só aparecem na tela de Editar/Configurar, não no
-# cadastro rápido de "Criar Cliente").
-MOMENTO_CLIENTE_OPCOES = [
-    "Starter", "Capacitação", "Consultorias", "Maturação", "Operando", "Sumido",
-    "Ir para o Ongoing", "Protestado", "Cancelado", "Implantado",
-    "Travado por Infraestrutura", "Possível Cancelamento",
-]
 FLAG_CLIENTE_OPCOES = ["Yellow Flag", "Red Flag", "Black Flag"]
-PERSONA_CLIENTE_OPCOES = [
-    "Associação", "Central de alarme", "Cliente final", "Empreendedor",
-    "Central de rastreamento", "Lobo solitário", "Provedor de internet",
-]
 
-# Estados do Brasil — fixo (não muda), por isso não depende de chamada
-# externa nenhuma. Município já é o oposto (~5600 cidades, muda de vez em
-# quando) — esse sim busca na API de Localidades do IBGE, com cache em
-# memória (ver /api/localidades/municipios/<uf> mais abaixo).
-ESTADOS_BRASIL = [
-    {"sigla": "AC", "nome": "Acre"}, {"sigla": "AL", "nome": "Alagoas"},
-    {"sigla": "AP", "nome": "Amapá"}, {"sigla": "AM", "nome": "Amazonas"},
-    {"sigla": "BA", "nome": "Bahia"}, {"sigla": "CE", "nome": "Ceará"},
-    {"sigla": "DF", "nome": "Distrito Federal"}, {"sigla": "ES", "nome": "Espírito Santo"},
-    {"sigla": "GO", "nome": "Goiás"}, {"sigla": "MA", "nome": "Maranhão"},
-    {"sigla": "MT", "nome": "Mato Grosso"}, {"sigla": "MS", "nome": "Mato Grosso do Sul"},
-    {"sigla": "MG", "nome": "Minas Gerais"}, {"sigla": "PA", "nome": "Pará"},
-    {"sigla": "PB", "nome": "Paraíba"}, {"sigla": "PR", "nome": "Paraná"},
-    {"sigla": "PE", "nome": "Pernambuco"}, {"sigla": "PI", "nome": "Piauí"},
-    {"sigla": "RJ", "nome": "Rio de Janeiro"}, {"sigla": "RN", "nome": "Rio Grande do Norte"},
-    {"sigla": "RS", "nome": "Rio Grande do Sul"}, {"sigla": "RO", "nome": "Rondônia"},
-    {"sigla": "RR", "nome": "Roraima"}, {"sigla": "SC", "nome": "Santa Catarina"},
-    {"sigla": "SP", "nome": "São Paulo"}, {"sigla": "SE", "nome": "Sergipe"},
-    {"sigla": "TO", "nome": "Tocantins"},
-]
-SIGLAS_ESTADOS_BRASIL = {e["sigla"] for e in ESTADOS_BRASIL}
 
 # Rótulos amigáveis dos campos editáveis de cliente, usados só pro diff que
 # vai pro histórico (auditoria.diff_campos) — etapa/marcos_concluidos ficam
@@ -2324,96 +1937,6 @@ ROTULOS_CLIENTE = {
 }
 
 
-def _dados_cliente(data):
-    idcentral = str(data.get("idcentral", "")).strip()
-    if not idcentral:
-        return None
-    cliente = str(data.get("cliente", "")).strip()
-    try:
-        valor_contrato = float(data.get("valor_contrato") or 0)
-    except (TypeError, ValueError):
-        valor_contrato = 0
-    etapa = str(data.get("etapa", "")).strip()
-    if etapa not in IMPLANTACAO_ETAPAS:
-        etapa = IMPLANTACAO_ETAPA_PADRAO
-    estagio = str(data.get("estagio", "")).strip()
-    if estagio not in ESTAGIOS_CLIENTE:  # inclui o legado "implantacao"
-        estagio = ESTAGIO_CLIENTE_PADRAO
-    momento = str(data.get("momento", "")).strip()
-    if momento not in MOMENTO_CLIENTE_OPCOES:
-        momento = ""
-    persona = str(data.get("persona", "")).strip()
-    if persona not in PERSONA_CLIENTE_OPCOES:
-        persona = ""
-    estado = str(data.get("estado", "")).strip().upper()
-    if estado not in SIGLAS_ESTADOS_BRASIL:
-        estado = ""
-    return {
-        "idcentral": idcentral,
-        "cliente": cliente,
-        # False só quando o cliente nasceu pela tela de Migração e não tem par
-        # na Implantação (ver POST /api/clientes chamado por lá) — controla o
-        # menu enxuto da Ficha (sem Implantação/Marcos) e some do Kanban de
-        # Implantação. Cliente criado pela Implantação de verdade nunca manda
-        # esse campo, então cai no default True.
-        "tem_implantacao": bool(data.get("tem_implantacao", True)),
-        "data_entrada": str(data.get("data_entrada", "")).strip(),
-        "objetivo": str(data.get("objetivo", "")).strip(),
-        "descricao_implantacao": str(data.get("descricao_implantacao", "")).strip(),
-        "valor_contrato": valor_contrato,
-        "csm": str(data.get("csm", "")).strip(),
-        "implantador": str(data.get("implantador", "")).strip(),
-        "etapa": etapa,
-        # Só é escrito de verdade pelo endpoint de marcos (PUT .../marcos) —
-        # aqui o padrão é [] num cliente novo; editar_cliente restaura o
-        # valor já salvo pra não resetar o progresso a cada edição comum.
-        "marcos_concluidos": [m for m in (data.get("marcos_concluidos") or []) if m in IMPLANTACAO_MARCOS],
-        "estagio": estagio,
-        "momento": momento,
-        # Sem "flag" (2026-12-05): a flag do cliente é derivada da ocorrência
-        # aberta e só muda por flags_sql — formulário/importação não gravam.
-        # Vendedor ainda é texto livre — vira lista suspensa quando a base de
-        # funcionários com a tag "Comercial" for integrada (ainda não existe).
-        "vendedor": str(data.get("vendedor", "")).strip(),
-        "persona": persona,
-        "decisor_nome": str(data.get("decisor_nome", "")).strip(),
-        "decisor_whatsapp": str(data.get("decisor_whatsapp", "")).strip(),
-        # Localização do CLIENTE (não do decisor) — ver docs/HISTORICO_DECISOES.md.
-        "estado": estado,
-        # Cidade não é validada contra uma lista fixa — vem da API do IBGE,
-        # filtrada pelo estado, mas o valor final salvo é só o nome mesmo.
-        "cidade": str(data.get("cidade", "")).strip(),
-        # Código de associação usado por sistemas externos (ex. Suporte) —
-        # só perfil adm pode gravar (trava aplicada na rota de editar, não
-        # aqui: aqui só extrai o que veio no payload).
-        "codigo_idcentral": str(data.get("codigo_idcentral", "")).strip(),
-    }
-
-
-# Cache curto de respostas de listagem. No Firestore cada documento lido é uma
-# leitura cobrada: a lista de clientes inteira era lida a cada abertura do
-# Dashboard (tela inicial), de Implantação e da busca. Com 60s de validade, as
-# aberturas seguidas saem da memória. Qualquer escrita em /api/ zera o cache do
-# processo (ver _cache_api_invalidar), então ninguém vê dado velho depois de
-# salvar. Com mais de um worker do gunicorn, cada um tem o seu — o TTL limita o
-# atraso entre eles.
-CACHE_API_TTL_SEGUNDOS = 60
-_CACHE_API = {}
-_CACHE_API_LOCK = threading.Lock()
-
-
-def _cache_api_obter(chave, carregar, ttl=CACHE_API_TTL_SEGUNDOS):
-    agora = time.time()
-    with _CACHE_API_LOCK:
-        entrada = _CACHE_API.get(chave)
-        if entrada and agora - entrada[0] < ttl:
-            return entrada[1]
-    valor = carregar()
-    with _CACHE_API_LOCK:
-        _CACHE_API[chave] = (time.time(), valor)
-    return valor
-
-
 @app.after_request
 def _cache_api_invalidar(resposta):
     if request.method != "GET" and request.path.startswith("/api/"):
@@ -2425,16 +1948,6 @@ def _cache_api_invalidar(resposta):
 @app.route("/api/clientes", methods=["GET"])
 def listar_clientes():
     return jsonify(ok=True, clientes=_cache_api_obter("clientes", clientes_sql.listar_clientes))
-
-
-# Cliente em Ongoing já está implantado: Ongoing vem depois do onboarding,
-# que corre em paralelo à implantação. Onboarding NÃO trava mais o switch
-# (desde 2026-12-01 a implantação é trilha paralela). Aplicado no backend
-# (criar/editar cliente); desmarcar "implantado" em Ongoing é recusado.
-FASES_SEMPRE_IMPLANTADO = ("ongoing",)
-# Rótulos das fases moram em clientes_sql (o registro de churn grava o rótulo
-# da fase como "tipo"); importado aqui pra app.ROTULOS_FASE continuar valendo.
-from clientes_sql import ROTULOS_FASE  # noqa: E402
 
 
 def _garantir_implantado_por_fase(cliente):
@@ -2454,11 +1967,6 @@ def _garantir_implantado_por_fase(cliente):
         cliente_nome=cliente.get("cliente", ""),
     )
     return atualizado or {**cliente, **campos}
-
-
-def _usuario_autor():
-    return (session.get("app_usuario_id"),
-            session.get("app_usuario_responsavel") or session.get("app_usuario_nome", ""))
 
 
 @app.route("/api/clientes", methods=["POST"])
@@ -3703,11 +3211,6 @@ MOMENTO_ALIAS_PLANILHA = {
 }
 
 
-def _normalizar_texto_planilha(txt):
-    txt = unicodedata.normalize("NFKD", str(txt or "")).encode("ascii", "ignore").decode("ascii")
-    return txt.strip().lower()
-
-
 def _mapear_momento_planilha(txt):
     """"1 - Capacitação" -> "Capacitação". Rótulo que não bate com nenhuma opção
     conhecida (nem por apelido) volta "" — tratado como "não sincronizar esse
@@ -3723,31 +3226,6 @@ def _mapear_momento_planilha(txt):
         if _normalizar_texto_planilha(opcao) == norm:
             return opcao
     return ""
-
-
-def _parse_data_planilha(txt):
-    """"22/07/2026" -> "2026-07-22" (formato que o resto do app usa)."""
-    partes = str(txt or "").strip().split("/")
-    if len(partes) != 3:
-        return ""
-    dia, mes, ano = partes
-    if not (dia.isdigit() and mes.isdigit() and ano.isdigit() and len(ano) == 4):
-        return ""
-    return f"{ano}-{mes.zfill(2)}-{dia.zfill(2)}"
-
-
-def _parse_valor_planilha(txt):
-    """"R$ 1.234,56" -> 1234.56. "-" ou vazio -> 0.0."""
-    txt = str(txt or "").strip()
-    if not txt or txt == "-":
-        return 0.0
-    negativo = txt.startswith("-")
-    limpo = txt.replace("R$", "").replace("-", "").strip().replace(".", "").replace(",", ".")
-    try:
-        valor = float(limpo)
-    except ValueError:
-        return 0.0
-    return -valor if negativo else valor
 
 
 def _buscar_planilha_cs(url=PLANILHA_CS_URL):
@@ -4640,61 +4118,6 @@ def listar_chamados_cliente(cliente_id):
     return jsonify(ok=True, abertos=[resumir(c) for c in abertos], concluidos=[resumir(c) for c in concluidos])
 
 
-# Sincronização da Wootric: roda em thread de fundo, no máximo uma vez a
-# cada _WOOTRIC_SYNC_INTERVALO_SEGUNDOS por processo (gunicorn tem vários
-# workers — cada um sincroniza por conta própria, o intervalo evita que
-# todos batam na API da Wootric ao mesmo tempo a cada Ficha aberta). Uma
-# trava evita duas sincronizações simultâneas no mesmo worker.
-_WOOTRIC_SYNC_INTERVALO_SEGUNDOS = 300  # 5 min
-_wootric_sync_estado = {"ultima_vez": 0.0, "em_andamento": False}
-_wootric_sync_lock = threading.Lock()
-
-
-def sincronizar_avaliacoes_wootric():
-    """Busca na Wootric só o que mudou desde a última sincronização (cursor =
-    avaliação mais recente já salva, com 5 min de folga pra cobrir respostas
-    "updated" depois de criadas) e grava em wootric_avaliacoes. Tabela vazia
-    (primeira vez) = sem cursor, traz o que der dentro do teto de 1500
-    respostas da API (ver docstring de wootric_api.buscar_respostas_desde)."""
-    ultima = wootric_sql.data_mais_recente()
-    cursor = (ultima.timestamp() - 300) if ultima else None
-    respostas = wootric_api.buscar_respostas_desde(cursor)
-    novas, atualizadas, sem_idcentral, novas_respostas = wootric_sql.upsert_respostas(respostas)
-    for resposta in novas_respostas:
-        cliente = clientes_sql.buscar_cliente_por_idcentral_wootric(resposta["idcentral"])
-        if cliente and cliente.get("responsavel_usuario_id"):
-            _notificar(
-                cliente["responsavel_usuario_id"], "nps",
-                entidade_tipo="cliente", entidade_id=cliente["id"],
-            )
-    return {"buscadas": len(respostas), "novas": novas, "atualizadas": atualizadas, "sem_idcentral": sem_idcentral}
-
-
-def _disparar_sync_wootric_em_segundo_plano():
-    """Não bloqueia quem chamou — dispara a thread e devolve na hora. Erro de
-    sincronização só fica pra próxima tentativa (próxima Ficha aberta depois
-    do intervalo), nunca aparece pra quem está vendo a Ficha agora (ela já
-    está lendo dados da tabela local, que continuam os últimos sincronizados
-    com sucesso)."""
-    def _rodar():
-        try:
-            sincronizar_avaliacoes_wootric()
-        except wootric_api.WootricApiError:
-            pass  # próxima tentativa tenta de novo sozinha; não há quem avisar aqui
-        finally:
-            with _wootric_sync_lock:
-                _wootric_sync_estado["em_andamento"] = False
-                _wootric_sync_estado["ultima_vez"] = time.time()
-
-    with _wootric_sync_lock:
-        if _wootric_sync_estado["em_andamento"]:
-            return
-        if time.time() - _wootric_sync_estado["ultima_vez"] < _WOOTRIC_SYNC_INTERVALO_SEGUNDOS:
-            return
-        _wootric_sync_estado["em_andamento"] = True
-    threading.Thread(target=_rodar, daemon=True).start()
-
-
 @app.route("/api/clientes/<int:cliente_id>/wootric", methods=["GET"])
 def listar_avaliacoes_wootric_cliente(cliente_id):
     """Avaliações de NPS (Wootric) do cliente — bloco "Avaliações NPS" da
@@ -4725,38 +4148,6 @@ def painel_nps():
         return jsonify(ok=False, error="Parâmetro inválido."), 400
     _disparar_sync_wootric_em_segundo_plano()
     return jsonify(ok=True, **wootric_sql.painel_nps(dias))
-
-
-# --- NOTIFICAÇÕES (sininho) ---
-# Sem pop-up de propósito (decisão do usuário) — só acumula no contador de
-# não lidas até a pessoa abrir o painel. `notificacoes_sql.criar_notificacao`
-# já ignora notificar quem gerou o próprio evento (ver lá), então os pontos
-# de disparo abaixo não precisam checar isso de novo.
-NOTIFICACAO_TEXTOS = {
-    "tarefa_criada": lambda n: f"{n} criou uma tarefa pra você",
-    "tarefa_prazo_3d": lambda n: "Uma tarefa sua vence em 3 dias",
-    "tarefa_prazo_1d": lambda n: "Uma tarefa sua vence em 1 dia",
-    "tarefa_prazo_hoje": lambda n: "Uma tarefa sua vence hoje",
-    "tarefa_atrasada": lambda n: "Uma tarefa sua está atrasada",
-    "tarefa_concluida": lambda n: f"{n} concluiu uma tarefa que você criou",
-    "tarefa_cancelada": lambda n: f"{n} cancelou uma tarefa que você criou",
-    "nps": lambda n: "Seu cliente respondeu uma avaliação de NPS",
-    "mencao": lambda n: f"{n} te marcou numa publicação do Feed",
-    "comentario": lambda n: f"{n} comentou na sua publicação",
-    "curtida": lambda n: f"{n} curtiu sua publicação",
-    "flag": lambda n: f"{n} te chamou numa flag",
-}
-
-
-def _notificar(usuario_id, tipo, entidade_tipo="", entidade_id=None, origem_usuario_id=None, origem_usuario_nome="",
-               detalhe="", complemento=""):
-    texto = NOTIFICACAO_TEXTOS[tipo](origem_usuario_nome) + complemento
-    if detalhe:
-        texto = f"{texto}: “{detalhe}”"
-    notificacoes_sql.criar_notificacao(
-        usuario_id, tipo, texto, entidade_tipo=entidade_tipo, entidade_id=entidade_id,
-        origem_usuario_id=origem_usuario_id, origem_usuario_nome=origem_usuario_nome,
-    )
 
 
 # Job de prazo de tarefa — mesmo padrão de throttle/thread de
@@ -4858,11 +4249,6 @@ def marcar_notificacoes_lidas():
 # (mesmo racional de "ultima_acao" no cadastro do cliente) pra Minha Conta
 # não precisar de 1 fetch extra por cliente diferente na lista.
 TAREFA_RESULTADOS = ["concluida", "cancelada"]
-
-
-def _data_valida(data_str):
-    partes = str(data_str or "").strip().split("-")
-    return len(partes) == 3 and all(p.isdigit() for p in partes) and len(partes[0]) == 4
 
 
 def _dados_tarefa(data):
@@ -5127,7 +4513,8 @@ def excluir_tarefa(tarefa_id):
 # migração cancelada ou incompleta (o motivo em si ainda não tem tela pra
 # preencher; o campo já existe pronto pra quando essa tela for construída).
 STATUS_MIGRACAO_VALIDOS = ["em_andamento", "concluida", "cancelada", "incompleta"]
-STATUS_MIGRACAO_PADRAO = "em_andamento"
+
+
 CAMPOS_MIGRACAO_ATTEMPT_PADRAO = {
     "plataforma_origem": "",
     "link_planilha": "",
@@ -5514,10 +4901,6 @@ def _bloquear_escrita_em_migracao_encerrada():
     return None
 
 
-def _usuario_atual_nome():
-    return session.get("app_usuario_responsavel") or session.get("app_usuario_nome", "")
-
-
 RESULTADOS_MIGRACAO = {"concluida": "Concluída", "concluida_pendencias": "Concluída com pendências"}
 
 
@@ -5698,13 +5081,6 @@ def cancelar_migracao_cliente(cliente_id, migracao_id):
     return jsonify(ok=True, status=migracao["status"], data_fim=migracao["data_fim"], motivo=migracao["motivo"])
 
 
-def _para_int(valor):
-    try:
-        return int(float(valor))
-    except (TypeError, ValueError):
-        return 0
-
-
 def _para_float(valor):
     try:
         return float(valor)
@@ -5712,7 +5088,6 @@ def _para_float(valor):
         return 0.0
 
 
-STATUS_VEICULO_VALIDOS = ["Aguardando", "Enviar", "Enviado", "Migrado", "Cancelado", "Sem rastreador"]
 STATUS_VEICULO_PADRAO = "Aguardando"
 
 
@@ -6585,36 +5960,6 @@ def import_run_status(job_id):
 # como a Área de Importação, que precisa fazer 1 request por linha na SSX).
 VALIDADOR_UPLOADS = {}
 VALIDADOR_UPLOADS_LOCK = threading.Lock()
-
-
-def _tentar_ler_csv(bruto, encoding):
-    for sep in (";", ","):
-        try:
-            df = pd.read_csv(io.BytesIO(bruto), dtype=str, sep=sep, encoding=encoding)
-        except UnicodeDecodeError:
-            return None  # erro é de encoding, não de separador — tentar outro sep não ajuda
-        except Exception:
-            continue
-        if len(df.columns) > 1:
-            return df
-    return None
-
-
-def _ler_planilha_validador(arquivo):
-    nome = (arquivo.filename or "").lower()
-    if not nome.endswith(".csv"):
-        return pd.read_excel(arquivo, dtype=str)
-
-    bruto = arquivo.read()
-    # Excel no Windows em pt-BR normalmente salva "CSV" em ANSI (cp1252), não
-    # UTF-8 — sem esse fallback, cabeçalho com acento (Código, Razão...) quebra
-    # a leitura. cp1252 nunca falha por decodificação (é de 1 byte), então
-    # tentamos UTF-8 primeiro pra não interpretar um UTF-8 de verdade errado.
-    for encoding in ("utf-8-sig", "cp1252"):
-        df = _tentar_ler_csv(bruto, encoding)
-        if df is not None:
-            return df
-    return pd.read_csv(io.BytesIO(bruto), dtype=str, sep=";", encoding="cp1252")
 
 
 @app.route("/api/validador/tipos")
