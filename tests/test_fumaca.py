@@ -2,7 +2,7 @@
 (POST /login-app) com um usuário de teste e chama todas as rotas GET sem
 parâmetro na URL, conferindo que nenhuma devolve 500.
 
-Sem rede: o Firestore (app.db) vira MagicMock; as integrações externas são
+Sem rede: o Firestore (rotas.ferramentas.db) vira MagicMock; as integrações externas são
 mockadas — SSX/SMS/planilhas CSV do Google Sheets (tudo via `requests`)
 recebem uma resposta HTTP 200 vazia, a API do Google Sheets/Drive
 (planilha_migracao), a Wootric e o SSX Desk viram MagicMock. Por garantia,
@@ -21,6 +21,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 import app
+import rotas.ferramentas
 import db_sql
 import planilha_migracao
 import ssxdesk_api
@@ -89,7 +90,7 @@ class FumacaTest(unittest.TestCase):
         firestore_falso.collection.return_value.stream.return_value = iter(())
         mocks = [
             patch.object(db_sql, "SessionLocal", sessao_local),
-            patch.object(app, "db", firestore_falso),
+            patch.object(rotas.ferramentas, "db", firestore_falso),
             patch.object(app.threading, "Thread", _ThreadInerte),
             # Integrações externas.
             patch.object(requests.sessions.Session, "request", _resposta_http_vazia),
