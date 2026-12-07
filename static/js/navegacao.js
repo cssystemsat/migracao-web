@@ -103,6 +103,7 @@ const TELAS_NAV = {
   "clientes-ongoing": el("tela-clientes-ongoing"),
   "dashboard-ongoing": el("tela-dashboard-ongoing"),
   "dashboard-migracao": el("tela-dashboard-migracao"),
+  "app-personalizado": el("tela-app-personalizado"),
   ferramentas: el("tela-ferramentas"),
   ficha: el("tela-ficha-cliente"),
   "minha-conta": el("tela-minha-conta"),
@@ -130,6 +131,7 @@ const NAV_BOTOES = {
   "clientes-ongoing": el("nav-sub-clientes-ongoing"),
   "dashboard-ongoing": el("nav-sub-dashboard-ongoing"),
   "dashboard-migracao": el("nav-sub-dashboard-migracao"),
+  "app-personalizado": el("nav-app-personalizado"),
 };
 // Telas que pertencem ao mesmo grupo do sidebar, mas não têm o mesmo nome do
 // grupo (ex.: "dashboard-implantacao" mora dentro do grupo "implantacao") —
@@ -184,6 +186,7 @@ const CAMINHO_POR_TELA = {
   "clientes-ongoing": "/ongoing",
   "dashboard-ongoing": "/ongoing/dashboard",
   "dashboard-migracao": "/migracao/dashboard",
+  "app-personalizado": "/app-personalizado",
   ferramentas: "/ferramentas",
   "minha-conta": "/minha-conta",
   notificacoes: "/notificacoes",
@@ -210,6 +213,7 @@ const TELA_POR_CAMINHO_RAIZ = {
   "/ongoing": "clientes-ongoing",
   "/ongoing/dashboard": "dashboard-ongoing",
   "/migracao/dashboard": "dashboard-migracao",
+  "/app-personalizado": "app-personalizado",
   "/ferramentas": "ferramentas",
   "/minha-conta": "minha-conta",
   "/notificacoes": "notificacoes",
@@ -522,6 +526,7 @@ const TITULO_TOPBAR_POR_TELA = {
   "clientes-ongoing": "Clientes em Ongoing",
   "dashboard-ongoing": "Dashboard de Ongoing",
   "dashboard-migracao": "Dashboard de Migração",
+  "app-personalizado": "App Personalizado",
   ferramentas: "Ferramentas Auxiliares",
   ficha: "Ficha do cliente",
   "minha-conta": "Minha conta",
@@ -790,6 +795,7 @@ NAV_BOTOES["clientes-crm"].addEventListener("click", () => irParaTela("clientes-
 NAV_BOTOES["clientes-ongoing"].addEventListener("click", () => irParaTela("clientes-ongoing"));
 NAV_BOTOES["dashboard-ongoing"].addEventListener("click", () => irParaTela("dashboard-ongoing"));
 NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("dashboard-migracao"));
+NAV_BOTOES["app-personalizado"].addEventListener("click", () => irParaTela("app-personalizado"));
 NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
 NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
 NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));

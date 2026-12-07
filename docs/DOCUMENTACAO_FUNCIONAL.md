@@ -681,6 +681,12 @@ cliente, com histórico permanente.
 - Toda criação/edição/conclusão gera entrada na linha do tempo do cliente
   vinculado (quando houver) e no log de auditoria.
 
+## App Personalizado
+
+Item próprio no sidebar (ícone de celular), entre Migração e Ferramentas
+Auxiliares, em `/app-personalizado`. Criado em 07/12/2026 ainda **vazio**
+(tela "em construção"): o conteúdo vai ser definido e desenvolvido depois.
+
 ## Ferramentas Auxiliares
 
 ### Central de Importação SSX (Conversores)
