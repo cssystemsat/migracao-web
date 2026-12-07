@@ -155,7 +155,10 @@ def parse_comunicacao(valores):
             "atualizadas_hoje": _para_int(_celula(linha, mapa["atualizadas_hoje"])) or 0,
             "total": total,
             "desatualizadas": desatualizadas,
-            "pct_desatualizadas": calcular_pct(desatualizadas, total),
+            # A planilha às vezes traz mais atualizadas que o total (desatualizadas
+            # negativo, ~13% das linhas em 07/12/2026). A linha é guardada como
+            # veio; o % só existe quando faz sentido (0 <= desatualizadas <= total).
+            "pct_desatualizadas": calcular_pct(desatualizadas, total) if 0 <= desatualizadas <= total else None,
         }
     return registros, invalidas
 

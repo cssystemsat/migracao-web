@@ -1004,6 +1004,8 @@ guardado, e a última medição de cada base vale até chegar uma nova.
 - **Ficha → Visão Geral, card "URs":**
   - Comunicação: atualizadas (total − desatualizadas), desatualizadas e %,
     com "medido em dd/mm".
+    A planilha às vezes traz desatualizadas negativo (mais atualizadas que o
+    total): a linha é guardada como veio, sem %, e o card mostra 0 desatualizadas.
   - Base: total de URs e variação em 7 dias (↑/↓).
   - Medição com mais de 7 dias: data em cinza e "sem variação desde dd/mm".
   - Sem nenhum dado: "Sem medição de URs".

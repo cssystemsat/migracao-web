@@ -35,6 +35,11 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(float(r["pct_desatualizadas"]), 18.05)
         self.assertEqual(inval, 0)
 
+    def test_desatualizadas_negativo_guardado_sem_pct(self):
+        regs, _ = urs_sql.parse_comunicacao([CAB_COM, com("SSX_A", "2026-12-01", 5, 5, "-2000/1")])
+        r = regs[("SSX_A", date(2026, 12, 1))]
+        self.assertEqual((r["desatualizadas"], r["pct_desatualizadas"]), (-2000, None))
+
     def test_linha_invalida_contada(self):
         _, inval = urs_sql.parse_comunicacao([CAB_COM, com("SSX_A", "2026-12-01", 1, 1, "sem barra")])
         self.assertEqual(inval, 1)

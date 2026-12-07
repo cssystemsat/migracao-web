@@ -317,9 +317,12 @@ function construirFichaUrsCard(estado) {
     card.appendChild(topo);
     const stats = document.createElement("div");
     stats.className = "ficha-urs-stats";
+    // Planilha às vezes traz desatualizadas negativo (mais atualizadas que o
+    // total): mostra 0 / total em vez de número sem sentido.
+    const desatualizadas = Math.min(Math.max(0, com.desatualizadas), com.total);
     stats.append(
-      construirStatUrs("atualizadas", formatarNumeroUrs(com.total - com.desatualizadas)),
-      construirStatUrs("desatualizadas", formatarNumeroUrs(com.desatualizadas)),
+      construirStatUrs("atualizadas", formatarNumeroUrs(com.total - desatualizadas)),
+      construirStatUrs("desatualizadas", formatarNumeroUrs(desatualizadas)),
       construirStatUrs("desatualizadas (%)",
         com.pct_desatualizadas === null ? "—" : `${com.pct_desatualizadas.toLocaleString("pt-BR")}%`),
     );
