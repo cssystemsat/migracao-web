@@ -796,8 +796,10 @@ mudar a escala, alterar só essa variável.
   `#churn-raiz` fica dentro da `<section id="tela-churn-crm">`. Cada
   abertura remonta a tela (`key` nova), então os dados vêm de novo.
   CRM → Dashboard CRM (`src/telas/dashboard-crm/`, desde 07/12/2026):
-  `dados.ts` tem a fase exibida (Em implantação sai de Onboarding), o
-  ranking (top 8), o resumo do mapa (total, UF com mais clientes, bolhas
+  `dados.ts` tem a fase exibida (Em implantação sai de Onboarding), os
+  rankings (top 8; `por_csm_fase` para o de CS, sem a chave "Sem CS
+  definido"/"Sem comercial definido", que vira aviso), o ticket médio, o
+  top 6 de estados com o resto, o resumo do mapa (total, UF com mais clientes, bolhas
   com tamanho `20 + round(qtd/maior * 22)`) e os pontos das UFs no
   `static/br.svg` (viewBox 1000x912, sincronia manual com o SVG). Lê
   `GET /api/dashboard-crm`; container `#dashboard-crm-raiz`, roteador
@@ -813,11 +815,22 @@ mudar a escala, alterar só essa variável.
   `Painel.tsx` (do Dashboard CRM, para os dashboards): `StatTile`
   (`.stat-tile`, `moeda` usa `.stat-tile-valor-moeda` com `--chars` e
   `title`), `BarraDistribuicao` (`.status-bar`/`.status-legenda`, igual ao
-  `construirBarraDistribuicao` do `dashboard.js`) e `RankingSimples`.
+  `construirBarraDistribuicao` do `dashboard.js`), `RankingSimples`,
+  `FaixaFases`, `BarrasRanking`, `LegendaFases` e `AvisoPainel` (classes
+  `.painel-*` no `dashboard.css`; a cor vem de `--fase-cor`, definida por
+  classe `.fase-<chave>` no CSS do assunto, ex.: `crm.css`). O mapa fica
+  cinza por `filter` no `<img>` do `br.svg` (sem cópia do SVG).
+  `/api/dashboard-crm` ganhou `por_csm_fase` = `{nome: {implantacao,
+  onboarding, ongoing}}`, com o nome do responsável exibido (implantador em
+  implantação, como `responsavelExibido`); as chaves antigas não mudaram.
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
-  linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio })`
-  (`crm.js`; clique na bolha do mapa do Dashboard CRM: abre CRM → Clientes
-  com o filtro de Estado e de etapa, `estagio` vazio = todas).
+  linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio, csm, vendedor })`
+  (`crm.js`; cliques do Dashboard CRM: abre CRM → Clientes filtrada; tudo
+  opcional, o que não vier limpa o filtro; `csm`/`vendedor` aceitam
+  `CRM_FILTRO_SEM_CSM`/`CRM_FILTRO_SEM_VENDEDOR`, repetidos no `dados.ts`).
+  Estado, CS e Comercial ficam pendentes (`crmFiltrosPendentes`) até o
+  select ter as opções, porque CS e Comercial são preenchidos depois de
+  buscar os nomes.
 - **Rotas da Churn:** `/api/churn` (registros + `motivos`, a lista
   `CHURN_MOTIVOS`), `/api/churn/base-mensal` (base ativa no início de cada
   mês, `clientes_sql.base_ativa_mensal`; corte da taxa em

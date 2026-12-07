@@ -1036,6 +1036,22 @@ function adicionarOpcaoSemCsm(selectEl) {
   selectEl.value = atual;
 }
 
+// "Sem comercial": mesmo esquema do "Sem CSM", pro filtro de Comercial.
+const CRM_FILTRO_SEM_VENDEDOR = "__sem_vendedor__";
+function adicionarOpcaoSemVendedor(selectEl) {
+  const atual = selectEl.value;
+  selectEl.querySelector(`option[value="${CRM_FILTRO_SEM_VENDEDOR}"]`)?.remove();
+  if (!crmClientesCache.some((c) => !c.vendedor)) {
+    if (atual === CRM_FILTRO_SEM_VENDEDOR) selectEl.value = "";
+    return;
+  }
+  const opt = document.createElement("option");
+  opt.value = CRM_FILTRO_SEM_VENDEDOR;
+  opt.textContent = "Sem comercial";
+  selectEl.insertBefore(opt, selectEl.options[1] || null);
+  selectEl.value = atual;
+}
+
 function crmPopularSelectDistinto(selectEl, valores, placeholder) {
   const atual = selectEl.value;
   selectEl.innerHTML = "";
@@ -1104,31 +1120,39 @@ function atualizarSetasCrmClientes() {
   });
 }
 
-let crmFiltroEstadoPendente = "";
-function aplicarFiltroEstadoPendenteCrm() {
-  if (!crmFiltroEstadoPendente) return;
-  const sel = el("crm-clientes-filtro-estado");
-  if (![...sel.options].some((o) => o.value === crmFiltroEstadoPendente)) {
+// Filtros vindos de fora (ponte do Dashboard CRM): ficam pendentes até a
+// lista preencher as opções de cada select (Estado na hora; CS e Comercial
+// depois de buscar os nomes). undefined = nada pendente; "" = limpar.
+const crmFiltrosPendentes = { estado: undefined, csm: undefined, vendedor: undefined };
+const CRM_FILTRO_SELECT = { estado: "crm-clientes-filtro-estado", csm: "crm-clientes-filtro-csm", vendedor: "crm-clientes-filtro-vendedor" };
+const CRM_FILTRO_ROTULO_ESPECIAL = { [CRM_FILTRO_SEM_CSM]: "Sem CSM", [CRM_FILTRO_SEM_VENDEDOR]: "Sem comercial" };
+function aplicarFiltroPendenteCrm(campo, consumir) {
+  const valor = crmFiltrosPendentes[campo];
+  if (valor === undefined) return;
+  const sel = el(CRM_FILTRO_SELECT[campo]);
+  if (valor && ![...sel.options].some((o) => o.value === valor)) {
     const opt = document.createElement("option");
-    opt.value = crmFiltroEstadoPendente;
-    opt.textContent = crmFiltroEstadoPendente;
+    opt.value = valor;
+    opt.textContent = CRM_FILTRO_ROTULO_ESPECIAL[valor] || valor;
     sel.appendChild(opt);
   }
-  sel.value = crmFiltroEstadoPendente;
+  sel.value = valor;
+  if (consumir) crmFiltrosPendentes[campo] = undefined;
 }
 
-// Ponte React -> antigo: clique numa bolha do mapa do Dashboard CRM (React)
-// abre CRM > Clientes filtrada por estado e etapa ("" = todas, aba Geral).
-// O estado vai pro filtro próprio de Estado (não pra busca livre, que também
-// casava nome de cliente — ex.: "MG" em "MG SETEL") e fica pendente até a
-// lista carregar as opções de estado.
-window.abrirClientesCrmFiltrados = ({ uf, estagio }) => {
+// Ponte React -> antigo: cliques do Dashboard CRM (React) abrem CRM > Clientes
+// filtrada. Tudo opcional; o que não vier limpa o filtro. `estagio` vazio =
+// todas as etapas; `csm`/`vendedor` aceitam CRM_FILTRO_SEM_CSM /
+// CRM_FILTRO_SEM_VENDEDOR (o React repete os valores em
+// frontend/src/telas/dashboard-crm/dados.ts). O estado vai pro filtro próprio de Estado (não pra
+// busca livre, que também casava nome de cliente — ex.: "MG" em "MG SETEL").
+window.abrirClientesCrmFiltrados = ({ uf = "", estagio = "", csm = "", vendedor = "" } = {}) => {
   irParaTela("clientes-crm");
-  crmFiltroEstadoPendente = uf;
+  Object.assign(crmFiltrosPendentes, { estado: uf, csm, vendedor });
   setTimeout(() => {
     el("crm-clientes-filtro-etapa").value = estagio || "";
     el("crm-clientes-busca").value = "";
-    aplicarFiltroEstadoPendenteCrm();
+    ["estado", "csm", "vendedor"].forEach((campo) => aplicarFiltroPendenteCrm(campo, false));
     renderClientesCrmTabela();
   }, 0);
 };
@@ -1145,7 +1169,8 @@ function renderClientesCrmTabela() {
     if (estado && (c.estado || "") !== estado) return false;
     if (csm === CRM_FILTRO_SEM_CSM) { if (c.csm) return false; }
     else if (csm && responsavelExibido(c) !== csm) return false;
-    if (vendedor && (c.vendedor || "") !== vendedor) return false;
+    if (vendedor === CRM_FILTRO_SEM_VENDEDOR) { if (c.vendedor) return false; }
+    else if (vendedor && (c.vendedor || "") !== vendedor) return false;
     if (busca) {
       const alvo = `${c.cliente || ""} ${c.idcentral || ""} ${c.estado || ""}`.toLowerCase();
       if (!alvo.includes(busca)) return false;
@@ -1212,11 +1237,17 @@ async function carregarClientesCrm() {
     crmClientesCache = (data.clientes || []).filter((c) => !c.em_churn);
 
     crmPopularSelectDistinto(el("crm-clientes-filtro-estado"), crmClientesCache.map((c) => c.estado), "Todos os estados");
-    aplicarFiltroEstadoPendenteCrm();
-    crmFiltroEstadoPendente = "";
+    aplicarFiltroPendenteCrm("estado", true);
     popularFiltroResponsaveis(el("crm-clientes-filtro-csm"), "cs", crmClientesCache.map(responsavelExibido), "Todos os responsáveis")
-      .then(() => adicionarOpcaoSemCsm(el("crm-clientes-filtro-csm")));
-    popularFiltroResponsaveis(el("crm-clientes-filtro-vendedor"), "comercial", crmClientesCache.map((c) => c.vendedor), "Todos os comerciais");
+      .then(() => {
+        adicionarOpcaoSemCsm(el("crm-clientes-filtro-csm"));
+        if (crmFiltrosPendentes.csm !== undefined) { aplicarFiltroPendenteCrm("csm", true); renderClientesCrmTabela(); }
+      });
+    popularFiltroResponsaveis(el("crm-clientes-filtro-vendedor"), "comercial", crmClientesCache.map((c) => c.vendedor), "Todos os comerciais")
+      .then(() => {
+        adicionarOpcaoSemVendedor(el("crm-clientes-filtro-vendedor"));
+        if (crmFiltrosPendentes.vendedor !== undefined) { aplicarFiltroPendenteCrm("vendedor", true); renderClientesCrmTabela(); }
+      });
 
     if (!crmClientesFiltrosPreparados) {
       crmClientesFiltrosPreparados = true;

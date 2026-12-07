@@ -179,3 +179,92 @@
 .ficha-historico-vazio svg { color: var(--cinza-300); }
 .ficha-historico-vazio-titulo { font-size: 0.92rem; font-weight: 700; color: var(--cinza-700); }
 .ficha-historico-vazio-texto { font-size: 0.82rem; max-width: 256px; line-height: 1.4; }
+
+/* Peças dos dashboards em React (frontend/src/componentes/Painel.tsx). A cor
+   vem de --fase-cor, definida pela classe de quem usa (ex.: .fase-onboarding
+   no crm.css). */
+.stat-tile-sub { font-size: 0.75rem; color: var(--cinza-500); margin-top: var(--esp-1); }
+
+/* FaixaFases: blocos lado a lado, largura proporcional (flex-grow = qtd). */
+.painel-fases { display: flex; flex-wrap: wrap; border: 1px solid var(--cinza-200); border-radius: var(--radius); overflow: hidden; }
+.painel-fase {
+  flex: 1 1 190px;
+  min-width: 190px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--esp-1);
+  padding: var(--esp-4) var(--esp-4) var(--esp-3);
+  border: 0;
+  border-top: 8px solid var(--fase-cor, var(--azul));
+  border-right: 1px solid var(--cinza-200);
+  background: var(--painel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.painel-fase:last-child { border-right: 0; }
+.painel-fase:hover { background: var(--cinza-100); }
+.painel-fase:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: -2px; }
+.painel-fase-nome { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fase-cor, var(--azul)); }
+.painel-fase-qtd { font-size: 2.5rem; font-weight: 700; line-height: 1; color: var(--cinza-900); }
+.painel-fase-pct { font-size: 0.8rem; color: var(--cinza-500); }
+
+/* BarrasRanking: nome | barra | valor (| extra), linha inteira clicável. */
+.painel-barras { display: flex; flex-direction: column; gap: var(--esp-1); }
+.painel-barra-linha {
+  display: grid;
+  grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) 3ch;
+  align-items: center;
+  gap: var(--esp-2);
+  padding: var(--esp-1) var(--esp-2);
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--cinza-700);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+.painel-barras-extra .painel-barra-linha { grid-template-columns: minmax(32px, 48px) minmax(0, 1fr) 3ch 6ch; }
+.painel-barra-linha:hover { background: var(--cinza-100); }
+.painel-barra-linha:focus-visible { outline: 2px solid var(--brand-ring); }
+.painel-barra-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.painel-barra-trilho { height: 10px; border-radius: 999px; background: var(--cinza-100); overflow: hidden; }
+.painel-barra-preench { display: flex; height: 100%; gap: 1px; }
+.painel-barra-seg { height: 100%; min-width: 2px; background: var(--fase-cor, var(--azul)); }
+.painel-barra-valor { font-weight: 600; color: var(--cinza-900); text-align: right; }
+.painel-barra-extra { color: var(--cinza-500); text-align: right; }
+.painel-vazio { font-size: 0.85rem; color: var(--cinza-500); margin: 0; }
+
+.painel-legenda { display: flex; flex-wrap: wrap; gap: var(--esp-3); font-size: 0.75rem; color: var(--cinza-500); margin-bottom: var(--esp-2); }
+.painel-legenda-item { display: inline-flex; align-items: center; gap: var(--esp-1); }
+.painel-legenda-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fase-cor, var(--azul)); }
+
+/* Aviso amarelo no topo de um card. */
+.painel-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  margin-bottom: var(--esp-3);
+  border: 1px solid color-mix(in srgb, var(--amarelo) 35%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--amarelo) 12%, var(--painel));
+  color: var(--cinza-900);
+  font-size: 0.85rem;
+}
+.painel-aviso-acao {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--amarelo-escuro);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}

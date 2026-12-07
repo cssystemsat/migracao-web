@@ -1,11 +1,12 @@
 import type { CSSProperties, ReactNode } from "react";
 
-// Peças dos dashboards (mesmas classes de static/css/: .stat-tile,
-// .status-bar/.status-legenda). Saíram do Dashboard CRM; o Dashboard de
-// Implantação reaproveita na migração dele.
+// Peças dos dashboards (classes de static/css/base.css e dashboard.css).
+// Saíram do Dashboard CRM; o Dashboard de Implantação reaproveita na migração
+// dele. Cor de fase/categoria vem por classe (`fase-<chave>` define --fase-cor
+// no CSS do assunto); inline só o que é dado (largura, flex-grow).
 
-export function StatTile({ rotulo, valor, cor, moeda }: {
-  rotulo: string; valor: ReactNode; cor?: string; moeda?: boolean;
+export function StatTile({ rotulo, valor, cor, moeda, sub }: {
+  rotulo: string; valor: ReactNode; cor?: string; moeda?: boolean; sub?: ReactNode;
 }) {
   const estilo = cor ? ({ "--tile-accent": cor } as CSSProperties) : undefined;
   // Valor em dinheiro: o CSS (.stat-tile-valor-moeda) usa --chars para a fonte caber no card.
@@ -21,11 +22,86 @@ export function StatTile({ rotulo, valor, cor, moeda }: {
       ) : (
         <div className="stat-tile-valor">{valor}</div>
       )}
+      {sub ? <div className="stat-tile-sub">{sub}</div> : null}
     </div>
   );
 }
 
-// Barra segmentada + legenda "qtd (x,x%)" (igual a construirBarraDistribuicao do dashboard.js).
+// Carteira por fase: um bloco clicável por fase, largura proporcional à
+// quantidade; as faixas coloridas do topo formam juntas a barra de distribuição.
+export type ItemFase = { chave: string; rotulo: string; qtd: number; pctTexto: string };
+
+export function FaixaFases({ itens, aoClicar }: { itens: ItemFase[]; aoClicar?: (chave: string) => void }) {
+  return (
+    <div className="painel-fases">
+      {itens.map((i) => (
+        <button key={i.chave} type="button" className={`painel-fase fase-${i.chave}`}
+          style={{ flexGrow: Math.max(i.qtd, 1) }} onClick={() => aoClicar?.(i.chave)}
+          title={`Ver clientes em ${i.rotulo}`}>
+          <span className="painel-fase-nome">{i.rotulo}</span>
+          <span className="painel-fase-qtd">{i.qtd}</span>
+          <span className="painel-fase-pct">{i.pctTexto} da carteira</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// Linha de ranking em barra: nome | barra (largura relativa ao maior,
+// opcionalmente em segmentos por categoria) | valor | extra.
+export type Segmento = { chave: string; qtd: number };
+export type LinhaBarra = { chave: string; nome: string; total: number; segmentos?: Segmento[]; extra?: ReactNode; titulo?: string };
+
+export function BarrasRanking({ linhas, maior, classeCor, aoClicar, vazio = "Sem dados." }: {
+  linhas: LinhaBarra[]; maior?: number; classeCor?: string; aoClicar?: (chave: string) => void; vazio?: string;
+}) {
+  if (!linhas.length) return <p className="painel-vazio">{vazio}</p>;
+  const max = maior ?? Math.max(...linhas.map((l) => l.total));
+  return (
+    <div className={`painel-barras${linhas.some((l) => l.extra != null) ? " painel-barras-extra" : ""}`}>
+      {linhas.map((l) => (
+        <button key={l.chave} type="button" className={`painel-barra-linha ${classeCor || ""}`}
+          onClick={() => aoClicar?.(l.chave)} title={l.titulo}>
+          <span className="painel-barra-nome">{l.nome}</span>
+          <span className="painel-barra-trilho">
+            <span className="painel-barra-preench" style={{ width: `${max ? (l.total / max) * 100 : 0}%` }}>
+              {(l.segmentos ?? [{ chave: "", qtd: l.total }]).filter((s) => s.qtd > 0).map((s) => (
+                <span key={s.chave} className={`painel-barra-seg${s.chave ? ` fase-${s.chave}` : ""}`}
+                  style={{ flexGrow: s.qtd }} />
+              ))}
+            </span>
+          </span>
+          <span className="painel-barra-valor">{l.total}</span>
+          {l.extra != null && <span className="painel-barra-extra">{l.extra}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function LegendaFases({ itens }: { itens: { chave: string; rotulo: string }[] }) {
+  return (
+    <div className="painel-legenda">
+      {itens.map((i) => (
+        <span key={i.chave} className={`painel-legenda-item fase-${i.chave}`}>
+          <span className="painel-legenda-dot" />{i.rotulo}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Aviso amarelo no topo de um card (ex.: "9 clientes sem CS definido.").
+export function AvisoPainel({ children, acao, aoClicar }: { children: ReactNode; acao: string; aoClicar: () => void }) {
+  return (
+    <div className="painel-aviso" role="status">
+      <span>{children}</span>
+      <button type="button" className="painel-aviso-acao" onClick={aoClicar}>{acao}</button>
+    </div>
+  );
+}
+
+// Barra segmentada + legenda "qtd (x.x%)" (igual a construirBarraDistribuicao do dashboard.js).
 export function BarraDistribuicao({ ordem, cores, contagens, total, rotulos }: {
   ordem: string[]; cores: Record<string, string>; contagens: Record<string, number>; total: number;
   rotulos?: Record<string, string>;

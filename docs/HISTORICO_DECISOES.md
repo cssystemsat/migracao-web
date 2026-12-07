@@ -2204,3 +2204,19 @@ lista de Clientes ainda é JS antigo. `StatTile`, `BarraDistribuicao` e
 `RankingSimples` viraram componentes para o Dashboard de Implantação
 reaproveitar. O código antigo do dashboard saiu do `crm.js`;
 `construirBarraDistribuicao` fica no `dashboard.js` (usado por outras telas).
+
+## Dashboard CRM: melhoria visual (2026-12-07)
+
+Commit separado da migração. Tiles viram Clientes ativos / Valor / Ticket
+médio; fases viram blocos clicáveis; rankings viram barras clicáveis; mapa
+ganha top 6 estados, abas segmentadas e bolhas na cor da fase.
+
+- **CS do ranking = responsável exibido** (decisão da usuária): a rota
+  agrupava por `csm_nome`, mas o filtro de CS da CRM → Clientes compara com
+  `responsavelExibido` (implantador durante a implantação). Pra o clique
+  mostrar os mesmos clientes do número, `por_csm_fase` (chave nova) usa a
+  regra exibida; `por_csm` continua como era.
+- **"Sem CS" = CS do cadastro vazio** (`por_csm`), o mesmo critério do
+  filtro "Sem CSM" (`!c.csm`). Um cliente em implantação sem CS mas com
+  implantador aparece no ranking (no implantador) e também no aviso.
+- **Mapa cinza por filtro CSS**, sem cópia do `br.svg`.

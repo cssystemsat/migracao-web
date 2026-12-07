@@ -99,11 +99,29 @@ Novo grupo no sidebar, com 3 sub-telas (`/crm/dashboard`, `/crm/clientes`,
 `/crm/churn`). Visão de cliente que cruza todos os estágios de uma vez (ao
 contrário de Implantação/Migração, que olham só o processo específico).
 
-- **Dashboard CRM** (`/crm/dashboard`): visão geral de TODOS os clientes da
-  empresa, independente do estágio — total de clientes, distribuição por
-  estágio (implantação/onboarding/ongoing), ranking por CS responsável e por
-  Comercial responsável, e valor total em contrato. Dado vem de
-  `/api/dashboard-crm` (`clientes_sql.estatisticas_dashboard_crm`).
+- **Dashboard CRM** (`/crm/dashboard`): visão geral de TODOS os clientes
+  ativos, independente da fase. Dado vem de `/api/dashboard-crm`
+  (`clientes_sql.estatisticas_dashboard_crm`, cache de 5 min). Desde
+  07/12/2026 mostra:
+  - **Tiles:** Clientes ativos, Valor total em contrato e Ticket médio
+    (valor em contrato ÷ clientes ativos; "–" sem clientes).
+  - **Carteira por fase:** um bloco por fase (Implantação, Onboarding,
+    Ongoing), largura proporcional à quantidade, com o número e o "% da
+    carteira". Em implantação conta como Implantação e sai de Onboarding.
+  - **Carteira por CS:** barra por CS dividida nas 3 fases (top 8). O CS é
+    o responsável exibido, igual ao filtro da CRM → Clientes: durante a
+    implantação, o implantador.
+  - **Carteira por Comercial:** barra de uma cor por comercial (top 8).
+  - Clientes **sem CS** (CS do cadastro vazio) ou **sem comercial** não
+    entram nos rankings: viram um aviso amarelo no topo do card, com "Ver
+    clientes".
+  - **Mapa por estado:** abas Todas (padrão, lembrada entre aberturas),
+    Implantação, Onboarding e Ongoing; bolhas na cor da fase. Ao lado, o
+    total, em quantos estados, os 6 estados com mais clientes (com %) e
+    quanto somam os demais.
+  - Todo clique (fase, CS, comercial, aviso, bolha, estado da lista) abre a
+    CRM → Clientes já filtrada. A lista de Clientes ganhou o filtro "Sem
+    comercial", como já havia o "Sem CSM".
 - **Clientes** (`/crm/clientes`): lista única com todos os clientes de
   qualquer estágio (reaproveita `/api/clientes`, já usado por outras telas) —
   nome, IdCentral, CS responsável, Comercial responsável e etapa atual, com

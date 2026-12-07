@@ -27,20 +27,40 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
 /* Dashboard CRM: mapa de clientes por estado — bolhas posicionadas no
    ponto de rótulo de cada UF do static/brasil-estados.svg (ver
    CRM_UF_LABEL_POINTS em static/js/crm.js), sobre o mapa desse SVG. */
-.crm-mapa-card { grid-column: 1 / -1; }
-.crm-mapa-abas { display: flex; gap: 8px; margin-bottom: 12px; }
-.crm-mapa-aba {
-  border: 1px solid var(--cinza-200);
-  background: var(--cinza-100);
-  color: var(--cinza-700, #374151);
-  padding: 6px 14px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
+/* Cores das fases no Dashboard CRM (mesmas da antiga barra por etapa): cada
+   bloco/segmento/bolha lê --fase-cor. "geral" = aba Todas do mapa. */
+.fase-implantacao { --fase-cor: var(--amarelo-escuro); }
+.fase-onboarding { --fase-cor: var(--violeta); }
+.fase-ongoing { --fase-cor: var(--verde); }
+.fase-geral { --fase-cor: var(--brand-hover); }
+.crm-dash-barra-comercial { --fase-cor: var(--azul); }
+
+/* Layout do Dashboard CRM: 3 tiles, faixa de fases, 2 rankings lado a lado. */
+.crm-dash-tiles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.crm-dash-card { margin-bottom: var(--esp-4); }
+.crm-dash-rankings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--esp-3);
+  margin-bottom: var(--esp-4);
 }
-.crm-mapa-aba.ativa { background: var(--verde); border-color: var(--verde); color: #ffffff; }
-.crm-mapa-tiles { max-width: 360px; grid-template-columns: 1fr 1fr; margin-bottom: 16px; }
+
+.crm-mapa-card { grid-column: 1 / -1; }
+.crm-mapa-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  margin-bottom: var(--esp-3);
+}
+.crm-mapa-topo h3 { margin: 0; }
+/* Mapa à esquerda, total + top estados à direita; embaixo no celular. */
+.crm-mapa-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--esp-5); align-items: start; }
+@media (max-width: 900px) { .crm-mapa-corpo { grid-template-columns: 1fr; } }
+.crm-mapa-total { font-size: 2.5rem; font-weight: 700; line-height: 1; color: var(--cinza-900); }
+.crm-mapa-total-sub { font-size: 0.85rem; color: var(--cinza-500); margin: var(--esp-1) 0 var(--esp-4); }
+.crm-mapa-resto { font-size: 0.8rem; color: var(--cinza-500); margin: var(--esp-3) 0 0; }
 .crm-mapa-wrap {
   position: relative;
   width: 100%;
@@ -52,8 +72,10 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
   border-radius: 12px;
   overflow: hidden;
 }
-.crm-mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-:root[data-theme="dark"] .crm-mapa-svg { filter: brightness(0.85); }
+/* O br.svg é verde (#6f9c76); o filtro deixa ele cinza neutro (claro no tema
+   claro, escuro no escuro) pras bolhas coloridas se destacarem — sem cópia do SVG. */
+.crm-mapa-svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: grayscale(1) brightness(1.6); }
+:root[data-theme="dark"] .crm-mapa-svg { filter: grayscale(1) brightness(0.45); }
 .crm-mapa-bolha {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -70,7 +92,7 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--verde);
+  background: var(--fase-cor, var(--verde));
   color: #ffffff;
   font-weight: 700;
   font-size: 0.68rem;

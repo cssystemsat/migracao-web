@@ -333,6 +333,14 @@ def estatisticas_dashboard_crm(valores_estagio, padrao_estagio):
             .group_by(Cliente.estagio, Cliente.estado, Cliente.tem_implantacao, Cliente.implantado)
             .all()
         )
+        linhas_csm = (
+            sessao.query(Cliente.estagio, Cliente.csm_nome, Cliente.implantador_nome, Cliente.tem_implantacao,
+                         Cliente.implantado, func.count(Cliente.id))
+            .filter(_filtro_ativo())
+            .group_by(Cliente.estagio, Cliente.csm_nome, Cliente.implantador_nome, Cliente.tem_implantacao,
+                      Cliente.implantado)
+            .all()
+        )
     por_csm = {(nome or "Sem CS definido"): qtd for nome, qtd in por_csm.items()}
     por_vendedor = {(nome or "Sem comercial definido"): qtd for nome, qtd in por_vendedor.items()}
 
@@ -351,6 +359,22 @@ def estatisticas_dashboard_crm(valores_estagio, padrao_estagio):
         por_uf[estagio][estado] = por_uf[estagio].get(estado, 0) + qtd
         por_uf["geral"][estado] = por_uf["geral"].get(estado, 0) + qtd
 
+    # Carteira por CS em fases (mesma fase exibida do mapa). O nome é o
+    # responsável EXIBIDO, igual ao filtro de CS da CRM → Clientes
+    # (responsavelExibido no nucleo.js): em implantação, o implantador (ou o
+    # CS, se não houver). Sem nenhum dos dois, fica de fora (o "sem CS" do
+    # dashboard vem de por_csm, que é csm_nome vazio, como o filtro "Sem CSM").
+    por_csm_fase = {}
+    for estagio, csm, implantador, tem_implantacao, implantado, qtd in linhas_csm:
+        if tem_implantacao and not implantado:
+            fase, nome = "implantacao", (implantador or csm)
+        else:
+            fase, nome = (estagio if estagio in valores_estagio else padrao_estagio), csm
+        if not nome:
+            continue
+        fases = por_csm_fase.setdefault(nome, {v: 0 for v in ["implantacao", *valores_estagio]})
+        fases[fase] = fases.get(fase, 0) + qtd
+
     return dict(
         total=total,
         por_estagio=por_estagio,
@@ -358,6 +382,7 @@ def estatisticas_dashboard_crm(valores_estagio, padrao_estagio):
         por_vendedor=por_vendedor,
         valor_contrato_total=float(valor_contrato_total),
         por_uf=por_uf,
+        por_csm_fase=por_csm_fase,
     )
 
 

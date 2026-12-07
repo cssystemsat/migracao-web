@@ -15,17 +15,28 @@ export type RespostaDashboardCrm = {
   por_csm?: Contagens;
   por_vendedor?: Contagens;
   por_uf?: Partial<Record<AbaMapa, Contagens>>;
+  // Carteira por CS em fases: nome = responsável exibido (implantador durante
+  // a implantação), igual ao filtro de CS da CRM → Clientes.
+  por_csm_fase?: Record<string, Partial<Record<Estagio, number>>>;
 };
+
+// Chaves que a rota usa para quem não tem responsável (csm_nome / vendedor_nome vazios).
+export const SEM_CS = "Sem CS definido";
+export const SEM_COMERCIAL = "Sem comercial definido";
+// Valores do filtro "sem responsável" da CRM → Clientes (CRM_FILTRO_SEM_CSM e
+// CRM_FILTRO_SEM_VENDEDOR no static/js/crm.js; manter iguais).
+export const FILTRO_SEM_CSM = "__sem_csm__";
+export const FILTRO_SEM_VENDEDOR = "__sem_vendedor__";
 
 export const ESTAGIO_ORDEM: Estagio[] = ["implantacao", "onboarding", "ongoing"];
 export const ESTAGIO_LABELS: Record<AbaMapa, string> = {
-  implantacao: "Implantação", onboarding: "Onboarding", ongoing: "Ongoing", geral: "Geral",
+  implantacao: "Implantação", onboarding: "Onboarding", ongoing: "Ongoing", geral: "Todas",
 };
 export const ESTAGIO_CORES: Record<Estagio, string> = {
   implantacao: "var(--amarelo-escuro)", onboarding: "var(--violeta)", ongoing: "var(--verde)",
 };
-// Ordem dos botões no HTML antigo (Geral por último, mas é o padrão).
-export const ABAS_MAPA: AbaMapa[] = ["implantacao", "onboarding", "ongoing", "geral"];
+// Controle segmentado do mapa: "Todas" (geral) primeiro e padrão.
+export const ABAS_MAPA: AbaMapa[] = ["geral", "implantacao", "onboarding", "ongoing"];
 
 // "Em implantação" sobrepõe Onboarding na exibição: sai da contagem de Onboarding.
 export function faseExibida(d: RespostaDashboardCrm): Record<Estagio, number> {
@@ -35,6 +46,39 @@ export function faseExibida(d: RespostaDashboardCrm): Record<Estagio, number> {
     onboarding: Math.max((d.por_estagio?.onboarding || 0) - emImpl, 0),
     ongoing: d.por_estagio?.ongoing || 0,
   };
+}
+
+export function ticketMedio(d: RespostaDashboardCrm): number | null {
+  return d.total ? (d.valor_contrato_total || 0) / d.total : null;
+}
+
+// "15,0%" (vírgula, 1 casa).
+export function formatarPct(valor: number) {
+  return `${valor.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+}
+
+export function pct(parte: number, total: number) {
+  return total ? (parte / total) * 100 : 0;
+}
+
+// Tira a chave de "sem responsável" da contagem: vira o aviso, não uma linha.
+export function separarSem(contagens: Contagens | undefined, chaveSem: string) {
+  const { [chaveSem]: sem = 0, ...resto } = contagens || {};
+  return { resto, sem };
+}
+
+export type LinhaCsm = { nome: string; total: number; fases: Record<Estagio, number> };
+
+export function rankingCsm(porCsmFase: RespostaDashboardCrm["por_csm_fase"], limite = 8): LinhaCsm[] {
+  return Object.entries(porCsmFase || {})
+    .filter(([nome]) => nome && nome !== SEM_CS)
+    .map(([nome, f]) => {
+      const fases = { implantacao: f.implantacao || 0, onboarding: f.onboarding || 0, ongoing: f.ongoing || 0 };
+      return { nome, fases, total: fases.implantacao + fases.onboarding + fases.ongoing };
+    })
+    .filter((l) => l.total > 0)
+    .sort((a, b) => b.total - a.total)
+    .slice(0, limite);
 }
 
 export function ranking(contagens: Contagens | undefined, limite = 8): [string, number][] {
@@ -78,6 +122,25 @@ export function resumoMapa(contagens: Contagens | undefined): ResumoMapa {
     };
   });
   return { total, maiorUf, vazio: false, bolhas };
+}
+
+export type TopEstados = {
+  total: number; nEstados: number;
+  linhas: { uf: string; qtd: number; pct: number }[];
+  resto: { n: number; qtd: number; pct: number } | null;
+};
+
+// Lista ao lado do mapa: os N estados com mais clientes + o que sobra.
+export function topEstados(contagens: Contagens | undefined, limite = 6): TopEstados {
+  const ordenados = Object.entries(contagens || {}).filter(([, q]) => q > 0).sort((a, b) => b[1] - a[1]);
+  const total = ordenados.reduce((s, [, q]) => s + q, 0);
+  const linhas = ordenados.slice(0, limite).map(([uf, qtd]) => ({ uf, qtd, pct: pct(qtd, total) }));
+  const sobra = ordenados.slice(limite);
+  const qtdResto = sobra.reduce((s, [, q]) => s + q, 0);
+  return {
+    total, nEstados: ordenados.length, linhas,
+    resto: sobra.length ? { n: sobra.length, qtd: qtdResto, pct: pct(qtdResto, total) } : null,
+  };
 }
 
 export function tamanhoBolha(qtd: number, maior: number) {

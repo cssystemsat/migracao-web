@@ -71,3 +71,38 @@ class ContarClientesImplantacaoTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class EstatisticasDashboardCrmTest(unittest.TestCase):
+    """por_csm_fase do /api/dashboard-crm: fase exibida (implantação em
+    andamento = "implantacao") e nome = responsável exibido (implantador
+    durante a implantação), igual ao filtro de CS da CRM → Clientes."""
+
+    def setUp(self):
+        ContarClientesImplantacaoTest.setUp(self)
+        with self.session_local() as db:
+            db.query(Cliente).delete()
+            db.add_all([
+                Cliente(idcentral="10", cliente="A", estagio="onboarding", csm_nome="Bia", vendedor_nome="Caio",
+                        tem_implantacao=True, implantado=False, implantador_nome="Igor"),
+                Cliente(idcentral="11", cliente="B", estagio="onboarding", csm_nome="Bia",
+                        tem_implantacao=True, implantado=False),
+                Cliente(idcentral="12", cliente="C", estagio="ongoing", csm_nome="Bia", vendedor_nome="Caio",
+                        tem_implantacao=True, implantado=True, implantador_nome="Igor"),
+                Cliente(idcentral="13", cliente="D", estagio="onboarding", csm_nome="", tem_implantacao=False),
+            ])
+            db.commit()
+
+    def tearDown(self):
+        ContarClientesImplantacaoTest.tearDown(self)
+
+    def test_por_csm_fase_usa_fase_e_responsavel_exibidos(self):
+        d = clientes_sql.estatisticas_dashboard_crm(["onboarding", "ongoing"], "onboarding")
+        self.assertEqual(d["por_csm_fase"], {
+            "Igor": {"implantacao": 1, "onboarding": 0, "ongoing": 0},
+            "Bia": {"implantacao": 1, "onboarding": 0, "ongoing": 1},
+        })
+        # Chaves antigas continuam como eram (csm_nome; vazio = "Sem CS definido").
+        self.assertEqual(d["por_csm"], {"Bia": 3, "Sem CS definido": 1})
+        self.assertEqual(d["por_vendedor"], {"Caio": 2, "Sem comercial definido": 2})
