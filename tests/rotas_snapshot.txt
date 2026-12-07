@@ -1,4 +1,7 @@
 /  [GET]  paginas.index
+/api/admin/urs/importar  [POST]  urs.importar_urs
+/api/admin/urs/sem-cliente  [GET]  urs.bases_sem_cliente
+/api/admin/urs/vincular  [POST]  urs.vincular_base
 /api/app-usuario/foto  [GET]  usuarios.foto_meu_perfil
 /api/app-usuario/foto  [PUT]  usuarios.salvar_minha_foto
 /api/app-usuario/perfil  [GET]  usuarios.obter_meu_perfil
@@ -77,6 +80,9 @@
 /api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/etapas/<int:etapa_id>  [PUT]  migracao.editar_etapa_projeto
 /api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/historico  [GET]  migracao.historico_projeto_cliente
 /api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/reabrir  [POST]  migracao.reabrir_projeto_cliente
+/api/clientes/<int:cliente_id>/urs  [GET]  urs.urs_cliente
+/api/clientes/<int:cliente_id>/urs/crescimento  [GET]  urs.crescimento_urs_cliente
+/api/clientes/<int:cliente_id>/urs/historico  [GET]  urs.historico_urs_cliente
 /api/clientes/<int:cliente_id>/wootric  [GET]  clientes.listar_avaliacoes_wootric_cliente
 /api/clientes/importar/confirmar  [POST]  implantacao.confirmar_import_clientes
 /api/clientes/importar/modelo  [GET]  implantacao.modelo_import_clientes
@@ -270,6 +276,7 @@
 /api/tarefas/<int:tarefa_id>/andamento  [POST]  equipe.tarefa_em_andamento
 /api/tarefas/<int:tarefa_id>/concluir  [POST]  equipe.concluir_tarefa
 /api/tarefas/<int:tarefa_id>/reabrir  [POST]  equipe.reabrir_tarefa
+/api/urs/ultimas  [GET]  urs.ultimas_urs_todos
 /api/validador/campos/<tipo>  [GET]  ferramentas.validador_campos
 /api/validador/rodar  [POST]  ferramentas.validador_rodar
 /api/validador/tipos  [GET]  ferramentas.validador_tipos

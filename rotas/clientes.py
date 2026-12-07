@@ -104,6 +104,7 @@ ROTULOS_CLIENTE = {
     "estado": "Estado",
     "cidade": "Cidade",
     "codigo_idcentral": "Código IdCentral",
+    "base_ssx": "Base SSX",
 }
 
 
@@ -174,6 +175,12 @@ def editar_cliente(cliente_id):
         # Código de associação externa (Suporte) — só admin grava (decisão
         # explícita da usuária).
         dados["codigo_idcentral"] = atual["codigo_idcentral"] or ""
+    # Base SSX (chave das URs, ver urs_sql.py): mesma trava do Código
+    # IdCentral — só admin grava, e só quando o payload manda o campo.
+    if _sou_admin() and "base_ssx" in data:
+        dados["base_ssx"] = str(data.get("base_ssx") or "").strip().upper() or None
+    else:
+        dados["base_ssx"] = atual.get("base_ssx")
     # Etapa/marcos só mudam pelo endpoint dedicado (PUT .../marcos) — o
     # formulário geral não manda mais esses campos, então sem isso qualquer
     # edição comum (nome, objetivo...) resetaria o progresso pro Marco 1.
@@ -204,6 +211,8 @@ def editar_cliente(cliente_id):
         cliente = clientes_sql.atualizar_cliente(cliente_id, dados)
     except clientes_sql.IdCentralEmUsoError:
         return jsonify(ok=False, error="Já existe um cliente com esse IdCentral."), 400
+    except clientes_sql.BaseSsxEmUsoError:
+        return jsonify(ok=False, error="Já existe um cliente com essa base SSX."), 400
     # Troca de responsável vira linha própria no histórico (função única).
     trocas = [m for m in mudancas if m["campo"] in auditoria.CAMPOS_RESPONSAVEL]
     mudancas = [m for m in mudancas if m["campo"] not in auditoria.CAMPOS_RESPONSAVEL]

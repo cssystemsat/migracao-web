@@ -2220,3 +2220,18 @@ ganha top 6 estados, abas segmentadas e bolhas na cor da fase.
   filtro "Sem CSM" (`!c.csm`). Um cliente em implantação sem CS mas com
   implantador aparece no ranking (no implantador) e também no aviso.
 - **Mapa cinza por filtro CSS**, sem cópia do `br.svg`.
+
+## URs por cliente (2026-12-07)
+
+- **Chave = `clientes.base_ssx` (campo novo)**, aprovado pela usuária. Valor
+  inicial vem de `dados_planilha["_chave_planilha"]` (1ª coluna da planilha
+  de CS). Na cópia da produção de 07/12, 410 de 412 clientes casaram.
+- **Linha de base sem cliente não é descartada** (decisão da usuária): as
+  importações seguintes só leem datas novas, então descartar perderia o
+  histórico. Por isso a chave das tabelas é `(base_ssx, data)` e o
+  `cliente_id` é opcional.
+- **Colunas ignoradas da planilha:** "Variação (%)" e "Desatualizados" (vêm
+  mal formatadas), "DATA" (duplicada), Dif/Percent (recalculados).
+- **Vincular em Configurações nunca cria cliente**, e recusa cliente que já
+  tem outra base (troca só pela Ficha, para não sobrescrever por engano).
+- **Sem agendamento e sem alerta automático** por enquanto.

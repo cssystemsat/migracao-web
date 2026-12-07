@@ -1185,6 +1185,7 @@ function mostrarConfigPainel(painel) {
   configPainelTemplates.classList.toggle("hidden", painel !== "templates");
   if (painel === "admin") { resetFormUsuario(); mostrarErroUsuarios(""); carregarAppUsuarios(); }
   if (painel === "templates") carregarTemplatesObjetivosAdmin();
+  if (painel === "integracoes") carregarBasesUrsSemCliente();
 }
 if (configNavAdmin) {
   configNavAdmin.addEventListener("click", () => irParaTela("configuracoes", { sub: "admin" }));

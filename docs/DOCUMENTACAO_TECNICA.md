@@ -870,3 +870,29 @@ mudar a escala, alterar só essa variável.
   `window.montarTela<Nome>` no `main.tsx`, container no `index.html` e a
   entrada no `ILHAS_REACT_POR_SUB` (ou o equivalente do roteador para
   telas fora de Ferramentas).
+
+## URs por cliente (2026-12-07)
+
+- **Código:** `urs_sql.py` (parse, upsert, leituras, crescimento),
+  `rotas/urs.py`, comando `flask importar-urs` em `app.py`,
+  `static/js/urs.js` + `static/css/urs.css`.
+- **Leitura da planilha:** API do Sheets com a conta de serviço do Firebase
+  (`planilha_migracao._servico_sheets`), `UNFORMATTED_VALUE`. A planilha
+  precisa estar compartilhada como leitor com o e-mail da conta de serviço.
+  Colunas encontradas pelo texto do cabeçalho; na aba "D" só A–I.
+- **Tabelas:** `ur_comunicacao` e `ur_base`, `UNIQUE(base_ssx, data)`,
+  `cliente_id` NULLABLE (`ON DELETE SET NULL`). Upsert com
+  `INSERT ... ON CONFLICT DO UPDATE` (Postgres e SQLite), em lotes de 1000.
+  `pct_desatualizadas` é calculado na importação; diferenças e % da base,
+  na consulta.
+- **Última medição:** `DISTINCT ON (cliente_id)` no Postgres, MAX+join no
+  SQLite (`_ultimas_por_cliente`).
+- **Rotas:**
+  - `GET /api/clientes/<id>/urs`, `/urs/crescimento?dias=7|30|90` e
+    `/urs/historico?desde=` (pronta para o gráfico futuro);
+  - `GET /api/urs/ultimas`;
+  - só admin: `POST /api/admin/urs/importar`,
+    `GET /api/admin/urs/sem-cliente` e `POST /api/admin/urs/vincular`.
+- **Migração:** `c8e1f4a7d2b9`. Depois dela:
+  `python -m scripts.migracoes_unicas.preencher_base_ssx [--aplicar]`
+  (preenche a partir de `dados_planilha["_chave_planilha"]`).

@@ -43,7 +43,19 @@
         </div>
 
         <div id="config-painel-integracoes" class="hidden">
-          <p class="placeholder">Configuração de integrações (SSX, Wootric, Google Sheets) — em breve.</p>
+          <div class="ficha-painel urs-config">
+            <h3>URs (planilha de log de URs)</h3>
+            <p class="placeholder">Importa as abas "atualizados" e "D". A primeira importação traz o histórico inteiro; as seguintes, só as datas novas. Rodar de novo não duplica.</p>
+            <div class="botoes botoes-linha">
+              <button type="button" id="btn-importar-urs" class="btn-primary">Importar URs</button>
+            </div>
+            <div id="urs-importacao-resumo" class="urs-resumo hidden" role="status"></div>
+          </div>
+          <div class="ficha-painel urs-config" id="urs-sem-cliente">
+            <h3>Bases SSX sem cliente vinculado</h3>
+            <p class="placeholder">As medições dessas bases já estão guardadas. Ao vincular, elas passam a aparecer na Ficha do cliente. Daqui só se vincula a cliente existente.</p>
+            <div id="urs-sem-cliente-lista"></div>
+          </div>
         </div>
 
         <div id="config-painel-templates" class="hidden">

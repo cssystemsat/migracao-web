@@ -11,6 +11,7 @@ import clientes_sql
 import migracoes_sql
 import projetos_sql
 import usuarios_sql
+import click
 import vite_assets
 
 from rotas.comum import (
@@ -21,7 +22,7 @@ from rotas.comum import (
 from rotas.comum import db  # noqa: F401
 from rotas import (
     clientes, conversores, crm, dashboard, equipe, ferramentas, implantacao, migracao,
-    paginas, usuarios,
+    paginas, urs, usuarios,
 )
 
 app = Flask(__name__)
@@ -285,6 +286,24 @@ app.register_blueprint(migracao.bp)
 app.register_blueprint(ferramentas.bp)
 for _bp in conversores.BLUEPRINTS:
     app.register_blueprint(_bp)
+app.register_blueprint(urs.bp)
+
+
+@app.cli.command("importar-urs")
+@click.option("--completo", is_flag=True, help="Reimporta o histórico inteiro (padrão: só datas >= última importada).")
+def comando_importar_urs(completo):
+    """Importa a planilha de log de URs (ver urs_sql.py)."""
+    import urs_sql
+    resumo = urs_sql.importar_urs(completo=completo)
+    for chave, rotulo in (("comunicacao", "ur_comunicacao"), ("base", "ur_base")):
+        r = resumo[chave]
+        click.echo(f"{rotulo}: {r['gravadas']} linhas gravadas"
+                   f" (desde {r['desde'] or 'o início'}; {r['invalidas']} inválidas ignoradas)")
+    if resumo["sem_cliente"]:
+        click.echo(f"AVISO: {len(resumo['sem_cliente'])} base(s) sem cliente com esse base_ssx "
+                   "(linhas gravadas com cliente_id vazio):")
+        for item in resumo["sem_cliente"]:
+            click.echo(f"  {item['base_ssx']}: {item['linhas']} linha(s)")
 
 
 if __name__ == "__main__":

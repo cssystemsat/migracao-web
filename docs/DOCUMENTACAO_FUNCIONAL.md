@@ -978,3 +978,42 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   retomado, concluído, cancelado, reaberto) viram acontecimentos na
   Timeline do cliente, setor CS. Esses acontecimentos não são removidos
   ao reabrir — o rastro é permanente.
+
+## URs por cliente (2026-12-07)
+
+Fonte: planilha Google de log de URs (abas "atualizados" e "D"). As abas são
+logs diários que só trazem as bases que variaram no dia. Por isso tudo é
+guardado, e a última medição de cada base vale até chegar uma nova.
+
+- **Ligação com o cliente:** campo **Base SSX** do cliente (ex.:
+  `SSX_WEBTRAC`), gravado em maiúsculas e único. Fica na Ficha → Informações,
+  e só admin edita (mesma regra do Código IdCentral).
+- **Base sem cliente:** as linhas são gravadas mesmo assim, sem cliente, e
+  aparecem em Configurações → Integrações → "Bases SSX sem cliente
+  vinculado". O botão "Vincular" busca um cliente **existente**, preenche o
+  Base SSX dele e liga todas as linhas da base. Nunca cria cliente. Um
+  cliente que já tem outra base é recusado; para trocar, edita-se na Ficha.
+  Trocar ou apagar o Base SSX na Ficha também religa ou solta as linhas.
+- **Importação:** manual por enquanto (botão "Importar URs" em Configurações
+  → Integrações, só admin, ou `flask importar-urs`). A primeira traz o
+  histórico inteiro; as seguintes, só as datas a partir da última já
+  importada (`--completo` reimporta tudo). Rodar de novo não duplica.
+- **Ficha → Visão Geral, card "URs":**
+  - Comunicação: atualizadas (total − desatualizadas), desatualizadas e %,
+    com "medido em dd/mm".
+  - Base: total de URs e variação em 7 dias (↑/↓).
+  - Medição com mais de 7 dias: data em cinza e "sem variação desde dd/mm".
+  - Sem nenhum dado: "Sem medição de URs".
+- **Crescimento da base x real** (mesmo card, período 7/30/90 dias, padrão
+  30; só dados de comunicação):
+  - Base = Δ total; Real = Δ atualizadas hoje; Sem comunicação = Base − Real.
+  - Barra verde (real) e âmbar (sem comunicação), com o % real.
+  - Se Sem comunicação for negativo, aparece "Voltaram a comunicar +N".
+  - Se a medição de início é anterior ao período, a data de início fica em
+    cinza.
+  - Situação: dados insuficientes / sem variação relevante (as duas
+    variações < 5) / crescimento / recuperação / queda.
+  - Termo: sempre "sem comunicação", nunca "vazio" (uma UR desatualizada
+    pode ser veículo parado ou rastreador com defeito).
+  - Ainda sem alerta/flag automático: `urs_sql.calcular_crescimento` fica
+    isolada para alimentar o alerta depois.

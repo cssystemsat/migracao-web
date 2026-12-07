@@ -27,6 +27,10 @@ class IdCentralEmUsoError(Exception):
     """Já existe outro cliente com esse IdCentral."""
 
 
+class BaseSsxEmUsoError(Exception):
+    """Já existe outro cliente com essa base SSX."""
+
+
 def resolver_responsavel(nome):
     nome = (nome or "").strip()
     if not nome:
@@ -117,6 +121,7 @@ def _cliente_para_dict(c):
         "ultima_acao": c.ultima_acao,
         "ultima_acao_data": c.ultima_acao_data,
         "codigo_idcentral": c.codigo_idcentral,
+        "base_ssx": c.base_ssx,
         "dados_planilha": c.dados_planilha,
     }
 
@@ -287,7 +292,20 @@ def atualizar_cliente(cliente_id, campos):
             )
             if conflito:
                 raise IdCentralEmUsoError()
+        base_ssx_mudou = False
+        if "base_ssx" in campos:
+            import urs_sql
+            campos = {**campos, "base_ssx": urs_sql.normalizar_base_ssx(campos["base_ssx"])}
+            nova_base = campos["base_ssx"]
+            if nova_base and sessao.query(Cliente.id).filter(
+                    Cliente.base_ssx == nova_base, Cliente.id != cliente_id).first():
+                raise BaseSsxEmUsoError()
+            base_ssx_mudou = nova_base != alvo.base_ssx
         _aplicar_campos(alvo, campos)
+        if base_ssx_mudou:
+            # Liga as medições de URs já importadas dessa base ao cliente.
+            sessao.flush()
+            urs_sql.ligar_base_ao_cliente(cliente_id, alvo.base_ssx, sessao=sessao)
         return _cliente_para_dict(alvo)
 
 

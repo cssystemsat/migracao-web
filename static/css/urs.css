@@ -1,0 +1,57 @@
+/* URs por cliente — card da Ficha (Visão Geral) e painel em
+   Configurações > Integrações. Ver static/js/urs.js. */
+
+/* --- Configurações > Integrações --- */
+.urs-config { margin-bottom: var(--esp-5); }
+.urs-config .botoes { margin-top: var(--esp-3); }
+.urs-resumo { margin-top: var(--esp-4); display: flex; flex-direction: column; gap: var(--esp-2); }
+.urs-resumo p { margin: 0; }
+.urs-resumo-aviso { color: var(--amarelo-escuro); }
+.urs-resumo-aviso a { font-weight: 600; }
+.urs-sem-cliente-tabela td:last-child { text-align: right; white-space: nowrap; }
+.urs-vinculo-linha td { padding: var(--esp-3) var(--esp-4); }
+.urs-vinculo-busca { width: 100%; max-width: 420px; }
+.urs-vinculo-resultados { display: flex; flex-direction: column; gap: var(--esp-1); margin-top: var(--esp-2); }
+.urs-vinculo-opcao {
+  text-align: left; background: none; border: 1px solid var(--cinza-200); border-radius: 6px;
+  padding: var(--esp-2) var(--esp-3); cursor: pointer; color: inherit; max-width: 420px;
+}
+.urs-vinculo-opcao:hover:not(:disabled) { border-color: var(--brand); }
+.urs-vinculo-opcao:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* --- Ficha: card "URs" --- */
+.ficha-urs { display: flex; flex-direction: column; gap: var(--esp-3); }
+.ficha-urs-linha-topo {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); flex-wrap: wrap;
+}
+.ficha-urs-subtitulo { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cinza-500); }
+.ficha-urs-data { font-size: 0.8rem; color: var(--cinza-700); }
+.ficha-urs-data-antiga { color: var(--cinza-500); }
+.ficha-urs-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-3); }
+.ficha-urs-stat { display: flex; flex-direction: column; gap: var(--esp-1); }
+.ficha-urs-stat-valor { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ficha-urs-stat-rotulo { font-size: 0.78rem; color: var(--cinza-500); }
+.ficha-urs-stat.real .ficha-urs-stat-valor { color: var(--verde); }
+.ficha-urs-stat.sem-comunicacao .ficha-urs-stat-valor { color: var(--amarelo-escuro); }
+.ficha-urs-base {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); flex-wrap: wrap;
+  font-size: 0.88rem; padding-top: var(--esp-3); border-top: 1px solid var(--cinza-200);
+}
+.ficha-urs-variacao.sobe { color: var(--verde); }
+.ficha-urs-variacao.desce { color: var(--vermelho); }
+.ficha-urs-crescimento {
+  display: flex; flex-direction: column; gap: var(--esp-3);
+  padding-top: var(--esp-3); border-top: 1px solid var(--cinza-200);
+}
+.ficha-urs-periodos { display: inline-flex; border: 1px solid var(--cinza-200); border-radius: 6px; overflow: hidden; }
+.ficha-urs-periodos button {
+  background: none; border: 0; padding: var(--esp-1) var(--esp-2); font-size: 0.78rem; cursor: pointer; color: inherit;
+}
+.ficha-urs-periodos button + button { border-left: 1px solid var(--cinza-200); }
+.ficha-urs-periodos button.ativo { background: var(--brand); color: #fff; }
+.ficha-urs-barra-wrap { display: flex; align-items: center; gap: var(--esp-3); }
+.ficha-urs-barra { flex: 1; display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--cinza-200); }
+.ficha-urs-barra-real { background: var(--verde); }
+.ficha-urs-barra-sem-comunicacao { background: var(--amarelo); }
+.ficha-urs-pct-real { font-weight: 700; color: var(--verde); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ficha-urs-legenda { margin: 0; font-size: 0.78rem; color: var(--cinza-700); }

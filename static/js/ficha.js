@@ -1674,6 +1674,7 @@ function valoresFichaCadastro(c, migracaoAtiva) {
     cliente: c.cliente || "",
     idcentral: c.idcentral || "",
     codigo_idcentral: c.codigo_idcentral || "",
+    base_ssx: c.base_ssx || "",
     data_entrada: c.data_entrada || "",
     persona: c.persona || "",
     csm: c.csm || "",
@@ -1757,6 +1758,7 @@ async function salvarFichaCadastro() {
     estado: v.estado,
     cidade: v.cidade.trim(),
     codigo_idcentral: v.codigo_idcentral.trim(),
+    base_ssx: v.base_ssx.trim().toUpperCase(),
     estagio: v.estagio,
   };
   ed.salvando = true;
@@ -2141,6 +2143,7 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
     { chave: "cliente", rotulo: "Cliente", tipo: "texto", full: true, placeholder: "Nome da central" },
     { chave: "idcentral", rotulo: "IdCentral", tipo: "texto", travado: travadoAdmin },
     { chave: "codigo_idcentral", rotulo: "Código IdCentral", tipo: "texto", travado: travadoAdmin },
+    { chave: "base_ssx", rotulo: "Base SSX", tipo: "texto", travado: travadoAdmin, placeholder: "Ex.: SSX_WEBTRAC" },
     { chave: "data_entrada", rotulo: "Data de entrada", tipo: "data", exibir: exibirData },
     {
       chave: "estagio", rotulo: "Fase de vida", tipo: "select", semVazio: true,
@@ -2371,6 +2374,10 @@ function preencherSlotFicha(slot, tipo, implantacao) {
   if (tipo === "chamados" && fichaChamadosClienteId === implantacao?.id) {
     card = construirFichaChamadosAbertosCard(fichaChamadosAtual);
   }
+  // URs (ver static/js/urs.js).
+  if (tipo === "urs" && fichaUrsClienteId === implantacao?.id) {
+    card = construirFichaUrsCard(fichaUrsAtual);
+  }
   if (card) slot.appendChild(card);
 }
 
@@ -2452,6 +2459,15 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
 
   const colDireita = document.createElement("div");
   colDireita.className = "ficha-coluna";
+  // Card "URs" (planilha de log de URs, ver static/js/urs.js) — mesmo
+  // carregamento em segundo plano dos cartões de NPS/Chamados.
+  if (implantacao) {
+    const slotUrs = document.createElement("div");
+    slotUrs.id = "ficha-slot-urs";
+    slotUrs.className = "ficha-slot";
+    preencherSlotFicha(slotUrs, "urs", implantacao);
+    colDireita.appendChild(slotUrs);
+  }
   colDireita.appendChild(construirFichaResumoCard(implantacao, migracao));
   const operacional = construirFichaOperacionalCard(idcentral, implantacao, credencialConfigurada, credencialLogin, false);
   if (operacional) colDireita.appendChild(operacional);
@@ -2818,6 +2834,7 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     // trocado (ver preencherSlotFicha) — a página não é redesenhada.
     if (data.implantacao) carregarChamadosFicha(data.implantacao.id);
     if (data.implantacao) carregarWootricFicha(data.implantacao.id);
+    if (data.implantacao) carregarUrsFicha(data.implantacao.id);
     mostrarFichaAba(abaFinal, { semHistorico: abaFinal !== abaPedida });
   } catch (err) {
     if (carregamentoToken !== fichaClienteCarregamentoToken) return;

@@ -8,7 +8,7 @@ Firestore — não são FK de verdade, porque não existe FK entre bancos
 diferentes. As FKs de verdade (log_auditoria <-> log_auditoria_mudanca /
 historico_cliente) são as que ficam 100% dentro deste banco.
 """
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, Numeric, Text, UniqueConstraint, text
@@ -312,6 +312,13 @@ class Cliente(Base):
     # Só perfil "adm" grava (trava aplicada em clientes_sql.editar_cliente,
     # não aqui no model).
     codigo_idcentral: Mapped[str | None] = mapped_column(nullable=True)
+
+    # Nome da base do cliente na SSX (ex.: "SSX_WEBTRAC") — chave que liga o
+    # cliente às planilhas de log de URs (ur_comunicacao/ur_base, ver
+    # urs_sql.py). Gravado sempre em MAIÚSCULAS e sem espaço nas pontas
+    # (urs_sql.normalizar_base_ssx), então o UNIQUE já é "sem diferenciar
+    # maiúsculas". NULL = não preenchido (vários NULL convivem no UNIQUE).
+    base_ssx: Mapped[str | None] = mapped_column(nullable=True, unique=True, index=True)
 
     # Linha crua da planilha de CS (colunas variáveis, texto->texto) — só
     # existe depois da primeira sincronização (ver app.py, Sincronizar
@@ -1059,3 +1066,51 @@ class Notificacao(Base):
 
     lida: Mapped[bool] = mapped_column(default=False, index=True)
     criado_em: Mapped[datetime] = mapped_column(default=_agora, index=True)
+
+
+class UrComunicacao(Base):
+    """Uma medição diária de comunicação das URs de uma base SSX (aba
+    "atualizados" da planilha de log, ver urs_sql.py). A planilha só traz quem
+    variou no dia, então a última linha de cada base vale até chegar outra.
+
+    A chave é (base_ssx, data), NÃO o cliente: linha de base que ainda não
+    está ligada a nenhum cliente fica guardada com cliente_id NULL e é ligada
+    quando alguém preencher o base_ssx do cliente (urs_sql.ligar_base_ao_cliente)
+    — as importações seguintes só leem datas novas, então descartar a linha
+    perderia o histórico dessa base."""
+
+    __tablename__ = "ur_comunicacao"
+    __table_args__ = (UniqueConstraint("base_ssx", "data", name="uq_ur_comunicacao_base_data"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    base_ssx: Mapped[str] = mapped_column(index=True)
+    cliente_id: Mapped[int | None] = mapped_column(
+        ForeignKey("clientes.id", ondelete="SET NULL"), nullable=True, index=True)
+    data: Mapped[date] = mapped_column()
+    atualizadas_3d: Mapped[int] = mapped_column(default=0)
+    atualizadas_hoje: Mapped[int] = mapped_column(default=0)
+    total: Mapped[int] = mapped_column(default=0)
+    desatualizadas: Mapped[int] = mapped_column(default=0)
+    # desatualizadas / total * 100, calculado na importação (a coluna
+    # "Variação (%)" da planilha vem mal formatada e é ignorada).
+    pct_desatualizadas: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    importado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class UrBase(Base):
+    """Tamanho diário da base de URs (aba "D" da planilha de log, colunas
+    A–I). Mesmo racional de chave de UrComunicacao. Diferenças e % são
+    calculados na consulta, não importados."""
+
+    __tablename__ = "ur_base"
+    __table_args__ = (UniqueConstraint("base_ssx", "data", name="uq_ur_base_base_data"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    base_ssx: Mapped[str] = mapped_column(index=True)
+    cliente_id: Mapped[int | None] = mapped_column(
+        ForeignKey("clientes.id", ondelete="SET NULL"), nullable=True, index=True)
+    data: Mapped[date] = mapped_column()
+    qtd_atual: Mapped[int] = mapped_column(default=0)
+    qtd_7d: Mapped[int | None] = mapped_column(nullable=True)
+    qtd_1d: Mapped[int | None] = mapped_column(nullable=True)
+    importado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
