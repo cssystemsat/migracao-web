@@ -1,0 +1,15 @@
+  <!-- CRM → Projetos: "+ Novo projeto" — escolhe um cliente JÁ cadastrado
+       (mesmo padrão do "+ Adicionar migração"); depois abre o "Novo projeto". -->
+  <div id="overlay-escolher-cliente-projeto" class="overlay hidden">
+    <div class="modal modal-estreito">
+      <div class="modal-header">
+        <h3>Novo projeto</h3>
+        <button type="button" id="escolher-cliente-projeto-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="adicionar-migracao-ajuda">Escolha o cliente. Um cliente pode ter vários projetos ativos ao mesmo tempo.</p>
+        <input type="search" id="escolher-cliente-projeto-busca" class="adicionar-migracao-busca" placeholder="Buscar por nome ou IdCentral..." autocomplete="off">
+        <div id="escolher-cliente-projeto-lista" class="adicionar-migracao-lista"></div>
+      </div>
+    </div>
+  </div>

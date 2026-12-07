@@ -1,0 +1,26 @@
+  <div id="overlay-ficha-credencial" class="overlay hidden">
+    <div class="modal" id="modal-ficha-credencial">
+      <div class="modal-sidebar-config hidden" id="credencial-sidebar-config">
+        <button type="button" class="modal-sidebar-config-item" data-aba="implantacao">Implantação</button>
+        <button type="button" class="modal-sidebar-config-item" data-aba="migracao">Migração</button>
+        <button type="button" class="modal-sidebar-config-item" data-aba="credenciais">Credenciais SSX</button>
+      </div>
+      <div class="modal-header">
+        <h3>Credencial SSX do cliente</h3>
+        <button id="ficha-credencial-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-ficha-credencial" class="form-migracao">
+          <label class="campo-migracao">
+            <span>Login</span>
+            <input type="text" id="ficha-credencial-login" required>
+          </label>
+          <label class="campo-migracao">
+            <span>Senha</span>
+            <input type="password" id="ficha-credencial-senha" placeholder="Deixe em branco pra manter a senha salva" autocomplete="new-password">
+          </label>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </form>
+      </div>
+    </div>
+  </div>

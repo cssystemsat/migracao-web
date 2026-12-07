@@ -1,0 +1,140 @@
+        <div id="ferramentas-sub-conversor-rastreadores" class="ferramentas-subtela hidden">
+          <div class="conteudo-header">
+            <div>
+            </div>
+          </div>
+
+          <div class="convcli-layout">
+            <div class="passo">
+              <span class="passo-num">1</span>
+              <label for="convrst-input-arquivo" class="file-label">Carregar planilha de rastreadores</label>
+              <input type="file" id="convrst-input-arquivo" accept=".xlsx,.xls,.csv">
+              <span id="convrst-arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+            </div>
+
+            <div id="convrst-secao-mapeamento" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">2</span>
+                <span>Mapeamento de colunas — associe cada campo da SSX a uma coluna da sua planilha</span>
+              </div>
+              <div id="convrst-mapa-resumo" class="convcli-mapa-resumo hidden">
+                <span id="convrst-mapa-resumo-texto" class="placeholder"></span>
+                <button type="button" id="btn-convrst-mapa-editar" class="btn-secondary">Editar mapeamento</button>
+              </div>
+              <div id="convrst-mapa-detalhe">
+                <p class="placeholder">Vem pré-preenchido na ordem oficial do manual da SSX (1ª coluna da planilha → 1º campo, e assim por diante), independente do nome da coluna — ajuste o que precisar. Campos com <strong>*</strong> são obrigatórios (ou <strong>(condicional)</strong>, conforme outros campos da linha). Deixe em branco o que não existir na sua planilha — dá pra preencher na tabela depois.</p>
+                <div id="convrst-mapa-campos" class="convcli-mapa-campos"></div>
+                <div class="convcli-mapa-acoes">
+                  <button type="button" id="btn-convrst-mapear" class="btn-primary">Aplicar mapeamento</button>
+                  <button type="button" id="btn-convrst-mapear-auto" class="btn-secondary">Mapear automaticamente</button>
+                  <button type="button" id="btn-convrst-mapear-limpar" class="btn-secondary">Limpar mapeamento</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="convrst-secao-trabalho" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">3</span>
+                <span>Ajustar, validar e exportar</span>
+              </div>
+
+              <div class="convcli-toolbar">
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Limpar formatação</span>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convrst-limpar-iccid1" class="btn-secondary" title="Remove espaço/hífen e deixa só os dígitos">Limpar ICCID1</button>
+                      <button type="button" id="btn-convrst-limpar-iccid2" class="btn-secondary" title="Remove espaço/hífen e deixa só os dígitos">Limpar ICCID2</button>
+                      <button type="button" id="btn-convrst-limpar-imei" class="btn-secondary" title="Remove espaço/hífen e deixa só os dígitos">Limpar IMEI</button>
+                    </div>
+                  </div>
+
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Copiar campos</span>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convrst-repetir-identificacao-codigo" class="btn-secondary" title="Copia a Identificação para o Código de integração em todas as linhas">Identificação → Código de integração</button>
+                    </div>
+                  </div>
+
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Padrão GT06</span>
+                    <p class="convvei-gt06-vazio placeholder" id="convrst-gt06-vazio">Nenhum template na planilha ainda — mapeie/preencha a coluna pra ver a lista aqui.</p>
+                    <div id="convrst-gt06-lista" class="convvei-gt06-lista hidden"></div>
+                    <div class="convcli-transformacao hidden" id="convrst-gt06-aplicar-wrap">
+                      <button type="button" id="btn-convrst-gt06-aplicar" class="btn-secondary" title="Adiciona um 0 no início da identificação E do código de integração dos templates marcados">Aplicar padrão GT06</button>
+                      <button type="button" id="btn-convrst-gt06-limpar" class="btn-secondary" title="Remove só o 1º 0 do início da identificação E do código de integração dos templates marcados — sem nenhum marcado, pede confirmação e aplica a todos">Limpar padrão GT06</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Preencher em massa</span>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Template</span>
+                        <input type="text" id="convrst-template-valor" placeholder="código do template" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convrst-preencher-template" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Status</span>
+                        <input type="text" id="convrst-status-valor" placeholder="código do status" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convrst-preencher-status" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Código do cliente</span>
+                        <input type="text" id="convrst-cliente-valor" placeholder="código de integração" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convrst-preencher-cliente" class="btn-secondary">Preencher todas</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="convcli-toolbar-validar">
+                <span id="convrst-status-auth" class="status-pill status-off">Não autenticado na SSX</span>
+                <button type="button" id="btn-convrst-logout-ssx" class="btn-secondary hidden">Sair</button>
+                <button type="button" id="btn-convrst-verificar-ssx" class="btn-primary" title="Verifica, na SSX: se já existe rastreador cadastrado com o mesmo código de integração ou identificação (duplicata) e se Template, Status, Cliente e os ICCIDs já estão cadastrados na SSX (referências)">Verificar na SSX</button>
+                <button type="button" id="btn-convrst-templates" class="btn-secondary" title="Lista os Templates e Status de rastreador usados na planilha, marcando quais já estão cadastrados na SSX e quais faltam">Templates</button>
+                <button type="button" id="btn-convrst-validar" class="btn-primary">Validar planilha</button>
+              </div>
+
+              <div id="convrst-resumo" class="conversor-resultado"></div>
+
+              <div class="convcli-tabela-area" id="convrst-tabela-area">
+                <div id="convrst-tabela-wrap" class="convcli-tabela-wrap">
+                  <table class="tabela-saida convcli-tabela">
+                    <thead id="convrst-tabela-thead"></thead>
+                    <tbody id="convrst-tabela-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="convcli-tabela-rodape">
+                  <div class="convcli-tabela-cabecalho">
+                    <div class="convcli-tabela-cabecalho-esquerda">
+                      <button type="button" id="btn-convrst-adicionar-linha" class="btn-add-inline">+ Adicionar linha</button>
+                      <button type="button" id="btn-convrst-limpar-vazias" class="btn-secondary">🧹 Limpar linhas vazias</button>
+                      <label class="conversor-edicao-por-pagina">Por página:
+                        <select id="convrst-tamanho-pagina">
+                          <option value="25">25</option>
+                          <option value="50" selected>50</option>
+                          <option value="100">100</option>
+                          <option value="250">250</option>
+                          <option value="500">500</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div id="convrst-paginacao" class="conversor-edicao-paginacao"></div>
+                  </div>
+                  <div class="conversor-downloads" id="convrst-downloads">
+                    <button type="button" id="btn-convrst-baixar" class="btn-secondary">Baixar arquivo para importação</button>
+                    <button type="button" id="btn-convrst-importar-api" class="btn-primary" title="Importa os rastreadores direto pela API da SSX, sem precisar baixar e subir o arquivo manualmente">Importar via API</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>

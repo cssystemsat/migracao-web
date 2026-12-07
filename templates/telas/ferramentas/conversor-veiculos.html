@@ -1,0 +1,172 @@
+        <div id="ferramentas-sub-conversor-veiculos" class="ferramentas-subtela hidden">
+          <div class="conteudo-header">
+            <div>
+            </div>
+          </div>
+
+          <div class="convcli-layout">
+            <div class="passo">
+              <span class="passo-num">1</span>
+              <label for="convvei-input-arquivo" class="file-label">Carregar planilha de veículos</label>
+              <input type="file" id="convvei-input-arquivo" accept=".xlsx,.xls,.csv">
+              <span id="convvei-arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+            </div>
+
+            <div id="convvei-secao-mapeamento" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">2</span>
+                <span>Mapeamento de colunas — associe cada campo da SSX a uma coluna da sua planilha</span>
+              </div>
+              <div id="convvei-mapa-resumo" class="convcli-mapa-resumo hidden">
+                <span id="convvei-mapa-resumo-texto" class="placeholder"></span>
+                <button type="button" id="btn-convvei-mapa-editar" class="btn-secondary">Editar mapeamento</button>
+              </div>
+              <div id="convvei-mapa-detalhe">
+                <p class="placeholder">Vem pré-preenchido na ordem oficial do manual da SSX (1ª coluna da planilha → 1º campo, e assim por diante), independente do nome da coluna — ajuste o que precisar. Campos com <strong>*</strong> são obrigatórios. Deixe em branco o que não existir na sua planilha — dá pra preencher na tabela depois.</p>
+                <div id="convvei-mapa-campos" class="convcli-mapa-campos"></div>
+                <div class="convcli-mapa-acoes">
+                  <button type="button" id="btn-convvei-mapear" class="btn-primary">Aplicar mapeamento</button>
+                  <button type="button" id="btn-convvei-mapear-auto" class="btn-secondary">Mapear automaticamente</button>
+                  <button type="button" id="btn-convvei-mapear-limpar" class="btn-secondary">Limpar mapeamento</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="convvei-secao-trabalho" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">3</span>
+                <span>Ajustar, validar e exportar</span>
+              </div>
+
+              <div class="convcli-toolbar">
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Placa</span>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convvei-limpar-placa" class="btn-secondary" title="Remove espaço/hífen e deixa maiúscula">Limpar placa</button>
+                    </div>
+                  </div>
+
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Chips dos rastreadores</span>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>DDD padrão</span>
+                        <input type="text" id="convvei-ddd-padrao" placeholder="55" value="55" maxlength="2" class="convcli-input-inline convcli-input-ddd">
+                      </label>
+                      <button type="button" id="btn-convvei-ajustar-chips" class="btn-secondary" title="Limpa a formatação e completa DDI/DDD quando faltar, nos até 4 chips (2 rastreadores x 2 SIM cards)">Ajustar DDI/DDD dos chips</button>
+                    </div>
+                  </div>
+
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Padrão GT06</span>
+                    <p class="convvei-gt06-vazio placeholder" id="convvei-gt06-vazio">Nenhum template de Rastreador 1 na planilha ainda — mapeie/preencha a coluna pra ver a lista aqui.</p>
+                    <div id="convvei-gt06-lista" class="convvei-gt06-lista hidden"></div>
+                    <div class="convcli-transformacao hidden" id="convvei-gt06-aplicar-wrap">
+                      <button type="button" id="btn-convvei-gt06-aplicar" class="btn-secondary" title="Adiciona um 0 no início da identificação E do código de integração (Rastreador 1) dos templates marcados">Aplicar padrão GT06</button>
+                      <button type="button" id="btn-convvei-gt06-limpar" class="btn-secondary" title="Remove só o 1º 0 do início da identificação E do código de integração (Rastreador 1) dos templates marcados — sem nenhum marcado, pede confirmação e aplica a todos">Limpar padrão GT06</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Copiar campos</span>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convvei-repetir-codigo-veiculo-cliente" class="btn-secondary" title="Copia o Código de integração do veículo para o Código de integração do veículo do cliente em todas as linhas">Cód. de integração do veículo → Cód. de integ. do veículo do cliente</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convvei-repetir-placa-identificacao" class="btn-secondary" title="Copia a Placa para o campo Identificação em todas as linhas">Placa → Identificação</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convvei-repetir-placa-codigo-veiculo" class="btn-secondary" title="Copia a Placa para o Código de integração do veículo em todas as linhas">Placa → Cód. de integração</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convvei-repetir-rastreador1-codigo" class="btn-secondary" title="Copia a Identificação do Rastreador 1 para o Código de integração dele em todas as linhas">Rastreador 1 - Identificação → Rastreador 1 - Cód. de integração</button>
+                    </div>
+                  </div>
+
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Ícone do mapa e status</span>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Ícone (1-64)</span>
+                        <input type="text" id="convvei-icone-mapa-valor" placeholder="ex.: 12" class="convcli-input-inline convcli-input-ddd">
+                      </label>
+                      <button type="button" id="btn-convvei-preencher-icone" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <div class="convcli-campo-rotulado">
+                        <span>Cor (1-13)</span>
+                        <div id="convvei-cor-icone-mapa-swatches" class="conversor-cor-mini-grupo"></div>
+                      </div>
+                      <button type="button" id="btn-convvei-preencher-cor-icone" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-checkbox-inline">
+                        <input type="checkbox" id="convvei-status-ignicao">
+                        Exibir status ignição
+                      </label>
+                      <label class="convcli-checkbox-inline">
+                        <input type="checkbox" id="convvei-status-operacional">
+                        Exibir status operacional
+                      </label>
+                      <label class="convcli-checkbox-inline">
+                        <input type="checkbox" id="convvei-status-gps">
+                        Exibir status GPS
+                      </label>
+                      <label class="convcli-checkbox-inline">
+                        <input type="checkbox" id="convvei-status-violacao">
+                        Exibir status violação
+                      </label>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convvei-preencher-status" class="btn-secondary" title="Preenche com 1 só os status marcados acima, em todas as linhas">Preencher todas</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="convcli-toolbar-validar">
+                <span id="convvei-status-auth" class="status-pill status-off">Não autenticado na SSX</span>
+                <button type="button" id="btn-convvei-logout-ssx" class="btn-secondary hidden">Sair</button>
+                <button type="button" id="btn-convvei-verificar-ssx" class="btn-primary" title="Verifica, na SSX: se já existe veículo cadastrado com o mesmo código de integração ou placa (duplicata) e se Cliente, Template do rastreador, APN e Responsável já estão cadastrados na SSX (referências)">Verificar na SSX</button>
+                <button type="button" id="btn-convvei-templates" class="btn-secondary" title="Lista os Templates de rastreador e APNs usados na planilha, marcando quais já estão cadastrados na SSX e quais faltam">Templates</button>
+                <button type="button" id="btn-convvei-validar" class="btn-primary">Validar planilha</button>
+              </div>
+
+              <div id="convvei-resumo" class="conversor-resultado"></div>
+
+              <div class="convcli-tabela-area" id="convvei-tabela-area">
+                <div id="convvei-tabela-wrap" class="convcli-tabela-wrap">
+                  <table class="tabela-saida convcli-tabela">
+                    <thead id="convvei-tabela-thead"></thead>
+                    <tbody id="convvei-tabela-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="convcli-tabela-rodape">
+                  <div class="convcli-tabela-cabecalho">
+                    <div class="convcli-tabela-cabecalho-esquerda">
+                      <button type="button" id="btn-convvei-adicionar-linha" class="btn-add-inline">+ Adicionar linha</button>
+                      <button type="button" id="btn-convvei-limpar-vazias" class="btn-secondary">🧹 Limpar linhas vazias</button>
+                      <label class="conversor-edicao-por-pagina">Por página:
+                        <select id="convvei-tamanho-pagina">
+                          <option value="25">25</option>
+                          <option value="50" selected>50</option>
+                          <option value="100">100</option>
+                          <option value="250">250</option>
+                          <option value="500">500</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div id="convvei-paginacao" class="conversor-edicao-paginacao"></div>
+                  </div>
+                  <div class="conversor-downloads" id="convvei-downloads">
+                    <button type="button" id="btn-convvei-baixar" class="btn-secondary">Baixar arquivo para importação</button>
+                    <button type="button" id="btn-convvei-importar-api" class="btn-primary" title="Importa os veículos direto pela API da SSX, sem precisar baixar e subir o arquivo manualmente">Importar via API</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>

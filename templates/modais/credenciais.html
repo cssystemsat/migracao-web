@@ -1,0 +1,22 @@
+  <div id="overlay-credenciais" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Logins salvos</h3>
+        <button id="cred-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div id="lista-credenciais" class="lista-credenciais"></div>
+
+        <h4 class="form-credencial-titulo">Adicionar / editar login</h4>
+        <form id="form-nova-credencial" class="form-credencial">
+          <input type="text" id="cred-nome" placeholder="Nome do cliente" required>
+          <input type="text" id="cred-login" placeholder="Login" required>
+          <input type="password" id="cred-senha" placeholder="Senha" required>
+          <div class="form-credencial-botoes">
+            <button type="submit" id="btn-salvar-credencial" class="btn-primary">Adicionar</button>
+            <button type="button" id="btn-cancelar-edicao-credencial" class="btn-secondary hidden">Cancelar edição</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>

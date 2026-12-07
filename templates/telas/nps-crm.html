@@ -1,0 +1,43 @@
+      <section id="tela-nps-crm" class="panel hidden">
+        <div class="nps-cabecalho">
+          <div class="nps-cabecalho-topo">
+            <div>
+              <h2 class="nps-titulo" id="nps-titulo">Avaliações NPS do último mês</h2>
+              <p class="nps-subtitulo" id="nps-subtitulo">Carregando...</p>
+            </div>
+            <div class="nps-periodo" role="group" aria-label="Período das avaliações">
+              <button type="button" class="nps-periodo-btn ativo" data-dias="30" aria-pressed="true">Último mês</button>
+              <button type="button" class="nps-periodo-btn" data-dias="90" aria-pressed="false">Últimos 3 meses</button>
+              <button type="button" class="nps-periodo-btn" data-dias="365" aria-pressed="false">Último ano</button>
+            </div>
+          </div>
+          <div class="nps-cartoes">
+            <button type="button" class="nps-cartao nps-cartao-nps nps-cartao-ativo" data-filtro="nps" title="Mostrar todas as avaliações" aria-pressed="true">
+              <span class="nps-cartao-rotulo">NPS</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-nps">–</strong><span class="nps-variacao" id="nps-var-nps"></span></div>
+              <small id="nps-sub-nps"></small>
+            </button>
+            <button type="button" class="nps-cartao nps-cartao-detratores" data-filtro="detratores" title="Mostrar só detratores" aria-pressed="false">
+              <span class="nps-cartao-rotulo">Detratores</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-detratores">–</strong><span class="nps-variacao" id="nps-var-detratores"></span></div>
+              <small id="nps-sub-detratores"></small>
+            </button>
+            <button type="button" class="nps-cartao nps-cartao-passivos" data-filtro="passivos" title="Mostrar só passivos" aria-pressed="false">
+              <span class="nps-cartao-rotulo">Passivos</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-passivos">–</strong><span class="nps-variacao" id="nps-var-passivos"></span></div>
+              <small id="nps-sub-passivos"></small>
+            </button>
+            <button type="button" class="nps-cartao nps-cartao-promotores" data-filtro="promotores" title="Mostrar só promotores" aria-pressed="false">
+              <span class="nps-cartao-rotulo">Promotores</span>
+              <div class="nps-cartao-linha"><strong id="nps-valor-promotores">–</strong><span class="nps-variacao" id="nps-var-promotores"></span></div>
+              <small id="nps-sub-promotores"></small>
+            </button>
+          </div>
+        </div>
+        <div class="nps-filtros filtros">
+          <label class="filtro filtro-busca filtro-busca-larga"><span class="filtro-rotulo">Buscar</span><input type="search" id="nps-busca" placeholder="Cliente, IdCentral, e-mail ou comentário..."></label>
+          <label class="filtro"><span class="filtro-rotulo">Responsável</span><select id="nps-filtro-csm"><option value="">Todos</option></select></label>
+        </div>
+        <p id="nps-erro" class="feed-erro hidden"></p>
+        <div id="nps-lista" class="nps-lista"></div>
+      </section>

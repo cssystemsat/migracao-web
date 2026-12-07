@@ -1,0 +1,84 @@
+      <section id="tela-ferramentas" class="panel hidden">
+        <div class="conteudo-header" id="ferramentas-cards-header">
+          <div>
+          </div>
+        </div>
+        <div class="area-cards" id="ferramentas-cards">
+          <button type="button" class="area-card card-ferr-conversor" id="card-ferramentas-central-importacao">
+            <div class="area-card-topo">
+              <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg></span>
+              <h3 class="area-card-titulo">Central de Importação SSX</h3>
+            </div>
+            <p class="area-card-desc">Prepare planilhas de clientes, veículos, rastreadores e SIM cards para importar na SSX.</p>
+            <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+          {% if app_usuario_perfil != 'visualizacao' %}
+            <button type="button" class="area-card card-ferr-comandos" id="card-ferramentas-comandos">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span>
+                <h3 class="area-card-titulo">Envio de Comandos</h3>
+              </div>
+              <p class="area-card-desc">Envie comandos por SMS pra rastreadores e gerencie os modelos de comando cadastrados.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+          {% endif %}
+          <button type="button" class="area-card card-ferr-quebrastring" id="card-ferramentas-quebra-string">
+            <div class="area-card-topo">
+              <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg></span>
+              <h3 class="area-card-titulo">Quebra-String</h3>
+            </div>
+            <p class="area-card-desc">Analisa byte a byte a string bruta enviada por um rastreador.</p>
+            <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+          <button type="button" class="area-card card-ferr-validador" id="card-ferramentas-validador">
+            <div class="area-card-topo">
+              <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span>
+              <h3 class="area-card-titulo">Validador de Planilha de Importação</h3>
+            </div>
+            <p class="area-card-desc">Confere a planilha contra as regras oficiais de cada tipo de importação da SSX antes de importar de verdade.</p>
+            <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+          </button>
+          {% if app_usuario_perfil == 'adm' %}
+            <button type="button" class="area-card card-ferr-sync-planilha" id="card-ferramentas-sync-planilha">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10"></path><path d="M20.49 15a9 9 0 0 1-14.85 3.36L1 14"></path></svg></span>
+                <h3 class="area-card-titulo">Sincronizar Planilha</h3>
+              </div>
+              <p class="area-card-desc">Traz as atualizações da planilha de CS pros cadastros de cliente do app.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+          {% endif %}
+        </div>
+
+{% include "telas/ferramentas/importacao.html" %}
+
+{% include "telas/ferramentas/comandos.html" %}
+
+{% include "telas/ferramentas/sync-planilha.html" %}
+
+{% include "telas/ferramentas/conversor-kml.html" %}
+
+{% include "telas/ferramentas/central-importacao.html" %}
+
+{% include "telas/ferramentas/conversor-clientes.html" %}
+
+{% include "telas/ferramentas/conversor-veiculos.html" %}
+
+{% include "telas/ferramentas/conversor-rastreadores.html" %}
+
+{% include "telas/ferramentas/conversor-simcards.html" %}
+
+{% include "telas/ferramentas/conversor-viagens.html" %}
+
+{% include "telas/ferramentas/conversor-abastecimento.html" %}
+
+{% include "telas/ferramentas/atalhos.html" %}
+
+{% include "telas/ferramentas/conversor-colaboradores.html" %}
+
+{% include "telas/ferramentas/conversor-uo.html" %}
+
+{% include "telas/ferramentas/conversor-areas.html" %}
+
+{% include "telas/ferramentas/quebra-string.html" %}
+      </section>

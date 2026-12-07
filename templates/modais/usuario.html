@@ -1,0 +1,74 @@
+  <!-- Modal de criar/editar usuário (2026-12-01; reorganizado 2026-12-05):
+       barra lateral com "Dados do usuário" e "Transferir carteira" (só ao
+       editar quem tem carteira/clientes — o formulário de transferência é o
+       mesmo do overlay-transferir, movido pra cá). -->
+  <div id="overlay-usuario" class="overlay hidden">
+    <div class="modal modal-usuario modal-usuario-largo" role="dialog" aria-modal="true" aria-labelledby="usuario-form-titulo">
+      <div class="modal-header">
+        <h3 id="usuario-form-titulo">Adicionar usuário</h3>
+        <button type="button" id="usuario-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="usuario-modal-corpo">
+        <nav class="usuario-modal-nav" id="usuario-modal-nav">
+          <button type="button" class="usuario-modal-nav-item ativo" data-painel="dados">Dados do usuário</button>
+          <button type="button" class="usuario-modal-nav-item" data-painel="transferir" id="usuario-nav-transferir">Transferir carteira</button>
+        </nav>
+        <div class="usuario-modal-conteudo">
+          <form id="form-novo-usuario" class="form-usuario" data-painel="dados">
+            <section class="usuario-secao">
+              <h4 class="usuario-secao-titulo">Identificação</h4>
+              <div class="usuario-grade">
+                <label class="usuario-campo"><span>Nome</span><input type="text" id="usuario-primeiro-nome"></label>
+                <label class="usuario-campo"><span>Sobrenome</span><input type="text" id="usuario-sobrenome"></label>
+                <label class="usuario-campo"><span>Nome de exibição</span><input type="text" id="usuario-responsavel" title="Como a pessoa aparece nos clientes — tem que ser IGUAL ao nome no cliente/planilha pra vincular. Se vazio, usa o login."></label>
+                <label class="usuario-campo"><span>Login</span><input type="text" id="usuario-nome" required></label>
+                <label class="usuario-campo usuario-campo-largo"><span>Senha</span>
+                  <span class="usuario-senha-linha">
+                    <input type="password" id="usuario-senha" placeholder="Em branco mantém a atual">
+                    <button type="button" id="btn-usuario-senha-padrao" class="btn-secondary" title="Preenche 123456 — provisória, a pessoa troca no primeiro acesso">Senha padrão</button>
+                  </span>
+                </label>
+                <label class="usuario-campo"><span>Área</span><select id="usuario-area" class="select-area-usuario" title="Define em qual lista de responsável a pessoa entra"></select></label>
+                <label class="usuario-campo"><span>Cargo</span><select id="usuario-cargo" class="select-cargo-usuario"></select></label>
+                <label class="usuario-check usuario-campo-largo" id="usuario-ativo-linha"><input type="checkbox" id="usuario-ativo" checked> Usuário ativo</label>
+              </div>
+            </section>
+
+            <section class="usuario-secao" id="usuario-secao-supervisao">
+              <h4 class="usuario-secao-titulo">Supervisão</h4>
+              <p class="usuario-secao-ajuda">Sugerido como acompanhante nas flags dos clientes dessas fases. Não dá permissão.</p>
+              <div class="usuario-fases" id="usuario-supervisiona"></div>
+            </section>
+
+            <section class="usuario-secao" id="usuario-secao-carteira">
+              <h4 class="usuario-secao-titulo">Carteira de clientes</h4>
+              <label class="usuario-switch">
+                <span class="switch-tema"><input type="checkbox" id="usuario-tem-carteira"><span class="switch-tema-trilho"></span></span>
+                <span id="usuario-tem-carteira-rotulo">Tem carteira de clientes</span>
+              </label>
+              <div class="usuario-subopcoes">
+                <span class="usuario-subopcoes-rotulo">Em quais fases</span>
+                <div class="usuario-fases" id="usuario-carteira-fases"></div>
+              </div>
+            </section>
+
+            <section class="usuario-secao">
+              <h4 class="usuario-secao-titulo">Acesso</h4>
+              <select id="usuario-tipo-acesso" title="Define o que esse login pode fazer no app">
+                <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
+                <option value="analista" selected>Analista — opera só nos clientes da própria carteira</option>
+                <option value="visualizacao">Visualização — só lê, nenhuma ação</option>
+              </select>
+            </section>
+
+            <div id="usuario-pendentes" class="usuario-pendentes hidden"></div>
+            <div class="usuario-modal-rodape">
+              <button type="button" id="btn-cancelar-edicao-usuario" class="btn-secondary hidden">Cancelar edição</button>
+              <button type="submit" id="btn-salvar-usuario" class="btn-primary">Adicionar</button>
+            </div>
+          </form>
+          <div id="usuario-painel-transferir" class="hidden" data-painel="transferir"></div>
+        </div>
+      </div>
+    </div>
+  </div>

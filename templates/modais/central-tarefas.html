@@ -1,0 +1,31 @@
+  <!-- Listas de tarefas ficam ANTES dos modais de tarefa (mesmo z-index,
+       vale a ordem no DOM): detalhes/editar/finalizar abertos a partir
+       delas precisam aparecer por cima. -->
+  <div id="overlay-central-tarefas" class="overlay hidden">
+    <div class="modal modal-grande">
+      <div class="modal-header">
+        <h3>Central de tarefas</h3>
+        <button id="central-tarefas-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="central-tarefas-barra">
+          <div class="central-tarefas-status" id="central-tarefas-status">
+            <button type="button" class="btn-secondary ativo" data-status="pendentes">Pendentes <span class="central-tarefas-contagem"></span></button>
+            <button type="button" class="btn-secondary" data-status="concluida">Concluídas <span class="central-tarefas-contagem"></span></button>
+            <button type="button" class="btn-secondary" data-status="cancelada">Canceladas <span class="central-tarefas-contagem"></span></button>
+            <button type="button" class="btn-secondary" data-status="todas">Todas <span class="central-tarefas-contagem"></span></button>
+          </div>
+          <div class="central-tarefas-filtros filtros">
+            <label class="filtro"><span class="filtro-rotulo">Responsável</span><select id="central-tarefas-responsavel" title="Filtrar por responsável">
+              <option value="">Todos</option>
+            </select></label>
+            <label class="central-tarefas-check filtro-check">
+              <input type="checkbox" id="central-tarefas-so-criadas">
+              <span>Só as que eu criei</span>
+            </label>
+          </div>
+        </div>
+        <div id="central-tarefas-lista"></div>
+      </div>
+    </div>
+  </div>

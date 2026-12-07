@@ -1,0 +1,22 @@
+  <div id="overlay-tarefa-finalizar" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Finalizar tarefa</h3>
+        <button id="tarefa-finalizar-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-tarefa-finalizar" class="form-migracao">
+          <div class="tarefa-resultado-opcoes">
+            <label><input type="radio" name="tarefa-resultado" value="concluida" checked> Concluída</label>
+            <label><input type="radio" name="tarefa-resultado" value="cancelada"> Cancelada (não pôde ser feita)</label>
+          </div>
+          <label class="campo-migracao">
+            <span id="tarefa-finalizar-descricao-label">Descrição (opcional)</span>
+            <textarea id="tarefa-finalizar-descricao" rows="3" maxlength="1000"></textarea>
+          </label>
+          <p id="tarefa-finalizar-erro" class="placeholder hidden" style="color: var(--vermelho);"></p>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </form>
+      </div>
+    </div>
+  </div>

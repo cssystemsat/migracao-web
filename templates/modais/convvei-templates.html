@@ -1,0 +1,32 @@
+  <!-- Botão "Templates" (Conversor de Veículos): lista o que a planilha usa
+       de Template de rastreador / APN — os 2 cadastros que precisam existir
+       na SSX ANTES da importação funcionar. Aparece sempre, direto da
+       planilha carregada, sem precisar de login — a checagem de quem já
+       está cadastrado na SSX (⚠ vermelho = falta cadastrar) é um passo à
+       parte, opcional, que só então pede autenticação (mesma sessão/login
+       de "Verificar na SSX" — convveiSsxOk/convveiLoginAoEntrar em
+       static/js/conversores/veiculos.js). -->
+  <div id="overlay-convvei-templates" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Templates e APNs usados na planilha</h3>
+        <button type="button" id="convvei-templates-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="convvei-templates-topo">
+          <p class="placeholder" id="convvei-templates-legenda">Valores de Template de rastreador e APN usados na planilha.</p>
+          <button type="button" id="btn-convvei-templates-verificar-ssx" class="btn-primary">Verificar cadastro na SSX</button>
+        </div>
+        <div class="convvei-templates-colunas">
+          <div class="convvei-templates-coluna">
+            <h4>Template de Rastreador</h4>
+            <ul id="convvei-templates-lista-templates" class="convvei-templates-lista"></ul>
+          </div>
+          <div class="convvei-templates-coluna">
+            <h4>APN</h4>
+            <ul id="convvei-templates-lista-apns" class="convvei-templates-lista"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

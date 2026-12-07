@@ -1,0 +1,21 @@
+  <!-- Login da SSX só pra "Verificar na SSX"/"Templates"/"Importar via API"
+       (Conversor de Rastreadores) — mesmo padrão do overlay-convvei-login. -->
+  <div id="overlay-convrst-login" class="overlay hidden">
+    <div class="modal modal-estreito">
+      <div class="modal-header">
+        <h3>Entrar na SSX</h3>
+        <button type="button" id="convrst-login-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="placeholder">Necessário pra verificar se algum desses rastreadores já existe na SSX.</p>
+        <form id="form-convrst-login" class="login-form">
+          <select id="convrst-select-credencial" class="select-credencial">
+            <option value="">Login salvo...</option>
+          </select>
+          <input type="text" id="convrst-login" placeholder="Login" autocomplete="username" required>
+          <input type="password" id="convrst-senha" placeholder="Senha" autocomplete="current-password" required>
+          <button type="submit" id="btn-convrst-autenticar" class="btn-primary btn-block">Entrar</button>
+        </form>
+      </div>
+    </div>
+  </div>

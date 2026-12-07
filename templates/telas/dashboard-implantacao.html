@@ -1,0 +1,147 @@
+      <section id="tela-dashboard-implantacao" class="panel hidden">
+        <div class="conteudo-header">
+          <div>
+          </div>
+        </div>
+
+        <div class="di-periodo" id="di-periodo">
+          <span class="di-periodo-label">Período</span>
+          <div class="di-periodo-botoes" role="group" aria-label="Selecionar período">
+            <button type="button" class="di-periodo-btn ativo" data-periodo="tudo">Tudo</button>
+            <button type="button" class="di-periodo-btn" data-periodo="mes">Mês atual</button>
+            <button type="button" class="di-periodo-btn" data-periodo="trimestre">Trimestre atual</button>
+            <button type="button" class="di-periodo-btn" data-periodo="ano">Ano atual</button>
+            <button type="button" class="di-periodo-btn" data-periodo="custom">Personalizado</button>
+          </div>
+          <div class="di-periodo-custom hidden" id="di-periodo-custom">
+            <input type="date" id="di-periodo-de" aria-label="Data inicial do período">
+            <span>até</span>
+            <input type="date" id="di-periodo-ate" aria-label="Data final do período">
+            <button type="button" class="btn-secondary" id="di-periodo-aplicar">Aplicar</button>
+          </div>
+        </div>
+
+        <div class="dashboard-tiles">
+          <div class="stat-tile" style="--tile-accent: var(--amarelo-escuro);">
+            <div class="stat-tile-label">Clientes em implantação (ativos)</div>
+            <div class="stat-tile-valor" id="tile-di-ativos">–</div>
+          </div>
+          <div class="stat-tile" style="--tile-accent: var(--violeta);">
+            <div class="stat-tile-label">Implantações iniciadas no período</div>
+            <div class="stat-tile-valor" id="tile-di-iniciadas">–</div>
+          </div>
+        </div>
+        <div class="dashboard-tiles">
+          <div class="stat-tile" style="--tile-accent: var(--azul);">
+            <div class="stat-tile-label">Tempo médio de implantação (concluídas)</div>
+            <div class="stat-tile-valor" id="tile-di-tempo-medio-implantacao">–</div>
+            <div class="stat-tile-sub" id="tile-di-tempo-medio-implantacao-amostra"></div>
+          </div>
+          <div class="stat-tile stat-tile-destaque" style="--tile-accent: var(--verde);">
+            <div class="stat-tile-label">TTFV — Time to First Value</div>
+            <div class="stat-tile-valor" id="tile-di-ttfv">–</div>
+            <div class="stat-tile-sub" id="tile-di-ttfv-sub"></div>
+          </div>
+          <div class="stat-tile" style="--tile-accent: var(--amarelo-escuro);">
+            <div class="stat-tile-label">Objetivos atrasados (do prazo individual)</div>
+            <div class="stat-tile-valor" id="tile-di-objetivos-atrasados">–</div>
+          </div>
+          <div class="stat-tile" style="--tile-accent: var(--verde);">
+            <div class="stat-tile-label">Implantações concluídas (por objetivos)</div>
+            <div class="stat-tile-valor" id="tile-di-concluidas-objetivos">–</div>
+          </div>
+        </div>
+
+        <div class="dashboard-insights">
+          <div class="insight-card">
+            <h3>Objetivos</h3>
+            <div class="di-objetivo-universal">
+              <h4 class="di-ranking-titulo">Objetivo "Implantação"</h4>
+              <div class="di-objetivos-resumo">
+                <div class="di-objetivos-resumo-item">
+                  <span class="di-objetivos-resumo-label">Tempo médio pra implantação</span>
+                  <span class="di-objetivos-resumo-valor" id="di-universal-tempo-medio">–</span>
+                </div>
+                <div class="di-objetivos-resumo-item">
+                  <span class="di-objetivos-resumo-label">Clientes com objetivo concluído</span>
+                  <span class="di-objetivos-resumo-valor" id="di-universal-concluidos">–</span>
+                </div>
+                <div class="di-objetivos-resumo-item">
+                  <span class="di-objetivos-resumo-label">Clientes com objetivo atrasado</span>
+                  <span class="di-objetivos-resumo-valor" id="di-universal-atrasados">–</span>
+                </div>
+              </div>
+            </div>
+            <h4 class="di-ranking-titulo">Objetivos Gerais</h4>
+            <div class="di-objetivos-resumo">
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">% de objetivos concluídos</span>
+                <span class="di-objetivos-resumo-valor" id="di-objetivos-concluidos">–</span>
+              </div>
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">Tempo médio de conclusão</span>
+                <span class="di-objetivos-resumo-valor" id="di-objetivos-tempo-medio">–</span>
+              </div>
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">Progresso médio por cliente</span>
+                <span class="di-objetivos-resumo-valor" id="di-objetivos-progresso-medio">–</span>
+              </div>
+            </div>
+            <p class="placeholder di-objetivos-aviso-legado hidden" id="di-objetivos-aviso-legado"></p>
+            <h4 class="di-ranking-titulo">Ranking dos objetivos mais recorrentes</h4>
+            <div id="di-ranking-objetivos" class="di-ranking"></div>
+            <h4 class="di-ranking-titulo">Objetivos com maior tempo médio de conclusão</h4>
+            <div id="di-ranking-maior-tempo" class="di-ranking"></div>
+          </div>
+        </div>
+
+        <div class="dashboard-insights">
+          <div class="insight-card">
+            <h3>Impedimentos e gargalos</h3>
+            <div class="di-objetivos-resumo">
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">Impedimentos ativos</span>
+                <span class="di-objetivos-resumo-valor" id="di-impedimentos-ativos">–</span>
+              </div>
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">Tempo médio de resolução</span>
+                <span class="di-objetivos-resumo-valor" id="di-impedimentos-tempo-medio">–</span>
+              </div>
+            </div>
+            <h4 class="di-ranking-titulo">Por responsabilidade</h4>
+            <div id="di-impedimentos-responsabilidade" class="di-ranking"></div>
+            <h4 class="di-ranking-titulo">Maiores categorias de impedimento</h4>
+            <div id="di-impedimentos-categorias" class="di-ranking"></div>
+          </div>
+          <div class="insight-card">
+            <h3>Clientes com mais atraso por impedimento</h3>
+            <div id="di-impedimentos-clientes"></div>
+          </div>
+        </div>
+
+        <div class="dashboard-insights">
+          <div class="insight-card">
+            <h3>Ativação e prevenção de churn</h3>
+            <div class="di-objetivos-resumo">
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">Já perceberam valor</span>
+                <span class="di-objetivos-resumo-valor" id="di-ativacao-com-valor">–</span>
+              </div>
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">Taxa de ativação</span>
+                <span class="di-objetivos-resumo-valor" id="di-ativacao-taxa">–</span>
+              </div>
+              <div class="di-objetivos-resumo-item">
+                <span class="di-objetivos-resumo-label">Tempo médio até o 1º valor</span>
+                <span class="di-objetivos-resumo-valor" id="di-ativacao-tempo-medio">–</span>
+              </div>
+            </div>
+          </div>
+          <div class="insight-card">
+            <h3>Perto do vencimento sem ter percebido valor</h3>
+            <div id="di-ativacao-risco-clientes"></div>
+          </div>
+        </div>
+
+        <div class="dashboard-insights" id="di-insights-clientes"></div>
+      </section>

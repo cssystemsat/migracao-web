@@ -1,0 +1,50 @@
+      <section id="tela-clientes-crm" class="panel hidden">
+        <div class="conteudo-header">
+          <div>
+          </div>
+        </div>
+        <div class="crm-clientes-filtros filtros">
+          <label class="filtro filtro-busca"><span class="filtro-rotulo">Buscar</span><input type="search" id="crm-clientes-busca" class="crm-clientes-busca" placeholder="Nome ou IdCentral..."></label>
+          <label class="filtro"><span class="filtro-rotulo">Etapa</span><select id="crm-clientes-filtro-etapa">
+            <option value="">Todas as etapas</option>
+            <option value="implantacao">Implantação</option>
+            <option value="onboarding">Onboarding</option>
+            <option value="ongoing">Ongoing</option>
+          </select></label>
+          <label class="filtro"><span class="filtro-rotulo">Estado</span><select id="crm-clientes-filtro-estado">
+            <option value="">Todos</option>
+          </select></label>
+          <label class="filtro"><span class="filtro-rotulo">CS</span><select id="crm-clientes-filtro-csm">
+            <option value="">Todos</option>
+          </select></label>
+          <label class="filtro"><span class="filtro-rotulo">Comercial</span><select id="crm-clientes-filtro-vendedor">
+            <option value="">Todos</option>
+          </select></label>
+          <div class="filtros-acoes">
+            <!-- Modo "Transferir responsável" (só admin): os checkboxes de
+                 seleção só aparecem com ele ligado. Ver selecaoTransferencia. -->
+            <button type="button" class="btn-icone crm-clientes-transferir-modo hidden" id="crm-clientes-transferir-modo"
+                    title="Transferir responsável" aria-label="Transferir responsável" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h14"/><path d="m17 20 4-4-4-4"/><path d="M21 16H7"/></svg>
+            </button>
+            <button type="button" class="btn-primary crm-clientes-adicionar" id="crm-clientes-adicionar">+ Adicionar cliente</button>
+          </div>
+        </div>
+        <div class="crm-clientes-tabela-wrap">
+          <table class="tabela-saida crm-clientes-tabela">
+            <thead>
+              <tr>
+                <th class="th-ordenavel" data-crm-ordem="cliente">Cliente</th>
+                <th class="th-ordenavel" data-crm-ordem="idcentral">IdCentral</th>
+                <th class="th-ordenavel" data-crm-ordem="responsavel">Responsável</th>
+                <th class="th-ordenavel" data-crm-ordem="vendedor">Comercial responsável</th>
+                <th class="th-ordenavel" data-crm-ordem="etapa">Etapa atual</th>
+                <th class="th-ordenavel" data-crm-ordem="estado">Estado</th>
+                <th class="th-ordenavel" data-crm-ordem="boleto">Boleto</th>
+              </tr>
+            </thead>
+            <tbody id="crm-clientes-corpo"></tbody>
+          </table>
+          <p class="placeholder hidden" id="crm-clientes-vazio">Nenhum cliente encontrado com esses filtros.</p>
+        </div>
+      </section>

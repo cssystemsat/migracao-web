@@ -1,0 +1,16 @@
+  <!-- Controle de Migração: "+ Adicionar migração" — escolhe um cliente JÁ
+       cadastrado (não cria cliente). Resto das informações vai na aba
+       Migração da Ficha. -->
+  <div id="overlay-adicionar-migracao" class="overlay hidden">
+    <div class="modal modal-estreito">
+      <div class="modal-header">
+        <h3>Adicionar migração</h3>
+        <button type="button" id="adicionar-migracao-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="adicionar-migracao-ajuda">Escolha um cliente já cadastrado. A migração começa na etapa Análise — plataforma, planilha e acesso você preenche depois, na aba Migração da Ficha do cliente.</p>
+        <input type="search" id="adicionar-migracao-busca" class="adicionar-migracao-busca" placeholder="Buscar por nome ou IdCentral..." autocomplete="off">
+        <div id="adicionar-migracao-lista" class="adicionar-migracao-lista"></div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,70 @@
+  <header class="topbar">
+    <div class="topbar-esquerda">
+      <button type="button" class="topbar-marca" id="topbar-central-crc" title="Ir para o Dashboard" aria-label="Central CRC — ir para o Dashboard">
+        <span class="topbar-marca-icone"><span class="material-symbols-outlined">hub</span></span>
+        <span class="topbar-marca-nome">Central CRC</span>
+      </button>
+      <span class="topbar-divisor topbar-divisor-sm"></span>
+      <nav class="topbar-breadcrumb" aria-label="Local atual">
+        <a href="#" id="topbar-breadcrumb-raiz" class="topbar-breadcrumb-raiz hidden">Clientes</a>
+        <span class="topbar-breadcrumb-sep hidden" id="topbar-breadcrumb-sep">/</span>
+        <span class="topbar-breadcrumb-atual" id="topbar-titulo"></span>
+      </nav>
+    </div>
+    <div class="topbar-direita">
+      <div class="topbar-busca">
+        <svg class="topbar-busca-icone" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
+        <input type="text" id="topbar-busca-input" placeholder="Ir para cliente…" autocomplete="off" title="Abre a Ficha do cliente (Ctrl+K)">
+        <kbd class="topbar-busca-atalho">Ctrl K</kbd>
+        <div id="topbar-busca-resultados" class="busca-global-resultados hidden"></div>
+      </div>
+      <button type="button" class="topbar-icone-btn" id="topbar-tema-toggle" title="Alternar tema escuro" aria-label="Alternar tema escuro">
+        <span class="material-symbols-outlined" id="topbar-tema-icone">dark_mode</span>
+      </button>
+      <div class="notif-menu">
+        <button type="button" class="topbar-icone-btn" id="topbar-notificacoes" title="Notificações" aria-label="Notificações">
+          <span class="material-symbols-outlined">notifications</span>
+          <span id="notif-badge" class="notif-badge hidden">0</span>
+        </button>
+        <div id="notif-dropdown" class="app-menu-dropdown notif-dropdown hidden">
+          <div class="notif-dropdown-topo">
+            <span>Notificações</span>
+            <button type="button" id="notif-ler-todas" class="notif-ler-todas">Marcar todas como lidas</button>
+          </div>
+          <div id="notif-lista" class="notif-lista"></div>
+          <button type="button" id="notif-ver-todas" class="notif-ver-todas">Ver todas as notificações</button>
+        </div>
+      </div>
+      <span class="topbar-divisor"></span>
+      <div class="app-usuario-menu">
+        <button type="button" id="btn-app-menu" class="topbar-usuario-btn" title="Perfil e configurações">
+          <span class="topbar-avatar">
+            <img id="topbar-avatar-img" src="{{ url_for('foto_meu_perfil', v=app_usuario_foto_versao) if app_usuario_tem_foto else '' }}" alt="" class="topbar-avatar-img{{ '' if app_usuario_tem_foto else ' hidden' }}">
+            <svg id="topbar-avatar-placeholder" class="topbar-avatar-placeholder{{ '' if not app_usuario_tem_foto else ' hidden' }}" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"></path></svg>
+          </span>
+          <span class="topbar-usuario-texto">
+            <span class="topbar-usuario-nome">{{ app_usuario }}</span>
+            <span class="topbar-usuario-cargo" id="topbar-usuario-cargo"></span>
+          </span>
+        </button>
+        <div id="app-menu-dropdown" class="app-menu-dropdown hidden">
+          <div class="app-menu-usuario">
+            <span class="app-usuario-nome">{{ app_usuario }}</span>
+            {% if app_usuario_perfil == 'adm' %}<span class="app-usuario-badge">Admin</span>{% endif %}
+          </div>
+          <button type="button" id="btn-minha-conta" class="app-menu-item">Minha conta</button>
+          <label class="app-menu-item app-menu-tema">
+            <span>Tema escuro</span>
+            <span class="switch-tema">
+              <input type="checkbox" id="chk-tema-escuro">
+              <span class="switch-tema-trilho"></span>
+            </span>
+          </label>
+          {% if app_usuario_perfil == 'adm' %}
+            <button type="button" id="btn-configuracoes" class="app-menu-item">Configurações</button>
+          {% endif %}
+          <a href="{{ url_for('logout_app') }}" class="app-menu-item app-menu-sair">Sair da ferramenta</a>
+        </div>
+      </div>
+    </div>
+  </header>

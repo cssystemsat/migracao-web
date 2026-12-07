@@ -1,0 +1,37 @@
+  <!-- Formulário de finalização da migração — vai pro Histórico da Ficha. -->
+  <div id="overlay-finalizar-migracao" class="overlay hidden">
+    <div class="modal modal-estreito">
+      <div class="modal-header">
+        <h3 id="finalizar-migracao-titulo">Finalizar migração</h3>
+        <button type="button" id="finalizar-migracao-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-finalizar-migracao" class="form-migracao form-finalizar-migracao">
+          <p class="adicionar-migracao-ajuda">Esse registro vai para o Histórico da migração e não pode ser alterado depois. Quem finalizou, a plataforma, a planilha e os números de veículos são registrados automaticamente.</p>
+          <div class="campo-migracao">
+            <span>Resultado *</span>
+            <div class="finalizar-migracao-resultados">
+              <label><input type="radio" name="finalizar-migracao-resultado" value="concluida"> Concluída</label>
+              <label><input type="radio" name="finalizar-migracao-resultado" value="concluida_pendencias"> Concluída com pendências</label>
+            </div>
+          </div>
+          <label class="campo-migracao">
+            <span>O que aconteceu na migração? *</span>
+            <textarea id="finalizar-migracao-resumo" rows="4" placeholder="Como foi o processo, o que foi migrado, pontos de atenção..."></textarea>
+          </label>
+          <label class="campo-migracao">
+            <span>Pendências ou problemas encontrados <span id="finalizar-migracao-pendencias-obrig" class="hidden">*</span></span>
+            <textarea id="finalizar-migracao-pendencias" rows="3" placeholder="O que ficou pendente, veículos que não comunicaram, problemas..."></textarea>
+          </label>
+          <label class="campo-migracao">
+            <span>Data de término</span>
+            <input type="date" id="finalizar-migracao-data">
+          </label>
+          <div class="finalizar-migracao-acoes">
+            <button type="button" id="finalizar-migracao-cancelar" class="btn-secondary">Cancelar</button>
+            <button type="submit" id="finalizar-migracao-salvar" class="btn-primary">Finalizar migração</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>

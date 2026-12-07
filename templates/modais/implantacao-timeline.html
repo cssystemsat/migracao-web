@@ -1,0 +1,16 @@
+  <div id="overlay-implantacao-timeline" class="overlay overlay-fullscreen hidden">
+    <div class="modal modal-fullscreen modal-timeline">
+      <div class="modal-header">
+        <h3 id="implantacao-timeline-titulo">Linha do tempo</h3>
+        <button id="implantacao-timeline-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="timeline-cobrinha-toolbar">
+          <button type="button" id="btn-add-implantacao-evento" class="btn-primary">+ Adicionar acontecimento</button>
+        </div>
+        <!-- Os 4 setores com os acontecimentos (renderTimelineSetores, implantacao.js).
+             Faltava desde b2607f8, que trocou este elemento por um contêiner vazio. -->
+        <div id="implantacao-timeline-setores"></div>
+      </div>
+    </div>
+  </div>

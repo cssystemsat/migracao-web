@@ -1,0 +1,42 @@
+        <div id="ferramentas-sub-quebra-string" class="ferramentas-subtela hidden">
+          <div class="conteudo-header conteudo-header-com-acao">
+            <div>
+            </div>
+            <button type="button" id="btn-quebra-string-disponiveis" class="btn-secondary quebra-string-disponiveis" aria-haspopup="dialog">Disponíveis</button>
+          </div>
+          <div class="quebra-string-layout">
+            <label class="campo-migracao">
+              <span>String Bruta (RAW)</span>
+              <textarea id="quebra-string-input" rows="3" placeholder="Cole aqui o pacote enviado pelo rastreador."></textarea>
+            </label>
+            <div class="quebra-string-protocolo-cabecalho">
+              <span>Protocolo</span>
+              <span id="quebra-string-protocolo-auto" class="quebra-string-protocolo-auto hidden"></span>
+            </div>
+            <div class="quebra-string-acoes" title="Por padrão o Quebra-String tenta identificar o protocolo pelo conteúdo. Force um protocolo quando dois fabricantes reaproveitam o mesmo formato de pacote (ex.: GT06 x X3Tech) e a detecção automática não dá pra confiar.">
+              <select id="quebra-string-protocolo">
+                <option value="auto" selected>Automático (detectar pelo conteúdo)</option>
+                <option value="rst">RST</option>
+                <option value="e3">E3</option>
+                <option value="mt2000">MT2000</option>
+                <option value="st310u-texto">ST310U (texto)</option>
+                <option value="st340ur-texto">ST340UR (texto)</option>
+                <option value="suntech-texto">Suntech Universal</option>
+                <option value="jr12-texto">J-R12 (texto)</option>
+                <option value="jr12-json">J-R12 (JSON)</option>
+                <option value="gt06">GT06</option>
+                <option value="x3tech">X3Tech</option>
+                <option value="teltonika">Teltonika</option>
+                <option value="teltonika-login">Teltonika (login)</option>
+                <option value="jr12-zip">J-R12 (ZIP)</option>
+                <option value="suntech-zip">Suntech (ZIP)</option>
+                <option value="st310u-zip">ST310U (ZIP)</option>
+                <option value="st340ur-zip">ST340UR (ZIP)</option>
+              </select>
+              <button type="button" id="btn-quebra-string-limpar" class="btn-secondary" disabled>Limpar</button>
+              <button id="btn-quebra-string" class="btn-primary" disabled>Quebrar string</button>
+            </div>
+            <div id="quebra-string-bytes" class="quebra-string-bytes"></div>
+            <div id="quebra-string-resultado" class="quebra-string-resultado"></div>
+          </div>
+        </div>

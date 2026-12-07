@@ -2127,3 +2127,20 @@ carregados por `templates/partes/estilos.html` (ordem e conteúdo em
   não pela comparação de estilo calculado.
 - **Regra para CSS novo:** vai para o arquivo do assunto; regra genérica que
   precise vencer a de uma tela vai para o `ajustes-gerais.css`.
+
+## Divisão do index.html em telas, modais e partes (2026-12-06)
+
+O `templates/index.html` (4.635 linhas) virou um esqueleto de 233 linhas que
+junta 101 arquivos com `{% include %}`: `partes/` (sidebar e topbar, por
+decisão da usuária), `telas/` (com as subtelas de Ferramentas em
+`telas/ferramentas/`) e `modais/`. Mapa e provas em `docs/MAPA_FASE1.md`.
+
+- **Include na coluna 0:** o Jinja do Flask tira a última quebra de linha do
+  arquivo incluído e a linha do include devolve ela; o arquivo guarda a
+  indentação original. Com isso a página renderizada fica idêntica byte a
+  byte (conferido nos 3 perfis, mais login e troca de senha).
+- **Nomes:** tela = id sem `tela-`, modal = id sem `overlay-`. Exceções:
+  `tela-clientes-{{ fase }}` → `telas/clientes-fase.html` (incluído dentro do
+  `{% for %}`), `tela-saida-wrapper` → `telas/saida.html`, `#overlay` →
+  `modais/importacao-ssx.html`, `#marcos-pagina-reserva` →
+  `telas/ficha-marcos-reserva.html`.

@@ -1,0 +1,39 @@
+      <section id="tela-minha-conta" class="panel hidden">
+        <div class="minha-conta-cabecalho">
+          <div class="minha-conta-identificacao">
+            <div class="minha-conta-avatar-hub" id="minha-conta-avatar-hub" title="Foto de perfil">
+              <img id="minha-conta-avatar-hub-img" class="hidden" alt="Foto de perfil">
+              <svg id="minha-conta-avatar-hub-placeholder" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"></path></svg>
+            </div>
+            <div>
+              <h2 class="conteudo-titulo" id="minha-conta-titulo">{{ app_usuario }}</h2>
+              <p class="minha-conta-cargo" id="minha-conta-cargo"></p>
+            </div>
+          </div>
+          <button type="button" id="btn-minha-conta-editar" class="btn-engrenagem-pagina" title="Configurações da conta" data-icone="engrenagem"></button>
+        </div>
+
+        <p id="minha-conta-aniversario-banner" class="minha-conta-aniversario-banner hidden">🎉 Feliz aniversário! A equipe te deseja um ótimo dia.</p>
+
+        <div class="minha-conta-hub">
+          <div class="minha-conta-visao-geral">
+            <p class="placeholder">Em breve: visão geral com informações e indicadores do dia a dia.</p>
+          </div>
+
+          <div class="minha-conta-painel-tarefas">
+            <div class="minha-conta-tarefas-topo">
+              <h3>Tarefas <span class="minha-conta-tarefas-badge" id="minha-conta-tarefas-contagem">0</span></h3>
+              <button type="button" id="btn-nova-tarefa-minha-conta" class="btn-primary">+ Nova tarefa</button>
+            </div>
+            <div class="minha-conta-tarefas-secao">
+              <h4>Minhas tarefas <span class="minha-conta-tarefas-badge" id="minha-conta-tarefas-minhas-contagem">0</span></h4>
+              <div id="minha-conta-tarefas-lista" class="minha-conta-tarefas-lista"></div>
+            </div>
+            <div class="minha-conta-tarefas-secao">
+              <h4>Tarefas delegadas <span class="minha-conta-tarefas-badge" id="minha-conta-tarefas-delegadas-contagem">0</span></h4>
+              <div id="minha-conta-tarefas-delegadas-lista" class="minha-conta-tarefas-lista"></div>
+            </div>
+            <button type="button" id="btn-central-tarefas" class="minha-conta-link-concluidas">Abrir central de tarefas (histórico e acompanhamento)</button>
+          </div>
+        </div>
+      </section>

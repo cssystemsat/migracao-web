@@ -1,0 +1,24 @@
+  <div id="overlay-atalhos-excluir" class="overlay hidden">
+    <div class="modal modal-aviso-erro">
+      <div class="modal-aviso-erro-corpo">
+        <span class="modal-aviso-erro-icone" aria-hidden="true">!</span>
+        <div>
+          <h3 class="modal-aviso-erro-titulo">Confirmar exclusão em massa</h3>
+          <p id="atalhos-excluir-resumo-texto" class="modal-aviso-erro-texto"></p>
+        </div>
+      </div>
+      <div id="atalhos-excluir-progresso" class="progresso-container hidden">
+        <div class="progresso-bar-bg"><div id="atalhos-excluir-bar" class="progresso-bar"></div></div>
+        <div class="progresso-info">
+          <span id="atalhos-excluir-status">Iniciando...</span>
+          <span id="atalhos-excluir-pct">0%</span>
+        </div>
+      </div>
+      <div id="atalhos-excluir-log" class="log-massa"></div>
+      <div class="modal-aviso-erro-acoes">
+        <button type="button" id="btn-atalhos-excluir-confirmar" class="btn-danger">Excluir</button>
+        <button type="button" id="btn-atalhos-excluir-cancelar" class="btn-secondary">Cancelar</button>
+      </div>
+      <button id="atalhos-excluir-fechar-x" class="modal-aviso-erro-fechar" aria-label="Fechar">✕</button>
+    </div>
+  </div>

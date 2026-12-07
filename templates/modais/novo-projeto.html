@@ -1,0 +1,47 @@
+  <!-- Novo projeto do cliente (aba Projetos da Ficha, menu Adicionar e
+       CRM → Projetos). Nasce com 3 etapas padrão; o resto se preenche no
+       detalhe do projeto. -->
+  <div id="overlay-novo-projeto" class="overlay hidden">
+    <div class="modal modal-estreito" role="dialog" aria-modal="true" aria-labelledby="novo-projeto-modal-titulo">
+      <div class="modal-header">
+        <div>
+          <h3 id="novo-projeto-modal-titulo">Novo projeto</h3>
+          <p class="modal-subtitulo" id="novo-projeto-cliente"></p>
+        </div>
+        <button type="button" id="novo-projeto-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <form id="form-novo-projeto">
+        <div class="modal-body proj-novo-corpo">
+          <label class="proj-campo largo">
+            <span class="proj-campo-rotulo">Título *</span>
+            <input type="text" id="novo-projeto-titulo" required maxlength="200" placeholder="Ex.: Espelhamento pra gerenciadora de risco">
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Estado atual</span>
+            <select id="novo-projeto-status">
+              <option value="planejado">Planejado</option>
+              <option value="em_andamento">Em andamento</option>
+            </select>
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Prazo</span>
+            <input type="date" id="novo-projeto-prazo">
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Quantidade de placas</span>
+            <input type="number" id="novo-projeto-placas" min="0">
+          </label>
+          <label class="proj-campo">
+            <span class="proj-campo-rotulo">Hardware</span>
+            <input type="text" id="novo-projeto-hardware" maxlength="200">
+          </label>
+          <p class="proj-novo-ajuda largo">Começa com as etapas Levantamento inicial, Configuração do projeto e Validação com o cliente — dá pra mudar depois.</p>
+          <p id="novo-projeto-erro" class="proj-novo-erro largo hidden"></p>
+        </div>
+        <div class="proj-novo-acoes">
+          <button type="button" id="novo-projeto-cancelar" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="novo-projeto-salvar" class="btn-primary">Criar projeto</button>
+        </div>
+      </form>
+    </div>
+  </div>

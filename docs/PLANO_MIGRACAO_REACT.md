@@ -132,8 +132,8 @@ porque ela mexe em todos os arquivos ao mesmo tempo.
 
 ## Fase 1 — Organizar o código atual
 
-> **Status (06/12/2026):** o `script.js` e o `style.css` estão concluídos.
-> Faltam o `index.html` e o `app.py` em Blueprints. Esse restante
+> **Status (06/12/2026):** o `script.js`, o `style.css` e o `index.html`
+> estão concluídos. Falta o `app.py` em Blueprints. Esse restante
 > ficou para depois da Fase 2 (ver "Fase 2 (fundação React) antes de
 > terminar a Fase 1" no `HISTORICO_DECISOES.md`).
 
@@ -182,7 +182,7 @@ partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
 >   último. É nele que fica a partida do app.
 > - O build React entra depois do `inicio.js`.
 
-### style.css e index.html — CSS ✅, HTML pendente
+### style.css e index.html ✅
 
 - **CSS (feito em 06/12/2026):** `static/css/base.css` (variáveis,
   tipografia, componentes) mais um arquivo por assunto, com os mesmos nomes
@@ -190,9 +190,10 @@ partida do app (`rotaInicial` + `irParaTela`) fica sempre no fim do
   `style.css` estava em ordem cronológica, as regras mudaram de ordem; a
   prova foi por regras, conflitos de ordem e estilo calculado (ver
   `docs/MAPA_FASE1.md`).
-- **HTML:** cada tela vira `templates/telas/<tela>.html` e cada modal
-  `templates/modais/<modal>.html`, juntados no `index.html` com
-  `{% include %}` do Jinja. A página final continua idêntica.
+- **HTML (feito em 06/12/2026):** cada tela vira `templates/telas/<tela>.html`
+  e cada modal `templates/modais/<modal>.html`, juntados no `index.html` com
+  `{% include %}` do Jinja; sidebar e topbar em `templates/partes/`. A página
+  renderizada ficou idêntica byte a byte nos 3 perfis.
 
 ### app.py em Blueprints — pendente
 

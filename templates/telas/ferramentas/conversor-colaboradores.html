@@ -1,0 +1,148 @@
+        <div id="ferramentas-sub-conversor-colaboradores" class="ferramentas-subtela hidden">
+          <div class="conteudo-header">
+            <div>
+            </div>
+          </div>
+
+          <div class="convcli-layout">
+            <div class="passo">
+              <span class="passo-num">1</span>
+              <label for="convcol-input-arquivo" class="file-label">Carregar planilha de colaboradores</label>
+              <input type="file" id="convcol-input-arquivo" accept=".xlsx,.xls,.csv">
+              <span id="convcol-arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+            </div>
+
+            <div id="convcol-secao-mapeamento" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">2</span>
+                <span>Mapeamento de colunas — associe cada campo da SSX a uma coluna da sua planilha</span>
+              </div>
+              <div id="convcol-mapa-resumo" class="convcli-mapa-resumo hidden">
+                <span id="convcol-mapa-resumo-texto" class="placeholder"></span>
+                <button type="button" id="btn-convcol-mapa-editar" class="btn-secondary">Editar mapeamento</button>
+              </div>
+              <div id="convcol-mapa-detalhe">
+                <p class="placeholder">Vem pré-preenchido na ordem oficial do manual da SSX (1ª coluna da planilha → 1º campo, e assim por diante), independente do nome da coluna — ajuste o que precisar. Campos com <strong>*</strong> são obrigatórios. Deixe em branco o que não existir na sua planilha — dá pra preencher na tabela depois.</p>
+                <div id="convcol-mapa-campos" class="convcli-mapa-campos"></div>
+                <div class="convcli-mapa-acoes">
+                  <button type="button" id="btn-convcol-mapear" class="btn-primary">Aplicar mapeamento</button>
+                  <button type="button" id="btn-convcol-mapear-auto" class="btn-secondary">Mapear automaticamente</button>
+                  <button type="button" id="btn-convcol-mapear-limpar" class="btn-secondary">Limpar mapeamento</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="convcol-secao-trabalho" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">3</span>
+                <span>Ajustar, validar e exportar</span>
+              </div>
+
+              <div class="convcli-toolbar">
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Documento</span>
+                    <div class="convcli-transformacao">
+                      <button type="button" id="btn-convcol-limpar-cpf" class="btn-secondary">Limpar CPF</button>
+                    </div>
+                  </div>
+
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Celular</span>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>DDD padrão</span>
+                        <input type="text" id="convcol-ddd-padrao" placeholder="55" value="55" maxlength="2" class="convcli-input-inline convcli-input-ddd">
+                      </label>
+                      <button type="button" id="btn-convcol-ajustar-telefone" class="btn-secondary" title="Limpa a formatação e separa DDI/DDD/Celular, completando o DDI quando faltar">Ajustar DDI/DDD/Celular</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Login e senha</span>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Senha padrão</span>
+                        <input type="text" id="convcol-senha-padrao" placeholder="Senha" value="123456" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convcol-preencher-senhas" class="btn-secondary">Preencher senhas</button>
+                      <label class="convcli-checkbox-inline">
+                        <input type="checkbox" id="convcol-senha-sobrescrever">
+                        Sobrescrever já preenchidas
+                      </label>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Preencher para todas as linhas</span>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Cargo</span>
+                        <input type="text" id="convcol-cargo-valor" placeholder="ex.: C001" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convcol-preencher-cargo" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Perfil de acesso</span>
+                        <input type="text" id="convcol-perfil-acesso-valor" placeholder="ex.: P001" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convcol-preencher-perfil" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Unidade organizacional</span>
+                        <input type="text" id="convcol-uo-valor" placeholder="ex.: UO001" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convcol-preencher-uo" class="btn-secondary">Preencher todas</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="convcli-toolbar-validar">
+                <span id="convcol-status-auth" class="status-pill status-off">Não autenticado na SSX</span>
+                <button type="button" id="btn-convcol-logout-ssx" class="btn-secondary hidden">Sair</button>
+                <button type="button" id="btn-convcol-verificar-ssx" class="btn-primary" title="Verifica, na SSX, se já existe colaborador com o mesmo código de integração, CPF ou login, e se Unidade organizacional/Perfil de acesso já estão cadastrados">Verificar na SSX</button>
+                <button type="button" id="btn-convcol-validar" class="btn-primary">Validar planilha</button>
+              </div>
+
+              <div id="convcol-resumo" class="conversor-resultado"></div>
+
+              <div class="convcli-tabela-area" id="convcol-tabela-area">
+                <div id="convcol-tabela-wrap" class="convcli-tabela-wrap">
+                  <table class="tabela-saida convcli-tabela">
+                    <thead id="convcol-tabela-thead"></thead>
+                    <tbody id="convcol-tabela-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="convcli-tabela-rodape">
+                  <div class="convcli-tabela-cabecalho">
+                    <div class="convcli-tabela-cabecalho-esquerda">
+                      <button type="button" id="btn-convcol-adicionar-linha" class="btn-add-inline">+ Adicionar linha</button>
+                      <button type="button" id="btn-convcol-limpar-vazias" class="btn-secondary">🧹 Limpar linhas vazias</button>
+                      <label class="conversor-edicao-por-pagina">Por página:
+                        <select id="convcol-tamanho-pagina">
+                          <option value="25">25</option>
+                          <option value="50" selected>50</option>
+                          <option value="100">100</option>
+                          <option value="250">250</option>
+                          <option value="500">500</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div id="convcol-paginacao" class="conversor-edicao-paginacao"></div>
+                  </div>
+                  <div class="conversor-downloads" id="convcol-downloads">
+                    <button type="button" id="btn-convcol-baixar" class="btn-secondary">Baixar arquivo para importação</button>
+                    <button type="button" id="btn-convcol-importar-api" class="btn-primary" title="Importa os colaboradores direto pela API da SSX, sem precisar baixar e subir o arquivo manualmente">Importar via API</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>

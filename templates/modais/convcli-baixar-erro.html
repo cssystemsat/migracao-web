@@ -1,0 +1,20 @@
+  <!-- Confirmação antes de baixar o arquivo de clientes quando há registros com
+       erro de validação. Mesmo padrão visual/fluxo do pop-up do conversor KML
+       (ver confirmarConvcliBaixarErro em static/js/conversores/clientes.js). -->
+  <div id="overlay-convcli-baixar-erro" class="overlay hidden">
+    <div class="modal modal-aviso-erro">
+      <div class="modal-aviso-erro-corpo">
+        <span class="modal-aviso-erro-icone" aria-hidden="true">!</span>
+        <div>
+          <h3 class="modal-aviso-erro-titulo">Tem cliente com erro na planilha</h3>
+          <p id="convcli-baixar-erro-texto" class="modal-aviso-erro-texto"></p>
+        </div>
+      </div>
+      <div class="modal-aviso-erro-acoes">
+        <button type="button" id="btn-convcli-baixar-sem-erros" class="btn-primary">Baixar só os válidos</button>
+        <button type="button" id="btn-convcli-baixar-com-erros" class="btn-danger-outline">Baixar tudo mesmo assim</button>
+        <button type="button" id="btn-convcli-baixar-erro-cancelar" class="btn-secondary">Cancelar</button>
+      </div>
+      <button id="convcli-baixar-erro-fechar" class="modal-aviso-erro-fechar" aria-label="Fechar">✕</button>
+    </div>
+  </div>

@@ -1,0 +1,60 @@
+      <section id="tela-configuracoes" class="panel hidden">
+        <div class="conteudo-header">
+          <div>
+          </div>
+        </div>
+
+        <div id="config-painel-inicio" class="hidden">
+          <div class="area-cards" id="config-cards">
+            <button type="button" class="area-card card-config-usuarios" id="card-config-usuarios">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
+                <h3 class="area-card-titulo">Usuários</h3>
+              </div>
+              <p class="area-card-desc">Cadastre e edite os usuários da ferramenta: tipo de acesso, área, subárea e cargo.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button type="button" class="area-card card-config-templates" id="card-config-templates">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg></span>
+                <h3 class="area-card-titulo">Templates</h3>
+              </div>
+              <p class="area-card-desc">Gerencie os modelos reutilizáveis de objetivos e suas sub-atividades.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button type="button" class="area-card card-config-integracoes" id="card-config-integracoes">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span>
+                <h3 class="area-card-titulo">Integrações</h3>
+              </div>
+              <p class="area-card-desc">Configuração das integrações com SSX, Wootric e Google Sheets.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="config-painel-admin" class="hidden">
+          <div id="usuarios-erro" class="placeholder hidden" style="color:#b91c1c"></div>
+          <div id="lista-usuarios" class="lista-credenciais"></div>
+
+          <button type="button" id="btn-abrir-novo-usuario" class="btn-primary" style="margin-top:12px;">+ Adicionar usuário</button>
+
+          <button type="button" id="btn-usuarios-lote-toggle" class="btn-secondary" style="margin-top:12px;">Adicionar vários de uma vez</button>
+        </div>
+
+        <div id="config-painel-integracoes" class="hidden">
+          <p class="placeholder">Configuração de integrações (SSX, Wootric, Google Sheets) — em breve.</p>
+        </div>
+
+        <div id="config-painel-templates" class="hidden">
+          <div class="objetivos-templates-cabecalho">
+            <div>
+              <h3>Templates de Objetivos</h3>
+              <p class="placeholder">Gerencie modelos reutilizáveis de objetivos e suas sub-atividades.</p>
+            </div>
+            <button type="button" id="btn-criar-objetivo-template" class="btn-primary">Criar template</button>
+          </div>
+          <p id="objetivos-templates-mensagem" class="placeholder hidden" role="status"></p>
+          <div id="objetivos-templates-lista" class="objetivos-templates-lista"></div>
+        </div>
+      </section>

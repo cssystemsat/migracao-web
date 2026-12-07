@@ -1,0 +1,20 @@
+      <!-- Quadro de tarefas (Equipe): kanban das tarefas PÚBLICAS, visível a
+           todo usuário logado. Reaproveita o componente de kanban das Flags
+           (flags-topo/flags-board/flags-coluna/flags-card). -->
+      <section id="tela-quadro-tarefas" class="panel hidden">
+        <div class="flags-topo">
+          <div class="flags-filtros filtros">
+            <label class="filtro"><span class="filtro-rotulo">Área</span><select id="quadro-tarefas-filtro-area"><option value="">Todas</option></select></label>
+            <label class="filtro quadro-tarefas-filtro-pessoa"><span class="filtro-rotulo">Responsável</span><span id="quadro-tarefas-filtro-responsavel" class="quadro-tarefas-combo-wrap"></span></label>
+            <label class="filtro quadro-tarefas-filtro-pessoa"><span class="filtro-rotulo">Criada por</span><span id="quadro-tarefas-filtro-criador" class="quadro-tarefas-combo-wrap"></span></label>
+            <div class="filtros-acoes">
+              <span class="flags-contagem filtros-contagem" id="quadro-tarefas-contagem">–</span>
+              <button type="button" class="btn-secondary flags-atualizar" id="quadro-tarefas-atualizar"><span class="material-symbols-outlined">sync</span>Atualizar</button>
+              <button type="button" class="btn-primary flags-atualizar" id="quadro-tarefas-nova"><span class="material-symbols-outlined">add</span>Nova tarefa</button>
+            </div>
+          </div>
+          <div class="flags-legenda"><span>Só tarefas marcadas como públicas</span><span>Arraste o cartão pra mudar o status</span></div>
+        </div>
+        <p id="quadro-tarefas-erro" class="feed-erro hidden"></p>
+        <div class="flags-board quadro-tarefas-board" id="quadro-tarefas-board"></div>
+      </section>

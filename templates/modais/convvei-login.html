@@ -1,0 +1,24 @@
+  <!-- Login da SSX só pra "Verificar na SSX" (Conversor de Veículos) — campos
+       próprios (ids diferentes de #login/#senha da Área de Importação e
+       Consulta), mas chama o mesmo /api/login: autenticar aqui também deixa
+       autenticado lá, e vice-versa (mesma sessão avulsa). Mesmo padrão do
+       overlay-convcli-login. -->
+  <div id="overlay-convvei-login" class="overlay hidden">
+    <div class="modal modal-estreito">
+      <div class="modal-header">
+        <h3>Entrar na SSX</h3>
+        <button type="button" id="convvei-login-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="placeholder">Necessário pra verificar se algum desses veículos já existe na SSX.</p>
+        <form id="form-convvei-login" class="login-form">
+          <select id="convvei-select-credencial" class="select-credencial">
+            <option value="">Login salvo...</option>
+          </select>
+          <input type="text" id="convvei-login" placeholder="Login" autocomplete="username" required>
+          <input type="password" id="convvei-senha" placeholder="Senha" autocomplete="current-password" required>
+          <button type="submit" id="btn-convvei-autenticar" class="btn-primary btn-block">Entrar</button>
+        </form>
+      </div>
+    </div>
+  </div>

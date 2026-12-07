@@ -279,6 +279,21 @@ incluído por `telas/ferramentas.html`:
 | 2155–2288 | `ferramentas-sub-conversor-areas` | `telas/ferramentas/conversor-areas.html` |
 | 2290–2331 | `ferramentas-sub-quebra-string` | `telas/ferramentas/quebra-string.html` |
 
+### Resultado (06/12/2026, feito)
+
+101 arquivos: `partes/sidebar.html` e `partes/topbar.html`, 22 telas
+(`telas/ficha-marcos-reserva.html` é o `#marcos-pagina-reserva`), 16
+subtelas de Ferramentas e 61 modais. O `index.html` foi de 4.635 para 233
+linhas. Os comentários `<!-- -->` colados acima de cada bloco foram junto; os
+`{# #}` que descrevem grupos de telas ficaram no `index.html`.
+
+Provas: o HTML renderizado de 7 páginas (`/`, Ficha em duas abas,
+Configurações, Ferramentas › Comandos, Churn, Equipe) para cada perfil (`adm`,
+`analista`, `visualizacao`), mais login e troca de senha, é idêntico byte a
+byte ao de antes (23 páginas; duas rodadas "antes" já davam idênticas entre
+si). `git diff --color-moved` marca as 4.487 linhas como movidas; as únicas
+linhas novas são as 101 de `{% include %}`.
+
 ## 3. app.py em Blueprints
 
 ### O que fica no app.py

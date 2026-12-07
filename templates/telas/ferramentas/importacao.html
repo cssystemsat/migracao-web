@@ -1,0 +1,52 @@
+        <div id="ferramentas-sub-importacao" class="ferramentas-subtela hidden">
+          <div class="conteudo-header">
+            <div>
+            </div>
+          </div>
+
+          <div class="ferramentas-secao">
+            <h3 class="ferramentas-secao-titulo titulo-autenticacao">Autenticação</h3>
+            <form id="form-login" class="login-form">
+              <select id="select-credencial" class="select-credencial">
+                <option value="">Cliente salvo...</option>
+              </select>
+              <input type="text" id="login" name="login" placeholder="Login" autocomplete="username" required>
+              <input type="password" id="senha" name="senha" placeholder="Senha" autocomplete="current-password" required>
+              <button type="submit" id="btn-autenticar">Autenticar</button>
+              <button type="button" id="btn-logout" class="btn-secondary hidden">Sair</button>
+              {% if app_usuario_perfil == 'adm' %}
+                <button type="button" id="btn-gerenciar-logins" class="btn-secondary">Gerenciar logins</button>
+              {% endif %}
+              <span id="status-auth" class="status-pill status-off">Não autenticado</span>
+            </form>
+            <p class="placeholder">Use pra mexer com um cliente que ainda não tem Ficha. Clientes com Ficha autenticam direto por lá, com a credencial já cadastrada.</p>
+          </div>
+
+          {% if app_usuario_perfil != 'visualizacao' %}
+            <div class="ferramentas-secao">
+              <h3 class="ferramentas-secao-titulo titulo-import">Área de Importação</h3>
+              <div class="botoes botoes-linha" id="botoes-import">
+                <button data-tipo="cliente">Importar Cliente</button>
+                <button data-tipo="veiculo">Importar Veículo</button>
+                <button disabled title="Ainda não implementado">Importar Rastreador</button>
+                <button data-tipo="uo">Importar UO</button>
+                <button data-tipo="usuario">Importar Usuário</button>
+                <button disabled title="Ainda não implementado">Importar SimCard</button>
+                <button data-tipo="deletar-veiculos">Deletar veículos</button>
+                <button data-tipo="associar-rastreadores">Associar rastreadores</button>
+              </div>
+            </div>
+          {% endif %}
+
+          <div class="ferramentas-secao">
+            <h3 class="ferramentas-secao-titulo titulo-consultas">Consultas / Listagens</h3>
+            <div class="botoes botoes-linha" id="botoes-consultas">
+              <button data-tipo="clientes">Listar Clientes</button>
+              <button data-tipo="veiculos">Listar Veículos</button>
+              <button data-tipo="rastreadores">Listar Rastreadores</button>
+              <button data-tipo="pessoas">Listar Pessoas</button>
+              <button data-tipo="desatualizados">Listar Desatualizados</button>
+              <button data-tipo="uos">Listar UO's</button>
+            </div>
+          </div>
+        </div>

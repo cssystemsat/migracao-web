@@ -1,0 +1,63 @@
+  <div id="overlay-minha-conta" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Editar minha conta</h3>
+        <button id="minha-conta-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="minha-conta-corpo">
+          <div class="minha-conta-foto-bloco">
+            <button type="button" id="minha-conta-foto-btn" class="minha-conta-foto" title="Alterar foto de perfil">
+              <img id="minha-conta-foto-img" class="hidden" alt="Foto de perfil">
+              <svg id="minha-conta-foto-placeholder" viewBox="0 0 24 24" width="29" height="29" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"></path></svg>
+            </button>
+            <input type="file" id="minha-conta-foto-input" accept="image/*" hidden>
+            <button type="button" id="minha-conta-foto-trocar" class="btn-secondary">Trocar foto</button>
+          </div>
+
+          <form id="form-minha-conta" class="minha-conta-form">
+            <label class="campo-migracao">
+              <span>Nome</span>
+              <input type="text" id="minha-conta-nome" maxlength="80">
+            </label>
+            <label class="campo-migracao">
+              <span>Sobrenome</span>
+              <input type="text" id="minha-conta-sobrenome" maxlength="80">
+            </label>
+            <label class="campo-migracao">
+              <span>Data de aniversário</span>
+              <div class="minha-conta-aniversario">
+                <select id="minha-conta-aniversario-dia">
+                  <option value="">Dia</option>
+                  {% for d in range(1, 32) %}<option value="{{ '%02d' % d }}">{{ d }}</option>{% endfor %}
+                </select>
+                <select id="minha-conta-aniversario-mes">
+                  <option value="">Mês</option>
+                  {% for m, nome in [('01','Janeiro'),('02','Fevereiro'),('03','Março'),('04','Abril'),('05','Maio'),('06','Junho'),('07','Julho'),('08','Agosto'),('09','Setembro'),('10','Outubro'),('11','Novembro'),('12','Dezembro')] %}
+                    <option value="{{ m }}">{{ nome }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+            </label>
+            <label class="campo-migracao">
+              <span>Login (usuário)</span>
+              <input type="text" id="minha-conta-login" disabled>
+            </label>
+            <label class="campo-migracao">
+              <span>Telefone profissional</span>
+              <input type="text" id="minha-conta-telefone" placeholder="DDD DDI Número (ex.: 11 55 999998888)">
+            </label>
+            <label class="campo-migracao">
+              <span>E-mail</span>
+              <input type="email" id="minha-conta-email">
+            </label>
+            <div class="minha-conta-acoes">
+              <button type="submit" id="btn-salvar-minha-conta" class="btn-primary">Salvar</button>
+              <button type="button" id="btn-minha-conta-senha" class="btn-secondary">Trocar minha senha</button>
+            </div>
+            <p id="minha-conta-msg" class="placeholder hidden"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>

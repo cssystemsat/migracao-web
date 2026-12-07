@@ -1,0 +1,29 @@
+      <section id="tela-clientes-{{ fase }}" class="panel hidden">
+        <div class="crm-clientes-filtros filtros">
+          <label class="filtro filtro-busca"><span class="filtro-rotulo">Buscar</span><input type="search" id="{{ fase }}-clientes-busca" class="crm-clientes-busca" placeholder="Nome ou IdCentral..."></label>
+          <label class="filtro"><span class="filtro-rotulo">CS</span><select id="{{ fase }}-clientes-filtro-csm">
+            <option value="">Todos</option>
+          </select></label>
+          <label class="filtro"><span class="filtro-rotulo">Comercial</span><select id="{{ fase }}-clientes-filtro-vendedor">
+            <option value="">Todos</option>
+          </select></label>
+          <div class="filtros-acoes">
+            <button type="button" class="btn-primary crm-clientes-adicionar" id="{{ fase }}-clientes-adicionar">+ Adicionar cliente</button>
+          </div>
+        </div>
+        <div class="crm-clientes-tabela-wrap">
+          <table class="tabela-saida crm-clientes-tabela">
+            <thead>
+              <tr>
+                <th>Cliente</th>
+                <th>IdCentral</th>
+                <th>CS responsável</th>
+                <th>Comercial responsável</th>
+                <th>Momento</th>
+              </tr>
+            </thead>
+            <tbody id="{{ fase }}-clientes-corpo"></tbody>
+          </table>
+          <p class="placeholder hidden" id="{{ fase }}-clientes-vazio">Nenhum cliente em {{ rotulo }} com esses filtros. Para mover um cliente pra cá, mude a Fase de vida no cadastro dele.</p>
+        </div>
+      </section>

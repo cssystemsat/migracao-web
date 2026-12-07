@@ -1,0 +1,19 @@
+  <!-- Confirmação do "Liberar edição" do link da planilha de migração (só
+       admin): destrava o campo para trocar a planilha. Ver
+       migracaoPlanilhaSubstituir e overlayLiberarPlanilha
+       (static/js/migracao.js). -->
+  <div id="overlay-liberar-planilha" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Liberar edição da planilha</h3>
+        <button id="liberar-planilha-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="placeholder">Essa migração já tem uma planilha salva. Liberar a edição permite trocar o link ou criar uma nova planilha, substituindo a atual. Tem certeza?</p>
+        <div class="form-credencial-botoes">
+          <button type="button" id="btn-liberar-planilha-sim" class="btn-primary">Liberar edição</button>
+          <button type="button" id="btn-liberar-planilha-nao" class="btn-secondary">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>

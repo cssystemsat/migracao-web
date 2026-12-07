@@ -1,0 +1,65 @@
+  <!-- Flags como ocorrência (2026-12-05) — componente único, usado pela
+       página Flags e (fase 4) pela Ficha. Ver bloco FLAGS no static/js/crm.js. -->
+  <div id="overlay-flag" class="overlay hidden">
+    <div class="modal flag-modal" role="dialog" aria-modal="true" aria-labelledby="flag-modal-titulo">
+      <div class="modal-header">
+        <h3 id="flag-modal-titulo" class="flag-modal-titulo"></h3>
+        <button type="button" id="flag-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body flag-modal-corpo">
+        <p id="flag-modal-erro" class="feed-erro hidden"></p>
+        <dl class="flag-meta" id="flag-meta"></dl>
+        <div class="flag-correcao-data hidden" id="flag-correcao-data">
+          <label class="flags-campo"><span>Data real de abertura</span><input type="date" id="flag-data-abertura"></label>
+          <div class="form-credencial-botoes">
+            <button type="button" class="btn-secondary btn-sm" id="flag-data-salvar">Salvar data</button>
+            <button type="button" class="btn-ghost btn-sm" id="flag-data-cancelar">Cancelar</button>
+          </div>
+        </div>
+        <div class="flag-encerramento hidden" id="flag-encerramento"></div>
+        <form id="form-flag" class="flag-form">
+          <label class="flags-campo"><span>Problema</span><textarea id="flag-problema" rows="3" maxlength="4000" required></textarea></label>
+          <label class="flags-campo"><span>Plano de ação</span><textarea id="flag-plano" rows="3" maxlength="4000" placeholder="O que vai ser feito..."></textarea></label>
+          <label class="flags-campo flag-campo-prazo"><span>Prazo (opcional)</span><input type="date" id="flag-prazo"></label>
+          <div class="form-credencial-botoes"><button type="submit" class="btn-primary" id="flag-salvar">Salvar</button></div>
+        </form>
+        <section class="flag-secao">
+          <div class="flag-secao-topo"><h4>Acompanhantes</h4><button type="button" class="btn-ghost btn-sm" id="flag-acomp-editar">Editar</button></div>
+          <div class="flag-acompanhantes" id="flag-acompanhantes"></div>
+          <div class="flag-acomp-escolha hidden" id="flag-acomp-escolha">
+            <div class="flag-usuarios-lista" id="flag-acomp-lista"></div>
+            <div class="form-credencial-botoes">
+              <button type="button" class="btn-secondary btn-sm" id="flag-acomp-salvar">Salvar acompanhantes</button>
+              <button type="button" class="btn-ghost btn-sm" id="flag-acomp-cancelar">Cancelar</button>
+            </div>
+          </div>
+        </section>
+        <section class="flag-secao">
+          <h4>Linha do tempo</h4>
+          <ol class="flag-timeline" id="flag-timeline"></ol>
+          <form id="form-flag-nota" class="flag-nota">
+            <input type="text" id="flag-nota-texto" maxlength="4000" placeholder="Adicionar uma nota...">
+            <button type="submit" class="btn-secondary btn-sm">Anotar</button>
+          </form>
+        </section>
+        <div class="flag-acoes" id="flag-acoes">
+          <label class="flag-acao-nivel"><span>Nível</span><select id="flag-nivel">
+            <option value="yellow">Yellow</option><option value="red">Red</option><option value="black">Black</option>
+          </select></label>
+          <button type="button" class="btn-secondary" id="flag-notificar">Notificar</button>
+          <button type="button" class="btn-secondary" id="flag-abrir-ficha">Abrir ficha do cliente</button>
+          <button type="button" class="btn-danger-outline" id="flag-encerrar">Encerrar flag</button>
+        </div>
+        <section class="flag-secao flag-notificar hidden" id="flag-notificar-painel">
+          <h4>Notificar</h4>
+          <p class="flags-vazio">Avisa pelo sininho. Os acompanhantes já vêm marcados.</p>
+          <div class="flag-usuarios-lista" id="flag-notificar-lista"></div>
+          <label class="flags-campo"><span>Mensagem</span><textarea id="flag-notificar-mensagem" rows="2" maxlength="300" placeholder="Ex.: cliente pediu retorno hoje"></textarea></label>
+          <div class="form-credencial-botoes">
+            <button type="button" class="btn-secondary btn-sm" id="flag-notificar-enviar">Enviar notificação</button>
+            <button type="button" class="btn-ghost btn-sm" id="flag-notificar-cancelar">Cancelar</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>

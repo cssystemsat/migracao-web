@@ -1,0 +1,39 @@
+  <div id="overlay-tarefa" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="tarefa-modal-titulo">Nova tarefa</h3>
+        <button id="tarefa-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-tarefa" class="form-migracao">
+          <label class="campo-migracao" id="tarefa-campo-cliente">
+            <span>Cliente (opcional)</span>
+            <input type="text" id="tarefa-cliente-busca" list="tarefa-clientes-datalist" placeholder="Deixe em branco pra não vincular...">
+            <datalist id="tarefa-clientes-datalist"></datalist>
+          </label>
+          <label class="campo-migracao">
+            <span>Título</span>
+            <input type="text" id="tarefa-titulo" required>
+          </label>
+          <label class="campo-migracao">
+            <span>Descrição</span>
+            <textarea id="tarefa-descricao" rows="3"></textarea>
+          </label>
+          <label class="campo-migracao">
+            <span>Data limite</span>
+            <input type="date" id="tarefa-data-limite" required>
+          </label>
+          <label class="campo-migracao">
+            <span>Responsável</span>
+            <select id="tarefa-responsavel"></select>
+          </label>
+          <label class="tarefa-visibilidade">
+            <input type="checkbox" id="tarefa-publica">
+            <span><strong>Pública</strong> · aparece no Quadro de tarefas da Equipe. Desmarcada, só você, o responsável e a Ficha do cliente veem.</span>
+          </label>
+          <p id="tarefa-erro" class="placeholder hidden" style="color: var(--vermelho);"></p>
+          <button type="submit" id="btn-salvar-tarefa" class="btn-primary">Salvar</button>
+        </form>
+      </div>
+    </div>
+  </div>

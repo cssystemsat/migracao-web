@@ -1,0 +1,40 @@
+  <div id="overlay-conversor-edicao" class="overlay hidden">
+    <div class="modal conversor-edicao-modal">
+      <div class="modal-header">
+        <h3 id="conversor-edicao-titulo">Edição manual</h3>
+        <div class="conversor-edicao-cabecalho-direita">
+          <label class="conversor-edicao-por-pagina">Por página:
+            <select id="conversor-edicao-tamanho">
+              <option value="10">10</option>
+              <option value="25">25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+              <option value="250">250</option>
+              <option value="500">500</option>
+            </select>
+          </label>
+          <button type="button" id="conversor-edicao-fechar-x" class="btn-secondary" title="Fechar">✕</button>
+        </div>
+      </div>
+      <div class="modal-body conversor-edicao-corpo">
+        <div class="conversor-edicao-tabela-wrap">
+          <table class="tabela-saida conversor-edicao-tabela">
+            <thead>
+              <tr>
+                <th>Nome</th><th>Descrição</th><th>Tipo</th><th>Coordenadas</th><th>Tolerância</th>
+                <th>Cod.integração</th><th>Cod.categoria</th><th>Cod.grupo</th><th>Cod.cor</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="conversor-edicao-tbody"></tbody>
+          </table>
+        </div>
+        <div id="conversor-edicao-paginacao" class="conversor-edicao-paginacao"></div>
+        <p id="conversor-edicao-feedback" class="conversor-edicao-feedback hidden"></p>
+        <div class="conversor-edicao-acoes">
+          <button type="button" id="btn-conversor-edicao-aplicar" class="btn-primary">Aplicar alterações</button>
+          <button type="button" id="btn-conversor-edicao-reverter" class="btn-secondary">Reverter para original</button>
+          <button type="button" id="btn-conversor-edicao-fechar" class="btn-secondary conversor-edicao-btn-fechar">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>

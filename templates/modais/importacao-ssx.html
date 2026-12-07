@@ -1,0 +1,38 @@
+  <div id="overlay" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-titulo">Importação</h3>
+        <button id="modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="passo" id="import-passo-upload">
+          <span class="passo-num">1</span>
+          <label for="input-arquivo" class="file-label">Carregar Excel</label>
+          <input type="file" id="input-arquivo" accept=".xlsx,.xls">
+          <span id="arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+        </div>
+        <div class="passo hidden" id="import-passo-origem-convcli">
+          <span class="passo-num">1</span>
+          <span id="import-origem-convcli-texto">Usando a planilha carregada no Conversor de Clientes</span>
+        </div>
+
+        <div class="passo">
+          <span class="passo-num">2</span>
+          <span>Mapeie as colunas</span>
+        </div>
+        <div id="mapa-campos" class="mapa-campos"></div>
+
+        <div id="progresso-container" class="progresso-container hidden">
+          <div class="progresso-bar-bg"><div id="progresso-bar" class="progresso-bar"></div></div>
+          <div class="progresso-info">
+            <span id="progresso-status">Iniciando...</span>
+            <span id="progresso-pct">0%</span>
+          </div>
+        </div>
+        <div id="import-log" class="log-massa"></div>
+
+        <button id="btn-iniciar-import" class="btn-primary" disabled>Iniciar Importação</button>
+      </div>
+    </div>
+  </div>

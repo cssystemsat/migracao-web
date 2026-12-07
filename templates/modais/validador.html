@@ -1,0 +1,33 @@
+  <div id="overlay-validador" class="overlay hidden">
+    <div class="modal modal-grande">
+      <div class="modal-header">
+        <h3>Validador de Planilha de Importação</h3>
+        <button id="validador-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="passo">
+          <span class="passo-num">1</span>
+          <span>Tipo de importação</span>
+          <select id="validador-tipo"></select>
+        </div>
+
+        <div class="passo">
+          <span class="passo-num">2</span>
+          <label for="validador-input-arquivo" class="file-label">Carregar planilha (.xlsx, .xls ou .csv)</label>
+          <input type="file" id="validador-input-arquivo" accept=".xlsx,.xls,.csv">
+          <span id="validador-arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+        </div>
+
+        <div class="passo">
+          <span class="passo-num">3</span>
+          <span>Confira se a ordem das colunas bate com o layout oficial da SSX (a validação usa a ORDEM das colunas, não o nome do cabeçalho)</span>
+        </div>
+        <p id="validador-contagem-colunas" class="placeholder hidden"></p>
+        <div id="validador-mapa-campos" class="mapa-campos"></div>
+
+        <button id="btn-validador-rodar" class="btn-primary" disabled>Validar planilha</button>
+
+        <div id="validador-resultado" class="conversor-resultado"></div>
+      </div>
+    </div>
+  </div>

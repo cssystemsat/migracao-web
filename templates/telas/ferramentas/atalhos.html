@@ -1,0 +1,79 @@
+        <div id="ferramentas-sub-atalhos" class="ferramentas-subtela hidden">
+          <div class="conteudo-header">
+            <div>
+            </div>
+          </div>
+          <div class="convcli-toolbar-validar">
+            <span id="atalhos-status-auth" class="status-pill status-off">Não autenticado na SSX</span>
+            <button type="button" id="btn-atalhos-logout-ssx" class="btn-secondary hidden">Sair</button>
+            <button type="button" id="btn-atalhos-verificar-ssx" class="btn-secondary">Entrar na SSX</button>
+          </div>
+          <div class="atalhos-operacoes">
+            <div class="atalhos-operacoes-grid">
+              <button type="button" id="btn-atalhos-exclusao-massa" class="atalhos-operacao-card">
+                <svg class="atalhos-operacao-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
+                <span class="atalhos-operacao-label">Exclusão</span>
+              </button>
+              <button type="button" id="btn-atalhos-associacao-massa" class="atalhos-operacao-card" disabled title="Ainda não implementado">
+                <svg class="atalhos-operacao-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                <span class="atalhos-operacao-label">Associação</span>
+              </button>
+              <button type="button" id="btn-atalhos-desassociacao-massa" class="atalhos-operacao-card" disabled title="Ainda não implementado">
+                <svg class="atalhos-operacao-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m18.84 12.25 1.72-1.71a5.004 5.004 0 0 0-.12-7.07 5.006 5.006 0 0 0-6.95 0l-1.72 1.71"></path><path d="m5.17 11.75-1.71 1.71a5.004 5.004 0 0 0 .12 7.07 5.006 5.006 0 0 0 6.95 0l1.71-1.71"></path><line x1="8" y1="2" x2="8" y2="5"></line><line x1="2" y1="8" x2="5" y2="8"></line><line x1="16" y1="19" x2="16" y2="22"></line><line x1="19" y1="16" x2="22" y2="16"></line></svg>
+                <span class="atalhos-operacao-label">Desassociação</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="atalhos-exclusao-painel" class="atalhos-exclusao-painel hidden">
+            <div class="atalhos-tipo-cadastro">
+              <span class="atalhos-tipo-cadastro-titulo">Tipo de cadastro</span>
+              <div class="atalhos-tipo-cadastro-opcoes">
+                <label class="atalhos-radio-opcao">
+                  <input type="radio" name="atalhos-exclusao-tipo" value="cliente" checked>
+                  Clientes
+                </label>
+                <label class="atalhos-radio-opcao">
+                  <input type="radio" name="atalhos-exclusao-tipo" value="veiculo">
+                  Veículos
+                </label>
+                <label class="atalhos-radio-opcao">
+                  <input type="radio" name="atalhos-exclusao-tipo" value="rastreador">
+                  Rastreadores
+                </label>
+                <label class="atalhos-radio-opcao">
+                  <input type="radio" name="atalhos-exclusao-tipo" value="simcard">
+                  SIM Cards
+                </label>
+                <label class="atalhos-radio-opcao">
+                  <input type="radio" name="atalhos-exclusao-tipo" value="area">
+                  Áreas
+                </label>
+              </div>
+            </div>
+            <div id="atalhos-exclusao-resultado">
+              <p id="atalhos-exclusao-placeholder" class="placeholder">Selecione um tipo de cadastro acima pra listar os registros da SSX.</p>
+              <div id="atalhos-exclusao-conteudo" class="atalhos-exclusao-conteudo hidden">
+                <div id="atalhos-exclusao-toolbar-topo" class="atalhos-exclusao-toolbar-topo">
+                  <p id="atalhos-exclusao-legenda" class="placeholder"></p>
+                  <div class="atalhos-exclusao-toolbar-topo-acoes">
+                    <button type="button" id="btn-atalhos-selecionar-elegiveis" class="btn-secondary">Selecionar elegíveis</button>
+                    <button type="button" id="btn-atalhos-desmarcar-todos" class="btn-secondary">Desmarcar todos</button>
+                    <span id="atalhos-exclusao-contador" class="status-pill status-off">0 selecionado(s)</span>
+                  </div>
+                </div>
+                <div id="atalhos-exclusao-tabela-area" class="atalhos-exclusao-tabela-area">
+                  <div class="convcli-tabela-wrap">
+                    <table class="tabela-saida convcli-tabela">
+                      <thead id="atalhos-exclusao-thead"></thead>
+                      <tbody id="atalhos-exclusao-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="convcli-toolbar-validar atalhos-exclusao-toolbar-inferior">
+                  <button type="button" id="btn-atalhos-excluir-selecionados" class="btn-danger">Excluir selecionados (0)</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>

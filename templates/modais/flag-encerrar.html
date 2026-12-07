@@ -1,0 +1,22 @@
+  <div id="overlay-flag-encerrar" class="overlay hidden">
+    <div class="modal modal-usuario" role="dialog" aria-modal="true" aria-labelledby="flag-encerrar-titulo">
+      <div class="modal-header">
+        <h3 id="flag-encerrar-titulo">Encerrar flag</h3>
+        <button type="button" id="flag-encerrar-fechar" class="btn-secondary">Cancelar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-flag-encerrar" class="flag-form">
+          <p class="flag-encerrar-cliente" id="flag-encerrar-cliente"></p>
+          <fieldset class="flag-desfechos">
+            <legend>Desfecho</legend>
+            <label><input type="radio" name="flag-desfecho" value="resolvida" checked> Resolvida</label>
+            <label><input type="radio" name="flag-desfecho" value="virou_churn"> Virou churn</label>
+            <label><input type="radio" name="flag-desfecho" value="cancelada"> Cancelada (aberta por engano / não se aplica)</label>
+          </fieldset>
+          <label class="flags-campo"><span>Resolução</span><textarea id="flag-encerrar-resolucao" rows="4" maxlength="4000" placeholder="Como a flag foi resolvida / o que aconteceu..."></textarea></label>
+          <p id="flag-encerrar-erro" class="feed-erro hidden"></p>
+          <div class="form-credencial-botoes"><button type="submit" class="btn-primary">Encerrar flag</button></div>
+        </form>
+      </div>
+    </div>
+  </div>

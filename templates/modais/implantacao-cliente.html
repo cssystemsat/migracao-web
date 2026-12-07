@@ -1,0 +1,133 @@
+  <div id="overlay-implantacao-cliente" class="overlay hidden">
+    <div class="modal modal-implantacao-cliente" id="modal-implantacao-cliente">
+      <div class="modal-sidebar-config hidden" id="implantacao-cliente-sidebar-config">
+        <button type="button" class="modal-sidebar-config-item" data-aba="implantacao">Implantação</button>
+        <button type="button" class="modal-sidebar-config-item" data-aba="migracao">Migração</button>
+        <button type="button" class="modal-sidebar-config-item" data-aba="credenciais">Credenciais SSX</button>
+      </div>
+      <div class="modal-header">
+        <div>
+          <h3 id="implantacao-cliente-modal-titulo">Adicionar cliente</h3>
+          <p id="implantacao-cliente-modal-subtitulo" class="modal-subtitulo">Só o IdCentral é obrigatório — complete o resto quando quiser.</p>
+        </div>
+        <button id="implantacao-cliente-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-implantacao-cliente" class="form-migracao form-implantacao-cliente-grid">
+          <label class="campo-migracao campo-migracao-full">
+            <span>Cliente</span>
+            <input type="text" id="implantacao-cliente-nome" placeholder="Nome da central">
+          </label>
+          <label class="campo-migracao">
+            <span>IdCentral <span class="campo-obrigatorio" title="Campo obrigatório">*</span></span>
+            <input type="text" id="implantacao-cliente-idcentral" placeholder="Ex.: 1234" required>
+            <small class="campo-ajuda">Identificador único do cliente na SSX</small>
+          </label>
+          <label class="campo-migracao hidden" id="implantacao-cliente-codigo-idcentral-wrap">
+            <span>Código IdCentral</span>
+            <input type="text" id="implantacao-cliente-codigo-idcentral">
+          </label>
+          <label class="campo-migracao">
+            <span>Data de entrada</span>
+            <input type="date" id="implantacao-cliente-data">
+          </label>
+          <label class="campo-migracao">
+            <span>Implantador</span>
+            <select id="implantacao-cliente-implantador">
+              <option value="">Selecione...</option>
+            </select>
+          </label>
+          <label class="campo-migracao">
+            <span>CS de onboarding</span>
+            <select id="implantacao-cliente-csm">
+              <option value="">Selecione...</option>
+            </select>
+          </label>
+          <label class="campo-migracao">
+            <span>Fase de vida</span>
+            <select id="implantacao-cliente-estagio">
+              <option value="onboarding">Onboarding</option>
+              <option value="ongoing">Ongoing</option>
+            </select>
+          </label>
+
+          <div id="implantacao-cliente-campos-complementares" class="implantacao-cliente-complementares hidden">
+            <label class="campo-migracao">
+              <span>Cliente implantado?</span>
+              <select id="implantacao-cliente-implantado">
+                <option value="nao">Não</option>
+                <option value="sim">Sim</option>
+              </select>
+              <span id="implantacao-cliente-implantado-info" class="campo-implantado-info"></span>
+            </label>
+            <label class="campo-migracao">
+              <span>Objetivo</span>
+              <input type="text" id="implantacao-cliente-objetivo">
+            </label>
+            <label class="campo-migracao">
+              <span>Valor de contrato</span>
+              <input type="number" id="implantacao-cliente-valor" min="0" step="0.01">
+            </label>
+            <label class="campo-migracao">
+              <span>Momento do Cliente</span>
+              <select id="implantacao-cliente-momento">
+                <option value="">Selecione...</option>
+                <option value="Starter">Starter</option>
+                <option value="Capacitação">Capacitação</option>
+                <option value="Consultorias">Consultorias</option>
+                <option value="Maturação">Maturação</option>
+                <option value="Operando">Operando</option>
+                <option value="Sumido">Sumido</option>
+                <option value="Ir para o Ongoing">Ir para o Ongoing</option>
+                <option value="Protestado">Protestado</option>
+                <option value="Cancelado">Cancelado</option>
+                <option value="Implantado">Implantado</option>
+                <option value="Travado por Infraestrutura">Travado por Infraestrutura</option>
+                <option value="Possível Cancelamento">Possível Cancelamento</option>
+              </select>
+            </label>
+            <label class="campo-migracao">
+              <span>Consultor Comercial</span>
+              <select id="implantacao-cliente-vendedor">
+                <option value="">Selecione...</option>
+              </select>
+            </label>
+            <label class="campo-migracao">
+              <span>Persona</span>
+              <select id="implantacao-cliente-persona">
+                <option value="">Selecione...</option>
+                <option value="Associação">Associação</option>
+                <option value="Central de alarme">Central de alarme</option>
+                <option value="Cliente final">Cliente final</option>
+                <option value="Empreendedor">Empreendedor</option>
+                <option value="Central de rastreamento">Central de rastreamento</option>
+                <option value="Lobo solitário">Lobo solitário</option>
+                <option value="Provedor de internet">Provedor de internet</option>
+              </select>
+            </label>
+            <label class="campo-migracao">
+              <span>Nome do Decisor</span>
+              <input type="text" id="implantacao-cliente-decisor-nome">
+            </label>
+            <label class="campo-migracao">
+              <span>WhatsApp do Decisor</span>
+              <input type="tel" id="implantacao-cliente-decisor-whatsapp" placeholder="(00) 00000-0000">
+            </label>
+            <label class="campo-migracao">
+              <span>Estado</span>
+              <div id="implantacao-cliente-estado-wrap"></div>
+            </label>
+            <label class="campo-migracao">
+              <span>Cidade</span>
+              <div id="implantacao-cliente-cidade-wrap"></div>
+            </label>
+          </div>
+
+          <div class="form-implantacao-cliente-rodape">
+            <button type="button" id="btn-cancelar-implantacao-cliente" class="btn-secondary">Cancelar</button>
+            <button type="submit" id="btn-salvar-implantacao-cliente" class="btn-primary">Adicionar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>

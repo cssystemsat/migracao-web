@@ -1,0 +1,55 @@
+  <!-- Modal "Adicionar Novo Objetivo" (aba Implantação da Ficha do cliente) —
+       usar template(s) (multi-seleção) ou criar do zero. -->
+  <div id="overlay-objetivo-adicionar" class="overlay hidden">
+    <div class="modal objetivo-adicionar-modal" role="dialog" aria-modal="true" aria-labelledby="objetivo-adicionar-titulo">
+      <div class="modal-header objetivo-adicionar-header">
+        <div>
+          <h3 id="objetivo-adicionar-titulo"><span class="objetivo-adicionar-dot" aria-hidden="true"></span>Adicionar Novo Objetivo</h3>
+          <p class="placeholder">Selecione um roteiro pré-configurado ou defina um objetivo sob medida.</p>
+        </div>
+        <button id="objetivo-adicionar-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="objetivo-adicionar-tabs" role="tablist">
+          <button type="button" id="objetivo-adicionar-tab-template" class="objetivo-adicionar-tab ativo" data-tab="template" role="tab" aria-selected="true" aria-controls="objetivo-adicionar-painel-template">
+            <span class="material-symbols-outlined" aria-hidden="true">bookmark</span>
+            Usar Template
+          </button>
+          <button type="button" id="objetivo-adicionar-tab-zero" class="objetivo-adicionar-tab" data-tab="zero" role="tab" aria-selected="false" aria-controls="objetivo-adicionar-painel-zero">
+            <span class="material-symbols-outlined" aria-hidden="true">edit</span>
+            Criar do Zero
+          </button>
+        </div>
+
+        <div id="objetivo-adicionar-painel-template" class="objetivo-adicionar-painel" role="tabpanel" aria-labelledby="objetivo-adicionar-tab-template">
+          <h4 class="objetivo-adicionar-secao-titulo">Selecionar modelo(s) pronto(s)</h4>
+          <div id="objetivo-adicionar-grid-templates" class="objetivo-adicionar-grid"></div>
+          <p id="objetivo-adicionar-templates-estado" class="placeholder objetivo-adicionar-templates-estado hidden" role="status"></p>
+          <div class="objetivo-adicionar-rodape">
+            <button type="button" id="objetivo-adicionar-aplicar-templates" class="btn-primary" disabled>
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              <span class="objetivo-adicionar-aplicar-texto">Aplicar template selecionado</span>
+            </button>
+          </div>
+        </div>
+
+        <form id="objetivo-adicionar-painel-zero" class="objetivo-adicionar-painel form-migracao hidden" role="tabpanel" aria-labelledby="objetivo-adicionar-tab-zero">
+          <label class="campo-migracao">
+            <span>Título do objetivo</span>
+            <input type="text" id="objetivo-adicionar-zero-titulo" maxlength="300" placeholder="Ex: Validar instalação dos primeiros 10 veículos..." required>
+          </label>
+          <label class="campo-migracao">
+            <span>Prazo estimado (dias)</span>
+            <input type="number" id="objetivo-adicionar-zero-prazo" min="1" max="3650" placeholder="Ex: 15">
+          </label>
+          <p id="objetivo-adicionar-zero-previsao" class="placeholder hidden"></p>
+          <div class="objetivo-adicionar-rodape">
+            <button type="submit" class="btn-primary">
+              <span class="material-symbols-outlined" aria-hidden="true">add</span>
+              Adicionar objetivo
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>

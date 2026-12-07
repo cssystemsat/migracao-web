@@ -391,8 +391,19 @@ aplicação.
   arquivo do assunto; se for genérica mas precisar vencer regra de tela,
   vai para o `ajustes-gerais.css`. Cuidado ao mover regra entre arquivos:
   a ordem de carregamento decide empate de especificidade.
-- Frontend: `templates/index.html` (todas as telas) e o
-  JavaScript em `static/js/`, dividido por assunto a partir do antigo
+- HTML: `templates/index.html` é só o esqueleto (`<head>`, `<body>`,
+  dados para o JS e as tags de script) e junta as partes com
+  `{% include %}` na coluna 0 (assim a página renderizada fica idêntica):
+  `templates/partes/` (`estilos.html`, `sidebar.html`, `topbar.html`),
+  `templates/telas/<tela>.html` (uma por `<section id="tela-…">`; as
+  subtelas de Ferramentas em `telas/ferramentas/<sub>.html`) e
+  `templates/modais/<modal>.html` (um por `overlay-…`, com o nome sem o
+  prefixo; o `#overlay` genérico da Importação SSX é
+  `modais/importacao-ssx.html`). O include enxerga as mesmas variáveis
+  (perfil, `fase` do `{% for %}`), então os `{% if %}` por perfil continuam
+  dentro de cada arquivo. Tela ou modal novo: arquivo novo + uma linha de
+  include na posição certa.
+- Frontend: o JavaScript em `static/js/`, dividido por assunto a partir do antigo
   `static/script.js` (ver "Divisão do script.js por assunto" e as entradas
   seguintes no `HISTORICO_DECISOES.md`; o registro de cada passo e das
   faixas está em `docs/MAPA_DIVISAO_SCRIPT.md`):

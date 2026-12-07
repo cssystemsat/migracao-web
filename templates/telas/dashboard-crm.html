@@ -1,0 +1,67 @@
+      <section id="tela-dashboard-crm" class="panel hidden">
+        <div class="conteudo-header">
+          <div>
+          </div>
+        </div>
+        <div class="dashboard-tiles">
+          <div class="stat-tile" style="--tile-accent: var(--azul);">
+            <div class="stat-tile-label">Total de clientes</div>
+            <div class="stat-tile-valor" id="tile-crm-total">–</div>
+          </div>
+          <div class="stat-tile" style="--tile-accent: var(--amarelo-escuro);">
+            <div class="stat-tile-label">Em implantação</div>
+            <div class="stat-tile-valor" id="tile-crm-implantacao">–</div>
+          </div>
+          <div class="stat-tile" style="--tile-accent: var(--violeta);">
+            <div class="stat-tile-label">Em onboarding</div>
+            <div class="stat-tile-valor" id="tile-crm-onboarding">–</div>
+          </div>
+          <div class="stat-tile" style="--tile-accent: var(--verde);">
+            <div class="stat-tile-label">Em ongoing</div>
+            <div class="stat-tile-valor" id="tile-crm-ongoing">–</div>
+          </div>
+          <div class="stat-tile" style="--tile-accent: var(--verde);">
+            <div class="stat-tile-label">Valor total em contrato</div>
+            <div class="stat-tile-valor stat-tile-valor-moeda" id="tile-crm-valor-contrato">–</div>
+          </div>
+        </div>
+        <div class="dashboard-insights">
+          <div class="insight-card">
+            <h3>Distribuição por etapa</h3>
+            <div id="crm-barra-estagio"></div>
+          </div>
+          <div class="insight-card">
+            <h3>Clientes por CS responsável</h3>
+            <div id="crm-ranking-csm"></div>
+          </div>
+          <div class="insight-card">
+            <h3>Clientes por Comercial responsável</h3>
+            <div id="crm-ranking-vendedor"></div>
+          </div>
+        </div>
+
+        <div class="insight-card crm-mapa-card">
+          <div class="crm-mapa-abas" role="tablist" aria-label="Filtrar mapa por etapa">
+            <button type="button" class="crm-mapa-aba" data-estagio="implantacao">Implantação</button>
+            <button type="button" class="crm-mapa-aba" data-estagio="onboarding">Onboarding</button>
+            <button type="button" class="crm-mapa-aba" data-estagio="ongoing">Ongoing</button>
+            <button type="button" class="crm-mapa-aba ativa" data-estagio="geral">Geral</button>
+          </div>
+          <h3 id="crm-mapa-titulo">Distribuição — Geral</h3>
+          <div class="dashboard-tiles crm-mapa-tiles">
+            <div class="stat-tile">
+              <div class="stat-tile-label">Total</div>
+              <div class="stat-tile-valor" id="crm-mapa-total">–</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-tile-label">Maior</div>
+              <div class="stat-tile-valor" id="crm-mapa-maior">–</div>
+            </div>
+          </div>
+          <div class="crm-mapa-wrap" id="crm-mapa-wrap">
+            <img src="{{ url_for('static', filename='br.svg') }}" class="crm-mapa-svg" alt="" aria-hidden="true">
+            <p class="placeholder hidden" id="crm-mapa-vazio">Nenhum cliente com estado cadastrado nessa etapa ainda.</p>
+          </div>
+          <p class="crm-mapa-legenda">Mapa: <a href="https://simplemaps.com" target="_blank" rel="noopener">simplemaps.com</a></p>
+        </div>
+      </section>

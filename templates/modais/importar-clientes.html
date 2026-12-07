@@ -1,0 +1,17 @@
+  <div id="overlay-importar-clientes" class="overlay hidden">
+    <div class="modal modal-grande">
+      <div class="modal-header">
+        <h3>Importar clientes por planilha</h3>
+        <button id="importar-clientes-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="placeholder">
+          Só o IdCentral é obrigatório — os outros campos podem ficar em
+          branco. <a id="importar-clientes-baixar-modelo" href="/api/clientes/importar/modelo">Baixar planilha modelo</a>.
+        </p>
+        <input type="file" id="importar-clientes-arquivo" accept=".xlsx,.xls">
+        <div id="importar-clientes-prevista"></div>
+        <button type="button" id="btn-importar-clientes-confirmar" class="btn-primary hidden">Importar</button>
+      </div>
+    </div>
+  </div>

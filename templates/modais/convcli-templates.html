@@ -1,0 +1,36 @@
+  <!-- Botão "Templates" (Conversor de Clientes) — mesma ideia do de Veículos
+       acima: lista o que a planilha usa de Template de cliente / Unidade
+       organizacional / Perfil de acesso do usuário, direto da planilha
+       carregada, sem precisar de login; "Verificar cadastro na SSX" dentro
+       do modal é que pede autenticação (mesma sessão/login de "Verificar na
+       SSX" — convcliSsxOk/convcliLoginAoEntrar em static/js/conversores/clientes.js). Reaproveita
+       as classes CSS "convvei-templates-*" (só visual, não é específico de
+       veículo). -->
+  <div id="overlay-convcli-templates" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Templates, UO e Perfis de acesso usados na planilha</h3>
+        <button type="button" id="convcli-templates-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="convvei-templates-topo">
+          <p class="placeholder" id="convcli-templates-legenda">Valores de Template de cliente, Unidade organizacional e Perfil de acesso usados na planilha.</p>
+          <button type="button" id="btn-convcli-templates-verificar-ssx" class="btn-primary">Verificar cadastro na SSX</button>
+        </div>
+        <div class="convvei-templates-colunas">
+          <div class="convvei-templates-coluna">
+            <h4>Template de Cliente</h4>
+            <ul id="convcli-templates-lista-templates" class="convvei-templates-lista"></ul>
+          </div>
+          <div class="convvei-templates-coluna">
+            <h4>Unidade Organizacional</h4>
+            <ul id="convcli-templates-lista-uos" class="convvei-templates-lista"></ul>
+          </div>
+          <div class="convvei-templates-coluna">
+            <h4>Perfil de Acesso do Usuário</h4>
+            <ul id="convcli-templates-lista-perfis" class="convvei-templates-lista"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>

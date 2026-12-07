@@ -1,0 +1,178 @@
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-topo-linha">
+      <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>
+      </button>
+      <button type="button" class="sidebar-marca" id="sidebar-marca-btn" title="Ir para o Dashboard" aria-label="Ir para o Dashboard">
+        <img class="sidebar-marca-imagem sidebar-marca-clara" src="{{ url_for('static', filename='systemsat-logo-claro.png') }}" alt="Systemsat">
+        <img class="sidebar-marca-imagem sidebar-marca-escura" src="{{ url_for('static', filename='systemsat-logo-escuro.png') }}" alt="Systemsat">
+      </button>
+    </div>
+    <button type="button" class="sidebar-voltar" id="sidebar-voltar" title="Voltar para o Dashboard" aria-label="Voltar para o Dashboard">
+      <span class="material-symbols-outlined sidebar-item-icone">arrow_back</span>
+      <span class="sidebar-item-texto">Voltar</span>
+    </button>
+
+    <div id="sidebar-raiz" role="navigation" aria-label="Navegação geral">
+      <div class="sidebar-secao-titulo">Navegação geral</div>
+      <button type="button" class="sidebar-item" id="nav-dashboard" title="Dashboard">
+        <span class="material-symbols-outlined sidebar-item-icone">grid_view</span>
+        <span class="sidebar-item-texto">Dashboard</span>
+      </button>
+      <button type="button" class="sidebar-item" id="nav-feed" title="Feed">
+        <span class="material-symbols-outlined sidebar-item-icone">dynamic_feed</span>
+        <span class="sidebar-item-texto">Feed</span>
+      </button>
+      <div class="sidebar-grupo">
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-equipe" data-sidebar-group="equipe" aria-controls="sidebar-subnav-equipe" aria-expanded="false" title="Expandir ou recolher Equipe">
+          <span class="material-symbols-outlined sidebar-item-icone">badge</span>
+          <span class="sidebar-item-texto">Equipe</span>
+          <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
+        </button>
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-equipe" role="group" aria-label="Páginas da Equipe">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-equipe" title="Pessoas">
+            <span class="material-symbols-outlined sidebar-item-icone">group</span>
+            <span class="sidebar-item-texto">Pessoas</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-quadro-tarefas" title="Quadro de tarefas">
+            <span class="material-symbols-outlined sidebar-item-icone">view_kanban</span>
+            <span class="sidebar-item-texto">Quadro de tarefas</span>
+          </button>
+        </div>
+      </div>
+      <div class="sidebar-grupo">
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-crm" data-sidebar-group="crm" aria-controls="sidebar-subnav-crm" aria-expanded="false" title="Expandir ou recolher CRM">
+          <span class="material-symbols-outlined sidebar-item-icone">groups</span>
+          <span class="sidebar-item-texto">CRM</span>
+          <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
+        </button>
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-crm" role="group" aria-label="Páginas de CRM">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-crm" title="Dashboard CRM">
+            <span class="material-symbols-outlined sidebar-item-icone">bar_chart</span>
+            <span class="sidebar-item-texto">Dashboard CRM</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-clientes-crm" title="Clientes">
+            <span class="material-symbols-outlined sidebar-item-icone">groups</span>
+            <span class="sidebar-item-texto">Clientes</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-nps-crm" title="NPS">
+            <span class="material-symbols-outlined sidebar-item-icone">sentiment_satisfied</span>
+            <span class="sidebar-item-texto">NPS</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-flags-crm" title="Flags">
+            <span class="material-symbols-outlined sidebar-item-icone">flag</span>
+            <span class="sidebar-item-texto">Flags</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-churn-crm" title="Churn">
+            <span class="material-symbols-outlined sidebar-item-icone">trending_down</span>
+            <span class="sidebar-item-texto">Churn</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-projetos-crm" title="Projetos">
+            <span class="material-symbols-outlined sidebar-item-icone">folder_open</span>
+            <span class="sidebar-item-texto">Projetos</span>
+          </button>
+        </div>
+      </div>
+      {# Onboarding engloba a Implantação (2026-12-01): correm em paralelo e
+         os marcos são do onboarding. Ongoing segue em grupo próprio. #}
+      <div class="sidebar-grupo">
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-onboarding" data-sidebar-group="onboarding" aria-controls="sidebar-subnav-onboarding" aria-expanded="false" title="Expandir ou recolher Onboarding">
+          <span class="material-symbols-outlined sidebar-item-icone">how_to_reg</span>
+          <span class="sidebar-item-texto">Onboarding</span>
+          <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
+        </button>
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-onboarding" role="group" aria-label="Páginas de Onboarding">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-implantacao" title="Dashboard de Implantação">
+            <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
+            <span class="sidebar-item-texto">Dashboard de Implantação</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-onboarding" title="Dashboard de Onboarding">
+            <span class="material-symbols-outlined sidebar-item-icone">insights</span>
+            <span class="sidebar-item-texto">Dashboard de Onboarding</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-implantacao" title="Controle de Marcos">
+            <span class="material-symbols-outlined sidebar-item-icone">checklist</span>
+            <span class="sidebar-item-texto">Controle de Marcos</span>
+          </button>
+        </div>
+      </div>
+      <div class="sidebar-grupo">
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-ongoing" data-sidebar-group="ongoing" aria-controls="sidebar-subnav-ongoing" aria-expanded="false" title="Expandir ou recolher Ongoing">
+          <span class="material-symbols-outlined sidebar-item-icone">autorenew</span>
+          <span class="sidebar-item-texto">Ongoing</span>
+          <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
+        </button>
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-ongoing" role="group" aria-label="Páginas de Ongoing">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-ongoing" title="Dashboard de Ongoing">
+            <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
+            <span class="sidebar-item-texto">Dashboard de Ongoing</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-clientes-ongoing" title="Clientes em Ongoing">
+            <span class="material-symbols-outlined sidebar-item-icone">list</span>
+            <span class="sidebar-item-texto">Clientes em Ongoing</span>
+          </button>
+        </div>
+      </div>
+      <div class="sidebar-grupo">
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-migracao" data-sidebar-group="migracao" aria-controls="sidebar-subnav-migracao" aria-expanded="false" title="Expandir ou recolher Migração">
+          <span class="material-symbols-outlined sidebar-item-icone">sync_alt</span>
+          <span class="sidebar-item-texto">Migração</span>
+          <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
+        </button>
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-migracao" role="group" aria-label="Páginas de Migração">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-migracao" title="Dashboard de Migração">
+            <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
+            <span class="sidebar-item-texto">Dashboard de Migração</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-migracao" title="Controle de Migração">
+            <span class="material-symbols-outlined sidebar-item-icone">swap_horiz</span>
+            <span class="sidebar-item-texto">Controle de Migração</span>
+          </button>
+        </div>
+      </div>
+      <div class="sidebar-grupo">
+        <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-ferramentas" data-sidebar-group="ferramentas" aria-controls="sidebar-subnav-ferramentas" aria-expanded="false" title="Expandir ou recolher Ferramentas Auxiliares">
+          <span class="material-symbols-outlined sidebar-item-icone">build_circle</span>
+          <span class="sidebar-item-texto">Ferramentas Auxiliares</span>
+          <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
+        </button>
+        <div class="sidebar-subnav hidden" id="sidebar-subnav-ferramentas" role="group" aria-label="Páginas de Ferramentas Auxiliares">
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-tool-ferramentas" title="Visão geral das Ferramentas Auxiliares">
+            <span class="material-symbols-outlined sidebar-item-icone">apps</span>
+            <span class="sidebar-item-texto">Ferramentas Auxiliares</span>
+          </button>
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-tool-central-importacao" data-ferramenta-sub="central-importacao" title="Central de Importação SSX">
+            <span class="material-symbols-outlined sidebar-item-icone">grid_view</span>
+            <span class="sidebar-item-texto">Central de Importação SSX</span>
+          </button>
+          {% if app_usuario_perfil != 'visualizacao' %}
+            <button type="button" class="sidebar-item sidebar-subitem" id="nav-tool-comandos" data-ferramenta-sub="comandos" title="Envio de Comandos">
+              <span class="material-symbols-outlined sidebar-item-icone">send</span>
+              <span class="sidebar-item-texto">Envio de Comandos</span>
+            </button>
+          {% endif %}
+          <button type="button" class="sidebar-item sidebar-subitem" id="nav-tool-quebra-string" data-ferramenta-sub="quebra-string" title="Quebra-String">
+            <span class="material-symbols-outlined sidebar-item-icone">code</span>
+            <span class="sidebar-item-texto">Quebra-String</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+
+    <div id="sidebar-config" class="hidden" role="navigation" aria-label="Configurações de administrador">
+      <div class="sidebar-secao-titulo">Configurações</div>
+      <button type="button" class="sidebar-item" id="config-nav-admin" title="Usuários">
+        <span class="material-symbols-outlined sidebar-item-icone">admin_panel_settings</span>
+        <span class="sidebar-item-texto">Usuários</span>
+      </button>
+      <button type="button" class="sidebar-item" id="config-nav-integracoes" title="Integrações">
+        <span class="material-symbols-outlined sidebar-item-icone">cable</span>
+        <span class="sidebar-item-texto">Integrações</span>
+      </button>
+      <button type="button" class="sidebar-item" id="config-nav-templates" title="Templates de Objetivos">
+        <span class="material-symbols-outlined sidebar-item-icone">description</span>
+        <span class="sidebar-item-texto">Templates de Objetivos</span>
+      </button>
+    </div>
+  </nav>

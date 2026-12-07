@@ -1,0 +1,28 @@
+  <div id="overlay-deletar-veiculos" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Deletar veículos em massa</h3>
+        <button id="deletar-veiculos-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="placeholder">Planilha: uma única coluna (A), com o Código de integração de um veículo por linha. A primeira linha é o cabeçalho e é ignorada.</p>
+        <div class="passo">
+          <span class="passo-num">1</span>
+          <label for="deletar-veiculos-input-arquivo" class="file-label">Carregar Excel</label>
+          <input type="file" id="deletar-veiculos-input-arquivo" accept=".xlsx,.xls">
+          <span id="deletar-veiculos-arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+        </div>
+
+        <button id="btn-deletar-veiculos-iniciar" class="btn-danger" disabled>Excluir veículos</button>
+
+        <div id="deletar-veiculos-progresso" class="progresso-container hidden">
+          <div class="progresso-bar-bg"><div id="deletar-veiculos-bar" class="progresso-bar"></div></div>
+          <div class="progresso-info">
+            <span id="deletar-veiculos-status">Iniciando...</span>
+            <span id="deletar-veiculos-pct">0%</span>
+          </div>
+        </div>
+        <div id="deletar-veiculos-log" class="log-massa"></div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,110 @@
+        <div id="ferramentas-sub-conversor-uo" class="ferramentas-subtela hidden">
+          <div class="conteudo-header">
+            <div>
+            </div>
+          </div>
+
+          <div class="convcli-layout">
+            <div class="passo">
+              <span class="passo-num">1</span>
+              <label for="convuo-input-arquivo" class="file-label">Carregar planilha de Unidades Organizacionais</label>
+              <input type="file" id="convuo-input-arquivo" accept=".xlsx,.xls,.csv">
+              <span id="convuo-arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+            </div>
+
+            <div id="convuo-secao-mapeamento" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">2</span>
+                <span>Mapeamento de colunas — associe cada campo da SSX a uma coluna da sua planilha</span>
+              </div>
+              <div id="convuo-mapa-resumo" class="convcli-mapa-resumo hidden">
+                <span id="convuo-mapa-resumo-texto" class="placeholder"></span>
+                <button type="button" id="btn-convuo-mapa-editar" class="btn-secondary">Editar mapeamento</button>
+              </div>
+              <div id="convuo-mapa-detalhe">
+                <p class="placeholder">Vem pré-preenchido na ordem dos campos aceitos pela API (1ª coluna da planilha → 1º campo, e assim por diante), independente do nome da coluna — ajuste o que precisar. Campos com <strong>*</strong> são obrigatórios. Deixe em branco o que não existir na sua planilha — dá pra preencher na tabela depois.</p>
+                <div id="convuo-mapa-campos" class="convcli-mapa-campos"></div>
+                <div class="convcli-mapa-acoes">
+                  <button type="button" id="btn-convuo-mapear" class="btn-primary">Aplicar mapeamento</button>
+                  <button type="button" id="btn-convuo-mapear-auto" class="btn-secondary">Mapear automaticamente</button>
+                  <button type="button" id="btn-convuo-mapear-limpar" class="btn-secondary">Limpar mapeamento</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="convuo-secao-trabalho" class="convcli-secao hidden">
+              <div class="passo">
+                <span class="passo-num">3</span>
+                <span>Ajustar, validar e importar</span>
+              </div>
+
+              <div class="convcli-toolbar">
+                <div class="convcli-coluna">
+                  <div class="convcli-grupo">
+                    <span class="convcli-grupo-titulo">Preencher em massa</span>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Tipo da Unidade Organizacional</span>
+                        <input type="text" id="convuo-tipo-valor" placeholder="ex.: Filial" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convuo-preencher-tipo" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Código de integração do cliente</span>
+                        <input type="text" id="convuo-cliente-valor" placeholder="ex.: CLI001" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convuo-preencher-cliente" class="btn-secondary">Preencher todas</button>
+                    </div>
+                    <div class="convcli-transformacao">
+                      <label class="convcli-campo-rotulado">
+                        <span>Código da Unidade Organizacional pai</span>
+                        <input type="text" id="convuo-pai-valor" placeholder="ex.: UO001" class="convcli-input-inline">
+                      </label>
+                      <button type="button" id="btn-convuo-preencher-pai" class="btn-secondary">Preencher todas</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="convcli-toolbar-validar">
+                <span id="convuo-status-auth" class="status-pill status-off">Não autenticado na SSX</span>
+                <button type="button" id="btn-convuo-logout-ssx" class="btn-secondary hidden">Sair</button>
+                <button type="button" id="btn-convuo-verificar-ssx" class="btn-primary" title="Verifica, na SSX, se o código já existe (duplicata) e se Unidade pai/Cliente já estão cadastrados">Verificar na SSX</button>
+                <button type="button" id="btn-convuo-validar" class="btn-primary">Validar planilha</button>
+              </div>
+
+              <div id="convuo-resumo" class="conversor-resultado"></div>
+
+              <div class="convcli-tabela-area" id="convuo-tabela-area">
+                <div id="convuo-tabela-wrap" class="convcli-tabela-wrap">
+                  <table class="tabela-saida convcli-tabela">
+                    <thead id="convuo-tabela-thead"></thead>
+                    <tbody id="convuo-tabela-tbody"></tbody>
+                  </table>
+                </div>
+                <div class="convcli-tabela-rodape">
+                  <div class="convcli-tabela-cabecalho">
+                    <div class="convcli-tabela-cabecalho-esquerda">
+                      <button type="button" id="btn-convuo-adicionar-linha" class="btn-add-inline">+ Adicionar linha</button>
+                      <button type="button" id="btn-convuo-limpar-vazias" class="btn-secondary">🧹 Limpar linhas vazias</button>
+                      <label class="conversor-edicao-por-pagina">Por página:
+                        <select id="convuo-tamanho-pagina">
+                          <option value="25">25</option>
+                          <option value="50" selected>50</option>
+                          <option value="100">100</option>
+                          <option value="250">250</option>
+                          <option value="500">500</option>
+                        </select>
+                      </label>
+                    </div>
+                    <div id="convuo-paginacao" class="conversor-edicao-paginacao"></div>
+                  </div>
+                  <div class="conversor-downloads" id="convuo-downloads">
+                    <button type="button" id="btn-convuo-importar-api" class="btn-primary" title="Importa as Unidades Organizacionais direto pela API da SSX — não existe arquivo de importação pra esse cadastro">Importar via API</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>

@@ -1,0 +1,51 @@
+        <div id="ferramentas-sub-conversor-kml" class="ferramentas-subtela hidden">
+          <div class="conteudo-header">
+            <div>
+            </div>
+          </div>
+          <div class="conversor-kml-layout">
+            <div class="passo">
+              <span class="passo-num">1</span>
+              <label for="conversor-input-arquivo" class="file-label">Carregar arquivo KML ou KMZ</label>
+              <input type="file" id="conversor-input-arquivo" accept=".kml,.kmz">
+              <span id="conversor-arquivo-nome" class="arquivo-nome">Nenhum arquivo selecionado</span>
+            </div>
+
+            <div class="passo">
+              <span class="passo-num">2</span>
+              <span>Configuração da importação</span>
+            </div>
+            <div class="comando-grid">
+              <label class="campo-migracao">
+                <span>Categoria</span>
+                <input type="text" id="conversor-categoria" placeholder="Cód. de integração da categoria">
+              </label>
+              <label class="campo-migracao">
+                <span>Grupo</span>
+                <input type="text" id="conversor-grupo" placeholder="Cód. de integração do grupo">
+              </label>
+              <label class="campo-migracao">
+                <span>Tolerância (em metros, só p/ Pontos)</span>
+                <input type="number" id="conversor-tolerancia" min="0" placeholder="Ex.: 20">
+              </label>
+            </div>
+
+            <label class="conversor-toggle">
+              <input type="checkbox" id="conversor-forcar-areas" class="conversor-toggle-input">
+              <span class="conversor-toggle-trilho"><span class="conversor-toggle-bolinha"></span></span>
+              <span class="conversor-toggle-texto">
+                Forçar áreas
+                <small>Converte automaticamente as rotas em áreas, fechando o polígono com a primeira coordenada. Pontos permanecem como pontos.</small>
+              </span>
+            </label>
+
+            <div class="campo-migracao conversor-cor-campo">
+              <span>Cor da área/rota</span>
+              <div id="conversor-cores" class="conversor-cores"></div>
+            </div>
+
+            <button id="btn-conversor-converter" class="btn-primary" disabled>Converter arquivo</button>
+
+            <div id="conversor-resultado" class="conversor-resultado"></div>
+          </div>
+        </div>

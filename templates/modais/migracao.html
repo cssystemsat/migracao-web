@@ -1,0 +1,100 @@
+  <div id="overlay-migracao" class="overlay hidden">
+    <div class="modal modal-grande" id="modal-migracao">
+      <div class="modal-sidebar-config hidden" id="migracao-sidebar-config">
+        <button type="button" class="modal-sidebar-config-item" data-aba="implantacao">Implantação</button>
+        <button type="button" class="modal-sidebar-config-item" data-aba="migracao">Migração</button>
+        <button type="button" class="modal-sidebar-config-item" data-aba="credenciais">Credenciais SSX</button>
+      </div>
+      <div class="modal-header">
+        <h3 id="migracao-modal-titulo">Cliente</h3>
+        <button id="migracao-modal-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <form id="form-migracao" class="form-migracao">
+          <label class="campo-migracao hidden" id="migracao-nome-wrap">
+            <span>Nome do cliente</span>
+            <input type="text" id="migracao-nome" placeholder="Nome do cliente">
+          </label>
+          <label class="campo-migracao" id="migracao-idcentral-wrap">
+            <span>IdCentral *</span>
+            <input type="text" id="migracao-idcentral" placeholder="Obrigatório — precisa bater com o IdCentral da Implantação pra abrir a Ficha do Cliente unificada">
+          </label>
+          <label class="campo-migracao" id="migracao-cs-wrap">
+            <span>Responsável</span>
+            <select id="migracao-cs">
+              <option value="">Selecione...</option>
+            </select>
+          </label>
+          <label class="campo-migracao">
+            <span>Etapa</span>
+            <select id="migracao-etapa">
+              <option value="analise">Análise / Coleta de Dados</option>
+              <option value="importacao">Importação</option>
+              <option value="comandos">Envio de Comandos</option>
+              <option value="concluido">Validação / Concluído</option>
+            </select>
+          </label>
+          <label class="campo-migracao">
+            <span>Plataforma de origem</span>
+            <input type="text" id="migracao-plataforma" placeholder="Ex: iTrack, Fleety...">
+          </label>
+          <div class="migracao-grupo-acesso">
+            <span class="migracao-grupo-titulo">Acesso à plataforma de origem</span>
+            <label class="campo-migracao">
+              <span>Link de acesso</span>
+              <input type="text" id="migracao-link-acesso-origem" placeholder="Link de login da plataforma que o cliente usava">
+            </label>
+            <div class="migracao-grupo-linha-dupla">
+              <label class="campo-migracao">
+                <span>Login</span>
+                <input type="text" id="migracao-login-acesso-origem" placeholder="Login de acesso">
+              </label>
+              <label class="campo-migracao">
+                <span>Senha</span>
+                <input type="password" id="migracao-senha-acesso-origem" placeholder="Senha de acesso" autocomplete="new-password">
+              </label>
+            </div>
+          </div>
+          <label class="campo-migracao">
+            <span>Link da planilha de migração</span>
+            <div class="linha-input-botao">
+              <input type="text" id="migracao-link-planilha" placeholder="Cole aqui o link da planilha Google">
+              <button type="button" id="btn-criar-planilha-migracao" class="btn-secondary">Criar planilha</button>
+              <button type="button" id="btn-liberar-link-planilha" class="btn-secondary hidden">Liberar edição</button>
+            </div>
+          </label>
+          <label class="campo-migracao">
+            <span>Quantidade de Clientes</span>
+            <input type="number" id="migracao-qtd-clientes" min="0" step="1">
+          </label>
+          <label class="campo-migracao">
+            <span>Quantidade de Placas</span>
+            <input type="number" id="migracao-qtd-placas" min="0" step="1">
+          </label>
+          <label class="campo-migracao">
+            <span>Porcentagem da migração</span>
+            <input type="number" id="migracao-percentual" min="0" max="100" step="1">
+          </label>
+          <button type="submit" class="btn-primary">Salvar</button>
+        </form>
+
+        <div id="migracao-modelos-bloco" class="migracao-modelos-bloco">
+          <h4 class="form-credencial-titulo">Modelos de rastreador</h4>
+          <p class="placeholder migracao-modelos-dica">No comando, use <code>{porta}</code> onde a porta cadastrada deve entrar. Ex.: rastreador <strong>j16</strong>, porta <strong>123456</strong>, comando <code>ip,200.152.62.20,{porta}</code> → gera <code>ip,200.152.62.20,123456</code> automaticamente sempre que o Equipamento de um veículo for "j16".</p>
+
+          <div id="migracao-modelos-lista" class="lista-credenciais"></div>
+
+          <form id="form-migracao-modelo" class="form-credencial">
+            <input type="text" id="migracao-modelo-nome" placeholder="Modelo (ex: J16)" required>
+            <input type="text" id="migracao-modelo-porta" placeholder="Porta (ex: 123456)">
+            <input type="text" id="migracao-modelo-comando" placeholder="Comando (use {porta})">
+            <div class="form-credencial-botoes">
+              <button type="submit" id="btn-salvar-migracao-modelo" class="btn-primary">Adicionar</button>
+              <button type="button" id="btn-cancelar-edicao-migracao-modelo" class="btn-secondary hidden">Cancelar edição</button>
+            </div>
+          </form>
+          <p id="migracao-modelo-status" class="placeholder migracao-modelo-status"></p>
+        </div>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,24 @@
+  <div id="overlay-minha-senha" class="overlay hidden">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Minha senha</h3>
+        <button id="minha-senha-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div id="minha-senha-aviso-provisoria" class="minha-senha-aviso hidden">
+          <strong>Bem-vindo(a)!</strong> Você está usando uma senha provisória, definida pelo administrador.
+          Sugerimos trocar agora por uma senha pessoal — só você vai saber qual é (o administrador não vê a sua senha,
+          só consegue restaurar uma nova se você esquecer).
+        </div>
+        <form id="form-minha-senha" class="form-credencial">
+          <input type="password" id="minha-senha-atual" placeholder="Senha atual" required>
+          <input type="password" id="minha-senha-nova" placeholder="Nova senha" required>
+          <div class="form-credencial-botoes">
+            <button type="submit" id="btn-salvar-minha-senha" class="btn-primary">Salvar</button>
+            <button type="button" id="minha-senha-depois" class="btn-secondary hidden">Agora não</button>
+          </div>
+        </form>
+        <p id="minha-senha-msg" class="placeholder"></p>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,17 @@
+      <section id="tela-notificacoes" class="panel hidden">
+        <div class="notif-pagina">
+          <div class="notif-pagina-topo">
+            <div class="filtro">
+              <span class="filtro-rotulo">Mostrar</span>
+              <div class="notif-pagina-filtros filtro-chips" role="group" aria-label="Filtrar notificações">
+                <button type="button" class="notif-pagina-filtro filtro-chip ativo" data-filtro="todas">Todas</button>
+                <button type="button" class="notif-pagina-filtro filtro-chip" data-filtro="nao_lidas">Não lidas</button>
+              </div>
+            </div>
+            <button type="button" id="notif-pagina-ler-todas" class="btn-secondary">Marcar todas como lidas</button>
+          </div>
+          <p id="notif-pagina-erro" class="feed-erro hidden"></p>
+          <div id="notif-pagina-lista" class="notif-pagina-lista"></div>
+          <button type="button" id="notif-pagina-mais" class="btn-secondary notif-pagina-mais hidden">Carregar mais</button>
+        </div>
+      </section>
