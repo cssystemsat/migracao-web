@@ -988,170 +988,8 @@ el("form-flag-nova").addEventListener("submit", async (e) => {
 el("flags-atualizar").addEventListener("click", carregarFlagsCrm);
 el("flags-nova").addEventListener("click", () => abrirNovaFlag({ aoCriar: carregarFlagsCrm }));
 
-// --- CRM: Dashboard CRM e lista de Clientes (todos os estágios) ---
-const CRM_ESTAGIO_CORES = {
-  implantacao: "var(--amarelo-escuro)",
-  onboarding: "var(--violeta)",
-  ongoing: "var(--verde)",
-};
-
-function construirRankingSimples(contagens, limite) {
-  const wrap = document.createElement("div");
-  wrap.className = "status-legenda";
-  const entradas = Object.entries(contagens).sort((a, b) => b[1] - a[1]).slice(0, limite || 8);
-  if (!entradas.length) {
-    wrap.textContent = "Sem dados.";
-    return wrap;
-  }
-  entradas.forEach(([nome, qtd]) => {
-    const item = document.createElement("div");
-    item.className = "status-legenda-item";
-    const nomeSpan = document.createElement("span");
-    nomeSpan.textContent = nome;
-    const valor = document.createElement("span");
-    valor.className = "status-legenda-valor";
-    valor.textContent = String(qtd);
-    item.appendChild(nomeSpan);
-    item.appendChild(valor);
-    wrap.appendChild(item);
-  });
-  return wrap;
-}
-
-// Preenche um tile de valor em dinheiro: o CSS (.stat-tile-valor-moeda)
-// usa --chars pra calcular uma fonte em que o valor inteiro caiba no card.
-function ajustarValorMoedaTile(elemento, texto) {
-  elemento.textContent = texto;
-  elemento.title = texto;
-  elemento.style.setProperty("--chars", String(Math.max(texto.length, 8)));
-}
-
-async function carregarDashboardCrm() {
-  try {
-    const r = await fetch("/api/dashboard-crm");
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return;
-
-    el("tile-crm-total").textContent = data.total ?? "–";
-    el("tile-crm-implantacao").textContent = data.em_implantacao ?? "–";
-    // Em implantação sobrepõe Onboarding na exibição — tira do tile/barra.
-    const emImpl = data.em_implantacao || 0;
-    const porFaseExibida = {
-      implantacao: emImpl,
-      onboarding: Math.max((data.por_estagio?.onboarding || 0) - emImpl, 0),
-      ongoing: data.por_estagio?.ongoing || 0,
-    };
-    el("tile-crm-onboarding").textContent = data.por_estagio ? porFaseExibida.onboarding : "–";
-    el("tile-crm-ongoing").textContent = data.por_estagio?.ongoing ?? "–";
-    ajustarValorMoedaTile(el("tile-crm-valor-contrato"), formatarMoedaBRL(data.valor_contrato_total));
-
-    const barraWrap = el("crm-barra-estagio");
-    barraWrap.innerHTML = "";
-    barraWrap.appendChild(construirBarraDistribuicao(
-      ["implantacao", ...CRM_ESTAGIO_ORDEM], CRM_ESTAGIO_CORES, porFaseExibida, data.total || 0, { implantacao: "Implantação", ...CRM_ESTAGIO_LABELS }
-    ));
-
-    const rankingCsm = el("crm-ranking-csm");
-    rankingCsm.innerHTML = "";
-    rankingCsm.appendChild(construirRankingSimples(data.por_csm || {}));
-
-    const rankingVendedor = el("crm-ranking-vendedor");
-    rankingVendedor.innerHTML = "";
-    rankingVendedor.appendChild(construirRankingSimples(data.por_vendedor || {}));
-
-    crmMapaPorUfCache = data.por_uf || {};
-    renderCrmMapa(crmMapaAbaAtual);
-  } catch (err) {
-    console.error(err);
-  }
-}
-
-// --- Mapa "Clientes por estado" do Dashboard CRM ---
-// Posição de cada UF vem dos pontos de rótulo reais do SVG
-// (static/brasil-estados.svg, grupo <g id="label_points">, cx/cy no viewBox
-// 1000x912 do mapa) — mantido em sincronia manual com esse arquivo.
-const CRM_UF_LABEL_POINTS = {
-  RS: [461.1, 773.3], RR: [300.5, 101], PA: [461.3, 259.6], AC: [136.5, 345.5],
-  AP: [492.7, 124], MS: [430.2, 562.7], PR: [489.8, 658.5], SC: [528, 718.5],
-  AM: [215.2, 233.1], RO: [259.8, 363.7], MT: [409.9, 419.8], MA: [622.9, 254.2],
-  PI: [671.2, 311], CE: [741, 247.1], RN: [798, 263.9], PB: [811.1, 291.7],
-  PE: [759.9, 315.3], AL: [800.6, 345.3], SE: [784.8, 359.8], BA: [697.6, 397.7],
-  ES: [724.2, 542.5], RJ: [680.3, 610], SP: [560.9, 605], GO: [526.6, 487.8],
-  DF: [573.7, 469.3], MG: [644.1, 527], TO: [562.1, 361.7],
-};
-const CRM_MAPA_VIEWBOX = [1000, 912];
-
-let crmMapaPorUfCache = {};
-let crmMapaAbaAtual = "geral";
-
-function renderCrmMapa(estagio) {
-  crmMapaAbaAtual = estagio;
-  document.querySelectorAll(".crm-mapa-aba").forEach((btn) => {
-    btn.classList.toggle("ativa", btn.dataset.estagio === estagio);
-  });
-  el("crm-mapa-titulo").textContent = `Distribuição — ${({ implantacao: "Implantação", ...CRM_ESTAGIO_LABELS })[estagio] || "Geral"}`;
-
-  const contagens = crmMapaPorUfCache[estagio] || {};
-  const ufs = Object.keys(contagens);
-  const total = ufs.reduce((soma, uf) => soma + contagens[uf], 0);
-  const maiorUf = ufs.reduce((maior, uf) => (!maior || contagens[uf] > contagens[maior] ? uf : maior), null);
-
-  el("crm-mapa-total").textContent = total || "–";
-  el("crm-mapa-maior").textContent = maiorUf || "–";
-
-  const wrap = el("crm-mapa-wrap");
-  wrap.querySelectorAll(".crm-mapa-bolha").forEach((b) => b.remove());
-  el("crm-mapa-vazio").classList.toggle("hidden", ufs.length > 0);
-  if (!ufs.length) return;
-
-  const maiorQtd = Math.max(...ufs.map((uf) => contagens[uf]));
-  ufs.forEach((uf) => {
-    const ponto = CRM_UF_LABEL_POINTS[uf];
-    if (!ponto) return;
-    const qtd = contagens[uf];
-    const [cx, cy] = ponto;
-    const xPct = (cx / CRM_MAPA_VIEWBOX[0]) * 100;
-    const yPct = (cy / CRM_MAPA_VIEWBOX[1]) * 100;
-
-    const bolha = document.createElement("div");
-    bolha.className = "crm-mapa-bolha";
-    bolha.style.left = `${xPct}%`;
-    bolha.style.top = `${yPct}%`;
-    bolha.title = `${uf}: ${qtd} cliente${qtd === 1 ? "" : "s"}`;
-    bolha.addEventListener("click", () => {
-      irParaTela("clientes-crm");
-      // "geral" (aba Geral do mapa) não filtra etapa. O estado vai pro
-      // filtro próprio de Estado (antes ia pra busca livre, que também
-      // casava nome de cliente — ex.: "MG" em "MG SETEL"). Fica pendente
-      // até a lista carregar as opções de estado.
-      crmFiltroEstadoPendente = uf;
-      setTimeout(() => {
-        el("crm-clientes-filtro-etapa").value = estagio === "geral" ? "" : estagio;
-        el("crm-clientes-busca").value = "";
-        aplicarFiltroEstadoPendenteCrm();
-        renderClientesCrmTabela();
-      }, 0);
-    });
-
-    const circulo = document.createElement("div");
-    circulo.className = "crm-mapa-bolha-circulo";
-    const tamanho = 20 + Math.round((qtd / maiorQtd) * 22);
-    circulo.style.width = `${tamanho}px`;
-    circulo.style.height = `${tamanho}px`;
-    circulo.textContent = String(qtd);
-
-    const rotuloUf = document.createElement("div");
-    rotuloUf.className = "crm-mapa-bolha-uf";
-    rotuloUf.textContent = uf;
-
-    bolha.append(circulo, rotuloUf);
-    wrap.appendChild(bolha);
-  });
-}
-
-document.querySelectorAll(".crm-mapa-aba").forEach((btn) => {
-  btn.addEventListener("click", () => renderCrmMapa(btn.dataset.estagio));
-});
+// --- CRM: lista de Clientes (todos os estágios) ---
+// O Dashboard CRM é React (frontend/src/telas/dashboard-crm/).
 
 let crmClientesCache = [];
 let crmClientesFiltrosPreparados = false;
@@ -1279,6 +1117,22 @@ function aplicarFiltroEstadoPendenteCrm() {
 
 function renderClientesCrmTabela() {
   const busca = el("crm-clientes-busca").value.trim().toLowerCase();
+// Ponte React -> antigo: clique numa bolha do mapa do Dashboard CRM (React)
+// abre CRM > Clientes filtrada por estado e etapa ("" = todas, aba Geral).
+// O estado vai pro filtro próprio de Estado (não pra busca livre, que também
+// casava nome de cliente — ex.: "MG" em "MG SETEL") e fica pendente até a
+// lista carregar as opções de estado.
+window.abrirClientesCrmFiltrados = ({ uf, estagio }) => {
+  irParaTela("clientes-crm");
+  crmFiltroEstadoPendente = uf;
+  setTimeout(() => {
+    el("crm-clientes-filtro-etapa").value = estagio || "";
+    el("crm-clientes-busca").value = "";
+    aplicarFiltroEstadoPendenteCrm();
+    renderClientesCrmTabela();
+  }, 0);
+};
+
   const estado = el("crm-clientes-filtro-estado").value;
   const etapa = el("crm-clientes-filtro-etapa").value;
   const csm = el("crm-clientes-filtro-csm").value;

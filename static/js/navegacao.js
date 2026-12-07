@@ -677,7 +677,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "dashboard") carregarDashboardNovo();
   if (tela === "dashboard-implantacao") carregarDashboardImplantacao();
   if (tela === "dashboard-onboarding") carregarDashboardOnboarding();
-  if (tela === "dashboard-crm") carregarDashboardCrm();
+  if (tela === "dashboard-crm") montarIlhaReact("DashboardCrm", "dashboard-crm-raiz");
   if (tela === "clientes-crm") carregarClientesCrm();
   if (tela === "churn-crm") montarIlhaReact("Churn", "churn-raiz");
   if (tela === "nps-crm") carregarNpsCrm();

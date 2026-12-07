@@ -558,3 +558,5 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [ ] Confirmar a data de corte da taxa de churn (hoje jan/2025, "a
       confirmar")
 - [ ] Avaliar o piloto e decidir seguir para a Fase 4 ou parar
+- [x] Fase 4: CRM → Dashboard CRM em React *(07/12; componentes
+      `StatTile`, `BarraDistribuicao`, `RankingSimples` em `Painel.tsx`)*

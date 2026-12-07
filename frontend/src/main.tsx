@@ -12,12 +12,18 @@ type MontarTela = (container: Element) => Promise<void>;
 declare global {
   interface Window {
     montarTelaChurn?: MontarTela;
+    montarTelaDashboardCrm?: MontarTela;
   }
 }
 
 window.montarTelaChurn = async (container) => {
   const { montarChurn } = await import("./telas/churn/TelaChurn.montar");
   montarChurn(container);
+};
+
+window.montarTelaDashboardCrm = async (container) => {
+  const { montarDashboardCrm } = await import("./telas/dashboard-crm/TelaDashboardCrm.montar");
+  montarDashboardCrm(container);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

@@ -2172,3 +2172,15 @@ scripts" no `DOCUMENTACAO_TECNICA.md`.
   página (`/configuracoes/admin` para quem não é adm) daria 500 em vez de
   redirecionar. Não aparecia na suíte (o teste de fumaça entra como adm);
   apareceu na comparação das páginas renderizadas por perfil.
+
+## Dashboard CRM em React (2026-12-07)
+
+Primeira tela da Fase 4 depois do piloto da Churn. Migração pura: mesmas
+classes de `static/css/`, mesmos números, mesmo comportamento (inclusive a
+aba do mapa lembrada entre aberturas e o percentual da barra com ponto,
+`toFixed(1)`, como era). O clique na bolha chama a ponte nova
+`window.abrirClientesCrmFiltrados({ uf, estagio })` no `crm.js`, porque a
+lista de Clientes ainda é JS antigo. `StatTile`, `BarraDistribuicao` e
+`RankingSimples` viraram componentes para o Dashboard de Implantação
+reaproveitar. O código antigo do dashboard saiu do `crm.js`;
+`construirBarraDistribuicao` fica no `dashboard.js` (usado por outras telas).
