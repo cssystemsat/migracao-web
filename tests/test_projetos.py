@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 
 import app
+import clientes_sql
 import db_sql
 import projetos_sql
 from models import Base, Cliente, ClienteEvento, ClienteProjeto, LogAuditoria
@@ -93,7 +94,7 @@ class ProjetosTest(unittest.TestCase):
         lista = self.client.get(self.base).get_json()["projetos"]
         self.assertEqual(len(lista), 2)
         self.assertTrue(all(p["ativo"] for p in lista))
-        clientes = app.clientes_sql.listar_clientes()
+        clientes = clientes_sql.listar_clientes()
         self.assertEqual(clientes[0]["projetos_ativos"], 2)
 
         todos = self.client.get("/api/projetos").get_json()

@@ -13,6 +13,9 @@ from sqlalchemy.orm import sessionmaker
 import app
 import db_sql
 import flags_sql
+import notificacoes_sql
+import objetivos_sql
+import rotas.clientes
 from models import Base, Cliente, ClienteChurn, Flag, FlagEvento, Usuario, UsuarioSupervisaoFase
 
 AUTOR = ("u1", "Ana")
@@ -245,12 +248,12 @@ class FlagsAppTest(_Base):
 
     def test_formulario_do_cliente_nao_mexe_na_flag(self):
         flags_sql.abrir(self.c1, "red", "x", AUTOR)
-        with patch.object(app, "registrar_acao"):
+        with patch.object(rotas.clientes, "registrar_acao"):
             r = self.client.put(f"/api/clientes/{self.c1}", json={"idcentral": "c1", "cliente": "Central A", "flag": ""})
         self.assertEqual(r.status_code, 200, r.get_json())
         self.assertEqual(self._cliente(self.c1).flag, "Red Flag")
         self.assertIsNotNone(flags_sql.ocorrencia_aberta(self.c1))
-        with patch.object(app, "registrar_acao"), patch.object(app.objetivos_sql, "criar_objetivo_universal_para_cliente"):
+        with patch.object(rotas.clientes, "registrar_acao"), patch.object(objetivos_sql, "criar_objetivo_universal_para_cliente"):
             r = self.client.post("/api/clientes", json={"idcentral": "c9", "cliente": "Nova", "flag": "Red Flag"})
         self.assertEqual(r.get_json()["cliente"]["flag"], "")
 
@@ -312,7 +315,7 @@ class FlagsApiTest(_Base):
 
     def test_notificar(self):
         fid = self.client.post("/api/flags", json={"cliente_id": self.c1, "nivel": "red", "problema": "x"}).get_json()["flag"]["id"]
-        with patch.object(app.notificacoes_sql, "criar_notificacao") as criar:
+        with patch.object(notificacoes_sql, "criar_notificacao") as criar:
             r = self.client.post(f"/api/flags/{fid}/notificar",
                                  json={"usuario_ids": ["sup-on", "csm", "sup-inativo", "sup-on"], "mensagem": "Ligar hoje"})
         self.assertEqual(r.status_code, 200, r.get_json())

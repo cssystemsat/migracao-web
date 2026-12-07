@@ -10,7 +10,9 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 
 import app
+import cliente_documentos_sql
 import clientes_sql
+import credenciais_sql
 import db_sql
 import flags_sql
 import impedimentos_sql
@@ -296,8 +298,8 @@ class CanceladoForaDosDashboardsTest(_Base):
 class FichaTrazChurnTest(_Base):
 
     def test_api_ficha_inclui_churn(self):
-        with patch.object(app.credenciais_sql, "obter_credencial_cliente", return_value=None), \
-             patch.object(app.cliente_documentos_sql, "listar_metadados", return_value=[]):
+        with patch.object(credenciais_sql, "obter_credencial_cliente", return_value=None), \
+             patch.object(cliente_documentos_sql, "listar_metadados", return_value=[]):
             d = self.client.get("/api/ficha/c3").get_json()
             self.assertIsNone(d["implantacao"]["churn"])
             self._registrar(self.ong)
