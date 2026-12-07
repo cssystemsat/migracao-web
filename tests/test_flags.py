@@ -16,6 +16,7 @@ import flags_sql
 import notificacoes_sql
 import objetivos_sql
 import rotas.clientes
+import rotas.crm
 from models import Base, Cliente, ClienteChurn, Flag, FlagEvento, Usuario, UsuarioSupervisaoFase
 
 AUTOR = ("u1", "Ana")
@@ -269,7 +270,7 @@ class FlagsApiTest(_Base):
         super().setUp()
         self.client = app.app.test_client()
         self._login("analista")
-        p = patch.object(app, "registrar_acao")
+        p = patch.object(rotas.crm, "registrar_acao")
         self.reg = p.start()
         self.addCleanup(p.stop)
 

@@ -44,6 +44,8 @@ from pathlib import Path
 
 import app
 import clientes_sql
+from rotas import crm
+from rotas.comum import _parse_data_planilha
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, ClienteChurn
 
@@ -87,14 +89,14 @@ def mapear_motivo(txt):
 
 
 def ler_planilha():
-    """Linhas da aba CHURNS: (número da linha, registro de app._linha_churn_para_dict)."""
-    df = app._buscar_planilha_churn()
-    indices = app._indices_colunas_churn(df.iloc[0].tolist())
+    """Linhas da aba CHURNS: (número da linha, registro de crm._linha_churn_para_dict)."""
+    df = crm._buscar_planilha_churn()
+    indices = crm._indices_colunas_churn(df.iloc[0].tolist())
     linhas = []
     for i in range(1, len(df)):
         row = df.iloc[i].tolist()
-        if app._col(row, indices.get("nome")):
-            linhas.append((i + 1, app._linha_churn_para_dict(row, i, indices)))  # i+1 = linha como na planilha
+        if crm._col(row, indices.get("nome")):
+            linhas.append((i + 1, crm._linha_churn_para_dict(row, i, indices)))  # i+1 = linha como na planilha
     return linhas
 
 
@@ -209,7 +211,7 @@ def _criar(sessao, item):
     fase = fase if fase in ("onboarding", "ongoing") else "ongoing"
     cliente = Cliente(
         idcentral=f"churn-planilha-{item['linha']}", cliente=r["nome"], tem_implantacao=False,
-        estagio=fase, fase_entrada=fase, data_entrada=app._parse_data_planilha(r["data_entrada"]),
+        estagio=fase, fase_entrada=fase, data_entrada=_parse_data_planilha(r["data_entrada"]),
         persona=r["persona"], objetivo=r["objetivo"], decisor_nome=r["decisor"],
         csm_nome=r["csm"], vendedor_nome=r["vendedor"],
     )
@@ -269,7 +271,7 @@ def aplicar(itens, decisoes):
                 continue
             ligados.append((item, clientes_sql.buscar_cliente_por_id(cid)))
         for item, cliente in criados + ligados:
-            app._churn_auditar(
+            crm._churn_auditar(
                 cliente, "criar",
                 f"Cancelamento importado da planilha (saída em {clientes_sql._iso_para_br(item['_registro']['data_saida_iso'])})",
                 descricao=item["motivo_lista"] or None,

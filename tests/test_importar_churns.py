@@ -9,6 +9,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import clientes_sql
 import db_sql
+import rotas.crm
 from models import Base, Cliente, ClienteChurn
 from scripts.migracoes_unicas import importar_churns_planilha as imp
 
@@ -91,7 +92,7 @@ class AplicarTest(unittest.TestCase):
         event.listen(self.engine, "connect", lambda c, _: c.execute("PRAGMA foreign_keys=ON"))
         Base.metadata.create_all(self.engine)
         self.Session = sessionmaker(bind=self.engine, future=True, expire_on_commit=False)
-        for alvo in (patch.object(db_sql, "SessionLocal", self.Session), patch.object(app, "registrar_acao")):
+        for alvo in (patch.object(db_sql, "SessionLocal", self.Session), patch.object(rotas.crm, "registrar_acao")):
             self.mock = alvo.start()
             self.addCleanup(alvo.stop)
         self.addCleanup(self.engine.dispose)

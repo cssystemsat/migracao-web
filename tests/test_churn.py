@@ -18,6 +18,7 @@ import flags_sql
 import impedimentos_sql
 import migracoes_sql
 import objetivos_sql
+import rotas.crm
 from models import (Base, Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento, Migracao,
                     Usuario)
 
@@ -47,7 +48,7 @@ class _Base(unittest.TestCase):
 
         self.client = app.app.test_client()
         self._login("analista")
-        p = patch.object(app, "registrar_acao")
+        p = patch.object(rotas.crm, "registrar_acao")
         self.reg = p.start()
         self.addCleanup(p.stop)
 
@@ -327,8 +328,8 @@ class PlanilhaChurnPorCabecalhoTest(unittest.TestCase):
 
     def _carregar(self, linhas):
         import pandas as pd
-        with patch.object(app, "_buscar_planilha_churn", return_value=pd.DataFrame(linhas)):
-            return app._carregar_churn_registros()
+        with patch.object(rotas.crm, "_buscar_planilha_churn", return_value=pd.DataFrame(linhas)):
+            return rotas.crm._carregar_churn_registros()
 
     def test_campos_pelo_cabecalho(self):
         [r] = self._carregar([self.CABECALHO, self.LINHA])
