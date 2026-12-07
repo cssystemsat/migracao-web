@@ -2088,3 +2088,13 @@ React usa esses nomes (nem montados por concatenação). Saíram as regras
 `.sidebar-cliente-card`, `-topo`, `-rotulo`, `-ativo` e `-nome`, com os
 comentários delas, e o `#sidebar-cliente` (id que também não existe mais)
 do seletor que ele dividia com o `#sidebar-config`, que continua igual.
+
+## dev_offline_preview.py apagado (2026-12-06)
+
+O `scripts/dev/dev_offline_preview.py` chamava funções que saíram do
+`app.py` (`obter_ou_criar_cliente_migracao`, `_criar_usuario_app`) e
+nenhum código o usava: só documentação, um comentário e o `.gitignore`. O
+`servidor_local` cobre o mesmo uso (banco e Firestore falsos), e o Firestore
+fake que ele usa já tinha saído para o `scripts/dev/firestore_fake.py`.
+Saíram o script, as entradas `.dados_offline*.json` do `.gitignore` e as
+menções na `DOCUMENTACAO_TECNICA.md`.

@@ -7,8 +7,8 @@ DATABASE_URL:
     o addon de banco por lá).
   - local/dev: se a variável não estiver definida, cai pra um arquivo SQLite
     (`local_dev.db`, na raiz do projeto) — zero infra pra rodar/testar, e é
-    SQL de verdade (não uma simulação, ao contrário do Firestore fake em
-    dev_offline_preview.py).
+    SQL de verdade (não uma simulação, ao contrário do Firestore fake do
+    servidor_local).
 """
 import os
 from contextlib import contextmanager

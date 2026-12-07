@@ -339,9 +339,6 @@ operações demoradas.
 
 - `scripts/dev/run_local.py` sobe o app com o banco de **produção**; só roda
   pelo atalho `scripts.dev.em_producao` (ver "Ambiente local" abaixo).
-- `scripts/dev/dev_offline_preview.py` sobe o Flask com um Firestore **falso** em
-  memória — serve para testar layout/fluxo de tela sem gastar cota real do
-  Firestore nem depender de credencial de produção.
 - `app.config["TEMPLATES_AUTO_RELOAD"] = True` — template é relido do disco
   a cada mudança, para não exigir reiniciar o servidor a cada ajuste de
   tela em dev.
@@ -705,8 +702,6 @@ mudar a escala, alterar só essa variável.
   escrevem `Banco: LOCAL (…)` ou `Banco: PRODUÇÃO (…)` antes de rodar
   (`ambiente.anunciar_banco`, chamado no `migrations/env.py` e no
   `db_sql.py` quando o processo é um script).
-- `scripts/dev/dev_offline_preview.py` está desatualizado (chama funções que
-  saíram do `app.py`); use o `servidor_local`.
 - **Frontend React (`frontend/`)**, com Node 22 (o mesmo do Render,
   `NODE_VERSION`). Uma vez: `cd frontend && npm ci`.
   - **Só usar as telas React (sem mexer nelas):** `cd frontend && npm run

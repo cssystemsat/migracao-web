@@ -2,7 +2,7 @@
 app sem tocar no Firebase real. O Firestore hoje só guarda resíduos
 (rastreadores/comandos) — o banco principal é SQL (DATABASE_URL).
 
-Extraído de dev_offline_preview.py (2026-12-05). Uso:
+Extraído do antigo dev_offline_preview.py (2026-12-05; apagado em 06/12/2026). Uso:
     from scripts.dev.firestore_fake import instalar
     instalar(arquivo_json_ou_None)   # ANTES de `import app`
 """
