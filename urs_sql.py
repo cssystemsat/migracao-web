@@ -117,6 +117,11 @@ def calcular_pct(parte, total):
     return (Decimal(parte) * 100 / Decimal(total)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
+def _pct_que_cabe(parte, total):
+    pct = calcular_pct(parte, total)
+    return pct if pct is not None and abs(pct) < 1000 else None
+
+
 def _mapear(cabecalho, colunas, aba):
     posicao = {}
     for i, txt in enumerate(cabecalho):
@@ -156,9 +161,10 @@ def parse_comunicacao(valores):
             "total": total,
             "desatualizadas": desatualizadas,
             # A planilha às vezes traz mais atualizadas que o total (desatualizadas
-            # negativo, ~13% das linhas em 07/12/2026). A linha é guardada como
-            # veio; o % só existe quando faz sentido (0 <= desatualizadas <= total).
-            "pct_desatualizadas": calcular_pct(desatualizadas, total) if 0 <= desatualizadas <= total else None,
+            # negativo — ex.: URs apagadas no dia, o total já sem elas). O negativo
+            # é mantido e mostrado; só um % fora de NUMERIC(5,2) (total minúsculo)
+            # fica vazio.
+            "pct_desatualizadas": _pct_que_cabe(desatualizadas, total),
         }
     return registros, invalidas
 
