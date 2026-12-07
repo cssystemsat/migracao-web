@@ -2034,3 +2034,14 @@ primeira tela real em React, e a tela de teste da Fase 2 saiu.
   pouco (28 → 27 meses no ano). O banco calcula o tempo entre a entrada e a
   saída; a planilha trazia a coluna "Mêses" pronta.
 - **Tamanho:** a tela tem ~200 kB gzip e só desce quando abre.
+
+## Correções dos problemas antigos achados na divisão do JS (2026-12-06)
+
+Os quatro "comportamentos antigos encontrados, não corrigidos" das entradas
+da divisão do `script.js`, cada um num commit.
+
+- **Linha do tempo de Implantação** (cliente sem IdCentral): o commit
+  `b2607f8` trocou o `<div id="implantacao-timeline-setores">` do modal por
+  um contêiner "cobrinha" vazio, que nenhum JS usa. O `implantacao.js`
+  continuou desenhando nos setores e quebrava. O elemento voltou para o
+  lugar do contêiner vazio, e o modal abre com os setores.
