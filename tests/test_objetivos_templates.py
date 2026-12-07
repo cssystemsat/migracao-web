@@ -11,8 +11,10 @@ from sqlalchemy.orm import sessionmaker
 
 import app
 import cliente_eventos_sql
+import clientes_sql
 import db_sql
 import objetivos_sql
+import rotas.implantacao
 from models import Base, Cliente, ClienteEvento
 
 
@@ -244,10 +246,10 @@ class ObjetivosTemplatesPermissoesTest(unittest.TestCase):
             "tem_implantacao": True,
             "objetivos_implantacao": [],
         }
-        self.buscar = patch.object(app.clientes_sql, "buscar_cliente_por_id", return_value=self.cliente)
+        self.buscar = patch.object(clientes_sql, "buscar_cliente_por_id", return_value=self.cliente)
         self.listar = patch.object(objetivos_sql, "listar_templates", return_value=[])
         self.salvar = patch.object(objetivos_sql, "salvar_template", return_value={"id": 1, "nome": "Modelo", "itens": []})
-        self.auditar = patch.object(app, "registrar_acao")
+        self.auditar = patch.object(rotas.implantacao, "registrar_acao")
         # Abrir os objetivos cria o objetivo universal "IMPLANTAÇÃO" se faltar
         # (toca o banco) — fora do escopo destes testes, que mocam o resto.
         self.universal = patch.object(objetivos_sql, "criar_objetivo_universal_para_cliente")
@@ -306,7 +308,7 @@ class ObjetivosTemplatesPermissoesTest(unittest.TestCase):
         with (
             patch.object(objetivos_sql, "listar_objetivos", return_value=[]),
             patch.object(objetivos_sql, "salvar_objetivos", return_value=salvos) as salvar_objetivos,
-            patch.object(app.cliente_eventos_sql, "sincronizar_eventos_objetivos_pendentes", return_value=False),
+            patch.object(cliente_eventos_sql, "sincronizar_eventos_objetivos_pendentes", return_value=False),
         ):
             resposta = self.client.put(
                 "/api/clientes/12/objetivos-implantacao-detalhados",
@@ -333,8 +335,8 @@ class ObjetivosTemplatesPermissoesTest(unittest.TestCase):
         with (
             patch.object(objetivos_sql, "listar_objetivos", return_value=anteriores),
             patch.object(objetivos_sql, "salvar_objetivos", return_value=salvos),
-            patch.object(app.cliente_eventos_sql, "sincronizar_eventos_objetivos_pendentes", return_value=True) as sincronizar_eventos,
-            patch.object(app.cliente_eventos_sql, "recalcular_ultima_acao") as recalcular_ultima_acao,
+            patch.object(cliente_eventos_sql, "sincronizar_eventos_objetivos_pendentes", return_value=True) as sincronizar_eventos,
+            patch.object(cliente_eventos_sql, "recalcular_ultima_acao") as recalcular_ultima_acao,
         ):
             resposta = self.client.put(
                 "/api/clientes/12/objetivos-implantacao-detalhados",
@@ -364,8 +366,8 @@ class ObjetivosTemplatesPermissoesTest(unittest.TestCase):
         }]
         with (
             patch.object(objetivos_sql, "listar_objetivos", return_value=pendentes),
-            patch.object(app.cliente_eventos_sql, "sincronizar_eventos_objetivos_pendentes", return_value=True) as sincronizar_eventos,
-            patch.object(app.cliente_eventos_sql, "recalcular_ultima_acao") as recalcular_ultima_acao,
+            patch.object(cliente_eventos_sql, "sincronizar_eventos_objetivos_pendentes", return_value=True) as sincronizar_eventos,
+            patch.object(cliente_eventos_sql, "recalcular_ultima_acao") as recalcular_ultima_acao,
         ):
             resposta = self.client.get("/api/clientes/12/objetivos-implantacao-detalhados")
 
@@ -386,12 +388,12 @@ class ObjetivosTemplatesPermissoesTest(unittest.TestCase):
         })
         marcos_ativos = ["marco-1", "marco-2", "marco-3", "marco-4"]
         with (
-            patch.object(app, "_marcos_concluidos_derivados", return_value=marcos_ativos),
-            patch.object(app, "_etapa_a_partir_dos_marcos", return_value="marco-5"),
-            patch.object(app.clientes_sql, "atualizar_cliente", return_value=self.cliente),
-            patch.object(app.cliente_eventos_sql, "sincronizar_eventos_marcos", return_value=True) as sincronizar_eventos,
-            patch.object(app.cliente_eventos_sql, "recalcular_ultima_acao") as recalcular_ultima_acao,
-            patch.object(app, "registrar_acao"),
+            patch.object(rotas.implantacao, "_marcos_concluidos_derivados", return_value=marcos_ativos),
+            patch.object(rotas.implantacao, "_etapa_a_partir_dos_marcos", return_value="marco-5"),
+            patch.object(clientes_sql, "atualizar_cliente", return_value=self.cliente),
+            patch.object(cliente_eventos_sql, "sincronizar_eventos_marcos", return_value=True) as sincronizar_eventos,
+            patch.object(cliente_eventos_sql, "recalcular_ultima_acao") as recalcular_ultima_acao,
+            patch.object(rotas.implantacao, "registrar_acao"),
         ):
             resposta = self.client.put(
                 "/api/clientes/12/marcos",

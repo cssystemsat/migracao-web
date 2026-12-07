@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 import app
 import clientes_sql
+import rotas.implantacao
 from models import Base, Cliente
 
 
@@ -18,9 +19,9 @@ class ObjetivosImplantacaoApiTest(unittest.TestCase):
             "tem_implantacao": True,
             "objetivos_implantacao": [],
         }
-        self.buscar = patch.object(app.clientes_sql, "buscar_cliente_por_id", return_value=self.cliente)
-        self.atualizar = patch.object(app.clientes_sql, "atualizar_cliente", side_effect=self.atualizar_cliente)
-        self.auditar = patch.object(app, "registrar_acao")
+        self.buscar = patch.object(clientes_sql, "buscar_cliente_por_id", return_value=self.cliente)
+        self.atualizar = patch.object(clientes_sql, "atualizar_cliente", side_effect=self.atualizar_cliente)
+        self.auditar = patch.object(rotas.implantacao, "registrar_acao")
         self.buscar.start()
         self.atualizar.start()
         self.auditar.start()
