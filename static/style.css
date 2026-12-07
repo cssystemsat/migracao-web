@@ -2680,7 +2680,7 @@ table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef
    do mockup) — como os dois blocos são irmãos diretos de .sidebar (flex
    column), basta reordenar visualmente em vez de mexer no DOM/JS que já
    mostra/esconde cada um pelo id. */
-#sidebar-cliente, #sidebar-config { order: 1; display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; }
+#sidebar-config { order: 1; display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; }
 #sidebar-raiz { order: 2; display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; }
 
 /* Rótulo de seção ("Navegação geral" / "Contexto operacional"). */
@@ -2694,21 +2694,6 @@ table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef
    "Contexto operacional". white-space+overflow trava a altura numa linha só
    (sem isso o texto quebra na largura estreita e o espaço fica maior). */
 .sidebar.recolhida .sidebar-secao-titulo { color: transparent; white-space: nowrap; overflow: hidden; }
-
-/* Card "Cliente em foco" — mesmo padrão visual do restante da Ficha
-   (fundo sutil, cantos arredondados), com o nome em destaque. Sem o
-   botão de alternar cliente do mockup (↕) — a busca global (Ctrl+K) já
-   cobre essa troca. */
-/* Tirado por pedido — o elemento continua no DOM (ficha-sidebar-nome era
-   atualizado em todo load da Ficha) só escondido via CSS. Em 06/12/2026 o card não existe mais no
-   index.html nem no JS: estas regras ficaram sem efeito. */
-.sidebar-cliente-card { display: none; }
-:root[data-theme="dark"] .sidebar-cliente-card { background: var(--cinza-100); }
-.sidebar-cliente-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.sidebar-cliente-rotulo { font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.55px; color: #94a3b8; }
-.sidebar-cliente-ativo { font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: 0.33px; padding: 2px 4px; border-radius: 12px; background: #ecfeff; color: #0e7490; }
-:root[data-theme="dark"] .sidebar-cliente-ativo { background: rgba(14, 116, 144, 0.25); color: #67e8f9; }
-.sidebar.recolhida .sidebar-cliente-card { display: none; }
 
 /* "Voltar" — vive dentro de .sidebar-topo-linha, ao lado do botão de
    recolher (ver acima); só aparece na Ficha. */
@@ -3326,17 +3311,6 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 :root[data-theme="dark"] .kmarcos-icone-caminhao { color: #4ade80; }
 
 /* --- FASE 3a: sidebar contextual + Ficha do Cliente --- */
-
-.sidebar-cliente-nome {
-  font-weight: 600;
-  font-size: 15px;
-  line-height: 20px;
-  letter-spacing: -0.375px;
-  color: var(--cinza-900);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* "Executive Header Cockpit" — cartão branco no topo da Ficha, com o nome,
    os chips de diagnóstico e as ações rápidas. */

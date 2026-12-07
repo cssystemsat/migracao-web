@@ -2078,3 +2078,13 @@ continua na taxa do período e no gráfico mês a mês, marcado como parcial, e
 o KPI diz "mês atual parcial, fora da média". Sem nenhum mês fechado no
 período (ex.: "Esse mês"), a média não aparece. Em produção, 2026: a média
 foi de 1,43% (jan–dez) para 1,45% (jan–nov).
+
+## Limpeza: CSS do card "Cliente em foco" da sidebar (2026-12-06)
+
+O card "Cliente em foco" (`ficha-sidebar-nome`, `.sidebar-cliente-*`) saiu
+do `index.html` e do JS antes da divisão do `script.js`, mas as regras
+ficaram no `style.css`. Conferido com `git grep` que nenhum HTML, JS ou
+React usa esses nomes (nem montados por concatenação). Saíram as regras
+`.sidebar-cliente-card`, `-topo`, `-rotulo`, `-ativo` e `-nome`, com os
+comentários delas, e o `#sidebar-cliente` (id que também não existe mais)
+do seletor que ele dividia com o `#sidebar-config`, que continua igual.
