@@ -21,7 +21,7 @@ from rotas.comum import (
 # antigos de scripts/migracoes_unicas/ leem app.db.
 from rotas.comum import db  # noqa: F401
 from rotas import (
-    clientes, conversores, crm, dashboard, equipe, ferramentas, implantacao, migracao,
+    clientes, contatos, conversores, crm, dashboard, equipe, ferramentas, implantacao, migracao,
     paginas, urs, usuarios,
 )
 
@@ -287,6 +287,7 @@ app.register_blueprint(ferramentas.bp)
 for _bp in conversores.BLUEPRINTS:
     app.register_blueprint(_bp)
 app.register_blueprint(urs.bp)
+app.register_blueprint(contatos.bp)
 
 
 @app.cli.command("importar-urs")

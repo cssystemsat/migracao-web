@@ -1166,12 +1166,14 @@ const configPainelInicio = el("config-painel-inicio");
 const configPainelAdmin = el("config-painel-admin");
 const configPainelIntegracoes = el("config-painel-integracoes");
 const configPainelTemplates = el("config-painel-templates");
+const configNavContatos = el("config-nav-contatos");
+const configPainelContatos = el("config-painel-contatos");
 
 // Painéis de Configurações navegáveis por URL (/configuracoes/<sub>) — mesmo
 // padrão de prefixo usado por Ferramentas Auxiliares (ver FERRAMENTAS_SUBTELAS
 // e resolverCaminho). "inicio" (cards Usuários/Templates/Integrações) é o
 // padrão, sem sufixo na URL; "admin" é o painel de Usuários.
-const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates"];
+const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos"];
 let configPainelAtual = "inicio";
 
 function mostrarConfigPainel(painel) {
@@ -1183,6 +1185,9 @@ function mostrarConfigPainel(painel) {
   configPainelAdmin.classList.toggle("hidden", painel !== "admin");
   configPainelIntegracoes.classList.toggle("hidden", painel !== "integracoes");
   configPainelTemplates.classList.toggle("hidden", painel !== "templates");
+  configNavContatos.classList.toggle("ativo", painel === "contatos");
+  configPainelContatos.classList.toggle("hidden", painel !== "contatos");
+  if (painel === "contatos") carregarConfigContatos();
   if (painel === "admin") { resetFormUsuario(); mostrarErroUsuarios(""); carregarAppUsuarios(); }
   if (painel === "templates") carregarTemplatesObjetivosAdmin();
   if (painel === "integracoes") carregarBasesUrsSemCliente();
@@ -1194,6 +1199,8 @@ if (configNavAdmin) {
   el("card-config-usuarios").addEventListener("click", () => irParaTela("configuracoes", { sub: "admin" }));
   el("card-config-templates").addEventListener("click", () => irParaTela("configuracoes", { sub: "templates" }));
   el("card-config-integracoes").addEventListener("click", () => irParaTela("configuracoes", { sub: "integracoes" }));
+  configNavContatos.addEventListener("click", () => irParaTela("configuracoes", { sub: "contatos" }));
+  el("card-config-contatos").addEventListener("click", () => irParaTela("configuracoes", { sub: "contatos" }));
 }
 
 const formObjetivoTemplate = el("form-objetivo-template");

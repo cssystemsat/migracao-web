@@ -13,6 +13,7 @@ declare global {
   interface Window {
     montarTelaChurn?: MontarTela;
     montarTelaDashboardCrm?: MontarTela;
+    montarTelaContatos?: MontarTela;
   }
 }
 
@@ -24,6 +25,11 @@ window.montarTelaChurn = async (container) => {
 window.montarTelaDashboardCrm = async (container) => {
   const { montarDashboardCrm } = await import("./telas/dashboard-crm/TelaDashboardCrm.montar");
   montarDashboardCrm(container);
+};
+
+window.montarTelaContatos = async (container) => {
+  const { montarContatos } = await import("./telas/contatos/TelaContatos.montar");
+  montarContatos(container);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

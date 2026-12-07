@@ -2239,3 +2239,47 @@ ganha top 6 estados, abas segmentadas e bolhas na cor da fase.
   sem custo nem infraestrutura nova. Limitação aceita: só roda quando alguém
   usa o sistema. Trocar por um agendador quando for para o servidor da empresa.
 - **Sem alerta automático** por enquanto.
+
+## Controle de contatos ativos (2026-12-07)
+
+Pedido da usuária: substituir o botão de telefone do sistema antigo
+(kanban_dashboard_dev), que só gravava a data do último contato na planilha,
+localizava o cliente pelo nome e não guardava histórico. Regras em
+`DOCUMENTACAO_FUNCIONAL.md` ("Controle de contatos ativos").
+
+- **Tabela própria (`contatos_ativos`), fora da Timeline/Histórico** (pedido
+  da usuária): é registro diário e rápido; misturar com os acontecimentos
+  encheria a Ficha. UNIQUE (cliente_id, data): um por cliente por dia, e
+  clicar de novo no mesmo dia só mexe na nota.
+- **Registrar/desfazer não vai para a auditoria.** A própria tabela guarda
+  quem e quando; seriam dezenas de registros por dia sem valor de auditoria.
+  Só a mudança de configuração é auditada.
+- **Outra pessoa clicando no mesmo dia** não troca quem registrou nem a nota
+  (o contato já conta para o cliente). Editar nota e desfazer: só quem
+  registrou ou admin, como pedido para o desfazer.
+- **Responsável = nome** (`csm_nome`/`implantador_nome`), não o login, como
+  no resto do sistema (nem todo CS tem login). O padrão do filtro e o card do
+  Dashboard usam o `nome_responsavel` do login.
+- **Grupo "implantacao"** = mesma regra de `flags_sql.fases_supervisao_do_cliente`
+  e do `emImplantacao` do front (não Ongoing, `tem_implantacao` e não
+  implantado).
+- **`contato_config` como chave → valor** (numérico, NULL = vazio), em vez de
+  uma linha com colunas: prazo por porte entra depois sem migração nova.
+- **Foto da semana no primeiro acesso** (o app não tem agendador; mesmo
+  racional das URs e da Wootric). Só a última semana fechada: semanas mais
+  antigas não têm como ser fotografadas com a carteira da época. Cache por
+  processo evita refazer a consulta a cada requisição.
+- **Supervisão:** admin, cargo Supervisor/Gestor ou quem tem fase em
+  `usuario_supervisao_fases`. Primeira vez que supervisão dá acesso a algo
+  (antes só sugeria acompanhantes de flags).
+- **Botão em JS comum (`static/js/contatos.js`), não em React:** a regra é
+  "tela nova nasce em React", mas o botão precisa morar na Ficha e no
+  Dashboard (JS antigo). Para ter um componente só, a página Contatos (React)
+  usa o mesmo botão por `window.criarBotaoContato`.
+- **Interpretações a confirmar com a usuária:**
+  - "Visão Geral" do pedido = Dashboard (tela inicial), não a Visão geral da
+    Ficha;
+  - "menu CS" = grupo CRM da lateral (não existe grupo CS);
+  - "Meta: Atingida" = as três métricas na meta;
+  - botão de contato nesta entrega: Ficha, Dashboard e página Contatos (não
+    entrou nas listas de Clientes/Controle de Marcos).

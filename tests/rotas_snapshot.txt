@@ -35,6 +35,9 @@
 /api/clientes/<int:cliente_id>/comentarios  [GET]  clientes.listar_comentarios_cliente
 /api/clientes/<int:cliente_id>/comentarios  [POST]  clientes.criar_comentario_cliente
 /api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>  [DELETE]  clientes.excluir_comentario_cliente
+/api/clientes/<int:cliente_id>/contato-hoje  [DELETE]  contatos.desfazer_contato_hoje
+/api/clientes/<int:cliente_id>/contato-hoje  [POST]  contatos.registrar_contato_hoje
+/api/clientes/<int:cliente_id>/contatos  [GET]  contatos.historico_contatos
 /api/clientes/<int:cliente_id>/descricao-implantacao  [PUT]  implantacao.salvar_descricao_implantacao_cliente
 /api/clientes/<int:cliente_id>/diagnostico-prontidao  [GET,PUT]  implantacao.api_diagnostico_prontidao
 /api/clientes/<int:cliente_id>/documentos/<tipo>  [DELETE]  clientes.excluir_documento_cliente
@@ -98,6 +101,10 @@
 /api/comando/gerar  [POST]  ferramentas.comando_gerar
 /api/comando/saldo  [GET]  ferramentas.comando_saldo
 /api/comando/upload-massa  [POST]  ferramentas.comando_upload_massa
+/api/contatos  [GET]  contatos.listar_contatos
+/api/contatos/cobertura  [GET]  contatos.cobertura_contatos
+/api/contatos/config  [GET]  contatos.ler_config_contatos
+/api/contatos/config  [PUT]  contatos.salvar_config_contatos
 /api/conversor-areas/adicionar-linha  [POST]  conversores_areas.conversor_areas_adicionar_linha
 /api/conversor-areas/campos  [GET]  conversores_areas.conversor_areas_campos
 /api/conversor-areas/editar  [POST]  conversores_areas.conversor_areas_editar
@@ -289,6 +296,7 @@
 /configuracoes/<sub>  [GET]  paginas.tela_configuracoes
 /crm/churn  [GET]  paginas.tela_churn_crm
 /crm/clientes  [GET]  paginas.tela_clientes_crm
+/crm/contatos  [GET]  paginas.tela_contatos_crm
 /crm/dashboard  [GET]  paginas.tela_dashboard_crm
 /crm/flags  [GET]  paginas.tela_flags_crm
 /crm/nps  [GET]  paginas.tela_nps_crm

@@ -97,6 +97,7 @@ const TELAS_NAV = {
   "dashboard-crm": el("tela-dashboard-crm"),
   "clientes-crm": el("tela-clientes-crm"),
   "churn-crm": el("tela-churn-crm"),
+  "contatos-crm": el("tela-contatos-crm"),
   "nps-crm": el("tela-nps-crm"),
   "flags-crm": el("tela-flags-crm"),
   "projetos-crm": el("tela-projetos-crm"),
@@ -125,6 +126,7 @@ const NAV_BOTOES = {
   "dashboard-crm": el("nav-sub-dashboard-crm"),
   "clientes-crm": el("nav-sub-clientes-crm"),
   "churn-crm": el("nav-sub-churn-crm"),
+  "contatos-crm": el("nav-sub-contatos-crm"),
   "nps-crm": el("nav-sub-nps-crm"),
   "flags-crm": el("nav-sub-flags-crm"),
   "projetos-crm": el("nav-sub-projetos-crm"),
@@ -145,6 +147,7 @@ const TELA_PARA_GRUPO_SIDEBAR = {
   "dashboard-crm": "crm",
   "clientes-crm": "crm",
   "churn-crm": "crm",
+  "contatos-crm": "crm",
   "nps-crm": "crm",
   "flags-crm": "crm",
   "projetos-crm": "crm",
@@ -180,6 +183,7 @@ const CAMINHO_POR_TELA = {
   "dashboard-crm": "/crm/dashboard",
   "clientes-crm": "/crm/clientes",
   "churn-crm": "/crm/churn",
+  "contatos-crm": "/crm/contatos",
   "nps-crm": "/crm/nps",
   "flags-crm": "/crm/flags",
   "projetos-crm": "/crm/projetos",
@@ -204,6 +208,7 @@ const TELA_POR_CAMINHO_RAIZ = {
   "/crm/dashboard": "dashboard-crm",
   "/crm/clientes": "clientes-crm",
   "/crm/churn": "churn-crm",
+  "/crm/contatos": "contatos-crm",
   "/crm/nps": "nps-crm",
   "/crm/flags": "flags-crm",
   "/crm/projetos": "projetos-crm",
@@ -520,6 +525,7 @@ const TITULO_TOPBAR_POR_TELA = {
   "dashboard-crm": "Dashboard CRM",
   "clientes-crm": "Clientes",
   "churn-crm": "Churn",
+  "contatos-crm": "Contatos",
   "nps-crm": "NPS",
   "flags-crm": "Flags",
   "projetos-crm": "Projetos",
@@ -691,6 +697,12 @@ function irParaTela(tela, opcoes) {
   if (tela === "dashboard-crm") montarIlhaReact("DashboardCrm", "dashboard-crm-raiz");
   if (tela === "clientes-crm") carregarClientesCrm();
   if (tela === "churn-crm") montarIlhaReact("Churn", "churn-raiz");
+  // Contatos (React): filtros iniciais vêm do card do Dashboard ("ver todos")
+  // e são lidos/limpos pela tela (window.contatosFiltrosIniciais).
+  if (tela === "contatos-crm") {
+    window.contatosFiltrosIniciais = opcoes.filtros || null;
+    montarIlhaReact("Contatos", "contatos-raiz");
+  }
   if (tela === "nps-crm") carregarNpsCrm();
   if (tela === "flags-crm") carregarFlagsCrm();
   if (tela === "projetos-crm") carregarProjetosCrm();
@@ -797,6 +809,7 @@ NAV_BOTOES["dashboard-ongoing"].addEventListener("click", () => irParaTela("dash
 NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("dashboard-migracao"));
 NAV_BOTOES["app-personalizado"].addEventListener("click", () => irParaTela("app-personalizado"));
 NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
+NAV_BOTOES["contatos-crm"].addEventListener("click", () => irParaTela("contatos-crm"));
 NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
 NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
 

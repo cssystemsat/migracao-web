@@ -1114,3 +1114,67 @@ class UrBase(Base):
     qtd_7d: Mapped[int | None] = mapped_column(nullable=True)
     qtd_1d: Mapped[int | None] = mapped_column(nullable=True)
     importado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+# --- Controle de contatos ativos (2026-12-07) --------------------------------
+# Regras em contatos_sql.py. O contato é do CLIENTE (qualquer pessoa que
+# registra conta pra todas as carteiras em que ele está); não entra na
+# Timeline nem no Histórico da Ficha.
+
+class ContatoAtivo(Base):
+    """Um "falei com o cliente hoje": no máximo um por cliente por dia (dia
+    local America/Sao_Paulo). Registrar de novo no mesmo dia só atualiza a
+    nota/quem registrou."""
+
+    __tablename__ = "contatos_ativos"
+    __table_args__ = (
+        UniqueConstraint("cliente_id", "data", name="uq_contatos_ativos_cliente_data"),
+        Index("ix_contatos_ativos_cliente_data", "cliente_id", text("data DESC")),
+        Index("ix_contatos_ativos_data", "data"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"))
+    data: Mapped[date] = mapped_column()
+    # NULL = importado da planilha antiga (sem autor) ou usuário excluído.
+    usuario_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    # Nome de quem registrou, guardado pra exibir mesmo sem login vinculado.
+    usuario_nome: Mapped[str] = mapped_column(default="", server_default="")
+    nota: Mapped[str] = mapped_column(Text, default="", server_default="")
+    origem: Mapped[str] = mapped_column(default="app", server_default="app")  # 'app' | 'importado_planilha'
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
+
+
+class ContatoConfig(Base):
+    """Configuração do controle de contatos, chave -> valor numérico (só admin
+    edita). Chaves em contatos_sql.CONFIG_PADRAO; valor NULL = vazio (prazo da
+    fase vazio usa o prazo padrão). Chave/valor pra caber prazo por porte
+    depois sem migração nova."""
+
+    __tablename__ = "contato_config"
+
+    chave: Mapped[str] = mapped_column(primary_key=True)
+    valor: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
+    atualizado_por: Mapped[str] = mapped_column(default="", server_default="")
+
+
+class ContatoCoberturaSemanal(Base):
+    """Foto de uma semana fechada (segunda a domingo) por responsável e grupo
+    — base do ranking futuro. Gravada no primeiro acesso depois que a semana
+    fecha (o app não tem agendador), ver contatos_sql.fechar_semanas_pendentes."""
+
+    __tablename__ = "contato_cobertura_semanal"
+    __table_args__ = (
+        UniqueConstraint("semana_inicio", "responsavel", "grupo", name="uq_contato_cobertura_semana_resp_grupo"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    semana_inicio: Mapped[date] = mapped_column(index=True)
+    responsavel: Mapped[str] = mapped_column()  # nome exibido (csm_nome/implantador_nome)
+    grupo: Mapped[str] = mapped_column()  # implantacao | onboarding | ongoing
+    total_carteira: Mapped[int] = mapped_column(default=0)
+    contatados: Mapped[int] = mapped_column(default=0)
+    pct_em_dia_no_fechamento: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)

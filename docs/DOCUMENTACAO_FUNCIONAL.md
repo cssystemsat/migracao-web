@@ -1030,3 +1030,91 @@ guardado, e a última medição de cada base vale até chegar uma nova.
     pode ser veículo parado ou rastreador com defeito).
   - Ainda sem alerta/flag automático: `urs_sql.calcular_crescimento` fica
     isolada para alimentar o alerta depois.
+
+## Controle de contatos ativos (2026-12-07)
+
+Registro diário e rápido de "falei com o cliente hoje", com histórico (cada
+contato é uma linha). Substitui o botão de telefone do sistema antigo, que só
+gravava a data do último contato na planilha (colunas K/L).
+
+- **O contato é do cliente, não da pessoa:** registrado por qualquer pessoa
+  da equipe, conta para todas as carteiras em que o cliente está. Guarda quem
+  registrou. No máximo um registro por cliente por dia (dia de Brasília).
+- **Fora da Timeline e do Histórico da Ficha.** Não usa a tag "Contato
+  ativo" dos acontecimentos. Na Ficha, aparece só o botão e o popover
+  "Últimos contatos".
+- **Só clientes ativos** (cliente com churn sai do controle).
+- **Grupo:** Implantação enquanto a implantação não foi concluída; senão a
+  fase de vida (Onboarding/Ongoing).
+- **Carteira:** cliente em implantação está na carteira do Implantador **e**
+  do CS; nos outros grupos, só na do CS. Cliente sem nenhum dos dois fica em
+  "Sem responsável".
+- **Prazo:** prazo do grupo (Configurações), se preenchido; senão o prazo
+  padrão (10 dias). Prazo por porte: ainda não.
+- **Dias** = hoje − último contato; sem registro = "Nunca".
+- **Status / cor do botão:**
+  - cinza = contato feito hoje;
+  - verde = dias abaixo de 70% do prazo;
+  - amarelo = de 70% até o prazo;
+  - vermelho = acima do prazo;
+  - vermelho escuro = acima de 3× o prazo, ou "Nunca".
+  - "Em dia" = dias ≤ prazo (cinza, verde e amarelo).
+- **Botão de contato** (o mesmo componente em todas as telas):
+  - visual (2026-12-07): a cor do status fica só num ponto de 8px, nunca no
+    fundo. Na Ficha, botão dividido no padrão do "Notas" (ordem no
+    cabeçalho: lápis, Contato, Notas, "⋯", Adicionar): ponto + telefone +
+    "Contato · há X dias" ("Contato · nunca"; depois do registro,
+    "✓ Contato hoje" em verde) e, à direita, um chevron que abre "Últimos
+    contatos". Na página Contatos e no card do Dashboard, versão compacta
+    (quadrado só com o ícone e o ponto; "Últimos contatos" abre ao parar o
+    mouse em cima). O tooltip mostra dias e prazo;
+  - clique registra o contato de hoje e fica cinza na hora, abrindo um campo
+    curto de nota opcional (até 280 caracteres; Enter salva, Esc fecha);
+  - no mesmo dia, clicar de novo abre a nota para editar ou "Desfazer". Só
+    quem registrou ou um admin edita a nota ou desfaz; os outros veem a nota;
+  - "Últimos contatos": até 10 (data, quem, nota). Registro importado aparece como "Planilha antiga";
+  - perfil Visualização só vê (não registra).
+- **Página CRM → Contatos:** lista de clientes ativos do mais atrasado ao
+  mais recente (Nunca primeiro, depois dias/prazo). Filtros: responsável
+  (padrão = usuário logado, se ele tem carteira), grupo, status ("Precisam de
+  contato" = amarelo, vermelho e vermelho escuro) e busca por nome/IdCentral.
+  Clicar no nome abre a Ficha.
+- **Aba Supervisão** (na página Contatos; admin, cargo Supervisor/Gestor ou
+  quem supervisiona alguma fase):
+  - uma tabela por grupo: Responsável | Carteira | % em dia | Contatados na
+    semana | % semana | % mês | Meta, com linha TOTAL;
+  - cards de resumo por grupo e Geral; seletor das últimas 12 semanas;
+  - clicar no responsável abre a lista dele naquele grupo;
+  - TOTAL e Geral contam cliente distinto (cliente em implantação está em
+    duas carteiras, mas conta uma vez no total);
+  - "Meta: Atingida" = as três métricas na meta ao mesmo tempo; cada
+    percentual também fica verde/vermelho contra a sua meta.
+- **Métricas:**
+  - % em dia (hoje) = clientes dentro do prazo / carteira;
+  - cobertura semanal (segunda a domingo) = clientes distintos com contato na
+    semana / carteira; cobertura mensal, idem no mês;
+  - metas iniciais: em dia 90%, semana 25%, mês 90%.
+- **Semana fechada (foto):** o app não tem agendador, então a foto da semana
+  anterior (carteira, contatados e % em dia por responsável e grupo) é
+  gravada no primeiro acesso às telas de contatos depois que a semana fecha.
+  Só a última semana fechada; semana que ninguém abriu fica sem foto. Ao ver
+  uma semana fechada, carteira/contatados/% em dia vêm da foto; a % do mês é
+  recalculada até o domingo daquela semana, com a carteira de hoje. Base para
+  o ranking futuro.
+- **Dashboard, card "Seus clientes sem contato":** clientes amarelos,
+  vermelhos e vermelho escuro do usuário logado (top 8), com o botão de
+  contato, a % em dia e a cobertura da semana dele contra as metas, e "Ver
+  todos" (abre Contatos filtrada nele, status "Precisam de contato"). Não
+  aparece para quem não tem carteira (login sem nome de responsável).
+- **Configurações → Contatos ativos** (só admin): prazo padrão, prazos por
+  fase (vazio = padrão) e as três metas. Mudança vai para a auditoria.
+- **Importação inicial** (script único, fora da Sincronizar Planilha):
+  `python -m scripts.migracoes_unicas.importar_contatos_planilha` (prévia) e
+  `--aplicar`. Lê as abas Marcos e Ongoing da planilha de CS, coluna B (nome)
+  e L (data do último contato), e cria um registro por cliente
+  (origem "importado_planilha", sem usuário). Casa pelo nome com clientes
+  ativos e lista os que não bateram, para revisão manual. Cliente nas duas
+  abas: vale a data mais recente. Rodar de novo não duplica.
+- **Ainda não:** ranking/pontos, penalizações, prazo por porte,
+  notificação/tarefa automática, ligação com flags/churn, entrada no
+  Histórico/Timeline.

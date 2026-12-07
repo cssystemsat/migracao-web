@@ -138,6 +138,11 @@ def tela_churn_crm():
     return _renderizar_shell()
 
 
+@bp.route("/crm/contatos")
+def tela_contatos_crm():
+    return _renderizar_shell()
+
+
 # NPS, Flags e Projetos da CRM — por enquanto só a página vazia.
 @bp.route("/crm/nps")
 def tela_nps_crm():

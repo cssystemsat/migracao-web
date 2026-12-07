@@ -1,0 +1,104 @@
+/* Controle de contatos ativos (2026-12-07) — static/js/contatos.js e a tela
+   React frontend/src/telas/contatos/. Cores do status: cinza = hoje, verde,
+   amarelo, vermelho, vermelho escuro (critico = >3x o prazo ou Nunca). */
+
+/* Ponto de status: a única cor do botão (fundo sempre o do btn-secondary). */
+.contato-ponto { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: var(--contato-cor, var(--cinza-300)); }
+.contato-status-carregando { --contato-cor: var(--cinza-200); }
+.contato-status-hoje { --contato-cor: var(--cinza-500); }
+.contato-status-verde { --contato-cor: #16a34a; }
+.contato-status-amarelo { --contato-cor: #ca8a04; }
+.contato-status-vermelho { --contato-cor: #dc2626; }
+.contato-status-critico { --contato-cor: #7f1d1d; }
+:root[data-theme="dark"] .contato-status-critico { --contato-cor: #f87171; }
+.contato-icone { font-size: 18px; }
+.text-success { color: var(--verde); }
+:root[data-theme="dark"] .text-success { color: var(--verde-escuro); }
+
+/* Completo (cabeçalho da Ficha): botão dividido, mesma altura do "Notas". */
+.contato-split { display: inline-flex; align-items: stretch; height: 36px; }
+.contato-split > button { height: 36px; min-height: 36px; border-radius: 8px; }
+.contato-split-principal { gap: var(--esp-2); border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; white-space: nowrap; }
+.contato-split-chevron { width: 32px; padding: 0; margin-left: -1px; border-top-left-radius: 0 !important; border-bottom-left-radius: 0 !important; }
+.contato-split-chevron .material-symbols-outlined { font-size: 18px; }
+.contato-split-principal[aria-disabled="true"], .contato-compacto[aria-disabled="true"] { cursor: default; }
+
+/* Compacto (listas e card): quadrado como o lápis, ponto no canto. */
+.contato-compacto-wrap { display: inline-flex; }
+.contato-compacto { position: relative; width: 32px; height: 32px; min-height: 32px; padding: 0; border-radius: 8px; }
+.contato-compacto .contato-ponto { position: absolute; top: 4px; right: 4px; }
+
+/* Texto colorido do status (coluna "dias" das listas). */
+.contato-texto-hoje { color: var(--cinza-500); }
+.contato-texto-verde { color: var(--verde); }
+.contato-texto-amarelo { color: var(--amarelo); }
+.contato-texto-vermelho { color: var(--vermelho); }
+.contato-texto-critico { color: var(--vermelho); font-weight: 600; }
+
+/* Popover (nota / últimos contatos) */
+.contato-popover {
+  position: fixed; z-index: 1200;
+  width: 300px; max-width: calc(100vw - 16px);
+  padding: var(--esp-3);
+  background: var(--painel); color: var(--cinza-900);
+  border: 1px solid var(--cinza-200); border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+  font-size: 13px;
+}
+.contato-popover-titulo { font-weight: 600; margin-bottom: var(--esp-2); }
+.contato-popover-texto { margin: 0; color: var(--cinza-700); white-space: pre-wrap; }
+.contato-popover-aviso { margin: var(--esp-2) 0 0; color: var(--cinza-500); font-size: 12px; }
+.contato-nota-input { width: 100%; box-sizing: border-box; }
+.contato-nota-acoes { display: flex; justify-content: flex-end; gap: var(--esp-2); margin-top: var(--esp-2); }
+.contato-historico-lista { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.contato-historico-lista li { padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200); }
+.contato-historico-lista li:first-child { border-top: none; padding-top: 0; }
+.contato-historico-topo { display: flex; justify-content: space-between; gap: var(--esp-2); }
+.contato-historico-topo span { color: var(--cinza-500); }
+.contato-historico-nota { margin-top: var(--esp-1); color: var(--cinza-700); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Card do Dashboard */
+.contatos-card-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--esp-4); flex-wrap: wrap; margin-bottom: var(--esp-3); }
+.contatos-card-topo h3 { margin: 0; }
+.contatos-card-metricas { display: flex; gap: var(--esp-4); }
+.contatos-card-metrica { display: flex; flex-direction: column; align-items: flex-end; }
+.contatos-card-metrica-valor { font-size: 18px; font-weight: 600; }
+.contatos-card-metrica-rotulo { font-size: 12px; color: var(--cinza-500); }
+.contatos-card-metrica.meta-ok .contatos-card-metrica-valor { color: var(--verde); }
+.contatos-card-metrica.meta-abaixo .contatos-card-metrica-valor { color: var(--vermelho); }
+.contatos-card-lista { list-style: none; margin: 0; padding: 0; }
+.contatos-card-item { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-1) 0; }
+.contatos-card-nome { flex: 1; min-width: 0; padding: 0; border: none; background: none; color: var(--cinza-900); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contatos-card-nome:hover { text-decoration: underline; }
+.contatos-card-dias { font-size: 12px; white-space: nowrap; }
+.contatos-card-rodape { display: flex; justify-content: flex-end; margin-top: var(--esp-2); }
+
+/* Configurações */
+.config-contatos-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--esp-4); margin: var(--esp-4) 0; }
+.config-contatos-campo { display: flex; flex-direction: column; gap: var(--esp-1); }
+.config-contatos-rotulo { font-weight: 600; font-size: 13px; }
+.config-contatos-campo small { color: var(--cinza-500); }
+
+/* Página Contatos (React) */
+.contatos-abas { display: flex; gap: var(--esp-2); margin-bottom: var(--esp-4); }
+.contatos-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+.contatos-tabela th, .contatos-tabela td { padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--cinza-200); text-align: left; vertical-align: middle; }
+.contatos-tabela th { color: var(--cinza-500); font-weight: 600; font-size: 12px; white-space: nowrap; }
+.contatos-tabela td.num, .contatos-tabela th.num { text-align: right; white-space: nowrap; }
+.contatos-tabela tr.total td { font-weight: 600; background: var(--cinza-100); }
+.contatos-link { padding: 0; border: none; background: none; color: var(--cinza-900); text-align: left; font-weight: 500; }
+.contatos-link:hover { text-decoration: underline; }
+.contatos-sub { display: block; color: var(--cinza-500); font-size: 12px; }
+.contatos-nota { color: var(--cinza-700); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contatos-meta-ok { color: var(--verde); font-weight: 600; }
+.contatos-meta-abaixo { color: var(--vermelho); font-weight: 600; }
+.contatos-grupo { margin-bottom: var(--esp-5); }
+.contatos-grupo h3 { margin: 0 0 var(--esp-2); }
+.contatos-resumo { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--esp-3); margin-bottom: var(--esp-5); }
+.contatos-resumo-card { padding: var(--esp-3) var(--esp-4); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.contatos-resumo-card h4 { margin: 0 0 var(--esp-2); font-size: 13px; }
+.contatos-resumo-card dl { display: grid; grid-template-columns: 1fr auto; gap: var(--esp-1) var(--esp-3); margin: 0; font-size: 12px; }
+.contatos-resumo-card dt { color: var(--cinza-500); }
+.contatos-resumo-card dd { margin: 0; text-align: right; }
+.contatos-aviso { margin: 0 0 var(--esp-3); color: var(--cinza-500); font-size: 12px; }
+.contatos-tabela-wrap { overflow-x: auto; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); }

@@ -174,6 +174,9 @@ async function carregarDashboardNovo() {
     insights.innerHTML = "";
     // Atrasados/Parados/Tempo nos marcos/Funil são de marcos = onboarding:
     // moraram pro Dashboard de Onboarding (carregarDashboardOnboarding).
+    // Contatos ativos (2026-12-07): card do usuário logado, carrega sozinho
+    // e só aparece se ele tem carteira (static/js/contatos.js).
+    insights.appendChild(construirCardContatosDashboard());
     insights.appendChild(renderDashboardFlags(clientes.filter((c) => !clienteCancelado(c))));
     insights.appendChild(renderDashboardVeiculosStatus(data));
   } catch (err) {

@@ -327,6 +327,11 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
     const acoes = document.createElement("div");
     acoes.className = "ficha-header-acoes";
     acoes.appendChild(construirFichaEngrenagem(implantacao, migracao));
+    // Botão de contato ativo (2026-12-07, static/js/contatos.js): só cliente
+    // ativo; o popover de últimos contatos é tudo que vai pra Ficha.
+    if (implantacao && implantacao.id && !clienteCancelado(implantacao)) {
+      acoes.appendChild(criarBotaoContato({ cliente_id: implantacao.id }, { variante: "completo" }));
+    }
     if (implantacao && painelNotasHabilitado()) acoes.appendChild(construirBotaoNotasCabecalho(implantacao));
     if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral, implantacao));
     // "Adicionar" cria coisas — não aparece pro perfil Visualização.

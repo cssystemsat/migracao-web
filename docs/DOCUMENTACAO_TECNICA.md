@@ -901,3 +901,29 @@ mudar a escala, alterar só essa variável.
 - **Migração:** `c8e1f4a7d2b9`. Depois dela:
   `python -m scripts.migracoes_unicas.preencher_base_ssx [--aplicar]`
   (preenche a partir de `dados_planilha["_chave_planilha"]`).
+
+## Controle de contatos ativos (2026-12-07)
+
+- **Código:** `contatos_sql.py` (todas as regras: grupo, carteira, prazo,
+  status, métricas, foto da semana, importação), `rotas/contatos.py`,
+  `static/js/contatos.js` (botão único, card do Dashboard, Configurações) +
+  `static/css/contatos.css`, tela React `frontend/src/telas/contatos/`
+  (`window.montarTelaContatos`, container `#contatos-raiz`, rota
+  `/crm/contatos`, tela `contatos-crm` no roteador). Filtros iniciais da tela
+  vêm de `irParaTela("contatos-crm", { filtros })` →
+  `window.contatosFiltrosIniciais`.
+- **Ponte antigo → React:** `window.criarBotaoContato(estado, { aoMudar })`
+  devolve o elemento do botão; o React o monta por `ref`
+  (`BotaoContato.tsx`).
+- **Tabelas:** `contatos_ativos` (UNIQUE cliente_id+data; índices
+  (cliente_id, data desc) e (data)), `contato_config` (chave → valor),
+  `contato_cobertura_semanal` (UNIQUE semana_inicio+responsavel+grupo; linha
+  "TOTAL" por grupo). Dia local por `ZoneInfo("America/Sao_Paulo")`.
+- **Rotas:** `POST`/`DELETE /api/clientes/<id>/contato-hoje`,
+  `GET /api/clientes/<id>/contatos?limite=` (também devolve o `estado` do
+  botão), `GET /api/contatos?responsavel=&grupo=&status=a,b&busca=&limite=&metricas=1`
+  (devolve também `eu`, `responsaveis`, `pode_supervisionar`),
+  `GET /api/contatos/cobertura?semana=AAAA-MM-DD` (supervisor/admin),
+  `GET`/`PUT /api/contatos/config` (admin).
+- **Migração:** `e3b7c1d9a5f2` (só cria; já insere a config inicial). Depois:
+  `python -m scripts.migracoes_unicas.importar_contatos_planilha [--aplicar]`.
