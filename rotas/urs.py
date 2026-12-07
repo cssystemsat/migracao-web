@@ -3,6 +3,7 @@ pra Ficha. O comando `flask importar-urs` fica em app.py."""
 import threading
 import time
 import uuid
+from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, request, session
 
@@ -31,7 +32,9 @@ def _executar_importacao(job_id, completo, usuario):
         estado = {"status": "erro", "error": str(e)}
     with IMPORTACAO_URS_LOCK:
         IMPORTACAO_URS_JOBS[job_id].update(estado, fim=time.time())
-    if estado["status"] == "concluido":
+    # A automática não vai pra auditoria (seriam ~4 registros por dia sem
+    # ação de ninguém); a manual sim.
+    if estado["status"] == "concluido" and usuario.get("app_usuario_id"):
         # registrar_acao lê o usuário da sessão: recria um contexto de requisição.
         import app as _app
         with _app.app.test_request_context():
@@ -43,20 +46,55 @@ def _executar_importacao(job_id, completo, usuario):
             )
 
 
+def _iniciar_importacao(completo, usuario):
+    """Inicia a importação em segundo plano (ou devolve a que já está
+    rodando). -> (job_id, ja_rodando)."""
+    with IMPORTACAO_URS_LOCK:
+        rodando = next((jid for jid, j in IMPORTACAO_URS_JOBS.items() if j["status"] == "rodando"), None)
+        if rodando:
+            return rodando, True
+        job_id = uuid.uuid4().hex
+        IMPORTACAO_URS_JOBS[job_id] = {"status": "rodando", "inicio": time.time(), "automatica": usuario is None}
+    usuario = usuario or {"app_usuario_nome": "Importação automática"}
+    threading.Thread(target=_executar_importacao, args=(job_id, completo, usuario), daemon=True).start()
+    return job_id, False
+
+
+# Importação automática (decisão de 2026-12-07): sem agendador, mesmo padrão
+# da Wootric — abrir a Ficha dispara uma importação incremental em segundo
+# plano se a última tem mais de INTERVALO_AUTOMATICO. ESPERA_APOS_TENTATIVA
+# evita disparar a cada Ficha aberta quando a importação está falhando
+# (planilha sem permissão, por exemplo).
+INTERVALO_AUTOMATICO = timedelta(hours=6)
+ESPERA_APOS_TENTATIVA = 30 * 60
+_ultima_tentativa_automatica = 0.0
+
+
+def _disparar_importacao_automatica_se_preciso():
+    global _ultima_tentativa_automatica
+    if time.time() - _ultima_tentativa_automatica < ESPERA_APOS_TENTATIVA:
+        return
+    try:
+        ultima = urs_sql.ultima_importacao_em()
+    except Exception:
+        return
+    if ultima is not None:
+        if ultima.tzinfo is None:  # SQLite devolve sem fuso
+            ultima = ultima.replace(tzinfo=timezone.utc)
+        if datetime.now(timezone.utc) - ultima < INTERVALO_AUTOMATICO:
+            return
+    _ultima_tentativa_automatica = time.time()
+    _iniciar_importacao(False, None)
+
+
 @bp.route("/api/admin/urs/importar", methods=["POST"])
 def importar_urs():
     if not _sou_admin():
         return jsonify(ok=False, error="Apenas administradores podem importar URs."), 403
     completo = bool((request.get_json(silent=True) or {}).get("completo"))
-    with IMPORTACAO_URS_LOCK:
-        rodando = next((jid for jid, j in IMPORTACAO_URS_JOBS.items() if j["status"] == "rodando"), None)
-        if rodando:
-            return jsonify(ok=True, job_id=rodando, ja_rodando=True)
-        job_id = uuid.uuid4().hex
-        IMPORTACAO_URS_JOBS[job_id] = {"status": "rodando", "inicio": time.time()}
     usuario = {k: session.get(k) for k in ("app_usuario_id", "app_usuario_nome", "app_usuario_perfil")}
-    threading.Thread(target=_executar_importacao, args=(job_id, completo, usuario), daemon=True).start()
-    return jsonify(ok=True, job_id=job_id)
+    job_id, ja_rodando = _iniciar_importacao(completo, usuario)
+    return jsonify(ok=True, job_id=job_id, ja_rodando=ja_rodando)
 
 
 @bp.route("/api/admin/urs/importar/<job_id>", methods=["GET"])
@@ -83,6 +121,7 @@ def _cliente_ou_404(cliente_id):
 def urs_cliente(cliente_id):
     if not _cliente_ou_404(cliente_id):
         return jsonify(ok=False, error="Cliente não encontrado."), 404
+    _disparar_importacao_automatica_se_preciso()
     return jsonify(ok=True, **urs_sql.ultimas_urs_cliente(cliente_id))
 
 

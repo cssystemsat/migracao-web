@@ -885,6 +885,11 @@ mudar a escala, alterar só essa variável.
   `INSERT ... ON CONFLICT DO UPDATE` (Postgres e SQLite), em lotes de 1000.
   `pct_desatualizadas` é calculado na importação; diferenças e % da base,
   na consulta.
+- **Execução:** sempre em thread (status em memória,
+  `GET /api/admin/urs/importar/<job_id>`), porque a primeira importação passa
+  do tempo limite de requisição do Render. Disparo automático em
+  `GET /api/clientes/<id>/urs` quando `max(ur_comunicacao.importado_em)` tem
+  mais de 6 h (`rotas/urs.py`, INTERVALO_AUTOMATICO).
 - **Última medição:** `DISTINCT ON (cliente_id)` no Postgres, MAX+join no
   SQLite (`_ultimas_por_cliente`).
 - **Rotas:**

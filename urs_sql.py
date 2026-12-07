@@ -296,6 +296,14 @@ def ligar_base_ao_cliente(cliente_id, base_ssx, sessao=None):
             _aplicar(s)
 
 
+def ultima_importacao_em():
+    """Momento da última gravação de URs (None se nunca houve). Toda
+    importação regrava ao menos as linhas da última data, então isto sempre
+    avança quando uma importação termina bem."""
+    with obter_sessao_leitura() as sessao:
+        return sessao.execute(select(func.max(UrComunicacao.importado_em))).scalar()
+
+
 # --- leitura --------------------------------------------------------------
 
 def _comunicacao_para_dict(r):

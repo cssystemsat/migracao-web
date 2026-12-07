@@ -144,5 +144,37 @@ class CrescimentoTest(unittest.TestCase):
         self.assertEqual((r["situacao"], r["pct_real"]), ("queda", None))
 
 
+class ImportacaoAutomaticaTest(unittest.TestCase):
+    """Regra do disparo automático (rotas/urs.py), sem thread nem planilha."""
+
+    def setUp(self):
+        import rotas.urs as ru
+        self.ru = ru
+        ru._ultima_tentativa_automatica = 0.0
+        p = patch.object(ru, "_iniciar_importacao")
+        self.iniciar = p.start()
+        self.addCleanup(p.stop)
+
+    def _com_ultima(self, ultima):
+        with patch.object(urs_sql, "ultima_importacao_em", return_value=ultima):
+            self.ru._disparar_importacao_automatica_se_preciso()
+
+    def test_dispara_quando_antiga_ou_nunca_importou(self):
+        from datetime import datetime, timedelta, timezone
+        self._com_ultima(datetime.now(timezone.utc) - timedelta(hours=7))
+        self.assertEqual(self.iniciar.call_count, 1)
+        self.ru._ultima_tentativa_automatica = 0.0
+        self._com_ultima(None)
+        self.assertEqual(self.iniciar.call_count, 2)
+
+    def test_nao_dispara_quando_recente_nem_logo_apos_tentativa(self):
+        from datetime import datetime, timedelta, timezone
+        self._com_ultima(datetime.now() - timedelta(hours=1))  # sem fuso, como no SQLite
+        self.assertEqual(self.iniciar.call_count, 0)
+        self._com_ultima(None)
+        self._com_ultima(None)  # 2ª dentro dos 30 min de espera
+        self.assertEqual(self.iniciar.call_count, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -994,7 +994,10 @@ guardado, e a última medição de cada base vale até chegar uma nova.
   Base SSX dele e liga todas as linhas da base. Nunca cria cliente. Um
   cliente que já tem outra base é recusado; para trocar, edita-se na Ficha.
   Trocar ou apagar o Base SSX na Ficha também religa ou solta as linhas.
-- **Importação:** manual por enquanto (botão "Importar URs" em Configurações
+- **Importação automática:** abrir a Ficha de um cliente dispara, em segundo
+  plano, uma importação das datas novas se a última tem mais de 6 horas
+  (tentativa falha espera 30 min para tentar de novo). Não entra na auditoria.
+- **Importação manual:** botão "Importar URs" em Configurações
   → Integrações, só admin, ou `flask importar-urs`). A primeira traz o
   histórico inteiro; as seguintes, só as datas a partir da última já
   importada (`--completo` reimporta tudo). Rodar de novo não duplica.

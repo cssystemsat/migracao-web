@@ -2234,4 +2234,8 @@ ganha top 6 estados, abas segmentadas e bolhas na cor da fase.
   mal formatadas), "DATA" (duplicada), Dif/Percent (recalculados).
 - **Vincular em Configurações nunca cria cliente**, e recusa cliente que já
   tem outra base (troca só pela Ficha, para não sobrescrever por engano).
-- **Sem agendamento e sem alerta automático** por enquanto.
+- **Importação automática ao abrir a Ficha** (opção 1 escolhida pela
+  usuária, em vez de Cron Job no Render ou agendador externo): a cada 6 h,
+  sem custo nem infraestrutura nova. Limitação aceita: só roda quando alguém
+  usa o sistema. Trocar por um agendador quando for para o servidor da empresa.
+- **Sem alerta automático** por enquanto.
