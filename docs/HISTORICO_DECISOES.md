@@ -2057,3 +2057,14 @@ da divisão do `script.js`, cada um num commit.
   menu antigo no `style.css`: `.menu-lateral`, `.menu-grupo`,
   `.menu-cabecalho`, `.menu-seta` e `.menu-conteudo`. As `.titulo-*` e
   `.botoes` ficaram, porque ainda são usadas.
+- **Comentários "ver X em script.js":** cerca de 40 comentários em
+  `app.py`, `clientes_sql.py`, `conversorkml.py`, `migracoes_sql.py`,
+  `style.css` e `index.html` apontavam para o `script.js`, que não existe
+  mais. Agora apontam para o arquivo certo em `static/js/` (conferido função
+  a função). Três descreviam coisas que já não existiam e foram reescritos:
+  o do `ficha-sidebar-nome` (o card saiu; as regras ficaram sem efeito), o do
+  mapa do CRM (as bolhas usam `CRM_UF_LABEL_POINTS` sobre o
+  `brasil-estados.svg`, não mais centroides aproximados) e o do modal
+  `overlay-liberar-planilha` (que falava de outro modal). Só comentários:
+  nenhum código mudou. Ficam de fora a documentação (registro histórico) e
+  as menções ao "quebra-string" do script.js, que descrevem a história.

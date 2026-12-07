@@ -1031,7 +1031,7 @@ table.tabela-credenciais th { background: var(--cinza-100); }
 .form-credencial-botoes .btn-primary { width: auto; margin-top: 0; }
 
 /* Pop-up "tem registro com erro" do conversor KML→SSX (ver baixarConversao em
-   script.js). Visual de alerta próprio em vez do modal genérico: ícone +
+   static/js/conversores/kml.js). Visual de alerta próprio em vez do modal genérico: ícone +
    ações empilhadas em ordem de risco (ação segura em destaque no topo). */
 .modal-aviso-erro { max-width: 352px; padding: 19px; position: relative; gap: 0; }
 .modal-aviso-erro-fechar {
@@ -1174,7 +1174,7 @@ table.tabela-credenciais th { background: var(--cinza-100); }
 .notif-vazio { padding: 28px 13px; text-align: center; color: var(--cinza-500); font-size: 0.82rem; }
 
 /* Autocomplete de @menção — usado no composer do Feed e no input de
-   comentário (ver attachMentionAutocomplete em script.js). */
+   comentário (ver attachMentionAutocomplete em static/js/equipe.js). */
 .mention-campo { position: relative; }
 .mention-dropdown {
   position: absolute;
@@ -1649,7 +1649,7 @@ table.tabela-saida tr.linha-clicavel:hover td { background: #ede9fe; }
 .veiculo-comando-input:hover, .veiculo-comando-input:focus { background: var(--painel); border-color: var(--cinza-500); }
 
 /* Linha de filtro "contém" por coluna, estilo Excel (ver trFiltros em
-   script.js) — fica embaixo do cabeçalho ordenável. Não acompanha o sticky
+   static/js/migracao.js) — fica embaixo do cabeçalho ordenável. Não acompanha o sticky
    da 1ª linha do cabeçalho (ficaria sobreposta nela ao rolar); rola com o
    corpo da tabela mesmo, é a opção mais simples e sem depender de altura
    calculada do cabeçalho de cima. */
@@ -1908,7 +1908,7 @@ table.tabela-saida tr.linha-status-sem-rastreador:hover td { background: #e5e7eb
 
 /* Resumo compacto que substitui a grade de 30 campos depois de aplicado o
    mapeamento — é o que libera espaço de verdade pra tabela (ver
-   btnConvcliMapear em script.js). */
+   btnConvcliMapear em static/js/conversores/clientes.js). */
 .convcli-mapa-resumo { display: flex; align-items: center; gap: 11px; margin: 5px 0 3px; }
 .convcli-mapa-resumo button { width: auto; padding: 5px 13px; margin-top: 0; }
 
@@ -2009,7 +2009,7 @@ table.tabela-saida tr.linha-status-sem-rastreador:hover td { background: #e5e7eb
 /* Área de trabalho da tabela (Conversor de Clientes): tudo ANTES dela (passos
    1/2/3, toolbar, resumo da validação) rola normal e pode sair de vista — só
    a partir daqui a tela vira uma "mesa de trabalho" própria, com a altura
-   setada via JS (ver ajustarAlturaConvcliTabelaArea em script.js, que mede
+   setada via JS (ver ajustarAlturaConvcliTabelaArea em static/js/conversores/clientes.js, que mede
    main.conteudo) pra ocupar o espaço visível da tela sem crescer com a
    quantidade de linhas. Coluna flex: o wrap da tabela cresce (flex:1) e o
    rodapé (paginação + baixar) tem altura fixa — min-height:0 no item que
@@ -2699,9 +2699,9 @@ table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef
    (fundo sutil, cantos arredondados), com o nome em destaque. Sem o
    botão de alternar cliente do mockup (↕) — a busca global (Ctrl+K) já
    cobre essa troca. */
-/* Tirado por pedido — o elemento continua no DOM (ficha-sidebar-nome é
-   atualizado por script.js em todo load da Ficha) só escondido via CSS, pra
-   não quebrar esse código sem motivo. */
+/* Tirado por pedido — o elemento continua no DOM (ficha-sidebar-nome era
+   atualizado em todo load da Ficha) só escondido via CSS. Em 06/12/2026 o card não existe mais no
+   index.html nem no JS: estas regras ficaram sem efeito. */
 .sidebar-cliente-card { display: none; }
 :root[data-theme="dark"] .sidebar-cliente-card { background: var(--cinza-100); }
 .sidebar-cliente-topo { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -3574,10 +3574,9 @@ table.crm-clientes-tabela .crm-clientes-linha { cursor: pointer; }
 table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza-100); }
 :root[data-theme="dark"] table.crm-clientes-tabela .crm-clientes-linha:hover td { background: #1e2a42; }
 
-/* Dashboard CRM: mapa de clientes por estado — bolhas posicionadas por
-   coordenada aproximada do centro de cada UF (ver CRM_UF_CENTROIDES em
-   script.js), sem contorno fiel do Brasil (mapa simplificado, não um SVG
-   geográfico preciso). */
+/* Dashboard CRM: mapa de clientes por estado — bolhas posicionadas no
+   ponto de rótulo de cada UF do static/brasil-estados.svg (ver
+   CRM_UF_LABEL_POINTS em static/js/crm.js), sobre o mapa desse SVG. */
 .crm-mapa-card { grid-column: 1 / -1; }
 .crm-mapa-abas { display: flex; gap: 8px; margin-bottom: 12px; }
 .crm-mapa-aba {
@@ -3840,7 +3839,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .ficha-objetivo-subatividade button { width: auto; margin: 0; padding: 3px 6px; flex-shrink: 0; }
 .ficha-objetivo-sem-subatividades { margin: 5px 0; }
 /* Conclusão/prazo do objetivo — sempre manuais e independentes das
-   sub-atividades (ver objetivoImplantacaoFeito em script.js). Linha meta
+   sub-atividades (ver objetivoImplantacaoFeito em static/js/ficha-abas.js). Linha meta
    solta, sem caixa/fundo — mesmo espírito direto do .marco-resumo, em vez
    de um bloco destacado chamando mais atenção que o próprio objetivo. */
 .ficha-objetivo-controle { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0; padding: 0 2px; }
@@ -4352,7 +4351,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .ficha-alertas .alerta-item:last-child { border-bottom: none; }
 
 /* Chamados de suporte (ssxdesk) — bloco "Chamados abertos" da Visão Geral e
-   sub-aba "Suporte" do Histórico (ver construirLinhaChamado em script.js). */
+   sub-aba "Suporte" do Histórico (ver construirLinhaChamado em static/js/ficha.js). */
 .ficha-chamados-lista { display: flex; flex-direction: column; gap: 6px; }
 .ficha-chamado-item { border: 1px solid var(--cinza-200); border-radius: 10px; overflow: hidden; }
 .ficha-chamado-cabecalho {
@@ -4374,7 +4373,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .ficha-chamado-descricao { margin: 6px 0 0; font-size: 0.85rem; white-space: pre-wrap; }
 
 /* Avaliações de NPS (Wootric) — bloco "Avaliações NPS" da Visão Geral (ver
-   construirFichaWootricCard em script.js). Mesma família visual do
+   construirFichaWootricCard em static/js/ficha.js). Mesma família visual do
    .stat-tile/.info-item (cantos arredondados, sombra leve, barra de
    destaque à esquerda) — aqui a cor da barra e do score vêm da faixa NPS
    (detrator/neutro/promotor) em vez de --tile-accent fixo. */
@@ -4723,7 +4722,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 .feed-avatar-robo { background: var(--amarelo); font-size: 1.2rem; }
 .feed-post-aniversario { border-color: #bbf7d0; background: #ecfdf3; }
 /* Breve destaque ao chegar numa publicação específica vinda de uma
-   notificação (ver feedFocarPost em script.js) — some sozinho depois de
+   notificação (ver feedFocarPost em static/js/equipe.js) — some sozinho depois de
    alguns segundos, não é um estado permanente do post. */
 .feed-post-destacado { outline: 2px solid var(--azul); outline-offset: 2px; transition: outline-color 2s ease; }
 .feed-post-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
@@ -4825,7 +4824,7 @@ table.churn-tabela th, table.churn-tabela td { max-width: 220px; white-space: no
 
 /* gap: 24px substitui o espaço que antes vinha de .ficha-timeline-conector
    (height: 24px, removido — virou só um badge posicionado por cima do
-   traçado SVG, ver atualizarTimelineCaminhoVisual em script.js). */
+   traçado SVG, ver atualizarTimelineCaminhoVisual em static/js/ficha-historico.js). */
 .ficha-timeline-caminho { display: flex; flex-direction: column; gap: 24px; position: relative; }
 .ficha-timeline-caminho > .placeholder { padding: 8px 0 13px; }
 
@@ -5594,7 +5593,7 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
      .filtro-check          checkbox com texto
      .filtros-acoes         contador e botões, sempre à direita
    Filtro ativo (≠ "Todos"/vazio) fica em teal e aparece "Limpar filtros"
-   (ver filtrosAtualizarEstado em script.js).
+   (ver filtrosAtualizarEstado em static/js/nucleo.js).
    ===================================================================== */
 .filtros {
   display: flex;

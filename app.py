@@ -249,7 +249,7 @@ def exigir_login_app():
 
 
 # Intervalo mínimo entre gravações de ultimo_acesso pela mesma sessão — o
-# heartbeat do navegador (60s, ver presencaIniciar em script.js) passa por
+# heartbeat do navegador (60s, ver presencaIniciar em static/js/equipe.js) passa por
 # aqui também, então 45s garante ~1 UPDATE por minuto por sessão.
 PRESENCA_INTERVALO_SEG = 45
 
@@ -693,7 +693,7 @@ def _perfil_pessoal(usuario_doc):
 
 
 # Folga confortável abaixo do limite de ~1MB por documento do Firestore — a foto
-# já chega redimensionada/comprimida pelo navegador (ver script.js), isso aqui é
+# já chega redimensionada/comprimida pelo navegador (ver o recorte, fotoCorteCanvas, em static/js/usuarios.js), isso aqui é
 # só um teto de segurança contra um upload gigante escapar do redimensionamento.
 FOTO_PERFIL_MAX_CHARS = 700_000
 
@@ -1418,7 +1418,7 @@ def _renderizar_shell(ficha_abas_iniciais=None):
 def _abas_ficha_do_cliente(cliente):
     """Quais abas opcionais da Ficha o cliente tem — derivado do cadastro
     (tem_implantacao/fase_entrada) e de ter ou já ter tido migração. MESMA
-    regra de abasFichaDoCliente / clienteUsaMarcos em static/script.js."""
+    regra de abasFichaDoCliente / clienteUsaMarcos em static/js/ficha.js e static/js/nucleo.js."""
     tem_implantacao = cliente.get("tem_implantacao", True) is not False
     return {
         "idcentral": cliente["idcentral"],
@@ -1441,7 +1441,7 @@ def index():
 
 # As 3 rotas abaixo servem o mesmo shell de "/" — quem decide o que mostrar é o
 # JS, lendo window.location.pathname (ver "NAVEGAÇÃO PRINCIPAL" em
-# static/script.js). É isso que faz o botão Voltar/Avançar do navegador
+# static/js/navegacao.js). É isso que faz o botão Voltar/Avançar do navegador
 # funcionar entre as telas em vez de cair na tela de login. Cada uma tem seu
 # próprio endpoint (em vez de todas empilhadas em "index") pra não confundir
 # os "url_for('index')" já usados nos redirects de login.
@@ -2095,8 +2095,8 @@ def excluir_modelo_comando(comando_id):
 # "NPS" segue o mesmo racional de "Suporte": setor normal (aparece no filtro
 # e é selecionável num acontecimento manual), mas na prática é atribuído
 # automaticamente aos eventos sintéticos de avaliação da Wootric — ver
-# construirEventosSinteticosWootric em script.js. Ordem precisa bater com
-# IMPLANTACAO_SETORES em script.js.
+# construirEventosSinteticosWootric em static/js/ficha-historico.js. Ordem precisa bater com
+# IMPLANTACAO_SETORES em static/js/implantacao.js.
 # "CS" (2026-12-01): acompanhamento do CS de onboarding/ongoing — era
 # "CSM" na aba Fricção da planilha.
 IMPLANTACAO_SETORES = ["Implantação", "CS", "Migração", "Suporte", "Comercial", "Treinamento", "Financeiro", "NPS"]
@@ -2106,7 +2106,7 @@ IMPLANTACAO_SETORES = ["Implantação", "CS", "Migração", "Suporte", "Comercia
 # "Suporte"/"NPS" NÃO entram aqui de propósito: são atribuídas
 # automaticamente só aos eventos sintéticos (chamados do ssxdesk/avaliações
 # da Wootric), nunca escolhidas à mão — ver construirEventosSinteticosChamados
-# e construirEventosSinteticosWootric em script.js.
+# e construirEventosSinteticosWootric em static/js/ficha-historico.js.
 EVENTO_TAGS = [
     "Operação", "Migração", "Fricção", "Sugestão de desenvolvimento", "Travamento", "Problema",
     "Comercial", "Treinamento", "Financeiro",
@@ -6037,7 +6037,7 @@ VEICULOS_POR_PAGINA_PADRAO = 100
 VEICULOS_POR_PAGINA_MAXIMO = 500
 # Mesma lista de migracoes_sql._COLUNAS_FILTRAVEIS_POR_COLUNA — cada uma vira
 # um query param "col_<campo>" (caixa de filtro "contém" estilo Excel, ver
-# trFiltros em script.js).
+# trFiltros em static/js/migracao.js).
 VEICULOS_COLUNAS_FILTRAVEIS = [
     "cliente", "veiculo", "equipamento", "id_equipamento", "apn", "ls_apn",
     "numero_linha", "comando", "ultima_comunicacao",
@@ -10246,7 +10246,7 @@ def _feed_imagens_validas(data):
 def _feed_notificar_mencionados(data, entidade_id, origem_usuario_id, origem_usuario_nome):
     """`mencionados` vem do autocomplete do @ no Feed (lista de ids de
     usuário escolhidos ao digitar, não um parse do texto livre — ver
-    static/script.js, attachMentionAutocomplete). Ids inválidos ou repetidos
+    static/js/equipe.js, attachMentionAutocomplete). Ids inválidos ou repetidos
     são só ignorados, nunca erro — a publicação não deve falhar por isso."""
     ids = data.get("mencionados") or []
     if not isinstance(ids, list):
@@ -10314,7 +10314,7 @@ def listar_feed():
 def obter_post_feed(post_id):
     """Pra abrir uma publicação específica a partir de uma notificação do
     sininho quando ela não está entre as últimas carregadas na tela (ver
-    feedFocarPost em script.js)."""
+    feedFocarPost em static/js/equipe.js)."""
     post = feed_sql.buscar_post_completo(post_id, session.get("app_usuario_id", ""), _sou_admin())
     if not post:
         return jsonify(ok=False, error="Publicação não encontrada ou removida."), 404

@@ -6,7 +6,7 @@ pra Usuario (nullable — nem todo CS/vendedor tem login). `resolver_responsavel
 é o ponto único que resolve nome -> (usuario_id ou None, nome denormalizado),
 reusado tanto por criar/atualizar_cliente quanto pela sincronização da
 planilha de CS. O dropdown da tela manda o NOME (não o id — confirmado em
-static/script.js, popularSelectUsuariosPorArea: `opt.value = u.nome`), então
+static/js/implantacao.js, popularSelectUsuariosPorArea: `opt.value = u.nome`), então
 hoje só o caminho "resolver por nome" é exercido de verdade.
 """
 from datetime import date, datetime

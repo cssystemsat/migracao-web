@@ -31,7 +31,7 @@ Com valores padrão para campos obrigatórios ausentes:
 
 O GeoIntegrationCode informado no KML (ExtendedData ou bloco {{...}}) é mantido;
 quando ausente, é gerado pela fórmula "Grupo_Nome_número" (ver gerar_geo_code).
-Mesmas regras do conversor da página (static/script.js), que é o usado pela ferramenta web.
+Mesmas regras do conversor da página (static/js/conversores/kml.js), que é o usado pela ferramenta web.
 """
 
 import argparse
@@ -218,7 +218,7 @@ def montar_placemark(placemark, config, indice):
     validação: os problemas são acumulados em registro['erros'] para que o
     chamador (CLI ou UI) decida o que fazer com cada registro.
 
-    Mesmas regras do conversor da página (static/script.js) e do Universidade Systemsat.
+    Mesmas regras do conversor da página (static/js/conversores/kml.js) e do Universidade Systemsat.
     """
     erros = []
     avisos = []

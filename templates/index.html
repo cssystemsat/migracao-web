@@ -2349,7 +2349,7 @@
       <!-- Painel lateral "Notas" (2026-12-04): drawer POR CIMA do conteúdo
            (position: fixed), não empurra nem redimensiona a página. Lê e
            grava as mesmas notas do Histórico → Detalhado. Montado por
-           abrirPainelNotas (script.js). -->
+           abrirPainelNotas (static/js/ficha-historico.js). -->
       <div id="painel-notas-fundo" class="painel-notas-fundo hidden"></div>
       <aside id="painel-notas" class="painel-notas hidden" role="dialog" aria-modal="true" aria-labelledby="painel-notas-titulo">
         <div class="painel-notas-topo">
@@ -2363,7 +2363,7 @@
       </aside>
       <!-- Abas da Ficha: um nível só, logo abaixo do cabeçalho (2026-12-04 —
            antes ficavam na lateral, no bloco "Contexto operacional"). Mesmo
-           visual de construirAbasNavegador (script.js); os ids ficha-aba-*
+           visual de construirAbasNavegador (static/js/ficha.js); os ids ficha-aba-*
            são os que mostrarFichaAba/aplicarAbasFicha já usam. -->
       <div id="ficha-abas" class="ficha-subabas ficha-subabas-navegador" role="tablist" aria-label="Seções da ficha do cliente">
         <button type="button" class="ficha-subaba" role="tab" id="ficha-aba-geral">
@@ -2922,7 +2922,7 @@
   </div>
 
   <!-- Flags como ocorrência (2026-12-05) — componente único, usado pela
-       página Flags e (fase 4) pela Ficha. Ver bloco FLAGS no script.js. -->
+       página Flags e (fase 4) pela Ficha. Ver bloco FLAGS no static/js/crm.js. -->
   <div id="overlay-flag" class="overlay hidden">
     <div class="modal flag-modal" role="dialog" aria-modal="true" aria-labelledby="flag-modal-titulo">
       <div class="modal-header">
@@ -3022,7 +3022,7 @@
 
   <!-- Registro de churn (cancelamento) do cliente — um formulário só, aberto
        pelo "⋯" da Ficha, pela tag "Cancelado em …" e ao encerrar uma flag como
-       "Virou churn" (abrirFormularioChurn no script.js). -->
+       "Virou churn" (abrirFormularioChurn no static/js/crm.js). -->
   <div id="overlay-churn" class="overlay hidden">
     <div class="modal modal-usuario modal-usuario-largo" role="dialog" aria-modal="true" aria-labelledby="churn-titulo">
       <div class="modal-header">
@@ -3308,7 +3308,7 @@
   </div>
 
   <!-- Página de Marcos (aba "Marcos" da Ficha do cliente). Fica guardada aqui
-       e é movida pra dentro da Ficha por construirFichaMarcos (script.js) —
+       e é movida pra dentro da Ficha por construirFichaMarcos (static/js/implantacao.js) —
        os listeners dos elementos são ligados uma vez só, no carregamento. -->
   <div id="marcos-pagina-reserva" class="hidden">
     <div id="implantacao-marcos-submenu" class="ficha-marcos-lista"></div>
@@ -3859,10 +3859,10 @@
     </div>
   </div>
 
-  <!-- "+ Adicionar Cliente" de Migração, quando o IdCentral já bate com um
-       cliente de Implantação existente — pergunta se é o mesmo cliente antes
-       de criar qualquer coisa, pra não duplicar. Ver checarVinculoMigracao
-       (script.js). -->
+  <!-- Confirmação do "Liberar edição" do link da planilha de migração (só
+       admin): destrava o campo para trocar a planilha. Ver
+       migracaoPlanilhaSubstituir e overlayLiberarPlanilha
+       (static/js/migracao.js). -->
   <div id="overlay-liberar-planilha" class="overlay hidden">
     <div class="modal">
       <div class="modal-header">
@@ -3903,7 +3903,7 @@
 
   <!-- Confirmação antes de baixar KML/CSV do conversor quando há registros com
        erro de validação na parte selecionada. Ver confirmarConversorBaixarErro
-       (script.js); SSX pode rejeitar os registros com erro na importação. -->
+       (static/js/conversores/kml.js); SSX pode rejeitar os registros com erro na importação. -->
   <div id="overlay-conversor-baixar-erro" class="overlay hidden">
     <div class="modal modal-aviso-erro">
       <div class="modal-aviso-erro-corpo">
@@ -3924,7 +3924,7 @@
 
   <!-- Confirmação antes de baixar o arquivo de clientes quando há registros com
        erro de validação. Mesmo padrão visual/fluxo do pop-up do conversor KML
-       (ver confirmarConvcliBaixarErro em script.js). -->
+       (ver confirmarConvcliBaixarErro em static/js/conversores/clientes.js). -->
   <div id="overlay-convcli-baixar-erro" class="overlay hidden">
     <div class="modal modal-aviso-erro">
       <div class="modal-aviso-erro-corpo">
@@ -4171,7 +4171,7 @@
 
   <!-- Confirmação antes de baixar o arquivo de veículos quando há registros com
        erro de validação. Mesmo padrão visual/fluxo do pop-up equivalente do
-       Conversor de Clientes (ver confirmarConvveiBaixarErro em script.js). -->
+       Conversor de Clientes (ver confirmarConvveiBaixarErro em static/js/conversores/veiculos.js). -->
   <div id="overlay-convvei-baixar-erro" class="overlay hidden">
     <div class="modal modal-aviso-erro">
       <div class="modal-aviso-erro-corpo">
@@ -4222,7 +4222,7 @@
        está cadastrado na SSX (⚠ vermelho = falta cadastrar) é um passo à
        parte, opcional, que só então pede autenticação (mesma sessão/login
        de "Verificar na SSX" — convveiSsxOk/convveiLoginAoEntrar em
-       script.js). -->
+       static/js/conversores/veiculos.js). -->
   <div id="overlay-convvei-templates" class="overlay hidden">
     <div class="modal">
       <div class="modal-header">
@@ -4253,7 +4253,7 @@
        organizacional / Perfil de acesso do usuário, direto da planilha
        carregada, sem precisar de login; "Verificar cadastro na SSX" dentro
        do modal é que pede autenticação (mesma sessão/login de "Verificar na
-       SSX" — convcliSsxOk/convcliLoginAoEntrar em script.js). Reaproveita
+       SSX" — convcliSsxOk/convcliLoginAoEntrar em static/js/conversores/clientes.js). Reaproveita
        as classes CSS "convvei-templates-*" (só visual, não é específico de
        veículo). -->
   <div id="overlay-convcli-templates" class="overlay hidden">
@@ -4331,7 +4331,7 @@
        da planilha carregada, sem precisar de login — a checagem de quem já
        está cadastrado na SSX é um passo à parte, opcional (mesma sessão/
        login de "Verificar na SSX" — convrstSsxOk/convrstLoginAoEntrar em
-       script.js). Reaproveita as classes "convvei-templates-*" (só visual,
+       static/js/conversores/rastreadores.js). Reaproveita as classes "convvei-templates-*" (só visual,
        não é específico de veículo). -->
   <div id="overlay-convrst-templates" class="overlay hidden">
     <div class="modal">
