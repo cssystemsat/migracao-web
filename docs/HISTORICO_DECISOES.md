@@ -1995,6 +1995,16 @@ padrão, e a produção vai para `.env.producao`, usado só de propósito.
 - **`copiar_producao_para_sqlite`** lê a URL do `.env.producao`.
 - Os dois arquivos estão no `.gitignore` (`.env` e `.env.*`). O passo a
   passo está no `CONTRIBUTING.md`, seção 8.
+- **Complemento, no mesmo dia:**
+  - O `alembic` e os scripts de `scripts/` mostram o banco antes de
+    rodar, local ou produção, sem usuário nem senha.
+  - Em produção pedem que se digite `PRODUCAO`; resposta errada ou falta
+    de terminal cancelam. Só a leitura do Alembic (`current`, `history`,
+    `heads`, `show`, `check`) roda sem a pergunta.
+  - A confirmação fica no `ambiente.carregar()`, então vale também para
+    quem define `MIGRACAO_AMBIENTE=producao` à mão, sem o atalho.
+  - O `.env` original foi copiado inteiro para o `.env.producao` antes
+    de o `.env` virar o local; nada se perdeu.
 
 ## Piloto React: página de Churn (2026-12-06)
 

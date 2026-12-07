@@ -688,11 +688,23 @@ mudar a escala, alterar só essa variável.
   `MIGRACAO_AMBIENTE=producao`. `db_sql.py`, `criptografia.py` e
   `migrations/env.py` chamam `ambiente.carregar()`. No Render nenhum dos dois
   existe. Detalhes e exemplos: `CONTRIBUTING.md`, seção 8.
+- **Migração no local:** `.venv/Scripts/python.exe -m alembic upgrade head`
+  (usa o `.env`; o `servidor_local` também sobe as migrações sozinho ao
+  iniciar).
 - **Produção (só quando for preciso), um comando por vez:**
   `.venv/Scripts/python.exe -m scripts.dev.em_producao <módulo> [args]`.
-  Ex.: `... em_producao alembic current`; `... em_producao scripts.dev.run_local`
-  → http://127.0.0.1:5000 gravando em produção (sem o atalho o `run_local`
-  se recusa a rodar).
+  Mostra o banco (sem senha) e pede que se digite `PRODUCAO`; sem isso,
+  cancela. Só a leitura do Alembic (`current`, `history`, `heads`, `show`,
+  `check`) roda sem a pergunta.
+  - **Migração em produção:** `... em_producao alembic upgrade head`.
+  - **Qual migração está lá:** `... em_producao alembic current`.
+  - **App gravando em produção** (http://127.0.0.1:5000):
+    `... em_producao scripts.dev.run_local` (sem o atalho o `run_local` se
+    recusa a rodar).
+- **Banco sempre à vista:** o `alembic` e os scripts de `scripts/`
+  escrevem `Banco: LOCAL (…)` ou `Banco: PRODUÇÃO (…)` antes de rodar
+  (`ambiente.anunciar_banco`, chamado no `migrations/env.py` e no
+  `db_sql.py` quando o processo é um script).
 - `scripts/dev/dev_offline_preview.py` está desatualizado (chama funções que
   saíram do `app.py`); use o `servidor_local`.
 - **Frontend React (`frontend/`)**, com Node 22 (o mesmo do Render,

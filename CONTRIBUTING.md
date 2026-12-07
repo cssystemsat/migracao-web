@@ -94,22 +94,38 @@ Quem decide é `ambiente.py` (usado por `db_sql.py`, `criptografia.py` e
 `migrations/env.py`). No Render nenhum dos dois arquivos existe: as
 variáveis vêm do próprio Render.
 
-**Para usar produção, de propósito e um comando por vez:**
+**Sempre aparece o banco.** O `alembic` e os scripts de `scripts/` mostram
+antes de rodar `Banco: LOCAL (SQLite …)` ou `Banco: PRODUÇÃO (postgresql
+em <host>/<banco>)`, sem usuário nem senha.
+
+**No local (padrão), sem nada de especial:**
+
+```
+.venv/Scripts/python.exe -m scripts.dev.servidor_local        # telas, porta 5052
+.venv/Scripts/python.exe -m alembic upgrade head              # migração no banco local
+.venv/Scripts/python.exe -m scripts.migracoes_unicas.<script> # script no banco local
+```
+
+**Em produção, de propósito e um comando por vez:**
 
 ```
 .venv/Scripts/python.exe -m scripts.dev.em_producao <módulo> [args...]
 ```
 
-Exemplos:
+O comando mostra o banco de produção e pede que se digite `PRODUCAO`.
+Qualquer outra resposta, ou rodar sem terminal, cancela sem fazer nada. Só
+os comandos de leitura do Alembic (`current`, `history`, `heads`, `show`,
+`check`) rodam sem a pergunta. A confirmação vale também para quem definir
+`MIGRACAO_AMBIENTE=producao` à mão, sem o atalho.
 
-- `... -m scripts.dev.em_producao alembic current` (qual migração está aplicada);
-- `... -m scripts.dev.em_producao alembic upgrade head` (aplicar migração, seção 4);
+- `... -m scripts.dev.em_producao alembic current`: qual migração está
+  aplicada (só lê);
+- `... -m scripts.dev.em_producao alembic upgrade head`: **migração em
+  produção** (seção 4);
 - `... -m scripts.dev.em_producao scripts.migracoes_unicas.<script>`;
 - `... -m scripts.dev.em_producao scripts.dev.run_local`: o app em
   http://127.0.0.1:5000 **gravando em produção**. Sem o atalho, o
   `run_local` se recusa a rodar.
 
-O atalho escreve `*** PRODUÇÃO ***` no início, e a variável vale só para
-aquele comando. Para testar telas, use o servidor local isolado
-(`python -m scripts.dev.servidor_local`, porta 5052; ver
+Para testar telas, use o servidor local isolado (ver
 `docs/DOCUMENTACAO_TECNICA.md`, "Ambiente local").

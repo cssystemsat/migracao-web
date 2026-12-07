@@ -34,6 +34,11 @@ if DATABASE_URL.startswith("postgres://"):
 
 engine = create_engine(DATABASE_URL, future=True)
 
+# Script de scripts/ (os que gravam incluídos) mostra em qual banco vai rodar.
+# Em produção o ambiente.carregar() já mostrou, junto com a confirmação.
+if ambiente.processo_e_script() and not ambiente.em_producao():
+    ambiente.anunciar_banco(DATABASE_URL)
+
 # SQLite vem com checagem de FOREIGN KEY desligada por padrão (por conexão) —
 # sem isso, ON DELETE CASCADE/SET NULL dos models.py simplesmente não
 # aconteceriam no SQLite local, mesmo funcionando certo no Postgres de

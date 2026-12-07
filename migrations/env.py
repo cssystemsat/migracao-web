@@ -37,6 +37,11 @@ if _database_url.startswith("postgres://"):
 # quebra sem escapar o "%" antes.
 config.set_main_option("sqlalchemy.url", _database_url.replace("%", "%%"))
 
+# Antes de rodar, mostra em qual banco (local ou produção, sem senha). Em
+# produção o ambiente.carregar() já mostrou e pediu a confirmação.
+if not ambiente.em_producao():
+    ambiente.anunciar_banco(_database_url)
+
 target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
