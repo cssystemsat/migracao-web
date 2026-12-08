@@ -59,6 +59,7 @@
 /api/clientes/<int:cliente_id>/eventos  [POST]  clientes.criar_evento_cliente
 /api/clientes/<int:cliente_id>/eventos/<int:evento_id>  [DELETE]  clientes.excluir_evento_cliente
 /api/clientes/<int:cliente_id>/eventos/<int:evento_id>  [PUT]  clientes.editar_evento_cliente
+/api/clientes/<int:cliente_id>/evolucao/financeiro  [GET]  evolucao.evolucao_financeiro
 /api/clientes/<int:cliente_id>/evolucao/health  [GET]  evolucao.evolucao_health
 /api/clientes/<int:cliente_id>/evolucao/urs  [GET]  evolucao.evolucao_urs
 /api/clientes/<int:cliente_id>/flags  [GET]  crm.listar_flags_cliente

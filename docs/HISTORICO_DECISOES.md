@@ -2369,8 +2369,10 @@ CS antigo e substituir a "Saude" da planilha por um Health Score calculado.
   - Health: tabela nova `cliente_health_registro`, gravada pelo sistema daqui
     para a frente; a "Saude" da planilha entra uma vez só, como registro de
     origem "planilha" (chave única cliente+data+origem, aprovada).
-  - Financeiro: ver entrada própria (registro mensal a partir de agora +
-    estimativa pelos meses de contrato).
+  - Financeiro (opção A + B, aprovada): (B) tabela `cliente_financeiro_mensal`,
+    um registro por cliente por mês, cada sync atualiza o mês corrente; (A)
+    boletos do 1º ao 12º mês de contrato da planilha posicionados pela data
+    de entrada, marcados como "estimado" — registro real do mês vale mais.
 - **Valor unitário por UR = campo novo do cadastro, sem pré-preenchimento.**
   O "Valor médio por Placa" da planilha bate com boleto ÷ URs em 373 de 374
   clientes; usá-lo tornaria o fator consumo circular.
@@ -2386,4 +2388,8 @@ CS antigo e substituir a "Saude" da planilha por um Health Score calculado.
   decisão de não mexer agora.
 - **Seletor de período:** um só para o card URs e o gráfico de URs, com a
   opção nova "Tudo".
+- **Tabelas novas independentes da planilha:** escrita isolada em funções
+  únicas (`registrar_financeiro_mensal`, `registrar_health`), porque a
+  planilha de CS vai ser abandonada; hoje o sync é só quem chama.
+- **Ordem de entrega pedida:** URs → Health → Financeiro.
 

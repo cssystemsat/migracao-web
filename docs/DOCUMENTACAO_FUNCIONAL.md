@@ -1156,6 +1156,17 @@ próprio estado vazio ("Sem histórico ainda"), sem quebrar a tela.
   só nas medições reais. Tooltip: data, total, atualizadas, sem comunicação
   e % desatualizadas (o mesmo % do card URs); num ponto de degrau, avisa
   "valor medido em dd/mm". Período = seletor do card URs (7/30/90/Tudo).
+- **Evolução financeira**: barras = boleto mensal, linha = valor mínimo,
+  últimos 12 meses no eixo (mês sem valor aparece, sem barra). Tooltip em R$.
+  Fontes, por mês:
+  - registro real (`cliente_financeiro_mensal`, um por cliente por mês): cada
+    Sincronizar Planilha grava o mês corrente de TODOS os clientes da planilha
+    (último boleto e valor mínimo). Histórico real começa no 1º sync depois do
+    deploy;
+  - estimado pelo mês de contrato: boletos do 1º ao 12º mês da planilha,
+    posicionados pela data de entrada; barra mais clara e tooltip "estimado
+    pelo mês de contrato (Nº mês)". Só boleto (não há mínimo por mês).
+  Quando houver registro real do mês, vale ele. Subtítulo mostra o mínimo atual.
 - **Evolução do Health Score**: pontuação por data
   (`cliente_health_registro`), linha tracejada com a meta da fase atual
   quando houver meta configurada; fase e meta no subtítulo. A "Saude" antiga
@@ -1185,7 +1196,8 @@ pontos (0–100). Começa em 100, cada fator desconta, mínimo 0.
 - **Valor unitário por UR:** campo novo da ficha cadastral (Contrato &
   momento), editável. NÃO é pré-preenchido com o "Valor médio por Placa" da
   planilha (aquele é boleto ÷ URs: o fator ficaria circular).
-- **Valor mínimo:** por enquanto vem da linha da planilha de CS ("58- Minimo").
+- **Valor mínimo:** o do registro financeiro mensal mais recente; sem
+  registro, o da linha da planilha de CS ("58- Minimo"), como reserva.
 - **Chamados:** contagem guardada por cliente, atualizada ao abrir a Ficha e
   pela rotina diária. Se a API do SSX Desk falhar, fica a última contagem; o
   "por que" mostra a data da contagem.
@@ -1198,7 +1210,8 @@ pontos (0–100). Começa em 100, cada fator desconta, mínimo 0.
   cada fator, faixas de cor e meta por fase (Implantação/Onboarding/Ongoing,
   vazia por padrão). Mudança auditada.
 - **Quando recalcula** (1 registro por cliente por dia; recalcular no mesmo dia
-  substitui): fim da importação de URs, Sincronizar Planilha, mudança de
+  substitui): fim da importação de URs, Sincronizar Planilha (todos os
+  clientes da planilha, depois do registro financeiro do mês), mudança de
   flag, de marcos, do cadastro ou de churn, contagem de chamados que mudou,
   abrir a Ficha, e a rotina diária (todos os clientes ativos).
 - **Histórico anterior:** a "Saude" da planilha foi importada uma única vez

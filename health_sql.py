@@ -21,10 +21,11 @@ Faixas (limites inclusivos onde o pedido diz "5–10%"):
     desconto1.
 Tudo configurável em Configurações > Health Score (CONFIG_PADRAO = padrões).
 
-Escrita isolada: só registrar_health / registrar_saude_planilha gravam em
+Escrita isolada: só registrar_health / importar_saude_da_planilha gravam em
 cliente_health_registro; só salvar_contagem_chamados grava contagem. Nada
-aqui depende de tela nem da planilha de CS (exceto o valor mínimo, lido por
-valor_minimo_do_cliente — único ponto a trocar quando a planilha sair).
+aqui depende de tela. O valor mínimo vem do registro mensal
+(cliente_financeiro_mensal); a linha da planilha de CS é só reserva enquanto
+ainda não houver registro (valor_minimo_do_cliente).
 """
 import logging
 import threading
@@ -39,7 +40,8 @@ import marcos_implantacao
 import urs_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import (
-    Cliente, ClienteChamadosContagem, ClienteChurn, ClienteHealthRegistro, Flag, HealthConfig, UrComunicacao,
+    Cliente, ClienteChamadosContagem, ClienteChurn, ClienteFinanceiroMensal, ClienteHealthRegistro, Flag,
+    HealthConfig, UrComunicacao,
 )
 
 log = logging.getLogger(__name__)
@@ -267,9 +269,16 @@ def somar_score(fatores):
 
 # --- leitura do banco + cálculo ----------------------------------------------
 
-def valor_minimo_do_cliente(cliente):
-    """Valor mínimo do contrato. Hoje só existe na linha da planilha de CS
-    (coluna "58- Minimo") — ÚNICO ponto a trocar quando a planilha sair."""
+def valor_minimo_do_cliente(cliente, sessao):
+    """Valor mínimo do contrato: o do registro mensal mais recente
+    (cliente_financeiro_mensal); sem registro, o da linha da planilha de CS
+    (coluna "58- Minimo") — reserva até a planilha sair."""
+    registrado = sessao.scalars(
+        select(ClienteFinanceiroMensal.minimo)
+        .where(ClienteFinanceiroMensal.cliente_id == cliente.id, ClienteFinanceiroMensal.minimo.is_not(None))
+        .order_by(ClienteFinanceiroMensal.mes.desc()).limit(1)).first()
+    if registrado is not None:
+        return float(registrado)
     return valor_brl((cliente.dados_planilha or {}).get("58- Minimo"))
 
 
@@ -291,7 +300,7 @@ def _dados_do_cliente(sessao, cliente, hoje):
         else None,
         "total_urs": ultima.total if ultima else None,
         "valor_unitario": float(cliente.valor_unitario_ur) if cliente.valor_unitario_ur is not None else None,
-        "valor_minimo": valor_minimo_do_cliente(cliente),
+        "valor_minimo": valor_minimo_do_cliente(cliente, sessao),
         "chamados": contagem.abertos if contagem else None,
         "chamados_em": contagem.contado_em if contagem else None,
         "qtd_flags": qtd_flags,

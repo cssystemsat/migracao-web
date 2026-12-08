@@ -1362,3 +1362,22 @@ class ClienteChamadosContagem(Base):
     cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), primary_key=True)
     abertos: Mapped[int] = mapped_column(default=0)
     contado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class ClienteFinanceiroMensal(Base):
+    """Boleto e valor mínimo do cliente num mês (2026-12-08). Um registro por
+    cliente por mês (`mes` = dia 1); quem registra o mesmo mês de novo
+    atualiza. Escrita só por financeiro_sql.registrar_financeiro_mensal — hoje
+    chamada pelo Sincronizar Planilha (mês corrente), mas independente da
+    planilha de CS, que vai ser abandonada. NULL = valor não informado."""
+
+    __tablename__ = "cliente_financeiro_mensal"
+    __table_args__ = (UniqueConstraint("cliente_id", "mes", name="uq_cliente_financeiro_mensal_cliente_mes"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
+    mes: Mapped[date] = mapped_column()
+    boleto: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    minimo: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
+

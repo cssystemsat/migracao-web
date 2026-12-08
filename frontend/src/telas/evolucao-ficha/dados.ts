@@ -85,3 +85,42 @@ export function prepararSerieHealth(registros: RegistroHealth[]): PontoGraficoHe
 export function subtituloHealth(ev: Pick<EvolucaoHealth, "fase_rotulo" | "meta">) {
   return ev.meta === null ? `${ev.fase_rotulo} · sem meta configurada` : `${ev.fase_rotulo} · meta ${ev.meta} pts`;
 }
+
+// --- Financeiro ---------------------------------------------------------------
+
+export type MesFinanceiro = {
+  mes: string; // AAAA-MM
+  boleto: number | null;
+  minimo: number | null;
+  origem: "registro" | "estimado" | null;
+  mes_contrato: number | null;
+};
+export type EvolucaoFinanceira = { meses: MesFinanceiro[]; minimo_atual: number | null; tem_dados: boolean };
+
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+export function rotuloMes(mes: string) {
+  const [a, m] = mes.split("-").map(Number);
+  return `${MESES_CURTOS[m - 1]}/${String(a).slice(2)}`;
+}
+
+export function formatarMoeda(n: number) {
+  return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+export function formatarMoedaCurta(n: number) {
+  if (Math.abs(n) >= 1000) return `R$ ${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil`;
+  return `R$ ${n.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}`;
+}
+
+// Boleto real e estimado em chaves separadas: as barras ganham estilos
+// diferentes (estimado mais claro) sem perder o mês no eixo.
+export function prepararSerieFinanceira(meses: MesFinanceiro[]) {
+  return meses.map((m) => ({
+    ...m,
+    rotulo: rotuloMes(m.mes),
+    boletoRegistro: m.origem === "registro" ? m.boleto : null,
+    boletoEstimado: m.origem === "estimado" ? m.boleto : null,
+  }));
+}
+export type PontoGraficoFinanceiro = ReturnType<typeof prepararSerieFinanceira>[number];

@@ -961,7 +961,7 @@ mudar a escala, alterar só essa variável.
   categoria. Card do score e configuração: `static/js/health.js`.
 - **Endpoints (um por gráfico, cada um carrega sozinho):**
   `rotas/evolucao.py` — `GET /api/clientes/<id>/evolucao/urs`,
-  `/evolucao/health`; `GET /api/clientes/<id>/health` (calcula, grava o
+  `/evolucao/financeiro`, `/evolucao/health`; `GET /api/clientes/<id>/health` (calcula, grava o
   registro de hoje e dispara a rotina diária se preciso);
   `GET|PUT /api/health/config` (só admin, PUT auditado).
 - **Regras:** `health_sql.py`. Uma função pura por fator
@@ -989,8 +989,19 @@ mudar a escala, alterar só essa variável.
   `clientes.valor_unitario_ur`.
 - **Depois da migração em produção:** `flask importar-saude-planilha` uma vez
   (idempotente).
-- **Valor mínimo:** `health_sql.valor_minimo_do_cliente` é o único ponto que
-  lê a planilha de CS — trocar ali quando ela sair.
+- **Valor mínimo:** `health_sql.valor_minimo_do_cliente` — registro mensal
+  mais recente, planilha de CS só como reserva (único ponto a tirar quando
+  ela sair).
+- **Financeiro:** `financeiro_sql.py`. Escrita só por
+  `registrar_financeiro_mensal` / `registrar_financeiro_em_lote` (upsert por
+  cliente+mês; None não apaga). O Sincronizar Planilha guarda boleto/mínimo de
+  todas as linhas na prévia (`SYNC_PLANILHA_FINANCEIRO`) e, ao confirmar,
+  grava o mês corrente numa transação (`_registrar_financeiro_do_sync`) e só
+  então recalcula o Health em segundo plano. Leitura:
+  `GET /api/clientes/<id>/evolucao/financeiro` -> 12 meses
+  (`montar_serie_financeira`, função pura: registro > estimado pelo mês de
+  contrato). Tabela `cliente_financeiro_mensal`
+  (`UNIQUE(cliente_id, mes)`, `mes` = dia 1), migração `d2f6a8c4e1b7`.
 
 ## Controle de contatos ativos (2026-12-07)
 

@@ -4,6 +4,7 @@ outros), mais o score do dia e a configuração (Configurações > Health Score)
 from flask import Blueprint, jsonify, request
 
 import clientes_sql
+import financeiro_sql
 import health_sql
 import ssxdesk_api
 import urs_sql
@@ -27,6 +28,13 @@ def evolucao_urs(cliente_id):
     if not _cliente_existe(cliente_id):
         return _nao_encontrado()
     return jsonify(ok=True, **urs_sql.evolucao_urs(cliente_id, dias=periodo_urs_da_requisicao()))
+
+
+@bp.route("/api/clientes/<int:cliente_id>/evolucao/financeiro", methods=["GET"])
+def evolucao_financeiro(cliente_id):
+    if not _cliente_existe(cliente_id):
+        return _nao_encontrado()
+    return jsonify(ok=True, **financeiro_sql.evolucao_financeira(cliente_id))
 
 
 # --- Health Score -------------------------------------------------------------

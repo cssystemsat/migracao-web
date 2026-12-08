@@ -22,6 +22,7 @@ from flask import Blueprint, Response, jsonify, request, session
 import cliente_eventos_sql
 import clientes_sql
 import credenciais_sql
+import financeiro_sql
 import health_sql
 import validador_importacao
 import auditoria
@@ -800,6 +801,7 @@ def _campos_marcos_da_planilha(atual, marcos_ok):
 
 
 SYNC_PLANILHA_CACHE = {}
+SYNC_PLANILHA_FINANCEIRO = {}  # sync_id -> boleto/mínimo de todas as linhas
 SYNC_PLANILHA_LOCK = threading.Lock()
 
 # Só o "Travado por infra" precisa de apelido manual — as outras variações
@@ -906,6 +908,9 @@ def _montar_relatorio_sync_planilha():
     itens = []
     sem_idcentral = []
     vistos = set()
+    # Boleto/mínimo de TODAS as linhas (não só das que mudaram): o registro
+    # mensal (financeiro_sql) é gravado para todos ao confirmar.
+    financeiro = []
     linhas = [(aba, df, colunas, row) for aba, df, colunas in abas for _, row in df.iterrows()]
     for aba, df, colunas, row in linhas:
         primeira_coluna = df.columns[0] if len(df.columns) else None
@@ -922,6 +927,8 @@ def _montar_relatorio_sync_planilha():
             ("_chave_planilha" if col == primeira_coluna else col): str(valor)
             for col, valor in row.items()
         }
+        financeiro.append({"idcentral": novo["idcentral"], "codigo_idcentral": novo["codigo_idcentral"],
+                           "valores": financeiro_sql.valores_da_linha_planilha(linha_raw)})
 
         existente = clientes_por_idcentral.get(novo["idcentral"])
         if existente is None and novo["codigo_idcentral"]:
@@ -994,6 +1001,7 @@ def _montar_relatorio_sync_planilha():
 
     return {
         "itens": itens,
+        "financeiro": financeiro,
         "sem_idcentral": sem_idcentral,
         "total_linhas": int(sum(len(df) for _, df, _ in abas)),
         "resumo": {
@@ -1018,6 +1026,7 @@ def preview_sync_planilha():
     sync_id = uuid.uuid4().hex
     with SYNC_PLANILHA_LOCK:
         SYNC_PLANILHA_CACHE[sync_id] = relatorio["itens"]
+        SYNC_PLANILHA_FINANCEIRO[sync_id] = relatorio["financeiro"]
 
     return jsonify(
         ok=True,
@@ -1039,11 +1048,33 @@ def aplicar_sync_planilha():
     body = request.get_json(force=True) or {}
     with SYNC_PLANILHA_LOCK:
         itens = SYNC_PLANILHA_CACHE.pop(body.get("sync_id"), None)
+        financeiro = SYNC_PLANILHA_FINANCEIRO.pop(body.get("sync_id"), [])
     if itens is None:
         return jsonify(ok=False, error="Prévia não encontrada ou expirada — busque de novo."), 400
 
     criados, atualizados, ignorados = _aplicar_itens_sync_planilha(itens)
+    clientes_da_planilha = _registrar_financeiro_do_sync(financeiro)
+    # Health Score de todos da planilha (mínimo, marcos e cadastro podem ter
+    # mudado), DEPOIS do registro financeiro do mês. Em segundo plano: com
+    # centenas de clientes passaria do tempo limite da requisição.
+    health_sql.recalcular_em_segundo_plano(clientes_da_planilha)
     return jsonify(ok=True, criados=criados, atualizados=atualizados, ignorados=ignorados)
+
+
+def _registrar_financeiro_do_sync(linhas):
+    """Mês corrente de boleto/mínimo de cada cliente da planilha (os recém-
+    criados inclusive). Cliente achado pelo IdCentral ou pelo Código. -> ids
+    dos clientes da planilha encontrados no cadastro."""
+    clientes = clientes_sql.listar_clientes()
+    por_idcentral = {c["idcentral"]: c["id"] for c in clientes if c["idcentral"]}
+    por_codigo = {c["codigo_idcentral"]: c["id"] for c in clientes if c.get("codigo_idcentral")}
+    valores = {}
+    for linha in linhas:
+        cliente_id = por_idcentral.get(linha["idcentral"]) or por_codigo.get(linha["codigo_idcentral"])
+        if cliente_id:
+            valores[cliente_id] = linha["valores"]
+    financeiro_sql.registrar_financeiro_em_lote([(cid, *v) for cid, v in valores.items()])
+    return list(valores)
 
 
 def _aplicar_itens_sync_planilha(itens):
@@ -1051,7 +1082,6 @@ def _aplicar_itens_sync_planilha(itens):
     campos_chaves = [c for c, _ in CAMPOS_SYNC_PLANILHA]
     criados, atualizados = 0, 0
     ignorados = []
-    recalcular = []
 
     for item in itens:
         novo = item["novo"]
@@ -1112,11 +1142,7 @@ def _aplicar_itens_sync_planilha(itens):
                                                campos["etapa"] == "concluido"):
                     cliente_eventos_sql.recalcular_ultima_acao(item["cliente_id"])
             atualizados += 1
-            recalcular.append(item["cliente_id"])
 
-    # Health Score dos atualizados (mínimo/marcos podem ter mudado). Em
-    # segundo plano: com centenas de clientes passaria do tempo limite.
-    health_sql.recalcular_em_segundo_plano(recalcular)
     return criados, atualizados, ignorados
 
 

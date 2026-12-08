@@ -1,4 +1,5 @@
 import type { PeriodoUrs } from "./dados";
+import { GraficoFinanceiro } from "./GraficoFinanceiro";
 import { GraficoHealth } from "./GraficoHealth";
 import { GraficoUrs } from "./GraficoUrs";
 
@@ -12,6 +13,7 @@ export function SecaoEvolucao({ clienteId, periodoUrs, recargaHealth = 0 }: {
     <div className="ficha-evolucao">
       <h2 className="ficha-evolucao-titulo">Evolução</h2>
       <GraficoUrs clienteId={clienteId} periodo={periodoUrs} />
+      <GraficoFinanceiro clienteId={clienteId} />
       <GraficoHealth clienteId={clienteId} recarga={recargaHealth} />
     </div>
   );
