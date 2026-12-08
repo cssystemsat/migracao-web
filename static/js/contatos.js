@@ -2,8 +2,8 @@
 // (contatos_sql.py); aqui só a interface.
 //
 // Componente único "botão de contato": criarBotaoContato(estado, opcoes).
-// Usado na Ficha (cabeçalho), no card do Dashboard e na página Contatos
-// (React, via window.criarBotaoContato). Fica em JS comum, e não em React,
+// Usado na Ficha (cabeçalho), no painel do Dashboard e na página Contatos
+// (os dois em React, via window.criarBotaoContato). Fica em JS comum, e não em React,
 // porque precisa morar nas telas antigas também — uma implementação só.
 //
 // - Clique: registra o contato de hoje (otimista: fica cinza na hora) e abre
@@ -145,7 +145,17 @@ function criarBotaoContato(estado, opcoes) {
         : `Contato · ${contatoHaDias(atual)}`;
       texto.classList.toggle("text-success", atual.status === "hoje");
     }
-    btn.title = podeOperar ? contatoTitulo(atual) : contatoTitulo(atual).split("\n")[0];
+    // Painel do Dashboard: depois do contato, o ícone vira ✓ verde.
+    if (!completo && opcoes.marcarHoje) {
+      const feito = atual.status === "hoje";
+      const icone = btn.querySelector(".contato-icone");
+      icone.textContent = feito ? "check" : "call";
+      icone.classList.toggle("text-success", feito);
+      btn.querySelector(".contato-ponto").classList.toggle("hidden", feito);
+    }
+    btn.title = !atual.status || atual.status !== "hoje" && opcoes.marcarHoje
+      ? (podeOperar ? "Registrar contato de hoje" : contatoTitulo(atual).split("\n")[0])
+      : podeOperar ? contatoTitulo(atual) : contatoTitulo(atual).split("\n")[0];
     btn.setAttribute("aria-label", btn.title.split("\n")[0]);
     btn.setAttribute("aria-disabled", String(!podeOperar || !atual.status));
   }
@@ -328,93 +338,6 @@ function criarBotaoContato(estado, opcoes) {
 }
 window.criarBotaoContato = criarBotaoContato;
 
-// --- Card do Dashboard: "Seus clientes sem contato" ------------------------
-// Vermelhos e amarelos (inclui Nunca/muito atrasado) do usuário logado, top 8
-// + "ver todos" (abre Contatos filtrada), e a % em dia e cobertura da semana
-// dele contra as metas. Sem nome de responsável no login, o card não aparece.
-
-function contatoMetaTexto(pct, meta) {
-  if (pct === null || pct === undefined) return "–";
-  return `${String(pct).replace(".", ",")}%`;
-}
-
-function construirCardContatosDashboard() {
-  const card = document.createElement("div");
-  card.className = "insight-card contatos-card-dashboard hidden";
-  carregarCardContatosDashboard(card);
-  return card;
-}
-
-async function carregarCardContatosDashboard(card) {
-  try {
-    const eu = document.body.dataset.usuarioResponsavel || "";
-    if (!eu) return;
-    const params = new URLSearchParams({ responsavel: eu, status: "amarelo,vermelho,critico", limite: "8", metricas: "1" });
-    const r = await fetch(`/api/contatos?${params}`);
-    const data = await parseJsonResponse(r);
-    if (!data.ok || !data.metricas || !data.metricas.carteira) return;
-    card.innerHTML = "";
-    card.classList.remove("hidden");
-
-    const topo = document.createElement("div");
-    topo.className = "contatos-card-topo";
-    topo.innerHTML = "<h3>Seus clientes sem contato</h3>";
-    const metricas = document.createElement("div");
-    metricas.className = "contatos-card-metricas";
-    const m = data.metricas;
-    [["Em dia hoje", m.pct_em_dia, m.metas.em_dia], ["Cobertura da semana", m.pct_semana, m.metas.semana]].forEach(([rotulo, pct, meta]) => {
-      const item = document.createElement("div");
-      const ok = pct !== null && pct >= meta;
-      item.className = `contatos-card-metrica ${ok ? "meta-ok" : "meta-abaixo"}`;
-      item.innerHTML = '<span class="contatos-card-metrica-valor"></span><span class="contatos-card-metrica-rotulo"></span>';
-      item.firstChild.textContent = contatoMetaTexto(pct);
-      item.lastChild.textContent = `${rotulo} · meta ${meta}%`;
-      metricas.appendChild(item);
-    });
-    topo.appendChild(metricas);
-    card.appendChild(topo);
-
-    if (!data.contatos.length) {
-      const p = document.createElement("p");
-      p.className = "placeholder";
-      p.textContent = "Nenhum cliente seu atrasado ou perto do prazo.";
-      card.appendChild(p);
-    } else {
-      const lista = document.createElement("ul");
-      lista.className = "contatos-card-lista";
-      data.contatos.forEach((c) => lista.appendChild(construirLinhaContatoCard(c)));
-      card.appendChild(lista);
-    }
-    const rodape = document.createElement("div");
-    rodape.className = "contatos-card-rodape";
-    const verTodos = document.createElement("button");
-    verTodos.type = "button";
-    verTodos.className = "btn-ghost btn-sm";
-    verTodos.textContent = data.total > data.contatos.length ? `Ver todos (${data.total})` : "Ver todos";
-    verTodos.addEventListener("click", () => irParaTela("contatos-crm", { filtros: { responsavel: eu, status: "atrasados" } }));
-    rodape.appendChild(verTodos);
-    card.appendChild(rodape);
-  } catch (err) {
-    // Silencioso, como o resto do Dashboard.
-  }
-}
-
-function construirLinhaContatoCard(c) {
-  const li = document.createElement("li");
-  li.className = "contatos-card-item";
-  li.appendChild(criarBotaoContato(c));
-  const nome = document.createElement("button");
-  nome.type = "button";
-  nome.className = "contatos-card-nome";
-  nome.textContent = c.cliente;
-  nome.addEventListener("click", () => irParaFicha(c.idcentral));
-  const dias = document.createElement("span");
-  dias.className = `contatos-card-dias contato-texto-${c.status}`;
-  dias.textContent = contatoDiasTexto(c);
-  li.append(nome, dias);
-  return li;
-}
-
 // --- Configurações → Contatos ativos (só admin) ---------------------------
 
 const CONTATO_CONFIG_CAMPOS = [
@@ -425,6 +348,10 @@ const CONTATO_CONFIG_CAMPOS = [
   ["meta_em_dia", "Meta de clientes em dia (%)", "", true],
   ["meta_cobertura_semanal", "Meta de cobertura semanal (%)", "", true],
   ["meta_cobertura_mensal", "Meta de cobertura mensal (%)", "", true],
+  ["peso_tempo", "Urgência — peso do tempo sem contato", "0 a 100.", true],
+  ["peso_queda_urs", "Urgência — peso da queda de URs", "0 a 100. Cliente sem medição não conta este fator.", true],
+  ["peso_flag", "Urgência — peso da flag aberta", "0 a 100.", true],
+  ["peso_health_score", "Urgência — peso do health score", "Ainda sem fonte de dados: deixe 0.", true],
 ];
 
 async function carregarConfigContatos() {
@@ -446,7 +373,7 @@ async function carregarConfigContatos() {
       input.name = chave;
       input.required = obrigatorio;
       input.value = data.config[chave] ?? "";
-      if (chave.startsWith("meta_")) input.max = "100";
+      if (chave.startsWith("meta_") || chave.startsWith("peso_")) input.max = "100";
       campo.querySelector("small").textContent = ajuda;
       form.appendChild(campo);
     });

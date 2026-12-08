@@ -57,21 +57,48 @@
 .contato-historico-topo span { color: var(--cinza-500); }
 .contato-historico-nota { margin-top: var(--esp-1); color: var(--cinza-700); white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Card do Dashboard */
-.contatos-card-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--esp-4); flex-wrap: wrap; margin-bottom: var(--esp-3); }
-.contatos-card-topo h3 { margin: 0; }
-.contatos-card-metricas { display: flex; gap: var(--esp-4); }
-.contatos-card-metrica { display: flex; flex-direction: column; align-items: flex-end; }
-.contatos-card-metrica-valor { font-size: 18px; font-weight: 600; }
-.contatos-card-metrica-rotulo { font-size: 12px; color: var(--cinza-500); }
-.contatos-card-metrica.meta-ok .contatos-card-metrica-valor { color: var(--verde); }
-.contatos-card-metrica.meta-abaixo .contatos-card-metrica-valor { color: var(--vermelho); }
-.contatos-card-lista { list-style: none; margin: 0; padding: 0; }
-.contatos-card-item { display: flex; align-items: center; gap: var(--esp-3); padding: var(--esp-1) 0; }
-.contatos-card-nome { flex: 1; min-width: 0; padding: 0; border: none; background: none; color: var(--cinza-900); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.contatos-card-nome:hover { text-decoration: underline; }
-.contatos-card-dias { font-size: 12px; white-space: nowrap; }
-.contatos-card-rodape { display: flex; justify-content: flex-end; margin-top: var(--esp-2); }
+/* Painel do Dashboard "Seus clientes sem contato" (coluna lateral, 420px) */
+.contatos-painel .painel-lateral-corpo { display: flex; flex-direction: column; gap: var(--esp-3); }
+.contatos-painel-metricas { display: flex; flex-direction: column; gap: var(--esp-2); }
+.contatos-painel-metrica { --tom: var(--cinza-700); padding: var(--esp-2) var(--esp-3); background: var(--cinza-100); border-radius: 8px; }
+.contatos-painel-metrica.tom-ok { --tom: var(--verde); }
+.contatos-painel-metrica.tom-abaixo { --tom: var(--amarelo); }
+.contatos-painel-metrica.tom-ruim { --tom: var(--vermelho); }
+.contatos-painel-metrica-topo { display: flex; justify-content: space-between; gap: var(--esp-2); font-size: 12px; color: var(--cinza-500); }
+.contatos-painel-metrica-valor { font-size: 18px; font-weight: 600; line-height: 1.3; color: var(--tom); }
+.contatos-painel-barra { position: relative; height: 6px; margin: var(--esp-1) 0; background: var(--cinza-200); border-radius: 9999px; }
+.contatos-painel-barra-preenchida { position: absolute; inset: 0 auto 0 0; background: var(--tom); border-radius: 9999px; }
+.contatos-painel-barra-meta { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--cinza-700); border-radius: 1px; }
+.contatos-painel-metrica-sub { font-size: 12px; color: var(--cinza-500); }
+
+/* Mesma moldura nos dois modos: divisória acima da lista; no modo Tempo os
+   grupos têm a própria divisória (a do 1º grupo é a da lista). */
+.contatos-painel-lista, .contatos-painel-lista ul { list-style: none; margin: 0; padding: 0; }
+.contatos-painel-lista { border-top: 1px solid var(--cinza-200); padding-top: var(--esp-1); }
+.contatos-painel-grupo { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) 0 var(--esp-1); border-top: 1px solid var(--cinza-200); font-size: 12px; color: var(--cinza-500); }
+.contatos-painel-lista > div:first-child > .contatos-painel-grupo { border-top: none; padding-top: var(--esp-1); }
+.contatos-painel-grupo-ponto { width: 8px; height: 8px; border-radius: 50%; background: var(--contato-cor); }
+.contatos-painel-grupo-qtd { margin-left: auto; }
+.contatos-painel-item { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-2) 0; transition: opacity 0.2s ease; }
+.contatos-painel-item.feito { opacity: 0.55; }
+.contatos-painel-linha1, .contatos-painel-linha2, .contatos-painel-linha3 { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
+.contatos-painel-nome { flex: 1; min-width: 0; padding: 0; border: none; background: none; color: var(--cinza-900); font-weight: 500; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contatos-painel-nome:hover { text-decoration: underline; }
+.contatos-painel-dias { font-size: 12px; white-space: nowrap; text-align: right; }
+.contatos-painel-dias.dias-nunca { color: #7f1d1d; font-weight: 600; }
+:root[data-theme="dark"] .contatos-painel-dias.dias-nunca { color: #fca5a5; }
+.contatos-painel-dias.dias-atrasado { color: var(--vermelho); }
+.contatos-painel-dias.dias-vencendo { color: var(--amarelo); }
+.contatos-painel-chip { flex-shrink: 0; padding: 1px var(--esp-2); font-size: 11px; color: var(--cinza-700); background: var(--cinza-100); border-radius: 9999px; }
+.contatos-painel-sub { flex: 1; min-width: 0; font-size: 12px; color: var(--cinza-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contatos-painel-linha2 .contato-compacto { width: 30px; height: 30px; min-height: 30px; }
+
+.contatos-painel-vazio { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); padding: var(--esp-4) 0; text-align: center; }
+.contatos-painel-vazio .material-symbols-outlined { font-size: 32px; color: var(--verde); }
+.contatos-painel-vazio-sub { font-size: 12px; color: var(--cinza-500); }
+.contatos-painel-erro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-2); }
+.contatos-painel-erro p { margin: 0; color: var(--cinza-700); font-size: 13px; }
+.contatos-painel-skeleton-linhas { display: flex; flex-direction: column; gap: var(--esp-3); }
 
 /* Configurações */
 .config-contatos-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--esp-4); margin: var(--esp-4) 0; }
@@ -102,3 +129,63 @@
 .contatos-resumo-card dd { margin: 0; text-align: right; }
 .contatos-aviso { margin: 0 0 var(--esp-3); color: var(--cinza-500); font-size: 12px; }
 .contatos-tabela-wrap { overflow-x: auto; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); }
+
+/* Ordenação por urgência e "Adiar" (2026-12-08) — painel e página */
+.contatos-painel-ordem { display: flex; }
+.contatos-painel-rodape { display: flex; flex-direction: column; align-items: center; gap: var(--esp-2); }
+.contatos-topo-lista { display: flex; align-items: center; flex-wrap: wrap; gap: var(--esp-3); margin-bottom: var(--esp-3); }
+.contatos-topo-lista .contatos-aviso { margin: 0; flex: 1; }
+
+.contatos-urgencia-badge {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 20px;
+  padding: 0 var(--esp-1); border-radius: 9999px; font-size: 12px; font-weight: 600; flex-shrink: 0;
+  background: var(--cinza-100); color: var(--cinza-700);
+}
+.contatos-urgencia-badge.urgencia-alta { background: #fee2e2; color: #991b1b; }
+.contatos-urgencia-badge.urgencia-media { background: #fef3c7; color: #854d0e; }
+:root[data-theme="dark"] .contatos-urgencia-badge.urgencia-alta { background: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+:root[data-theme="dark"] .contatos-urgencia-badge.urgencia-media { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+
+.contatos-fatores { display: flex; flex: 1; min-width: 0; gap: var(--esp-1); overflow: hidden; }
+.contatos-fator-chip {
+  flex-shrink: 1; min-width: 0; padding: 1px var(--esp-2); font-size: 11px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; color: var(--cinza-700);
+  border: 1px solid var(--cinza-200); border-radius: 9999px;
+}
+.contatos-tabela .contatos-fatores { margin-top: var(--esp-1); }
+
+/* Popover React (Adiar / Adiados): ancorado no botão */
+.contatos-pop-ancora { position: relative; display: inline-flex; }
+.contatos-pop {
+  position: absolute; top: calc(100% + 6px); z-index: 1200;
+  width: 300px; max-width: calc(100vw - 32px); padding: var(--esp-3);
+  background: var(--painel); color: var(--cinza-900); text-align: left;
+  border: 1px solid var(--cinza-200); border-radius: var(--radius-lg);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18); font-size: 13px;
+}
+.contatos-pop-direita { right: 0; }
+.contatos-pop-esquerda { left: 0; }
+.contatos-pop-erro { margin: var(--esp-2) 0 0; color: var(--vermelho); font-size: 12px; }
+.contatos-adiar-opcoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-bottom: var(--esp-2); }
+.contatos-adiar-opcoes .ativo { border-color: var(--cinza-700); font-weight: 600; }
+.contatos-adiar-opcoes input[type="date"] { flex: 1; min-width: 130px; }
+.contatos-adiar-icone .material-symbols-outlined { font-size: 18px; }
+.contatos-painel-linha2 .contatos-adiar-icone { width: 30px; height: 30px; min-height: 30px; }
+.contatos-link-adiados { padding: 0; border: none; background: none; color: var(--cinza-500); font-size: 12px; text-decoration: underline; }
+.contatos-link-adiados:hover { color: var(--cinza-900); }
+.contatos-adiados-lista { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
+.contatos-adiados-lista li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-1); padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200); }
+.contatos-adiados-lista li:first-child { border-top: none; padding-top: 0; }
+.contatos-adiados-topo { display: flex; justify-content: space-between; gap: var(--esp-2); width: 100%; }
+.contatos-adiados-topo span { color: var(--cinza-500); white-space: nowrap; }
+.contatos-adiados-motivo { color: var(--cinza-700); overflow-wrap: anywhere; }
+
+/* Painel "Seus clientes com queda de URs" (Dashboard, 2026-12-08) */
+.urs-queda-lista { list-style: none; margin: 0; padding: var(--esp-1) 0 0; }
+.urs-queda-item { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200); }
+.urs-queda-item:first-child { border-top: none; }
+.urs-queda-pct { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.urs-queda-pct.queda-forte { color: var(--vermelho); }
+.urs-queda-pct.queda-leve { color: var(--amarelo); }
+.urs-queda-painel .contatos-painel-linha2 { min-height: 22px; }
+.urs-queda-rodape { margin: var(--esp-2) 0 0; font-size: 12px; color: var(--cinza-500); }

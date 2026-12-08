@@ -14,6 +14,8 @@ declare global {
     montarTelaChurn?: MontarTela;
     montarTelaDashboardCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
+    montarPainelContatos?: MontarTela;
+    montarPainelUrsQueda?: MontarTela;
   }
 }
 
@@ -30,6 +32,17 @@ window.montarTelaDashboardCrm = async (container) => {
 window.montarTelaContatos = async (container) => {
   const { montarContatos } = await import("./telas/contatos/TelaContatos.montar");
   montarContatos(container);
+};
+
+// Painel da coluna lateral do Dashboard inicial (static/js/dashboard.js).
+window.montarPainelContatos = async (container) => {
+  const { montarPainelContatos } = await import("./telas/painel-contatos/PainelContatos.montar");
+  montarPainelContatos(container);
+};
+
+window.montarPainelUrsQueda = async (container) => {
+  const { montarPainelUrsQueda } = await import("./telas/painel-urs/PainelUrsQueda.montar");
+  montarPainelUrsQueda(container);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

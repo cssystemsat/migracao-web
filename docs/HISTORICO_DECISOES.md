@@ -2283,3 +2283,52 @@ localizava o cliente pelo nome e não guardava histórico. Regras em
   - "Meta: Atingida" = as três métricas na meta;
   - botão de contato nesta entrega: Ficha, Dashboard e página Contatos (não
     entrou nas listas de Clientes/Controle de Marcos).
+
+## 2026-12-08 — App local com produção sem digitar PRODUCAO
+
+`python -m scripts.dev.em_producao scripts.dev.run_local` (app em :5000 com o
+banco de produção) não pede mais a palavra PRODUCAO, a pedido da usuária. O
+banco ainda é anunciado na saída. Migrações (`alembic upgrade`) e scripts de
+importação continuam exigindo a confirmação.
+
+## 2026-12-08 — Contatos: ordenação por urgência e "Adiar"
+
+- **Duas ordens, mesma fila.** "Urgência | Tempo" só muda a ordem; quem
+  entra na fila do painel continua sendo Nunca / Atrasados / Vencendo em
+  até 3 dias. Assim o "Y na fila" não muda ao trocar o switch. Padrão =
+  Urgência; a escolha fica no localStorage e vale para painel e página.
+- **Fator sem dado sai da conta** (numerador e denominador), em vez de
+  valer 0: cliente sem medição de URs não fica artificialmente menos
+  urgente nem mais. Consequência: um cliente só com tempo e flag pode ficar
+  acima de outro com os três fatores, mesmo tendo pontos iguais.
+- **Queda de URs** = mesmo "crescimento real" do card de URs da Ficha
+  (janela 30 dias), em % das URs atualizadas no início da janela; satura em
+  20% de queda.
+- **Health score preparado, inativo**: fator registrado com fonte que
+  devolve vazio e peso 0, para entrar depois sem mexer no resto.
+- **Fatores registrados** (`contatos_sql.FATORES`: chave, rótulo, função;
+  peso `peso_<chave>` em contato_config). Pesos usam o valor padrão do
+  código até alguém salvar — sem migração de dados.
+- **Adiar**: tabela própria `contatos_adiamentos` (migração a4c8e2f6b1d3),
+  com `usuario_nome` além do pedido (para mostrar quem adiou mesmo sem
+  login vinculado, como em contatos_ativos). Adiado só sai da fila de ação;
+  métricas não mudam. Registrar contato encerra o adiamento. Na página
+  Contatos o adiado também sai da lista (fica em "Adiados (N)").
+- **Painel do Dashboard em React** (ilha `painel-contatos`, montada por
+  `window.montarPainelContatos`), no lugar do card em JS comum. O botão de
+  contato segue sendo o `criarBotaoContato` do JS comum (igual à Ficha).
+  `componentes/Painel.tsx` não foi usado: são peças de gráfico dos
+  dashboards, não um container de painel.
+- **Linha igual nas duas ordens** (ajuste no mesmo dia): o pedido original
+  trocava dias/"Quem · nota" por nota/fatores no modo Urgência; na tela isso
+  fez os modos parecerem componentes diferentes. Agora dias e "Quem · nota"
+  ficam sempre; Urgência só soma a badge da nota e uma linha de fatores.
+- **Painel "Seus clientes com queda de URs"** no Dashboard (mesmo dia), na
+  coluna lateral, em React. Usa a MESMA medição do fator queda_urs (uma
+  função só, `_medicoes_urs_por_cliente`), para a lista e a nota de
+  urgência nunca discordarem. O cabeçalho/recolher dos painéis virou o
+  componente `PainelLateral.tsx` (padronização pedida pela usuária).
+- **Card "Flags de atenção" do Dashboard inicial** passou a contar só a
+  carteira do usuário logado (antes: todos os clientes ativos), com a regra
+  de carteira dos contatos. Sem nome de responsável (ex.: admin), o card
+  some, como os painéis da coluna lateral.
