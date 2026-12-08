@@ -721,6 +721,21 @@ todos os campos.
 **Relatório:** todos os apps por etapa, os 5 últimos publicados (pela data
 de publicação registrada, com link) e os que ainda não têm chave virada.
 
+**Timeline do cliente (08/12/2026):** toda movimentação de card ligado a um
+cliente vira acontecimento na Timeline da Ficha, setor **CS**, título
+começando por "App Personalizado:" (`origem_tipo = 'app_personalizado'`,
+`origem_id` = grupo): card criado, mudança de coluna (avisando quando divide
+em iOS/Android ou junta), chave virada (e desmarcada), publicado na loja
+(com o link) e desmarcado, recusado pela loja (com o motivo), card ligado ao
+cliente e card excluído. Prioridade, comentário, checklist e edição de
+CSM/comercial/início não vão pra Timeline (ficam só no kanban). Card sem
+cliente ligado não registra (não há Ficha); o que aconteceu antes da ligação
+não é copiado depois. Atualiza a "última ação" do cliente.
+
+**Clique no card:** abre a Ficha do cliente (o "Voltar" da Ficha retorna ao
+kanban). Card sem empresa ligada abre o "Ligar empresa". Na lista, o nome
+do cliente é o link.
+
 **Ligação com o cadastro:** cada card tem `cliente_id` (empresa do cadastro
 de clientes). Card novo ("Adicionar Empresa") é criado a partir de um
 cliente do cadastro, não mais nome livre. Na importação, a ligação é feita

@@ -21,8 +21,9 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 
+import cliente_eventos_sql
 import db_sql
-from models import AppKanbanCard, AppKanbanDados, AppKanbanMovimento, Cliente
+from models import AppKanbanCard, AppKanbanDados, AppKanbanMovimento, Cliente, ClienteEvento
 
 # Colunas do kanban, na ordem -> rótulo.
 ETAPAS = {
@@ -368,6 +369,38 @@ def _registrar_movimento(s, grupo_id, plataforma, de, para, usuario_id, usuario_
                              usuario_id=usuario_id or None, usuario_nome=usuario_nome or ""))
 
 
+# --- Timeline do cliente (Ficha) ----------------------------------------------
+# Toda movimentação de card LIGADO a um cliente do cadastro vira acontecimento
+# na Timeline da Ficha (cliente_eventos), setor CS — mesmo caminho dos
+# Projetos. Card sem cliente_id não tem onde registrar (fica só no "Info").
+SETOR_TIMELINE = "CS"
+ORIGEM_TIMELINE = "app_personalizado"
+PREFIXO_TIMELINE = "App Personalizado"
+
+
+def _sufixo_plataforma(card):
+    rotulo = {"ios": "iOS", "android": "Android"}.get(card.platform or "")
+    return f" ({rotulo})" if rotulo else ""
+
+
+def _evento_timeline(s, card, titulo, usuario_nome, descricao=""):
+    """Adiciona o acontecimento na mesma transação. -> cliente_id (pra
+    recalcular a "última ação" depois do commit) ou None."""
+    if not card.cliente_id:
+        return None
+    s.add(ClienteEvento(
+        cliente_id=card.cliente_id, setor=SETOR_TIMELINE, titulo=f"{PREFIXO_TIMELINE}: {titulo}",
+        descricao=descricao or "", data=agora_br().strftime("%Y-%m-%d"), responsavel=usuario_nome or "",
+        tag="", origem_tipo=ORIGEM_TIMELINE, origem_id=str(card.platform_group_id),
+    ))
+    return card.cliente_id
+
+
+def _recalcular_ultima_acao(cliente_ids):
+    for cid in {c for c in cliente_ids if c}:
+        cliente_eventos_sql.recalcular_ultima_acao(cid)
+
+
 def _recompactar_prioridades(s):
     """Prioridade é por cliente (grupo) e vai de 1 a N clientes em Em
     desenvolvimento. Mantém a ordem de quem já tinha número; quem não tinha
@@ -406,7 +439,10 @@ def criar(cliente_id, usuario_id, usuario_nome, csm=None, comercial=None, start_
         s.flush()
         card.platform_group_id = card.id
         _registrar_movimento(s, card.id, None, None, "formulario", usuario_id, usuario_nome)
-        return card_dict(card, cliente)
+        afetado = _evento_timeline(s, card, f"entrou no kanban em {ETAPAS['formulario']}", usuario_nome)
+        resultado = card_dict(card, cliente)
+    _recalcular_ultima_acao([afetado])
+    return resultado
 
 
 def _converter_edicao(campo, valor):
@@ -424,13 +460,15 @@ def _converter_edicao(campo, valor):
     return (str(valor).strip() or None) if valor is not None else None
 
 
-def editar(card_id, mudancas):
+def editar(card_id, mudancas, usuario_nome=""):
     """Muda campos do card (só os de CAMPOS_EDITAVEIS). CSM, comercial, data
     de início e cliente são do cliente no kanban: valem pros dois cards do
-    grupo. Chave virada / publicado gravam quando aconteceu."""
+    grupo. Chave virada / publicado gravam quando aconteceu. Chave virada,
+    publicado, recusa e ligação com cliente vão pra Timeline da Ficha."""
     invalidos = set(mudancas) - set(CAMPOS_EDITAVEIS)
     if invalidos:
         raise AppErro(f"Campo não editável: {', '.join(sorted(invalidos))}.")
+    afetados = []
     with db_sql.obter_sessao() as s:
         card = _card_ou_404(s, card_id)
         valores = {campo: _converter_edicao(campo, v) for campo, v in mudancas.items()}
@@ -439,6 +477,9 @@ def editar(card_id, mudancas):
         agora = agora_br()
         do_grupo = ("csm", "comercial", "start_date", "cliente_id")
         alvos_grupo = _do_grupo(s, card.platform_group_id)
+        # Estado de antes, pra só registrar na Timeline o que mudou de fato.
+        antes = {"key_turned": card.key_turned, "store_published": card.store_published,
+                 "store_rejected": card.store_rejected, "cliente_id": card.cliente_id}
         for campo, valor in valores.items():
             for alvo in (alvos_grupo if campo in do_grupo else [card]):
                 if campo == "key_turned" and valor and not alvo.key_turned:
@@ -450,8 +491,25 @@ def editar(card_id, mudancas):
                 setattr(alvo, campo, valor)
                 alvo.updated_at = agora
         s.flush()
+
+        plat = _sufixo_plataforma(card)
+        if "cliente_id" in valores and valores["cliente_id"] and valores["cliente_id"] != antes["cliente_id"]:
+            etapas = ", ".join(sorted({ETAPAS.get(c.stage, c.stage) for c in alvos_grupo}))
+            afetados.append(_evento_timeline(s, card, "card ligado a este cliente", usuario_nome,
+                                             f"Etapa atual: {etapas}"))
+        if "key_turned" in valores and valores["key_turned"] != antes["key_turned"]:
+            titulo = "chave virada" if valores["key_turned"] else "chave virada desmarcada"
+            afetados.append(_evento_timeline(s, card, titulo + plat, usuario_nome))
+        if "store_published" in valores and valores["store_published"] != antes["store_published"]:
+            titulo = "publicado na loja" if valores["store_published"] else "publicação na loja desmarcada"
+            afetados.append(_evento_timeline(s, card, titulo + plat, usuario_nome, card.store_url or ""))
+        if valores.get("store_rejected") and not antes["store_rejected"]:
+            afetados.append(_evento_timeline(s, card, "recusado pela loja" + plat, usuario_nome,
+                                             card.refusal_reason or ""))
         cliente = s.get(Cliente, card.cliente_id) if card.cliente_id else None
-        return [card_dict(c, cliente) for c in _do_grupo(s, card.platform_group_id)]
+        resultado = [card_dict(c, cliente) for c in _do_grupo(s, card.platform_group_id)]
+    _recalcular_ultima_acao(afetados)
+    return resultado
 
 
 def mover(card_id, para, usuario_id, usuario_nome):
@@ -477,6 +535,7 @@ def mover(card_id, para, usuario_id, usuario_nome):
                 alvo.delivered_at = agora
 
         indo_para_unico = para in ETAPAS_CARD_UNICO
+        caminho = f"{ETAPAS[de]} → {ETAPAS[para]}"
         if indo_para_unico and len(grupo) > 1:
             # Junta: fica o card original do grupo, sem plataforma.
             fica = next((c for c in grupo if c.id == card.platform_group_id), grupo[0])
@@ -486,6 +545,7 @@ def mover(card_id, para, usuario_id, usuario_nome):
             fica.platform = None
             entrar(fica)
             _registrar_movimento(s, fica.platform_group_id, None, de, para, usuario_id, usuario_nome)
+            afetado = _evento_timeline(s, fica, f"{caminho} (cards iOS e Android juntados)", usuario_nome)
         elif not indo_para_unico and card.platform is None:
             # Divide: o card vira iOS e nasce o Android, na mesma etapa.
             card.platform = "ios"
@@ -499,13 +559,17 @@ def mover(card_id, para, usuario_id, usuario_nome):
             )
             s.add(android)
             _registrar_movimento(s, card.platform_group_id, None, de, para, usuario_id, usuario_nome)
+            afetado = _evento_timeline(s, card, f"{caminho} (dividido em iOS e Android)", usuario_nome)
         else:
             entrar(card)
             _registrar_movimento(s, card.platform_group_id, card.platform, de, para, usuario_id, usuario_nome)
+            afetado = _evento_timeline(s, card, caminho + _sufixo_plataforma(card), usuario_nome)
         _recompactar_prioridades(s)
         s.flush()
         cliente = s.get(Cliente, card.cliente_id) if card.cliente_id else None
-        return [card_dict(c, cliente) for c in _do_grupo(s, card.platform_group_id)]
+        resultado = [card_dict(c, cliente) for c in _do_grupo(s, card.platform_group_id)]
+    _recalcular_ultima_acao([afetado])
+    return resultado
 
 
 def definir_prioridade(grupo_id, prioridade):
@@ -529,12 +593,14 @@ def definir_prioridade(grupo_id, prioridade):
             AppKanbanCard.stage == ETAPA_PRIORIDADE))}
 
 
-def excluir(card_id):
+def excluir(card_id, usuario_nome=""):
     """Apaga o card. Se era o último do cliente, apaga o checklist e o
-    histórico dele também."""
+    histórico do "Info" também (a Timeline da Ficha fica: registra a exclusão)."""
     with db_sql.obter_sessao() as s:
         card = _card_ou_404(s, card_id)
         grupo_id = card.platform_group_id
+        afetado = _evento_timeline(s, card, f"card{_sufixo_plataforma(card)} excluído do kanban", usuario_nome,
+                                   f"Estava em {ETAPAS.get(card.stage, card.stage)}")
         s.delete(card)
         s.flush()
         if not _do_grupo(s, grupo_id):
@@ -544,6 +610,7 @@ def excluir(card_id):
             for mov in s.scalars(select(AppKanbanMovimento).where(AppKanbanMovimento.grupo_id == grupo_id)):
                 s.delete(mov)
         _recompactar_prioridades(s)
+    _recalcular_ultima_acao([afetado])
 
 
 def movimentos(grupo_id):

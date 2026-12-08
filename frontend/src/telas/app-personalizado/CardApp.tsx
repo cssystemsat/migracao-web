@@ -4,6 +4,12 @@ import {
   type Card, type Dados,
 } from "./dados";
 
+declare global {
+  interface Window {
+    irParaFicha?: (idcentral: string) => void;
+  }
+}
+
 // Um card do kanban. O que muda por coluna: Formulário (comentário), Em
 // desenvolvimento (prioridade do cliente), Recusado (motivo + check), App
 // entregue (chave virada, publicado, link). Em todas: Editar, Info, Dados.
@@ -27,22 +33,44 @@ type Props = {
   acoes: AcoesCard;
 };
 
+// Clique no card (fora dos botões e campos) abre a Ficha do cliente; card sem
+// empresa do cadastro abre o "Ligar empresa".
+const INTERATIVOS = "button, a, input, select, textarea, label";
+
+export function abrirCliente(card: Card, acoes: AcoesCard, podeEditar: boolean) {
+  if (card.idcentral && window.irParaFicha) window.irParaFicha(card.idcentral);
+  else if (podeEditar) acoes.vincular(card);
+}
+
 export function CardApp({ card, dados, maxPrioridade, podeEditar, acoes }: Props) {
   const desdeInicio = diasDesde(card.start_date);
   const naEtapa = diasDesde(card.etapa_desde);
+  const destino = card.idcentral ? "Abrir a ficha do cliente" : podeEditar ? "Ligar a uma empresa do cadastro" : "";
 
   return (
     <article
-      className={`app-card app-card-${card.stage}`}
+      className={`app-card app-card-${card.stage}${destino ? " app-card-clicavel" : ""}`}
       draggable={podeEditar}
       onDragStart={(e) => {
         e.dataTransfer.setData("text/plain", String(card.id));
         e.dataTransfer.effectAllowed = "move";
       }}
+      onClick={(e) => {
+        if ((e.target as Element).closest(INTERATIVOS)) return;
+        abrirCliente(card, acoes, podeEditar);
+      }}
+      title={destino || undefined}
       aria-label={tituloCard(card)}
     >
       <header className="app-card-topo">
-        <h4 className="app-card-titulo">{tituloCard(card)}</h4>
+        <h4 className="app-card-titulo">
+          {card.idcentral ? (
+            <button type="button" className="app-card-nome" onClick={() => abrirCliente(card, acoes, podeEditar)}
+              title="Abrir a ficha do cliente">
+              {tituloCard(card)}
+            </button>
+          ) : tituloCard(card)}
+        </h4>
         {podeEditar && (
           <button type="button" className="app-card-icone app-card-excluir" title="Excluir card"
             aria-label={`Excluir card ${tituloCard(card)}`} onClick={() => acoes.excluir(card)}>

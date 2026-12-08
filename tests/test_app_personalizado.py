@@ -11,7 +11,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app_personalizado_sql as app_sql
 import db_sql
-from models import AppKanbanCard, Base, Cliente
+from models import AppKanbanCard, Base, Cliente, ClienteEvento
 
 CABECALHO = ",".join(app_sql.COLUNAS)
 IOS = ("3150001,ELITE RASTREIO,-,Aline,2026-02-27 00:00:00,app_entregue,0,0,,system,"
@@ -229,6 +229,57 @@ class KanbanTest(unittest.TestCase):
         app_sql.excluir(card["id"])
         self.assertEqual(app_sql.listar()["cards"], [])
         self.assertEqual(app_sql.movimentos(card["id"]), [])
+
+    def _timeline(self, i=0):
+        with db_sql.SessionLocal() as s:
+            eventos = s.scalars(select(ClienteEvento).where(ClienteEvento.cliente_id == self.ids[i])
+                                .order_by(ClienteEvento.id))
+            return [(e.setor, e.titulo, e.descricao, e.responsavel, e.origem_tipo) for e in eventos]
+
+    def test_movimentacoes_vao_pra_timeline_do_cliente(self):
+        card = self._criar()
+        app_sql.mover(card["id"], "em_desenvolvimento", None, "Duda")
+        ios = next(c for c in self._cards(card["id"]) if c["plataforma"] == "ios")
+        app_sql.mover(ios["id"], "app_entregue", None, "Duda")
+        app_sql.editar(ios["id"], {"key_turned": True, "store_published": True, "store_url": "https://loja/x"}, "Duda")
+        app_sql.editar(ios["id"], {"key_turned": True}, "Duda")  # sem mudança: não registra de novo
+        app_sql.mover(ios["id"], "formulario", None, "Duda")
+        titulos = [t for _, t, _, _, _ in self._timeline()]
+        self.assertEqual(titulos, [
+            "App Personalizado: entrou no kanban em Formulário respondido",
+            "App Personalizado: Formulário respondido → Em desenvolvimento (dividido em iOS e Android)",
+            "App Personalizado: Em desenvolvimento → App entregue (iOS)",
+            "App Personalizado: chave virada (iOS)",
+            "App Personalizado: publicado na loja (iOS)",
+            "App Personalizado: App entregue → Formulário respondido (cards iOS e Android juntados)",
+        ])
+        setor, _, descricao, responsavel, origem = self._timeline()[4]
+        self.assertEqual((setor, descricao, responsavel, origem), ("CS", "https://loja/x", "Duda", "app_personalizado"))
+        with db_sql.SessionLocal() as s:
+            self.assertTrue(s.get(Cliente, self.ids[0]).ultima_acao.startswith("[CS] App Personalizado:"))
+
+    def test_card_sem_cliente_nao_grava_e_ligar_registra(self):
+        card = self._criar()
+        with db_sql.SessionLocal() as s:
+            s.get(AppKanbanCard, card["id"]).cliente_id = None
+            s.commit()
+        antes = len(self._timeline())
+        app_sql.mover(card["id"], "pronto_desenvolvimento", None, "Duda")
+        self.assertEqual(len(self._timeline()), antes)  # sem cliente: nada novo
+        app_sql.editar(card["id"], {"cliente_id": self.ids[1]}, "Duda")
+        self.assertEqual([t for _, t, _, _, _ in self._timeline(1)], ["App Personalizado: card ligado a este cliente"])
+
+    def test_recusa_e_exclusao_vao_pra_timeline(self):
+        card = self._criar()
+        app_sql.mover(card["id"], "recusado_loja", None, "Duda")
+        ios = next(c for c in self._cards(card["id"]) if c["plataforma"] == "ios")
+        app_sql.editar(ios["id"], {"refusal_reason": "Falta política", "store_rejected": True}, "Duda")
+        app_sql.excluir(ios["id"], "Duda")
+        ultimos = self._timeline()[-2:]
+        self.assertEqual([(t, d) for _, t, d, _, _ in ultimos], [
+            ("App Personalizado: recusado pela loja (iOS)", "Falta política"),
+            ("App Personalizado: card (iOS) excluído do kanban", "Estava em Recusado pela loja"),
+        ])
 
     def test_exportacao_da_coluna(self):
         self._criar()
