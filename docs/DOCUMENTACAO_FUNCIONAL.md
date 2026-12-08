@@ -687,6 +687,56 @@ Item próprio no sidebar (ícone de celular), entre Migração e Ferramentas
 Auxiliares, em `/app-personalizado`. Criado em 07/12/2026 ainda **vazio**
 (tela "em construção"): o conteúdo vai ser definido e desenvolvido depois.
 
+Kanban de controle dos **aplicativos personalizados vendidos**. Substitui o
+sistema antigo de apps (dados importados uma vez em 08/12/2026; dali em
+diante tudo é feito aqui). Regras em `app_personalizado_sql.py`.
+
+**Colunas** (código → rótulo): `formulario` Formulário respondido →
+`pronto_desenvolvimento` Pronto para desenvolvimento → `em_desenvolvimento`
+Em desenvolvimento → `em_revisao` Em revisão (nova; no sistema antigo era
+"Enviado para a Loja") → `recusado_loja` Recusado pela loja →
+`app_entregue` App entregue. Movimento **livre** entre as colunas.
+
+**Card único x um por plataforma:** até "Pronto para desenvolvimento" o
+cliente tem UM card; ao entrar em "Em desenvolvimento" ele vira dois (iOS e
+Android), com o mesmo `platform_group_id`. Voltando pra antes, os dois
+juntam de novo. O `platform_group_id` identifica o cliente no kanban.
+
+**Por coluna:** Formulário respondido tem um comentário (texto único,
+`pending_comment`). Em desenvolvimento tem prioridade **por cliente**, de 1
+até o número de clientes na coluna (iOS e Android do mesmo cliente
+compartilham). Recusado pela loja tem o motivo (`refusal_reason`). App
+entregue tem "Chave virada", "Publicado na loja" e o link; o filtro "Sem
+virada" mostra os entregues sem chave virada.
+
+**Em todas:** Editar, Info (histórico de movimentações, tabela
+`app_kanban_movimentos`, começa vazio — o sistema antigo não exportava) e
+Dados (checklist por cliente em `app_kanban_dados`: nome do app, logomarca,
+descrição curta, descrição longa, site online, política de privacidade —
+contam no "x/6"; loja própria + nome do app na loja + qual loja são
+informativos; começa vazio). Visão kanban ou lista; XLSX por coluna com
+todos os campos.
+
+**Gerar pendências:** o que falta do checklist de Dados de cada cliente.
+**Relatório:** todos os apps por etapa, os 5 últimos publicados (pela data
+de publicação registrada, com link) e os que ainda não têm chave virada.
+
+**Ligação com o cadastro:** cada card tem `cliente_id` (empresa do cadastro
+de clientes). Card novo ("Adicionar Empresa") é criado a partir de um
+cliente do cadastro, não mais nome livre. Na importação, a ligação é feita
+pelo nome (sem acento/maiúscula/espaços extras); nome sem cliente ou com mais
+de um fica sem ligação e é listado, pra ligar à mão.
+
+**Importação única** (o CSV tem dados de clientes e fica fora do git):
+`python -m scripts.migracoes_unicas.importar_app_kanban_cards <arquivo.csv>`
+(prévia) e depois com `--aplicar`. Traduz as etapas antigas
+(`revisao_dados` → pronto_desenvolvimento, `desenvolvimento` →
+em_desenvolvimento, `teste_liberacao` → recusado_loja) e junta os cards de
+quem estava dividido antes de "Em desenvolvimento" (caso ENG E TEC). Erros
+(tipo, etapa ou plataforma desconhecida, id repetido) impedem a gravação;
+avisos (loja publicada sem URL, duas URLs no mesmo campo) são gravados como
+vieram. Rodar de novo não duplica nem desfaz ligação manual com cliente.
+
 ## Ferramentas Auxiliares
 
 ### Central de Importação SSX (Conversores)

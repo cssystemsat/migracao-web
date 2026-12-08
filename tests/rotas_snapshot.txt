@@ -3,6 +3,16 @@
 /api/admin/urs/importar/<job_id>  [GET]  urs.status_importacao_urs
 /api/admin/urs/sem-cliente  [GET]  urs.bases_sem_cliente
 /api/admin/urs/vincular  [POST]  urs.vincular_base
+/api/app-personalizado  [GET]  app_personalizado.listar
+/api/app-personalizado/cards  [POST]  app_personalizado.criar
+/api/app-personalizado/cards/<int:card_id>  [DELETE]  app_personalizado.excluir
+/api/app-personalizado/cards/<int:card_id>  [PATCH]  app_personalizado.editar
+/api/app-personalizado/cards/<int:card_id>/mover  [POST]  app_personalizado.mover
+/api/app-personalizado/clientes  [GET]  app_personalizado.clientes
+/api/app-personalizado/exportar  [GET]  app_personalizado.exportar
+/api/app-personalizado/grupos/<int:grupo_id>/dados  [PUT]  app_personalizado.salvar_dados
+/api/app-personalizado/grupos/<int:grupo_id>/movimentos  [GET]  app_personalizado.movimentos
+/api/app-personalizado/grupos/<int:grupo_id>/prioridade  [POST]  app_personalizado.prioridade
 /api/app-usuario/foto  [GET]  usuarios.foto_meu_perfil
 /api/app-usuario/foto  [PUT]  usuarios.salvar_minha_foto
 /api/app-usuario/perfil  [GET]  usuarios.obter_meu_perfil

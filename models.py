@@ -1178,3 +1178,104 @@ class ContatoCoberturaSemanal(Base):
     contatados: Mapped[int] = mapped_column(default=0)
     pct_em_dia_no_fechamento: Mapped[Decimal | None] = mapped_column(Numeric(5, 2), nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class AppKanbanCard(Base):
+    """Card do kanban de App Personalizado (2026-12-08). Estrutura herdada da
+    tabela app_kanban_cards do sistema antigo (substituído por esta tela),
+    colunas em snake_case (`order` -> order_index, palavra reservada).
+
+    Card ÚNICO por cliente até "Pronto para desenvolvimento"; ao entrar em
+    "Em desenvolvimento" vira DOIS (ios e android), os dois com o mesmo
+    platform_group_id (= id do card original). Voltando pra antes de "Em
+    desenvolvimento", juntam de novo. Todo card tem platform_group_id: é a
+    chave do "cliente no kanban" (checklist, histórico, prioridade).
+
+    Prioridade é por CLIENTE: os dois cards do grupo têm o mesmo número.
+    `cliente_id` liga ao cadastro (NULL = ainda não ligado).
+    `id` dos cards importados é o da origem; os novos seguem a sequência.
+    Datas sem fuso, como vinham da origem."""
+
+    __tablename__ = "app_kanban_cards"
+    __table_args__ = (
+        Index("ix_app_kanban_cards_stage", "stage"),
+        Index("ix_app_kanban_cards_platform_group_id", "platform_group_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int | None] = mapped_column(
+        ForeignKey("clientes.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    company_name: Mapped[str] = mapped_column()
+    csm: Mapped[str | None] = mapped_column(nullable=True)
+    comercial: Mapped[str | None] = mapped_column(nullable=True)
+    start_date: Mapped[datetime | None] = mapped_column(nullable=True)
+    # formulario | pronto_desenvolvimento | em_desenvolvimento | em_revisao
+    # | recusado_loja | app_entregue (ver app_personalizado_sql.ETAPAS)
+    stage: Mapped[str] = mapped_column()
+    order_index: Mapped[int] = mapped_column(default=0, server_default="0")
+    priority: Mapped[int] = mapped_column(default=0, server_default="0")
+    refusal_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_by: Mapped[str | None] = mapped_column(nullable=True)  # 'system' | 'platform-split'
+    created_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    updated_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    delivered_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    ios_rejected: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    android_rejected: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    ios_store_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    android_store_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    key_turned: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    key_turned_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    platform: Mapped[str | None] = mapped_column(nullable=True)  # 'ios' | 'android' | NULL
+    platform_group_id: Mapped[int | None] = mapped_column(nullable=True)
+    store_rejected: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    store_published: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    store_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    stage_entered_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    # Comentário (texto único) da coluna "Formulário respondido".
+    pending_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+    store_published_at: Mapped[datetime | None] = mapped_column(nullable=True)
+
+
+class AppKanbanDados(Base):
+    """Checklist "Dados" de um cliente no kanban de apps: um por
+    platform_group_id, compartilhado entre os cards ios e android. Os 6
+    booleanos contam no "x/6 requisitos"; loja_propria é informativo (não
+    conta). O que estiver False entra no "Gerar pendências"."""
+
+    __tablename__ = "app_kanban_dados"
+
+    grupo_id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    nome_app: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    logomarca: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    descricao_curta: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    descricao_longa: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    site_online: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    politica_privacidade: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    loja_propria: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    nome_app_loja: Mapped[str] = mapped_column(default="", server_default="")
+    qual_loja: Mapped[str] = mapped_column(default="", server_default="")
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
+    atualizado_por: Mapped[str] = mapped_column(default="", server_default="")
+
+
+class AppKanbanMovimento(Base):
+    """Histórico do botão "Info": cada mudança de coluna de um cliente no
+    kanban de apps (de_stage NULL = card criado). Ligado ao grupo, não ao
+    card, pra sobreviver a divisão/junção ios+android; `plataforma` diz qual
+    card mudou (NULL = card único ou os dois juntos). Começa vazio: o sistema
+    antigo não exportava movimentações."""
+
+    __tablename__ = "app_kanban_movimentos"
+    __table_args__ = (
+        Index("ix_app_kanban_movimentos_grupo_criado", "grupo_id", "criado_em"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    grupo_id: Mapped[int] = mapped_column()
+    plataforma: Mapped[str | None] = mapped_column(nullable=True)
+    de_stage: Mapped[str | None] = mapped_column(nullable=True)
+    para_stage: Mapped[str] = mapped_column()
+    usuario_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    usuario_nome: Mapped[str] = mapped_column(default="", server_default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
