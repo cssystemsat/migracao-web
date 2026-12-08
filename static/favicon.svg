@@ -1,3 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <text x="50" y="50" font-size="80" text-anchor="middle" dominant-baseline="central">⚡</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Ícone da aba do navegador (2026-12-08): quadrado azul escuro (cor azul-escuro do base.css) com "CS". -->
+  <rect width="64" height="64" rx="12" fill="#1E3A8A"/>
+  <text x="32" y="33" fill="#FFFFFF" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="700"
+        text-anchor="middle" dominant-baseline="central" letter-spacing="-1">CS</text>
 </svg>

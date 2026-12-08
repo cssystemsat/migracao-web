@@ -376,6 +376,9 @@ def _registrar_movimento(s, grupo_id, plataforma, de, para, usuario_id, usuario_
 SETOR_TIMELINE = "CS"
 ORIGEM_TIMELINE = "app_personalizado"
 PREFIXO_TIMELINE = "App Personalizado"
+# Tag própria (rosa choque), definida em EVENTO_TAGS (rotas/clientes.py e
+# static/js/implantacao.js).
+TAG_TIMELINE = "App Personalizado"
 
 
 def _sufixo_plataforma(card):
@@ -391,7 +394,7 @@ def _evento_timeline(s, card, titulo, usuario_nome, descricao=""):
     s.add(ClienteEvento(
         cliente_id=card.cliente_id, setor=SETOR_TIMELINE, titulo=f"{PREFIXO_TIMELINE}: {titulo}",
         descricao=descricao or "", data=agora_br().strftime("%Y-%m-%d"), responsavel=usuario_nome or "",
-        tag="", origem_tipo=ORIGEM_TIMELINE, origem_id=str(card.platform_group_id),
+        tag=TAG_TIMELINE, origem_tipo=ORIGEM_TIMELINE, origem_id=str(card.platform_group_id),
     ))
     return card.cliente_id
 

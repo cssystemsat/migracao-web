@@ -1758,6 +1758,8 @@ const EVENTO_TAGS = [
   ["Novo projeto", "#8B5CF6"],
   ["Suporte", "#6D28D9"],
   ["NPS", "#DB2777"],
+  // 2026-12-08: acontecimentos do kanban de App Personalizado (rosa choque).
+  ["App Personalizado", "#FF1493"],
 ];
 const EVENTO_TAG_COR = Object.fromEntries(EVENTO_TAGS);
 const EVENTO_TAG_COR_PADRAO = "#94A3B8"; // acontecimento sem tag
@@ -1808,6 +1810,7 @@ const EVENTO_TAG_CHIP = {
   "Novo projeto": { bg: "#EDE9FE", fg: "#5B21B6" },
   "Suporte": { bg: "#EDE9FE", fg: "#6D28D9" },
   "NPS": { bg: "#FCE7F3", fg: "#BE185D" },
+  "App Personalizado": { bg: "#FFE4F2", fg: "#C2006D" },
 };
 
 const overlayImplantacaoTimeline = el("overlay-implantacao-timeline");

@@ -257,6 +257,10 @@ class KanbanTest(unittest.TestCase):
         self.assertEqual((setor, descricao, responsavel, origem), ("CS", "https://loja/x", "Duda", "app_personalizado"))
         with db_sql.SessionLocal() as s:
             self.assertTrue(s.get(Cliente, self.ids[0]).ultima_acao.startswith("[CS] App Personalizado:"))
+            tags = set(s.scalars(select(ClienteEvento.tag).where(ClienteEvento.cliente_id == self.ids[0])))
+        self.assertEqual(tags, {"App Personalizado"})
+        from rotas.clientes import EVENTO_TAGS
+        self.assertIn(app_sql.TAG_TIMELINE, EVENTO_TAGS)  # tag existe na lista validada do servidor
 
     def test_card_sem_cliente_nao_grava_e_ligar_registra(self):
         card = self._criar()
