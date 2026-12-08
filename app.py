@@ -21,8 +21,8 @@ from rotas.comum import (
 # antigos de scripts/migracoes_unicas/ leem app.db.
 from rotas.comum import db  # noqa: F401
 from rotas import (
-    clientes, contatos, conversores, crm, dashboard, equipe, ferramentas, implantacao, migracao,
-    paginas, urs, usuarios,
+    app_personalizado, clientes, contatos, conversores, crm, dashboard, equipe, ferramentas, implantacao,
+    migracao, paginas, urs, usuarios,
 )
 
 app = Flask(__name__)
@@ -288,6 +288,7 @@ for _bp in conversores.BLUEPRINTS:
     app.register_blueprint(_bp)
 app.register_blueprint(urs.bp)
 app.register_blueprint(contatos.bp)
+app.register_blueprint(app_personalizado.bp)
 
 
 @app.cli.command("importar-urs")

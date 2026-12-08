@@ -14,6 +14,7 @@ declare global {
     montarTelaChurn?: MontarTela;
     montarTelaDashboardCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
+    montarTelaAppPersonalizado?: MontarTela;
   }
 }
 
@@ -30,6 +31,11 @@ window.montarTelaDashboardCrm = async (container) => {
 window.montarTelaContatos = async (container) => {
   const { montarContatos } = await import("./telas/contatos/TelaContatos.montar");
   montarContatos(container);
+};
+
+window.montarTelaAppPersonalizado = async (container) => {
+  const { montarAppPersonalizado } = await import("./telas/app-personalizado/TelaAppPersonalizado.montar");
+  montarAppPersonalizado(container);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

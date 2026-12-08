@@ -871,6 +871,33 @@ mudar a escala, alterar só essa variável.
   entrada no `ILHAS_REACT_POR_SUB` (ou o equivalente do roteador para
   telas fora de Ferramentas).
 
+## App Personalizado (2026-12-08)
+
+- **Código:** `app_personalizado_sql.py` (regras + importação),
+  `rotas/app_personalizado.py`, tela React em
+  `frontend/src/telas/app-personalizado/` (`dados.ts` puro e testado,
+  `CardApp.tsx`, `Modais.tsx`, `TelaAppPersonalizado.tsx`),
+  `static/css/app-personalizado.css`. Ilha `window.montarTelaAppPersonalizado`,
+  container `#app-personalizado-raiz`.
+- **Tabelas:** `app_kanban_cards` (`cliente_id` → `clientes`, SET NULL),
+  `app_kanban_dados` (checklist por `grupo_id`) e `app_kanban_movimentos`
+  (histórico por `grupo_id`, sem FK pro card: sobrevive à junção iOS+Android).
+  Datas sem fuso, em horário de Brasília (`agora_br`).
+- **Rotas** (`/api/app-personalizado`; leitura livre, escrita barra
+  `visualizacao`): `GET ""` (tudo: cards, checklists, etapas, comerciais),
+  `GET /clientes`, `POST /cards`, `PATCH /cards/<id>` (só
+  `CAMPOS_EDITAVEIS`), `POST /cards/<id>/mover` e `DELETE /cards/<id>`
+  (devolvem a lista toda), `POST /grupos/<g>/prioridade`,
+  `GET /grupos/<g>/movimentos`, `PUT /grupos/<g>/dados`,
+  `GET /exportar?stage=` (XLSX).
+- **Mover:** card único entrando em etapa de plataforma ganha um card
+  `android` (o original vira `ios`); voltando pra `ETAPAS_CARD_UNICO`, fica o
+  card de `id == platform_group_id` e o outro é apagado. Depois de todo
+  mover/excluir, `_recompactar_prioridades` renumera 1..N os clientes em
+  Em desenvolvimento.
+- **Pendências e relatório** são calculados no front (`dados.ts`) a partir
+  da lista; o relatório imprime pelo `window.print()` (CSS `@media print`).
+
 ## URs por cliente (2026-12-07)
 
 - **Código:** `urs_sql.py` (parse, upsert, leituras, crescimento),
