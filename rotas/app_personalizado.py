@@ -3,7 +3,8 @@ em app_personalizado_sql.py; tela em frontend/src/telas/app-personalizado/).
 
 Leitura liberada pra todo perfil; qualquer mudança barra o perfil de
 visualização (_posso_operar). O histórico fica na própria tabela
-app_kanban_movimentos (botão "Info"), sem passar pela auditoria geral.
+app_kanban_movimentos (botão "Info") e, pra card ligado a um cliente, também
+na Timeline da Ficha (cliente_eventos, setor CS) — sem auditoria geral.
 """
 import io
 
@@ -63,7 +64,7 @@ def editar(card_id):
     if (barrado := _so_operador()):
         return barrado
     try:
-        cards = app_sql.editar(card_id, request.get_json(silent=True) or {})
+        cards = app_sql.editar(card_id, request.get_json(silent=True) or {}, _usuario_atual_nome())
     except app_sql.AppErro as e:
         return _erro(e)
     return jsonify(ok=True, cards=cards)
@@ -88,7 +89,7 @@ def excluir(card_id):
     if (barrado := _so_operador()):
         return barrado
     try:
-        app_sql.excluir(card_id)
+        app_sql.excluir(card_id, _usuario_atual_nome())
     except app_sql.AppErro as e:
         return _erro(e)
     return jsonify(ok=True, **app_sql.listar())

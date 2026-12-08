@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
-import { CardApp, type AcoesCard } from "./CardApp";
+import { abrirCliente, CardApp, type AcoesCard } from "./CardApp";
 import {
   clientesEmDesenvolvimento, dataBr, diasDesde, ETAPA_ENTREGUE, filtrar, porEtapa, rotuloPlataforma,
   semChaveVirada, type Card, type Dados, type Etapa, type Filtros,
@@ -303,7 +303,10 @@ function VisaoLista({ cards, etapas, dados, podeEditar, acoes, areaRef }: {
             return (
               <tr key={c.id}>
                 <td>
-                  {c.empresa}
+                  {c.idcentral
+                    ? <button type="button" className="app-card-nome" onClick={() => abrirCliente(c, acoes, podeEditar)}
+                      title="Abrir a ficha do cliente">{c.empresa}</button>
+                    : c.empresa}
                   {c.idcentral
                     ? <span className="app-sub">{c.idcentral}</span>
                     : podeEditar && (
