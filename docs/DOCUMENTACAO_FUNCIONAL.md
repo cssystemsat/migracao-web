@@ -88,10 +88,53 @@
   Histórico (ver "Controle de Migração"). Migração **nunca cria cliente**: é
   sempre adicionada a um cliente já cadastrado.
 
+## Meu painel (2026-12-08) — tela inicial
+
+Tela inicial depois do login (`/`), primeiro item do menu lateral; o logo e
+o "Central CRC" do topo levam a ela. Personalizada para o usuário logado.
+Primeira etapa: saudação + fila "Fazer hoje" (clientes sem contato, atenção
+e carteira ficam para depois).
+
+- **Saudação:** "Bom dia" (até 11h59) / "Boa tarde" (até 17h59) / "Boa
+  noite" + primeiro nome, pela hora de São Paulo; abaixo, a data por extenso
+  ("Terça-feira, 8 de dezembro"). Botão "+ Nova tarefa" abre o modal de
+  tarefa que já existe (prazo obrigatório; responsável vem como o usuário
+  logado).
+- **Coluna lateral (2026-12-08):** os mesmos painéis do Dashboard ("Seus
+  clientes sem contato" e queda de URs), à direita dos cartões; só para quem
+  tem carteira. O Dashboard continua com eles também.
+- **Dois cartões separados (2026-12-08, pedido da usuária): Tarefas e
+  Avisos** (flags e pendências de churn). Cada um tem seus filtros, seu
+  "Ver todos" e sua mensagem de vazio. Itens do usuário logado:
+  - **Tarefas abertas em que sou responsável:** prazo vencido = Urgente
+    ("atrasada há X dias"); vence hoje = Prioridade ("vence hoje"); prazo
+    futuro não entra.
+  - **Flags abertas dos meus clientes** (ativos): aberta há 7 dias ou mais =
+    Urgente, menos = Prioridade; "Flag aberta há X dias, ainda sem
+    desfecho", ação "Abrir flag".
+  - **Pendências:** churn registrado sem motivo ou sem boleto ("Completar
+    churn", abre a aba Churn da Ficha). Cliente sem Código IdCentral ficou
+    fora desta etapa (decisão da usuária).
+  - "Meus clientes" = clientes em que sou o **CSM atual** (pelo id do
+    usuário; sem vínculo, pelo nome) — não a cópia do CSM gravada na flag.
+  - Ordem: Urgente → Prioridade → Pendência; dentro do nível, mais dias
+    primeiro.
+- **Linha:** checkbox (só tarefa) · etiqueta do nível · cliente (abre a Ficha) · motivo · tempo · ação. Marcar o checkbox conclui
+  a tarefa na hora (rota normal de concluir: avisa quem criou e, com
+  cliente, entra no histórico da Ficha); a linha fica riscada e some.
+- **Filtros** em pílulas com contagem, em cada cartão: Todos · Urgentes ·
+  Prioridades · Pendências. Máximo de 10 itens por cartão + "Ver todos".
+- **Vazio:** "Nenhuma tarefa para hoje 🎉" / "Nenhum aviso urgente hoje 🎉"
+  quando o cartão não tem Urgente nem Prioridade (pendências continuam
+  listadas).
+- Etiquetas: Urgente #FCE8E6/#A32018, Prioridade #FFF1D6/#7A4A00, Pendência
+  #EEF0F3/#434A57 (tema claro).
+
 ## Dashboard
 
-Tela inicial com acesso rápido às três grandes áreas: Controle de
-Implantação, Controle de Migração e Ferramentas Auxiliares.
+Acesso rápido às três grandes áreas: Controle de Implantação, Controle de
+Migração e Ferramentas Auxiliares. Desde 2026-12-08 fica em `/dashboard`
+(a tela inicial passou a ser o Meu painel).
 
 ## CRM
 
@@ -1168,11 +1211,82 @@ gravava a data do último contato na planilha (colunas K/L).
   uma semana fechada, carteira/contatados/% em dia vêm da foto; a % do mês é
   recalculada até o domingo daquela semana, com a carteira de hoje. Base para
   o ranking futuro.
-- **Dashboard, card "Seus clientes sem contato":** clientes amarelos,
-  vermelhos e vermelho escuro do usuário logado (top 8), com o botão de
-  contato, a % em dia e a cobertura da semana dele contra as metas, e "Ver
-  todos" (abre Contatos filtrada nele, status "Precisam de contato"). Não
-  aparece para quem não tem carteira (login sem nome de responsável).
+- **Dashboard, painel "Seus clientes sem contato"** (2026-12-08): fica na
+  coluna lateral do Dashboard inicial (420px, à direita; os KPIs continuam
+  em largura total acima; abaixo de 1200px a coluna desce para baixo do
+  conteúdo). A coluna é genérica, pensada para outros painéis (Minhas
+  tarefas, Minhas flags); é sticky só quando cabe na janela. O painel:
+  - cabeçalho com "X hoje" (contatos feitos hoje na carteira) e botão de
+    recolher (estado salvo no navegador); recolhido mostra "Em dia N% · X
+    hoje";
+  - duas métricas empilhadas com barra e marcador da meta: "Em dia hoje"
+    (meta 90%, "faltam N clientes") e "Cobertura da semana" (meta 25%,
+    "ritmo esperado hoje" = meta × dias úteis passados / 5). Cor: verde se
+    atingiu/no ritmo, amarelo se abaixo, vermelho só abaixo de 50% do alvo;
+  - até 5 clientes da fila, nesta ordem: Nunca → Atrasados (dias > prazo)
+    → Vencendo em até 3 dias; cada linha com nome (abre a Ficha), dias
+    ("Nunca", "151 dias", "8 / 10 dias"), chip da fase, "Quem · nota" do
+    último contato e o botão de contato compacto (vira ✓ verde, linha
+    esmaecida, contador sobe na hora; ao recarregar a linha sai da fila);
+  - "Tudo em dia" + próximo vencimento quando a fila está vazia;
+  - "Ver fila completa (Y)" abre Contatos filtrada no usuário, status
+    "Precisam de contato" (a página pode mostrar alguns amarelos a mais que
+    ainda não estão a 3 dias do prazo).
+  Não aparece para quem não tem carteira (login sem nome de responsável).
+  API: `GET /api/contatos/painel?responsavel=&ordem=`. Implementado em
+  React (ilha `frontend/src/telas/painel-contatos/`).
+- **Dashboard, card "Flags de atenção · sua carteira"** (2026-12-08): conta
+  só as flags dos clientes ativos da carteira do usuário logado (mesma regra
+  de carteira dos contatos: em implantação, Implantador e CS; nas outras
+  fases, só o CS). Login sem nome de responsável não vê o card.
+- **Dashboard, painel "Seus clientes com queda de URs"** (2026-12-08):
+  segundo painel da coluna lateral. Os 5 clientes ativos da carteira do
+  usuário logado com maior queda nas URs atualizadas (últimos 30 dias; mesma
+  medição do card de URs da Ficha e do fator queda_urs da urgência), da
+  maior queda (%) para a menor. Linha: nome (abre a Ficha), % (vermelho a
+  partir de −20%, amarelo abaixo disso), fase e "120 → 81 URs atualizadas".
+  Cabeçalho "N em queda"; rodapé com a janela, "mostrando X de N" e quantos
+  clientes da carteira não têm medição. Só entra quem caiu (variação < 0).
+  Recolhível como o outro painel. API: `GET /api/contatos/urs-queda?responsavel=`.
+- **Ordenação Urgência | Tempo** (2026-12-08): controle segmentado no
+  painel do Dashboard e na página Contatos; padrão Urgência; a escolha fica
+  no navegador (vale para os dois). Tempo = Nunca → dias/prazo, decrescente.
+  - **Nota de urgência (0–100)**, calculada no backend
+    (`contatos_sql.urgencia_cliente`, em lote para a lista toda):
+    `nota = Σ(peso × valor) / Σ(pesos dos fatores COM dado) × 100`.
+    Fator sem dado sai do numerador e do denominador (não pune nem favorece).
+  - Fatores (valor de 0 a 1):
+    - **tempo** = min(dias sem contato / prazo, 2) / 2; Nunca = 1.
+      Rótulo: "Nunca contatado" ou "12 dias (prazo 10)".
+    - **queda_urs**: medição de crescimento real das URs atualizadas da
+      Ficha (janela de 30 dias), em % das atualizadas no início da janela.
+      Crescimento >= 0 vale 0; queda vale linear até 1 em 20% ou mais.
+      Sem 2 medições (ou início 0) = sem dado. Rótulo: "URs −15%".
+    - **flag**: flag aberta — Yellow 0,4, Red 0,7, Black 1,0; sem flag = 0.
+      Rótulo: "Flag vermelha".
+    - **health_score**: preparado, mas inativo (sem fonte ainda; sempre
+      "sem dado", peso 0).
+  - Pesos em Configurações → Contatos ativos (0 a 100): tempo 40, queda de
+    URs 30, flag 30, health score 0.
+  - Fator novo (NPS detrator, chamados abertos) = uma fonte em
+    `contexto_urgencia`, uma entrada em `FATORES` e o peso em
+    `CONFIG_PADRAO`.
+  - Linha igual nas duas ordens (dias + "Quem · nota" sempre visíveis,
+    decisão da usuária em 2026-12-08). O modo Urgência só acrescenta a nota
+    em badge ao lado dos dias (>= 70 vermelho, 40–69 amarelo, < 40 neutro;
+    tooltip com a conta, ex. "Tempo 40% × 1 · URs 30% × 0.75 · Flag 30% ×
+    0.7") e, numa linha embaixo, até 3 chips dos fatores que mais pesaram.
+    No painel,
+    o modo Urgência é uma lista só (sem os grupos Nunca/Atrasados/Vencendo);
+    a fila é a mesma nas duas ordens.
+- **Adiar (soneca)** (2026-12-08): na linha (painel e página), "Adiar" →
+  3 dias / 1 semana / data escolhida (até 180 dias) + motivo obrigatório
+  (até 140 caracteres). O cliente sai da fila (painel e lista da página, nas
+  duas ordens) e volta sozinho no dia escolhido. Continua contando nas
+  métricas (em dia, cobertura). Adiar de novo substitui o adiamento ativo;
+  registrar um contato encerra o adiamento. "Adiados (N)" (rodapé do painel,
+  topo da página) lista data de retorno, motivo e quem adiou, com "Cancelar
+  adiamento". Perfil visualização não adia.
 - **Configurações → Contatos ativos** (só admin): prazo padrão, prazos por
   fase (vazio = padrão) e as três metas. Mudança vai para a auditoria.
 - **Importação inicial** (script único, fora da Sincronizar Planilha):

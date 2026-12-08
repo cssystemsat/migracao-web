@@ -82,7 +82,8 @@ def listar_contatos():
         return jsonify(ok=False, error="Grupo inválido."), 400
     itens = contatos_sql.listar(
         responsavel=request.args.get("responsavel") or None, grupo=grupo,
-        status=request.args.get("status") or None, busca=request.args.get("busca") or None)
+        status=request.args.get("status") or None, busca=request.args.get("busca") or None,
+        ordem=_ordem_param())
     limite = request.args.get("limite", type=int)
     total = len(itens)
     if limite:
@@ -96,6 +97,55 @@ def listar_contatos():
     if request.args.get("metricas") == "1" and request.args.get("responsavel"):
         resposta["metricas"] = contatos_sql.metricas_do_responsavel(request.args["responsavel"])
     return jsonify(resposta)
+
+
+@bp.route("/api/contatos/painel", methods=["GET"])
+def painel_contatos():
+    """Painel "Seus clientes sem contato" do Dashboard (usuário logado)."""
+    _fechar_semana()
+    # Mesmo nome do card antigo: o "responsável" do login (data-usuario-responsavel).
+    eu = (request.args.get("responsavel") or "").strip()
+    if not eu:
+        return jsonify(ok=True, eu="", painel=None)
+    return jsonify(ok=True, eu=eu, painel=contatos_sql.painel_do_responsavel(eu, ordem=_ordem_param()))
+
+
+@bp.route("/api/contatos/urs-queda", methods=["GET"])
+def urs_em_queda():
+    """Painel "Seus clientes com queda de URs" do Dashboard."""
+    eu = (request.args.get("responsavel") or "").strip()
+    if not eu:
+        return jsonify(ok=True, painel=None)
+    return jsonify(ok=True, painel=contatos_sql.urs_em_queda_do_responsavel(eu))
+
+
+def _ordem_param():
+    return "urgencia" if request.args.get("ordem") == "urgencia" else "tempo"
+
+
+@bp.route("/api/contatos/adiados", methods=["GET"])
+def listar_adiados():
+    return jsonify(ok=True, adiados=contatos_sql.listar_adiados(responsavel=request.args.get("responsavel") or None))
+
+
+@bp.route("/api/clientes/<int:cliente_id>/adiamento", methods=["POST"])
+def adiar_contato(cliente_id):
+    if not _posso_operar():
+        return jsonify(ok=False, error="Seu perfil é só de visualização."), 403
+    dados = request.get_json(silent=True) or {}
+    try:
+        adiamento = contatos_sql.adiar(cliente_id, session.get("app_usuario_id"), _usuario_atual_nome(),
+                                       dados.get("ate"), dados.get("motivo"))
+    except contatos_sql.ContatoErro as e:
+        return _erro(e)
+    return jsonify(ok=True, adiamento=adiamento)
+
+
+@bp.route("/api/clientes/<int:cliente_id>/adiamento", methods=["DELETE"])
+def cancelar_adiamento_contato(cliente_id):
+    if not _posso_operar():
+        return jsonify(ok=False, error="Seu perfil é só de visualização."), 403
+    return jsonify(ok=True, cancelado=contatos_sql.cancelar_adiamento(cliente_id))
 
 
 @bp.route("/api/contatos/cobertura", methods=["GET"])

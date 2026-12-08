@@ -155,6 +155,44 @@ function renderDashboard(data) {
 }
 
 
+// --- Coluna lateral do Dashboard inicial (2026-12-08) ---------------------
+// Container genérico de painéis empilhados (ilhas React: "Seus clientes sem
+// contato" e "Seus clientes com queda de URs"). Sticky só quando
+// cabe na janela; o React chama window.atualizarStickyLateral ao mudar de
+// altura. Sem painel visível, a coluna some e o conteúdo usa a largura toda.
+const PAINEIS_LATERAIS_DASHBOARD = [
+  ["dashboard-painel-contatos", "montarPainelContatos"],
+  ["dashboard-painel-urs-queda", "montarPainelUrsQueda"],
+];
+
+function montarColunaLateralDashboard() {
+  const lateral = el("dashboard-lateral");
+  if (!lateral) return;
+  const montarTodos = () => PAINEIS_LATERAIS_DASHBOARD.forEach(([id, funcao]) => {
+    let container = el(id);
+    if (!container) {
+      container = document.createElement("div");
+      container.id = id;
+      lateral.appendChild(container);
+    }
+    window[funcao](container);
+  });
+  if (window.montarPainelContatos) montarTodos();
+  else window.addEventListener("ilhas-react-prontas", montarTodos, { once: true });
+}
+
+function atualizarStickyLateral() {
+  const lateral = el("dashboard-lateral");
+  if (!lateral) return;
+  const visivel = [...lateral.children].some((c) => c.childElementCount > 0 && !c.classList.contains("hidden"));
+  lateral.classList.toggle("hidden", !visivel);
+  const rolagem = lateral.closest(".conteudo");
+  const cabe = rolagem && lateral.offsetHeight + 32 <= rolagem.clientHeight;
+  lateral.classList.toggle("sticky", !!cabe);
+}
+window.atualizarStickyLateral = atualizarStickyLateral;
+window.addEventListener("resize", atualizarStickyLateral);
+
 async function carregarDashboardNovo() {
   try {
     const r = await fetch("/api/dashboard");
@@ -174,10 +212,10 @@ async function carregarDashboardNovo() {
     insights.innerHTML = "";
     // Atrasados/Parados/Tempo nos marcos/Funil são de marcos = onboarding:
     // moraram pro Dashboard de Onboarding (carregarDashboardOnboarding).
-    // Contatos ativos (2026-12-07): card do usuário logado, carrega sozinho
-    // e só aparece se ele tem carteira (static/js/contatos.js).
-    insights.appendChild(construirCardContatosDashboard());
-    insights.appendChild(renderDashboardFlags(clientes.filter((c) => !clienteCancelado(c))));
+    montarColunaLateralDashboard();
+    // Flags (2026-12-08): só a carteira do usuário logado.
+    const eu = document.body.dataset.usuarioResponsavel || "";
+    if (eu) insights.appendChild(renderDashboardFlags(clientes.filter((c) => !clienteCancelado(c) && clienteNaCarteira(c, eu))));
     insights.appendChild(renderDashboardVeiculosStatus(data));
   } catch (err) {
     // Silencioso — os tiles ficam com "–" e o resto do app continua normal.
@@ -1069,11 +1107,20 @@ async function carregarDashboardOnboarding() {
   }
 }
 
+// Carteira = mesma regra de contatos_sql.responsaveis_do_cliente: em
+// implantação, Implantador e CS; nas outras fases, só o CS (por nome).
+function clienteNaCarteira(c, nome) {
+  // estagio "ongoing" nunca é implantação (contatos_sql.grupo_do_cliente).
+  const implantacao = c.estagio !== "ongoing" && emImplantacao(c);
+  const candidatos = implantacao ? [c.implantador, c.csm] : [c.csm];
+  return candidatos.some((n) => (n || "").trim() === nome);
+}
+
 function renderDashboardFlags(clientes) {
   const card = document.createElement("div");
   card.className = "insight-card";
   const h = document.createElement("h3");
-  h.textContent = "Flags de atenção";
+  h.textContent = "Flags de atenção · sua carteira";
   card.appendChild(h);
 
   const contagem = { "Yellow Flag": 0, "Red Flag": 0, "Black Flag": 0 };
@@ -1083,7 +1130,7 @@ function renderDashboardFlags(clientes) {
   if (total === 0) {
     const p = document.createElement("p");
     p.className = "placeholder";
-    p.textContent = "Nenhum cliente com flag no momento.";
+    p.textContent = "Nenhum cliente seu com flag no momento.";
     card.appendChild(p);
     return card;
   }

@@ -34,7 +34,9 @@ from sqlalchemy import func, select
 
 import filtros_sql
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, ClienteChurn, ContatoAtivo, ContatoConfig, ContatoCoberturaSemanal, Usuario, UsuarioSupervisaoFase
+import urs_sql
+from models import (Cliente, ClienteChurn, ContatoAdiamento, ContatoAtivo, ContatoConfig, ContatoCoberturaSemanal,
+                    Flag, UrComunicacao, Usuario, UsuarioSupervisaoFase)
 
 FUSO_BR = ZoneInfo("America/Sao_Paulo")
 GRUPOS = ("implantacao", "onboarding", "ongoing")
@@ -53,6 +55,12 @@ CONFIG_PADRAO = {
     "meta_cobertura_semanal": 25,
     "meta_cobertura_mensal": 90,
     "meta_em_dia": 90,
+    # Pesos da nota de urgência (2026-12-08). Valor padrão vale até alguém
+    # salvar em Configurações (sem linha na migração).
+    "peso_tempo": 40,
+    "peso_queda_urs": 30,
+    "peso_flag": 30,
+    "peso_health_score": 0,
 }
 CHAVES_PRAZO_GRUPO = {g: f"prazo_{g}_dias" for g in GRUPOS}
 CHAVES_OPCIONAIS = set(CHAVES_PRAZO_GRUPO.values())
@@ -115,6 +123,9 @@ def salvar_config(campos, autor=""):
         if chave.startswith("prazo_"):
             if numero != numero.to_integral_value() or numero < 1 or numero > 365:
                 raise ContatoErro("Prazo deve ser um número inteiro de dias entre 1 e 365.")
+        elif chave.startswith("peso_"):
+            if numero < 0 or numero > 100:
+                raise ContatoErro("Peso deve ser um número entre 0 e 100.")
         elif numero < 0 or numero > 100:
             raise ContatoErro("Meta deve ser um percentual entre 0 e 100.")
         novos[chave] = numero
@@ -206,8 +217,11 @@ def _contatados_entre(sessao, inicio, fim):
 
 def _montar_itens(sessao, cfg, hoje):
     ultimos = _ultimos_contatos(sessao, ate=hoje)
+    clientes = _clientes_ativos(sessao)
+    ctx = contexto_urgencia(sessao, [c.id for c in clientes], hoje)
+    adiados = _adiamentos_ativos(sessao, hoje)
     itens = []
-    for c in _clientes_ativos(sessao):
+    for c in clientes:
         grupo = grupo_do_cliente(c)
         prazo = prazo_do_grupo(grupo, cfg)
         ultimo = ultimos.get(c.id)
@@ -228,7 +242,9 @@ def _montar_itens(sessao, cfg, hoje):
             "prazo": prazo,
             "status": status_do_contato(dias, prazo),
             "em_dia": em_dia(dias, prazo),
+            "adiamento": adiados.get(c.id),
         })
+        itens[-1]["urgencia"] = urgencia_cliente(itens[-1], ctx, cfg)
     return itens
 
 
@@ -238,9 +254,17 @@ def _ordem_atraso(item):
     return (-razao, (item["cliente"] or "").lower())
 
 
-def listar(responsavel=None, grupo=None, status=None, busca=None, hoje=None):
-    """Lista de clientes ativos com o estado do contato, do mais atrasado ao
-    mais recente. `status` aceita um ou vários (lista ou "a,b")."""
+def ordenar(itens, ordem="tempo"):
+    """"tempo" = Nunca → dias/prazo decrescente; "urgencia" = nota de
+    urgência decrescente (empate pelo tempo)."""
+    if ordem == "urgencia":
+        return sorted(itens, key=lambda i: (-i["urgencia"]["nota"], _ordem_atraso(i)))
+    return sorted(itens, key=_ordem_atraso)
+
+
+def listar(responsavel=None, grupo=None, status=None, busca=None, hoje=None, ordem="tempo"):
+    """Lista de clientes ativos com o estado do contato, na `ordem` pedida
+    (tempo por padrão). `status` aceita um ou vários (lista ou "a,b")."""
     hoje = hoje or hoje_local()
     if isinstance(status, str):
         status = [s for s in status.split(",") if s]
@@ -256,8 +280,7 @@ def listar(responsavel=None, grupo=None, status=None, busca=None, hoje=None):
     if busca:
         alvo = _normalizar(busca)
         itens = [i for i in itens if alvo in _normalizar(i["cliente"]) or alvo in _normalizar(i["idcentral"])]
-    itens.sort(key=_ordem_atraso)
-    return itens
+    return ordenar(itens, ordem)
 
 
 def _normalizar(texto):
@@ -308,6 +331,7 @@ def registrar_hoje(cliente_id, usuario_id, usuario_nome, nota=None, admin=False,
         if s.get(ClienteChurn, cliente_id) is not None:
             raise ContatoErro("Cliente cancelado (churn) não entra no controle de contatos.")
         atual = s.scalar(select(ContatoAtivo).where(ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.data == hoje))
+        _encerrar_adiamentos(s, cliente_id)
         if atual is None:
             atual = ContatoAtivo(cliente_id=cliente_id, data=hoje, usuario_id=usuario_id or None,
                                  usuario_nome=usuario_nome or "", nota=nota_limpa or "", origem="app")
@@ -490,6 +514,284 @@ def metricas_do_responsavel(responsavel, hoje=None):
         mes = _contatados_entre(s, hoje.replace(day=1), hoje)
     m = calcular_metricas(itens, sem, mes, cfg)
     return {**m["geral"], "metas": m["metas"]}
+
+
+ORDEM_FILA = {"nunca": 0, "atrasado": 1, "vencendo": 2}
+
+
+def painel_do_responsavel(responsavel, limite=5, hoje=None, ordem="tempo"):
+    """Resumo do painel "Seus clientes sem contato" do Dashboard.
+    Fila = Nunca, atrasados (dias > prazo) e vencendo nos próximos 3 dias,
+    nessa ordem (dentro de cada grupo, do mais urgente). -> {"fila": top
+    `limite`, "total_fila", "contatados_hoje", "proximo_vencimento"
+    ({cliente, idcentral, dias_restantes} ou None), "metricas", "hoje"}."""
+    hoje = hoje or hoje_local()
+    with obter_sessao_leitura() as s:
+        cfg = ler_config(s)
+        itens = [i for i in _montar_itens(s, cfg, hoje) if responsavel in i["responsaveis"]]
+        sem = _contatados_entre(s, inicio_semana(hoje), hoje)
+        mes = _contatados_entre(s, hoje.replace(day=1), hoje)
+    m = calcular_metricas(itens, sem, mes, cfg)
+
+    def _fila(i):
+        if i["dias"] is None:
+            return "nunca"
+        if i["dias"] > i["prazo"]:
+            return "atrasado"
+        if i["status"] != "hoje" and i["prazo"] - i["dias"] <= 3:
+            return "vencendo"
+        return None
+
+    fila = []
+    for i in itens:
+        if i["adiamento"]:
+            continue  # adiado: fora da fila, mas conta nas métricas
+        g = _fila(i)
+        if g:
+            fila.append({**i, "fila": g, "dias_restantes": i["prazo"] - i["dias"] if i["dias"] is not None else None})
+    if ordem == "urgencia":
+        fila = ordenar(fila, "urgencia")
+    else:
+        fila.sort(key=lambda i: (ORDEM_FILA[i["fila"]], _ordem_atraso(i)))
+    proximo = None
+    restantes = [i for i in itens if i["dias"] is not None and i["status"] != "hoje" and i["dias"] <= i["prazo"]]
+    if restantes:
+        p = min(restantes, key=lambda i: (i["prazo"] - i["dias"], (i["cliente"] or "").lower()))
+        proximo = {"cliente": p["cliente"], "idcentral": p["idcentral"], "dias_restantes": p["prazo"] - p["dias"]}
+    return {
+        "fila": fila[:limite],
+        "total_fila": len(fila),
+        "contatados_hoje": sum(1 for i in itens if i["status"] == "hoje"),
+        "adiados": sum(1 for i in itens if i["adiamento"]),
+        "proximo_vencimento": proximo,
+        "metricas": {**m["geral"], "metas": m["metas"]},
+        "hoje": hoje.isoformat(),
+    }
+
+
+# --- Nota de urgência (2026-12-08) -----------------------------------------
+# nota (0–100) = Σ(peso × valor) / Σ(pesos dos fatores COM dado) × 100.
+# Cada fator devolve valor de 0 a 1, ou None = sem dado (sai do numerador e
+# do denominador, para não punir nem favorecer). Peso de cada fator em
+# contato_config ("peso_<chave>"). Fator novo (NPS detrator, chamados
+# abertos...) = uma fonte em contexto_urgencia + uma entrada em FATORES +
+# o peso em CONFIG_PADRAO; o resto do código não muda.
+
+QUEDA_URS_SATURA = 20.0  # % de queda das URs atualizadas que vale 1
+URS_JANELA_DIAS = 30     # mesma janela padrão do card de URs da Ficha
+FLAG_VALOR = {"yellow": 0.4, "red": 0.7, "black": 1.0}
+FLAG_TEXTO = {"yellow": "Flag amarela", "red": "Flag vermelha", "black": "Flag preta"}
+
+
+def _fator_tempo(item, ctx):
+    if item["dias"] is None:
+        return 1.0, "Nunca contatado"
+    valor = min(item["dias"] / item["prazo"], 2) / 2
+    return valor, f"{item['dias']} {'dia' if item['dias'] == 1 else 'dias'} (prazo {item['prazo']})"
+
+
+def _fator_queda_urs(item, ctx):
+    variacao = ctx["urs"].get(item["cliente_id"])
+    if variacao is None:
+        return None, ""
+    valor = 0.0 if variacao >= 0 else min(-variacao / QUEDA_URS_SATURA, 1.0)
+    sinal = "+" if variacao >= 0 else "−"
+    return valor, f"URs {sinal}{_fmt_num(abs(variacao))}%"
+
+
+def _fator_flag(item, ctx):
+    nivel = ctx["flags"].get(item["cliente_id"])
+    if not nivel:
+        return 0.0, ""
+    return FLAG_VALOR.get(nivel, 0.0), FLAG_TEXTO.get(nivel, "Flag")
+
+
+def _fator_health_score(item, ctx):
+    # PREPARADO, MAS INATIVO: ainda não existe fonte de health score.
+    valor = ctx["health"].get(item["cliente_id"])
+    if valor is None:
+        return None, ""
+    return valor, f"Health score {round((1 - valor) * 100)}"
+
+
+# (chave, rótulo curto da conta, função). Peso = cfg["peso_<chave>"].
+FATORES = [
+    ("tempo", "Tempo", _fator_tempo),
+    ("queda_urs", "URs", _fator_queda_urs),
+    ("flag", "Flag", _fator_flag),
+    ("health_score", "Health score", _fator_health_score),
+]
+
+
+def _fmt_num(n):
+    return str(round(n, 1)).replace(".0", "").replace(".", ",") if n != int(n) else str(int(n))
+
+
+def _variacao_urs_por_cliente(sessao, ids, hoje):
+    """{cliente_id: % de variação} (ver _medicoes_urs_por_cliente)."""
+    return {cid: m["pct"] for cid, m in _medicoes_urs_por_cliente(sessao, ids, hoje).items()}
+
+
+def _medicoes_urs_por_cliente(sessao, ids, hoje):
+    """{cliente_id: {pct, inicio, fim, inicio_data, fim_data}} — % de
+    variação das URs atualizadas na janela; mesma
+    medição do "crescimento real" da Ficha (urs_sql.calcular_crescimento),
+    em % da quantidade atualizada no início. Sem 2 medições ou início 0 =
+    ausente (sem dado). Duas consultas para a lista toda."""
+    if not ids:
+        return {}
+    limite = hoje - timedelta(days=URS_JANELA_DIAS)
+    ids = list(ids)
+    linhas = sessao.execute(
+        select(UrComunicacao.cliente_id, UrComunicacao.data, UrComunicacao.total, UrComunicacao.atualizadas_hoje)
+        .where(UrComunicacao.cliente_id.in_(ids), UrComunicacao.data > limite, UrComunicacao.data <= hoje)).all()
+    ultima_antes = (select(UrComunicacao.cliente_id, func.max(UrComunicacao.data).label("d"))
+                    .where(UrComunicacao.cliente_id.in_(ids), UrComunicacao.data <= limite)
+                    .group_by(UrComunicacao.cliente_id).subquery())
+    linhas += sessao.execute(
+        select(UrComunicacao.cliente_id, UrComunicacao.data, UrComunicacao.total, UrComunicacao.atualizadas_hoje)
+        .join(ultima_antes, (UrComunicacao.cliente_id == ultima_antes.c.cliente_id)
+              & (UrComunicacao.data == ultima_antes.c.d))).all()
+    por_cliente = {}
+    for cid, d, total, atualizadas in linhas:
+        por_cliente.setdefault(cid, []).append((d, total, atualizadas))
+    resultado = {}
+    for cid, medicoes in por_cliente.items():
+        cresc = urs_sql.calcular_crescimento(medicoes, dias=URS_JANELA_DIAS, hoje=hoje)
+        if cresc["crescimento_real"] is None:
+            continue
+        inicio = next(m for m in medicoes if m[0].isoformat() == cresc["inicio_data"])
+        if not inicio[2]:
+            continue
+        resultado[cid] = {
+            "pct": round(cresc["crescimento_real"] / inicio[2] * 100, 1),
+            "inicio": inicio[2], "fim": inicio[2] + cresc["crescimento_real"],
+            "inicio_data": cresc["inicio_data"], "fim_data": cresc["fim_data"],
+        }
+    return resultado
+
+
+def urs_em_queda_do_responsavel(responsavel, limite=5, hoje=None):
+    """Painel do Dashboard "Seus clientes com queda de URs" (2026-12-08):
+    clientes ativos da carteira com queda nas URs atualizadas (mesma medição
+    do fator queda_urs e do card de URs da Ficha), da maior queda (%) para a
+    menor. -> {"clientes": top `limite`, "total", "sem_medicao", "janela_dias"}."""
+    hoje = hoje or hoje_local()
+    with obter_sessao_leitura() as s:
+        clientes = [c for c in _clientes_ativos(s)
+                    if responsavel in responsaveis_do_cliente(c, grupo_do_cliente(c))]
+        medicoes = _medicoes_urs_por_cliente(s, [c.id for c in clientes], hoje)
+    em_queda = []
+    for c in clientes:
+        m = medicoes.get(c.id)
+        if m and m["pct"] < 0:
+            em_queda.append({"cliente_id": c.id, "idcentral": c.idcentral, "cliente": c.cliente,
+                             "grupo": grupo_do_cliente(c), **m})
+    em_queda.sort(key=lambda i: (i["pct"], (i["cliente"] or "").lower()))
+    return {"clientes": em_queda[:limite], "total": len(em_queda),
+            "sem_medicao": len(clientes) - len(medicoes), "janela_dias": URS_JANELA_DIAS}
+
+
+def _health_score_por_cliente(sessao, ids):
+    """Interface pronta para o health score (0 = saudável, 1 = crítico).
+    Ainda não há fonte: devolve vazio (todo cliente "sem dado")."""
+    return {}
+
+
+def contexto_urgencia(sessao, ids, hoje):
+    """Dados dos fatores para a lista toda, numa leitura por fonte (sem N+1)."""
+    flags = dict(sessao.execute(
+        select(Flag.cliente_id, Flag.nivel).where(Flag.encerrada_em.is_(None), Flag.cliente_id.in_(list(ids)))).all()) if ids else {}
+    return {
+        "flags": flags,
+        "urs": _variacao_urs_por_cliente(sessao, ids, hoje),
+        "health": _health_score_por_cliente(sessao, ids),
+    }
+
+
+def urgencia_cliente(item, ctx, cfg):
+    """-> {"nota": 0–100, "fatores": [{chave, rotulo, texto, valor, peso,
+    contribuicao}] só os com dado, do que mais pesou ao que menos pesou}."""
+    fatores = []
+    soma = pesos = 0.0
+    for chave, rotulo, calcular in FATORES:
+        peso = float(cfg.get(f"peso_{chave}") or 0)
+        valor, texto = calcular(item, ctx)
+        if valor is None or peso <= 0:
+            continue
+        soma += peso * valor
+        pesos += peso
+        fatores.append({"chave": chave, "rotulo": rotulo, "texto": texto, "valor": round(valor, 2),
+                        "peso": peso, "contribuicao": round(peso * valor, 2)})
+    fatores.sort(key=lambda f: -f["contribuicao"])
+    return {"nota": round(soma / pesos * 100) if pesos else 0, "fatores": fatores}
+
+
+# --- Adiar (soneca) ---------------------------------------------------------
+MOTIVO_ADIAR_MAX = 140
+
+
+def _adiamento_para_dict(a):
+    return {"id": a.id, "ate": a.ate.isoformat(), "motivo": a.motivo,
+            "usuario_nome": a.usuario_nome or "", "criado_em": a.criado_em.isoformat() if a.criado_em else None}
+
+
+def _adiamentos_ativos(sessao, hoje):
+    """{cliente_id: dict} dos adiamentos ativos (não cancelados, ate > hoje)."""
+    linhas = sessao.scalars(select(ContatoAdiamento).where(
+        ContatoAdiamento.cancelado_em.is_(None), ContatoAdiamento.ate > hoje).order_by(ContatoAdiamento.id))
+    return {a.cliente_id: _adiamento_para_dict(a) for a in linhas}
+
+
+def _encerrar_adiamentos(sessao, cliente_id):
+    for a in sessao.scalars(select(ContatoAdiamento).where(
+            ContatoAdiamento.cliente_id == cliente_id, ContatoAdiamento.cancelado_em.is_(None))):
+        a.cancelado_em = datetime.now(FUSO_BR)
+
+
+def adiar(cliente_id, usuario_id, usuario_nome, ate, motivo, hoje=None):
+    """Tira o cliente da fila até `ate` (volta sozinho nesse dia). Substitui
+    um adiamento ativo anterior. -> dict do adiamento."""
+    hoje = hoje or hoje_local()
+    motivo = " ".join((motivo or "").split())
+    if not motivo:
+        raise ContatoErro("Informe o motivo do adiamento.")
+    if len(motivo) > MOTIVO_ADIAR_MAX:
+        raise ContatoErro(f"Motivo deve ter no máximo {MOTIVO_ADIAR_MAX} caracteres.")
+    if isinstance(ate, str):
+        try:
+            ate = date.fromisoformat(ate)
+        except ValueError:
+            raise ContatoErro("Data inválida.")
+    if not isinstance(ate, date) or ate <= hoje or ate > hoje + timedelta(days=180):
+        raise ContatoErro("Escolha uma data entre amanhã e 180 dias.")
+    with obter_sessao() as s:
+        if s.get(Cliente, cliente_id) is None:
+            raise ContatoErro("Cliente não encontrado.", 404)
+        if s.get(ClienteChurn, cliente_id) is not None:
+            raise ContatoErro("Cliente cancelado (churn) não entra no controle de contatos.")
+        _encerrar_adiamentos(s, cliente_id)
+        a = ContatoAdiamento(cliente_id=cliente_id, usuario_id=usuario_id or None,
+                             usuario_nome=usuario_nome or "", ate=ate, motivo=motivo)
+        s.add(a)
+        s.flush()
+        return _adiamento_para_dict(a)
+
+
+def cancelar_adiamento(cliente_id):
+    """Cancela o adiamento ativo do cliente (volta para a fila). -> bool."""
+    with obter_sessao() as s:
+        ativos = s.scalars(select(ContatoAdiamento).where(
+            ContatoAdiamento.cliente_id == cliente_id, ContatoAdiamento.cancelado_em.is_(None))).all()
+        _encerrar_adiamentos(s, cliente_id)
+        return bool(ativos)
+
+
+def listar_adiados(responsavel=None, hoje=None):
+    """Clientes com adiamento ativo (da carteira de `responsavel`, se vier),
+    pela data de retorno."""
+    itens = [i for i in listar(responsavel=responsavel, hoje=hoje) if i["adiamento"]]
+    return sorted(itens, key=lambda i: (i["adiamento"]["ate"], (i["cliente"] or "").lower()))
 
 
 # --- Foto da semana fechada -----------------------------------------------

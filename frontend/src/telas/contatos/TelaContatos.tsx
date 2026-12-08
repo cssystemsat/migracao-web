@@ -2,11 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
 import { Botao } from "../../componentes/Botao";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BotaoAdiar, LinkAdiados } from "./Adiar";
 import { BotaoContato } from "./BotaoContato";
 import {
-  dataBr, filtrarItens, FILTROS_STATUS, GRUPOS, ordenarPorAtraso, pct, ROTULO_GRUPO, rotuloSemana, semanasRecentes,
-  textoDias, type Cobertura, type Filtros, type Grupo, type ItemContato, type LinhaMetrica,
+  dataBr, filtrarItens, FILTROS_STATUS, gravarOrdem, GRUPOS, lerOrdem, ordenarItens, pct, ROTULO_GRUPO, rotuloSemana,
+  semanasRecentes, textoDias, type Cobertura, type Filtros, type Grupo, type ItemContato, type LinhaMetrica,
+  type Ordem,
 } from "./dados";
+import { BadgeUrgencia, ChipsFatores, SwitchOrdem } from "./Urgencia";
 
 // Página CRM → Contatos (controle de contatos ativos, 2026-12-07).
 // Aba Lista: todos os clientes ativos, do mais atrasado ao mais recente, com o
@@ -21,7 +24,7 @@ declare global {
 
 type RespostaLista = {
   ok: boolean; error?: string; contatos?: ItemContato[]; eu?: string; responsaveis?: string[];
-  pode_supervisionar?: boolean;
+  pode_supervisionar?: boolean; hoje?: string;
 };
 type RespostaCobertura = Cobertura & { ok: boolean; error?: string };
 
@@ -39,6 +42,10 @@ export function TelaContatos({ filtrosIniciais }: Props) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [filtros, setFiltros] = useState<Filtros>({ responsavel: "", grupo: "", status: "", busca: "" });
+  const [ordem, setOrdem] = useState<Ordem>(lerOrdem);
+  const [hoje, setHoje] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  const [jaFiltrou, setJaFiltrou] = useState(false);
 
   useEffect(() => {
     let vivo = true;
@@ -49,16 +56,27 @@ export function TelaContatos({ filtrosIniciais }: Props) {
         setItens(r.contatos || []);
         setResponsaveis(r.responsaveis || []);
         setPodeSupervisionar(!!r.pode_supervisionar);
-        // Padrão: o usuário logado, se ele tem carteira.
-        const eu = r.eu && (r.responsaveis || []).includes(r.eu) ? r.eu : "";
-        setFiltros((f) => ({ ...f, responsavel: eu, ...(filtrosIniciais || {}) }));
+        setHoje(r.hoje || "");
+        // Padrão: o usuário logado, se ele tem carteira (só na 1ª carga;
+        // recarregar depois de adiar mantém os filtros).
+        if (!jaFiltrou) {
+          const eu = r.eu && (r.responsaveis || []).includes(r.eu) ? r.eu : "";
+          setFiltros((f) => ({ ...f, responsavel: eu, ...(filtrosIniciais || {}) }));
+          setJaFiltrou(true);
+        }
       })
       .catch((e) => vivo && setErro(mensagemDeErro(e)))
       .finally(() => vivo && setCarregando(false));
     return () => { vivo = false; };
-  }, [filtrosIniciais]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtrosIniciais, tentativa]);
 
-  const visiveis = useMemo(() => ordenarPorAtraso(filtrarItens(itens, filtros)), [itens, filtros]);
+  // Adiado sai da lista (volta sozinho na data); fica em "Adiados (N)".
+  const filtrados = useMemo(() => filtrarItens(itens, filtros), [itens, filtros]);
+  const visiveis = useMemo(() => ordenarItens(filtrados.filter((i) => !i.adiamento), ordem), [filtrados, ordem]);
+  const adiados = filtrados.filter((i) => i.adiamento).length;
+  const mudarOrdem = (o: Ordem) => { gravarOrdem(o); setOrdem(o); };
+  const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
 
   const atualizarItem = useCallback((novo: ItemContato) => {
     setItens((lista) => lista.map((i) => (i.cliente_id === novo.cliente_id ? { ...i, ...novo } : i)));
@@ -69,7 +87,7 @@ export function TelaContatos({ filtrosIniciais }: Props) {
     setAba("lista");
   };
 
-  if (carregando) return <p className="placeholder">Carregando contatos…</p>;
+  if (carregando && !itens.length) return <p className="placeholder">Carregando contatos…</p>;
   if (erro) return <p className="placeholder erro">{erro}</p>;
 
   return (
@@ -84,7 +102,8 @@ export function TelaContatos({ filtrosIniciais }: Props) {
       )}
       {aba === "lista" ? (
         <Lista itens={visiveis} total={itens.length} filtros={filtros} setFiltros={setFiltros}
-          responsaveis={responsaveis} aoMudar={atualizarItem} />
+          responsaveis={responsaveis} aoMudar={atualizarItem} ordem={ordem} aoMudarOrdem={mudarOrdem}
+          adiados={adiados} hoje={hoje} recarregar={recarregar} />
       ) : (
         <Supervisao aoAbrirResponsavel={abrirListaDe} />
       )}
@@ -92,9 +111,10 @@ export function TelaContatos({ filtrosIniciais }: Props) {
   );
 }
 
-function Lista({ itens, total, filtros, setFiltros, responsaveis, aoMudar }: {
+function Lista({ itens, total, filtros, setFiltros, responsaveis, aoMudar, ordem, aoMudarOrdem, adiados, hoje, recarregar }: {
   itens: ItemContato[]; total: number; filtros: Filtros; setFiltros: (f: Filtros) => void;
-  responsaveis: string[]; aoMudar: (i: ItemContato) => void;
+  responsaveis: string[]; aoMudar: (i: ItemContato) => void; ordem: Ordem; aoMudarOrdem: (o: Ordem) => void;
+  adiados: number; hoje: string; recarregar: () => void;
 }) {
   const mudar = (campo: keyof Filtros) => (valor: string) => setFiltros({ ...filtros, [campo]: valor });
   return (
@@ -120,13 +140,22 @@ function Lista({ itens, total, filtros, setFiltros, responsaveis, aoMudar }: {
           </select>
         </CampoFiltro>
       </BarraFiltros>
-      <p className="contatos-aviso">{itens.length} de {total} clientes ativos · do mais atrasado ao mais recente</p>
+      <div className="contatos-topo-lista">
+        <SwitchOrdem ordem={ordem} aoMudar={aoMudarOrdem} />
+        <p className="contatos-aviso">
+          {itens.length} de {total} clientes ativos · {ordem === "urgencia" ? "da maior para a menor urgência" : "do mais atrasado ao mais recente"}
+        </p>
+        <LinkAdiados quantos={adiados} responsavel={filtros.responsavel} aoMudar={recarregar} alinhar="esquerda" />
+      </div>
       <div className="contatos-tabela-wrap">
         <table className="contatos-tabela">
           <thead>
             <tr>
-              <th aria-label="Contato"></th><th>Cliente</th><th>Responsáveis</th><th>Grupo</th>
+              <th aria-label="Contato"></th><th>Cliente</th>
+              {ordem === "urgencia" && <th className="num">Urgência</th>}
+              <th>Responsáveis</th><th>Grupo</th>
               <th>Último contato</th><th className="num">Dias</th><th className="num">Prazo</th><th>Última nota</th>
+              <th aria-label="Adiar"></th>
             </tr>
           </thead>
           <tbody>
@@ -138,7 +167,9 @@ function Lista({ itens, total, filtros, setFiltros, responsaveis, aoMudar }: {
                     {i.cliente}
                   </button>
                   <span className="contatos-sub">{i.idcentral}</span>
+                  {ordem === "urgencia" && <ChipsFatores fatores={i.urgencia?.fatores || []} />}
                 </td>
+                {ordem === "urgencia" && <td className="num"><BadgeUrgencia urgencia={i.urgencia} /></td>}
                 <td>{i.responsaveis.join(" · ")}</td>
                 <td>{ROTULO_GRUPO[i.grupo]}</td>
                 <td>
@@ -152,10 +183,11 @@ function Lista({ itens, total, filtros, setFiltros, responsaveis, aoMudar }: {
                 <td className={`num contato-texto-${i.status}`}>{textoDias(i)}</td>
                 <td className="num">{i.prazo} d</td>
                 <td className="contatos-nota" title={i.ultima_nota}>{i.ultima_nota}</td>
+                <td>{hoje && <BotaoAdiar item={i} hoje={hoje} aoAdiar={recarregar} />}</td>
               </tr>
             ))}
             {!itens.length && (
-              <tr><td colSpan={8} className="placeholder">Nenhum cliente com esses filtros.</td></tr>
+              <tr><td colSpan={ordem === "urgencia" ? 10 : 9} className="placeholder">Nenhum cliente com esses filtros.</td></tr>
             )}
           </tbody>
         </table>
