@@ -3,18 +3,22 @@
       <button type="button" class="sidebar-toggle" id="sidebar-toggle" title="Recolher menu" aria-label="Recolher menu" aria-expanded="true">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"></line><line x1="4" y1="12" x2="20" y2="12"></line><line x1="4" y1="18" x2="20" y2="18"></line></svg>
       </button>
-      <button type="button" class="sidebar-marca" id="sidebar-marca-btn" title="Ir para o Dashboard" aria-label="Ir para o Dashboard">
+      <button type="button" class="sidebar-marca" id="sidebar-marca-btn" title="Ir para Meu painel" aria-label="Ir para Meu painel">
         <img class="sidebar-marca-imagem sidebar-marca-clara" src="{{ url_for('static', filename='systemsat-logo-claro.png') }}" alt="Systemsat">
         <img class="sidebar-marca-imagem sidebar-marca-escura" src="{{ url_for('static', filename='systemsat-logo-escuro.png') }}" alt="Systemsat">
       </button>
     </div>
-    <button type="button" class="sidebar-voltar" id="sidebar-voltar" title="Voltar para o Dashboard" aria-label="Voltar para o Dashboard">
+    <button type="button" class="sidebar-voltar" id="sidebar-voltar" title="Voltar para Meu painel" aria-label="Voltar para Meu painel">
       <span class="material-symbols-outlined sidebar-item-icone">arrow_back</span>
       <span class="sidebar-item-texto">Voltar</span>
     </button>
 
     <div id="sidebar-raiz" role="navigation" aria-label="Navegação geral">
       <div class="sidebar-secao-titulo">Navegação geral</div>
+      <button type="button" class="sidebar-item" id="nav-meu-painel" title="Meu painel">
+        <span class="material-symbols-outlined sidebar-item-icone">home</span>
+        <span class="sidebar-item-texto">Meu painel</span>
+      </button>
       <button type="button" class="sidebar-item" id="nav-dashboard" title="Dashboard">
         <span class="material-symbols-outlined sidebar-item-icone">grid_view</span>
         <span class="sidebar-item-texto">Dashboard</span>

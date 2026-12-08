@@ -38,6 +38,8 @@
 /api/clientes  [POST]  clientes.criar_cliente
 /api/clientes/<int:cliente_id>  [DELETE]  clientes.excluir_cliente
 /api/clientes/<int:cliente_id>  [PUT]  clientes.editar_cliente
+/api/clientes/<int:cliente_id>/adiamento  [DELETE]  contatos.cancelar_adiamento_contato
+/api/clientes/<int:cliente_id>/adiamento  [POST]  contatos.adiar_contato
 /api/clientes/<int:cliente_id>/chamados  [GET]  clientes.listar_chamados_cliente
 /api/clientes/<int:cliente_id>/churn  [DELETE]  crm.desfazer_churn_cliente
 /api/clientes/<int:cliente_id>/churn  [GET]  crm.obter_churn_cliente
@@ -112,9 +114,12 @@
 /api/comando/saldo  [GET]  ferramentas.comando_saldo
 /api/comando/upload-massa  [POST]  ferramentas.comando_upload_massa
 /api/contatos  [GET]  contatos.listar_contatos
+/api/contatos/adiados  [GET]  contatos.listar_adiados
 /api/contatos/cobertura  [GET]  contatos.cobertura_contatos
 /api/contatos/config  [GET]  contatos.ler_config_contatos
 /api/contatos/config  [PUT]  contatos.salvar_config_contatos
+/api/contatos/painel  [GET]  contatos.painel_contatos
+/api/contatos/urs-queda  [GET]  contatos.urs_em_queda
 /api/conversor-areas/adicionar-linha  [POST]  conversores_areas.conversor_areas_adicionar_linha
 /api/conversor-areas/campos  [GET]  conversores_areas.conversor_areas_campos
 /api/conversor-areas/editar  [POST]  conversores_areas.conversor_areas_editar
@@ -264,6 +269,7 @@
 /api/login  [POST]  ferramentas.login
 /api/logout  [POST]  ferramentas.logout
 /api/logout-avulso  [POST]  ferramentas.logout_avulso
+/api/meu-painel/fila  [GET]  meu_painel.fila_fazer_hoje
 /api/migracao/clientes  [GET]  migracao.listar_clientes_migracao
 /api/modelos-comando  [GET]  ferramentas.listar_modelos_comando
 /api/modelos-comando  [POST]  ferramentas.criar_modelo_comando
@@ -311,6 +317,7 @@
 /crm/flags  [GET]  paginas.tela_flags_crm
 /crm/nps  [GET]  paginas.tela_nps_crm
 /crm/projetos  [GET]  paginas.tela_projetos_crm
+/dashboard  [GET]  paginas.tela_dashboard
 /equipe  [GET]  paginas.tela_equipe
 /equipe/<usuario_id>  [GET]  paginas.tela_equipe
 /feed  [GET]  paginas.tela_feed

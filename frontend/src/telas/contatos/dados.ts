@@ -20,6 +20,34 @@ export type ItemContato = {
   prazo: number;
   status: Status;
   em_dia: boolean;
+  urgencia?: Urgencia;
+  adiamento?: Adiamento | null;
+};
+
+// Nota de urgência (contatos_sql.urgencia_cliente): fatores só os com dado,
+// do que mais pesou ao que menos pesou.
+export type FatorUrgencia = {
+  chave: string; rotulo: string; texto: string; valor: number; peso: number; contribuicao: number;
+};
+export type Urgencia = { nota: number; fatores: FatorUrgencia[] };
+export type Adiamento = { id: number; ate: string; motivo: string; usuario_nome: string; criado_em: string | null };
+
+export type Ordem = "urgencia" | "tempo";
+export type FilaGrupo = "nunca" | "atrasado" | "vencendo";
+export type ItemFila = ItemContato & { fila: FilaGrupo; dias_restantes: number | null };
+
+export type MetricasResponsavel = {
+  carteira: number; em_dia: number; pct_em_dia: number | null; pct_semana: number | null;
+  metas: { em_dia: number; semana: number; mes: number };
+};
+export type Painel = {
+  fila: ItemFila[];
+  total_fila: number;
+  contatados_hoje: number;
+  adiados: number;
+  proximo_vencimento: { cliente: string; idcentral: string; dias_restantes: number } | null;
+  metricas: MetricasResponsavel;
+  hoje: string;
 };
 
 export type LinhaMetrica = {
@@ -78,10 +106,55 @@ export function filtrarItens(itens: ItemContato[], f: Filtros) {
     && (!busca || normalizar(i.cliente).includes(busca) || normalizar(i.idcentral).includes(busca)));
 }
 
-// Mesma ordem do backend: Nunca primeiro, depois maior dias/prazo.
-export function ordenarPorAtraso(itens: ItemContato[]) {
+// Mesma ordem do backend (contatos_sql.ordenar). Tempo: Nunca primeiro,
+// depois maior dias/prazo. Urgência: maior nota, empate pelo tempo.
+function compararTempo(a: ItemContato, b: ItemContato) {
   const razao = (i: ItemContato) => (i.dias === null ? Infinity : i.dias / i.prazo);
-  return [...itens].sort((a, b) => razao(b) - razao(a) || a.cliente.localeCompare(b.cliente, "pt-BR"));
+  const r = razao(b) - razao(a);
+  return (Number.isNaN(r) ? 0 : r) || a.cliente.localeCompare(b.cliente, "pt-BR");
+}
+export function ordenarPorAtraso<T extends ItemContato>(itens: T[]) {
+  return [...itens].sort(compararTempo);
+}
+export function ordenarItens<T extends ItemContato>(itens: T[], ordem: Ordem) {
+  if (ordem === "tempo") return ordenarPorAtraso(itens);
+  return [...itens].sort((a, b) => (b.urgencia?.nota ?? 0) - (a.urgencia?.nota ?? 0) || compararTempo(a, b));
+}
+
+// Fila do painel no modo Tempo: Nunca → Atrasados → Vencendo, e dentro de
+// cada grupo pelo tempo. Adiado nunca entra (o backend já tira; aqui é a
+// garantia para a atualização otimista).
+const ORDEM_FILA: Record<FilaGrupo, number> = { nunca: 0, atrasado: 1, vencendo: 2 };
+export function ordenarFila(itens: ItemFila[], ordem: Ordem) {
+  const ativos = itens.filter((i) => !i.adiamento);
+  if (ordem === "urgencia") return ordenarItens(ativos, "urgencia");
+  return [...ativos].sort((a, b) => ORDEM_FILA[a.fila] - ORDEM_FILA[b.fila] || compararTempo(a, b));
+}
+
+// Faixa da nota: >= 70 alta (vermelho), 40–69 média (amarelo), < 40 neutra.
+export function faixaUrgencia(nota: number) {
+  return nota >= 70 ? "alta" : nota >= 40 ? "media" : "baixa";
+}
+
+// "Tempo 40% × 1.0 · URs 30% × 0.75 · Flag 30% × 0.7"
+export function contaUrgencia(u: Urgencia | undefined) {
+  if (!u || !u.fatores.length) return "Sem fatores com dado";
+  return u.fatores.map((f) => `${f.rotulo} ${f.peso}% × ${String(f.valor)}`).join(" · ");
+}
+
+// Escolha Urgência | Tempo, compartilhada por painel e página.
+const CHAVE_ORDEM = "contatosOrdem";
+export function lerOrdem(): Ordem {
+  try { return localStorage.getItem(CHAVE_ORDEM) === "tempo" ? "tempo" : "urgencia"; } catch { return "urgencia"; }
+}
+export function gravarOrdem(ordem: Ordem) {
+  try { localStorage.setItem(CHAVE_ORDEM, ordem); } catch { /* sem storage */ }
+}
+
+// Data local + n dias, AAAA-MM-DD (sem fuso: hojeIso vem do servidor).
+export function somarDias(hojeIso: string, n: number) {
+  const [a, m, d] = hojeIso.split("-").map(Number);
+  return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10);
 }
 
 export function textoDias(i: Pick<ItemContato, "dias" | "ultimo_contato">) {

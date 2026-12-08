@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 import contatos_sql as cs
 import db_sql
-from models import Base, Cliente, ClienteChurn, ContatoAtivo, ContatoCoberturaSemanal, Usuario
+from models import Base, Cliente, ClienteChurn, ContatoAtivo, ContatoCoberturaSemanal, Flag, UrComunicacao, Usuario
 
 HOJE = date(2026, 12, 9)  # quarta
 
@@ -85,6 +85,94 @@ class BancoTest(unittest.TestCase):
         self.assertEqual([i["idcentral"] for i in cs.listar(responsavel="Beto", hoje=HOJE)], ["i1"])
         self.assertEqual(len(cs.listar(responsavel="Ana", hoje=HOJE)), 3)
         self.assertEqual([i["idcentral"] for i in cs.listar(status="verde,amarelo", hoje=HOJE)], ["g1"])
+
+    def test_painel_do_responsavel(self):
+        # i1 Nunca, o1 atrasado (12/10), g1 vencendo (8/10 = faltam 2)
+        self._add("o1", HOJE - timedelta(days=12))
+        self._add("g1", HOJE - timedelta(days=8))
+        p = cs.painel_do_responsavel("Ana", hoje=HOJE)
+        self.assertEqual([(i["idcentral"], i["fila"]) for i in p["fila"]],
+                         [("i1", "nunca"), ("o1", "atrasado"), ("g1", "vencendo")])
+        self.assertEqual(p["total_fila"], 3)
+        self.assertEqual(p["contatados_hoje"], 0)
+        self.assertEqual(p["proximo_vencimento"]["idcentral"], "g1")
+        self.assertEqual(p["metricas"]["carteira"], 3)
+        # contato hoje sai da fila e conta em "hoje"
+        self._add("i1", HOJE)
+        self._add("o1", HOJE - timedelta(days=1))
+        self._add("g1", HOJE - timedelta(days=1))
+        p = cs.painel_do_responsavel("Ana", hoje=HOJE)
+        self.assertEqual(p["fila"], [])
+        self.assertEqual(p["contatados_hoje"], 1)
+        self.assertEqual(p["proximo_vencimento"]["dias_restantes"], 9)
+
+    def test_urgencia_fatores_e_sem_dado(self):
+        cfg = dict(cs.CONFIG_PADRAO)
+        item = {"cliente_id": 1, "dias": 12, "prazo": 10}
+        ctx = {"flags": {1: "red"}, "urs": {1: -15.0}, "health": {}}
+        u = cs.urgencia_cliente(item, ctx, cfg)
+        # tempo 0.6, URs 0.75, flag 0.7 -> (24 + 22.5 + 21) / 100
+        self.assertEqual(u["nota"], 68)
+        self.assertEqual([f["texto"] for f in u["fatores"]], ["12 dias (prazo 10)", "URs −15%", "Flag vermelha"])
+        # sem medição de URs: sai do numerador e do denominador
+        u = cs.urgencia_cliente({"cliente_id": 1, "dias": None, "prazo": 10}, {"flags": {}, "urs": {}, "health": {}}, cfg)
+        self.assertEqual(u["nota"], round(40 / 70 * 100))
+        self.assertEqual(u["fatores"][0]["texto"], "Nunca contatado")
+
+    def test_urgencia_em_lote_com_flag_e_urs(self):
+        with self.S() as s:
+            s.add(Flag(cliente_id=self.ids["g1"], nivel="black", problema="x"))
+            s.add_all([UrComunicacao(base_ssx="b", cliente_id=self.ids["o1"], data=HOJE - timedelta(days=40),
+                                     total=100, atualizadas_hoje=100),
+                       UrComunicacao(base_ssx="b", cliente_id=self.ids["o1"], data=HOJE - timedelta(days=1),
+                                     total=100, atualizadas_hoje=80)])
+            s.commit()
+        self._add("o1", HOJE - timedelta(days=2))
+        self._add("g1", HOJE - timedelta(days=2))
+        itens = {i["idcentral"]: i for i in cs.listar(hoje=HOJE)}
+        self.assertIn("URs −20%", [f["texto"] for f in itens["o1"]["urgencia"]["fatores"]])
+        self.assertIn("Flag preta", [f["texto"] for f in itens["g1"]["urgencia"]["fatores"]])
+        ordem = [i["idcentral"] for i in cs.listar(hoje=HOJE, ordem="urgencia")]
+        self.assertEqual(ordem[0], "i1")  # Nunca: tempo 1.0
+        # g1 sem URs: (4 + 30) / 70 = 49; o1: (4 + 30 + 0) / 100 = 34
+        self.assertEqual(ordem[1:], ["g1", "o1"])
+
+    def test_urs_em_queda_do_responsavel(self):
+        def med(idc, dias_atras, atualizadas):
+            return UrComunicacao(base_ssx=idc, cliente_id=self.ids[idc], data=HOJE - timedelta(days=dias_atras),
+                                 total=200, atualizadas_hoje=atualizadas)
+        with self.S() as s:
+            s.add_all([med("o1", 40, 100), med("o1", 1, 70),     # −30%
+                       med("g1", 40, 100), med("g1", 1, 90),     # −10%
+                       med("i1", 40, 100), med("i1", 1, 120)])   # +20%: fora
+            s.commit()
+        r = cs.urs_em_queda_do_responsavel("Ana", hoje=HOJE)
+        self.assertEqual([(c["idcentral"], c["pct"]) for c in r["clientes"]], [("o1", -30.0), ("g1", -10.0)])
+        self.assertEqual((r["clientes"][0]["inicio"], r["clientes"][0]["fim"]), (100, 70))
+        self.assertEqual(r["total"], 2)
+        self.assertEqual(r["sem_medicao"], 0)
+        self.assertEqual(cs.urs_em_queda_do_responsavel("Beto", hoje=HOJE)["clientes"], [])  # i1 subiu
+
+    def test_adiar_tira_da_fila_e_contato_encerra(self):
+        cid = self.ids["i1"]
+        with self.assertRaises(cs.ContatoErro):
+            cs.adiar(cid, "u1", "Ana", HOJE + timedelta(days=3), "", hoje=HOJE)
+        with self.assertRaises(cs.ContatoErro):
+            cs.adiar(cid, "u1", "Ana", HOJE, "viajando", hoje=HOJE)
+        cs.adiar(cid, "u1", "Ana", HOJE + timedelta(days=3), "viajando", hoje=HOJE)
+        p = cs.painel_do_responsavel("Ana", hoje=HOJE)
+        self.assertNotIn("i1", [i["idcentral"] for i in p["fila"]])
+        self.assertEqual(p["adiados"], 1)
+        self.assertEqual(p["metricas"]["carteira"], 3)  # continua nas métricas
+        self.assertEqual([i["idcentral"] for i in cs.listar_adiados("Ana", hoje=HOJE)], ["i1"])
+        # volta sozinho no dia `ate`
+        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE + timedelta(days=3)), [])
+        # registrar contato encerra
+        cs.registrar_hoje(cid, "u1", "Ana", hoje=HOJE)
+        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
+        cs.adiar(cid, "u1", "Ana", HOJE + timedelta(days=7), "férias", hoje=HOJE)
+        self.assertTrue(cs.cancelar_adiamento(cid))
+        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
 
     def test_registrar_upsert_nota_e_desfazer(self):
         cid = self.ids["o1"]

@@ -4,8 +4,9 @@ produção). Fora dele, tudo usa o .env local. Ver CONTRIBUTING.md, seção 8.
     .venv/Scripts/python.exe -m scripts.dev.em_producao <módulo> [args...]
 
 Mostra o banco (sem senha) e pede que se digite PRODUCAO antes de rodar.
-Só os comandos de leitura do Alembic (current, history, heads, show, check)
-rodam sem a pergunta.
+Rodam sem a pergunta: os comandos de leitura do Alembic (current, history,
+heads, show, check) e o app local (scripts.dev.run_local, decisão da
+usuária em 2026-12-08). Migrações e scripts de importação continuam pedindo.
 
 Exemplos:
     ... -m scripts.dev.em_producao alembic current          (só lê)
@@ -29,13 +30,14 @@ os.environ["MIGRACAO_AMBIENTE"] = "producao"
 os.environ.pop("DATABASE_URL", None)  # não herdar uma URL local do terminal
 os.environ.pop("MIGRACAO_PRODUCAO_CONFIRMADA", None)
 so_leitura = modulo == "alembic" and bool(args) and args[0] in LEITURA_ALEMBIC
-if so_leitura:
+sem_pergunta = so_leitura or modulo == "scripts.dev.run_local"
+if sem_pergunta:
     os.environ["MIGRACAO_PRODUCAO_CONFIRMADA"] = "1"
 
 import ambiente  # noqa: E402
 
-ambiente.carregar()  # mostra o banco e pede PRODUCAO (menos na leitura)
-if so_leitura:
+ambiente.carregar()  # mostra o banco e pede PRODUCAO (menos leitura/app)
+if sem_pergunta:
     ambiente.anunciar_banco()
 print(f"*** PRODUÇÃO: {modulo} {' '.join(args)} ***", file=sys.stderr)
 sys.argv = [modulo] + args

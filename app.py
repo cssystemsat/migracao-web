@@ -22,7 +22,7 @@ from rotas.comum import (
 from rotas.comum import db  # noqa: F401
 from rotas import (
     app_personalizado, clientes, contatos, conversores, crm, dashboard, equipe, ferramentas, implantacao,
-    migracao, paginas, urs, usuarios,
+    meu_painel, migracao, paginas, urs, usuarios,
 )
 
 app = Flask(__name__)
@@ -288,6 +288,7 @@ for _bp in conversores.BLUEPRINTS:
     app.register_blueprint(_bp)
 app.register_blueprint(urs.bp)
 app.register_blueprint(contatos.bp)
+app.register_blueprint(meu_painel.bp)
 app.register_blueprint(app_personalizado.bp)
 
 
