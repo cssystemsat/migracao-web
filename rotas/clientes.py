@@ -60,6 +60,8 @@ EVENTO_TAGS = [
     "Comercial", "Treinamento", "Financeiro",
     # 2026-12-01 (vindas da aba Fricção da planilha)
     "Contato ativo", "Contato passivo", "Risco de cancelamento", "Novo projeto",
+    # 2026-12-08: acontecimentos do kanban de App Personalizado (app_personalizado_sql)
+    "App Personalizado",
 ]
 
 
