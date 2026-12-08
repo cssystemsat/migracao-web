@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { PainelContatos } from "../painel-contatos/PainelContatos";
+import { PainelUrsQueda } from "../painel-urs/PainelUrsQueda";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
 import {
@@ -74,6 +76,7 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   };
 
   const itens = estado.tipo === "ok" ? estado.itens : [];
+  const responsavel = document.body.dataset.usuarioResponsavel || "";
 
   return (
     <div className="meu-painel">
@@ -85,6 +88,11 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
         <Botao papel="primary" onClick={() => window.abrirModalTarefa?.({ aoSalvar: recarregar })}>+ Nova tarefa</Botao>
       </header>
 
+      {/* Coluna lateral (2026-12-08): os mesmos painéis do Dashboard —
+          "Seus clientes sem contato" e "queda de URs" —, só para quem tem
+          carteira. Sem painel visível, a coluna some (CSS :empty). */}
+      <div className="dashboard-colunas">
+      <div className="meu-painel-principal">
       {estado.tipo === "carregando" && <p className="placeholder">Carregando…</p>}
       {estado.tipo === "erro" && (
         <div className="fazer-hoje-erro">
@@ -96,6 +104,12 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
         <BlocoFila key={b.valor} bloco={b.valor} titulo={b.titulo} vazio={b.vazio} itens={doBloco(itens, b.valor)}
           concluindo={concluindo} aoConcluir={concluir} aoAgir={agir} />
       ))}
+      </div>
+      <aside className="dashboard-lateral" aria-label="Painéis">
+        {responsavel && <PainelContatos responsavel={responsavel} />}
+        {responsavel && <PainelUrsQueda responsavel={responsavel} />}
+      </aside>
+      </div>
     </div>
   );
 }

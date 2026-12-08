@@ -100,6 +100,9 @@ e carteira ficam para depois).
   ("Terça-feira, 8 de dezembro"). Botão "+ Nova tarefa" abre o modal de
   tarefa que já existe (prazo obrigatório; responsável vem como o usuário
   logado).
+- **Coluna lateral (2026-12-08):** os mesmos painéis do Dashboard ("Seus
+  clientes sem contato" e queda de URs), à direita dos cartões; só para quem
+  tem carteira. O Dashboard continua com eles também.
 - **Dois cartões separados (2026-12-08, pedido da usuária): Tarefas e
   Avisos** (flags e pendências de churn). Cada um tem seus filtros, seu
   "Ver todos" e sua mensagem de vazio. Itens do usuário logado:

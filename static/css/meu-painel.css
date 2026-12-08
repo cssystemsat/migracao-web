@@ -68,3 +68,8 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
   .fazer-hoje-check:empty { display: none; }
   .fazer-hoje-tempo { margin-left: auto; }
 }
+
+/* Coluna principal (Tarefas/Avisos) ao lado da coluna lateral de painéis
+   (.dashboard-colunas/.dashboard-lateral de dashboard.css). */
+.meu-painel-principal { display: flex; flex-direction: column; gap: var(--esp-5); min-width: 0; }
+.dashboard-colunas:has(> .dashboard-lateral:empty) { grid-template-columns: minmax(0, 1fr); }
