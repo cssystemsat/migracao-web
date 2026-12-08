@@ -7,11 +7,16 @@ import type { ItemContato } from "./dados";
 
 declare global {
   interface Window {
-    criarBotaoContato?: (estado: Partial<ItemContato>, opcoes?: { aoMudar?: (e: ItemContato) => void }) => HTMLElement;
+    criarBotaoContato?: (estado: Partial<ItemContato>, opcoes?: {
+      aoMudar?: (e: ItemContato) => void; marcarHoje?: boolean;
+    }) => HTMLElement;
   }
 }
 
-export function BotaoContato({ item, aoMudar }: { item: ItemContato; aoMudar: (novo: ItemContato) => void }) {
+// marcarHoje (painel do Dashboard): depois do contato o ícone vira ✓ verde.
+export function BotaoContato({ item, aoMudar, marcarHoje }: {
+  item: ItemContato; aoMudar: (novo: ItemContato) => void; marcarHoje?: boolean;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const aoMudarRef = useRef(aoMudar);
   aoMudarRef.current = aoMudar;
@@ -19,7 +24,7 @@ export function BotaoContato({ item, aoMudar }: { item: ItemContato; aoMudar: (n
   useEffect(() => {
     const alvo = ref.current;
     if (!alvo || !window.criarBotaoContato) return;
-    const botao = window.criarBotaoContato(item, { aoMudar: (e) => aoMudarRef.current(e) });
+    const botao = window.criarBotaoContato(item, { aoMudar: (e) => aoMudarRef.current(e), marcarHoje });
     alvo.replaceChildren(botao);
     return () => alvo.replaceChildren();
     // Recria só quando muda o cliente; o próprio botão se repinta ao clicar.

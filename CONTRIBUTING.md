@@ -112,7 +112,7 @@ em <host>/<banco>)`, sem usuário nem senha.
 .venv/Scripts/python.exe -m scripts.dev.em_producao <módulo> [args...]
 ```
 
-O comando mostra o banco de produção e pede que se digite `PRODUCAO`.
+O comando mostra o banco de produção e pede que se digite `PRODUCAO` (exceto `scripts.dev.run_local` e a leitura do Alembic, desde 2026-12-08).
 Qualquer outra resposta, ou rodar sem terminal, cancela sem fazer nada. Só
 os comandos de leitura do Alembic (`current`, `history`, `heads`, `show`,
 `check`) rodam sem a pergunta. A confirmação vale também para quem definir

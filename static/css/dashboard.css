@@ -268,3 +268,34 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* Dashboard inicial: conteúdo principal + coluna lateral de painéis
+   (2026-12-08). Os KPIs (.dashboard-tiles) ficam acima, largura toda. A
+   lateral é um container genérico (painéis empilhados); fica sticky só
+   quando cabe na janela (classe .sticky via atualizarStickyLateral em
+   contatos.js). O scroll é do .conteudo, abaixo da topbar, então o top
+   do sticky é só o respiro de 16px. Abaixo de 1200px desce para baixo. */
+.dashboard-colunas { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 20px; align-items: start; }
+.dashboard-colunas:has(> .dashboard-lateral.hidden) { grid-template-columns: minmax(0, 1fr); }
+.dashboard-lateral { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
+.dashboard-lateral.sticky { position: sticky; top: var(--esp-4); }
+@media (max-width: 1200px) {
+  .dashboard-colunas { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-lateral.sticky { position: static; }
+}
+
+/* Painel lateral (componente genérico dos painéis da coluna) */
+.painel-lateral { padding: var(--esp-4); background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); }
+.painel-lateral-topo { display: flex; align-items: center; gap: var(--esp-2); margin-bottom: var(--esp-3); }
+.painel-lateral.recolhido .painel-lateral-topo { margin-bottom: 0; }
+.painel-lateral.recolhido .painel-lateral-corpo { display: none; }
+.painel-lateral-titulo { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 500; color: var(--cinza-900); }
+.painel-lateral-resumo { font-size: 12px; color: var(--cinza-500); white-space: nowrap; }
+.painel-lateral-recolher { --btn-h: 28px; width: 28px; height: 28px; min-height: 28px; }
+
+/* Skeleton de carregamento */
+.skeleton { background: var(--cinza-100); border-radius: 8px; animation: skeleton-pulso 1.2s ease-in-out infinite; }
+.skeleton-tile { height: 72px; }
+.skeleton-linha { height: 36px; }
+@keyframes skeleton-pulso { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

@@ -951,24 +951,46 @@ mudar a escala, alterar só essa variável.
 
 - **Código:** `contatos_sql.py` (todas as regras: grupo, carteira, prazo,
   status, métricas, foto da semana, importação), `rotas/contatos.py`,
-  `static/js/contatos.js` (botão único, card do Dashboard, Configurações) +
+  `static/js/contatos.js` (botão único, Configurações) +
   `static/css/contatos.css`, tela React `frontend/src/telas/contatos/`
   (`window.montarTelaContatos`, container `#contatos-raiz`, rota
   `/crm/contatos`, tela `contatos-crm` no roteador). Filtros iniciais da tela
   vêm de `irParaTela("contatos-crm", { filtros })` →
   `window.contatosFiltrosIniciais`.
-- **Ponte antigo → React:** `window.criarBotaoContato(estado, { aoMudar })`
+- **Painel do Dashboard (2026-12-08):** ilha React
+  `frontend/src/telas/painel-contatos/` (`window.montarPainelContatos`),
+  montada por `static/js/dashboard.js` num container dentro da coluna lateral
+  `#dashboard-lateral` (espera `ilhas-react-prontas` se preciso). O painel
+  chama `window.atualizarStickyLateral()` ao mudar de altura. Peças
+  compartilhadas com a página: `telas/contatos/api.ts`, `Urgencia.tsx`
+  (switch, badge, chips), `Adiar.tsx` (Adiar, Adiados, popover).
+- **Painéis da coluna lateral:** componente comum
+  `frontend/src/componentes/PainelLateral.tsx` (título, resumo, recolher com
+  localStorage por painel, aviso ao sticky). Painel novo = ilha React +
+  entrada em `PAINEIS_LATERAIS_DASHBOARD` (`static/js/dashboard.js`) +
+  registro em `main.tsx`. Hoje: `painel-contatos` e `painel-urs`
+  (`window.montarPainelUrsQueda`, rota `/api/contatos/urs-queda`,
+  `contatos_sql.urs_em_queda_do_responsavel`).
+- **Urgência:** `contatos_sql.FATORES` + `contexto_urgencia` (uma consulta
+  por fonte para a lista toda: flags abertas, URs da janela) +
+  `urgencia_cliente`; cada item de `_montar_itens` leva `urgencia` e
+  `adiamento`. Ordem: `contatos_sql.ordenar(itens, "tempo"|"urgencia")`.
+- **Ponte antigo → React:** `window.criarBotaoContato(estado, { aoMudar, marcarHoje })`
   devolve o elemento do botão; o React o monta por `ref`
   (`BotaoContato.tsx`).
 - **Tabelas:** `contatos_ativos` (UNIQUE cliente_id+data; índices
   (cliente_id, data desc) e (data)), `contato_config` (chave → valor),
   `contato_cobertura_semanal` (UNIQUE semana_inicio+responsavel+grupo; linha
-  "TOTAL" por grupo). Dia local por `ZoneInfo("America/Sao_Paulo")`.
+  "TOTAL" por grupo), `contatos_adiamentos` (ativo = cancelado_em NULL e
+  ate > hoje; índice cliente_id+cancelado_em). Dia local por `ZoneInfo("America/Sao_Paulo")`.
 - **Rotas:** `POST`/`DELETE /api/clientes/<id>/contato-hoje`,
   `GET /api/clientes/<id>/contatos?limite=` (também devolve o `estado` do
   botão), `GET /api/contatos?responsavel=&grupo=&status=a,b&busca=&limite=&metricas=1`
   (devolve também `eu`, `responsaveis`, `pode_supervisionar`),
   `GET /api/contatos/cobertura?semana=AAAA-MM-DD` (supervisor/admin),
-  `GET`/`PUT /api/contatos/config` (admin).
-- **Migração:** `e3b7c1d9a5f2` (só cria; já insere a config inicial). Depois:
+  `GET`/`PUT /api/contatos/config` (admin), `GET /api/contatos/painel?responsavel=&ordem=`,
+  `GET /api/contatos/adiados?responsavel=`, `POST`/`DELETE /api/clientes/<id>/adiamento`
+  (`{ate, motivo}`). `ordem=urgencia|tempo` também em `/api/contatos`.
+- **Migração:** `e3b7c1d9a5f2` (só cria; já insere a config inicial);
+  `a4c8e2f6b1d3` (2026-12-08, só cria `contatos_adiamentos`). Depois:
   `python -m scripts.migracoes_unicas.importar_contatos_planilha [--aplicar]`.

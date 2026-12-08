@@ -1160,6 +1160,26 @@ class ContatoConfig(Base):
     atualizado_por: Mapped[str] = mapped_column(default="", server_default="")
 
 
+class ContatoAdiamento(Base):
+    """"Adiar" (soneca) um cliente da fila de contato até uma data
+    (2026-12-08). Ativo = cancelado_em IS NULL e ate > hoje; no dia `ate`
+    ele volta sozinho. Só tira da fila de ação — continua contando nas
+    métricas. Registrar um contato encerra o adiamento ativo (cancelado_em)."""
+
+    __tablename__ = "contatos_adiamentos"
+    __table_args__ = (Index("ix_contatos_adiamentos_cliente_ativo", "cliente_id", "cancelado_em"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"))
+    usuario_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
+    # Nome de quem adiou, para exibir mesmo sem login vinculado.
+    usuario_nome: Mapped[str] = mapped_column(default="", server_default="")
+    ate: Mapped[date] = mapped_column()
+    motivo: Mapped[str] = mapped_column(Text)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    cancelado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class ContatoCoberturaSemanal(Base):
     """Foto de uma semana fechada (segunda a domingo) por responsável e grupo
     — base do ranking futuro. Gravada no primeiro acesso depois que a semana
