@@ -16,6 +16,7 @@ import cliente_eventos_sql
 import clientes_sql
 import credenciais_sql
 import flags_sql
+import health_sql
 import migracoes_sql
 import municipios_sql
 import objetivos_sql
@@ -107,7 +108,19 @@ ROTULOS_CLIENTE = {
     "cidade": "Cidade",
     "codigo_idcentral": "Código IdCentral",
     "base_ssx": "Base SSX",
+    "valor_unitario_ur": "Valor unitário por UR",
 }
+
+
+def _valor_unitario_ur(bruto):
+    """"" / None -> None (não informado); número >= 0 com até 2 casas.
+    Levanta ValueError se inválido."""
+    if bruto in (None, ""):
+        return None
+    valor = float(str(bruto).replace(",", "."))
+    if valor < 0:
+        raise ValueError
+    return round(valor, 2)
 
 
 @bp.route("/api/clientes", methods=["GET"])
@@ -208,6 +221,15 @@ def editar_cliente(cliente_id):
     # Implantador só muda quando o payload manda o campo (mesma armadilha).
     if "implantador" not in data:
         dados["implantador"] = atual.get("implantador", "")
+    # Valor unitário por UR (Health Score): mesma armadilha — só muda quando
+    # o payload manda o campo (o modal de cadastro não manda).
+    if "valor_unitario_ur" in data:
+        try:
+            dados["valor_unitario_ur"] = _valor_unitario_ur(data.get("valor_unitario_ur"))
+        except (TypeError, ValueError):
+            return jsonify(ok=False, error="Valor unitário por UR inválido (use um número maior ou igual a zero)."), 400
+    else:
+        dados["valor_unitario_ur"] = atual.get("valor_unitario_ur")
     mudancas = diff_campos(atual, dados, ROTULOS_CLIENTE)
     try:
         cliente = clientes_sql.atualizar_cliente(cliente_id, dados)
@@ -237,6 +259,8 @@ def editar_cliente(cliente_id):
                 motivo=f"Cliente passou para {ROTULOS_FASE.get(dados['estagio'], dados['estagio'])}")
             cliente = clientes_sql.buscar_cliente_por_id(cliente_id) or cliente
     cliente = _garantir_implantado_por_fase(cliente)
+    # Data de entrada, valor unitário, base SSX e fase mexem no Health Score.
+    health_sql.registrar_health_seguro(cliente_id)
     return jsonify(ok=True, cliente=cliente)
 
 
@@ -436,6 +460,11 @@ def listar_chamados_cliente(cliente_id):
     except ssxdesk_api.SsxDeskApiError as err:
         return jsonify(ok=False, error=str(err)), 502
     abertos, concluidos = ssxdesk_api.separar_abertos_e_concluidos(chamados)
+    # Contagem guardada para o fator "Chamados abertos" do Health Score.
+    try:
+        health_sql.salvar_contagem_chamados(cliente_id, len(abertos))
+    except SQLAlchemyError:
+        current_app.logger.exception("Falha ao guardar a contagem de chamados do cliente %s", cliente_id)
     resumir = lambda c: {campo: c.get(campo) for campo in _CAMPOS_CHAMADO_RESUMO}
     return jsonify(ok=True, abertos=[resumir(c) for c in abertos], concluidos=[resumir(c) for c in concluidos])
 

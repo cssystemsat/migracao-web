@@ -17,6 +17,7 @@ from flask import Blueprint, Response, jsonify, request, session
 import cliente_eventos_sql
 import clientes_sql
 import diagnostico_sql
+import health_sql
 import impedimentos_sql
 import objetivos_sql
 from auditoria import registrar_acao
@@ -277,6 +278,7 @@ def salvar_marcos_cliente(cliente_id):
         cliente_id=cliente_id, idcentral=doc_atual_dict.get("idcentral", ""),
         cliente_nome=doc_atual_dict.get("cliente", ""),
     )
+    health_sql.registrar_health_seguro(cliente_id)  # fator "marcos atrasados"
     return jsonify(
         ok=True, marcos_concluidos=marcos_concluidos, etapa=etapa,
         marcos_itens_feitos=itens_feitos, marcos_itens_extras=itens_extras,

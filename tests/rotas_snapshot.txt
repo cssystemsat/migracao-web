@@ -59,9 +59,11 @@
 /api/clientes/<int:cliente_id>/eventos  [POST]  clientes.criar_evento_cliente
 /api/clientes/<int:cliente_id>/eventos/<int:evento_id>  [DELETE]  clientes.excluir_evento_cliente
 /api/clientes/<int:cliente_id>/eventos/<int:evento_id>  [PUT]  clientes.editar_evento_cliente
+/api/clientes/<int:cliente_id>/evolucao/health  [GET]  evolucao.evolucao_health
 /api/clientes/<int:cliente_id>/evolucao/urs  [GET]  evolucao.evolucao_urs
 /api/clientes/<int:cliente_id>/flags  [GET]  crm.listar_flags_cliente
 /api/clientes/<int:cliente_id>/flags/sugestao-acompanhantes  [GET]  crm.sugerir_acompanhantes_flag
+/api/clientes/<int:cliente_id>/health  [GET]  evolucao.health_cliente
 /api/clientes/<int:cliente_id>/implantado  [PUT]  implantacao.salvar_implantado_cliente
 /api/clientes/<int:cliente_id>/marcos  [PUT]  implantacao.salvar_marcos_cliente
 /api/clientes/<int:cliente_id>/migracoes  [GET]  migracao.listar_migracoes_cliente
@@ -255,6 +257,8 @@
 /api/flags/<int:flag_id>/notas  [POST]  crm.adicionar_nota_flag
 /api/flags/<int:flag_id>/notificar  [POST]  crm.notificar_flag
 /api/flags/<int:flag_id>/status  [PUT]  crm.mudar_status_flag
+/api/health/config  [GET]  evolucao.ler_config_health
+/api/health/config  [PUT]  evolucao.salvar_config_health
 /api/impedimentos/<int:impedimento_id>  [PUT]  implantacao.api_editar_impedimento
 /api/impedimentos/<int:impedimento_id>/reabrir  [PUT]  implantacao.api_reabrir_impedimento
 /api/impedimentos/<int:impedimento_id>/resolver  [PUT]  implantacao.api_resolver_impedimento

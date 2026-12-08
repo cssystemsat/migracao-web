@@ -938,14 +938,59 @@ mudar a escala, alterar só essa variável.
 - **Última medição:** `DISTINCT ON (cliente_id)` no Postgres, MAX+join no
   SQLite (`_ultimas_por_cliente`).
 - **Rotas:**
-  - `GET /api/clientes/<id>/urs`, `/urs/crescimento?dias=7|30|90` e
-    `/urs/historico?desde=` (pronta para o gráfico futuro);
+  - `GET /api/clientes/<id>/urs`, `/urs/crescimento?dias=7|30|90|tudo` e
+    `/urs/historico?desde=`;
+  - `GET /api/clientes/<id>/evolucao/urs?dias=7|30|90|tudo` (gráfico da
+    seção Evolução; série em degrau de `urs_sql.serie_evolucao_urs`);
   - `GET /api/urs/ultimas`;
   - só admin: `POST /api/admin/urs/importar`,
     `GET /api/admin/urs/sem-cliente` e `POST /api/admin/urs/vincular`.
 - **Migração:** `c8e1f4a7d2b9`. Depois dela:
   `python -m scripts.migracoes_unicas.preencher_base_ssx [--aplicar]`
   (preenche a partir de `dados_planilha["_chave_planilha"]`).
+
+## Seção "Evolução" e Health Score (2026-12-08)
+
+- **Front:** ilha React `frontend/src/telas/evolucao-ficha/` (Recharts, a
+  mesma lib do resto), montada por `window.montarSecaoEvolucao(container,
+  {clienteId, periodoUrs, recargaHealth})` em `static/js/ficha.js`
+  (`montarFichaEvolucao`). A Visão Geral é redesenhada a cada troca de aba:
+  `SecaoEvolucao.montar.tsx` desmonta a raiz do container anterior
+  (`desmontarIlha`). Período das URs = `fichaUrsPeriodo` de `static/js/urs.js`
+  (trocar no card remonta a seção). Eixo X em tempo real (`scale="time"`), não
+  categoria. Card do score e configuração: `static/js/health.js`.
+- **Endpoints (um por gráfico, cada um carrega sozinho):**
+  `rotas/evolucao.py` — `GET /api/clientes/<id>/evolucao/urs`,
+  `/evolucao/health`; `GET /api/clientes/<id>/health` (calcula, grava o
+  registro de hoje e dispara a rotina diária se preciso);
+  `GET|PUT /api/health/config` (só admin, PUT auditado).
+- **Regras:** `health_sql.py`. Uma função pura por fator
+  (`fator_queda_urs`, `fator_urs_desatualizadas`, `fator_consumo`,
+  `fator_chamados`, `fator_flags`, `fator_marcos`), `calcular_health(cliente_id)`
+  -> `{score, fase, fatores: [{chave, nome, valor, desconto, sem_dados,
+  texto}]}` sem gravar nada. Escrita só por `registrar_health` (upsert por
+  cliente+data+origem), `importar_saude_da_planilha`
+  e `salvar_contagem_chamados`. Ganchos usam `registrar_health_seguro` (nunca
+  derruba a operação principal); o sync usa `recalcular_em_segundo_plano`
+  (thread, para não estourar o tempo limite).
+- **Marcos — fonte única:** `marcos_implantacao.py` (ids, prazos, nomes,
+  `marcos_vencidos`). O front recebe os mesmos valores em
+  `window.IMPLANTACAO_MARCOS_REGRAS` (`rotas/paginas.py`), e
+  `static/js/implantacao.js` não tem mais a tabela própria.
+- **Rotina diária:** sem agendador no Render (mesmo racional da importação de
+  URs). Abrir a Ficha (`GET .../health`) dispara, em thread, se ainda faltar
+  score de hoje para algum cliente ativo (no máximo uma tentativa por dia por
+  processo). Conta chamados (só se `SSXDESK_API_KEY` existir) e grava o score
+  de todos. Manual: `flask rotina-health`.
+- **Tabelas (migração `b5d9e3a7c1f2`):** `cliente_health_registro`
+  (`UNIQUE(cliente_id, data, origem)`, origem "sistema" | "planilha",
+  `fatores` JSON), `health_config` (chave -> valor, padrões em
+  `health_sql.CONFIG_PADRAO`), `cliente_chamados_contagem` (PK cliente_id) e
+  `clientes.valor_unitario_ur`.
+- **Depois da migração em produção:** `flask importar-saude-planilha` uma vez
+  (idempotente).
+- **Valor mínimo:** `health_sql.valor_minimo_do_cliente` é o único ponto que
+  lê a planilha de CS — trocar ali quando ela sair.
 
 ## Controle de contatos ativos (2026-12-07)
 

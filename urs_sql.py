@@ -273,6 +273,12 @@ def importar_urs(completo=False, valores_comunicacao=None, valores_base=None):
     res_c = _gravar(UrComunicacao, comunicacao, clientes_por_base, completo)
     res_b = _gravar(UrBase, base, clientes_por_base, completo)
 
+    # Fim da importação: recalcula o Health Score de quem tem URs (perda,
+    # desatualizadas e consumo dependem da última medição). Import local:
+    # health_sql depende deste módulo.
+    import health_sql
+    health_sql.registrar_health_em_lote(health_sql.ids_clientes_com_urs())
+
     sem_cliente = {}
     for origem in (res_c["sem_cliente"], res_b["sem_cliente"]):
         for b, n in origem.items():
@@ -431,6 +437,7 @@ def calcular_crescimento(medicoes, dias=30, hoje=None):
     resultado = {
         "dias": dias, "janela_inicio": limite.isoformat(),
         "inicio_data": None, "fim_data": None, "inicio_antes_da_janela": False,
+        "inicio_total": None, "fim_total": None,
         "crescimento_base": None, "crescimento_real": None, "sem_comunicacao": None,
         "pct_real": None, "situacao": "dados insuficientes",
     }
@@ -445,6 +452,8 @@ def calcular_crescimento(medicoes, dias=30, hoje=None):
         "inicio_data": inicio[0].isoformat(),
         "fim_data": fim[0].isoformat(),
         "inicio_antes_da_janela": inicio[0] < limite,
+        "inicio_total": inicio[1],
+        "fim_total": fim[1],
         "crescimento_base": crescimento_base,
         "crescimento_real": crescimento_real,
         "sem_comunicacao": crescimento_base - crescimento_real,

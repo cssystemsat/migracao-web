@@ -115,6 +115,7 @@
 
 {% include "telas/ficha-marcos-reserva.html" %}
   <script>window.CHECKLIST_MARCOS_PADRAO = {{ checklist_marcos_padrao | tojson }};</script>
+  <script>window.IMPLANTACAO_MARCOS_REGRAS = {{ marcos_implantacao | tojson }};</script>
   <script>window.EQUIPE_REGRAS = {{ equipe_regras | tojson }};</script>
   <script>window.FICHA_ABAS_INICIAIS = {{ ficha_abas_iniciais | tojson }};</script>
 
@@ -232,6 +233,7 @@
   <script src="{{ url_for('static', filename='js/ficha-churn.js') }}"></script>
   <script src="{{ url_for('static', filename='js/ficha-abas.js') }}"></script>
   <script src="{{ url_for('static', filename='js/urs.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/health.js') }}"></script>
   <script src="{{ url_for('static', filename='js/contatos.js') }}"></script>
   <script src="{{ url_for('static', filename='js/inicio.js') }}"></script>
   {# Telas React (frontend/, Vite). Vazio se o build não rodou. #}

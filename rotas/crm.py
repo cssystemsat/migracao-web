@@ -13,6 +13,7 @@ from flask import Blueprint, Response, current_app, jsonify, request, session
 
 import clientes_sql
 import flags_sql
+import health_sql
 import usuarios_sql
 import wootric_sql
 from auditoria import registrar_acao
@@ -60,9 +61,13 @@ def _flag_executar(operacao):
     if not _posso_operar():
         return None, (jsonify(ok=False, error="Perfil de visualização não pode alterar."), 403)
     try:
-        return operacao(), None
+        resultado = operacao()
     except flags_sql.FlagErro as e:
         return None, (jsonify(ok=False, error=str(e)), 400)
+    # Fator "flags" do Health Score (ocorrências abertas em 12 meses).
+    if isinstance(resultado, dict) and resultado.get("cliente_id"):
+        health_sql.registrar_health_seguro(resultado["cliente_id"])
+    return resultado, None
 
 
 @bp.route("/api/flags", methods=["GET"])
@@ -501,6 +506,8 @@ def salvar_churn_cliente(cliente_id):
         ]
         if mudancas:
             _churn_auditar(cliente, "editar", "Cancelamento editado", mudancas)
+    if novo:
+        health_sql.registrar_health_seguro(cliente_id)  # cancelado não tem marco atrasado
     return jsonify(ok=True, churn=churn, novo=novo)
 
 
@@ -515,6 +522,7 @@ def desfazer_churn_cliente(cliente_id):
     if not clientes_sql.remover_churn(cliente_id, autor=_usuario_autor()):
         return jsonify(ok=False, error="Este cliente não está cancelado."), 400
     _churn_auditar(cliente, "excluir", "Cancelamento desfeito — cliente voltou a ser ativo")
+    health_sql.registrar_health_seguro(cliente_id)
     return jsonify(ok=True)
 
 

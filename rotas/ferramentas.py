@@ -22,6 +22,7 @@ from flask import Blueprint, Response, jsonify, request, session
 import cliente_eventos_sql
 import clientes_sql
 import credenciais_sql
+import health_sql
 import validador_importacao
 import auditoria
 
@@ -1050,6 +1051,7 @@ def _aplicar_itens_sync_planilha(itens):
     campos_chaves = [c for c, _ in CAMPOS_SYNC_PLANILHA]
     criados, atualizados = 0, 0
     ignorados = []
+    recalcular = []
 
     for item in itens:
         novo = item["novo"]
@@ -1110,7 +1112,11 @@ def _aplicar_itens_sync_planilha(itens):
                                                campos["etapa"] == "concluido"):
                     cliente_eventos_sql.recalcular_ultima_acao(item["cliente_id"])
             atualizados += 1
+            recalcular.append(item["cliente_id"])
 
+    # Health Score dos atualizados (mínimo/marcos podem ter mudado). Em
+    # segundo plano: com centenas de clientes passaria do tempo limite.
+    health_sql.recalcular_em_segundo_plano(recalcular)
     return criados, atualizados, ignorados
 
 

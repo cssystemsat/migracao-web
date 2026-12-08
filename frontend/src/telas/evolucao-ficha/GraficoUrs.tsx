@@ -20,6 +20,10 @@ const COR_ATUALIZADAS = "var(--verde)";
 const COR_SEM_COMUNICACAO = "var(--amarelo)";
 const TEXTO_EIXO = { fill: "var(--cinza-500)", fontSize: 11 };
 
+// Eixo Y em volta dos valores, com marcas arredondadas (começar em 0
+// achataria a variação, que é o que interessa aqui).
+const DOMINIO_Y_URS: ["auto", "auto"] = ["auto", "auto"];
+
 type Estado = { tipo: "carregando" } | { tipo: "erro" } | { tipo: "ok"; evolucao: EvolucaoUrs };
 
 function DicaUrs({ active, payload }: TooltipContentProps<ValueType, NameType>) {
@@ -76,12 +80,12 @@ export function GraficoUrs({ clienteId, periodo }: { clienteId: number; periodo:
     corpo = (
       <div className="ficha-evolucao-grafico">
         <ResponsiveContainer width="100%" height={240}>
-          <ComposedChart data={serie} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
+          <ComposedChart data={serie} margin={{ top: 8, right: 24, bottom: 4, left: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--cinza-200)" strokeDasharray="3 3" />
             <XAxis dataKey="t" type="number" scale="time" domain={["dataMin", "dataMax"]}
               tickFormatter={tempoParaDataCurta} tick={TEXTO_EIXO} axisLine={false} tickLine={false} minTickGap={24} />
             <YAxis tick={TEXTO_EIXO} axisLine={false} tickLine={false} width={56} allowDecimals={false}
-              tickFormatter={formatarNumero} />
+              domain={DOMINIO_Y_URS} tickFormatter={formatarNumero} />
             <Tooltip content={DicaUrs} cursor={{ stroke: "var(--cinza-300)" }} />
             <Area dataKey="faixa" type="stepAfter" fill={COR_SEM_COMUNICACAO} fillOpacity={0.18} stroke="none"
               isAnimationActive={false} activeDot={false} />

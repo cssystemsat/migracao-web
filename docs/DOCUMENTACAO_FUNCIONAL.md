@@ -1127,8 +1127,9 @@ guardado, e a última medição de cada base vale até chegar uma nova.
   - Base: total de URs e variação em 7 dias (↑/↓).
   - Medição com mais de 7 dias: data em cinza e "sem variação desde dd/mm".
   - Sem nenhum dado: "Sem medição de URs".
-- **Crescimento da base x real** (mesmo card, período 7/30/90 dias, padrão
-  30; só dados de comunicação):
+- **Crescimento da base x real** (mesmo card, período 7/30/90 dias ou
+  "Tudo" — desde a primeira medição —, padrão 30; só dados de comunicação).
+  O MESMO seletor vale para o gráfico "Evolução de URs" da seção Evolução:
   - Base = Δ total; Real = Δ atualizadas hoje; Sem comunicação = Base − Real.
   - Barra verde (real) e âmbar (sem comunicação), com o % real.
   - Se Sem comunicação for negativo, aparece "Voltaram a comunicar +N".
@@ -1140,6 +1141,69 @@ guardado, e a última medição de cada base vale até chegar uma nova.
     pode ser veículo parado ou rastreador com defeito).
   - Ainda sem alerta/flag automático: `urs_sql.calcular_crescimento` fica
     isolada para alimentar o alerta depois.
+
+## Ficha → Visão Geral, seção "Evolução" (2026-12-08)
+
+Abaixo dos cards da Visão Geral, um gráfico por bloco (card padrão), título à
+esquerda e legenda/subtítulo à direita. Cada gráfico carrega sozinho e tem o
+próprio estado vazio ("Sem histórico ainda"), sem quebrar a tela.
+
+- **Evolução de URs** (`ur_comunicacao`): linhas "Total da base" e
+  "Atualizadas" (atualizadas hoje), área âmbar entre as duas = sem
+  comunicação. Linha em DEGRAU: a planilha só registra dias com variação, então
+  o valor vale até a próxima medição (sem interpolar); a linha começa na
+  abertura do período (com a última medição anterior) e vai até hoje. Bolinha
+  só nas medições reais. Tooltip: data, total, atualizadas, sem comunicação
+  e % desatualizadas (o mesmo % do card URs); num ponto de degrau, avisa
+  "valor medido em dd/mm". Período = seletor do card URs (7/30/90/Tudo).
+- **Evolução do Health Score**: pontuação por data
+  (`cliente_health_registro`), linha tracejada com a meta da fase atual
+  quando houver meta configurada; fase e meta no subtítulo. A "Saude" antiga
+  da planilha aparece como ponto cinza (histórico anterior).
+
+## Health Score (2026-12-08)
+
+Calculado pelo sistema; substitui a coluna "Saude" da planilha de CS. Unidade:
+pontos (0–100). Começa em 100, cada fator desconta, mínimo 0.
+
+| Fator | Medida | Desconto padrão |
+|---|---|---|
+| Perda de URs | queda do total da base em 30 dias | 5–10% → −10; > 10% → −20 |
+| URs desatualizadas | % da última medição | 20–40% → −10; > 40% → −20 |
+| Consumo x mínimo | URs (última medição) × valor unitário ÷ valor mínimo | < 100% → −10; < 70% → −20 |
+| Chamados abertos | última contagem do SSX Desk | −3 por chamado, máx. −15 |
+| Flags | ocorrências abertas nos últimos 12 meses, qualquer status | −5 por flag, máx. −15 |
+| Marcos atrasados | marcos vencidos e não concluídos | −10 por marco, máx. −20 |
+
+- Limites das faixas inclusivos onde está "5–10%" (5% e 10% → −10).
+- **Fator sem dado não desconta** e aparece como "sem dados": sem 2 medições
+  de URs; sem medição; sem valor unitário por UR ou sem valor mínimo; chamados
+  nunca contados; sem data de entrada (marcos).
+- Marcos: só para cliente com trilha de marcos (mesma regra do resto do
+  sistema); cliente cancelado nunca tem marco atrasado. Vencimento = data de
+  entrada + prazo do marco (7/21/60/120/180 dias).
+- **Valor unitário por UR:** campo novo da ficha cadastral (Contrato &
+  momento), editável. NÃO é pré-preenchido com o "Valor médio por Placa" da
+  planilha (aquele é boleto ÷ URs: o fator ficaria circular).
+- **Valor mínimo:** por enquanto vem da linha da planilha de CS ("58- Minimo").
+- **Chamados:** contagem guardada por cliente, atualizada ao abrir a Ficha e
+  pela rotina diária. Se a API do SSX Desk falhar, fica a última contagem; o
+  "por que" mostra a data da contagem.
+- **Ficha → Visão Geral, card "Health Score"** (topo da coluna da direita):
+  score com cor por faixa (≥ 80 verde, 60–79 âmbar, < 60 vermelho), fase (e
+  meta, se houver), e o "por que": só os fatores que descontaram, ex.
+  "−20 URs desatualizadas (46%) · −10 Marco atrasado (Quick Win…, venceu
+  02/12)". Fatores sem dados em cinza no final.
+- **Configurações → Health Score** (só admin): faixas, descontos e máximos de
+  cada fator, faixas de cor e meta por fase (Implantação/Onboarding/Ongoing,
+  vazia por padrão). Mudança auditada.
+- **Quando recalcula** (1 registro por cliente por dia; recalcular no mesmo dia
+  substitui): fim da importação de URs, Sincronizar Planilha, mudança de
+  flag, de marcos, do cadastro ou de churn, contagem de chamados que mudou,
+  abrir a Ficha, e a rotina diária (todos os clientes ativos).
+- **Histórico anterior:** a "Saude" da planilha foi importada uma única vez
+  como registro de origem "planilha" (comando `flask importar-saude-planilha`).
+  Daqui para a frente vale o calculado.
 
 ## Controle de contatos ativos (2026-12-07)
 

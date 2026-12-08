@@ -1167,13 +1167,15 @@ const configPainelAdmin = el("config-painel-admin");
 const configPainelIntegracoes = el("config-painel-integracoes");
 const configPainelTemplates = el("config-painel-templates");
 const configNavContatos = el("config-nav-contatos");
+const configNavHealth = el("config-nav-health");
+const configPainelHealth = el("config-painel-health");
 const configPainelContatos = el("config-painel-contatos");
 
 // Painéis de Configurações navegáveis por URL (/configuracoes/<sub>) — mesmo
 // padrão de prefixo usado por Ferramentas Auxiliares (ver FERRAMENTAS_SUBTELAS
 // e resolverCaminho). "inicio" (cards Usuários/Templates/Integrações) é o
 // padrão, sem sufixo na URL; "admin" é o painel de Usuários.
-const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos"];
+const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos", "health"];
 let configPainelAtual = "inicio";
 
 function mostrarConfigPainel(painel) {
@@ -1188,6 +1190,9 @@ function mostrarConfigPainel(painel) {
   configNavContatos.classList.toggle("ativo", painel === "contatos");
   configPainelContatos.classList.toggle("hidden", painel !== "contatos");
   if (painel === "contatos") carregarConfigContatos();
+  configNavHealth.classList.toggle("ativo", painel === "health");
+  configPainelHealth.classList.toggle("hidden", painel !== "health");
+  if (painel === "health") carregarConfigHealth();
   if (painel === "admin") { resetFormUsuario(); mostrarErroUsuarios(""); carregarAppUsuarios(); }
   if (painel === "templates") carregarTemplatesObjetivosAdmin();
   if (painel === "integracoes") carregarBasesUrsSemCliente();
@@ -1201,6 +1206,8 @@ if (configNavAdmin) {
   el("card-config-integracoes").addEventListener("click", () => irParaTela("configuracoes", { sub: "integracoes" }));
   configNavContatos.addEventListener("click", () => irParaTela("configuracoes", { sub: "contatos" }));
   el("card-config-contatos").addEventListener("click", () => irParaTela("configuracoes", { sub: "contatos" }));
+  configNavHealth.addEventListener("click", () => irParaTela("configuracoes", { sub: "health" }));
+  el("card-config-health").addEventListener("click", () => irParaTela("configuracoes", { sub: "health" }));
 }
 
 const formObjetivoTemplate = el("form-objetivo-template");

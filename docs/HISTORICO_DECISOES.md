@@ -2357,3 +2357,33 @@ de flag/churn. Agora são dois cartões (Tarefas e Avisos), cada um com os
 filtros por nível; o filtro "Tarefas" e o rótulo "Tarefa"/"Alerta" da linha
 saíram (o cartão já diz o que é). A API (`/api/meu-painel/fila`) não mudou:
 a separação é pelo campo `tipo` no front (`dados.ts`, `doBloco`).
+
+## 2026-12-08 — Seção "Evolução" na Ficha e Health Score calculado
+
+Pedido da usuária: levar para a Visão Geral os gráficos de evolução do painel
+CS antigo e substituir a "Saude" da planilha por um Health Score calculado.
+
+- **Sem histórico inventado.** Antes de codar, verificamos que boleto mensal,
+  valor mínimo e "Saude" só existem como valor ATUAL (`clientes.dados_planilha`,
+  sobrescrito a cada sync; a auditoria não guarda). Por isso:
+  - Health: tabela nova `cliente_health_registro`, gravada pelo sistema daqui
+    para a frente; a "Saude" da planilha entra uma vez só, como registro de
+    origem "planilha" (chave única cliente+data+origem, aprovada).
+  - Financeiro: ver entrada própria (registro mensal a partir de agora +
+    estimativa pelos meses de contrato).
+- **Valor unitário por UR = campo novo do cadastro, sem pré-preenchimento.**
+  O "Valor médio por Placa" da planilha bate com boleto ÷ URs em 373 de 374
+  clientes; usá-lo tornaria o fator consumo circular.
+- **Chamados: contagem guardada** (não chama a API no recálculo em lote):
+  atualizada ao abrir a Ficha e na rotina diária; falha da API mantém a
+  última; nunca contado = "sem dados".
+- **Flags:** ocorrências abertas (aberta_em) nos últimos 12 meses, em qualquer
+  status (só existe uma aberta por vez, então "abertas agora" não faria
+  sentido como contagem).
+- **Marcos:** prazos levados para o backend como fonte única
+  (`marcos_implantacao.py`); o front recebe pelo template.
+- **Urgência de contatos** continua com o fator health score inativo (peso 0):
+  decisão de não mexer agora.
+- **Seletor de período:** um só para o card URs e o gráfico de URs, com a
+  opção nova "Tudo".
+

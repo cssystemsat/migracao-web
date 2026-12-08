@@ -293,6 +293,28 @@ app.register_blueprint(meu_painel.bp)
 app.register_blueprint(app_personalizado.bp)
 
 
+@app.cli.command("importar-saude-planilha")
+def comando_importar_saude_planilha():
+    """Importação ÚNICA da coluna "Saude" da planilha de CS como registro de
+    Health Score origem "planilha" (histórico anterior ao cálculo do sistema).
+    Idempotente: quem já tem registro de planilha é pulado."""
+    import health_sql
+    r = health_sql.importar_saude_da_planilha()
+    click.echo(f"Saude da planilha: {r['importados']} importados, {r['sem_saude']} sem valor, "
+               f"{r['ja_tinham']} já tinham registro.")
+
+
+@app.cli.command("rotina-health")
+def comando_rotina_health():
+    """Roda já a rotina diária do Health Score (conta chamados, se a chave do
+    SSX Desk existir, e grava o score de hoje de todos os clientes ativos)."""
+    import health_sql
+    from rotas.evolucao import _contador_de_chamados
+    r = health_sql.executar_rotina_diaria(contar=_contador_de_chamados())
+    click.echo(f"{r['clientes']} clientes ativos: {r['chamados_contados']} contagens de chamados, "
+               f"{r['scores']} scores gravados.")
+
+
 @app.cli.command("importar-urs")
 @click.option("--completo", is_flag=True, help="Reimporta o histórico inteiro (padrão: só datas >= última importada).")
 def comando_importar_urs(completo):

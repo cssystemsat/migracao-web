@@ -21,7 +21,7 @@ export function EstadoEvolucao({ texto }: { texto: string }) {
 }
 
 export function ItemLegenda({ cor, rotulo, tipo = "linha" }: {
-  cor: string; rotulo: string; tipo?: "linha" | "area" | "tracejada" | "barra";
+  cor: string; rotulo: string; tipo?: "linha" | "area" | "tracejada" | "barra" | "ponto";
 }) {
   return (
     <span className="ficha-evolucao-legenda-item">

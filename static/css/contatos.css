@@ -189,3 +189,9 @@
 .urs-queda-pct.queda-leve { color: var(--amarelo); }
 .urs-queda-painel .contatos-painel-linha2 { min-height: 22px; }
 .urs-queda-rodape { margin: var(--esp-2) 0 0; font-size: 12px; color: var(--cinza-500); }
+
+/* Configurações > Health Score: mesmos campos da config de contatos, em grupos por fator. */
+.config-health-form { display: flex; flex-direction: column; gap: var(--esp-4); margin: var(--esp-4) 0; }
+.config-health-grupo { margin: 0; padding: var(--esp-3) var(--esp-4); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); }
+.config-health-grupo legend { padding: 0 var(--esp-1); font-weight: 600; font-size: 13px; }
+.config-health-grupo .config-contatos-form { margin: var(--esp-2) 0 0; }

@@ -320,6 +320,13 @@ class Cliente(Base):
     # maiúsculas". NULL = não preenchido (vários NULL convivem no UNIQUE).
     base_ssx: Mapped[str | None] = mapped_column(nullable=True, unique=True, index=True)
 
+    # Valor cobrado por UR (2026-12-08), editável na ficha cadastral. Usado
+    # pelo fator "Consumo x mínimo" do Health Score (health_sql.py): consumo =
+    # total de URs da última medição × este valor. NULL = não informado (o
+    # fator fica "sem dados"). NÃO é pré-preenchido com o "Valor médio por
+    # Placa" da planilha: aquele é boleto ÷ URs, e o fator ficaria circular.
+    valor_unitario_ur: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+
     # Linha crua da planilha de CS (colunas variáveis, texto->texto) — só
     # existe depois da primeira sincronização (ver app.py, Sincronizar
     # Planilha). Usado pro front ler indicadores pontuais (ex. "7 - UR's").
@@ -1299,3 +1306,59 @@ class AppKanbanMovimento(Base):
     usuario_id: Mapped[str | None] = mapped_column(ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True)
     usuario_nome: Mapped[str] = mapped_column(default="", server_default="")
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+# --- Health Score (2026-12-08) -----------------------------------------------
+# Regras em health_sql.py. Independente da planilha de CS (que vai ser
+# abandonada): só health_sql escreve nestas tabelas.
+
+class ClienteHealthRegistro(Base):
+    """Uma pontuação de Health Score (0-100) por cliente por dia e origem.
+    origem "sistema" = calculado por health_sql.calcular_health (vale a partir
+    de 2026-12-08); "planilha" = coluna "Saude" da planilha de CS, importada
+    uma vez só para guardar o histórico anterior. `fatores` = lista de
+    {chave, nome, valor, desconto, sem_dados, detalhe} do cálculo (vazia na
+    origem planilha)."""
+
+    __tablename__ = "cliente_health_registro"
+    __table_args__ = (
+        UniqueConstraint("cliente_id", "data", "origem", name="uq_cliente_health_registro_cliente_data_origem"),
+        CheckConstraint("origem IN ('sistema', 'planilha')", name="ck_cliente_health_registro_origem"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
+    data: Mapped[date] = mapped_column()
+    score: Mapped[int] = mapped_column()
+    origem: Mapped[str] = mapped_column(default="sistema", server_default="sistema")
+    # Fase do cliente no momento do cálculo ("implantacao"/"onboarding"/"ongoing").
+    fase: Mapped[str] = mapped_column(default="", server_default="")
+    fatores: Mapped[list] = mapped_column(JSON, default=list)
+    calculado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
+
+
+class HealthConfig(Base):
+    """Configuração do Health Score, chave -> valor numérico (só admin edita,
+    em Configurações > Health Score). Chaves e padrões em
+    health_sql.CONFIG_PADRAO; valor NULL = vazio (só as metas por fase
+    aceitam). Mesmo formato de ContatoConfig."""
+
+    __tablename__ = "health_config"
+
+    chave: Mapped[str] = mapped_column(primary_key=True)
+    valor: Mapped[Decimal | None] = mapped_column(Numeric(10, 2), nullable=True)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
+    atualizado_por: Mapped[str] = mapped_column(default="", server_default="")
+
+
+class ClienteChamadosContagem(Base):
+    """Última contagem de chamados de suporte ABERTOS do cliente no SSX Desk
+    (ssxdesk_api). Atualizada ao abrir a Ficha e por uma rotina diária; se a
+    API falhar, a contagem anterior fica. Sem linha = nunca contado (o fator
+    "Chamados abertos" do Health Score fica "sem dados")."""
+
+    __tablename__ = "cliente_chamados_contagem"
+
+    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), primary_key=True)
+    abertos: Mapped[int] = mapped_column(default=0)
+    contado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)

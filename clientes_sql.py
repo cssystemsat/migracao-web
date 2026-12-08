@@ -85,6 +85,7 @@ def _cliente_para_dict(c):
         "objetivo": c.objetivo,
         "descricao_implantacao": c.descricao_implantacao,
         "valor_contrato": float(c.valor_contrato),
+        "valor_unitario_ur": float(c.valor_unitario_ur) if c.valor_unitario_ur is not None else None,
         "responsavel_usuario_id": c.responsavel_usuario_id,
         "csm": c.csm_nome,
         "implantador_usuario_id": c.implantador_usuario_id,
@@ -250,6 +251,8 @@ def _aplicar_campos(alvo, campos):
     valor_contrato = campos.get("valor_contrato")
     if valor_contrato is not None:
         campos["valor_contrato"] = Decimal(str(valor_contrato))
+    if campos.get("valor_unitario_ur") is not None:
+        campos["valor_unitario_ur"] = Decimal(str(campos["valor_unitario_ur"]))
     for campo, valor in campos.items():
         setattr(alvo, campo, valor)
 

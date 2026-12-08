@@ -109,8 +109,9 @@ def _marcar_foto_na_sessao(foto):
 IMPLANTACAO_ETAPAS = ["marco-1", "marco-2", "marco-3", "marco-4", "marco-5", "concluido"]
 IMPLANTACAO_ETAPA_PADRAO = "marco-1"
 # Marcos "marcáveis" (checkbox) — "concluido" fica de fora por ser o estado
-# derivado quando os 5 abaixo estão marcados, não um marco em si.
-IMPLANTACAO_MARCOS = ["marco-1", "marco-2", "marco-3", "marco-4", "marco-5"]
+# derivado quando os 5 abaixo estão marcados, não um marco em si. Fonte única
+# (com prazos e nomes) em marcos_implantacao.py.
+from marcos_implantacao import IMPLANTACAO_MARCOS  # noqa: E402
 
 
 # Etapas oficiais do Kanban interno de uma tentativa de migração (mesmo racional

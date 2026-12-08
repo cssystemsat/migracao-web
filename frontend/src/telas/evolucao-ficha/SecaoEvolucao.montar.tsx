@@ -8,8 +8,11 @@ import { SecaoEvolucao } from "./SecaoEvolucao";
 // pra não ficar viva (com fetch pendente) fora da tela.
 let containerAtual: Element | null = null;
 
-export function montarSecaoEvolucao(container: Element, opcoes: { clienteId: number; periodoUrs: PeriodoUrs }) {
+export type OpcoesEvolucao = { clienteId: number; periodoUrs: PeriodoUrs; recargaHealth?: number };
+
+export function montarSecaoEvolucao(container: Element, opcoes: OpcoesEvolucao) {
   if (containerAtual && containerAtual !== container) desmontarIlha(containerAtual);
   containerAtual = container;
-  montarIlha(container, <SecaoEvolucao clienteId={opcoes.clienteId} periodoUrs={opcoes.periodoUrs} />);
+  montarIlha(container, <SecaoEvolucao clienteId={opcoes.clienteId} periodoUrs={opcoes.periodoUrs}
+    recargaHealth={opcoes.recargaHealth} />);
 }

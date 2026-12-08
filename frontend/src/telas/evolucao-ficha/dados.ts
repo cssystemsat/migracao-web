@@ -60,3 +60,28 @@ export function prepararSerieUrs(pontos: PontoUrs[]): PontoGraficoUrs[] {
 export function rotuloPeriodoUrs(periodo: PeriodoUrs) {
   return periodo === "tudo" ? "Todo o histórico" : `Últimos ${periodo} dias`;
 }
+
+// --- Health Score -------------------------------------------------------------
+
+export type RegistroHealth = { data: string; score: number; origem: "sistema" | "planilha"; fase: string };
+export type EvolucaoHealth = {
+  registros: RegistroHealth[]; fase: string; fase_rotulo: string; meta: number | null;
+  faixas: { verde_min: number; ambar_min: number };
+};
+export type PontoGraficoHealth = { t: number; data: string; sistema: number | null; planilha: number | null };
+
+// Um ponto por data; "sistema" e "planilha" em séries separadas (a planilha é
+// o histórico importado uma vez, antes do cálculo do sistema).
+export function prepararSerieHealth(registros: RegistroHealth[]): PontoGraficoHealth[] {
+  const porData = new Map<string, PontoGraficoHealth>();
+  for (const r of registros) {
+    const p = porData.get(r.data) ?? { t: dataParaTempo(r.data), data: r.data, sistema: null, planilha: null };
+    p[r.origem] = r.score;
+    porData.set(r.data, p);
+  }
+  return [...porData.values()].sort((a, b) => a.t - b.t);
+}
+
+export function subtituloHealth(ev: Pick<EvolucaoHealth, "fase_rotulo" | "meta">) {
+  return ev.meta === null ? `${ev.fase_rotulo} · sem meta configurada` : `${ev.fase_rotulo} · meta ${ev.meta} pts`;
+}

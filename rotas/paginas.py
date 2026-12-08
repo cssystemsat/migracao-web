@@ -8,6 +8,7 @@ import os
 from flask import Blueprint, current_app, redirect, render_template, session, url_for
 
 import clientes_sql
+import marcos_implantacao
 import migracoes_sql
 import projetos_sql
 import usuarios_sql
@@ -37,6 +38,7 @@ def _renderizar_shell(ficha_abas_iniciais=None):
         app_usuario_tem_foto=session.get("app_usuario_tem_foto", False),
         app_usuario_foto_versao=session.get("app_usuario_foto_versao", 0),
         checklist_marcos_padrao=IMPLANTACAO_CHECKLIST_PADRAO,
+        marcos_implantacao=marcos_implantacao.regras_para_o_front(),
         equipe_regras={
             "fases": [{"valor": f, "rotulo": usuarios_sql.FASES_EQUIPE_ROTULO[f]} for f in usuarios_sql.FASES_EQUIPE],
             "area_carteira_com_fases": usuarios_sql.AREA_CARTEIRA_COM_FASES,

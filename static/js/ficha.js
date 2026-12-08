@@ -49,6 +49,7 @@ async function carregarChamadosFicha(clienteId) {
     if (fichaChamadosClienteId !== clienteId) return; // ficha já trocou de cliente, descarta
     fichaChamadosAtual = data.ok ? { abertos: data.abertos, concluidos: data.concluidos } : "erro";
     if (!data.ok) fichaChamadosErro = data.error || null;
+    if (data.ok) aoChegaremChamadosHealth(clienteId, data.abertos.length);
   } catch (err) {
     if (fichaChamadosClienteId !== clienteId) return;
     fichaChamadosAtual = "erro";
@@ -1688,6 +1689,7 @@ function valoresFichaCadastro(c, migracaoAtiva) {
     decisor_nome: c.decisor_nome || "",
     decisor_whatsapp: c.decisor_whatsapp || "",
     valor_contrato: Number(c.valor_contrato) ? String(c.valor_contrato) : "",
+    valor_unitario_ur: c.valor_unitario_ur === null || c.valor_unitario_ur === undefined ? "" : String(c.valor_unitario_ur),
     objetivo: c.objetivo || "",
     momento: c.momento || "",
     estado: c.estado || "",
@@ -1753,6 +1755,8 @@ async function salvarFichaCadastro() {
     data_entrada: v.data_entrada,
     objetivo: v.objetivo.trim(),
     valor_contrato: v.valor_contrato,
+    // Health Score (fator Consumo x mínimo). Vazio = não informado.
+    valor_unitario_ur: v.valor_unitario_ur,
     csm: v.csm.trim(),
     implantador: v.implantador.trim(),
     momento: v.momento,
@@ -2178,6 +2182,11 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
     : "";
   principal.appendChild(construirFichaCadastroSecao("Contrato & momento", [
     { chave: "valor_contrato", rotulo: "Valor de contrato", tipo: "moeda", exibir: (v) => (Number(v) ? formatarMoeda(v) : "") },
+    // Usado pelo Health Score (consumo = URs × valor unitário). Vazio = fator "sem dados".
+    {
+      chave: "valor_unitario_ur", rotulo: "Valor unitário por UR", tipo: "moeda",
+      exibir: (v) => (v === "" ? "" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })),
+    },
     { chave: "momento", rotulo: "Momento do Cliente", tipo: "select", opcoes: opcoesDoSelectModal(inputImplantacaoClienteMomento) },
     // Flag só leitura (2026-12-05): abrir/mudar/encerrar é pelo cabeçalho da
     // Ficha (tag da flag / "Sinalizar") ou pela página Flags — ver flags_sql.
@@ -2383,6 +2392,10 @@ function preencherSlotFicha(slot, tipo, implantacao) {
   if (tipo === "urs" && fichaUrsClienteId === implantacao?.id) {
     card = construirFichaUrsCard(fichaUrsAtual);
   }
+  // Health Score (ver static/js/health.js).
+  if (tipo === "health" && fichaHealthClienteId === implantacao?.id) {
+    card = construirFichaHealthCard(fichaHealthAtual);
+  }
   if (card) slot.appendChild(card);
 }
 
@@ -2467,6 +2480,12 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
   // Card "URs" (planilha de log de URs, ver static/js/urs.js) — mesmo
   // carregamento em segundo plano dos cartões de NPS/Chamados.
   if (implantacao) {
+    // Health Score em destaque, no topo da coluna (ver static/js/health.js).
+    const slotHealth = document.createElement("div");
+    slotHealth.id = "ficha-slot-health";
+    slotHealth.className = "ficha-slot";
+    preencherSlotFicha(slotHealth, "health", implantacao);
+    colDireita.appendChild(slotHealth);
     const slotUrs = document.createElement("div");
     slotUrs.id = "ficha-slot-urs";
     slotUrs.className = "ficha-slot";
@@ -2494,8 +2513,12 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
 
 // Monta (ou remonta com outro período de URs) a seção "Evolução". O main.tsx
 // é módulo e pode ainda não ter rodado: aí espera o "ilhas-react-prontas".
+// fichaHealthRecarga (static/js/health.js) muda quando o score do dia é
+// recalculado — só o gráfico do Health busca de novo.
 function montarFichaEvolucao(container, clienteId, periodoUrs = fichaUrsPeriodo) {
-  const montar = () => window.montarSecaoEvolucao(container, { clienteId, periodoUrs });
+  const montar = () => window.montarSecaoEvolucao(container, {
+    clienteId, periodoUrs, recargaHealth: fichaHealthRecarga,
+  });
   if (window.montarSecaoEvolucao) montar();
   else window.addEventListener("ilhas-react-prontas", montar, { once: true });
 }
@@ -2863,6 +2886,7 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     if (data.implantacao) carregarChamadosFicha(data.implantacao.id);
     if (data.implantacao) carregarWootricFicha(data.implantacao.id);
     if (data.implantacao) carregarUrsFicha(data.implantacao.id);
+    if (data.implantacao) carregarHealthFicha(data.implantacao.id);
     mostrarFichaAba(abaFinal, { semHistorico: abaFinal !== abaPedida });
   } catch (err) {
     if (carregamentoToken !== fichaClienteCarregamentoToken) return;

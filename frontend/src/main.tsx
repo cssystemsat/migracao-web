@@ -7,6 +7,8 @@
 // type="module" e roda depois dos <script> comuns; por isso avisa com o
 // evento "ilhas-react-prontas" quando as funções já existem.
 
+import type { OpcoesEvolucao } from "./telas/evolucao-ficha/SecaoEvolucao.montar";
+
 type MontarTela = (container: Element) => Promise<void>;
 
 declare global {
@@ -18,7 +20,7 @@ declare global {
     montarTelaMeuPainel?: MontarTela;
     montarPainelContatos?: MontarTela;
     montarPainelUrsQueda?: MontarTela;
-    montarSecaoEvolucao?: (container: Element, opcoes: { clienteId: number; periodoUrs: 7 | 30 | 90 | "tudo" }) => Promise<void>;
+    montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
   }
 }
 

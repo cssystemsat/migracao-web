@@ -1049,18 +1049,13 @@ formImplantacaoCliente.addEventListener("submit", async (e) => {
 // --- MARCOS DA IMPLANTAÇÃO (checklist, com prazo/atrasado) ---
 // "concluido" fica de fora — é o estado derivado quando os 5 abaixo estão
 // marcados, calculado no backend (PUT /api/clientes/<id>/marcos).
-const IMPLANTACAO_MARCOS = ["marco-1", "marco-2", "marco-3", "marco-4", "marco-5"];
-const IMPLANTACAO_MARCO_PRAZOS = { "marco-1": 7, "marco-2": 21, "marco-3": 60, "marco-4": 120, "marco-5": 180 };
-// Nome, dono e janela de cada marco (Plano de Sucesso do Cliente — 180 dias).
-// Só usado na tela do cliente (modal de Marcos e Ficha) — o Kanban/dashboard
-// continuam com IMPLANTACAO_ETAPA_LABELS ("Marco 1 (7 dias)").
-const IMPLANTACAO_MARCOS_INFO = {
-  "marco-1": { nome: "Setup e Ativação Rápida", dono: "Implantação", inicio: 1 },
-  "marco-2": { nome: "Quick Win e Primeiro Valor Percebido", dono: "Implantação", inicio: 8 },
-  "marco-3": { nome: "Adoção e Expansão Inicial", dono: "Implantação", inicio: 22 },
-  "marco-4": { nome: "Consolidação e Otimização", dono: "Onboarding", inicio: 61 },
-  "marco-5": { nome: "Maturação e Advocacia", dono: "Onboarding", inicio: 121 },
-};
+// Ids, prazos (dias desde a entrada) e nome/dono/janela de cada marco vêm do
+// backend — fonte única em marcos_implantacao.py (injetado no index.html).
+// O nome/dono só é usado na tela do cliente (modal de Marcos e Ficha) — o
+// Kanban/dashboard continuam com IMPLANTACAO_ETAPA_LABELS ("Marco 1 (7 dias)").
+const IMPLANTACAO_MARCOS = window.IMPLANTACAO_MARCOS_REGRAS.marcos;
+const IMPLANTACAO_MARCO_PRAZOS = window.IMPLANTACAO_MARCOS_REGRAS.prazos;
+const IMPLANTACAO_MARCOS_INFO = window.IMPLANTACAO_MARCOS_REGRAS.info;
 
 function nomeCompletoMarco(marco) {
   const info = IMPLANTACAO_MARCOS_INFO[marco];
