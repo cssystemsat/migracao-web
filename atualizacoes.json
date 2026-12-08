@@ -1,0 +1,155 @@
+{
+  "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
+  "atualizacoes": [
+    {
+      "id": "2026-12-08-ultimas-atualizacoes",
+      "data": "2026-12-08",
+      "titulo": "Últimas atualizações",
+      "itens": [
+        "Nova área em Configurações > Últimas atualizações, com o que mudou em cada publicação."
+      ]
+    },
+    {
+      "id": "2026-12-08-evolucao-health",
+      "data": "2026-12-08",
+      "titulo": "Evolução do cliente e Health Score",
+      "itens": [
+        "Ficha: nova seção Evolução na Visão Geral, com gráficos de URs, Health Score e evolução financeira.",
+        "Health Score passa a ser calculado pelo sistema; faixas e descontos ajustáveis em Configurações > Health Score.",
+        "Registro mensal de boleto e mínimo a cada sincronização da planilha.",
+        "Cadastro do cliente com CNPJ e endereços; marcos mais compactos na Ficha.",
+        "Ficha mostra os objetivos de implantação e ganha a aba Ações."
+      ]
+    },
+    {
+      "id": "2026-12-08-meu-painel",
+      "data": "2026-12-08",
+      "titulo": "Meu painel e prioridade dos contatos",
+      "itens": [
+        "Meu painel vira a tela inicial, com cartões de Tarefas e Avisos e painéis de contatos e queda de URs; o Dashboard fica em /dashboard.",
+        "Contatos ativos: nota de urgência para ordenar a fila e opção de adiar um contato.",
+        "App Personalizado com linha do tempo."
+      ]
+    },
+    {
+      "id": "2026-12-07-contatos-ativos",
+      "data": "2026-12-07",
+      "titulo": "Controle de contatos ativos",
+      "itens": [
+        "Registro diário de contato por cliente.",
+        "Nova página Contatos e visão de Supervisão com metas de cobertura.",
+        "Prazos e metas configuráveis em Configurações > Contatos ativos."
+      ]
+    },
+    {
+      "id": "2026-12-07-urs",
+      "data": "2026-12-07",
+      "titulo": "URs por cliente",
+      "itens": [
+        "Importação da planilha de log de URs em Configurações > Integrações, em segundo plano.",
+        "Card de URs na Ficha, atualizado sozinho ao abrir a Ficha (a cada 6 horas).",
+        "Vínculo de bases SSX que ainda não têm cliente.",
+        "Aviso quando as desatualizadas ficam negativas (possível exclusão de URs)."
+      ]
+    },
+    {
+      "id": "2026-12-07-dashboard-crm",
+      "data": "2026-12-07",
+      "titulo": "Novo Dashboard CRM e aba Churn",
+      "itens": [
+        "Dashboard CRM refeito: fases, carteiras em barras e principais estados no mapa.",
+        "Aba Churn na Ficha, com um formulário curto de cancelamento."
+      ]
+    },
+    {
+      "id": "2026-12-06-churn",
+      "data": "2026-12-06",
+      "titulo": "Nova tela de Churn",
+      "itens": [
+        "Tela de Churn com gráficos, taxa de churn mensal e exportação.",
+        "Motivo do cancelamento escolhido em uma lista, com detalhe em texto livre."
+      ]
+    },
+    {
+      "id": "2026-12-05-flags",
+      "data": "2026-12-05",
+      "titulo": "Flags como ocorrências",
+      "itens": [
+        "Flags aparecem na Timeline e no Detalhado do cliente.",
+        "Registrar churn encerra a flag; cliente em churn não abre flag nova.",
+        "Botão Notificar avisa pelo sininho.",
+        "Transferir responsável direto no CRM; interface em 90%."
+      ]
+    },
+    {
+      "id": "2026-12-05-perfil-usuario",
+      "data": "2026-12-05",
+      "titulo": "Carteira e supervisão no perfil do usuário",
+      "itens": [
+        "Carteira e supervisão separadas da subárea, com fases em pílulas no cadastro do usuário.",
+        "Transferir carteira entre usuários, com histórico das trocas.",
+        "Ao mudar a fase do cliente, escolher o CSM ou deixar pendente; filtro Sem CSM na lista de clientes."
+      ]
+    },
+    {
+      "id": "2026-12-04-projetos",
+      "data": "2026-12-04",
+      "titulo": "Projetos do cliente",
+      "itens": [
+        "Aba Projetos na Ficha e tela CRM > Projetos."
+      ]
+    },
+    {
+      "id": "2026-12-04-ficha",
+      "data": "2026-12-04",
+      "titulo": "Ficha do cliente reorganizada",
+      "itens": [
+        "Nova navegação da Ficha com barra de abas.",
+        "Histórico em Timeline ou Detalhado.",
+        "Painel de Notas lateral, em formato de conversa."
+      ]
+    },
+    {
+      "id": "2026-12-02-feed-visual",
+      "data": "2026-12-02",
+      "titulo": "Feed, usuários ativos e novo visual",
+      "itens": [
+        "Mostra quem está usando o sistema agora.",
+        "Novo Feed, botões e barra de filtros padronizados; quadros ocupam a altura toda.",
+        "Troca obrigatória da senha provisória no primeiro acesso."
+      ]
+    },
+    {
+      "id": "2026-12-01-equipe-cs",
+      "data": "2026-12-01",
+      "titulo": "Equipe por setor e senha provisória",
+      "itens": [
+        "CS vinculado ao usuário pela subárea; Equipe agrupada por setor.",
+        "Cadastro de usuário com senha provisória.",
+        "Filtros no NPS.",
+        "Acontecimentos podem ser editados (ficam marcados como editados); abas da Ficha no estilo navegador."
+      ]
+    },
+    {
+      "id": "2026-11-30-usuarios-nps",
+      "data": "2026-11-30",
+      "titulo": "Área, cargo, notificações e NPS",
+      "itens": [
+        "Usuário com área, subárea e cargo separados; tabela de usuários ordenável.",
+        "Configurações organizadas em cartões.",
+        "Sininho com as 10 últimas notificações e página de Notificações.",
+        "CRM > NPS com dados do Wootric, filtro por categoria e período."
+      ]
+    },
+    {
+      "id": "2026-09-23-v4",
+      "data": "2026-09-23",
+      "titulo": "Versão 4.0",
+      "itens": [
+        "Cadastro único de clientes.",
+        "Marcos com checklist e central de tarefas.",
+        "Ajuste de foto do usuário."
+      ]
+    }
+  ]
+}

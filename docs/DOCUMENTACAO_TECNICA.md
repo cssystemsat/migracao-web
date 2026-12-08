@@ -1003,6 +1003,16 @@ mudar a escala, alterar só essa variável.
   contrato). Tabela `cliente_financeiro_mensal`
   (`UNIQUE(cliente_id, mes)`, `mes` = dia 1), migração `d2f6a8c4e1b7`.
 
+## Últimas atualizações (2026-12-08)
+
+- **Código:** `rotas/atualizacoes.py` (`GET /api/atualizacoes`, só admin; lê
+  `atualizacoes.json` da raiz a cada chamada, sem cache), painel
+  `#config-painel-atualizacoes` em `templates/telas/configuracoes.html`,
+  `carregarAtualizacoes()` em `static/js/usuarios.js`, estilos
+  `.atualizacao-*` em `static/css/usuarios.css`. Teste:
+  `tests/test_atualizacoes.py` (inclui validar o arquivo real: id único, data
+  ISO, itens não vazios).
+
 ## Controle de contatos ativos (2026-12-07)
 
 - **Código:** `contatos_sql.py` (todas as regras: grupo, carteira, prazo,

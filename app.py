@@ -21,7 +21,7 @@ from rotas.comum import (
 # antigos de scripts/migracoes_unicas/ leem app.db.
 from rotas.comum import db  # noqa: F401
 from rotas import (
-    app_personalizado, clientes, contatos, conversores, crm, dashboard, equipe, evolucao, ferramentas,
+    app_personalizado, atualizacoes, clientes, contatos, conversores, crm, dashboard, equipe, evolucao, ferramentas,
     implantacao, meu_painel, migracao, paginas, urs, usuarios,
 )
 
@@ -291,6 +291,7 @@ app.register_blueprint(evolucao.bp)
 app.register_blueprint(contatos.bp)
 app.register_blueprint(meu_painel.bp)
 app.register_blueprint(app_personalizado.bp)
+app.register_blueprint(atualizacoes.bp)
 
 
 @app.cli.command("importar-saude-planilha")

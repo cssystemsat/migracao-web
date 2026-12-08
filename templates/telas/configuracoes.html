@@ -46,6 +46,14 @@
               <p class="area-card-desc">Configuração das integrações com SSX, Wootric e Google Sheets.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
+            <button type="button" class="area-card card-config-atualizacoes" id="card-config-atualizacoes">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">new_releases</span></span>
+                <h3 class="area-card-titulo">Últimas atualizações</h3>
+              </div>
+              <p class="area-card-desc">O que mudou no sistema em cada publicação, da mais recente para a mais antiga.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
           </div>
         </div>
 
@@ -108,5 +116,14 @@
           </div>
           <p id="objetivos-templates-mensagem" class="placeholder hidden" role="status"></p>
           <div id="objetivos-templates-lista" class="objetivos-templates-lista"></div>
+        </div>
+
+        <div id="config-painel-atualizacoes" class="hidden">
+          <div class="ficha-painel">
+            <h3>Últimas atualizações</h3>
+            <p class="placeholder">O que mudou no sistema em cada publicação, da mais recente para a mais antiga.</p>
+            <p id="atualizacoes-status" class="placeholder" role="status"></p>
+            <ol id="atualizacoes-lista" class="atualizacoes-lista"></ol>
+          </div>
         </div>
       </section>

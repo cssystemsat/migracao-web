@@ -1410,3 +1410,19 @@ gravava a data do último contato na planilha (colunas K/L).
 - **Ainda não:** ranking/pontos, penalizações, prazo por porte,
   notificação/tarefa automática, ligação com flags/churn, entrada no
   Histórico/Timeline.
+
+## Últimas atualizações (2026-12-08)
+
+- **Onde:** Configurações → Últimas atualizações (card e item na barra
+  lateral; URL `/configuracoes/atualizacoes`). Só admin, como o resto de
+  Configurações.
+- **O que mostra:** uma entrada por deploy, da mais recente para a mais
+  antiga: data, título e itens em linguagem de quem usa o sistema (não
+  mensagem de commit). No mesmo dia, vale a ordem do arquivo.
+- **De onde vem:** `atualizacoes.json`, na raiz do repositório, escrito à mão.
+  Todo deploy acrescenta uma entrada no topo (ver CONTRIBUTING.md, seção 4).
+  Histórico preenchido desde a v4.0 (23/09/2026); entre a v4.0 e 30/11 não
+  há registro.
+- **Ainda não (fase 2, planejada):** aviso de novidade para quem ainda não
+  viu — só para as atualizações marcadas para avisar, não para todas. Ver
+  `docs/HISTORICO_DECISOES.md`.

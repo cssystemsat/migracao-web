@@ -58,6 +58,9 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
   da sua migração para apontar para a mais recente da `main`.
 - **Só uma pessoa aplica migração em produção**, logo antes do deploy, e
   avisa a outra. Combinar quem é antes de cada deploy.
+- **Todo deploy acrescenta uma entrada no topo de `atualizacoes.json`**
+  (Configurações → Últimas atualizações): `id` único que nunca muda, `data`
+  (AAAA-MM-DD), `titulo` e `itens` escritos para quem usa o sistema.
 
 ## 5. Testes
 

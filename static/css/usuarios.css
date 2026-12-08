@@ -377,3 +377,12 @@
 .usuario-ultimo-acesso.nunca { color: var(--cinza-500); font-style: italic; }
 tr.usuario-inativo td { opacity: 0.55; }
 tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
+
+/* Configurações > Últimas atualizações (lista de atualizacoes.json). */
+.atualizacoes-lista { list-style: none; margin: var(--esp-4) 0 0; padding: 0; display: flex; flex-direction: column; }
+.atualizacao-item { padding: var(--esp-4) 0; border-top: 1px solid var(--cinza-200); }
+.atualizacao-item:first-child { border-top: 0; padding-top: 0; }
+.atualizacao-topo { display: flex; align-items: baseline; gap: var(--esp-3); }
+.atualizacao-data { flex: none; font-size: 13px; color: var(--cinza-500); font-variant-numeric: tabular-nums; }
+.atualizacao-titulo { margin: 0; font-size: 14px; font-weight: 600; }
+.atualizacao-itens { margin: var(--esp-2) 0 0; padding-left: var(--esp-5); display: flex; flex-direction: column; gap: var(--esp-1); color: var(--cinza-700); }

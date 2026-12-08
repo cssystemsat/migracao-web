@@ -2393,3 +2393,38 @@ CS antigo e substituir a "Saude" da planilha por um Health Score calculado.
   planilha de CS vai ser abandonada; hoje o sync é só quem chama.
 - **Ordem de entrega pedida:** URs → Health → Financeiro.
 
+
+## 2026-12-08 — Últimas atualizações em Configurações
+
+**Fase 1 (feita):** card "Últimas atualizações" em Configurações, só admin,
+com a lista dos deploys.
+
+- **Fonte = arquivo `atualizacoes.json` escrito à mão, não o git.** Mensagens
+  de commit são técnicas (ids de migração, nomes de função) e o Render pode
+  não ter o `.git` no deploy. Arquivo no repo = sem tabela, sem migração, e a
+  entrada vai junto com o código que ela descreve.
+- **Só admin por enquanto** (pedido da usuária). Abrir para todos depois é só
+  tirar o `_sou_admin()` de `GET /api/atualizacoes` e levar a lista para fora
+  de Configurações.
+- **Histórico** preenchido a partir das anotações de deploy (v4.0 de 23/09 e
+  de 30/11 a 08/12). O período entre eles ficou sem entrada (não há registro
+  confiável).
+- **`id` por entrada, fixo**, já pensando na fase 2.
+
+**Fase 2 (planejada, não implementar sem a usuária pedir): aviso de novidade.**
+
+- Só as atualizações marcadas avisam: campo novo `"avisar": true` na entrada
+  do `atualizacoes.json` (ausente = não avisa). A decisão de marcar é tomada
+  em cada deploy, junto com a usuária.
+- Guardar por usuário o último `id` de atualização com aviso que ele já viu.
+  Precisa de coluna nova em `usuarios` (ex. `atualizacao_vista_id`), ou seja,
+  migração Alembic.
+- Aviso aparece se existe entrada com `avisar` mais nova que a vista. Some
+  quando a pessoa abre a lista (grava o id mais recente).
+- **Em aberto para decidir na fase 2:**
+  1. Público do aviso: só admin (como a lista hoje) ou todos? Se todos, a
+     lista precisa sair de Configurações (ex. menu do avatar).
+  2. Forma do aviso: bolinha no menu/avatar, entrada no sininho
+     (notificações) ou modal "Novidades" no primeiro acesso depois do deploy.
+  3. Usuário recém-criado: começa já "em dia" (sem aviso do passado) ou vê a
+     última novidade?

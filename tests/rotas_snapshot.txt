@@ -31,6 +31,7 @@
 /api/atalhos/excluir/executar  [POST]  ferramentas.atalhos_excluir_executar
 /api/atalhos/excluir/status/<job_id>  [GET]  ferramentas.atalhos_excluir_status
 /api/atalhos/listar/<tipo>  [POST]  ferramentas.atalhos_listar
+/api/atualizacoes  [GET]  atualizacoes.listar_atualizacoes
 /api/churn  [GET]  crm.listar_churn
 /api/churn/base-mensal  [GET]  crm.churn_base_mensal
 /api/churn/exportar  [POST]  crm.exportar_churn
