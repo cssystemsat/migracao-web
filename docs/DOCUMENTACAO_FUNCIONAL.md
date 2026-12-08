@@ -271,7 +271,7 @@ contrário de Implantação/Migração, que olham só o processo específico).
   em dd/mm/aaaa)", "Cancelamento editado" (só os campos que mudaram) e
   "Cancelamento desfeito — cliente voltou a ser ativo".
 - **Cancelado nunca está atrasado** (2026-12-05): some a tag "Atrasado", o
-  alerta e o stepper vermelho do Progresso, o bloco de motivo de atraso e o
+  alerta e o segmento vermelho do Progresso, o bloco de motivo de atraso e o
   prazo/atraso dos marcos na aba Onboarding. Nos dashboards, o cliente
   cancelado sai do que é situação atual: objetivos atrasados e pendentes,
   clientes sem objetivo, impedimentos ativos e "clientes mais atrasados",
@@ -494,13 +494,47 @@ não significa implantado; a passagem pra Ongoing é manual).
 - Importação de clientes em lote por planilha (preview antes de confirmar).
 - Credencial da SSX do cliente, para autenticar operações na plataforma em
   nome dele quando necessário.
-- E-mail de boas-vindas.
+- E-mail de boas-vindas (na aba "Ações" da Ficha desde 2026-12-08).
 - Aba "Financeiro" da Ficha (era sub-aba da Visão Geral; substituiu "Progresso &
   Marcos" em 2026-12-01): só leitura, agrupa Valor de contrato (cadastro) e
   Último boleto / Consumo / Delta uso x paga (planilha de CS), mais a "Linha
   do tempo dos boletos" (colunas "43 - 1" … "54 - 12" da aba Onboarding; mês
-  atual contado da data de entrada). O stepper de progresso continua no
+  atual contado da data de entrada). O progresso dos marcos continua no
   painel "Visão Geral".
+- **Progresso dos marcos na Visão Geral** (2026-12-08): versão compacta,
+  com uma barra fina de 5 segmentos (feito = verde, atual = azul, atual
+  atrasado = vermelho), a contagem "N de 5" e uma linha com o nome do marco
+  atual + prazo ("vence em X dias" / "atrasado há X dias") e o link "Abrir →"
+  para a aba Onboarding. Aparece **só em Implantação e Onboarding**; com o
+  cliente em Ongoing o bloco some (o card "Progresso" só aparece se houver
+  Migração).
+- **Coluna esquerda da Visão Geral** (2026-12-08): Tarefas → Chamados
+  abertos → Avaliações NPS. O card de NPS aparece sempre; sem nenhuma
+  avaliação mostra "Cliente nunca avaliou".
+- **CNPJ e endereços na ficha cadastral** (Informações, 2026-12-08): campos
+  manuais, todos opcionais, sem fonte automática (planilha de CS e API da
+  SSX não trazem endereço). CNPJ fica em "Identificação" (valida os dígitos
+  verificadores). A seção "Localização" virou **"Endereço"**: CEP,
+  logradouro, número, complemento, bairro, estado e cidade. O **endereço de
+  correspondência** é opcional: na edição aparece o botão "+ Adicionar
+  endereço de correspondência" (com cidade/estado próprios) e "Remover
+  endereço de correspondência" apaga tudo dele; na leitura a seção só
+  aparece se tiver algum campo preenchido. Mudanças vão para o histórico da
+  Ficha.
+- **"Objetivo" na Ficha = objetivos de implantação** (2026-12-08): o campo
+  livre "Objetivo" saiu da ficha cadastral (Informações) e do resumo
+  "Dados cadastrais" da Visão Geral. No lugar, "Objetivos de implantação"
+  (só leitura) lista os títulos dos objetivos da aba Implantação,
+  **excluindo o objetivo universal "IMPLANTAÇÃO"**; sem nenhum, mostra
+  "Nenhum objetivo de implantação cadastrado". Saiu também da completude do
+  cadastro. A coluna `clientes.objetivo` continua no banco, intocada (a
+  edição da ficha reenvia o valor salvo).
+- **Aba "Ações" da Ficha** (2026-12-08, URL `/cliente/<id>/acoes`): sempre
+  visível, última aba. Concentra mensagens automáticas, e-mails etc. do
+  cliente, uma linha por ação (título, descrição curta e botão). Por
+  enquanto só tem o **E-mail de boas-vindas** ("Gerar e-mail"), que saiu da
+  aba Implantação. Novas ações entram na lista `FICHA_ACOES`
+  (static/js/ficha.js).
 - Sincronizar Planilha lê as abas **Onboarding** e **ongoing** (Onboarding tem
   prioridade; ongoing cria clientes em Ongoing, já implantados, sem trilha de
   implantação). Ver HISTORICO_DECISOES.md.

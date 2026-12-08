@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from sqlalchemy import func
 
+import documento_endereco
 import filtros_sql
 import objetivos_sql
 from db_sql import obter_sessao, obter_sessao_leitura
@@ -86,6 +87,8 @@ def _cliente_para_dict(c):
         "descricao_implantacao": c.descricao_implantacao,
         "valor_contrato": float(c.valor_contrato),
         "valor_unitario_ur": float(c.valor_unitario_ur) if c.valor_unitario_ur is not None else None,
+        # CNPJ e endereços (ver documento_endereco.py).
+        **{campo: getattr(c, campo) or "" for campo in documento_endereco.CAMPOS},
         "responsavel_usuario_id": c.responsavel_usuario_id,
         "csm": c.csm_nome,
         "implantador_usuario_id": c.implantador_usuario_id,

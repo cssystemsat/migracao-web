@@ -912,9 +912,9 @@ function construirLinhaAvaliacaoWootric(avaliacao) {
 }
 
 // "Avaliações NPS" da Visão Geral — null enquanto carrega (chega em segundo
-// plano, ver carregarWootricFicha), "erro" se a API da Wootric falhou. Card
-// não aparece se o cliente não tem nenhuma avaliação (nem carregando nem com
-// erro) — não precisa de bloco vazio.
+// plano, ver carregarWootricFicha), "erro" se a API da Wootric falhou. Sem
+// nenhuma avaliação o card aparece mesmo assim, com "Cliente nunca avaliou"
+// (decisão da usuária, 2026-12-08).
 function construirFichaWootricCard(wootricState) {
   const card = document.createElement("div");
   card.className = "ficha-painel ficha-wootric";
@@ -938,7 +938,15 @@ function construirFichaWootricCard(wootricState) {
     card.appendChild(p);
     return card;
   }
-  if (!wootricState.length) return null;
+  if (!wootricState.length) {
+    h.textContent = "Avaliações NPS";
+    card.appendChild(h);
+    const p = document.createElement("p");
+    p.className = "placeholder";
+    p.textContent = "Cliente nunca avaliou";
+    card.appendChild(p);
+    return card;
+  }
   h.textContent = `Avaliações NPS (${wootricState.length})`;
   card.appendChild(h);
 
@@ -1175,7 +1183,7 @@ function construirFichaResumoCard(implantacao, migracao) {
       const diasSemAcao = diasSemAtividade(implantacao);
       gridComercial.appendChild(criarInfoItem("Dias sem atividade", diasSemAcao === null ? "Sem registro" : `${diasSemAcao} dia${diasSemAcao === 1 ? "" : "s"}`));
       gridComercial.appendChild(criarInfoItem("Valor de contrato", formatarMoeda(implantacao.valor_contrato)));
-      gridComercial.appendChild(criarInfoItem("Objetivo", implantacao.objetivo));
+      gridComercial.appendChild(criarInfoItem("Objetivos de implantação", textoObjetivosImplantacao(implantacao)));
       card.appendChild(gridComercial);
     }
   }
@@ -1334,56 +1342,83 @@ function construirFichaTarefasPainel(implantacao) {
   return painel;
 }
 
-// Progresso — um bloco por cadastro (Implantação/Migração), cada um só com o
-// stepper e, quando existir atraso, um callout curto acima dele. Sem atraso,
-// não tem texto nenhum: o stepper já mostra em que marco o cliente está.
+// Progresso — Marcos (compacto: barra de 5 segmentos + uma linha de texto)
+// só em Implantação e Onboarding; em Ongoing os marcos não aparecem mais na
+// Visão Geral (decisão da usuária, 2026-12-08). Migração segue com o stepper.
+function marcosVisiveisNaVisaoGeral(implantacao) {
+  return clienteUsaMarcos(implantacao) && chaveFaseExibida(implantacao) !== "ongoing";
+}
+
+function construirMarcosCompacto(implantacao) {
+  const marcos = IMPLANTACAO_ETAPAS_ORDEM.filter((e) => e !== "concluido");
+  const concluido = implantacao.etapa === "concluido";
+  const idxAtual = concluido ? marcos.length : marcos.indexOf(implantacao.etapa);
+  const atrasado = !concluido && implantacaoAtrasada(implantacao);
+
+  const bloco = document.createElement("div");
+  bloco.className = "ficha-progresso-bloco marcos-compacto";
+
+  const topo = document.createElement("div");
+  topo.className = "marcos-compacto-topo";
+  const titulo = document.createElement("span");
+  titulo.className = "marcos-compacto-titulo";
+  titulo.textContent = "Marcos";
+  const contagem = document.createElement("span");
+  contagem.className = "marcos-compacto-contagem";
+  contagem.textContent = concluido ? `${marcos.length} de ${marcos.length}` : `${Math.max(idxAtual, 0) + 1} de ${marcos.length}`;
+  topo.append(titulo, contagem);
+
+  const barra = document.createElement("div");
+  barra.className = "marcos-compacto-barra";
+  barra.setAttribute("role", "img");
+  marcos.forEach((etapa, idx) => {
+    const seg = document.createElement("span");
+    seg.className = "marcos-compacto-seg"
+      + (idx < idxAtual ? " feito" : "")
+      + (idx === idxAtual ? (atrasado ? " atual atrasado" : " atual") : "");
+    seg.title = nomeCompletoMarco(etapa);
+    barra.appendChild(seg);
+  });
+
+  const linha = document.createElement("div");
+  linha.className = "marcos-compacto-linha";
+  const texto = document.createElement("span");
+  if (concluido) {
+    texto.textContent = "Todos os marcos concluídos";
+  } else {
+    const info = IMPLANTACAO_MARCOS_INFO[implantacao.etapa];
+    const partes = [info ? info.nome : nomeCurtoEtapaImplantacao(implantacao.etapa)];
+    const diff = diasAtrasoImplantacao(implantacao);
+    if (diff !== null) {
+      if (diff > 0) partes.push(`atrasado há ${diff} dia${diff === 1 ? "" : "s"}`);
+      else if (diff === 0) partes.push("vence hoje");
+      else partes.push(`vence em ${-diff} dia${diff === -1 ? "" : "s"}`);
+    }
+    texto.textContent = partes.join(" · ");
+    if (atrasado) texto.className = "atrasado";
+  }
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-link-inline";
+  btn.textContent = "Abrir →";
+  btn.addEventListener("click", () => mostrarFichaAba("marcos"));
+  linha.append(texto, btn);
+
+  barra.setAttribute("aria-label", `Marcos: ${contagem.textContent}. ${texto.textContent}`);
+  bloco.append(topo, barra, linha);
+  return bloco;
+}
+
 function construirFichaProgressoCard(implantacao, migracao) {
-  const temImplantacao = clienteUsaMarcos(implantacao);
-  if (!temImplantacao && !migracao) return null;
+  const temMarcos = marcosVisiveisNaVisaoGeral(implantacao);
+  if (!temMarcos && !migracao) return null;
   const card = document.createElement("div");
   card.className = "ficha-painel";
   const h = document.createElement("h3");
   h.textContent = "Progresso";
   card.appendChild(h);
 
-  if (temImplantacao) {
-    const bloco = document.createElement("div");
-    bloco.className = "ficha-progresso-bloco";
-    const titulo = document.createElement("div");
-    titulo.className = "ficha-progresso-titulo";
-    const h4 = document.createElement("h4");
-    h4.textContent = "Implantação";
-    titulo.appendChild(h4);
-    bloco.appendChild(titulo);
-
-    if (implantacaoAtrasada(implantacao)) {
-      const label = nomeCurtoEtapaImplantacao(implantacao.etapa);
-      const diasAtraso = diasAtrasoImplantacao(implantacao);
-      const p = document.createElement("p");
-      p.className = "progresso-alerta-atraso";
-      p.textContent = diasAtraso !== null
-        ? `🔴 ${label} atrasado há ${diasAtraso} dia${diasAtraso === 1 ? "" : "s"}`
-        : `🔴 ${label} atrasado`;
-      bloco.appendChild(p);
-    }
-    bloco.appendChild(construirStepper(IMPLANTACAO_ETAPAS_ORDEM, IMPLANTACAO_ETAPA_LABELS, implantacao.etapa, implantacaoAtrasada(implantacao)));
-    // O stepper usa os rótulos curtos do Kanban; o nome do marco atual (e de
-    // quem é a responsabilidade) aparece por extenso só aqui na Ficha.
-    const info = IMPLANTACAO_MARCOS_INFO[implantacao.etapa];
-    if (info) {
-      const atual = document.createElement("p");
-      atual.className = "ficha-marco-atual";
-      atual.textContent = `Agora: ${nomeCompletoMarco(implantacao.etapa)} · responsabilidade de ${info.dono} `;
-      const btnMarcos = document.createElement("button");
-      btnMarcos.type = "button";
-      btnMarcos.className = "btn-link-inline";
-      btnMarcos.textContent = "Abrir onboarding →";
-      btnMarcos.addEventListener("click", () => mostrarFichaAba("marcos"));
-      atual.appendChild(btnMarcos);
-      bloco.appendChild(atual);
-    }
-    card.appendChild(bloco);
-  }
+  if (temMarcos) card.appendChild(construirMarcosCompacto(implantacao));
 
   if (migracao) {
     const bloco = document.createElement("div");
@@ -1667,9 +1702,50 @@ const FICHA_CADASTRO_CAMPOS_COMPLETUDE = [
   ["cliente", "Nome"], ["data_entrada", "Data de entrada"], ["persona", "Persona"],
   ["csm", "Responsável (CSM)"], ["vendedor", "Consultor Comercial"],
   ["decisor_nome", "Nome do Decisor"], ["decisor_whatsapp", "WhatsApp do Decisor"],
-  ["valor_contrato", "Valor de contrato"], ["objetivo", "Objetivo"], ["momento", "Momento do Cliente"],
+  ["valor_contrato", "Valor de contrato"], ["momento", "Momento do Cliente"],
   ["estado", "Estado"], ["cidade", "Cidade"],
 ];
+
+// Endereço principal (+ estado/cidade) e de correspondência — mesmos nomes
+// das colunas (ver documento_endereco.py).
+const FICHA_CAMPOS_ENDERECO = [
+  "endereco_cep", "endereco_logradouro", "endereco_numero", "endereco_complemento", "endereco_bairro",
+  "corresp_cep", "corresp_logradouro", "corresp_numero", "corresp_complemento", "corresp_bairro",
+  "corresp_cidade", "corresp_estado",
+];
+const FICHA_CAMPOS_CORRESP = FICHA_CAMPOS_ENDERECO.filter((k) => k.startsWith("corresp_"));
+
+function formatarCnpj(valor) {
+  const d = String(valor || "").replace(/\D/g, "").slice(0, 14);
+  return d
+    .replace(/^(\d{2})(\d)/, "$1.$2")
+    .replace(/^(\d{2})\.(\d{3})(\d)/, "$1.$2.$3")
+    .replace(/\.(\d{3})(\d)/, ".$1/$2")
+    .replace(/(\d{4})(\d)/, "$1-$2");
+}
+
+function formatarCep(valor) {
+  const d = String(valor || "").replace(/\D/g, "").slice(0, 8);
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+}
+
+function temEnderecoCorrespondencia(valores) {
+  return FICHA_CAMPOS_CORRESP.some((k) => String(valores[k] || "").trim());
+}
+
+// "Objetivo" do cliente (2026-12-08) = títulos dos objetivos de implantação
+// (aba Implantação), sem o objetivo universal "IMPLANTAÇÃO". Só leitura: o
+// campo livre antigo (clientes.objetivo) saiu da ficha e não é mais editado aqui.
+function titulosObjetivosImplantacao(implantacao) {
+  return (implantacao?.objetivos_implantacao_detalhados || [])
+    .filter((o) => !o.universal && String(o.nome || "").trim())
+    .map((o) => o.nome.trim());
+}
+
+function textoObjetivosImplantacao(implantacao) {
+  const titulos = titulosObjetivosImplantacao(implantacao);
+  return titulos.length ? titulos.join(" · ") : "Nenhum objetivo de implantação cadastrado";
+}
 
 function fichaCadastroMigracaoAtiva(migracoes) {
   return (migracoes || []).find((m) => m.status === "em_andamento") || null;
@@ -1694,6 +1770,9 @@ function valoresFichaCadastro(c, migracaoAtiva) {
     momento: c.momento || "",
     estado: c.estado || "",
     cidade: c.cidade || "",
+    // CNPJ e endereços (2026-12-08): o banco guarda só dígitos; aqui já formatado.
+    cnpj: formatarCnpj(c.cnpj),
+    ...Object.fromEntries(FICHA_CAMPOS_ENDERECO.map((k) => [k, k.endsWith("_cep") ? formatarCep(c[k]) : (c[k] || "")])),
     implantado: c.implantado ? "sim" : "nao",
     estagio: normalizarFase(c.estagio),
   };
@@ -1726,6 +1805,7 @@ function entrarEdicaoFichaCadastro(implantacao, migracoes) {
   const valores = valoresFichaCadastro(implantacao, migracaoAtiva);
   fichaCadastroEdicao = {
     clienteId: implantacao.id, valores, original: { ...valores }, migracaoAtiva, salvando: false,
+    correspAberto: temEnderecoCorrespondencia(valores),
   };
   mostrarFichaAba(fichaAbaAtual);
 }
@@ -1769,6 +1849,10 @@ async function salvarFichaCadastro() {
     codigo_idcentral: v.codigo_idcentral.trim(),
     base_ssx: v.base_ssx.trim().toUpperCase(),
     estagio: v.estagio,
+    cnpj: v.cnpj,
+    // Correspondência removida na edição = manda tudo vazio (apaga).
+    ...Object.fromEntries(FICHA_CAMPOS_ENDERECO.map((k) => [k,
+      k.startsWith("corresp_") && !ed.correspAberto ? "" : String(v[k] || "").trim()])),
   };
   ed.salvando = true;
   mostrarFichaAba(fichaAbaAtual);
@@ -1893,7 +1977,13 @@ function construirFichaCadastroCampo(campo, valores, emEdicao) {
     if (campo.tipo === "moeda") { controle.min = "0"; controle.step = "0.01"; }
     if (campo.placeholder) controle.placeholder = campo.placeholder;
     controle.value = valor;
-    controle.addEventListener("input", () => atualizar(controle.value));
+    // Máscara (CNPJ/CEP): reformata enquanto digita; o backend guarda só dígitos.
+    const mascara = { cnpj: formatarCnpj, cep: formatarCep }[campo.mascara];
+    if (mascara) controle.inputMode = "numeric";
+    controle.addEventListener("input", () => {
+      if (mascara) controle.value = mascara(controle.value);
+      atualizar(controle.value);
+    });
   }
   controle.id = id;
   controle.className = "ficha-cad-input";
@@ -1935,25 +2025,25 @@ async function trocarCsmPelaFase(valores) {
 // Estado + Cidade em modo edição: comboboxes pesquisáveis próprios (o par
 // comboClienteEstado/comboClienteCidade é do modal), com a mesma carga de
 // estados/municípios do IBGE (carregarEstadosBrasil/carregarMunicipiosDoEstado).
-function construirFichaCadastroLocalizacaoEdicao(valores) {
+function construirFichaCadastroLocalizacaoEdicao(valores, chaveEstado = "estado", chaveCidade = "cidade") {
   const frag = document.createDocumentFragment();
   const comboEstado = criarComboboxPesquisavel("Digite o estado...");
   const comboCidade = criarComboboxPesquisavel("Escolha o estado primeiro");
   comboCidade.input.disabled = true;
   const sincronizarCidade = () => {
-    valores.cidade = comboCidade.valor || (comboCidade.modoLivre ? comboCidade.input.value.trim() : "");
+    valores[chaveCidade] = comboCidade.valor || (comboCidade.modoLivre ? comboCidade.input.value.trim() : "");
   };
   comboCidade.aoSelecionar = sincronizarCidade;
   comboCidade.input.addEventListener("input", sincronizarCidade);
   comboEstado.aoSelecionar = (uf) => {
-    valores.estado = uf;
-    valores.cidade = "";
+    valores[chaveEstado] = uf;
+    valores[chaveCidade] = "";
     carregarMunicipiosDoEstado(uf, "", comboCidade);
   };
   comboEstado.input.addEventListener("input", () => {
-    if (!comboEstado.valor && valores.estado) {
-      valores.estado = "";
-      valores.cidade = "";
+    if (!comboEstado.valor && valores[chaveEstado]) {
+      valores[chaveEstado] = "";
+      valores[chaveCidade] = "";
       carregarMunicipiosDoEstado("", "", comboCidade);
     }
   });
@@ -1973,9 +2063,9 @@ function construirFichaCadastroLocalizacaoEdicao(valores) {
   (async () => {
     const estados = await carregarEstadosBrasil();
     comboEstado.setOpcoes(estados);
-    if (valores.estado) {
-      comboEstado.setValor(valores.estado);
-      await carregarMunicipiosDoEstado(valores.estado, valores.cidade, comboCidade);
+    if (valores[chaveEstado]) {
+      comboEstado.setValor(valores[chaveEstado]);
+      await carregarMunicipiosDoEstado(valores[chaveEstado], valores[chaveCidade], comboCidade);
     }
   })();
   return frag;
@@ -2153,6 +2243,7 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
     { chave: "idcentral", rotulo: "IdCentral", tipo: "texto", travado: travadoAdmin },
     { chave: "codigo_idcentral", rotulo: "Código IdCentral", tipo: "texto", travado: travadoAdmin },
     { chave: "base_ssx", rotulo: "Base SSX", tipo: "texto", travado: travadoAdmin, placeholder: "Ex.: SSX_WEBTRAC" },
+    { chave: "cnpj", rotulo: "CNPJ", tipo: "texto", mascara: "cnpj", placeholder: "00.000.000/0000-00" },
     { chave: "data_entrada", rotulo: "Data de entrada", tipo: "data", exibir: exibirData },
     {
       chave: "estagio", rotulo: "Fase de vida", tipo: "select", semVazio: true,
@@ -2208,16 +2299,70 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
         return `Em andamento${origem ? ` · ${origem}` : ""}`;
       },
     },
-    { chave: "objetivo", rotulo: "Objetivo", tipo: "textarea", full: true },
+    {
+      chave: "objetivos_implantacao", rotulo: "Objetivos de implantação", tipo: "leitura", full: true,
+      exibir: () => textoObjetivosImplantacao(implantacao),
+    },
   ], valores, emEdicao));
 
-  principal.appendChild(construirFichaCadastroSecao("Localização",
-    emEdicao ? [] : [
-      { chave: "estado", rotulo: "Estado", tipo: "texto" },
-      { chave: "cidade", rotulo: "Cidade", tipo: "texto" },
+  // Endereço (2026-12-08): principal + correspondência opcional, que tem
+  // cidade/estado próprios. Sem correspondência, na leitura a seção some; na
+  // edição vira o botão "+ Adicionar endereço de correspondência".
+  const camposEndereco = (prefixo) => [
+    { chave: `${prefixo}_cep`, rotulo: "CEP", tipo: "texto", mascara: "cep", placeholder: "00000-000" },
+    { chave: `${prefixo}_logradouro`, rotulo: "Logradouro", tipo: "texto", placeholder: "Rua, avenida..." },
+    { chave: `${prefixo}_numero`, rotulo: "Número", tipo: "texto" },
+    { chave: `${prefixo}_complemento`, rotulo: "Complemento", tipo: "texto" },
+    { chave: `${prefixo}_bairro`, rotulo: "Bairro", tipo: "texto" },
+  ];
+  principal.appendChild(construirFichaCadastroSecao("Endereço",
+    [
+      ...camposEndereco("endereco"),
+      ...(emEdicao ? [] : [
+        { chave: "estado", rotulo: "Estado", tipo: "texto" },
+        { chave: "cidade", rotulo: "Cidade", tipo: "texto" },
+      ]),
     ],
     valores, emEdicao,
     emEdicao ? { extra: construirFichaCadastroLocalizacaoEdicao(valores) } : {}));
+
+  const edicao = emEdicao ? fichaCadastroEdicao : null;
+  const mostrarCorresp = edicao ? edicao.correspAberto : temEnderecoCorrespondencia(valores);
+  if (mostrarCorresp) {
+    const secCorresp = construirFichaCadastroSecao("Endereço de correspondência",
+      [
+        ...camposEndereco("corresp"),
+        ...(emEdicao ? [] : [
+          { chave: "corresp_estado", rotulo: "Estado", tipo: "texto" },
+          { chave: "corresp_cidade", rotulo: "Cidade", tipo: "texto" },
+        ]),
+      ],
+      valores, emEdicao,
+      emEdicao ? { extra: construirFichaCadastroLocalizacaoEdicao(valores, "corresp_estado", "corresp_cidade") } : {});
+    if (edicao) {
+      const remover = document.createElement("button");
+      remover.type = "button";
+      remover.className = "btn-link-inline ficha-cad-corresp-acao";
+      remover.textContent = "Remover endereço de correspondência";
+      remover.addEventListener("click", () => {
+        edicao.correspAberto = false;
+        FICHA_CAMPOS_CORRESP.forEach((k) => { valores[k] = ""; });
+        mostrarFichaAba(fichaAbaAtual);
+      });
+      secCorresp.querySelector(".ficha-cad-secao-cabecalho").appendChild(remover);
+    }
+    principal.appendChild(secCorresp);
+  } else if (edicao) {
+    const adicionar = document.createElement("button");
+    adicionar.type = "button";
+    adicionar.className = "btn-secondary ficha-cad-corresp-adicionar";
+    adicionar.textContent = "+ Adicionar endereço de correspondência";
+    adicionar.addEventListener("click", () => {
+      edicao.correspAberto = true;
+      mostrarFichaAba(fichaAbaAtual);
+    });
+    principal.appendChild(adicionar);
+  }
 
   // Situação — tudo calculado (nunca editável aqui). Só pra quem usa marcos
   // (ver clienteUsaMarcos: Implantação ou entrada direta em Onboarding).
@@ -2457,23 +2602,23 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
   const colEsquerda = document.createElement("div");
   colEsquerda.className = "ficha-coluna";
   if (implantacao) colEsquerda.appendChild(construirFichaTarefasPainel(implantacao));
-  // Avaliações de NPS (Wootric, buscadas pelo IdCentral) — carrega em segundo
-  // plano (ver carregarWootricFicha); fichaWootricAtual só tem dado de
-  // verdade se for deste mesmo cliente.
   // Cada um num "slot" próprio (display: contents) que é preenchido de novo
   // sozinho quando os dados chegam — ver preencherSlotFicha.
-  const slotWootric = document.createElement("div");
-  slotWootric.id = "ficha-slot-wootric";
-  slotWootric.className = "ficha-slot";
-  preencherSlotFicha(slotWootric, "wootric", implantacao);
-  colEsquerda.appendChild(slotWootric);
-  // Chamados de suporte abertos (ssxdesk, buscados pelo IdCentral) — mesmo
-  // padrão de carregamento em segundo plano (ver carregarChamadosFicha).
+  // Chamados de suporte abertos (ssxdesk, buscados pelo IdCentral) — antes do NPS;
+  // carregamento em segundo plano (ver carregarChamadosFicha).
   const slotChamados = document.createElement("div");
   slotChamados.id = "ficha-slot-chamados";
   slotChamados.className = "ficha-slot";
   preencherSlotFicha(slotChamados, "chamados", implantacao);
   colEsquerda.appendChild(slotChamados);
+  // Avaliações de NPS (Wootric, buscadas pelo IdCentral) — carrega em segundo
+  // plano (ver carregarWootricFicha); fichaWootricAtual só tem dado de
+  // verdade se for deste mesmo cliente.
+  const slotWootric = document.createElement("div");
+  slotWootric.id = "ficha-slot-wootric";
+  slotWootric.className = "ficha-slot";
+  preencherSlotFicha(slotWootric, "wootric", implantacao);
+  colEsquerda.appendChild(slotWootric);
 
   const colDireita = document.createElement("div");
   colDireita.className = "ficha-coluna";
@@ -2580,16 +2725,7 @@ function construirFichaImplantacao(implantacao, migracao) {
     });
   sec.appendChild(grid);
 
-  const acoes = document.createElement("div");
-  acoes.className = "ficha-acoes";
-
-  const btnEmail = document.createElement("button");
-  btnEmail.className = "btn-secondary";
-  btnEmail.textContent = "Gerar e-mail de boas-vindas";
-  btnEmail.addEventListener("click", () => abrirEmailBoasVindas());
-  acoes.appendChild(btnEmail);
-  sec.appendChild(acoes);
-
+  // "Gerar e-mail de boas-vindas" saiu daqui (2026-12-08): agora fica na aba Ações.
   wrap.appendChild(sec);
   wrap.appendChild(construirFichaDescricaoImplantacaoCard(implantacao));
   wrap.appendChild(construirPainelDiagnosticoProntidao());
@@ -2663,6 +2799,55 @@ function mostrarFichaAba(aba, opcoes = {}) {
   if (aba === "projetos") corpo.appendChild(construirFichaProjetos(implantacao, fichaClienteAtual.projetos));
   if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));
   if (aba === "historico") corpo.appendChild(construirFichaHistorico(implantacao, migracao));
+  if (aba === "acoes") corpo.appendChild(construirFichaAcoes(implantacao));
+}
+
+// Aba Ações (2026-12-08): concentra mensagens automáticas, e-mails etc. do
+// cliente. Cada ação = uma linha (título, descrição curta, botão). Por
+// enquanto só o e-mail de boas-vindas (abrirEmailBoasVindas, ficha-abas.js).
+const FICHA_ACOES = [
+  {
+    titulo: "E-mail de boas-vindas",
+    descricao: "Texto padrão da Systemsat com os dados de acesso, pronto para copiar e enviar.",
+    botao: "Gerar e-mail",
+    executar: () => abrirEmailBoasVindas(),
+  },
+];
+
+function construirFichaAcoes() {
+  const card = document.createElement("div");
+  card.className = "ficha-painel ficha-acoes-painel";
+  const h = document.createElement("h3");
+  h.textContent = "Ações";
+  card.appendChild(h);
+  const sub = document.createElement("p");
+  sub.className = "ficha-acoes-sub";
+  sub.textContent = "Mensagens e e-mails para o cliente.";
+  card.appendChild(sub);
+  const lista = document.createElement("div");
+  lista.className = "ficha-acoes-lista";
+  FICHA_ACOES.forEach((acao) => {
+    const linha = document.createElement("div");
+    linha.className = "ficha-acoes-item";
+    const textos = document.createElement("div");
+    textos.className = "ficha-acoes-textos";
+    const t = document.createElement("span");
+    t.className = "ficha-acoes-titulo";
+    t.textContent = acao.titulo;
+    const d = document.createElement("span");
+    d.className = "ficha-acoes-descricao";
+    d.textContent = acao.descricao;
+    textos.append(t, d);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-secondary";
+    btn.textContent = acao.botao;
+    btn.addEventListener("click", acao.executar);
+    linha.append(textos, btn);
+    lista.appendChild(linha);
+  });
+  card.appendChild(lista);
+  return card;
 }
 
 // Só toca na visibilidade das abas da sidebar da Ficha — usada tanto pro

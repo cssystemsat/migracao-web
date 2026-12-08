@@ -237,7 +237,8 @@ const TELA_POR_CAMINHO_RAIZ = {
 // Migração · Projetos · Histórico · Financeiro · Informações. Implantação,
 // Onboarding, Ongoing, Migração e Projetos são condicionais.
 // Churn (2026-12-07): condicional, só cliente cancelado, e fica em PRIMEIRO.
-const FICHA_ABAS = ["churn", "geral", "implantacao", "marcos", "ongoing", "migracao", "projetos", "historico", "financeiro", "informacoes"];
+// Ações (2026-12-08): sempre visível, por último.
+const FICHA_ABAS = ["churn", "geral", "implantacao", "marcos", "ongoing", "migracao", "projetos", "historico", "financeiro", "informacoes", "acoes"];
 // "padrao" = nenhuma aba pedida (/cliente/<id> sem segmento, ou aberta de uma
 // lista): a Ficha escolhe — Churn pra cliente cancelado, senão Visão geral.
 const FICHA_ABA_PADRAO = "padrao";
@@ -253,6 +254,7 @@ const FICHA_ABA_POR_SEGMENTO = {
   projetos: "projetos",
   financeiro: "financeiro",
   historico: "historico",
+  acoes: "acoes",
 };
 // Segmento canônico de cada aba (o último que aparece acima ganha).
 const FICHA_SEGMENTO_POR_ABA = Object.fromEntries(

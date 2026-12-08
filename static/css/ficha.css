@@ -727,3 +727,27 @@
 .ficha-health-porque strong { color: var(--vermelho); font-variant-numeric: tabular-nums; }
 .ficha-health-sem-dados { margin: var(--esp-2) 0 0; font-size: 12px; line-height: 18px; color: var(--cinza-500); }
 .ficha-evolucao-legenda-marca.ponto { width: 8px; height: 8px; border: 0; border-radius: 50%; background: var(--cor); }
+
+/* Marcos compacto na Visão Geral (Progresso): barra de 5 segmentos + 1 linha. */
+.marcos-compacto-topo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); margin-bottom: var(--esp-2); }
+.marcos-compacto-titulo { font-size: 0.8rem; color: var(--cinza-500); text-transform: uppercase; letter-spacing: 0.03em; font-weight: 600; }
+.marcos-compacto-contagem { font-size: 0.8rem; color: var(--cinza-500); font-variant-numeric: tabular-nums; }
+.marcos-compacto-barra { display: flex; gap: var(--esp-1); }
+.marcos-compacto-seg { flex: 1; height: 6px; border-radius: 3px; background: var(--cinza-200); }
+.marcos-compacto-seg.feito { background: var(--verde); }
+.marcos-compacto-seg.atual { background: var(--azul); }
+.marcos-compacto-seg.atual.atrasado { background: var(--vermelho); }
+.marcos-compacto-linha { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); margin-top: var(--esp-2); font-size: 0.85rem; color: var(--cinza-700); }
+.marcos-compacto-linha .atrasado { color: var(--vermelho); font-weight: 600; }
+.ficha-cad-corresp-acao { margin-left: auto; }
+.ficha-cad-corresp-adicionar { align-self: flex-start; margin-top: var(--esp-2); }
+
+/* Aba Ações (2026-12-08): lista de ações (título + descrição + botão). */
+.ficha-acoes-sub { margin: calc(-1 * var(--esp-2)) 0 var(--esp-4); font-size: 0.85rem; color: var(--cinza-500); }
+.ficha-acoes-lista { display: flex; flex-direction: column; }
+.ficha-acoes-item { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); padding: var(--esp-3) 0; border-top: 1px solid var(--cinza-200); }
+.ficha-acoes-item:first-child { border-top: 0; padding-top: 0; }
+.ficha-acoes-textos { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.ficha-acoes-titulo { font-weight: 600; color: var(--cinza-900); }
+.ficha-acoes-descricao { font-size: 0.85rem; color: var(--cinza-500); }
+.ficha-acoes-item button { width: auto; margin-top: 0; flex-shrink: 0; }

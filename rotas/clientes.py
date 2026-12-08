@@ -15,6 +15,7 @@ import cliente_documentos_sql
 import cliente_eventos_sql
 import clientes_sql
 import credenciais_sql
+import documento_endereco
 import flags_sql
 import health_sql
 import migracoes_sql
@@ -109,6 +110,7 @@ ROTULOS_CLIENTE = {
     "codigo_idcentral": "Código IdCentral",
     "base_ssx": "Base SSX",
     "valor_unitario_ur": "Valor unitário por UR",
+    **documento_endereco.ROTULOS,
 }
 
 
@@ -230,6 +232,12 @@ def editar_cliente(cliente_id):
             return jsonify(ok=False, error="Valor unitário por UR inválido (use um número maior ou igual a zero)."), 400
     else:
         dados["valor_unitario_ur"] = atual.get("valor_unitario_ur")
+    # CNPJ e endereços (ver documento_endereco.py): mesma regra — campo que
+    # não vem no payload mantém o valor salvo.
+    try:
+        dados.update(documento_endereco.normalizar(data, atual, SIGLAS_ESTADOS_BRASIL))
+    except documento_endereco.DocumentoEnderecoErro as erro:
+        return jsonify(ok=False, error=str(erro)), 400
     mudancas = diff_campos(atual, dados, ROTULOS_CLIENTE)
     try:
         cliente = clientes_sql.atualizar_cliente(cliente_id, dados)

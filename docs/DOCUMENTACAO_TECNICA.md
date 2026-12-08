@@ -1050,3 +1050,19 @@ mudar a escala, alterar só essa variável.
 - **Migração:** `e3b7c1d9a5f2` (só cria; já insere a config inicial);
   `a4c8e2f6b1d3` (2026-12-08, só cria `contatos_adiamentos`). Depois:
   `python -m scripts.migracoes_unicas.importar_contatos_planilha [--aplicar]`.
+
+
+## CNPJ e endereços do cliente (2026-12-08)
+
+- Colunas texto em `clientes` (migração `e9a3c5f7b2d4`, padrão ""):
+  `cnpj`, `endereco_cep/logradouro/numero/complemento/bairro` (o principal
+  usa `estado`/`cidade` que já existiam) e `corresp_cep/logradouro/numero/
+  complemento/bairro/cidade/estado`.
+- `documento_endereco.py` (puro): `CAMPOS`, `ROTULOS` (auditoria),
+  `cnpj_valido` e `normalizar(data, atual, siglas_uf)`. CNPJ/CEP gravados só
+  com dígitos; campo ausente do payload mantém o valor salvo; erro =
+  `DocumentoEnderecoErro` → 400 no `PUT /api/clientes/<id>`.
+- Front: `static/js/ficha.js` (`FICHA_CAMPOS_ENDERECO`, `formatarCnpj`,
+  `formatarCep`, opção `mascara` em `construirFichaCadastroCampo`,
+  `construirFichaCadastroLocalizacaoEdicao` parametrizado pelas chaves de
+  estado/cidade). Testes: `tests/test_documento_endereco.py`.

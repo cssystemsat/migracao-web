@@ -287,6 +287,24 @@ class Cliente(Base):
     estado: Mapped[str] = mapped_column(default="")
     cidade: Mapped[str] = mapped_column(default="")
 
+    # Documento e endereço (2026-12-08), editados na ficha cadastral. Só
+    # dígitos em cnpj/cep (a tela formata). Endereço principal = estes campos
+    # + estado/cidade acima. Endereço de correspondência é opcional (todos
+    # vazios = não tem) e tem cidade/estado próprios. "" = não informado.
+    cnpj: Mapped[str] = mapped_column(default="", server_default="")
+    endereco_cep: Mapped[str] = mapped_column(default="", server_default="")
+    endereco_logradouro: Mapped[str] = mapped_column(default="", server_default="")
+    endereco_numero: Mapped[str] = mapped_column(default="", server_default="")
+    endereco_complemento: Mapped[str] = mapped_column(default="", server_default="")
+    endereco_bairro: Mapped[str] = mapped_column(default="", server_default="")
+    corresp_cep: Mapped[str] = mapped_column(default="", server_default="")
+    corresp_logradouro: Mapped[str] = mapped_column(default="", server_default="")
+    corresp_numero: Mapped[str] = mapped_column(default="", server_default="")
+    corresp_complemento: Mapped[str] = mapped_column(default="", server_default="")
+    corresp_bairro: Mapped[str] = mapped_column(default="", server_default="")
+    corresp_cidade: Mapped[str] = mapped_column(default="", server_default="")
+    corresp_estado: Mapped[str] = mapped_column(default="", server_default="")
+
     implantado: Mapped[bool] = mapped_column(default=False)
     implantado_em: Mapped[str] = mapped_column(default="")
     implantado_por: Mapped[str] = mapped_column(default="")
