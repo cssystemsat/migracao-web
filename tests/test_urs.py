@@ -157,8 +157,10 @@ class CrescimentoTest(unittest.TestCase):
         self.assertEqual((r["inicio_data"], r["crescimento_base"], r["crescimento_real"]), ("2025-01-01", 100, 65))
 
 
-def med(data, total, hoje, pct=None):
-    return {"data": data, "total": total, "atualizadas_hoje": hoje, "pct_desatualizadas": pct}
+def med(data, total, atualizadas, pct=None):
+    # atualizadas_hoje propositalmente sem relação (a série não usa essa coluna).
+    return {"data": data, "total": total, "desatualizadas": total - atualizadas,
+            "atualizadas_hoje": 9999, "pct_desatualizadas": pct}
 
 
 class SerieEvolucaoTest(unittest.TestCase):
@@ -186,6 +188,14 @@ class SerieEvolucaoTest(unittest.TestCase):
         r = self.serie([med("2026-10-01", 90, 70)], dias=7)
         self.assertEqual([(p["data"], p["total"]) for p in r["pontos"]], [("2026-12-24", 90), ("2026-12-31", 90)])
         self.assertEqual(r["medicoes"], 0)
+
+    def test_atualizadas_vem_de_total_menos_desatualizadas(self):
+        p = self.serie([med("2026-12-30", 360, 340, 5.6)])["pontos"][0]
+        self.assertEqual((p["total"], p["atualizadas"], p["sem_comunicacao"]), (360, 340, 20))
+
+    def test_desatualizadas_negativo_limita_ao_total(self):
+        p = self.serie([med("2026-12-30", 100, 110)])["pontos"][0]
+        self.assertEqual((p["atualizadas"], p["sem_comunicacao"]), (100, 0))
 
     def test_tudo_sem_ancora(self):
         r = self.serie([med("2026-12-31", 10, 5), med("2026-01-01", 8, 8)], dias=None)

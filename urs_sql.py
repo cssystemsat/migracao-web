@@ -472,17 +472,23 @@ def serie_evolucao_urs(medicoes, dias=30, hoje=None):
     que NÃO são medições (marcados com `medido_em` = data da medição real):
       - na abertura da janela, repetindo a última medição anterior a ela;
       - em `hoje`, repetindo a última medição (a linha chega até hoje).
-    Cada ponto: data, total, atualizadas (atualizadas_hoje), sem_comunicacao
-    (total - atualizadas), pct_desatualizadas (o mesmo % do card de URs)."""
+    Cada ponto: data, total, atualizadas, sem_comunicacao e
+    pct_desatualizadas — a MESMA conta do card de URs: atualizadas = total -
+    desatualizadas (o "desatualizadas/total" da planilha). NÃO usa a coluna
+    atualizadoshoje: ela não é contagem da base e passa do total (2026-12-08,
+    gráfico saía com "Atualizadas" acima do total). Quando a planilha traz
+    desatualizadas negativo (mais atualizadas que o total), o gráfico limita
+    atualizadas ao total e sem comunicação a 0."""
     hoje = hoje or date.today()
     medicoes = sorted(medicoes, key=lambda m: m["data"])
 
     def ponto(m, data=None):
+        sem_comunicacao = max(0, m["desatualizadas"] or 0)
         return {
             "data": data or m["data"],
             "total": m["total"],
-            "atualizadas": m["atualizadas_hoje"],
-            "sem_comunicacao": m["total"] - m["atualizadas_hoje"],
+            "atualizadas": m["total"] - sem_comunicacao,
+            "sem_comunicacao": sem_comunicacao,
             "pct_desatualizadas": m["pct_desatualizadas"],
             "medido_em": m["data"],
         }

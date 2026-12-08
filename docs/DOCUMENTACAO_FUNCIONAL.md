@@ -1183,8 +1183,12 @@ esquerda e legenda/subtítulo à direita. Cada gráfico carrega sozinho e tem o
 próprio estado vazio ("Sem histórico ainda"), sem quebrar a tela.
 
 - **Evolução de URs** (`ur_comunicacao`): linhas "Total da base" e
-  "Atualizadas" (atualizadas hoje), área âmbar entre as duas = sem
-  comunicação. Linha em DEGRAU: a planilha só registra dias com variação, então
+  "Atualizadas", área âmbar entre as duas = sem comunicação. Mesma conta do
+  card URs: atualizadas = total − desatualizadas (o "desatualizadas/total" da
+  planilha), sem comunicação = desatualizadas. Correção de 2026-12-08: antes
+  usava a coluna "atualizadoshoje", que não é contagem da base e passava do
+  total. Desatualizadas negativo (planilha) = atualizadas limitada ao total e
+  sem comunicação 0. Linha em DEGRAU: a planilha só registra dias com variação, então
   o valor vale até a próxima medição (sem interpolar); a linha começa na
   abertura do período (com a última medição anterior) e vai até hoje. Bolinha
   só nas medições reais. Tooltip: data, total, atualizadas, sem comunicação
