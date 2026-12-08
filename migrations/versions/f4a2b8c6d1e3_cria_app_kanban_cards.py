@@ -4,8 +4,12 @@ app_kanban_movimentos (histórico do "Info").
 
 Só cria coisa nova (compatível com o código antigo).
 
+Encadeada depois de a4c8e2f6b1d3 (contatos_adiamentos) em 2026-12-08: as
+duas nasceram de e3b7c1d9a5f2 ao mesmo tempo, e a de contatos já estava
+aplicada em produção quando esta foi publicada.
+
 Revision ID: f4a2b8c6d1e3
-Revises: e3b7c1d9a5f2
+Revises: a4c8e2f6b1d3
 Create Date: 2026-12-08 00:00:00.000000
 
 """
@@ -16,7 +20,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'f4a2b8c6d1e3'
-down_revision: Union[str, Sequence[str], None] = 'e3b7c1d9a5f2'
+down_revision: Union[str, Sequence[str], None] = 'a4c8e2f6b1d3'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
