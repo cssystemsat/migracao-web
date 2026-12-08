@@ -29,6 +29,14 @@ os.environ["MIGRACAO_AMBIENTE"] = "producao"
 os.environ.pop("DATABASE_URL", None)  # não herdar uma URL local do terminal
 os.environ.pop("MIGRACAO_PRODUCAO_CONFIRMADA", None)
 so_leitura = modulo == "alembic" and bool(args) and args[0] in LEITURA_ALEMBIC
+
+# Mudar o schema de produção só com as migrações exatamente iguais às da main
+# do GitHub (2026-12-08, ver scripts/dev/checar_migracoes.py).
+if modulo == "alembic" and bool(args) and args[0] in {"upgrade", "downgrade", "stamp"}:
+    from scripts.dev.checar_migracoes import exigir_iguais_a_main
+
+    exigir_iguais_a_main()
+
 if so_leitura:
     os.environ["MIGRACAO_PRODUCAO_CONFIRMADA"] = "1"
 

@@ -755,6 +755,9 @@ mudar a escala, alterar só essa variável.
   cancela. Só a leitura do Alembic (`current`, `history`, `heads`, `show`,
   `check`) roda sem a pergunta.
   - **Migração em produção:** `... em_producao alembic upgrade head`.
+    Antes da pergunta, `upgrade`/`downgrade`/`stamp` conferem se as
+    migrações locais são exatamente as da `origin/main`
+    (`scripts/dev/checar_migracoes.py`) e cancelam se não forem.
   - **Qual migração está lá:** `... em_producao alembic current`.
   - **App gravando em produção** (http://127.0.0.1:5000):
     `... em_producao scripts.dev.run_local` (sem o atalho o `run_local` se

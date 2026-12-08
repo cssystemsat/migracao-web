@@ -2283,3 +2283,31 @@ localizava o cliente pelo nome e não guardava histórico. Regras em
   - "Meta: Atingida" = as três métricas na meta;
   - botão de contato nesta entrega: Ficha, Dashboard e página Contatos (não
     entrou nas listas de Clientes/Controle de Marcos).
+
+## Migração só vai para produção depois de estar na main (2026-12-08)
+
+O que aconteceu: a migração `a4c8e2f6b1d3` (contatos_adiamentos) foi
+aplicada em produção antes de chegar ao GitHub. Ao mesmo tempo, a do App
+Personalizado (`f4a2b8c6d1e3`) foi criada a partir do mesmo ponto
+(`e3b7c1d9a5f2`). Com isso, a produção ficou numa revisão que a `main` não
+conhecia, o Alembic se recusou a aplicar a outra ("Can't locate revision")
+e a tela do App Personalizado deu erro em produção até as duas serem
+encadeadas.
+
+- **Bloqueio no `em_producao`, não só regra escrita:** `alembic upgrade`,
+  `downgrade` e `stamp` em produção só rodam se as migrações locais forem
+  iguais às da `origin/main`, sem nenhuma a mais, a menos ou diferente
+  (`scripts/dev/checar_migracoes.py`). A comparação usa o hash do Git
+  (`hash-object`, com os mesmos filtros do `git add`), para o CRLF do
+  Windows não causar falso alarme. Sem internet para o `git fetch`, também
+  cancela. Quem rodar o Alembic à mão com `MIGRACAO_AMBIENTE=producao`
+  passa por fora da checagem, por isso o caminho documentado continua sendo
+  o `em_producao`.
+- **Teste de head única** (`tests/test_migracoes.py`): falha quando duas
+  branches têm migrações com o mesmo `down_revision`, ou quando algum
+  `down_revision` não existe. Assim o problema aparece ao juntar as branches,
+  e não na hora de aplicar em produção.
+- **Migração antes do código, quando preciso:** se a migração precisa ir
+  para produção antes do código estar pronto, ela vai sozinha num PR
+  pequeno para a `main`, desde que seja compatível com o código atual
+  (ver `CONTRIBUTING.md`, seção 4).

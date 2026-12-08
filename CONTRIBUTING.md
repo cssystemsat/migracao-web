@@ -53,9 +53,22 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
 - Uma migração por mudança de schema, criada na própria branch
   (`alembic revision -m "descricao"`), nunca editando migração já aplicada
   em produção.
+- **Antes de criar uma migração, atualize a `main`** (`git pull`) e crie a
+  branch a partir dela, para o `down_revision` apontar para a head mais
+  recente.
 - Se as duas pessoas criarem migração ao mesmo tempo, o Alembic acusa
-  "multiple heads". Quem fizer o merge por último ajusta o `down_revision`
-  da sua migração para apontar para a mais recente da `main`.
+  "multiple heads". O teste `tests/test_migracoes.py` falha nesse caso.
+  Quem fizer o merge por último ajusta o `down_revision` da sua migração
+  para apontar para a mais recente da `main`.
+- **Migração só vai para produção depois de estar na `main`.** Se o código
+  que usa a migração ainda não está pronto, mande **só o arquivo da
+  migração** num PR pequeno (ela precisa ser compatível com o código atual,
+  como criar tabela ou coluna nova). O `em_producao alembic upgrade`,
+  `downgrade` ou `stamp` confere isso sozinho
+  (`scripts/dev/checar_migracoes.py`) e cancela se alguma migração local
+  não estiver na `origin/main`, estiver diferente dela ou faltar aqui.
+  Para conferir sem aplicar: `.venv/Scripts/python.exe -m
+  scripts.dev.checar_migracoes`.
 - **Só uma pessoa aplica migração em produção**, logo antes do deploy, e
   avisa a outra. Combinar quem é antes de cada deploy.
 
