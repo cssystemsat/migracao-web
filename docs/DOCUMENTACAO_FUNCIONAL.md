@@ -100,7 +100,9 @@ e carteira ficam para depois).
   ("Terça-feira, 8 de dezembro"). Botão "+ Nova tarefa" abre o modal de
   tarefa que já existe (prazo obrigatório; responsável vem como o usuário
   logado).
-- **Fila "Fazer hoje"** — itens do usuário logado, de várias fontes:
+- **Dois cartões separados (2026-12-08, pedido da usuária): Tarefas e
+  Avisos** (flags e pendências de churn). Cada um tem seus filtros, seu
+  "Ver todos" e sua mensagem de vazio. Itens do usuário logado:
   - **Tarefas abertas em que sou responsável:** prazo vencido = Urgente
     ("atrasada há X dias"); vence hoje = Prioridade ("vence hoje"); prazo
     futuro não entra.
@@ -114,14 +116,14 @@ e carteira ficam para depois).
     usuário; sem vínculo, pelo nome) — não a cópia do CSM gravada na flag.
   - Ordem: Urgente → Prioridade → Pendência; dentro do nível, mais dias
     primeiro.
-- **Linha:** checkbox (só tarefa) · etiqueta do nível · "Tarefa"/"Alerta" ·
-  cliente (abre a Ficha) · motivo · tempo · ação. Marcar o checkbox conclui
+- **Linha:** checkbox (só tarefa) · etiqueta do nível · cliente (abre a Ficha) · motivo · tempo · ação. Marcar o checkbox conclui
   a tarefa na hora (rota normal de concluir: avisa quem criou e, com
   cliente, entra no histórico da Ficha); a linha fica riscada e some.
-- **Filtros** em pílulas com contagem: Todos · Urgentes · Prioridades ·
-  Pendências · Tarefas. Máximo de 10 itens + "Ver todos".
-- **Vazio:** "Nada urgente hoje 🎉" quando não há Urgente nem Prioridade
-  (pendências continuam listadas).
+- **Filtros** em pílulas com contagem, em cada cartão: Todos · Urgentes ·
+  Prioridades · Pendências. Máximo de 10 itens por cartão + "Ver todos".
+- **Vazio:** "Nenhuma tarefa para hoje 🎉" / "Nenhum aviso urgente hoje 🎉"
+  quando o cartão não tem Urgente nem Prioridade (pendências continuam
+  listadas).
 - Etiquetas: Urgente #FCE8E6/#A32018, Prioridade #FFF1D6/#7A4A00, Pendência
   #EEF0F3/#434A57 (tema claro).
 

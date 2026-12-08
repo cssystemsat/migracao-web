@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
 import {
-  contagens, dataPorExtenso, filtrar, FILTROS, LIMITE_FILA, ROTULO_NIVEL, saudacao, type Filtro, type ItemFila,
+  BLOCOS, contagens, dataPorExtenso, doBloco, filtrar, FILTROS, LIMITE_FILA, ROTULO_NIVEL, saudacao, type Bloco, type Filtro,
+  type ItemFila,
 } from "./dados";
 
 // Meu painel (2026-12-08): tela inicial do usuário logado ("/"). Saudação +
@@ -28,8 +29,6 @@ const TEMPO_RISCADO_MS = 700;
 export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [nome, setNome] = useState("");
-  const [filtro, setFiltro] = useState<Filtro>("todos");
-  const [verTodos, setVerTodos] = useState(false);
   const [concluindo, setConcluindo] = useState<Set<string>>(new Set());
   const [tentativa, setTentativa] = useState(0);
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
@@ -75,10 +74,6 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   };
 
   const itens = estado.tipo === "ok" ? estado.itens : [];
-  const cont = contagens(itens);
-  const visiveis = filtrar(itens, filtro);
-  const mostrados = verTodos ? visiveis : visiveis.slice(0, LIMITE_FILA);
-  const nadaUrgente = estado.tipo === "ok" && cont.urgente + cont.prioridade === 0;
 
   return (
     <div className="meu-painel">
@@ -90,72 +85,90 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
         <Botao papel="primary" onClick={() => window.abrirModalTarefa?.({ aoSalvar: recarregar })}>+ Nova tarefa</Botao>
       </header>
 
-      <section className="meu-painel-card" aria-labelledby="fazer-hoje-titulo">
-        <div className="fazer-hoje-topo">
-          <h3 id="fazer-hoje-titulo">Fazer hoje</h3>
-          <div className="fazer-hoje-filtros" role="group" aria-label="Filtrar a fila">
-            {FILTROS.map((f) => (
-              <button key={f.valor} type="button" className={`fazer-hoje-pilula${filtro === f.valor ? " ativo" : ""}`}
-                aria-pressed={filtro === f.valor} onClick={() => { setFiltro(f.valor); setVerTodos(false); }}>
-                {f.rotulo} <span className="fazer-hoje-pilula-qtd">{cont[f.valor]}</span>
-              </button>
-            ))}
-          </div>
+      {estado.tipo === "carregando" && <p className="placeholder">Carregando…</p>}
+      {estado.tipo === "erro" && (
+        <div className="fazer-hoje-erro">
+          <p>{estado.mensagem}</p>
+          <Botao papel="secondary" tamanho="sm" onClick={recarregar}>Tentar de novo</Botao>
         </div>
-
-        {estado.tipo === "carregando" && <p className="placeholder">Carregando…</p>}
-        {estado.tipo === "erro" && (
-          <div className="fazer-hoje-erro">
-            <p>{estado.mensagem}</p>
-            <Botao papel="secondary" tamanho="sm" onClick={recarregar}>Tentar de novo</Botao>
-          </div>
-        )}
-        {nadaUrgente && <p className="fazer-hoje-vazio">Nada urgente hoje 🎉</p>}
-
-        {mostrados.length > 0 && (
-          <ul className="fazer-hoje-lista">
-            {mostrados.map((i) => {
-              const k = chave(i);
-              const feito = concluindo.has(k);
-              return (
-                <li key={k} className={`fazer-hoje-item${feito ? " concluindo" : ""}`} data-item={i.texto}>
-                  <span className="fazer-hoje-check">
-                    {i.tipo === "tarefa" && (
-                      <input type="checkbox" checked={feito} disabled={feito} onChange={() => concluir(i)}
-                        aria-label={`Concluir tarefa: ${i.texto}`} />
-                    )}
-                  </span>
-                  <span className={`fazer-hoje-nivel nivel-${i.nivel}`}>{ROTULO_NIVEL[i.nivel]}</span>
-                  <span className="fazer-hoje-tipo">{i.tipo === "tarefa" ? "Tarefa" : "Alerta"}</span>
-                  <span className="fazer-hoje-corpo">
-                    {i.cliente_nome && (
-                      i.idcentral
-                        ? <button type="button" className="fazer-hoje-cliente"
-                            onClick={() => window.abrirCaminhoApp?.(`/cliente/${i.idcentral}`)}>{i.cliente_nome}</button>
-                        : <span className="fazer-hoje-cliente">{i.cliente_nome}</span>
-                    )}
-                    <span className="fazer-hoje-texto" title={i.texto}>{i.texto}</span>
-                  </span>
-                  <span className={`fazer-hoje-tempo nivel-${i.nivel}`}>{i.rotulo_tempo}</span>
-                  {i.acao_label
-                    ? <Botao papel="secondary" tamanho="sm" onClick={() => agir(i)}>{i.acao_label}</Botao>
-                    : <span />}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {estado.tipo === "ok" && !visiveis.length && !nadaUrgente && (
-          <p className="placeholder">Nada neste filtro.</p>
-        )}
-        {visiveis.length > LIMITE_FILA && (
-          <div className="fazer-hoje-rodape">
-            <Botao papel="ghost" tamanho="sm" onClick={() => setVerTodos((v) => !v)}>
-              {verTodos ? "Ver menos" : `Ver todos (${visiveis.length})`}
-            </Botao>
-          </div>
-        )}
-      </section>
+      )}
+      {estado.tipo === "ok" && BLOCOS.map((b) => (
+        <BlocoFila key={b.valor} bloco={b.valor} titulo={b.titulo} vazio={b.vazio} itens={doBloco(itens, b.valor)}
+          concluindo={concluindo} aoConcluir={concluir} aoAgir={agir} />
+      ))}
     </div>
+  );
+}
+
+// Um cartão (Tarefas ou Avisos): filtros por nível, lista e "ver todos".
+function BlocoFila({ bloco, titulo, vazio, itens, concluindo, aoConcluir, aoAgir }: {
+  bloco: Bloco; titulo: string; vazio: string; itens: ItemFila[]; concluindo: Set<string>;
+  aoConcluir: (i: ItemFila) => void; aoAgir: (i: ItemFila) => void;
+}) {
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [verTodos, setVerTodos] = useState(false);
+  const cont = contagens(itens);
+  const visiveis = filtrar(itens, filtro);
+  const mostrados = verTodos ? visiveis : visiveis.slice(0, LIMITE_FILA);
+  const nadaUrgente = cont.urgente + cont.prioridade === 0;
+  const idTitulo = `fazer-hoje-${bloco}-titulo`;
+
+  return (
+    <section className="meu-painel-card" aria-labelledby={idTitulo}>
+      <div className="fazer-hoje-topo">
+        <h3 id={idTitulo}>{titulo}</h3>
+        <div className="fazer-hoje-filtros" role="group" aria-label={`Filtrar ${titulo.toLowerCase()}`}>
+          {FILTROS.map((f) => (
+            <button key={f.valor} type="button" className={`fazer-hoje-pilula${filtro === f.valor ? " ativo" : ""}`}
+              aria-pressed={filtro === f.valor} onClick={() => { setFiltro(f.valor); setVerTodos(false); }}>
+              {f.rotulo} <span className="fazer-hoje-pilula-qtd">{cont[f.valor]}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {nadaUrgente && filtro === "todos" && <p className="fazer-hoje-vazio">{vazio}</p>}
+
+      {mostrados.length > 0 && (
+        <ul className="fazer-hoje-lista">
+          {mostrados.map((i) => {
+            const k = chave(i);
+            const feito = concluindo.has(k);
+            return (
+              <li key={k} className={`fazer-hoje-item${feito ? " concluindo" : ""}`} data-item={i.texto}>
+                <span className="fazer-hoje-check">
+                  {i.tipo === "tarefa" && (
+                    <input type="checkbox" checked={feito} disabled={feito} onChange={() => aoConcluir(i)}
+                      aria-label={`Concluir tarefa: ${i.texto}`} />
+                  )}
+                </span>
+                <span className={`fazer-hoje-nivel nivel-${i.nivel}`}>{ROTULO_NIVEL[i.nivel]}</span>
+                <span className="fazer-hoje-corpo">
+                  {i.cliente_nome && (
+                    i.idcentral
+                      ? <button type="button" className="fazer-hoje-cliente"
+                          onClick={() => window.abrirCaminhoApp?.(`/cliente/${i.idcentral}`)}>{i.cliente_nome}</button>
+                      : <span className="fazer-hoje-cliente">{i.cliente_nome}</span>
+                  )}
+                  <span className="fazer-hoje-texto" title={i.texto}>{i.texto}</span>
+                </span>
+                <span className={`fazer-hoje-tempo nivel-${i.nivel}`}>{i.rotulo_tempo}</span>
+                {i.acao_label
+                  ? <Botao papel="secondary" tamanho="sm" onClick={() => aoAgir(i)}>{i.acao_label}</Botao>
+                  : <span />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {!visiveis.length && !(nadaUrgente && filtro === "todos") && <p className="placeholder">Nada neste filtro.</p>}
+      {visiveis.length > LIMITE_FILA && (
+        <div className="fazer-hoje-rodape">
+          <Botao papel="ghost" tamanho="sm" onClick={() => setVerTodos((v) => !v)}>
+            {verTodos ? "Ver menos" : `Ver todos (${visiveis.length})`}
+          </Botao>
+        </div>
+      )}
+    </section>
   );
 }

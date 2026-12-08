@@ -17,20 +17,30 @@ export type ItemFila = {
   ref_id: number | null;
 };
 
-export type Filtro = "todos" | "urgente" | "prioridade" | "pendencia" | "tarefa";
+// Tarefas e avisos (flags/churn) ficam em cartões separados (2026-12-08, pedido
+// da usuária); cada cartão filtra só por nível.
+export type Bloco = "tarefa" | "alerta";
+export const BLOCOS: { valor: Bloco; titulo: string; vazio: string }[] = [
+  { valor: "tarefa", titulo: "Tarefas", vazio: "Nenhuma tarefa para hoje 🎉" },
+  { valor: "alerta", titulo: "Avisos", vazio: "Nenhum aviso urgente hoje 🎉" },
+];
+
+export type Filtro = "todos" | "urgente" | "prioridade" | "pendencia";
 export const FILTROS: { valor: Filtro; rotulo: string }[] = [
   { valor: "todos", rotulo: "Todos" },
   { valor: "urgente", rotulo: "Urgentes" },
   { valor: "prioridade", rotulo: "Prioridades" },
   { valor: "pendencia", rotulo: "Pendências" },
-  { valor: "tarefa", rotulo: "Tarefas" },
 ];
 export const ROTULO_NIVEL: Record<Nivel, string> = { urgente: "Urgente", prioridade: "Prioridade", pendencia: "Pendência" };
 export const LIMITE_FILA = 10;
 
+export function doBloco(itens: ItemFila[], b: Bloco) {
+  return itens.filter((i) => i.tipo === b);
+}
+
 export function filtrar(itens: ItemFila[], f: Filtro) {
   if (f === "todos") return itens;
-  if (f === "tarefa") return itens.filter((i) => i.tipo === "tarefa");
   return itens.filter((i) => i.nivel === f);
 }
 

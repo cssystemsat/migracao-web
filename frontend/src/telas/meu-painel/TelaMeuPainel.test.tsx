@@ -41,7 +41,7 @@ describe("dados do Meu painel", () => {
 describe("TelaMeuPainel", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("saudação com o primeiro nome, fila com etiquetas e contagens nos filtros", async () => {
+  it("saudação, tarefas e avisos em cartões separados, cada um com seus filtros", async () => {
     simular([
       item("urgente", "tarefa", "Ligar para o financeiro", { rotulo_tempo: "atrasada há 3 dias" }),
       item("prioridade", "alerta", "Flag aberta há 2 dias, ainda sem desfecho", { acao_label: "Abrir flag" }),
@@ -50,20 +50,24 @@ describe("TelaMeuPainel", () => {
     render(<TelaMeuPainel agora={MANHA} />);
     expect(await screen.findByText("Bom dia, Ana")).toBeInTheDocument();
     expect(screen.getByText("Terça-feira, 8 de dezembro")).toBeInTheDocument();
+    const tarefas = screen.getByRole("region", { name: "Tarefas" });
+    const avisos = screen.getByRole("region", { name: "Avisos" });
+    expect(within(tarefas).getByText("Ligar para o financeiro")).toBeInTheDocument();
+    expect(within(tarefas).queryByText(/Flag aberta/)).toBeNull();
+    expect(within(avisos).getByText(/Flag aberta/)).toBeInTheDocument();
     const linha = screen.getByText("Ligar para o financeiro").closest("li")!;
     expect(within(linha).getByText("Urgente")).toHaveClass("nivel-urgente");
-    expect(within(linha).getByText("Tarefa")).toBeInTheDocument();
     expect(within(linha).getByText("atrasada há 3 dias")).toBeInTheDocument();
     expect(within(linha).getByRole("checkbox")).toBeInTheDocument();
     // alerta não tem checkbox
     expect(within(screen.getByText(/Flag aberta/).closest("li")!).queryByRole("checkbox")).toBeNull();
-    expect(screen.getByRole("button", { name: "Todos 3" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Pendências 1" }));
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(within(tarefas).getByRole("button", { name: "Todos 1" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(avisos).getByRole("button", { name: "Todos 2" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(within(avisos).getByRole("button", { name: "Pendências 1" }));
+    expect(within(avisos).getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByText("Churn sem motivo")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Tarefas 1" }));
-    expect(screen.getByText("Ligar para o financeiro")).toBeInTheDocument();
-    expect(screen.queryByText("Churn sem motivo")).toBeNull();
+    // o filtro de um cartão não mexe no outro
+    expect(within(tarefas).getByText("Ligar para o financeiro")).toBeInTheDocument();
   });
 
   it("concluir tarefa: risca na hora e some, sem recarregar", async () => {
@@ -89,10 +93,11 @@ describe("TelaMeuPainel", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(12);
   });
 
-  it("sem urgentes nem prioridades: Nada urgente hoje (pendências continuam)", async () => {
+  it("sem urgentes nem prioridades: mensagem de vazio por cartão (pendências continuam)", async () => {
     simular([item("pendencia", "alerta", "Churn sem boleto", { origem: "churn" })]);
     render(<TelaMeuPainel agora={MANHA} />);
-    expect(await screen.findByText("Nada urgente hoje 🎉")).toBeInTheDocument();
+    expect(await screen.findByText("Nenhum aviso urgente hoje 🎉")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma tarefa para hoje 🎉")).toBeInTheDocument();
     expect(screen.getByText("Churn sem boleto")).toBeInTheDocument();
   });
 
@@ -101,7 +106,7 @@ describe("TelaMeuPainel", () => {
     const abrir = vi.fn();
     window.abrirModalTarefa = abrir;
     render(<TelaMeuPainel agora={MANHA} />);
-    await screen.findByText("Nada urgente hoje 🎉");
+    await screen.findByText("Nenhuma tarefa para hoje 🎉");
     fireEvent.click(screen.getByRole("button", { name: "+ Nova tarefa" }));
     expect(abrir).toHaveBeenCalledWith({ aoSalvar: expect.any(Function) });
     delete window.abrirModalTarefa;

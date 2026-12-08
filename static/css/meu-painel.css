@@ -35,7 +35,7 @@
 
 .fazer-hoje-lista { list-style: none; margin: 0; padding: 0; }
 .fazer-hoje-item {
-  display: grid; grid-template-columns: 20px auto auto minmax(0, 1fr) auto auto; align-items: center;
+  display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto auto; align-items: center;
   gap: var(--esp-3); padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200);
   transition: opacity 0.3s ease;
 }
@@ -48,7 +48,6 @@
 .fazer-hoje-nivel.nivel-urgente { background: var(--nivel-urgente-bg); color: var(--nivel-urgente-tx); }
 .fazer-hoje-nivel.nivel-prioridade { background: var(--nivel-prioridade-bg); color: var(--nivel-prioridade-tx); }
 .fazer-hoje-nivel.nivel-pendencia { background: var(--nivel-pendencia-bg); color: var(--nivel-pendencia-tx); }
-.fazer-hoje-tipo { padding: 1px var(--esp-2); border: 1px solid var(--cinza-200); border-radius: 9999px; font-size: 11px; color: var(--cinza-500); white-space: nowrap; }
 
 .fazer-hoje-corpo { display: flex; align-items: baseline; gap: var(--esp-2); min-width: 0; }
 .fazer-hoje-cliente { flex-shrink: 0; max-width: 40%; padding: 0; border: none; background: none; color: var(--cinza-900); font-weight: 600; font-size: 14px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

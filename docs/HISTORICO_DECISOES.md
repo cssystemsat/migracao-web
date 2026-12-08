@@ -2349,3 +2349,11 @@ importação continuam exigindo a confirmação.
   carteira do usuário logado (antes: todos os clientes ativos), com a regra
   de carteira dos contatos. Sem nome de responsável (ex.: admin), o card
   some, como os painéis da coluna lateral.
+
+## Meu painel: Tarefas e Avisos separados (2026-12-08)
+
+Pedido da usuária: a fila única "Fazer hoje" misturava tarefas com alertas
+de flag/churn. Agora são dois cartões (Tarefas e Avisos), cada um com os
+filtros por nível; o filtro "Tarefas" e o rótulo "Tarefa"/"Alerta" da linha
+saíram (o cartão já diz o que é). A API (`/api/meu-painel/fila`) não mudou:
+a separação é pelo campo `tipo` no front (`dados.ts`, `doBloco`).
