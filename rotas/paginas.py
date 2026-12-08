@@ -81,6 +81,12 @@ def index():
 # funcionar entre as telas em vez de cair na tela de login. Cada uma tem seu
 # próprio endpoint (em vez de todas empilhadas em "index") pra não confundir
 # os "url_for('paginas.index')" já usados nos redirects de login.
+@bp.route("/dashboard")
+def tela_dashboard():
+    # "/" virou o Meu painel (2026-12-08); o Dashboard mora aqui.
+    return _renderizar_shell()
+
+
 @bp.route("/implantacao")
 def tela_implantacao():
     return _renderizar_shell()

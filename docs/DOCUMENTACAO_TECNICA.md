@@ -782,6 +782,24 @@ mudar a escala, alterar só essa variável.
   - **Testes:** `cd frontend && npm test` (Vitest + Testing Library) e
     `npm run typecheck`. A suíte Python não depende do Node.
 
+## Meu painel (2026-12-08)
+
+- **Código:** `meu_painel_sql.py` (fila "Fazer hoje"), `rotas/meu_painel.py`
+  (`GET /api/meu-painel/fila` → `{itens, primeiro_nome, hoje}`), tela React
+  `frontend/src/telas/meu-painel/` (`window.montarTelaMeuPainel`, container
+  `#meu-painel-raiz`, tela `meu-painel` no roteador), `static/css/meu-painel.css`.
+- **Fontes:** cada uma é `fonte_<nome>(sessao, usuario, hoje) -> [item]`,
+  registrada em `FONTES`; fonte nova = função + uma linha. Limites em
+  constantes no topo (`FLAG_DIAS_URGENTE = 7`). Item: `tipo, nivel, origem,
+  cliente_id, cliente_nome, idcentral, texto, dias, rotulo_tempo,
+  acao_label, acao_url, ref_id`.
+- **Sem tabela nova:** usa `tarefas` (prazo = `data_limite`), `flags`,
+  `cliente_churn` e `clientes`. Concluir usa `POST /api/tarefas/<id>/concluir`.
+- **Rotas de tela:** `/` = Meu painel (`TELA_INICIAL` em navegacao.js);
+  Dashboard em `/dashboard` (rota nova em rotas/paginas.py). Ponte para o
+  React abrir telas por URL: `window.abrirCaminhoApp(caminho)`.
+- **Dados de exemplo (local):** `python -m scripts.dev.exemplos_meu_painel`.
+
 ## Telas React (frontend/) (2026-12-06)
 
 - **Estrutura:** `frontend/` com `package.json` próprio (Vite + React +

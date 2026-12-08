@@ -2283,3 +2283,20 @@ localizava o cliente pelo nome e não guardava histórico. Regras em
   - "Meta: Atingida" = as três métricas na meta;
   - botão de contato nesta entrega: Ficha, Dashboard e página Contatos (não
     entrou nas listas de Clientes/Controle de Marcos).
+
+## 2026-12-08 — Meu painel como tela inicial
+
+- "/" passa a ser o **Meu painel** (saudação + fila "Fazer hoje"); o
+  Dashboard foi para `/dashboard` sem outra mudança. Logo, "Central CRC" e os
+  "Voltar" que iam ao Dashboard agora vão à tela inicial.
+- **Tarefas:** reaproveita a tabela, rotas e modal existentes. Prazo
+  continua obrigatório (não mexer no prazo opcional); responsável vem como o
+  usuário logado. Concluir pela fila usa a rota normal (notifica quem criou e
+  grava no histórico da Ficha).
+- **"Meus clientes" = CSM atual** do cliente (id do usuário; sem vínculo,
+  pelo nome), não a cópia do CSM gravada na flag, que fica velha quando a
+  carteira é transferida.
+- **Pendência de Código IdCentral fora desta etapa**: só admin grava o
+  campo, então viraria pendência que o analista não resolve. `idcentral` em
+  si é obrigatório e único — nunca falta.
+- **Tela em React** (ilha), seguindo "tela nova nasce em React".

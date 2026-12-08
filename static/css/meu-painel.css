@@ -1,0 +1,71 @@
+/* Meu painel (2026-12-08) — tela inicial, React em
+   frontend/src/telas/meu-painel/. Cores das etiquetas de nível definidas
+   pela usuária (claro); no escuro, as mesmas famílias com fundo translúcido. */
+:root {
+  --nivel-urgente-bg: #FCE8E6; --nivel-urgente-tx: #A32018;
+  --nivel-prioridade-bg: #FFF1D6; --nivel-prioridade-tx: #7A4A00;
+  --nivel-pendencia-bg: #EEF0F3; --nivel-pendencia-tx: #434A57;
+}
+:root[data-theme="dark"] {
+  --nivel-urgente-bg: rgba(248, 113, 113, 0.18); --nivel-urgente-tx: #fca5a5;
+  --nivel-prioridade-bg: rgba(251, 191, 36, 0.18); --nivel-prioridade-tx: #fcd34d;
+  --nivel-pendencia-bg: rgba(148, 163, 184, 0.18); --nivel-pendencia-tx: #cbd5e1;
+}
+
+.meu-painel { display: flex; flex-direction: column; gap: var(--esp-5); }
+.meu-painel-cabecalho { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--esp-4); flex-wrap: wrap; }
+/* O CSS global esconde <h2> das telas (título fica na topbar); a saudação é conteúdo. */
+#tela-meu-painel .meu-painel-saudacao { display: block; margin: 0; font-size: 22px; font-weight: 600; color: var(--cinza-900); }
+.meu-painel-data { margin: var(--esp-1) 0 0; color: var(--cinza-500); font-size: 14px; }
+
+.meu-painel-card {
+  padding: var(--esp-4) var(--esp-5); background: var(--painel);
+  border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-card);
+}
+.fazer-hoje-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); flex-wrap: wrap; margin-bottom: var(--esp-3); }
+.fazer-hoje-topo h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--cinza-900); }
+.fazer-hoje-filtros { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.fazer-hoje-pilula {
+  display: inline-flex; align-items: center; gap: var(--esp-1); height: 28px; padding: 0 var(--esp-3);
+  border: 1px solid var(--cinza-200); border-radius: 9999px; background: var(--painel); color: var(--cinza-700); font-size: 13px;
+}
+.fazer-hoje-pilula:hover:not(:disabled) { background: var(--cinza-100); }
+.fazer-hoje-pilula.ativo { background: var(--cinza-900); border-color: var(--cinza-900); color: var(--painel); }
+.fazer-hoje-pilula-qtd { font-weight: 600; }
+
+.fazer-hoje-lista { list-style: none; margin: 0; padding: 0; }
+.fazer-hoje-item {
+  display: grid; grid-template-columns: 20px auto auto minmax(0, 1fr) auto auto; align-items: center;
+  gap: var(--esp-3); padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200);
+  transition: opacity 0.3s ease;
+}
+.fazer-hoje-item:first-child { border-top: none; }
+.fazer-hoje-item.concluindo { opacity: 0.55; }
+.fazer-hoje-item.concluindo .fazer-hoje-corpo { text-decoration: line-through; }
+.fazer-hoje-check input { margin: 0; width: 16px; height: 16px; cursor: pointer; }
+
+.fazer-hoje-nivel { padding: 2px var(--esp-2); border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.fazer-hoje-nivel.nivel-urgente { background: var(--nivel-urgente-bg); color: var(--nivel-urgente-tx); }
+.fazer-hoje-nivel.nivel-prioridade { background: var(--nivel-prioridade-bg); color: var(--nivel-prioridade-tx); }
+.fazer-hoje-nivel.nivel-pendencia { background: var(--nivel-pendencia-bg); color: var(--nivel-pendencia-tx); }
+.fazer-hoje-tipo { padding: 1px var(--esp-2); border: 1px solid var(--cinza-200); border-radius: 9999px; font-size: 11px; color: var(--cinza-500); white-space: nowrap; }
+
+.fazer-hoje-corpo { display: flex; align-items: baseline; gap: var(--esp-2); min-width: 0; }
+.fazer-hoje-cliente { flex-shrink: 0; max-width: 40%; padding: 0; border: none; background: none; color: var(--cinza-900); font-weight: 600; font-size: 14px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.fazer-hoje-cliente:hover { text-decoration: underline; }
+.fazer-hoje-texto { min-width: 0; color: var(--cinza-700); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fazer-hoje-tempo { font-size: 12px; color: var(--cinza-500); white-space: nowrap; text-align: right; }
+.fazer-hoje-tempo.nivel-urgente { color: var(--nivel-urgente-tx); }
+
+.fazer-hoje-vazio { margin: var(--esp-2) 0 var(--esp-3); font-size: 15px; color: var(--cinza-700); }
+.fazer-hoje-erro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-2); }
+.fazer-hoje-erro p { margin: 0; color: var(--cinza-700); }
+.fazer-hoje-rodape { display: flex; justify-content: center; margin-top: var(--esp-2); }
+
+/* Tela estreita: a linha vira flex com quebra; o corpo ocupa a linha toda. */
+@media (max-width: 720px) {
+  .fazer-hoje-item { display: flex; flex-wrap: wrap; row-gap: var(--esp-1); }
+  .fazer-hoje-corpo { order: -1; flex: 1 0 100%; flex-wrap: wrap; }
+  .fazer-hoje-check:empty { display: none; }
+  .fazer-hoje-tempo { margin-left: auto; }
+}

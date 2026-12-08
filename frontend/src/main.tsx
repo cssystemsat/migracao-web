@@ -15,6 +15,7 @@ declare global {
     montarTelaDashboardCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
     montarTelaAppPersonalizado?: MontarTela;
+    montarTelaMeuPainel?: MontarTela;
   }
 }
 
@@ -36,6 +37,12 @@ window.montarTelaContatos = async (container) => {
 window.montarTelaAppPersonalizado = async (container) => {
   const { montarAppPersonalizado } = await import("./telas/app-personalizado/TelaAppPersonalizado.montar");
   montarAppPersonalizado(container);
+};
+
+// Meu painel: tela inicial ("/").
+window.montarTelaMeuPainel = async (container) => {
+  const { montarMeuPainel } = await import("./telas/meu-painel/TelaMeuPainel.montar");
+  montarMeuPainel(container);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

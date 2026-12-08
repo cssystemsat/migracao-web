@@ -89,6 +89,7 @@ Object.entries(SIDEBAR_GRUPOS).forEach(([nome, grupo]) => {
 // aplicável, chama a MESMA função que a tela antiga já usava pra carregar os
 // dados — nenhuma lógica de carregamento foi duplicada ou reescrita aqui.
 const TELAS_NAV = {
+  "meu-painel": el("tela-meu-painel"),
   dashboard: el("tela-dashboard"),
   "dashboard-implantacao": el("tela-dashboard-implantacao"),
   "dashboard-onboarding": el("tela-dashboard-onboarding"),
@@ -115,6 +116,7 @@ const TELAS_NAV = {
   configuracoes: el("tela-configuracoes"),
 };
 const NAV_BOTOES = {
+  "meu-painel": el("nav-meu-painel"),
   dashboard: el("nav-dashboard"),
   feed: el("nav-feed"),
   equipe: el("nav-equipe"),
@@ -171,8 +173,11 @@ const sidebarRaiz = el("sidebar-raiz");
 // do Cliente usa "/cliente/<idcentral>" (prefixo, não mapa fixo, já que o
 // idcentral muda por cliente). É isso que faz o botão Voltar/Avançar do
 // navegador funcionar entre as telas em vez de cair direto na tela de login.
+// Tela inicial (2026-12-08): Meu painel em "/"; o Dashboard foi para /dashboard.
+const TELA_INICIAL = "meu-painel";
 const CAMINHO_POR_TELA = {
-  dashboard: "/",
+  "meu-painel": "/",
+  dashboard: "/dashboard",
   feed: "/feed",
   equipe: "/equipe",
   "quadro-tarefas": "/equipe/tarefas",
@@ -197,7 +202,8 @@ const CAMINHO_POR_TELA = {
   configuracoes: "/configuracoes",
 };
 const TELA_POR_CAMINHO_RAIZ = {
-  "/": "dashboard",
+  "/": "meu-painel",
+  "/dashboard": "dashboard",
   "/feed": "feed",
   "/equipe": "equipe",
   "/equipe/tarefas": "quadro-tarefas",
@@ -334,7 +340,7 @@ function resolverCaminho(caminho) {
   if (mFerramentas && FERRAMENTAS_SUBTELAS[mFerramentas[1]]) return { tela: "ferramentas", sub: mFerramentas[1] };
   const mConfig = caminho.match(/^\/configuracoes\/([^/]+)$/);
   if (mConfig && CONFIG_PAINEIS_VALIDOS.includes(mConfig[1])) return { tela: "configuracoes", sub: mConfig[1] };
-  return { tela: TELA_POR_CAMINHO_RAIZ[caminho] || "dashboard" };
+  return { tela: TELA_POR_CAMINHO_RAIZ[caminho] || TELA_INICIAL };
 }
 
 // Rastreia a tela atual só pra saber quando a navegação está SAINDO da
@@ -514,6 +520,7 @@ document.addEventListener("keydown", (e) => {
 // "Ferramentas Auxiliares › Envio de Comandos", com o primeiro nível clicável.
 const topbarTitulo = el("topbar-titulo");
 const TITULO_TOPBAR_POR_TELA = {
+  "meu-painel": "Meu painel",
   dashboard: "Dashboard",
   feed: "Feed",
   equipe: "Pessoas",
@@ -582,7 +589,7 @@ function irParaTela(tela, opcoes) {
   // mas isso aqui barra navegação direta (voltar/avançar do navegador,
   // URL digitada) tentando cair nessa tela sem ser admin. O backend também
   // barra (GET /configuracoes), essa é só a camada de UI.
-  if (tela === "configuracoes" && USUARIO_PERFIL_ATUAL !== "adm") tela = "dashboard";
+  if (tela === "configuracoes" && USUARIO_PERFIL_ATUAL !== "adm") tela = TELA_INICIAL;
 
   const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
   const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
@@ -691,6 +698,7 @@ function irParaTela(tela, opcoes) {
   atualizarSidebarVoltar();
   if (tela === "implantacao") { atualizarSaidaHeader("Controle de Marcos", false); carregarImplantacaoClientes(); }
   if (tela === "migracao") { atualizarSaidaHeader("Controle de Migração", false); carregarClientesMigracao(); }
+  if (tela === "meu-painel") montarIlhaReact("MeuPainel", "meu-painel-raiz");
   if (tela === "dashboard") carregarDashboardNovo();
   if (tela === "dashboard-implantacao") carregarDashboardImplantacao();
   if (tela === "dashboard-onboarding") carregarDashboardOnboarding();
@@ -744,13 +752,13 @@ function destinoVoltar() {
     }
     return { tela: "ferramentas" };
   }
-  if (telaNavAtual === "ficha") return { tela: fichaOrigem || "dashboard" };
-  if (telaNavAtual === "minha-conta") return { tela: "dashboard" };
-  if (telaNavAtual === "notificacoes") return { tela: "dashboard" };
+  if (telaNavAtual === "ficha") return { tela: fichaOrigem || TELA_INICIAL };
+  if (telaNavAtual === "minha-conta") return { tela: TELA_INICIAL };
+  if (telaNavAtual === "notificacoes") return { tela: TELA_INICIAL };
   // Painel aberto (Usuários/Templates/Integrações) volta pros cards de
   // Configurações; dos cards, volta pro Dashboard.
   if (telaNavAtual === "configuracoes") {
-    return configPainelAtual !== "inicio" ? { tela: "configuracoes", sub: "inicio" } : { tela: "dashboard" };
+    return configPainelAtual !== "inicio" ? { tela: "configuracoes", sub: "inicio" } : { tela: TELA_INICIAL };
   }
   return null;
 }
@@ -758,15 +766,15 @@ function destinoVoltar() {
 function atualizarSidebarVoltar() {
   const destino = destinoVoltar();
   // Na Ficha o "Voltar" some: o breadcrumb "Clientes / NOME" já faz isso.
-  const naTelaInicial = telaNavAtual === "dashboard" || telaNavAtual === "ficha";
+  const naTelaInicial = telaNavAtual === TELA_INICIAL || telaNavAtual === "dashboard" || telaNavAtual === "ficha";
   sidebarVoltar.classList.toggle("sidebar-voltar-invisivel", naTelaInicial);
   sidebarVoltar.setAttribute("aria-hidden", String(naTelaInicial));
   sidebarVoltar.tabIndex = naTelaInicial ? -1 : 0;
   const temPaginaAnterior = Number.isInteger(history.state?.indiceHistoricoApp)
     && history.state.indiceHistoricoApp > 0;
   const tituloDestino = destino
-    ? (destino.tela === "ferramentas" && TITULO_TOPBAR_POR_SUB[destino.sub]) || TITULO_TOPBAR_POR_TELA[destino.tela] || "Dashboard"
-    : "Dashboard";
+    ? (destino.tela === "ferramentas" && TITULO_TOPBAR_POR_SUB[destino.sub]) || TITULO_TOPBAR_POR_TELA[destino.tela] || "Meu painel"
+    : "Meu painel";
   const titulo = temPaginaAnterior ? "a página anterior" : tituloDestino;
   sidebarVoltar.title = `Voltar para ${titulo}`;
   sidebarVoltar.setAttribute("aria-label", `Voltar para ${titulo}`);
@@ -779,7 +787,7 @@ sidebarVoltar.addEventListener("click", () => {
     return;
   }
   const destino = destinoVoltar();
-  irParaTela(destino?.tela || "dashboard", { sub: destino?.sub });
+  irParaTela(destino?.tela || TELA_INICIAL, { sub: destino?.sub });
 });
 
 // "Clientes" no breadcrumb da topbar (só aparece na Ficha) volta pra tela de
@@ -787,17 +795,19 @@ sidebarVoltar.addEventListener("click", () => {
 topbarBreadcrumbRaiz.addEventListener("click", (ev) => {
   ev.preventDefault();
   if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela(telaNavAtual === "ficha" ? (fichaOrigem || FICHA_ORIGEM_PADRAO) : "dashboard");
+  irParaTela(telaNavAtual === "ficha" ? (fichaOrigem || FICHA_ORIGEM_PADRAO) : TELA_INICIAL);
 });
-// Central CRC leva ao Dashboard e protege o checklist de marcos não salvo.
+// Central CRC e o logo levam à tela inicial (Meu painel) e protegem o
+// checklist de marcos não salvo.
 el("topbar-central-crc").addEventListener("click", () => {
   if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela("dashboard");
+  irParaTela(TELA_INICIAL);
 });
 el("sidebar-marca-btn").addEventListener("click", () => {
   if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela("dashboard");
+  irParaTela(TELA_INICIAL);
 });
+NAV_BOTOES["meu-painel"].addEventListener("click", () => irParaTela("meu-painel"));
 NAV_BOTOES.dashboard.addEventListener("click", () => irParaTela("dashboard"));
 NAV_BOTOES["dashboard-implantacao"].addEventListener("click", () => irParaTela("dashboard-implantacao"));
 NAV_BOTOES["dashboard-onboarding"].addEventListener("click", () => irParaTela("dashboard-onboarding"));
@@ -813,6 +823,20 @@ NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"))
 NAV_BOTOES["contatos-crm"].addEventListener("click", () => irParaTela("contatos-crm"));
 NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
 NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
+
+// Abre uma tela do app a partir de um caminho ("/cliente/123/churn",
+// "/crm/flags"...) — usado pelas telas React (ex.: ações da fila do Meu
+// painel), que só conhecem a URL. Ficha entra pelo irParaFicha (origem certa).
+window.abrirCaminhoApp = (caminho) => {
+  const r = resolverCaminho(caminho);
+  if (r.tela === "ficha") {
+    if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
+    const origem = NAV_BOTOES[telaNavAtual] ? telaNavAtual : FICHA_ORIGEM_PADRAO;
+    irParaTela("ficha", { idcentral: r.idcentral, origem, sub: r.sub });
+    return;
+  }
+  irParaTela(r.tela, { sub: r.sub, usuarioId: r.usuarioId });
+};
 
 // Voltar/Avançar do navegador: não empurra uma URL nova, só reflete a que já
 // está na barra de endereço (ou o estado salvo no pushState, se houver).

@@ -88,10 +88,48 @@
   Histórico (ver "Controle de Migração"). Migração **nunca cria cliente**: é
   sempre adicionada a um cliente já cadastrado.
 
+## Meu painel (2026-12-08) — tela inicial
+
+Tela inicial depois do login (`/`), primeiro item do menu lateral; o logo e
+o "Central CRC" do topo levam a ela. Personalizada para o usuário logado.
+Primeira etapa: saudação + fila "Fazer hoje" (clientes sem contato, atenção
+e carteira ficam para depois).
+
+- **Saudação:** "Bom dia" (até 11h59) / "Boa tarde" (até 17h59) / "Boa
+  noite" + primeiro nome, pela hora de São Paulo; abaixo, a data por extenso
+  ("Terça-feira, 8 de dezembro"). Botão "+ Nova tarefa" abre o modal de
+  tarefa que já existe (prazo obrigatório; responsável vem como o usuário
+  logado).
+- **Fila "Fazer hoje"** — itens do usuário logado, de várias fontes:
+  - **Tarefas abertas em que sou responsável:** prazo vencido = Urgente
+    ("atrasada há X dias"); vence hoje = Prioridade ("vence hoje"); prazo
+    futuro não entra.
+  - **Flags abertas dos meus clientes** (ativos): aberta há 7 dias ou mais =
+    Urgente, menos = Prioridade; "Flag aberta há X dias, ainda sem
+    desfecho", ação "Abrir flag".
+  - **Pendências:** churn registrado sem motivo ou sem boleto ("Completar
+    churn", abre a aba Churn da Ficha). Cliente sem Código IdCentral ficou
+    fora desta etapa (decisão da usuária).
+  - "Meus clientes" = clientes em que sou o **CSM atual** (pelo id do
+    usuário; sem vínculo, pelo nome) — não a cópia do CSM gravada na flag.
+  - Ordem: Urgente → Prioridade → Pendência; dentro do nível, mais dias
+    primeiro.
+- **Linha:** checkbox (só tarefa) · etiqueta do nível · "Tarefa"/"Alerta" ·
+  cliente (abre a Ficha) · motivo · tempo · ação. Marcar o checkbox conclui
+  a tarefa na hora (rota normal de concluir: avisa quem criou e, com
+  cliente, entra no histórico da Ficha); a linha fica riscada e some.
+- **Filtros** em pílulas com contagem: Todos · Urgentes · Prioridades ·
+  Pendências · Tarefas. Máximo de 10 itens + "Ver todos".
+- **Vazio:** "Nada urgente hoje 🎉" quando não há Urgente nem Prioridade
+  (pendências continuam listadas).
+- Etiquetas: Urgente #FCE8E6/#A32018, Prioridade #FFF1D6/#7A4A00, Pendência
+  #EEF0F3/#434A57 (tema claro).
+
 ## Dashboard
 
-Tela inicial com acesso rápido às três grandes áreas: Controle de
-Implantação, Controle de Migração e Ferramentas Auxiliares.
+Acesso rápido às três grandes áreas: Controle de Implantação, Controle de
+Migração e Ferramentas Auxiliares. Desde 2026-12-08 fica em `/dashboard`
+(a tela inicial passou a ser o Meu painel).
 
 ## CRM
 
