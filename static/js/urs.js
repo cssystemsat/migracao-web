@@ -214,7 +214,9 @@ async function vincularBaseUrs(baseSsx, cliente, msg) {
 // ---------------------------------------------------------------------------
 // Mesmo padrão de carregarWootricFicha: carrega em segundo plano depois de
 // a Ficha abrir; null = carregando, "erro" = falhou.
-const URS_PERIODOS = [7, 30, 90];
+// "tudo" = desde a primeira medição. O mesmo período vale para o gráfico
+// "Evolução de URs" da seção Evolução (um seletor só para os dois).
+const URS_PERIODOS = [7, 30, 90, "tudo"];
 const URS_DIAS_SEM_VARIACAO = 7;
 let fichaUrsAtual = null;
 let fichaUrsCrescimento = null;
@@ -245,6 +247,7 @@ async function trocarPeriodoUrsFicha(dias) {
   fichaUrsPeriodo = dias;
   fichaUrsCrescimento = null;
   atualizarFichaAposSegundoPlano("urs", []);
+  atualizarPeriodoEvolucaoFicha(clienteId, dias);
   try {
     const r = await parseJsonResponse(await fetch(`/api/clientes/${clienteId}/urs/crescimento?dias=${dias}`));
     if (fichaUrsClienteId !== clienteId || fichaUrsPeriodo !== dias) return;
@@ -378,7 +381,7 @@ function construirFichaUrsCrescimento(c) {
   URS_PERIODOS.forEach((dias) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = `${dias} dias`;
+    b.textContent = dias === "tudo" ? "Tudo" : `${dias} dias`;
     b.className = dias === fichaUrsPeriodo ? "ativo" : "";
     b.setAttribute("aria-pressed", String(dias === fichaUrsPeriodo));
     b.addEventListener("click", () => { if (dias !== fichaUrsPeriodo) trocarPeriodoUrsFicha(dias); });

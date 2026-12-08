@@ -151,6 +151,48 @@ class CrescimentoTest(unittest.TestCase):
         self.assertEqual((r["situacao"], r["pct_real"]), ("queda", None))
 
 
+    def test_tudo_comeca_na_primeira_medicao(self):
+        r = self.calc([(date(2025, 1, 1), 50, 40), (date(2026, 11, 1), 100, 80), (date(2026, 12, 30), 150, 105)],
+                      dias=None)
+        self.assertEqual((r["inicio_data"], r["crescimento_base"], r["crescimento_real"]), ("2025-01-01", 100, 65))
+
+
+def med(data, total, hoje, pct=None):
+    return {"data": data, "total": total, "atualizadas_hoje": hoje, "pct_desatualizadas": pct}
+
+
+class SerieEvolucaoTest(unittest.TestCase):
+    HOJE = date(2026, 12, 31)
+
+    def serie(self, medicoes, dias=30):
+        return urs_sql.serie_evolucao_urs(medicoes, dias=dias, hoje=self.HOJE)
+
+    def test_sem_medicao_serie_vazia(self):
+        self.assertEqual(self.serie([])["pontos"], [])
+
+    def test_degrau_ancora_no_inicio_e_estende_ate_hoje(self):
+        r = self.serie([med("2026-11-20", 100, 80, 20.0), med("2026-12-10", 120, 90, 25.0),
+                        med("2026-10-01", 90, 90)])
+        datas = [(p["data"], p["medido_em"]) for p in r["pontos"]]
+        # Âncora em 01/12 com o valor de 20/11; medição real; extensão até hoje.
+        self.assertEqual(datas, [("2026-12-01", "2026-11-20"), ("2026-12-10", "2026-12-10"),
+                                 ("2026-12-31", "2026-12-10")])
+        self.assertEqual(r["medicoes"], 1)
+        p = r["pontos"][1]
+        self.assertEqual((p["total"], p["atualizadas"], p["sem_comunicacao"], p["pct_desatualizadas"]),
+                         (120, 90, 30, 25.0))
+
+    def test_so_medicao_antiga_vira_linha_reta_na_janela(self):
+        r = self.serie([med("2026-10-01", 90, 70)], dias=7)
+        self.assertEqual([(p["data"], p["total"]) for p in r["pontos"]], [("2026-12-24", 90), ("2026-12-31", 90)])
+        self.assertEqual(r["medicoes"], 0)
+
+    def test_tudo_sem_ancora(self):
+        r = self.serie([med("2026-12-31", 10, 5), med("2026-01-01", 8, 8)], dias=None)
+        self.assertEqual([p["data"] for p in r["pontos"]], ["2026-01-01", "2026-12-31"])
+        self.assertEqual(r["inicio"], "2026-01-01")
+
+
 class ImportacaoAutomaticaTest(unittest.TestCase):
     """Regra do disparo automático (rotas/urs.py), sem thread nem planilha."""
 

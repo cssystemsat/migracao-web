@@ -18,6 +18,7 @@ declare global {
     montarTelaMeuPainel?: MontarTela;
     montarPainelContatos?: MontarTela;
     montarPainelUrsQueda?: MontarTela;
+    montarSecaoEvolucao?: (container: Element, opcoes: { clienteId: number; periodoUrs: 7 | 30 | 90 | "tudo" }) => Promise<void>;
   }
 }
 
@@ -56,6 +57,12 @@ window.montarPainelContatos = async (container) => {
 window.montarPainelUrsQueda = async (container) => {
   const { montarPainelUrsQueda } = await import("./telas/painel-urs/PainelUrsQueda.montar");
   montarPainelUrsQueda(container);
+};
+
+// Seção "Evolução" da Visão Geral da Ficha (static/js/ficha.js).
+window.montarSecaoEvolucao = async (container, opcoes) => {
+  const { montarSecaoEvolucao } = await import("./telas/evolucao-ficha/SecaoEvolucao.montar");
+  montarSecaoEvolucao(container, opcoes);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

@@ -679,3 +679,36 @@
      barra de rolagem e o painel vazava alguns px pra fora. */
   .painel-notas { left: 0; width: auto; border-left: none; }
 }
+
+/* --- Seção "Evolução" da Visão Geral (2026-12-08) — gráficos empilhados,
+   um por card padrão (.ficha-painel). Ilha React em
+   frontend/src/telas/evolucao-ficha. --- */
+#ficha-evolucao { margin-top: var(--esp-5); }
+.ficha-evolucao-titulo { margin: 0 0 var(--esp-3); font-size: 16px; line-height: 22px; font-weight: 600; }
+.ficha-evolucao-bloco { margin-bottom: var(--esp-4); }
+.ficha-evolucao-topo {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: var(--esp-2) var(--esp-4); margin-bottom: var(--esp-3);
+}
+.ficha-evolucao-topo h3 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.ficha-evolucao-direita {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3);
+  font-size: 12px; color: var(--cinza-700);
+}
+.ficha-evolucao-sub { color: var(--cinza-500); }
+.ficha-evolucao-legenda-item { display: inline-flex; align-items: center; gap: var(--esp-1); white-space: nowrap; }
+.ficha-evolucao-legenda-marca { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--cor); }
+.ficha-evolucao-legenda-marca.tracejada { border-top-style: dashed; }
+.ficha-evolucao-legenda-marca.area,
+.ficha-evolucao-legenda-marca.barra { height: 10px; border: 0; border-radius: 2px; background: var(--cor); }
+.ficha-evolucao-legenda-marca.area { opacity: 0.35; }
+.ficha-evolucao-vazio { margin: 0; padding: var(--esp-5) 0; text-align: center; font-size: 0.85rem; }
+.ficha-evolucao-grafico { width: 100%; min-width: 0; }
+.ficha-evolucao-dica {
+  display: flex; flex-direction: column; gap: 2px; padding: var(--esp-2) var(--esp-3);
+  background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 6px;
+  font-size: 12px; color: var(--cinza-700); box-shadow: var(--shadow-card);
+}
+.ficha-evolucao-dica strong { color: var(--cinza-900); }
+.ficha-evolucao-dica b { color: var(--cinza-900); font-variant-numeric: tabular-nums; }
+.ficha-evolucao-dica-nota { color: var(--cinza-500); font-style: italic; }

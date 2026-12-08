@@ -1,0 +1,62 @@
+// Dados da seção "Evolução" da Visão Geral da Ficha (2026-12-08). Funções
+// puras, testadas em dados.test.ts. Rotas: /api/clientes/<id>/evolucao/*.
+
+// "7" | "30" | "90" | "tudo": o MESMO período do bloco de crescimento do card
+// "URs" (static/js/urs.js, fichaUrsPeriodo) — um seletor só para os dois.
+export type PeriodoUrs = 7 | 30 | 90 | "tudo";
+
+export type PontoUrs = {
+  data: string; // AAAA-MM-DD
+  total: number;
+  atualizadas: number;
+  sem_comunicacao: number;
+  pct_desatualizadas: number | null;
+  medido_em: string; // data da medição real (≠ data nos pontos de degrau)
+};
+export type EvolucaoUrs = { dias: number | null; inicio: string; fim: string; pontos: PontoUrs[]; medicoes: number };
+
+export type PontoGraficoUrs = PontoUrs & { t: number; faixa: [number, number]; medicao: boolean };
+
+export function dataParaTempo(iso: string) {
+  const [a, m, d] = iso.split("-").map(Number);
+  return Date.UTC(a, m - 1, d);
+}
+
+export function dataCurta(iso: string) {
+  const [, m, d] = iso.split("-");
+  return `${d}/${m}`;
+}
+
+export function dataBr(iso: string) {
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a}`;
+}
+
+export function tempoParaDataCurta(t: number) {
+  const d = new Date(t);
+  return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+export function formatarNumero(n: number) {
+  return n.toLocaleString("pt-BR");
+}
+
+export function formatarPct(n: number | null) {
+  return n === null ? "—" : `${n.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
+}
+
+// Eixo X em tempo real (não por categoria): o degrau ocupa a largura
+// proporcional ao tempo em que o valor valeu. A faixa [atualizadas, total]
+// é a área âmbar "sem comunicação" (Area de intervalo do Recharts).
+export function prepararSerieUrs(pontos: PontoUrs[]): PontoGraficoUrs[] {
+  return pontos.map((p) => ({
+    ...p,
+    t: dataParaTempo(p.data),
+    faixa: [Math.min(p.atualizadas, p.total), Math.max(p.atualizadas, p.total)],
+    medicao: p.medido_em === p.data,
+  }));
+}
+
+export function rotuloPeriodoUrs(periodo: PeriodoUrs) {
+  return periodo === "tudo" ? "Todo o histórico" : `Últimos ${periodo} dias`;
+}

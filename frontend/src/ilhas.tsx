@@ -14,3 +14,10 @@ export function montarIlha(container: Element, conteudo: ReactNode) {
   }
   raiz.render(<StrictMode>{conteudo}</StrictMode>);
 }
+
+export function desmontarIlha(container: Element) {
+  const raiz = raizes.get(container);
+  if (!raiz) return;
+  raiz.unmount();
+  raizes.delete(container);
+}

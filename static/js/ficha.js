@@ -2481,7 +2481,30 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
   colunas.appendChild(colDireita);
   wrap.appendChild(colunas);
 
+  // Seção "Evolução" (gráficos, ilha React — ver frontend/src/telas/evolucao-ficha).
+  if (implantacao) {
+    const evolucao = document.createElement("div");
+    evolucao.id = "ficha-evolucao";
+    wrap.appendChild(evolucao);
+    montarFichaEvolucao(evolucao, implantacao.id);
+  }
+
   return wrap;
+}
+
+// Monta (ou remonta com outro período de URs) a seção "Evolução". O main.tsx
+// é módulo e pode ainda não ter rodado: aí espera o "ilhas-react-prontas".
+function montarFichaEvolucao(container, clienteId, periodoUrs = fichaUrsPeriodo) {
+  const montar = () => window.montarSecaoEvolucao(container, { clienteId, periodoUrs });
+  if (window.montarSecaoEvolucao) montar();
+  else window.addEventListener("ilhas-react-prontas", montar, { once: true });
+}
+
+// Troca de período no card "URs" (static/js/urs.js): o gráfico de evolução
+// das URs acompanha.
+function atualizarPeriodoEvolucaoFicha(clienteId, periodoUrs) {
+  const container = el("ficha-evolucao");
+  if (container && fichaAbaAtual === "geral") montarFichaEvolucao(container, clienteId, periodoUrs);
 }
 
 function construirFichaImplantacao(implantacao, migracao) {

@@ -17,6 +17,15 @@ bp = Blueprint("urs", __name__)
 PERIODOS_CRESCIMENTO = (7, 30, 90)
 
 
+def periodo_urs_da_requisicao():
+    """?dias=7|30|90|tudo -> 7/30/90 ou None ("Tudo"). Qualquer outro valor
+    cai no padrão, 30. Mesmo seletor do card "URs" e do gráfico de evolução."""
+    bruto = (request.args.get("dias") or "").strip().lower()
+    if bruto == "tudo":
+        return None
+    return int(bruto) if bruto.isdigit() and int(bruto) in PERIODOS_CRESCIMENTO else 30
+
+
 # A importação roda em segundo plano: a primeira traz ~100 mil linhas e passa
 # do tempo limite de uma requisição no Render (gunicorn derruba em 30 s).
 # Status em memória, mesmo padrão de IMPORT_JOBS em rotas/ferramentas.py.
@@ -129,10 +138,7 @@ def urs_cliente(cliente_id):
 def crescimento_urs_cliente(cliente_id):
     if not _cliente_ou_404(cliente_id):
         return jsonify(ok=False, error="Cliente não encontrado."), 404
-    dias = request.args.get("dias", 30, type=int)
-    if dias not in PERIODOS_CRESCIMENTO:
-        dias = 30
-    return jsonify(ok=True, crescimento=urs_sql.crescimento_urs(cliente_id, dias=dias))
+    return jsonify(ok=True, crescimento=urs_sql.crescimento_urs(cliente_id, dias=periodo_urs_da_requisicao()))
 
 
 @bp.route("/api/clientes/<int:cliente_id>/urs/historico", methods=["GET"])

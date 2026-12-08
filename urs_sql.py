@@ -423,10 +423,11 @@ def calcular_crescimento(medicoes, dias=30, hoje=None):
     (data, total, atualizadas_hoje), qualquer ordem, SÓ da ur_comunicacao.
 
     inicio = última medição com data <= hoje - dias; sem nenhuma, a primeira
-    dentro da janela. fim = a mais recente."""
+    dentro da janela. fim = a mais recente. `dias=None` ("Tudo"): inicio = a
+    primeira medição de todas."""
     hoje = hoje or date.today()
-    limite = hoje - timedelta(days=dias)
     medicoes = sorted(medicoes, key=lambda m: m[0])
+    limite = hoje - timedelta(days=dias) if dias is not None else (medicoes[0][0] if medicoes else hoje)
     resultado = {
         "dias": dias, "janela_inicio": limite.isoformat(),
         "inicio_data": None, "fim_data": None, "inicio_antes_da_janela": False,
@@ -451,6 +452,54 @@ def calcular_crescimento(medicoes, dias=30, hoje=None):
         "situacao": situacao_crescimento(len(medicoes), crescimento_base, crescimento_real),
     })
     return resultado
+
+
+def serie_evolucao_urs(medicoes, dias=30, hoje=None):
+    """Função pura do gráfico "Evolução de URs" da Ficha. `medicoes`: lista de
+    dicts de _comunicacao_para_dict (qualquer ordem). `dias=None` = "Tudo".
+
+    A planilha só registra dias com variação, então o gráfico é em degrau: a
+    última medição vale até a próxima. Por isso a série ganha até dois pontos
+    que NÃO são medições (marcados com `medido_em` = data da medição real):
+      - na abertura da janela, repetindo a última medição anterior a ela;
+      - em `hoje`, repetindo a última medição (a linha chega até hoje).
+    Cada ponto: data, total, atualizadas (atualizadas_hoje), sem_comunicacao
+    (total - atualizadas), pct_desatualizadas (o mesmo % do card de URs)."""
+    hoje = hoje or date.today()
+    medicoes = sorted(medicoes, key=lambda m: m["data"])
+
+    def ponto(m, data=None):
+        return {
+            "data": data or m["data"],
+            "total": m["total"],
+            "atualizadas": m["atualizadas_hoje"],
+            "sem_comunicacao": m["total"] - m["atualizadas_hoje"],
+            "pct_desatualizadas": m["pct_desatualizadas"],
+            "medido_em": m["data"],
+        }
+
+    if dias is None:
+        dentro, anterior, inicio = medicoes, None, (medicoes[0]["data"] if medicoes else hoje.isoformat())
+    else:
+        inicio = (hoje - timedelta(days=dias)).isoformat()
+        dentro = [m for m in medicoes if m["data"] >= inicio]
+        antes = [m for m in medicoes if m["data"] < inicio]
+        anterior = antes[-1] if antes else None
+    pontos = []
+    if anterior:
+        pontos.append(ponto(anterior, inicio))
+    pontos.extend(ponto(m) for m in dentro)
+    if pontos and pontos[-1]["data"] < hoje.isoformat():
+        pontos.append(ponto(dentro[-1] if dentro else anterior, hoje.isoformat()))
+    return {"dias": dias, "inicio": inicio, "fim": hoje.isoformat(), "pontos": pontos,
+            "medicoes": len(dentro)}
+
+
+def evolucao_urs(cliente_id, dias=30, hoje=None):
+    with obter_sessao_leitura() as sessao:
+        linhas = sessao.scalars(select(UrComunicacao).where(UrComunicacao.cliente_id == cliente_id)).all()
+        medicoes = [_comunicacao_para_dict(r) for r in linhas]
+    return serie_evolucao_urs(medicoes, dias=dias, hoje=hoje)
 
 
 def crescimento_urs(cliente_id, dias=30, hoje=None):
