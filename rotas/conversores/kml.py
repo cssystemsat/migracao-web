@@ -3,13 +3,14 @@
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """
 import os
-import threading
-import uuid
+import pickle
 import zipfile
 
 from flask import Blueprint, Response, jsonify, request
 
 import conversorkml
+import uploads_sql
+from rotas.comum import _usuario_id_sessao
 
 bp = Blueprint("conversores_kml", __name__)
 
@@ -17,8 +18,11 @@ bp = Blueprint("conversores_kml", __name__)
 # --- CONVERSOR KML -> SSX (Áreas/Rotas) ---
 # Motor de conversão em conversorkml.py (portado do projeto standalone "Conversor
 # de Áreas e Rotas"), aqui só a camada web em cima das mesmas funções puras.
-CONVERSOES = {}
-CONVERSOES_LOCK = threading.Lock()
+# A conversão fica em uploads_temporarios (tipo "kml", 1h, mesmo usuário) e
+# não na memória do processo. Lida com `ler`, não `consumir`: o download pode
+# ser repetido (várias partes, KML e CSV). Some na limpeza de 1h. Pickle:
+# bytes gerados e lidos só pelo próprio servidor.
+TIPO_UPLOAD_KML = "kml"
 CONVERSOR_TAMANHO_PARTE = 1000  # abaixo do limite de importação do SSX, pra manter os arquivos leves
 
 # Avisos automáticos que aparecem em praticamente todo registro quando se força a
@@ -82,9 +86,10 @@ def conversor_converter():
         return jsonify(ok=False, error=str(e)), 400
 
     nome_base = os.path.splitext(arquivo.filename or "conversao")[0]
-    conv_id = uuid.uuid4().hex
-    with CONVERSOES_LOCK:
-        CONVERSOES[conv_id] = {"registros": registros, "nome_base": nome_base, "sufixo": tipo}
+    conv_id = uploads_sql.guardar(
+        TIPO_UPLOAD_KML, _usuario_id_sessao(),
+        conteudo=pickle.dumps({"registros": registros, "nome_base": nome_base, "sufixo": tipo}),
+    )
 
     n_erro = sum(1 for r in registros if r["erros"])
     n_ok = len(registros) - n_erro
@@ -141,8 +146,8 @@ def conversor_converter():
 
 @bp.route("/api/conversor/download/<conv_id>/<formato>/<int:parte>")
 def conversor_download(conv_id, formato, parte):
-    with CONVERSOES_LOCK:
-        dados = CONVERSOES.get(conv_id)
+    upload = uploads_sql.ler(conv_id, TIPO_UPLOAD_KML, _usuario_id_sessao())
+    dados = pickle.loads(upload["conteudo"]) if upload else None
     if not dados:
         return jsonify(ok=False, error="Conversão não encontrada. Converta novamente."), 404
     if formato not in ("kml", "csv"):

@@ -2634,3 +2634,27 @@ servidor, e não havia registro de quem criou nem de último uso.
   no Postgres), cadeia completa de migrações num Postgres vazio, e restart
   no meio de "deletar veículos" (status virou `interrompido` com os logs
   preservados).
+
+## 2026-12-09 — gunicorn gthread (1 worker, 8 threads)
+
+Até aqui o gunicorn rodava com o padrão: 1 worker síncrono, uma requisição
+por vez — uma chamada lenta à SSX ou uma tela pesada travava todo mundo,
+inclusive o polling dos jobs. Decisão: `gunicorn.conf.py` com
+`worker_class="gthread"`, `workers=1`, `threads=8`, `timeout=120` (Start
+Command continua `gunicorn app:app`). Continua 1 worker porque os 7
+Conversores guardam a planilha em memória do processo (ver
+DOCUMENTACAO_TECNICA, "PENDÊNCIA QUE BLOQUEIA AUMENTAR OS WORKERS").
+
+Ajustes que as threads exigiram: cliente Google por thread
+(`threading.local`, httplib2 não é thread-safe); foto semanal de contatos
+trata `IntegrityError` quando duas requisições gravam a mesma semana; edição
+dos Conversores alterando o registro dentro do lock; `pool_pre_ping` e
+`pool_recycle=300` no engine. Na mesma rodada, a prévia do sync da planilha e
+a conversão KML saíram da memória para `uploads_temporarios`, e os
+Conversores ganharam limpeza do que fica parado há mais de 3h.
+
+Como foi testado (o gunicorn não roda no Windows): o app servido pelo
+waitress com 1 processo e pool de 8 threads — o mesmo modelo do gthread —
+contra o mesmo app com 1 thread. Com 8 threads, requisições rápidas
+responderam em ~10 ms durante uma de 5 s, e o polling de um job em ~13 ms
+com duas telas de 6 s carregando; com 1 thread, esperaram 4,7 s e 11,7 s.

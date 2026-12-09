@@ -31,6 +31,7 @@ from decimal import Decimal
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 import filtros_sql
 from db_sql import obter_sessao, obter_sessao_leitura
@@ -817,6 +818,17 @@ def fechar_semanas_pendentes(hoje=None):
             _semana_fechada_verificada = semana
             return None
     fim = semana + timedelta(days=6)
+    try:
+        semana_gravada = _gravar_foto_semana(semana, fim)
+    except IntegrityError:
+        # Outra requisição/thread gravou a mesma semana ao mesmo tempo (UNIQUE
+        # semana/responsável/grupo): a foto já existe, segue normalmente.
+        semana_gravada = None
+    _semana_fechada_verificada = semana
+    return semana_gravada
+
+
+def _gravar_foto_semana(semana, fim):
     with obter_sessao() as s:
         cfg = ler_config(s)
         itens = _montar_itens(s, cfg, fim)
@@ -832,7 +844,6 @@ def fechar_semanas_pendentes(hoje=None):
                     semana_inicio=semana, responsavel=linha["responsavel"], grupo=g,
                     total_carteira=linha["carteira"], contatados=linha["contatados_semana"],
                     pct_em_dia_no_fechamento=linha["pct_em_dia"]))
-    _semana_fechada_verificada = semana
     return semana
 
 

@@ -26,6 +26,23 @@
 - **Deploy de produção**: Render, serviço nativo Python, via `gunicorn`
   (Start Command `gunicorn app:app`). O Build Command também gera o build
   do frontend React (ver "Telas React (frontend/)").
+- **Configuração do gunicorn: `gunicorn.conf.py`** na raiz (lido
+  automaticamente pelo gunicorn a partir da pasta de trabalho; o Start
+  Command continua sem flags). `worker_class="gthread"`, **`workers=1`**,
+  `threads=8`, `timeout=120`. Com 8 threads uma requisição lenta (chamada à
+  SSX, tela pesada) não segura as outras nem o polling dos jobs. Precedência
+  do gunicorn: arquivo < `GUNICORN_CMD_ARGS` < flags do Start Command — não
+  definir `GUNICORN_CMD_ARGS` nem flags no Render, senão o arquivo é
+  ignorado nesses pontos. `WEB_CONCURRENCY` não muda nada (o arquivo fixa
+  `workers`). O gunicorn não roda no Windows: localmente o servidor de dev
+  segue igual; o modelo "1 processo, N threads" foi testado com waitress
+  (ver HISTORICO_DECISOES, 2026-12-09 "gunicorn gthread").
+- **Pool do banco** (`db_sql.py`): `pool_pre_ping=True` e
+  `pool_recycle=300`; pool padrão do SQLAlchemy (5 + 10 de folga) basta para
+  8 threads mais as threads dos jobs.
+- **Código compartilhado entre threads**: cliente Google (Sheets/Drive) é um
+  por thread (`threading.local` em `planilha_migracao.py` — o httplib2 não é
+  thread-safe); estado global em memória sempre atrás de lock.
 
 ## Dados: dois bancos, dois papéis diferentes
 
@@ -480,14 +497,19 @@ mais de um worker do gunicorn). Migração `c7e2a9f4d1b8`.
   dos Conversores — `rotas.ssx.guardar_df_para_importacao`), `validador`,
   `comando_massa`, `deletar_veiculos`, `associar_rastreadores`,
   `import_clientes` (prévia da importação de clientes).
-- **PENDÊNCIA QUE BLOQUEIA AUMENTAR OS WORKERS DO GUNICORN:** ainda ficam
-  em memória de cada processo o estado dos 7 Conversores
-  (`CONVERSOR_*_UPLOADS`), o `CONVERSOES` do conversor KML e a prévia da
-  sincronização com a planilha (`SYNC_PLANILHA_CACHE`/
-  `SYNC_PLANILHA_FINANCEIRO`). Com mais de um worker, a requisição seguinte
-  pode cair noutro processo e não achar o arquivo/prévia. **Não aumentar o
-  número de workers** (Start Command `gunicorn app:app`, 1 worker) até esses
-  também irem para o banco.
+- A prévia da sincronização com a planilha (tipo `sync_planilha`, uso
+  único) e a conversão KML (tipo `kml`, lida com `ler` porque o download
+  se repete por parte/formato) também ficam em `uploads_temporarios`
+  (2026-12-09), serializadas com pickle (os itens têm set/date; os bytes são
+  gerados e lidos só pelo servidor, nunca vindos de upload).
+- **PENDÊNCIA QUE BLOQUEIA AUMENTAR OS WORKERS DO GUNICORN:** ainda fica em
+  memória de cada processo o estado dos 7 Conversores
+  (`CONVERSOR_*_UPLOADS`, `rotas/conversores/estado.py`: limpa o que estiver
+  parado há mais de 3h a cada planilha nova; todo acesso, a edição inclusive,
+  dentro do lock de cada conversor). Com mais de um worker, a requisição
+  seguinte pode cair noutro processo e não achar a planilha. **Não aumentar
+  `workers`** em `gunicorn.conf.py` até esse estado também ir para o banco
+  — a concorrência vem das threads.
 
 ## Ambiente de desenvolvimento local
 

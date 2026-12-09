@@ -16,6 +16,8 @@ from rotas.ssx import (
     _ler_planilha_validador, LISTAGENS, requisicao_padrao, _token_para, guardar_df_para_importacao,
 )
 
+from rotas.conversores.estado import UploadsConversor  # noqa: E402
+
 bp = Blueprint("conversores_veiculos", __name__)
 
 
@@ -63,7 +65,7 @@ CONVERSOR_VEICULOS_PARA_API = {
 # fonte de verdade das regras (ver conversor_veiculos.py). Não chama a API da
 # SSX nem grava nada — só lê o arquivo enviado e devolve planilha/arquivo pra
 # download, por isso roda síncrono, igual o Conversor de Clientes.
-CONVERSOR_VEICULOS_UPLOADS = {}
+CONVERSOR_VEICULOS_UPLOADS = UploadsConversor()  # limpa planilhas paradas há 3h (estado.py)
 CONVERSOR_VEICULOS_LOCK = threading.Lock()
 
 # Campos liberados pra "preencher pra todas as linhas" (ícone/cor do mapa —
@@ -200,10 +202,14 @@ def conversor_veiculos_editar():
     if campo not in campos_validos:
         return jsonify(ok=False, error="Campo desconhecido."), 400
 
-    registro = next((r for r in entry["registros"] if r["indice"] == indice), None)
+    # Altera dentro do lock: com várias threads (gunicorn gthread), duas
+    # edições/exclusões da mesma planilha não se atropelam.
+    with CONVERSOR_VEICULOS_LOCK:
+        registro = next((r for r in entry["registros"] if r["indice"] == indice), None)
+        if registro is not None:
+            registro["dados"][campo] = str(valor).strip()
     if registro is None:
         return jsonify(ok=False, error="Registro não encontrado."), 404
-    registro["dados"][campo] = str(valor).strip()
     return jsonify(ok=True)
 
 

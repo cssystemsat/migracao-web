@@ -8,9 +8,9 @@ Firebase (env var FIREBASE_CREDENTIALS_JSON), só que com escopo próprio.
 import json
 import os
 import re
+import threading
 import time
 import unicodedata
-from functools import lru_cache
 from itertools import zip_longest
 
 from google.oauth2 import service_account
@@ -42,8 +42,28 @@ class PlanilhaMigracaoError(Exception):
     """Erro de configuração (credencial/env var faltando)."""
 
 
-@lru_cache
+# Clientes do Google POR THREAD (2026-12-09): o httplib2 por baixo do
+# googleapiclient não suporta uso simultâneo do mesmo objeto, e com o gunicorn
+# em gthread (várias requisições em paralelo) mais as threads de job (ex.:
+# importação de URs) um cliente compartilhado podia corromper respostas.
+# Cada thread monta o seu na primeira vez e reaproveita depois (o build usa
+# o documento de descoberta embutido na biblioteca, sem ir à rede).
+_por_thread = threading.local()
+
+
+def _da_thread(chave, criar):
+    valor = getattr(_por_thread, chave, None)
+    if valor is None:
+        valor = criar()
+        setattr(_por_thread, chave, valor)
+    return valor
+
+
 def _credenciais():
+    return _da_thread("credenciais", _criar_credenciais)
+
+
+def _criar_credenciais():
     cred_json = os.environ.get("FIREBASE_CREDENTIALS_JSON")
     if not cred_json:
         raise PlanilhaMigracaoError(
@@ -54,14 +74,12 @@ def _credenciais():
     )
 
 
-@lru_cache
 def _servico_drive():
-    return build("drive", "v3", credentials=_credenciais())
+    return _da_thread("drive", lambda: build("drive", "v3", credentials=_credenciais()))
 
 
-@lru_cache
 def _servico_sheets():
-    return build("sheets", "v4", credentials=_credenciais())
+    return _da_thread("sheets", lambda: build("sheets", "v4", credentials=_credenciais()))
 
 
 def testar_conexao(arquivo_id: str) -> dict:

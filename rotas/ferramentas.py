@@ -8,10 +8,9 @@ Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 import base64
 import io
 import json
+import pickle
 import re
-import threading
 import time
-import uuid
 
 import openpyxl
 import pandas as pd
@@ -803,9 +802,12 @@ def _campos_marcos_da_planilha(atual, marcos_ok):
     return campos
 
 
-SYNC_PLANILHA_CACHE = {}
-SYNC_PLANILHA_FINANCEIRO = {}  # sync_id -> boleto/mínimo de todas as linhas
-SYNC_PLANILHA_LOCK = threading.Lock()
+# Prévia do sync (itens + boleto/mínimo de todas as linhas) fica em
+# uploads_temporarios (tipo "sync_planilha", uso único, 1h, mesmo usuário) —
+# não na memória do processo, pra prévia e aplicar não dependerem de cair no
+# mesmo processo. Serializada com pickle: os itens têm set/date, e os bytes
+# são gerados e lidos só pelo próprio servidor.
+TIPO_UPLOAD_SYNC_PLANILHA = "sync_planilha"
 
 # Só o "Travado por infra" precisa de apelido manual — as outras variações
 # batem por normalização (sem acento/maiúscula) com MOMENTO_CLIENTE_OPCOES.
@@ -1026,10 +1028,10 @@ def preview_sync_planilha():
     except Exception as e:
         return jsonify(ok=False, error=f"Falha ao processar a planilha: {e}"), 400
 
-    sync_id = uuid.uuid4().hex
-    with SYNC_PLANILHA_LOCK:
-        SYNC_PLANILHA_CACHE[sync_id] = relatorio["itens"]
-        SYNC_PLANILHA_FINANCEIRO[sync_id] = relatorio["financeiro"]
+    sync_id = uploads_sql.guardar(
+        TIPO_UPLOAD_SYNC_PLANILHA, _usuario_id_sessao(),
+        conteudo=pickle.dumps({"itens": relatorio["itens"], "financeiro": relatorio["financeiro"]}),
+    )
 
     return jsonify(
         ok=True,
@@ -1049,11 +1051,11 @@ def aplicar_sync_planilha():
     if not _sou_admin():
         return jsonify(ok=False, error="Apenas administradores podem sincronizar com a planilha."), 403
     body = request.get_json(force=True) or {}
-    with SYNC_PLANILHA_LOCK:
-        itens = SYNC_PLANILHA_CACHE.pop(body.get("sync_id"), None)
-        financeiro = SYNC_PLANILHA_FINANCEIRO.pop(body.get("sync_id"), [])
-    if itens is None:
+    upload = uploads_sql.consumir(str(body.get("sync_id") or ""), TIPO_UPLOAD_SYNC_PLANILHA, _usuario_id_sessao())
+    if upload is None:
         return jsonify(ok=False, error="Prévia não encontrada ou expirada — busque de novo."), 400
+    previa = pickle.loads(upload["conteudo"])
+    itens, financeiro = previa["itens"], previa["financeiro"]
 
     criados, atualizados, ignorados = _aplicar_itens_sync_planilha(itens)
     clientes_da_planilha = _registrar_financeiro_do_sync(financeiro)

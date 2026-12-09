@@ -16,6 +16,8 @@ from rotas.ssx import (
     _ler_planilha_validador, LISTAGENS, requisicao_padrao, _token_para, guardar_df_para_importacao,
 )
 
+from rotas.conversores.estado import UploadsConversor  # noqa: E402
+
 bp = Blueprint("conversores_rastreadores", __name__)
 
 
@@ -42,7 +44,7 @@ CONVERSOR_RASTREADORES_PARA_API = {
 # acima (upload -> mapear colunas -> editar/transformar -> validar ->
 # exportar), reaproveitando validador_importacao/ (TIPO_RASTREADOR) como
 # única fonte de verdade das regras (ver conversor_rastreadores.py).
-CONVERSOR_RASTREADORES_UPLOADS = {}
+CONVERSOR_RASTREADORES_UPLOADS = UploadsConversor()  # limpa planilhas paradas há 3h (estado.py)
 CONVERSOR_RASTREADORES_LOCK = threading.Lock()
 
 # Campos liberados pra "preencher pra todas as linhas" (Template/Status/
@@ -176,10 +178,14 @@ def conversor_rastreadores_editar():
     if campo not in campos_validos:
         return jsonify(ok=False, error="Campo desconhecido."), 400
 
-    registro = next((r for r in entry["registros"] if r["indice"] == indice), None)
+    # Altera dentro do lock: com várias threads (gunicorn gthread), duas
+    # edições/exclusões da mesma planilha não se atropelam.
+    with CONVERSOR_RASTREADORES_LOCK:
+        registro = next((r for r in entry["registros"] if r["indice"] == indice), None)
+        if registro is not None:
+            registro["dados"][campo] = str(valor).strip()
     if registro is None:
         return jsonify(ok=False, error="Registro não encontrado."), 404
-    registro["dados"][campo] = str(valor).strip()
     return jsonify(ok=True)
 
 

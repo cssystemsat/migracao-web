@@ -17,6 +17,8 @@ from rotas.ssx import (
     _ler_planilha_validador, LISTAGENS, requisicao_padrao, _token_para, guardar_df_para_importacao,
 )
 
+from rotas.conversores.estado import UploadsConversor  # noqa: E402
+
 bp = Blueprint("conversores_colaboradores", __name__)
 
 
@@ -65,7 +67,7 @@ CONVERSOR_COLABORADORES_PARA_API = {
 # regras (ver conversor_colaboradores.py). Mesmo molde de "CONVERSOR DE
 # PLANILHA DE CLIENTES" — vários botões/ações são diretamente análogos aos
 # de lá (ver comentário de conversor_colaboradores.py).
-CONVERSOR_COLABORADORES_UPLOADS = {}
+CONVERSOR_COLABORADORES_UPLOADS = UploadsConversor()  # limpa planilhas paradas há 3h (estado.py)
 CONVERSOR_COLABORADORES_LOCK = threading.Lock()
 
 # Campos liberados pra "preencher pra todas as linhas" — Cargo/Perfil de
@@ -199,10 +201,14 @@ def conversor_colaboradores_editar():
     if campo not in campos_validos:
         return jsonify(ok=False, error="Campo desconhecido."), 400
 
-    registro = next((r for r in entry["registros"] if r["indice"] == indice), None)
+    # Altera dentro do lock: com várias threads (gunicorn gthread), duas
+    # edições/exclusões da mesma planilha não se atropelam.
+    with CONVERSOR_COLABORADORES_LOCK:
+        registro = next((r for r in entry["registros"] if r["indice"] == indice), None)
+        if registro is not None:
+            registro["dados"][campo] = str(valor).strip()
     if registro is None:
         return jsonify(ok=False, error="Registro não encontrado."), 404
-    registro["dados"][campo] = str(valor).strip()
     return jsonify(ok=True)
 
 

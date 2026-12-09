@@ -32,7 +32,11 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///local_dev.db")
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 
-engine = create_engine(DATABASE_URL, future=True)
+# pool_pre_ping: testa a conexão antes de usar (o Postgres do Render derruba
+# conexão ociosa; sem isso a 1ª requisição depois de um tempo parado dava erro).
+# pool_recycle=300: troca conexões com mais de 5 min. Com gunicorn gthread
+# (8 threads, gunicorn.conf.py) o pool padrão 5 + 10 de folga basta.
+engine = create_engine(DATABASE_URL, future=True, pool_pre_ping=True, pool_recycle=300)
 
 # Script de scripts/ (os que gravam incluídos) mostra em qual banco vai rodar.
 # Em produção o ambiente.carregar() já mostrou, junto com a confirmação.
