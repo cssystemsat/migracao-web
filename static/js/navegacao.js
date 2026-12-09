@@ -364,11 +364,14 @@ function resolverCaminho(caminho) {
   if (mEquipe) return { tela: "equipe", usuarioId: decodeURIComponent(mEquipe[1]) };
   const mFerramentas = caminho.match(/^\/ferramentas\/([^/]+)$/);
   if (mFerramentas && FERRAMENTAS_SUBTELAS[mFerramentas[1]]) return { tela: "ferramentas", sub: mFerramentas[1] };
-  // /configuracoes/<painel> e, em Templates e Integrações, /configuracoes/<painel>/<área>.
-  const mConfig = caminho.match(/^\/configuracoes\/([^/]+)(?:\/([^/]+))?$/);
-  if (mConfig && CONFIG_PAINEIS_VALIDOS.includes(mConfig[1])) {
+  // /configuracoes/<painel> e, em Templates e Integrações, /configuracoes/<painel>/<área>;
+  // na área API de Integrações, também /configuracoes/integracoes/api/<aba>.
+  const mConfig = caminho.match(/^\/configuracoes\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/);
+  const terceiroValido = !mConfig || !mConfig[3] || (mConfig[1] === "integracoes" && mConfig[2] === "api");
+  if (mConfig && terceiroValido && CONFIG_PAINEIS_VALIDOS.includes(mConfig[1])) {
     const sub2 = subAreaConfigValida(mConfig[1], mConfig[2]) || undefined;
-    if (!mConfig[2] || sub2) return { tela: "configuracoes", sub: mConfig[1], sub2 };
+    const sub3 = abaApiValida(mConfig[1], sub2, mConfig[3]) || undefined;
+    if (!mConfig[2] || sub2) return { tela: "configuracoes", sub: mConfig[1], sub2, sub3 };
     // Integrações: área inválida volta pra tela de escolha.
     if (mConfig[1] === "integracoes") return { tela: "configuracoes", sub: "integracoes" };
   }
@@ -382,6 +385,14 @@ function subAreaConfigValida(painel, sub2) {
   if (painel === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(sub2)) return sub2;
   if (painel === "integracoes" && CONFIG_INTEGRACOES_SUBABAS.includes(sub2)) return sub2;
   return null;
+}
+
+// Aba da área API de Integrações (documentacao | chaves, CONFIG_API_ABAS em
+// config-integracoes.js): sem aba ou aba inválida = a primeira. Null fora da
+// área API.
+function abaApiValida(painel, sub2, sub3) {
+  if (painel !== "integracoes" || sub2 !== "api") return null;
+  return CONFIG_API_ABAS.includes(sub3) ? sub3 : CONFIG_API_ABAS[0];
 }
 
 // Rastreia a tela atual só pra saber quando a navegação está SAINDO da
@@ -641,6 +652,7 @@ function irParaTela(tela, opcoes) {
   // Integrações (urs | bases-sem-cliente | api); sem ela, o painel mostra a
   // tela de escolha.
   const novoSub2Config = subAreaConfigValida(novoSubConfig, opcoes.sub2);
+  const novoSub3Config = abaApiValida(novoSubConfig, novoSub2Config, opcoes.sub3);
   const abaFichaSolicitada = tela === "ficha"
     ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (fichaAbaAtual || "geral"))
     : null;
@@ -667,6 +679,8 @@ function irParaTela(tela, opcoes) {
   if (tela === "ficha") fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
 
   if (tela !== "ficha") fecharPainelNotas();
+  // Chave da API recém-criada não fica no DOM fora de Configurações.
+  if (tela !== "configuracoes") esconderChaveNovaApi();
   telaNavAtual = tela;
   ferramentasSubAtual = novoSub;
 
@@ -717,7 +731,7 @@ function irParaTela(tela, opcoes) {
       : tela === "equipe" && opcoes.usuarioId ? `/equipe/${encodeURIComponent(opcoes.usuarioId)}`
       : novoSub ? `/ferramentas/${novoSub}`
       : tela === "configuracoes" && novoSubConfig !== "inicio"
-        ? `/configuracoes/${novoSubConfig}${novoSub2Config ? `/${novoSub2Config}` : ""}`
+        ? `/configuracoes/${novoSubConfig}${novoSub2Config ? `/${novoSub2Config}` : ""}${novoSub3Config ? `/${novoSub3Config}` : ""}`
       : (CAMINHO_POR_TELA[tela] || "/");
     if (window.location.pathname !== caminho) {
       history.pushState({
@@ -726,6 +740,7 @@ function irParaTela(tela, opcoes) {
         usuarioId: tela === "equipe" ? (opcoes.usuarioId || undefined) : undefined,
         sub: naFicha ? abaFichaSolicitada : (tela === "configuracoes" ? novoSubConfig : novoSub),
         sub2: novoSub2Config || undefined,
+        sub3: novoSub3Config || undefined,
         origem: naFicha ? fichaOrigem : undefined,
         indiceHistoricoApp: indiceHistoricoApp + 1,
       }, "", caminho);
@@ -772,7 +787,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
   if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
   if (tela === "notificacoes") carregarPaginaNotificacoes();
-  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config);
+  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config, novoSub3Config);
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
 }
 
@@ -889,7 +904,7 @@ window.abrirCaminhoApp = (caminho) => {
     irParaTela("ficha", { idcentral: r.idcentral, origem, sub: r.sub });
     return;
   }
-  irParaTela(r.tela, { sub: r.sub, sub2: r.sub2, usuarioId: r.usuarioId });
+  irParaTela(r.tela, { sub: r.sub, sub2: r.sub2, sub3: r.sub3, usuarioId: r.usuarioId });
 };
 
 // Voltar/Avançar do navegador: não empurra uma URL nova, só reflete a que já
@@ -913,6 +928,7 @@ window.addEventListener("popstate", (e) => {
       usuarioId: resolvido.usuarioId,
       sub: sub || resolvido.sub,
       sub2: estado.sub2 || resolvido.sub2,
+      sub3: estado.sub3 || resolvido.sub3,
       origem: estado.origem,
     }
   );

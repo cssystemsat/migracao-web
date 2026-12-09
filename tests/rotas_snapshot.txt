@@ -1,5 +1,8 @@
 /  [GET]  paginas.index
 /api/admin/api-externa  [GET]  api_externa_painel.painel_api_externa
+/api/admin/api-externa/chaves  [GET]  api_externa_painel.listar_chaves_api
+/api/admin/api-externa/chaves  [POST]  api_externa_painel.criar_chave_api
+/api/admin/api-externa/chaves/<int:chave_id>/revogar  [POST]  api_externa_painel.revogar_chave_api
 /api/admin/urs/importar  [POST]  urs.importar_urs
 /api/admin/urs/importar/<job_id>  [GET]  urs.status_importacao_urs
 /api/admin/urs/sem-cliente  [GET]  urs.bases_sem_cliente
@@ -325,6 +328,7 @@
 /configuracoes  [GET]  paginas.tela_configuracoes
 /configuracoes/<sub>  [GET]  paginas.tela_configuracoes
 /configuracoes/<sub>/<sub2>  [GET]  paginas.tela_configuracoes
+/configuracoes/<sub>/<sub2>/<sub3>  [GET]  paginas.tela_configuracoes
 /crm/churn  [GET]  paginas.tela_churn_crm
 /crm/clientes  [GET]  paginas.tela_clientes_crm
 /crm/contatos  [GET]  paginas.tela_contatos_crm

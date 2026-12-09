@@ -221,10 +221,20 @@
 - **API externa (saída)** (`rotas/api_externa.py`) — outros sistemas
   internos da Systemsat leem o cadastro de clientes deste sistema. Somente
   leitura, sem sessão de usuário, autenticada por chave
-  (`Authorization: Bearer <chave>` ou `X-API-Key: <chave>`). Chaves em
-  `API_EXTERNA_CHAVES` (`nome:chave,nome2:chave2`), uma por sistema
-  consumidor; o nome aparece no log de cada chamada, e revogar uma chave é
-  tirar o par da variável. Endpoints (v1):
+  (`Authorization: Bearer <chave>` ou `X-API-Key: <chave>`). Uma chave
+  ativa por sistema consumidor; o nome aparece no log de cada chamada.
+  Duas origens de chave, **as duas valem**:
+  - **Banco** (tabela `api_chaves`, `api_chaves_sql.py`, desde 2026-12-09):
+    criadas e revogadas em Configurações → Integrações → API → Chaves. É o
+    caminho definitivo.
+  - **Variável `API_EXTERNA_CHAVES`** (`nome:chave,nome2:chave2`): só na
+    transição, até as chaves dela serem recriadas na tela. Depois, a
+    variável é apagada no Render.
+
+  A API fica **ligada se houver pelo menos uma chave ativa** em qualquer das
+  duas origens; sem nenhuma, responde 503. Se o mesmo nome existir no banco e
+  na variável, as duas chaves funcionam (a tela avisa) até o par sair da
+  variável. Endpoints (v1):
   - `GET /api/externa/v1/clientes` — clientes ativos, ordenados por nome.
     Filtros opcionais: `fase=implantacao|onboarding|ongoing` e
     `incluir_churn=1`.
@@ -243,8 +253,9 @@
   dados crus da planilha de CS e marcos.
 
   Segurança: chave comparada com `hmac.compare_digest` (contra todas as
-  chaves, sem sair no primeiro acerto); o log registra método, caminho (sem
-  query string) e o NOME do sistema, nunca a chave; mensagens de erro não
+  chaves, sem sair no primeiro acerto; no banco, compara o SHA-256 recebido
+  com o de cada chave ativa); o log registra método, caminho (sem query
+  string), o NOME do sistema e a origem (banco/variável), nunca a chave; mensagens de erro não
   ecoam a chave recebida; resposta com `Cache-Control: no-store`.
   `app.exigir_login_app` libera do login só o prefixo exato `/api/externa/`
   (`api_externa.PREFIXO`); a proteção é o `before_request` do blueprint.
@@ -254,11 +265,47 @@
   Cliente em churn buscado pelo ID Central aparece mesmo sem
   `incluir_churn` (com `em_churn: true`); na lista, só com `incluir_churn=1`.
 
-  Painel de documentação: `GET /api/admin/api-externa` (blueprint
-  `api_externa_painel`, com login e só admin, fora do prefixo) devolve
-  `ligada`, `sistemas` (só os NOMES de `API_EXTERNA_CHAVES`), `base`,
-  `fases` e `campos`. Tela em Configurações → Integrações → API
-  (`static/js/config-integracoes.js`).
+  Painel (blueprint `api_externa_painel`, com login e só admin, fora do
+  prefixo; tela em Configurações → Integrações → API, abas
+  `/configuracoes/integracoes/api/documentacao` e `/chaves`, em
+  `static/js/config-integracoes.js`; `/api` sem aba redireciona para
+  Documentação):
+  - `GET /api/admin/api-externa` — `ligada`, `sistemas` (só NOMES, banco +
+    variável, sem repetir), `base`, `fases` e `campos`.
+  - `GET /api/admin/api-externa/chaves` — chaves do banco (ativas e
+    revogadas) e da variável (`origem: "variavel"`, `id: null`, sem
+    revogar). Cada item: nome, prefixo, quem criou e quando, último uso,
+    revogação, e os avisos `tambem_na_variavel`/`tambem_no_banco`. Nunca
+    devolve chave nem hash.
+  - `POST /api/admin/api-externa/chaves` `{"nome"}` — 201 com `chave` (a
+    ÚNICA resposta que contém a chave) e `item`; 400 nome vazio/longo
+    (máx. 60); 409 já existe chave ATIVA com esse nome (sem diferenciar
+    maiúsculas e espaços nas pontas).
+  - `POST /api/admin/api-externa/chaves/<id>/revogar` — vale na próxima
+    chamada da API (a autenticação lê o banco a cada requisição, sem cache).
+
+  **Tabela `api_chaves`** (migração `b5d9e2a7c4f1`): `nome`, `nome_norm`,
+  `hash_chave` (SHA-256 hex, único), `prefixo` (6 primeiros caracteres),
+  criação (quando/quem), revogação (quando/quem, NULL = ativa),
+  `ultimo_uso_em`. A chave nunca é gravada. Índice único parcial
+  `uq_api_chaves_nome_ativa` em `nome_norm` só para as ativas (revogadas
+  com o mesmo nome continuam na tabela, para o histórico). Gerada com
+  `secrets.token_urlsafe(32)`. **Último uso:** gravado no máximo a cada 5
+  minutos por chave — pula se o valor lido já é recente, e o UPDATE é
+  condicional (`ultimo_uso_em <= agora - 5 min`), então vários workers não
+  gravam juntos. Falha ao gravar o último uso não derruba a chamada.
+  Criar e revogar entram no `log_auditoria` (`entidade_tipo="api_chave"`,
+  ações `criar`/`revogar`, prefixo nos metadados).
+
+  **Ordem do deploy desta mudança (com migração):** 1) aplicar a migração
+  em produção (`... em_producao alembic upgrade head` → confere com
+  `alembic current` = `b5d9e2a7c4f1`); 2) só então publicar o código (push
+  na `main`). A migração só CRIA uma tabela, então o código antigo continua
+  funcionando com ela já criada. O inverso quebra: código novo sem a tabela
+  dá erro em toda chamada da API e na aba Chaves. (Em 2026-12-05 uma
+  migração que APAGAVA coluna aplicada antes do código derrubou o app no
+  ar — por isso a regra geral é: migração que só acrescenta vai antes do
+  código; migração que remove vai depois, ou em outro deploy.)
 - **API de Integrações do ssxdesk** (`ssxdesk_api.py`) — chamados de suporte
   do cliente, buscados pelo IdCentral (bloco "Chamados abertos" na Visão
   Geral da Ficha + sub-aba Suporte do Histórico). Chave fixa
@@ -630,9 +677,10 @@ aplicação.
 - `SSXDESK_API_KEY` é opcional: sem ela, o bloco de chamados da Ficha
   simplesmente mostra "não foi possível carregar" (ver `ssxdesk_api.py`) —
   não derruba o resto do app.
-- `API_EXTERNA_CHAVES` é opcional: sem ela, a API externa
-  (`/api/externa/v1/...`) fica desligada e responde 503. Gerar cada chave
-  com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+- `API_EXTERNA_CHAVES` é opcional e **só de transição**: as chaves dela
+  continuam valendo ao lado das criadas na aba Chaves. Quando todos os
+  sistemas estiverem com chave da tela, apagar a variável no Render. Sem
+  chave ativa em nenhuma das duas origens, a API externa responde 503.
 - `WOOTRIC_CLIENT_ID`/`WOOTRIC_CLIENT_SECRET` são opcionais, mesmo padrão:
   sem elas, o bloco "Avaliações NPS" da Ficha mostra "não foi possível
   carregar" (ver `wootric_api.py`) — não derruba o resto do app.

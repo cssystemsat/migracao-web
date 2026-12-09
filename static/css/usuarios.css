@@ -462,7 +462,7 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
 .api-externa-status.ligada strong { color: var(--verde-escuro); }
 .api-externa-status.desligada strong { color: var(--vermelho); }
 .api-externa-tabela { margin: var(--esp-2) 0 var(--esp-3); }
-.api-externa-tabela td { vertical-align: top; }
+table.tabela-saida.api-externa-tabela td { vertical-align: top; white-space: normal; }
 .api-externa-codigo {
   margin: var(--esp-2) 0; padding: var(--esp-3); border-radius: var(--radius);
   background: var(--cinza-100); border: 1px solid var(--cinza-200);
@@ -474,3 +474,23 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
 .api-externa-exemplo > button { width: auto; margin: 0; flex-shrink: 0; }
 .api-externa-aviso { margin: var(--esp-3) 0 0; padding: var(--esp-3); border-left: 3px solid var(--vermelho); background: var(--cinza-100); border-radius: var(--radius); }
 .api-externa-passos { margin: 0; padding-left: var(--esp-5); display: grid; gap: var(--esp-2); }
+
+/* Integrações → API → Chaves (2026-12-09). */
+#config-api-abas { margin-bottom: var(--esp-4); }
+.api-chaves-form { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
+.api-chaves-form label { font-weight: 600; }
+.api-chaves-form input { flex: 1; min-width: 220px; max-width: 360px; margin: 0; }
+.api-chaves-form > button { width: auto; margin: 0; }
+#api-chaves-mensagem { margin: var(--esp-3) 0 0; }
+#api-chaves-mensagem.erro { color: var(--vermelho); }
+.api-chaves-nova { margin-top: var(--esp-4); padding: var(--esp-4); border: 1px solid var(--verde-escuro); border-radius: var(--radius); }
+.api-chaves-nova p { margin: 0 0 var(--esp-2); }
+.api-chaves-nova-aviso { color: var(--vermelho); }
+.api-chaves-nova .botoes { margin-top: var(--esp-3); }
+.api-chave-selo { display: inline-block; padding: 0 var(--esp-2); border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid currentColor; }
+.api-chave-selo.ativa { color: var(--verde-escuro); }
+.api-chave-selo.revogada { color: var(--cinza-700); }
+.api-chave-detalhe { display: block; margin-top: var(--esp-1); color: var(--cinza-700); }
+.api-chave-detalhe.api-chave-conflito { color: var(--vermelho); }
+tr.api-chave-revogada td { color: var(--cinza-700); }
+.api-externa-tabela td > .btn-secondary { width: auto; margin: 0; }

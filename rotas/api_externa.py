@@ -3,10 +3,13 @@ sistemas internos da Systemsat, sem login de usuário.
 
 - Somente leitura (só GET). Nada aqui grava no banco.
 - Autenticação por chave: cabeçalho `Authorization: Bearer <chave>` (ou
-  `X-API-Key: <chave>`). As chaves vêm da variável de ambiente
-  `API_EXTERNA_CHAVES`, no formato `nome:chave,nome2:chave2`. O nome
-  identifica o sistema consumidor no log; revogar = tirar o par da variável.
-  Sem a variável, a API responde 503 (desligada).
+  `X-API-Key: <chave>`). Duas origens de chave, as duas valem:
+  * banco (`api_chaves_sql`), criadas e revogadas em Configurações →
+    Integrações → API → Chaves — o caminho definitivo;
+  * variável `API_EXTERNA_CHAVES` (`nome:chave,nome2:chave2`) — só durante a
+    transição, até as chaves dela serem recriadas na tela.
+  O nome identifica o sistema no log. Sem nenhuma chave ativa (em nenhuma
+  das duas origens), a API responde 503 (desligada).
 - Contrato próprio e versionado (/api/externa/v1/...): os campos são
   escolhidos aqui, de propósito — mudar a tela ou o `_cliente_para_dict`
   interno não pode quebrar quem consome. Fora do contrato: valores
@@ -17,9 +20,11 @@ sistemas internos da Systemsat, sem login de usuário.
 import hmac
 import os
 
-from flask import Blueprint, current_app, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request, session
 
+import api_chaves_sql
 import clientes_sql
+from auditoria import registrar_acao
 from rotas.comum import _sou_admin
 
 bp = Blueprint("api_externa", __name__, url_prefix="/api/externa/v1")
@@ -63,18 +68,43 @@ def _consumidor(chave_recebida, chaves):
     return achado
 
 
+def api_ligada(chaves_variavel=None):
+    """Ligada = pelo menos uma chave ativa, no banco ou na variável."""
+    if chaves_variavel is None:
+        chaves_variavel = carregar_chaves()
+    return bool(chaves_variavel) or bool(api_chaves_sql.nomes_ativos())
+
+
+def _identificar(recebida, chaves_variavel):
+    """(nome, origem) do dono da chave, ou None. Banco primeiro (e registra o
+    último uso, no máximo a cada 5 min); depois a variável."""
+    achado = api_chaves_sql.consumidor_da_chave(recebida)
+    if achado:
+        chave_id, nome, ultimo_uso = achado
+        try:
+            api_chaves_sql.registrar_uso(chave_id, ultimo_uso)
+        except Exception:
+            # Último uso é só informativo: nunca derruba a chamada.
+            current_app.logger.exception("api_externa: falha ao registrar último uso (%s)", nome)
+        return nome, "banco"
+    nome = _consumidor(recebida, chaves_variavel)
+    return (nome, "variavel") if nome else None
+
+
 @bp.before_request
 def _autenticar():
-    chaves = carregar_chaves()
-    if not chaves:
-        return jsonify(ok=False, error="API externa não configurada."), 503
+    chaves_variavel = carregar_chaves()
     recebida = _chave_da_requisicao()
-    consumidor = _consumidor(recebida, chaves) if recebida else None
-    if not consumidor:
+    identificado = _identificar(recebida, chaves_variavel) if recebida else None
+    if not identificado:
+        if not api_ligada(chaves_variavel):
+            return jsonify(ok=False, error="API externa não configurada."), 503
         return jsonify(ok=False, error="Chave de API ausente ou inválida."), 401
+    consumidor, origem = identificado
     g.api_consumidor = consumidor
-    # Só o caminho (sem query string) e o NOME do consumidor — nunca a chave.
-    current_app.logger.info("api_externa: %s %s (%s)", request.method, request.path, consumidor)
+    # Só o caminho (sem query string), o NOME do consumidor e a origem da
+    # chave — nunca a chave.
+    current_app.logger.info("api_externa: %s %s (%s, %s)", request.method, request.path, consumidor, origem)
     return None
 
 
@@ -117,7 +147,8 @@ def painel_api_externa():
     campos do contrato (mesma constante que a API usa)."""
     if not _sou_admin():
         return jsonify(ok=False, error="Apenas administradores."), 403
-    sistemas = sorted(set(carregar_chaves().values()), key=str.lower)
+    nomes = list(carregar_chaves().values()) + api_chaves_sql.nomes_ativos()
+    sistemas = sorted({n.strip().lower(): n for n in nomes}.values(), key=str.lower)
     return jsonify(
         ok=True,
         ligada=bool(sistemas),
@@ -126,3 +157,81 @@ def painel_api_externa():
         fases=list(FASES),
         campos=clientes_sql.campos_api_externa(),
     )
+
+
+# --- Aba Chaves (Configurações → Integrações → API → Chaves) -----------------
+# Só admin. Nenhuma destas rotas devolve chave, a não ser a resposta de
+# criação (uma única vez). Criar e revogar vão para a auditoria.
+
+def _somente_admin():
+    if not _sou_admin():
+        return jsonify(ok=False, error="Apenas administradores."), 403
+    return None
+
+
+@bp_painel.route("/api/admin/api-externa/chaves", methods=["GET"])
+def listar_chaves_api():
+    barrado = _somente_admin()
+    if barrado:
+        return barrado
+    variavel = carregar_chaves()
+    nomes_variavel = {api_chaves_sql.normalizar_nome(n) for n in variavel.values()}
+    chaves = []
+    nomes_banco_ativos = set()
+    for item in api_chaves_sql.listar_chaves():
+        item["origem"] = "banco"
+        item["tambem_na_variavel"] = item["ativa"] and api_chaves_sql.normalizar_nome(item["nome"]) in nomes_variavel
+        if item["ativa"]:
+            nomes_banco_ativos.add(api_chaves_sql.normalizar_nome(item["nome"]))
+        chaves.append(item)
+    da_variavel = []
+    for chave, nome in variavel.items():
+        da_variavel.append({
+            "id": None, "nome": nome, "prefixo": chave[:api_chaves_sql.TAMANHO_PREFIXO],
+            "criada_em": None, "criada_por": "", "revogada_em": None, "revogada_por": "",
+            "ultimo_uso_em": None, "ativa": True, "origem": "variavel",
+            "tambem_no_banco": api_chaves_sql.normalizar_nome(nome) in nomes_banco_ativos,
+        })
+    da_variavel.sort(key=lambda c: c["nome"].lower())
+    resposta = jsonify(ok=True, chaves=chaves + da_variavel)
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta
+
+
+@bp_painel.route("/api/admin/api-externa/chaves", methods=["POST"])
+def criar_chave_api():
+    barrado = _somente_admin()
+    if barrado:
+        return barrado
+    nome = (request.get_json(silent=True) or {}).get("nome", "")
+    try:
+        item, chave = api_chaves_sql.criar_chave(
+            nome, session.get("app_usuario_id", ""), session.get("app_usuario_nome", ""))
+    except api_chaves_sql.NomeInvalidoError as e:
+        return jsonify(ok=False, error=str(e)), 400
+    except api_chaves_sql.NomeEmUsoError as e:
+        return jsonify(ok=False, error=str(e)), 409
+    registrar_acao(acao="criar", entidade_tipo="api_chave", entidade_id=str(item["id"]),
+                   entidade_nome=item["nome"], titulo=f'Chave da API criada para "{item["nome"]}"',
+                   metadados={"prefixo": item["prefixo"]})
+    item["origem"] = "banco"
+    resposta = jsonify(ok=True, chave=chave, item=item)
+    resposta.headers["Cache-Control"] = "no-store"
+    return resposta, 201
+
+
+@bp_painel.route("/api/admin/api-externa/chaves/<int:chave_id>/revogar", methods=["POST"])
+def revogar_chave_api(chave_id):
+    barrado = _somente_admin()
+    if barrado:
+        return barrado
+    item, revogou = api_chaves_sql.revogar_chave(
+        chave_id, session.get("app_usuario_id", ""), session.get("app_usuario_nome", ""))
+    if item is None:
+        return jsonify(ok=False, error="Chave não encontrada."), 404
+    if revogou:
+        registrar_acao(acao="revogar", entidade_tipo="api_chave", entidade_id=str(chave_id),
+                       entidade_nome=item["nome"], titulo=f'Chave da API revogada: "{item["nome"]}"',
+                       metadados={"prefixo": item["prefixo"]})
+    item["origem"] = "banco"
+    return jsonify(ok=True, item=item)

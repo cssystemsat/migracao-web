@@ -5,6 +5,7 @@ irParaTela(rotaInicial.tela, {
   usuarioId: rotaInicial.usuarioId,
   sub: rotaInicial.sub,
   sub2: rotaInicial.sub2,
+  sub3: rotaInicial.sub3,
 });
 // irParaTela pode ter trocado a tela (Configurações sem ser adm, aba não
 // liberada pelo perfil de acesso): aí a URL vira a da tela inicial.
@@ -17,6 +18,7 @@ history.replaceState({
   usuarioId: rotaInicial.usuarioId,
   sub: telaInicialBarrada ? undefined : rotaInicial.sub,
   sub2: telaInicialBarrada ? undefined : rotaInicial.sub2,
+  sub3: telaInicialBarrada ? undefined : rotaInicial.sub3,
   origem: rotaInicial.tela === "ficha" ? fichaOrigem : undefined,
   indiceHistoricoApp: Number.isInteger(estadoInicialHistorico.indiceHistoricoApp)
     ? estadoInicialHistorico.indiceHistoricoApp

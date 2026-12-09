@@ -1110,20 +1110,40 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   (`/configuracoes/integracoes`), cada um com sua área: URs
   (`/configuracoes/integracoes/urs`, botão "Importar URs"), Bases SSX sem
   cliente (`/configuracoes/integracoes/bases-sem-cliente`, vincular base a
-  cliente) e API (`/configuracoes/integracoes/api`, documentação da API
-  para outros sistemas). Endereço de área inexistente volta para a escolha;
+  cliente) e API (`/configuracoes/integracoes/api`, com as abas
+  Documentação e Chaves). Endereço de área inexistente volta para a escolha;
   "Voltar" de uma área retorna à escolha.
-- **Configurações → Integrações → API** (só admin): documentação da API de
-  leitura usada por outros sistemas internos — mostra se a API está ligada
-  e os nomes dos sistemas com acesso (nunca as chaves), as rotas e filtros,
-  como mandar a chave, a tabela de campos devolvidos (lida do próprio
-  código, nunca desatualiza), os códigos de erro, um exemplo de `curl` com
-  botão Copiar e como dar/cortar acesso. Não há tela para criar ou apagar
-  chave: elas ficam só na variável de ambiente `API_EXTERNA_CHAVES` do
-  servidor. Regras da API: só leitura; lista só clientes ativos, a não ser
-  com `incluir_churn=1`; a busca por ID Central encontra também cliente
-  cancelado (vem com `em_churn: true`); a chamada deve partir do servidor
-  do outro sistema, nunca do navegador.
+- **Configurações → Integrações → API** (só admin), duas abas com endereço
+  próprio; abrir `/configuracoes/integracoes/api` cai em Documentação:
+  - **Documentação** (`/configuracoes/integracoes/api/documentacao`): se a
+    API está ligada e os nomes dos sistemas com acesso (nunca as chaves),
+    as rotas e filtros, como mandar a chave, a tabela de campos devolvidos
+    (lida do próprio código, nunca desatualiza), os códigos de erro, um
+    exemplo de `curl` com botão Copiar e como dar/cortar acesso.
+  - **Chaves** (`/configuracoes/integracoes/api/chaves`): lista com
+    sistema, início da chave (ex.: `k7HqZ2…`), quem criou, quando, último
+    uso e situação (ativa/revogada). "Criar chave": informa-se o nome do
+    sistema e o sistema gera a chave, que aparece **uma única vez**, com
+    botão Copiar e aviso de que não será mostrada de novo (some ao clicar
+    "Já copiei, fechar" ou ao sair da aba). Não pode haver duas chaves
+    ativas com o mesmo nome. "Revogar" (com confirmação) corta o acesso na
+    hora, sem reiniciar o servidor; a chave revogada continua na lista,
+    para o histórico, e o nome fica livre para uma chave nova. Criar e
+    revogar ficam na auditoria. O último uso é atualizado no máximo a cada
+    5 minutos.
+  - **Transição:** chaves da variável `API_EXTERNA_CHAVES` do Render
+    aparecem na lista como "da variável do Render (somente leitura)", sem
+    Revogar e sem último uso; continuam funcionando até serem tiradas da
+    variável. Se o mesmo nome estiver na variável e na tela, **as duas
+    chaves funcionam**, e a tela avisa nas duas linhas.
+  - A API fica ligada com pelo menos uma chave ativa (na tela ou na
+    variável); sem nenhuma, responde 503. Se a chave revogada era a última
+    ativa, a próxima chamada com ela recebe 503 (API desligada) em vez de
+    401 — nos dois casos, sem acesso.
+  - Regras da API: só leitura; lista só clientes ativos, a não ser com
+    `incluir_churn=1`; a busca por ID Central encontra também cliente
+    cancelado (vem com `em_churn: true`); a chamada deve partir do servidor
+    do outro sistema, nunca do navegador.
 - A tabela de usuários ordena por qualquer coluna (Usuário, Tipo de acesso,
   Área, Cargo, Supervisão e carteira, Clientes, Responsável): clique no cabeçalho alterna entre
   crescente e decrescente. Valores vazios ficam sempre no fim.

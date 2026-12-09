@@ -2,6 +2,16 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-09-api-chaves",
+      "data": "2026-12-09",
+      "titulo": "Chaves da API pela tela",
+      "itens": [
+        "Configurações > Integrações > API agora tem duas abas: Documentação e Chaves.",
+        "Na aba Chaves, o administrador cria uma chave por sistema e revoga quando precisar, sem reiniciar nada. A chave aparece uma única vez, para copiar.",
+        "A lista mostra quem criou cada chave, quando e o último uso."
+      ]
+    },
+    {
       "id": "2026-12-09-api-externa",
       "data": "2026-12-09",
       "titulo": "API para outros sistemas e Integrações em áreas",

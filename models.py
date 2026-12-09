@@ -1433,3 +1433,35 @@ class ClienteFinanceiroMensal(Base):
     minimo: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
 
+
+
+class ApiChave(Base):
+    """Chave de acesso da API externa (rotas/api_externa.py), criada em
+    Configurações → Integrações → API → Chaves (2026-12-09).
+
+    Nunca guarda a chave: só o SHA-256 (`hash_chave`) e os primeiros
+    caracteres (`prefixo`, para reconhecer na lista). A chave em si aparece
+    uma única vez, na resposta de criação. Revogar preenche `revogada_em`;
+    a linha fica, para o histórico. Só pode haver UMA chave ativa por nome
+    (`nome_norm` = nome sem espaços nas pontas e em minúsculas; índice único
+    parcial sobre as ativas). `ultimo_uso_em` é gravado no máximo a cada
+    5 min por chave (ver api_chaves_sql.registrar_uso)."""
+
+    __tablename__ = "api_chaves"
+    __table_args__ = (
+        Index("uq_api_chaves_nome_ativa", "nome_norm", unique=True,
+              postgresql_where=text("revogada_em IS NULL"), sqlite_where=text("revogada_em IS NULL")),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column()
+    nome_norm: Mapped[str] = mapped_column(index=True)
+    hash_chave: Mapped[str] = mapped_column(unique=True)
+    prefixo: Mapped[str] = mapped_column()
+    criada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    criada_por_id: Mapped[str] = mapped_column(default="")
+    criada_por_nome: Mapped[str] = mapped_column(default="")
+    revogada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    revogada_por_id: Mapped[str] = mapped_column(default="", server_default="")
+    revogada_por_nome: Mapped[str] = mapped_column(default="", server_default="")
+    ultimo_uso_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

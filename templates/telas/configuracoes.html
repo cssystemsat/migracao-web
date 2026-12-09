@@ -117,80 +117,122 @@
           </div>
 
           <div id="config-integracoes-api" class="config-integracoes-sub hidden">
-            <div class="ficha-painel api-externa-doc">
-              <h3>API para outros sistemas</h3>
-              <p class="placeholder">Somente leitura: outros sistemas internos consultam o cadastro de clientes com uma chave de acesso. As chaves ficam só na variável de ambiente do servidor — não há tela para gerenciá-las.</p>
-              <div id="api-externa-status" class="api-externa-status" role="status"></div>
-            </div>
+            <!-- Abas da área API (2026-12-09): Documentação | Chaves, cada uma
+                 com URL própria (/configuracoes/integracoes/api/<aba>). A
+                 barra é o componente construirAbasNavegador. -->
+            <div id="config-api-abas"></div>
 
-            <div class="ficha-painel api-externa-doc">
-              <h3>Endereços</h3>
-              <p class="placeholder">Endereço base: <code id="api-externa-base">/api/externa/v1</code> (precedido do domínio do sistema). Só o método GET; outros métodos respondem 405.</p>
-              <table class="tabela-saida api-externa-tabela">
-                <thead><tr><th>Rota</th><th>O que devolve</th></tr></thead>
-                <tbody>
-                  <tr><td><code>GET /api/externa/v1/clientes</code></td><td>Clientes ativos (sem churn), por nome. Resposta: <code>{"ok": true, "total": N, "clientes": [...]}</code>.</td></tr>
-                  <tr><td><code>GET /api/externa/v1/clientes?fase=ongoing</code></td><td>Filtra pela fase atual: <code>implantacao</code> | <code>onboarding</code> | <code>ongoing</code>. Outro valor dá 400.</td></tr>
-                  <tr><td><code>GET /api/externa/v1/clientes?incluir_churn=1</code></td><td>Inclui os clientes cancelados (<code>em_churn: true</code>). Pode ser combinado com <code>fase</code>.</td></tr>
-                  <tr><td><code>GET /api/externa/v1/clientes/&lt;idcentral&gt;</code></td><td>Um cliente pelo ID Central. Resposta: <code>{"ok": true, "cliente": {...}}</code>. Encontra também cliente cancelado, mesmo sem <code>incluir_churn</code> (vem com <code>em_churn: true</code>).</td></tr>
-                </tbody>
-              </table>
-            </div>
+            <div id="config-api-aba-documentacao" class="config-api-aba">
+              <div class="ficha-painel api-externa-doc">
+                <h3>API para outros sistemas</h3>
+                <p class="placeholder">Somente leitura: outros sistemas internos consultam o cadastro de clientes com uma chave de acesso. As chaves são criadas e revogadas na aba Chaves.</p>
+                <div id="api-externa-status" class="api-externa-status" role="status"></div>
+              </div>
 
-            <div class="ficha-painel api-externa-doc">
-              <h3>Autenticação</h3>
-              <p class="placeholder">Mande a chave em um destes cabeçalhos:</p>
-              <pre class="api-externa-codigo">Authorization: Bearer &lt;chave&gt;
-X-API-Key: &lt;chave&gt;</pre>
-              <p class="api-externa-aviso"><strong>A chamada deve partir do servidor do outro sistema, nunca do navegador.</strong> Chamada feita pelo navegador (JavaScript na página) deixa a chave visível para qualquer pessoa que abra as ferramentas de desenvolvedor.</p>
-            </div>
+              <div class="ficha-painel api-externa-doc">
+                <h3>Endereços</h3>
+                <p class="placeholder">Endereço base: <code id="api-externa-base">/api/externa/v1</code> (precedido do domínio do sistema). Só o método GET; outros métodos respondem 405.</p>
+                <table class="tabela-saida api-externa-tabela">
+                  <thead><tr><th>Rota</th><th>O que devolve</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>GET /api/externa/v1/clientes</code></td><td>Clientes ativos (sem churn), por nome. Resposta: <code>{"ok": true, "total": N, "clientes": [...]}</code>.</td></tr>
+                    <tr><td><code>GET /api/externa/v1/clientes?fase=ongoing</code></td><td>Filtra pela fase atual: <code>implantacao</code> | <code>onboarding</code> | <code>ongoing</code>. Outro valor dá 400.</td></tr>
+                    <tr><td><code>GET /api/externa/v1/clientes?incluir_churn=1</code></td><td>Inclui os clientes cancelados (<code>em_churn: true</code>). Pode ser combinado com <code>fase</code>.</td></tr>
+                    <tr><td><code>GET /api/externa/v1/clientes/&lt;idcentral&gt;</code></td><td>Um cliente pelo ID Central. Resposta: <code>{"ok": true, "cliente": {...}}</code>. Encontra também cliente cancelado, mesmo sem <code>incluir_churn</code> (vem com <code>em_churn: true</code>).</td></tr>
+                  </tbody>
+                </table>
+              </div>
 
-            <div class="ficha-painel api-externa-doc">
-              <h3>Exemplo</h3>
-              <div class="api-externa-exemplo">
-                <pre class="api-externa-codigo" id="api-externa-curl"></pre>
-                <button type="button" id="api-externa-copiar" class="btn-secondary">Copiar</button>
+              <div class="ficha-painel api-externa-doc">
+                <h3>Autenticação</h3>
+                <p class="placeholder">Mande a chave em um destes cabeçalhos:</p>
+                <pre class="api-externa-codigo">Authorization: Bearer &lt;chave&gt;
+  X-API-Key: &lt;chave&gt;</pre>
+                <p class="api-externa-aviso"><strong>A chamada deve partir do servidor do outro sistema, nunca do navegador.</strong> Chamada feita pelo navegador (JavaScript na página) deixa a chave visível para qualquer pessoa que abra as ferramentas de desenvolvedor.</p>
+              </div>
+
+              <div class="ficha-painel api-externa-doc">
+                <h3>Exemplo</h3>
+                <div class="api-externa-exemplo">
+                  <pre class="api-externa-codigo" id="api-externa-curl"></pre>
+                  <button type="button" id="api-externa-copiar" class="btn-secondary">Copiar</button>
+                </div>
+              </div>
+
+              <div class="ficha-painel api-externa-doc">
+                <h3>Campos devolvidos</h3>
+                <p class="placeholder">Cada cliente vem com estes campos. A lista é lida do próprio código da API, então está sempre atualizada.</p>
+                <table class="tabela-saida api-externa-tabela">
+                  <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
+                  <tbody id="api-externa-campos"></tbody>
+                </table>
+                <p class="placeholder">Ficam fora de propósito: valores financeiros, contato do decisor, dados crus da planilha de CS e marcos.</p>
+              </div>
+
+              <div class="ficha-painel api-externa-doc">
+                <h3>Erros</h3>
+                <table class="tabela-saida api-externa-tabela">
+                  <thead><tr><th>Código</th><th>Significado</th></tr></thead>
+                  <tbody>
+                    <tr><td><code>400</code></td><td>Filtro inválido (ex.: <code>fase</code> diferente de implantacao, onboarding ou ongoing).</td></tr>
+                    <tr><td><code>401</code></td><td>Chave ausente ou inválida.</td></tr>
+                    <tr><td><code>404</code></td><td>Nenhum cliente com esse ID Central (ou rota inexistente).</td></tr>
+                    <tr><td><code>405</code></td><td>Método diferente de GET — a API é só de leitura.</td></tr>
+                    <tr><td><code>503</code></td><td>API desligada: nenhuma chave ativa (nem na aba Chaves, nem na variável do Render).</td></tr>
+                  </tbody>
+                </table>
+                <p class="placeholder">Em todo erro a resposta é <code>{"ok": false, "error": "mensagem"}</code>.</p>
+              </div>
+
+              <div class="ficha-painel api-externa-doc">
+                <h3>Dar ou cortar acesso</h3>
+                <ol class="api-externa-passos">
+                  <li>Na aba <strong>Chaves</strong>, clique em "Criar chave" e informe o nome do sistema (uma chave ativa por sistema; o nome aparece no log de cada chamada). A chave aparece uma única vez: copie na hora.</li>
+                  <li>Mande a chave ao responsável pelo outro sistema por um canal privado — nunca em grupo, e-mail aberto ou planilha.</li>
+                  <li>Para cortar o acesso, clique em "Revogar" na chave. Vale na hora, sem reiniciar o servidor. Sem nenhuma chave ativa, a API fica desligada (503).</li>
+                  <li>Transição: chaves antigas da variável <code>API_EXTERNA_CHAVES</code> do Render (<code>nome:chave,nome2:chave2</code>) continuam valendo até serem tiradas de lá. Para trocar uma delas, crie a chave nova na aba Chaves, passe ao sistema e só então tire o par da variável.</li>
+                </ol>
+              </div>
+
+              <div class="ficha-painel api-externa-doc">
+                <h3>Pedir um campo novo</h3>
+                <p class="placeholder">Peça à administração do sistema informando o campo, para que o outro sistema precisa dele e quem vai consumi-lo. Campo novo é só acrescentado, sem quebrar quem já usa; renomear ou remover um campo exige uma versão nova (<code>/v2</code>).</p>
               </div>
             </div>
 
-            <div class="ficha-painel api-externa-doc">
-              <h3>Campos devolvidos</h3>
-              <p class="placeholder">Cada cliente vem com estes campos. A lista é lida do próprio código da API, então está sempre atualizada.</p>
-              <table class="tabela-saida api-externa-tabela">
-                <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
-                <tbody id="api-externa-campos"></tbody>
-              </table>
-              <p class="placeholder">Ficam fora de propósito: valores financeiros, contato do decisor, dados crus da planilha de CS e marcos.</p>
-            </div>
+            <div id="config-api-aba-chaves" class="config-api-aba hidden">
+              <div class="ficha-painel api-externa-doc">
+                <h3>Chaves de acesso</h3>
+                <p class="placeholder">Uma chave por sistema. A chave é gerada aqui e aparece uma única vez; depois só se vê o início dela. Revogar corta o acesso na hora.</p>
+                <form id="api-chaves-form" class="api-chaves-form" autocomplete="off">
+                  <label for="api-chaves-nome">Nome do sistema</label>
+                  <input type="text" id="api-chaves-nome" maxlength="60" placeholder="ex.: plataforma-treinamento">
+                  <button type="submit" id="api-chaves-criar" class="btn-primary">Criar chave</button>
+                </form>
+                <p id="api-chaves-mensagem" class="placeholder hidden" role="status"></p>
 
-            <div class="ficha-painel api-externa-doc">
-              <h3>Erros</h3>
-              <table class="tabela-saida api-externa-tabela">
-                <thead><tr><th>Código</th><th>Significado</th></tr></thead>
-                <tbody>
-                  <tr><td><code>400</code></td><td>Filtro inválido (ex.: <code>fase</code> diferente de implantacao, onboarding ou ongoing).</td></tr>
-                  <tr><td><code>401</code></td><td>Chave ausente ou inválida.</td></tr>
-                  <tr><td><code>404</code></td><td>Nenhum cliente com esse ID Central (ou rota inexistente).</td></tr>
-                  <tr><td><code>405</code></td><td>Método diferente de GET — a API é só de leitura.</td></tr>
-                  <tr><td><code>503</code></td><td>API desligada: nenhuma chave configurada no servidor.</td></tr>
-                </tbody>
-              </table>
-              <p class="placeholder">Em todo erro a resposta é <code>{"ok": false, "error": "mensagem"}</code>.</p>
-            </div>
+                <div id="api-chaves-nova" class="api-chaves-nova hidden" role="alert">
+                  <p><strong id="api-chaves-nova-titulo"></strong></p>
+                  <p class="api-chaves-nova-aviso">Copie agora: esta chave <strong>não será mostrada de novo</strong>. Se perder, revogue e crie outra.</p>
+                  <div class="api-externa-exemplo">
+                    <pre class="api-externa-codigo" id="api-chaves-nova-valor"></pre>
+                    <button type="button" id="api-chaves-nova-copiar" class="btn-secondary">Copiar</button>
+                  </div>
+                  <div class="botoes botoes-linha">
+                    <button type="button" id="api-chaves-nova-fechar" class="btn-secondary">Já copiei, fechar</button>
+                  </div>
+                </div>
+              </div>
 
-            <div class="ficha-painel api-externa-doc">
-              <h3>Dar ou cortar acesso</h3>
-              <ol class="api-externa-passos">
-                <li>Gere uma chave nova para o sistema: <code>python -c "import secrets; print(secrets.token_urlsafe(32))"</code></li>
-                <li>No Render, edite a variável <code>API_EXTERNA_CHAVES</code> no formato <code>nome:chave,nome2:chave2</code> (uma chave por sistema; o nome aparece no log de cada chamada).</li>
-                <li>Para cortar o acesso, tire o par <code>nome:chave</code> do sistema da variável. Sem nenhum par, a API fica desligada (503).</li>
-                <li>Mande a chave ao responsável pelo outro sistema por um canal privado — nunca em grupo, e-mail aberto ou planilha.</li>
-              </ol>
-            </div>
-
-            <div class="ficha-painel api-externa-doc">
-              <h3>Pedir um campo novo</h3>
-              <p class="placeholder">Peça à administração do sistema informando o campo, para que o outro sistema precisa dele e quem vai consumi-lo. Campo novo é só acrescentado, sem quebrar quem já usa; renomear ou remover um campo exige uma versão nova (<code>/v2</code>).</p>
+              <div class="ficha-painel api-externa-doc">
+                <h3>Chaves</h3>
+                <p id="api-chaves-status" class="placeholder" role="status"></p>
+                <table class="tabela-saida api-externa-tabela">
+                  <thead><tr><th>Sistema</th><th>Início da chave</th><th>Criada por</th><th>Criada em</th><th>Último uso</th><th>Situação</th><th></th></tr></thead>
+                  <tbody id="api-chaves-lista"></tbody>
+                </table>
+                <p class="placeholder">O último uso é atualizado no máximo a cada 5 minutos. Chaves da variável do Render não registram último uso e só saem editando a variável.</p>
+              </div>
             </div>
           </div>
         </div>

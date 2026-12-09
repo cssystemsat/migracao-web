@@ -195,7 +195,8 @@ class PainelApiTest(_Admin):
 
 class TelasIntegracoesTest(_Admin):
     URLS = ("/configuracoes/integracoes", "/configuracoes/integracoes/urs",
-            "/configuracoes/integracoes/bases-sem-cliente", "/configuracoes/integracoes/api")
+            "/configuracoes/integracoes/bases-sem-cliente", "/configuracoes/integracoes/api/documentacao",
+            "/configuracoes/integracoes/api/chaves")
 
     def test_admin_abre_as_areas(self):
         self.logar("adm")

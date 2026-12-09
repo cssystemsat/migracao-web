@@ -2538,3 +2538,37 @@ Templates), cada área com URL própria — URs, Bases SSX sem cliente e API.
 - **Endpoint do painel fora de `/api/externa/`** (`/api/admin/api-externa`),
   com login e só admin: o prefixo da API é liberado do login, então nada
   interno pode ficar nele.
+
+## 2026-12-09 — Controle de chaves da API pela tela
+
+Pedido da usuária, no mesmo dia da API externa: criar e revogar chaves em
+Configurações → Integrações → API → Chaves. **Substitui a decisão "sem tela
+para gerenciar chaves"** (registrada acima, mesma data): com chave só na
+variável, dar ou cortar acesso exigia editar o Render e reiniciar o
+servidor, e não havia registro de quem criou nem de último uso.
+
+- **A variável `API_EXTERNA_CHAVES` fica só na transição.** As chaves dela
+  continuam valendo e aparecem na lista como somente leitura; depois que
+  cada sistema receber uma chave criada na tela, o par sai da variável e,
+  por fim, a variável é apagada.
+- **Mesmo nome na variável e na tela: as duas chaves valem.** Alternativa
+  descartada: a da tela anular a da variável — cortaria o sistema no
+  instante em que se cria a chave nova, antes de ele receber a chave. A
+  tela avisa nas duas linhas.
+- **No banco, só SHA-256 + 6 primeiros caracteres.** A chave tem 256 bits
+  aleatórios, então SHA-256 basta (bcrypt/argon2 servem para senha fraca,
+  não para chave aleatória, e deixariam cada chamada lenta).
+- **Chave mostrada uma única vez**, só na resposta de criação. Perdeu:
+  revoga e cria outra.
+- **Um nome ativo por vez** (sem diferenciar maiúsculas/espaços nas pontas),
+  garantido também por índice único parcial no banco; revogadas ficam na
+  tabela para o histórico.
+- **Último uso no máximo a cada 5 minutos por chave**, para não gravar no
+  banco a cada chamada.
+- **Revogar a última chave ativa desliga a API (503)**, pela regra "ligada
+  = pelo menos uma chave ativa"; quem usava a chave fica sem acesso do
+  mesmo jeito.
+- **Área API ganhou abas** (Documentação | Chaves), com o componente padrão
+  de abas e endereço próprio por aba (`/configuracoes/integracoes/api/<aba>`).
+  O terceiro nível de endereço só existe nessa área; em Templates e nas
+  outras áreas continua 404.

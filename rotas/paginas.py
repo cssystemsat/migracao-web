@@ -5,7 +5,7 @@ Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """
 import os
 
-from flask import Blueprint, current_app, redirect, render_template, session, url_for
+from flask import Blueprint, abort, current_app, redirect, render_template, session, url_for
 
 import clientes_sql
 import marcos_implantacao
@@ -215,12 +215,16 @@ def tela_minha_conta():
 
 
 CONFIG_INTEGRACOES_SUBABAS = ("urs", "bases-sem-cliente", "api")
+# Abas da área API (2026-12-09); a primeira é a padrão. Mesma lista do JS
+# (CONFIG_API_ABAS em static/js/config-integracoes.js).
+CONFIG_API_ABAS = ("documentacao", "chaves")
 
 
 @bp.route("/configuracoes")
 @bp.route("/configuracoes/<sub>")
 @bp.route("/configuracoes/<sub>/<sub2>")
-def tela_configuracoes(sub=None, sub2=None):
+@bp.route("/configuracoes/<sub>/<sub2>/<sub3>")
+def tela_configuracoes(sub=None, sub2=None, sub3=None):
     # Página só pra admin — quem não é cai de volta no Dashboard (o próprio
     # menu do avatar já esconde o link pra quem não é admin, isso aqui é só
     # pra barrar acesso direto pela URL). <sub> (admin/integracoes/templates)
@@ -228,8 +232,15 @@ def tela_configuracoes(sub=None, sub2=None):
     # quem decide o conteúdo é o JS lendo o path (ver CONFIG_PAINEIS_VALIDOS).
     # <sub2>: área de Templates (objetivos/perfis-acesso) ou de Integrações
     # (urs/bases-sem-cliente/api), 2026-12-09.
+    # <sub3>: só existe nas abas da área API de Integrações; em qualquer outro
+    # lugar continua sendo endereço inexistente (404, como antes).
+    if sub3 is not None and not (sub == "integracoes" and sub2 == "api"):
+        abort(404)
     if not _sou_admin():
         return redirect(url_for("paginas.index"))
+    # Área API: sem aba ou aba inválida cai em Documentação.
+    if sub == "integracoes" and sub2 == "api" and sub3 not in CONFIG_API_ABAS:
+        return redirect("/configuracoes/integracoes/api/documentacao")
     # Integrações (2026-12-09): tela de escolha + uma área por sub-endereço;
     # sub inválido volta para a escolha (mesma lista do JS,
     # CONFIG_INTEGRACOES_SUBABAS em static/js/config-integracoes.js).
