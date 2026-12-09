@@ -5,9 +5,7 @@ Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """
 import io
 import re
-import threading
 import time
-import uuid
 from datetime import datetime
 
 import openpyxl
@@ -20,13 +18,14 @@ import diagnostico_sql
 import health_sql
 import impedimentos_sql
 import objetivos_sql
+import uploads_sql
 from auditoria import registrar_acao
 from clientes_sql import ROTULOS_FASE
 
 from permissoes import pode_area_config
 from rotas.comum import (
     _dados_cliente, ESTAGIO_CLIENTE_PADRAO, ESTAGIOS_CLIENTE, FASES_SEMPRE_IMPLANTADO,
-    IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_MARCOS, _posso_operar, requer_operador,
+    IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_MARCOS, _posso_operar, requer_operador, _usuario_id_sessao,
 )
 
 bp = Blueprint("implantacao", __name__)
@@ -889,8 +888,9 @@ COLUNAS_IMPORT_CLIENTES = {
     "cidade": "Cidade",
 }
 
-IMPORT_CLIENTES_UPLOADS = {}
-IMPORT_CLIENTES_LOCK = threading.Lock()
+# A prévia validada fica no banco (uploads_sql, tipo "import_clientes") entre
+# o /preview e o /confirmar — sobrevive a restart e funciona com vários
+# workers; o /confirmar consome (apaga).
 
 
 def _planilha_clientes_para_linhas(df):
@@ -953,9 +953,7 @@ def preview_import_clientes():
         # pessoa vê se abrir o arquivo no Excel.
         resultado.append({"linha": pos + 2, "dados": dados, "erro": erro})
 
-    file_id = uuid.uuid4().hex
-    with IMPORT_CLIENTES_LOCK:
-        IMPORT_CLIENTES_UPLOADS[file_id] = resultado
+    file_id = uploads_sql.guardar("import_clientes", _usuario_id_sessao(), dados=resultado)
 
     prontos = sum(1 for r in resultado if r["erro"] is None)
     return jsonify(
@@ -968,8 +966,8 @@ def preview_import_clientes():
 @requer_operador
 def confirmar_import_clientes():
     body = request.get_json(force=True) or {}
-    with IMPORT_CLIENTES_LOCK:
-        resultado = IMPORT_CLIENTES_UPLOADS.pop(body.get("file_id"), None)
+    upload = uploads_sql.consumir(body.get("file_id"), "import_clientes", _usuario_id_sessao())
+    resultado = upload["dados"] if upload else None
     if resultado is None:
         return jsonify(ok=False, error="Prévia não encontrada — suba o arquivo de novo."), 400
 

@@ -865,3 +865,11 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
   padding-bottom: 0;
 }
 .kanban-card-conteudo .progresso-bar-bg { margin-top: 2px; }
+
+/* Fim de job com "erro" ou "interrompido" (servidor reiniciou no meio) — ver
+   acompanharJob em static/js/ferramentas.js. */
+.resumo-final-erro {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: var(--vermelho);
+}

@@ -4,13 +4,13 @@ cada conta, listagens e as planilhas de upload em andamento.
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """
 import io
-import threading
 
 import pandas as pd
 import requests
 from flask import jsonify, session
 
 import ssx_http
+import uploads_sql
 
 
 BASE_URL = "https://integration.systemsatx.com.br"
@@ -232,11 +232,6 @@ LISTAGENS = {
     ),
 }
 
-# Armazenamento em memória dos Excel enviados (uso local, um usuário por vez)
-UPLOADS = {}
-UPLOADS_LOCK = threading.Lock()
-
-
 def requisicao_padrao(endpoint, payload, token, timeout=20, retries=0):
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
     return ssx_http.post_json(
@@ -285,6 +280,26 @@ def _token_para(idcentral_solicitado):
             error="Sessão está vinculada a um cliente específico. Reautentique em Ferramentas Auxiliares > Autenticação.",
         ), 409
     return token, None, None
+
+
+def guardar_df_para_importacao(df):
+    """Guarda um DataFrame já montado (Conversores, "Importar via API") como
+    upload do modal de importação genérico — tipo "import" em uploads_sql,
+    o mesmo que /api/import/upload grava com o arquivo original. Devolve o
+    file_id que /api/import/run consome (ver df_do_upload_importacao)."""
+    linhas = df.astype(object).where(df.notna(), None).values.tolist()
+    usuario_id = session.get("app_usuario_id")
+    return uploads_sql.guardar("import", str(usuario_id) if usuario_id else None,
+                               dados={"colunas": [str(c) for c in df.columns], "linhas": linhas})
+
+
+def df_do_upload_importacao(upload):
+    """DataFrame de um upload "import": o arquivo Excel original (conteudo)
+    ou as linhas já montadas por um Conversor (dados)."""
+    if upload["conteudo"] is not None:
+        return pd.read_excel(io.BytesIO(upload["conteudo"]), dtype=str)
+    dados = upload["dados"]
+    return pd.DataFrame(dados["linhas"], columns=dados["colunas"], dtype=str)
 
 
 def _tentar_ler_csv(bruto, encoding):

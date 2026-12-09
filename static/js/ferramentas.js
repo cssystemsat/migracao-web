@@ -894,7 +894,6 @@ inputArquivo.addEventListener("change", async () => {
   }
 });
 
-let importLogsMostrados = 0;
 let importPollTimer = null;
 
 function pararPollingImport() {
@@ -904,49 +903,89 @@ function pararPollingImport() {
   }
 }
 
-function iniciarPollingImport(jobId, logContainer) {
-  importPollTimer = setInterval(async () => {
+// --- Acompanhar job longo (estado no banco, ver jobs_sql.py) ---
+// Componente único dos pollings das operações em massa desta tela: consulta
+// a cada 1,5 s pedindo só os logs novos (?logs_desde=N), anexa no `logEl`,
+// chama aoProgresso(job) a cada volta e aoTerminar(job) quando o status sai
+// de "rodando". Em "erro" ou "interrompido" (o servidor reiniciou no meio)
+// deixa a mensagem no fim do log, que continua visível. Devolve o id do
+// setInterval (os pararPolling* de cada tela usam clearInterval nele).
+function textoFimJob(job) {
+  const rotulo = job.status === "interrompido" ? "Interrompido" : "Erro";
+  return `${rotulo}: ${job.erro || "falha desconhecida"} (sucessos: ${job.sucessos}, erros: ${job.erros})`;
+}
+
+function acompanharJob(urlStatus, { logEl, aoProgresso, aoTerminar, aoFalharConsulta }) {
+  let logsDesde = 0;
+  let consultando = false;
+  const timer = setInterval(async () => {
+    if (consultando) return; // consulta anterior ainda não voltou: não repete logs
+    consultando = true;
     try {
-      const r = await fetch(`/api/import/run/status/${jobId}`);
+      const r = await fetch(`${urlStatus}?logs_desde=${logsDesde}`);
       const job = await parseJsonResponse(r);
       if (!job.ok) {
-        pararPollingImport();
-        return mostrarErro(job.error || "Falha ao consultar andamento.");
+        clearInterval(timer);
+        return aoFalharConsulta(job.error || "falha desconhecida");
       }
+      for (const texto of job.logs || []) {
+        const linha = document.createElement("div");
+        linha.className = "log-linha";
+        linha.textContent = texto;
+        logEl.appendChild(linha);
+      }
+      logsDesde = job.logs_total ?? logsDesde + (job.logs || []).length;
+      aoProgresso(job);
+      if (job.status === "rodando") return;
 
+      clearInterval(timer);
+      if (job.status !== "concluido") {
+        const aviso = document.createElement("div");
+        aviso.className = "resumo-final resumo-final-erro";
+        aviso.textContent = textoFimJob(job);
+        logEl.appendChild(aviso);
+      }
+      aoTerminar(job);
+    } catch (err) {
+      clearInterval(timer);
+      aoFalharConsulta(String(err));
+    } finally {
+      consultando = false;
+    }
+  }, 1500);
+  return timer;
+}
+
+function iniciarPollingImport(jobId, logContainer) {
+  importPollTimer = acompanharJob(`/api/import/run/status/${jobId}`, {
+    logEl: logContainer,
+    aoProgresso: (job) => {
       const pct = job.total ? Math.min(Math.round((job.atual / job.total) * 100), 100) : 0;
       progressoBar.style.width = pct + "%";
       progressoPct.textContent = pct + "%";
       progressoStatus.textContent = `Processando ${job.atual} de ${job.total} (sucessos: ${job.sucessos}, erros: ${job.erros})`;
-
-      for (let i = importLogsMostrados; i < job.logs.length; i++) {
-        const linhaLog = document.createElement("div");
-        linhaLog.className = "log-linha";
-        linhaLog.textContent = job.logs[i];
-        logContainer.appendChild(linhaLog);
+    },
+    aoTerminar: (job) => {
+      // Fica aberto mostrando o resultado — fecha só quando clicar em "Fechar".
+      btnIniciarImport.disabled = true;
+      if (job.status !== "concluido") {
+        progressoStatus.textContent = textoFimJob(job);
+        btnIniciarImport.textContent = "Encerrado — clique em Fechar";
+        return;
       }
-      importLogsMostrados = job.logs.length;
-
-      if (job.status === "concluido") {
-        pararPollingImport();
-
-        const div = document.createElement("div");
-        div.className = "resumo-final";
-        div.textContent = `Concluído! Sucessos: ${job.sucessos} | Erros: ${job.erros}`;
-        logContainer.appendChild(div);
-
-        // Fica aberto mostrando o resultado — fecha só quando clicar em "Fechar".
-        progressoStatus.textContent = `Concluído! Sucessos: ${job.sucessos} | Erros: ${job.erros}`;
-        btnIniciarImport.disabled = true;
-        btnIniciarImport.textContent = "Concluído — clique em Fechar";
-      }
-    } catch (err) {
-      pararPollingImport();
-      mostrarErro(String(err));
+      const div = document.createElement("div");
+      div.className = "resumo-final";
+      div.textContent = `Concluído! Sucessos: ${job.sucessos} | Erros: ${job.erros}`;
+      logContainer.appendChild(div);
+      progressoStatus.textContent = `Concluído! Sucessos: ${job.sucessos} | Erros: ${job.erros}`;
+      btnIniciarImport.textContent = "Concluído — clique em Fechar";
+    },
+    aoFalharConsulta: (mensagem) => {
+      mostrarErro(mensagem);
       btnIniciarImport.disabled = false;
       btnIniciarImport.textContent = "Iniciar Importação";
-    }
-  }, 1500);
+    },
+  });
 }
 
 btnIniciarImport.addEventListener("click", async () => {
@@ -970,7 +1009,6 @@ btnIniciarImport.addEventListener("click", async () => {
   // então o log ficava efetivamente escondido nos dois casos.
   importLog.innerHTML = "";
   const logContainer = importLog;
-  importLogsMostrados = 0;
 
   try {
     const resp = await fetch("/api/import/run", {
@@ -1188,7 +1226,6 @@ el("comando-input-arquivo").addEventListener("change", async () => {
   }
 });
 
-let comandoMassaLogsMostrados = 0;
 let comandoMassaPollTimer = null;
 
 function pararPollingMassa() {
@@ -1199,30 +1236,16 @@ function pararPollingMassa() {
 }
 
 function iniciarPollingMassa(jobId) {
-  comandoMassaPollTimer = setInterval(async () => {
-    try {
-      const r = await fetch(`/api/comando/enviar-massa/status/${jobId}`);
-      const job = await parseJsonResponse(r);
-      if (!job.ok) {
-        pararPollingMassa();
-        return mostrarErro(job.error || "Falha ao consultar andamento.");
-      }
-
+  comandoMassaPollTimer = acompanharJob(`/api/comando/enviar-massa/status/${jobId}`, {
+    logEl: comandoMassaLog,
+    aoProgresso: (job) => {
       const pct = job.total ? Math.min(Math.round((job.atual / job.total) * 100), 100) : 0;
       comandoMassaBar.style.width = pct + "%";
       comandoMassaPct.textContent = pct + "%";
       comandoMassaStatus.textContent = `Linha ${job.atual} de ${job.total} (sucessos: ${job.sucessos}, erros: ${job.erros})`;
-
-      for (let i = comandoMassaLogsMostrados; i < job.logs.length; i++) {
-        const div = document.createElement("div");
-        div.className = "log-linha";
-        div.textContent = job.logs[i];
-        comandoMassaLog.appendChild(div);
-      }
-      comandoMassaLogsMostrados = job.logs.length;
-
+    },
+    aoTerminar: (job) => {
       if (job.status === "concluido") {
-        pararPollingMassa();
         const div = document.createElement("div");
         div.className = "resumo-final";
         div.textContent = `Concluído! Sucessos: ${job.sucessos} | Erros: ${job.erros}`;
@@ -1230,17 +1253,18 @@ function iniciarPollingMassa(jobId) {
         if (job.saldo !== undefined && job.saldo !== null) {
           comandoSaldo.textContent = `Saldo: ${job.saldo}`;
         }
-        btnComandoEnviarMassa.disabled = false;
-        btnComandoEnviarMassa.textContent = "Enviar";
-        comandoMassaFileId = null;
-        comandoArquivoNome.textContent = "Nenhum arquivo selecionado";
-        el("comando-input-arquivo").value = "";
+      } else {
+        comandoMassaStatus.textContent = textoFimJob(job);
       }
-    } catch (err) {
-      pararPollingMassa();
-      mostrarErro(String(err));
-    }
-  }, 1500);
+      // O arquivo já foi consumido pelo servidor: para enviar de novo, novo upload.
+      btnComandoEnviarMassa.disabled = false;
+      btnComandoEnviarMassa.textContent = "Enviar";
+      comandoMassaFileId = null;
+      comandoArquivoNome.textContent = "Nenhum arquivo selecionado";
+      el("comando-input-arquivo").value = "";
+    },
+    aoFalharConsulta: (mensagem) => mostrarErro(mensagem),
+  });
 }
 
 btnComandoEnviarMassa.addEventListener("click", async () => {
@@ -1252,7 +1276,6 @@ btnComandoEnviarMassa.addEventListener("click", async () => {
   comandoMassaBar.style.width = "0%";
   comandoMassaPct.textContent = "0%";
   comandoMassaLog.innerHTML = "";
-  comandoMassaLogsMostrados = 0;
 
   try {
     const resp = await fetch("/api/comando/enviar-massa", {
@@ -1324,7 +1347,6 @@ deletarVeiculosInputArquivo.addEventListener("change", async () => {
   }
 });
 
-let deletarVeiculosLogsMostrados = 0;
 let deletarVeiculosPollTimer = null;
 
 function pararPollingDeletarVeiculos() {
@@ -1335,45 +1357,31 @@ function pararPollingDeletarVeiculos() {
 }
 
 function iniciarPollingDeletarVeiculos(jobId) {
-  deletarVeiculosPollTimer = setInterval(async () => {
-    try {
-      const r = await fetch(`/api/deletar-veiculos/status/${jobId}`);
-      const job = await parseJsonResponse(r);
-      if (!job.ok) {
-        pararPollingDeletarVeiculos();
-        return alert(`Erro ao consultar andamento: ${job.error || "falha desconhecida"}`);
-      }
-
+  deletarVeiculosPollTimer = acompanharJob(`/api/deletar-veiculos/status/${jobId}`, {
+    logEl: deletarVeiculosLog,
+    aoProgresso: (job) => {
       const pct = job.total ? Math.min(Math.round((job.atual / job.total) * 100), 100) : 0;
       deletarVeiculosBar.style.width = pct + "%";
       deletarVeiculosPct.textContent = pct + "%";
       deletarVeiculosStatus.textContent = `Linha ${job.atual} de ${job.total} (sucessos: ${job.sucessos}, erros: ${job.erros})`;
-
-      for (let i = deletarVeiculosLogsMostrados; i < job.logs.length; i++) {
-        const div = document.createElement("div");
-        div.className = "log-linha";
-        div.textContent = job.logs[i];
-        deletarVeiculosLog.appendChild(div);
-      }
-      deletarVeiculosLogsMostrados = job.logs.length;
-
+    },
+    aoTerminar: (job) => {
       if (job.status === "concluido") {
-        pararPollingDeletarVeiculos();
         const div = document.createElement("div");
         div.className = "resumo-final";
         div.textContent = `Concluído! Excluídos: ${job.sucessos} | Erros: ${job.erros}`;
         deletarVeiculosLog.appendChild(div);
-        btnDeletarVeiculosIniciar.disabled = false;
-        btnDeletarVeiculosIniciar.textContent = "Excluir veículos";
-        deletarVeiculosFileId = null;
-        deletarVeiculosArquivoNome.textContent = "Nenhum arquivo selecionado";
-        deletarVeiculosInputArquivo.value = "";
+      } else {
+        deletarVeiculosStatus.textContent = textoFimJob(job);
       }
-    } catch (err) {
-      pararPollingDeletarVeiculos();
-      alert(`Erro ao consultar andamento: ${String(err)}`);
-    }
-  }, 1500);
+      btnDeletarVeiculosIniciar.disabled = false;
+      btnDeletarVeiculosIniciar.textContent = "Excluir veículos";
+      deletarVeiculosFileId = null;
+      deletarVeiculosArquivoNome.textContent = "Nenhum arquivo selecionado";
+      deletarVeiculosInputArquivo.value = "";
+    },
+    aoFalharConsulta: (mensagem) => alert(`Erro ao consultar andamento: ${mensagem}`),
+  });
 }
 
 btnDeletarVeiculosIniciar.addEventListener("click", async () => {
@@ -1386,7 +1394,6 @@ btnDeletarVeiculosIniciar.addEventListener("click", async () => {
   deletarVeiculosBar.style.width = "0%";
   deletarVeiculosPct.textContent = "0%";
   deletarVeiculosLog.innerHTML = "";
-  deletarVeiculosLogsMostrados = 0;
 
   try {
     const resp = await fetch("/api/deletar-veiculos/executar", {
@@ -1458,7 +1465,6 @@ associarRastreadoresInputArquivo.addEventListener("change", async () => {
   }
 });
 
-let associarRastreadoresLogsMostrados = 0;
 let associarRastreadoresPollTimer = null;
 
 function pararPollingAssociarRastreadores() {
@@ -1469,45 +1475,31 @@ function pararPollingAssociarRastreadores() {
 }
 
 function iniciarPollingAssociarRastreadores(jobId) {
-  associarRastreadoresPollTimer = setInterval(async () => {
-    try {
-      const r = await fetch(`/api/associar-rastreadores/status/${jobId}`);
-      const job = await parseJsonResponse(r);
-      if (!job.ok) {
-        pararPollingAssociarRastreadores();
-        return alert(`Erro ao consultar andamento: ${job.error || "falha desconhecida"}`);
-      }
-
+  associarRastreadoresPollTimer = acompanharJob(`/api/associar-rastreadores/status/${jobId}`, {
+    logEl: associarRastreadoresLog,
+    aoProgresso: (job) => {
       const pct = job.total ? Math.min(Math.round((job.atual / job.total) * 100), 100) : 0;
       associarRastreadoresBar.style.width = pct + "%";
       associarRastreadoresPct.textContent = pct + "%";
       associarRastreadoresStatus.textContent = `Linha ${job.atual} de ${job.total} (sucessos: ${job.sucessos}, erros: ${job.erros})`;
-
-      for (let i = associarRastreadoresLogsMostrados; i < job.logs.length; i++) {
-        const div = document.createElement("div");
-        div.className = "log-linha";
-        div.textContent = job.logs[i];
-        associarRastreadoresLog.appendChild(div);
-      }
-      associarRastreadoresLogsMostrados = job.logs.length;
-
+    },
+    aoTerminar: (job) => {
       if (job.status === "concluido") {
-        pararPollingAssociarRastreadores();
         const div = document.createElement("div");
         div.className = "resumo-final";
         div.textContent = `Concluído! Associados: ${job.sucessos} | Erros: ${job.erros}`;
         associarRastreadoresLog.appendChild(div);
-        btnAssociarRastreadoresIniciar.disabled = false;
-        btnAssociarRastreadoresIniciar.textContent = "Associar rastreadores";
-        associarRastreadoresFileId = null;
-        associarRastreadoresArquivoNome.textContent = "Nenhum arquivo selecionado";
-        associarRastreadoresInputArquivo.value = "";
+      } else {
+        associarRastreadoresStatus.textContent = textoFimJob(job);
       }
-    } catch (err) {
-      pararPollingAssociarRastreadores();
-      alert(`Erro ao consultar andamento: ${String(err)}`);
-    }
-  }, 1500);
+      btnAssociarRastreadoresIniciar.disabled = false;
+      btnAssociarRastreadoresIniciar.textContent = "Associar rastreadores";
+      associarRastreadoresFileId = null;
+      associarRastreadoresArquivoNome.textContent = "Nenhum arquivo selecionado";
+      associarRastreadoresInputArquivo.value = "";
+    },
+    aoFalharConsulta: (mensagem) => alert(`Erro ao consultar andamento: ${mensagem}`),
+  });
 }
 
 btnAssociarRastreadoresIniciar.addEventListener("click", async () => {
@@ -1520,7 +1512,6 @@ btnAssociarRastreadoresIniciar.addEventListener("click", async () => {
   associarRastreadoresBar.style.width = "0%";
   associarRastreadoresPct.textContent = "0%";
   associarRastreadoresLog.innerHTML = "";
-  associarRastreadoresLogsMostrados = 0;
 
   try {
     const resp = await fetch("/api/associar-rastreadores/executar", {
@@ -2038,7 +2029,6 @@ const atalhosExcluirPct = el("atalhos-excluir-pct");
 const atalhosExcluirLog = el("atalhos-excluir-log");
 const btnAtalhosExcluirConfirmar = el("btn-atalhos-excluir-confirmar");
 const btnAtalhosExcluirCancelar = el("btn-atalhos-excluir-cancelar");
-let atalhosExclusaoLogsMostrados = 0;
 
 const ATALHOS_ROTULO_TIPO = { cliente: "cliente(s)", veiculo: "veículo(s)", rastreador: "rastreador(es)", simcard: "SIM card(s)" };
 
@@ -2071,45 +2061,31 @@ function pararPollingAtalhosExclusao() {
 }
 
 function iniciarPollingAtalhosExclusao(jobId) {
-  atalhosExclusaoPollTimer = setInterval(async () => {
-    try {
-      const r = await fetch(`/api/atalhos/excluir/status/${jobId}`);
-      const job = await parseJsonResponse(r);
-      if (!job.ok) {
-        pararPollingAtalhosExclusao();
-        return alert(`Erro ao consultar andamento: ${job.error || "falha desconhecida"}`);
-      }
-
+  atalhosExclusaoPollTimer = acompanharJob(`/api/atalhos/excluir/status/${jobId}`, {
+    logEl: atalhosExcluirLog,
+    aoProgresso: (job) => {
       const pct = job.total ? Math.min(Math.round((job.atual / job.total) * 100), 100) : 0;
       atalhosExcluirBar.style.width = pct + "%";
       atalhosExcluirPct.textContent = pct + "%";
       atalhosExcluirStatusEl.textContent = `${job.atual} de ${job.total} (sucessos: ${job.sucessos}, erros: ${job.erros})`;
-
-      for (let i = atalhosExclusaoLogsMostrados; i < job.logs.length; i++) {
-        const div = document.createElement("div");
-        div.className = "log-linha";
-        div.textContent = job.logs[i];
-        atalhosExcluirLog.appendChild(div);
-      }
-      atalhosExclusaoLogsMostrados = job.logs.length;
-
+    },
+    aoTerminar: (job) => {
       if (job.status === "concluido") {
-        pararPollingAtalhosExclusao();
         const div = document.createElement("div");
         div.className = "resumo-final";
         div.textContent = `Concluído! Excluídos: ${job.sucessos} | Erros: ${job.erros}`;
         atalhosExcluirLog.appendChild(div);
-        btnAtalhosExcluirConfirmar.classList.add("hidden");
-        btnAtalhosExcluirCancelar.textContent = "Fechar";
-        btnAtalhosExcluirCancelar.disabled = false;
-        // Recarrega a lista — os excluídos com sucesso somem dela.
-        carregarAtalhosExclusao(atalhosExclusaoTipoAtual);
+      } else {
+        atalhosExcluirStatusEl.textContent = textoFimJob(job);
       }
-    } catch (err) {
-      pararPollingAtalhosExclusao();
-      alert(`Erro ao consultar andamento: ${String(err)}`);
-    }
-  }, 1500);
+      btnAtalhosExcluirConfirmar.classList.add("hidden");
+      btnAtalhosExcluirCancelar.textContent = "Fechar";
+      btnAtalhosExcluirCancelar.disabled = false;
+      // Recarrega a lista — os excluídos com sucesso somem dela.
+      carregarAtalhosExclusao(atalhosExclusaoTipoAtual);
+    },
+    aoFalharConsulta: (mensagem) => alert(`Erro ao consultar andamento: ${mensagem}`),
+  });
 }
 
 btnAtalhosExcluirConfirmar.addEventListener("click", async () => {
@@ -2123,7 +2099,6 @@ btnAtalhosExcluirConfirmar.addEventListener("click", async () => {
   atalhosExcluirPct.textContent = "0%";
   atalhosExcluirStatusEl.textContent = "Iniciando...";
   atalhosExcluirLog.innerHTML = "";
-  atalhosExclusaoLogsMostrados = 0;
 
   try {
     const r = await fetch("/api/atalhos/excluir/executar", {

@@ -495,6 +495,9 @@ thread de fundo com endpoint de status por `job_id`, em vez de manter a
 requisição HTTP aberta até terminar. Motivo: evitar timeout da plataforma de
 deploy (Render) em operações demoradas.
 
+(2026-12-09: o estado desses jobs saiu da memória para o banco — ver
+"Estado dos jobs longos e uploads no banco".)
+
 ## Padrão único para os Conversores
 
 Cada novo Conversor (Clientes, Veículos, Rastreadores, SIM Cards, Áreas, UO)
@@ -2594,3 +2597,40 @@ servidor, e não havia registro de quem criou nem de último uso.
   Configurações:** antes, quem não tinha template via todas as abas; se
   Configurações entrasse aí, todos os 24 usuários ganhariam acesso a
   Configurações no deploy. Configurações só vem marcada explicitamente.
+
+## 2026-12-09 — Estado dos jobs longos e uploads no banco
+
+- **Problema:** o status de cada operação longa ficava num dicionário
+  `*_JOBS` em memória (7 deles) e os arquivos entre `/upload` e `/executar`
+  em `*_UPLOADS` (6 nos fluxos simples). Num restart/deploy do Render o
+  status sumia ("Job não encontrado") e, com mais de um worker do gunicorn,
+  o polling e o `/executar` podiam cair num processo que não conhecia o job
+  ou o arquivo.
+- **Decisão:** tabelas `jobs` e `uploads_temporarios` (migração
+  `c7e2a9f4d1b8`), com `jobs_sql.py` e `uploads_sql.py`. As URLs e o JSON
+  das rotas de status não mudaram; o front só ganhou o tratamento de
+  `erro`/`interrompido` e o `?logs_desde`.
+- **Escopo pedido pela usuária:** os 7 jobs (importação, exclusão em massa
+  dos Atalhos, SMS em massa, deletar veículos, associar rastreadores,
+  verificação de comunicação SSX e importação de URs) e os uploads de
+  importação, validador, SMS em massa, deletar veículos, associar
+  rastreadores e importação de clientes. **Os Conversores ficam para
+  depois** (estado mutável entre ~10 rotas cada; refatoração maior).
+- **"Interrompido" depois de 2 min sem sinal de vida** (configurável por
+  `JOB_INTERROMPIDO_APOS_SEGUNDOS`), com heartbeat de 30 s — necessário
+  porque o SMS em massa dorme entre linhas e a verificação SSX faz chamadas
+  de até 120 s. Não há retomada automática: a mensagem manda conferir o log
+  para ver até onde foi.
+- **Logs limitados a erros + últimas 500 mensagens comuns** (pedido da
+  usuária: com ~100 mil linhas nas URs o JSONB ficaria enorme e cada polling
+  leria tudo). Nas URs não há log por linha, só o resumo. O append no
+  Postgres é `logs || novos`; a compactação roda a cada 100 mensagens além
+  do limite, não a cada gravação.
+- **Upload só pode ser usado por quem enviou** e uma vez só (o validador é
+  exceção: dá pra rodar de novo e sai na limpeza de 1 h).
+- **Nada de credencial no banco:** token da SSX, usuário/senha/auth da SMS
+  Market continuam só como argumento da thread.
+- **Testado:** SQLite e Postgres (o append `||` e a compactação só existem
+  no Postgres), cadeia completa de migrações num Postgres vazio, e restart
+  no meio de "deletar veículos" (status virou `interrompido` com os logs
+  preservados).

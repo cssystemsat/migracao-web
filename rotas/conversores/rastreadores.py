@@ -13,8 +13,7 @@ from flask import Blueprint, Response, jsonify, request
 import conversor_rastreadores
 
 from rotas.ssx import (
-    _ler_planilha_validador, LISTAGENS, requisicao_padrao, _token_para, UPLOADS,
-    UPLOADS_LOCK,
+    _ler_planilha_validador, LISTAGENS, requisicao_padrao, _token_para, guardar_df_para_importacao,
 )
 
 bp = Blueprint("conversores_rastreadores", __name__)
@@ -124,8 +123,8 @@ def conversor_rastreadores_mapear():
 @bp.route("/api/conversor-rastreadores/usar-como-upload", methods=["POST"])
 def conversor_rastreadores_usar_como_upload():
     """Transforma os registros JÁ carregados/editados no Conversor de
-    Rastreadores num "upload" do modal de importação genérico (UPLOADS, o
-    mesmo dict usado por /api/import/upload) — pro botão "Importar via API"
+    Rastreadores num "upload" do modal de importação genérico (uploads_sql tipo \"import\",
+    o mesmo upload usado por /api/import/upload) — pro botão "Importar via API"
     não obrigar a pessoa a exportar e re-enviar o arquivo que ela já tem na
     tela. Mesmo padrão de conversor_veiculos_usar_como_upload."""
     body = request.get_json(force=True) or {}
@@ -147,9 +146,7 @@ def conversor_rastreadores_usar_como_upload():
     ]
     df = pd.DataFrame(linhas, columns=colunas, dtype=str)
 
-    novo_file_id = uuid.uuid4().hex
-    with UPLOADS_LOCK:
-        UPLOADS[novo_file_id] = df
+    novo_file_id = guardar_df_para_importacao(df)
 
     mapeamento_sugerido = {}
     for chave in chaves:

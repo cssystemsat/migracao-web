@@ -11,7 +11,7 @@ historico_cliente) são as que ficam 100% dentro deste banco.
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, Numeric, Text, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, LargeBinary, Numeric, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -29,6 +29,10 @@ def _agora():
 # em usuarios.permissoes_personalizadas, NULL (segue o template) e {}
 # (personalizado sem nenhuma aba) são coisas diferentes.
 JSON_PERMISSOES = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
+
+# Dados de jobs longos (2026-12-09): JSONB no Postgres — o append de logs usa
+# o operador || do JSONB (ver jobs_sql.py) — e JSON no SQLite.
+JSON_JOBS = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
 
 
 class LogAuditoria(Base):
@@ -1465,3 +1469,57 @@ class ApiChave(Base):
     revogada_por_id: Mapped[str] = mapped_column(default="", server_default="")
     revogada_por_nome: Mapped[str] = mapped_column(default="", server_default="")
     ultimo_uso_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Job(Base):
+    """Estado de uma operação longa que roda numa thread (importação na SSX,
+    SMS em massa, exclusão/associação em massa, verificação de comunicação,
+    importação de URs) — 2026-12-09, ver jobs_sql.py. Antes ficava num
+    dicionário em memória por processo: sumia num restart/deploy e, com
+    mais de um worker do gunicorn, o polling caía no worker errado.
+
+    `logs` é uma lista de {"i": posição, "m": texto, "e": true se erro}:
+    ficam todos os erros e só as últimas 500 mensagens comuns (ver
+    jobs_sql.LIMITE_LOGS_COMUNS); "i" é a posição absoluta, que o
+    `?logs_desde=N` das rotas de status usa. `resultado` guarda os campos
+    extras de cada tipo (saldo, status_por_veiculo, resumo...), espalhados
+    no topo do JSON de status. Nunca guarda token, senha ou auth: esses vão
+    só como argumento da thread."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        Index("ix_jobs_status_atualizado_em", "status", "atualizado_em"),
+    )
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # uuid4().hex
+    tipo: Mapped[str] = mapped_column()  # "import" | "comando_massa" | "deletar_veiculos" | ...
+    status: Mapped[str] = mapped_column(default="rodando")  # "rodando" | "concluido" | "erro" | "interrompido"
+    total: Mapped[int] = mapped_column(default=0)
+    atual: Mapped[int] = mapped_column(default=0)
+    sucessos: Mapped[int] = mapped_column(default=0)
+    erros: Mapped[int] = mapped_column(default=0)
+    logs: Mapped[list] = mapped_column(JSON_JOBS, default=list)
+    resultado: Mapped[dict | None] = mapped_column(JSON_JOBS, nullable=True)
+    erro: Mapped[str | None] = mapped_column(Text, nullable=True)
+    usuario_id: Mapped[str | None] = mapped_column(nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    concluido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class UploadTemporario(Base):
+    """Arquivo enviado numa etapa (/upload, /preview) e usado na seguinte
+    (/executar, /run, /confirmar) — 2026-12-09, ver uploads_sql.py. Fica no
+    banco para sobreviver a restart e funcionar com vários workers. Apagado
+    ao ser consumido; o que sobra (inclusive o do validador, que não é
+    apagado ao usar) sai na limpeza de 1h. `conteudo` = bytes do arquivo
+    original; `dados` = o que já foi extraído dele (códigos, pares, prévia)."""
+
+    __tablename__ = "uploads_temporarios"
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # uuid4().hex
+    tipo: Mapped[str] = mapped_column()
+    conteudo: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    dados: Mapped[dict | list | None] = mapped_column(JSON_JOBS, nullable=True)
+    usuario_id: Mapped[str | None] = mapped_column(nullable=True)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)

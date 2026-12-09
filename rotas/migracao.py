@@ -6,7 +6,6 @@ Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 import re
 import threading
 import time
-import uuid
 from datetime import datetime
 
 import requests
@@ -16,6 +15,7 @@ from flask import Blueprint, current_app, jsonify, request
 import cliente_eventos_sql
 import clientes_sql
 import credenciais_sql
+import jobs_sql
 import migracoes_sql
 import planilha_migracao
 import projetos_sql
@@ -24,7 +24,8 @@ from auditoria import diff_campos, registrar_acao
 
 from rotas.comum import (
     _cache_api_obter, MIGRACAO_ETAPA_PADRAO, MIGRACAO_ETAPAS, _para_int, requer_operador,
-    _sou_admin, STATUS_MIGRACAO_PADRAO, STATUS_VEICULO_VALIDOS, _usuario_atual_nome,
+    resposta_status_job, _sou_admin, STATUS_MIGRACAO_PADRAO, STATUS_VEICULO_VALIDOS,
+    _usuario_atual_nome, _usuario_id_sessao,
 )
 from rotas.ssx import _autenticar_ssx, requisicao_padrao
 
@@ -878,9 +879,9 @@ def importar_veiculos_planilha_cliente(cliente_id, migracao_id):
 # Mesmo padrão de job/thread/polling de deletar_veiculos_executar/
 # _executar_deletar_veiculos (app.py, seção "DELETAR VEÍCULOS EM MASSA") —
 # token resolvido na requisição, thread não depende de `session`. Ver plano
-# aprovado "Sincronização de Veículos SSX" pro raciocínio completo.
-VERIFICAR_COMUNICACAO_SSX_JOBS = {}
-VERIFICAR_COMUNICACAO_SSX_JOBS_LOCK = threading.Lock()
+# aprovado "Sincronização de Veículos SSX" pro raciocínio completo. Estado no
+# banco (jobs_sql, tipo "verificar_comunicacao_ssx"); o heartbeat do
+# iniciar_job_em_thread mantém o job vivo durante as listagens de até 120 s.
 SSX_LIST_TIMEOUT_SEGUNDOS = 120
 SSX_LIST_RETRIES = 1
 
@@ -906,15 +907,11 @@ def _executar_verificar_comunicacao_ssx(job_id, migracao_id, token):
         # Dado bruto da SSX (`detalhe`) não precisa ir pro front, que só
         # pinta status + mostra o marco já persistido no banco.
         status_por_veiculo = {vid: r["status"] for vid, r in resultado.items()}
-        with VERIFICAR_COMUNICACAO_SSX_JOBS_LOCK:
-            VERIFICAR_COMUNICACAO_SSX_JOBS[job_id] = {"status": "concluido", "status_por_veiculo": status_por_veiculo}
+        jobs_sql.concluir(job_id, {"status_por_veiculo": status_por_veiculo})
     except requests.exceptions.RequestException as e:
-        with VERIFICAR_COMUNICACAO_SSX_JOBS_LOCK:
-            VERIFICAR_COMUNICACAO_SSX_JOBS[job_id] = {"status": "erro", "erro": f"Falha ao consultar a SSX: {e}"}
-    except Exception as e:
-        current_app.logger.exception("Falha inesperada na verificação de comunicação SSX (job %s)", job_id)
-        with VERIFICAR_COMUNICACAO_SSX_JOBS_LOCK:
-            VERIFICAR_COMUNICACAO_SSX_JOBS[job_id] = {"status": "erro", "erro": f"Falha ao processar a verificação de comunicação: {e}"}
+        jobs_sql.falhar(job_id, f"Falha ao consultar a SSX: {e}")
+    # Qualquer outra exceção: iniciar_job_em_thread registra no log e marca
+    # o job como erro.
 
 
 @bp.route("/api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/veiculos/verificar-comunicacao", methods=["POST"])
@@ -927,25 +924,14 @@ def verificar_comunicacao_ssx_iniciar(cliente_id, migracao_id):
     if erro_resp:
         return erro_resp, status
 
-    job_id = uuid.uuid4().hex
-    with VERIFICAR_COMUNICACAO_SSX_JOBS_LOCK:
-        VERIFICAR_COMUNICACAO_SSX_JOBS[job_id] = {"status": "rodando"}
-    threading.Thread(
-        target=_executar_verificar_comunicacao_ssx,
-        args=(job_id, migracao_id, token),
-        daemon=True,
-    ).start()
+    job_id = jobs_sql.criar_job("verificar_comunicacao_ssx", 0, _usuario_id_sessao())
+    jobs_sql.iniciar_job_em_thread(job_id, _executar_verificar_comunicacao_ssx, migracao_id, token)
     return jsonify(ok=True, job_id=job_id)
 
 
 @bp.route("/api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/veiculos/verificar-comunicacao/status/<job_id>")
 def verificar_comunicacao_ssx_status(cliente_id, migracao_id, job_id):
-    with VERIFICAR_COMUNICACAO_SSX_JOBS_LOCK:
-        job = VERIFICAR_COMUNICACAO_SSX_JOBS.get(job_id)
-        if not job:
-            return jsonify(ok=False, error="Job não encontrado."), 404
-        resultado = dict(job)
-    return jsonify(ok=True, **resultado)
+    return resposta_status_job(job_id, "verificar_comunicacao_ssx")
 
 
 @bp.route("/api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>", methods=["PATCH"])

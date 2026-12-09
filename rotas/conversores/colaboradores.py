@@ -14,8 +14,7 @@ from flask import Blueprint, Response, jsonify, request
 import conversor_colaboradores
 
 from rotas.ssx import (
-    _ler_planilha_validador, LISTAGENS, requisicao_padrao, _token_para, UPLOADS,
-    UPLOADS_LOCK,
+    _ler_planilha_validador, LISTAGENS, requisicao_padrao, _token_para, guardar_df_para_importacao,
 )
 
 bp = Blueprint("conversores_colaboradores", __name__)
@@ -143,8 +142,8 @@ def conversor_colaboradores_mapear():
 @bp.route("/api/conversor-colaboradores/usar-como-upload", methods=["POST"])
 def conversor_colaboradores_usar_como_upload():
     """Transforma os registros JÁ carregados/editados no Conversor de
-    Colaboradores num "upload" do modal de importação genérico (UPLOADS, o
-    mesmo dict usado por /api/import/upload) — pro botão "Importar via API"
+    Colaboradores num "upload" do modal de importação genérico (uploads_sql tipo \"import\",
+    o mesmo upload usado por /api/import/upload) — pro botão "Importar via API"
     não obrigar a pessoa a exportar e re-enviar o arquivo que ela já tem na
     tela. Mesmo padrão de conversor_clientes_usar_como_upload — inclusive o
     ajuste de "Senha" vazia virar "0" (só nesse caminho da API, o .txt
@@ -170,9 +169,7 @@ def conversor_colaboradores_usar_como_upload():
         linhas.append({rotulo_por_chave.get(chave, chave): dados.get(chave, "") for chave in chaves})
     df = pd.DataFrame(linhas, columns=colunas, dtype=str)
 
-    novo_file_id = uuid.uuid4().hex
-    with UPLOADS_LOCK:
-        UPLOADS[novo_file_id] = df
+    novo_file_id = guardar_df_para_importacao(df)
 
     mapeamento_sugerido = {}
     for chave in chaves:

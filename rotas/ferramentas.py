@@ -18,25 +18,28 @@ import pandas as pd
 import requests
 from google.cloud.firestore_v1.base_query import FieldFilter
 from flask import Blueprint, Response, jsonify, request, session
+from werkzeug.datastructures import FileStorage
 
 import cliente_eventos_sql
 import clientes_sql
 import credenciais_sql
 import financeiro_sql
 import health_sql
+import jobs_sql
+import uploads_sql
 import validador_importacao
 import auditoria
 
 from rotas.comum import (
     _dados_cliente, db, IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_MARCOS,
     MOMENTO_CLIENTE_OPCOES, _normalizar_texto_planilha, _para_int, _parse_data_planilha,
-    _parse_valor_planilha, PERSONA_CLIENTE_OPCOES, requer_operador, SIGLAS_ESTADOS_BRASIL,
-    _sou_admin,
+    _parse_valor_planilha, PERSONA_CLIENTE_OPCOES, requer_operador, resposta_status_job,
+    SIGLAS_ESTADOS_BRASIL, _sou_admin, _usuario_id_sessao,
 )
 from rotas.implantacao import _etapa_a_partir_dos_marcos, _sincronizar_eventos_marcos
 from rotas.ssx import (
-    _autenticar_ssx, BASE_URL, _ler_planilha_validador, LISTAGENS, PARAMS,
-    requisicao_padrao, _token_para, UPLOADS, UPLOADS_LOCK,
+    _autenticar_ssx, BASE_URL, df_do_upload_importacao, _ler_planilha_validador, LISTAGENS, PARAMS,
+    requisicao_padrao, _token_para,
 )
 
 bp = Blueprint("ferramentas", __name__)
@@ -1204,52 +1207,37 @@ def import_params(tipo):
 def import_upload():
     if "arquivo" not in request.files:
         return jsonify(ok=False, error="Nenhum arquivo enviado."), 400
-    arquivo = request.files["arquivo"]
+    conteudo = request.files["arquivo"].read()
     try:
-        df = pd.read_excel(arquivo, dtype=str)
+        df = pd.read_excel(io.BytesIO(conteudo), dtype=str)
     except Exception as e:
         return jsonify(ok=False, error=f"Falha ao ler Excel: {e}"), 400
-    file_id = uuid.uuid4().hex
-    with UPLOADS_LOCK:
-        UPLOADS[file_id] = df
+    # O arquivo fica no banco (uploads_sql) até o /run: sobrevive a restart
+    # e funciona com mais de um worker.
+    file_id = uploads_sql.guardar("import", _usuario_id_sessao(), conteudo=conteudo)
     return jsonify(ok=True, file_id=file_id, colunas=list(df.columns), total_linhas=len(df))
 
 
 # Importação roda em thread separada, pelo mesmo motivo do envio de comando em
 # massa: uma importação grande facilmente passa dos ~30s que o Render/gunicorn
-# tolera num único request parado, cortando a importação no meio.
-IMPORT_JOBS = {}
-IMPORT_JOBS_LOCK = threading.Lock()
-
-
+# tolera num único request parado, cortando a importação no meio. O
+# andamento fica no banco (jobs_sql, tipo "import").
 def _executar_import(job_id, tipo_config, mapping, df, endpoint, token):
-    sucessos = erros = 0
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+    progresso = jobs_sql.ProgressoJob(job_id)
 
     for pos, (index, row) in enumerate(df.iterrows()):
         payload = montar_payload(tipo_config, mapping, row)
         try:
             resp = requests.post(f"{BASE_URL}{endpoint}", json=payload, headers=headers, timeout=20)
             if resp.status_code in (200, 201):
-                sucessos += 1
+                progresso.registrar(pos + 1, True)
             else:
-                erros += 1
-                with IMPORT_JOBS_LOCK:
-                    IMPORT_JOBS[job_id]["logs"].append(f"Erro linha {pos + 1}: {resp.text}")
+                progresso.registrar(pos + 1, False, f"Erro linha {pos + 1}: {resp.text}")
         except requests.exceptions.RequestException as e:
-            erros += 1
-            with IMPORT_JOBS_LOCK:
-                IMPORT_JOBS[job_id]["logs"].append(f"Erro linha {pos + 1}: {e}")
+            progresso.registrar(pos + 1, False, f"Erro linha {pos + 1}: {e}")
 
-        with IMPORT_JOBS_LOCK:
-            job = IMPORT_JOBS[job_id]
-            job["atual"] = pos + 1
-            job["sucessos"] = sucessos
-            job["erros"] = erros
-
-    with IMPORT_JOBS_LOCK:
-        IMPORT_JOBS[job_id]["status"] = "concluido"
-        IMPORT_JOBS[job_id]["planilha"] = None
+    progresso.finalizar({"planilha": None})
 
 
 @bp.route("/api/import/run", methods=["POST"])
@@ -1270,38 +1258,23 @@ def import_run():
     if not mapping:
         return jsonify(ok=False, error="Mapeie ao menos uma coluna."), 400
 
-    with UPLOADS_LOCK:
-        df = UPLOADS.pop(file_id, None)
-    if df is None:
+    upload = uploads_sql.consumir(file_id, "import", _usuario_id_sessao())
+    if upload is None:
         return jsonify(ok=False, error="Arquivo não encontrado. Envie novamente."), 400
+    df = df_do_upload_importacao(upload)
 
     endpoint = tipo_config["endpoint"]
     total = len(df)
 
-    job_id = uuid.uuid4().hex
-    with IMPORT_JOBS_LOCK:
-        IMPORT_JOBS[job_id] = {
-            "status": "rodando", "atual": 0, "total": total,
-            "sucessos": 0, "erros": 0, "logs": [], "planilha": None,
-        }
-
-    threading.Thread(
-        target=_executar_import,
-        args=(job_id, tipo_config, mapping, df, endpoint, token),
-        daemon=True,
-    ).start()
+    job_id = jobs_sql.criar_job("import", total, _usuario_id_sessao())
+    jobs_sql.iniciar_job_em_thread(job_id, _executar_import, tipo_config, mapping, df, endpoint, token)
 
     return jsonify(ok=True, job_id=job_id, total=total)
 
 
 @bp.route("/api/import/run/status/<job_id>")
 def import_run_status(job_id):
-    with IMPORT_JOBS_LOCK:
-        job = IMPORT_JOBS.get(job_id)
-        if not job:
-            return jsonify(ok=False, error="Job não encontrado."), 404
-        resultado = dict(job)
-    return jsonify(ok=True, **resultado)
+    return resposta_status_job(job_id, "import")
 
 
 # --- VALIDADOR DE PLANILHA DE IMPORTAÇÃO ---
@@ -1309,8 +1282,8 @@ def import_run_status(job_id):
 # da SSX (validador_importacao/) ANTES de importar de verdade — não chama a
 # API da SSX, só lê o arquivo enviado, por isso roda síncrono (sem thread/job
 # como a Área de Importação, que precisa fazer 1 request por linha na SSX).
-VALIDADOR_UPLOADS = {}
-VALIDADOR_UPLOADS_LOCK = threading.Lock()
+# O arquivo fica no banco (uploads_sql, tipo "validador") e NÃO é apagado ao
+# rodar — dá pra validar de novo com outro tipo; sai na limpeza de 1h.
 
 
 @bp.route("/api/validador/tipos")
@@ -1337,13 +1310,13 @@ def validador_upload():
     if "arquivo" not in request.files:
         return jsonify(ok=False, error="Nenhum arquivo enviado."), 400
     arquivo = request.files["arquivo"]
+    conteudo = arquivo.read()
     try:
-        df = _ler_planilha_validador(arquivo)
+        df = _ler_planilha_validador(FileStorage(io.BytesIO(conteudo), filename=arquivo.filename))
     except Exception as e:
         return jsonify(ok=False, error=f"Falha ao ler o arquivo: {e}"), 400
-    file_id = uuid.uuid4().hex
-    with VALIDADOR_UPLOADS_LOCK:
-        VALIDADOR_UPLOADS[file_id] = df
+    file_id = uploads_sql.guardar("validador", _usuario_id_sessao(), conteudo=conteudo,
+                                  dados={"nome": arquivo.filename or ""})
     return jsonify(ok=True, file_id=file_id, colunas=list(df.columns), total_linhas=len(df))
 
 
@@ -1358,10 +1331,10 @@ def validador_rodar():
     except KeyError:
         return jsonify(ok=False, error="Tipo desconhecido."), 404
 
-    with VALIDADOR_UPLOADS_LOCK:
-        df = VALIDADOR_UPLOADS.get(file_id)
-    if df is None:
+    upload = uploads_sql.ler(file_id, "validador", _usuario_id_sessao())
+    if upload is None:
         return jsonify(ok=False, error="Arquivo não encontrado. Envie novamente."), 400
+    df = _ler_planilha_validador(FileStorage(io.BytesIO(upload["conteudo"]), filename=upload["dados"]["nome"]))
 
     # A importação da SSX é posicional: a planilha precisa ter as colunas na
     # MESMA ordem do layout oficial (mesmo os campos não obrigatórios têm que
@@ -1460,35 +1433,21 @@ def atalhos_listar(tipo):
 # cada chamada Delete é o CÓDIGO em si (string crua), não um objeto — assim
 # que o Swagger documenta Client/Delete, Vehicle/Delete, Tracker/Delete e
 # SimCard/Delete. Uma linha que falha é registrada e não trava as demais.
-ATALHOS_EXCLUSAO_JOBS = {}
-ATALHOS_EXCLUSAO_JOBS_LOCK = threading.Lock()
-
-
+# Andamento no banco (jobs_sql, tipo "atalhos_exclusao").
 def _executar_atalhos_exclusao(job_id, endpoint_delete, codigos, token):
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    sucessos = erros = 0
+    progresso = jobs_sql.ProgressoJob(job_id)
     for i, codigo in enumerate(codigos):
         try:
             r = requests.post(f"{BASE_URL}{endpoint_delete}", json=codigo, headers=headers, timeout=20)
             if r.status_code in (200, 201):
-                sucessos += 1
-                mensagem = f"{i + 1}/{len(codigos)}: código {codigo} excluído."
+                progresso.registrar(i + 1, True, f"{i + 1}/{len(codigos)}: código {codigo} excluído.")
             else:
-                erros += 1
-                mensagem = f"Erro {i + 1}/{len(codigos)} (código {codigo}): HTTP {r.status_code} — {r.text[:200]}"
+                progresso.registrar(i + 1, False, f"Erro {i + 1}/{len(codigos)} (código {codigo}): HTTP {r.status_code} — {r.text[:200]}")
         except requests.exceptions.RequestException as e:
-            erros += 1
-            mensagem = f"Erro {i + 1}/{len(codigos)} (código {codigo}): {e}"
+            progresso.registrar(i + 1, False, f"Erro {i + 1}/{len(codigos)} (código {codigo}): {e}")
 
-        with ATALHOS_EXCLUSAO_JOBS_LOCK:
-            job = ATALHOS_EXCLUSAO_JOBS[job_id]
-            job["logs"].append(mensagem)
-            job["atual"] = i + 1
-            job["sucessos"] = sucessos
-            job["erros"] = erros
-
-    with ATALHOS_EXCLUSAO_JOBS_LOCK:
-        ATALHOS_EXCLUSAO_JOBS[job_id]["status"] = "concluido"
+    progresso.finalizar()
 
 
 @bp.route("/api/atalhos/excluir/executar", methods=["POST"])
@@ -1508,30 +1467,15 @@ def atalhos_excluir_executar():
     if erro_resp:
         return erro_resp, status
 
-    job_id = uuid.uuid4().hex
-    with ATALHOS_EXCLUSAO_JOBS_LOCK:
-        ATALHOS_EXCLUSAO_JOBS[job_id] = {
-            "status": "rodando", "atual": 0, "total": len(codigos),
-            "sucessos": 0, "erros": 0, "logs": [],
-        }
-
-    threading.Thread(
-        target=_executar_atalhos_exclusao,
-        args=(job_id, config["endpoint_delete"], codigos, token),
-        daemon=True,
-    ).start()
+    job_id = jobs_sql.criar_job("atalhos_exclusao", len(codigos), _usuario_id_sessao())
+    jobs_sql.iniciar_job_em_thread(job_id, _executar_atalhos_exclusao, config["endpoint_delete"], codigos, token)
 
     return jsonify(ok=True, job_id=job_id, total=len(codigos))
 
 
 @bp.route("/api/atalhos/excluir/status/<job_id>")
 def atalhos_excluir_status(job_id):
-    with ATALHOS_EXCLUSAO_JOBS_LOCK:
-        job = ATALHOS_EXCLUSAO_JOBS.get(job_id)
-        if not job:
-            return jsonify(ok=False, error="Job não encontrado."), 404
-        resultado = dict(job)
-    return jsonify(ok=True, **resultado)
+    return resposta_status_job(job_id, "atalhos_exclusao")
 
 
 # --- ENVIO DE COMANDO (SMS Market) ---
@@ -1541,9 +1485,6 @@ def atalhos_excluir_status(job_id):
 # (ex.: alguns modelos retornam um texto diferente do exibido na tela original;
 # aqui exibimos sempre o texto que é realmente enviado).
 SMS_BASE_URL = "https://api.smsmarket.com.br/webservice-rest"
-
-UPLOADS_MASSA = {}
-UPLOADS_MASSA_LOCK = threading.Lock()
 
 
 def _gerar_comando_sms_legado(modelo, comando, id_, apn, loginapn, porta, operadora):
@@ -1787,24 +1728,19 @@ def comando_upload_massa():
         total_linhas = max(wb.active.max_row, 0)
     except Exception as e:
         return jsonify(ok=False, error=f"Falha ao ler Excel: {e}"), 400
-    file_id = uuid.uuid4().hex
-    with UPLOADS_MASSA_LOCK:
-        UPLOADS_MASSA[file_id] = conteudo
+    file_id = uploads_sql.guardar("comando_massa", _usuario_id_sessao(), conteudo=conteudo)
     return jsonify(ok=True, file_id=file_id, total_linhas=total_linhas)
 
 
 # Envio em massa roda em thread separada (não presa a um único request HTTP),
 # porque o Render/gunicorn mata requisições longas paradas (timeout padrão de
 # 30s) — com muitas linhas e intervalo entre SMS's isso facilmente estoura.
-# A tela consulta o andamento via polling em /status/<job_id>.
-COMANDO_JOBS = {}
-COMANDO_JOBS_LOCK = threading.Lock()
-
-
+# A tela consulta o andamento via polling em /status/<job_id>; o andamento
+# fica no banco (jobs_sql, tipo "comando_massa"). auth/usuário/senha da SMS
+# Market vão só como argumento da thread — nunca para o banco.
 def _executar_envio_massa(job_id, coluna1, coluna2, coluna3, intervalo, auth, usuario, senha):
-    sucessos = erros = 0
+    progresso = jobs_sql.ProgressoJob(job_id)
     linha = 1
-    total = max(len(coluna1), 1)
     valor_coluna1 = coluna1[1] if len(coluna1) > 1 else "None"
 
     while valor_coluna1 != "None":
@@ -1816,17 +1752,10 @@ def _executar_envio_massa(job_id, coluna1, coluna2, coluna3, intervalo, auth, us
             break
 
         resposta, erro = _enviar_sms(valor_coluna2, valor_coluna1, valor_coluna3, auth=auth)
-        with COMANDO_JOBS_LOCK:
-            job = COMANDO_JOBS[job_id]
-            if erro:
-                erros += 1
-                job["logs"].append(f"Erro linha {linha}: {erro}")
-            else:
-                sucessos += 1
-                job["logs"].append(f"Linha {linha}: {resposta}")
-            job["atual"] = linha
-            job["sucessos"] = sucessos
-            job["erros"] = erros
+        if erro:
+            progresso.registrar(linha, False, f"Erro linha {linha}: {erro}")
+        else:
+            progresso.registrar(linha, True, f"Linha {linha}: {resposta}")
 
         time.sleep(intervalo)
         linha += 1
@@ -1838,9 +1767,7 @@ def _executar_envio_massa(job_id, coluna1, coluna2, coluna3, intervalo, auth, us
         except requests.exceptions.RequestException:
             pass
 
-    with COMANDO_JOBS_LOCK:
-        COMANDO_JOBS[job_id]["status"] = "concluido"
-        COMANDO_JOBS[job_id]["saldo"] = saldo
+    progresso.finalizar({"saldo": saldo})
 
 
 @bp.route("/api/comando/enviar-massa", methods=["POST"])
@@ -1855,52 +1782,35 @@ def comando_enviar_massa():
     file_id = body.get("file_id")
     intervalo = _para_int(body.get("intervalo"))
 
-    with UPLOADS_MASSA_LOCK:
-        conteudo = UPLOADS_MASSA.pop(file_id, None)
-    if conteudo is None:
+    upload = uploads_sql.consumir(file_id, "comando_massa", _usuario_id_sessao())
+    if upload is None:
         return jsonify(ok=False, error="Arquivo não encontrado. Envie novamente."), 400
 
-    wb = openpyxl.load_workbook(io.BytesIO(conteudo))
+    wb = openpyxl.load_workbook(io.BytesIO(upload["conteudo"]))
     sheet = wb.active
     coluna1 = [str(cell.value) for cell in sheet["A"]]
     coluna2 = [str(cell.value) for cell in sheet["B"]]
     coluna3 = [str(cell.value) for cell in sheet["C"]]
     total = max(len(coluna1), 1)
 
-    job_id = uuid.uuid4().hex
-    with COMANDO_JOBS_LOCK:
-        COMANDO_JOBS[job_id] = {
-            "status": "rodando", "atual": 0, "total": total,
-            "sucessos": 0, "erros": 0, "logs": [], "saldo": None,
-        }
-
-    threading.Thread(
-        target=_executar_envio_massa,
-        args=(job_id, coluna1, coluna2, coluna3, intervalo, auth, usuario, senha),
-        daemon=True,
-    ).start()
+    job_id = jobs_sql.criar_job("comando_massa", total, _usuario_id_sessao())
+    jobs_sql.iniciar_job_em_thread(job_id, _executar_envio_massa, coluna1, coluna2, coluna3,
+                                   intervalo, auth, usuario, senha)
 
     return jsonify(ok=True, job_id=job_id, total=total)
 
 
 @bp.route("/api/comando/enviar-massa/status/<job_id>")
 def comando_enviar_massa_status(job_id):
-    with COMANDO_JOBS_LOCK:
-        job = COMANDO_JOBS.get(job_id)
-        if not job:
-            return jsonify(ok=False, error="Job não encontrado."), 404
-        resultado = dict(job)
-    return jsonify(ok=True, **resultado)
+    return resposta_status_job(job_id, "comando_massa")
 
 
 # --- DELETAR VEÍCULOS EM MASSA (Área de Importação) ---
 # Planilha de entrada: uma única coluna (A) com o Código de integração do
 # veículo em cada linha. Mesmo padrão de job/thread/polling do envio de
 # comando em massa — uma linha que falha é registrada e não trava as demais.
-DELETAR_VEICULOS_UPLOADS = {}
-DELETAR_VEICULOS_UPLOADS_LOCK = threading.Lock()
-DELETAR_VEICULOS_JOBS = {}
-DELETAR_VEICULOS_JOBS_LOCK = threading.Lock()
+# Códigos entre /upload e /executar: uploads_sql (tipo "deletar_veiculos");
+# andamento: jobs_sql (mesmo tipo).
 
 
 @bp.route("/api/deletar-veiculos/upload", methods=["POST"])
@@ -1922,15 +1832,13 @@ def deletar_veiculos_upload():
         return jsonify(ok=False, error=f"Falha ao ler Excel: {e}"), 400
     if not codigos:
         return jsonify(ok=False, error="Nenhum código de integração encontrado na coluna A (a partir da linha 2)."), 400
-    file_id = uuid.uuid4().hex
-    with DELETAR_VEICULOS_UPLOADS_LOCK:
-        DELETAR_VEICULOS_UPLOADS[file_id] = codigos
+    file_id = uploads_sql.guardar("deletar_veiculos", _usuario_id_sessao(), dados=codigos)
     return jsonify(ok=True, file_id=file_id, total_linhas=len(codigos))
 
 
 def _executar_deletar_veiculos(job_id, codigos, token):
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    sucessos = erros = 0
+    progresso = jobs_sql.ProgressoJob(job_id)
     for i, codigo in enumerate(codigos):
         try:
             r = requests.post(
@@ -1940,24 +1848,13 @@ def _executar_deletar_veiculos(job_id, codigos, token):
                 timeout=20,
             )
             if r.status_code in (200, 201):
-                sucessos += 1
-                mensagem = f"Linha {i + 1}: código {codigo} excluído."
+                progresso.registrar(i + 1, True, f"Linha {i + 1}: código {codigo} excluído.")
             else:
-                erros += 1
-                mensagem = f"Erro linha {i + 1} (código {codigo}): HTTP {r.status_code} — {r.text[:200]}"
+                progresso.registrar(i + 1, False, f"Erro linha {i + 1} (código {codigo}): HTTP {r.status_code} — {r.text[:200]}")
         except requests.exceptions.RequestException as e:
-            erros += 1
-            mensagem = f"Erro linha {i + 1} (código {codigo}): {e}"
+            progresso.registrar(i + 1, False, f"Erro linha {i + 1} (código {codigo}): {e}")
 
-        with DELETAR_VEICULOS_JOBS_LOCK:
-            job = DELETAR_VEICULOS_JOBS[job_id]
-            job["logs"].append(mensagem)
-            job["atual"] = i + 1
-            job["sucessos"] = sucessos
-            job["erros"] = erros
-
-    with DELETAR_VEICULOS_JOBS_LOCK:
-        DELETAR_VEICULOS_JOBS[job_id]["status"] = "concluido"
+    progresso.finalizar()
 
 
 @bp.route("/api/deletar-veiculos/executar", methods=["POST"])
@@ -1970,45 +1867,27 @@ def deletar_veiculos_executar():
 
     file_id = body.get("file_id")
 
-    with DELETAR_VEICULOS_UPLOADS_LOCK:
-        codigos = DELETAR_VEICULOS_UPLOADS.pop(file_id, None)
-    if codigos is None:
+    upload = uploads_sql.consumir(file_id, "deletar_veiculos", _usuario_id_sessao())
+    if upload is None:
         return jsonify(ok=False, error="Arquivo não encontrado. Envie novamente."), 400
+    codigos = upload["dados"]
 
-    job_id = uuid.uuid4().hex
-    with DELETAR_VEICULOS_JOBS_LOCK:
-        DELETAR_VEICULOS_JOBS[job_id] = {
-            "status": "rodando", "atual": 0, "total": len(codigos),
-            "sucessos": 0, "erros": 0, "logs": [],
-        }
-
-    threading.Thread(
-        target=_executar_deletar_veiculos,
-        args=(job_id, codigos, token),
-        daemon=True,
-    ).start()
+    job_id = jobs_sql.criar_job("deletar_veiculos", len(codigos), _usuario_id_sessao())
+    jobs_sql.iniciar_job_em_thread(job_id, _executar_deletar_veiculos, codigos, token)
 
     return jsonify(ok=True, job_id=job_id, total=len(codigos))
 
 
 @bp.route("/api/deletar-veiculos/status/<job_id>")
 def deletar_veiculos_status(job_id):
-    with DELETAR_VEICULOS_JOBS_LOCK:
-        job = DELETAR_VEICULOS_JOBS.get(job_id)
-        if not job:
-            return jsonify(ok=False, error="Job não encontrado."), 404
-        resultado = dict(job)
-    return jsonify(ok=True, **resultado)
+    return resposta_status_job(job_id, "deletar_veiculos")
 
 
 # --- ASSOCIAR RASTREADORES EM MASSA (Área de Importação) ---
 # Planilha de entrada: coluna A = VehicleIntegrationCode, coluna B =
 # TrackerIntegrationCode. "Number" (posição do rastreador no veículo) é
-# sempre 1 nesse fluxo. Mesmo padrão de job/thread/polling dos outros dois.
-ASSOCIAR_RASTREADORES_UPLOADS = {}
-ASSOCIAR_RASTREADORES_UPLOADS_LOCK = threading.Lock()
-ASSOCIAR_RASTREADORES_JOBS = {}
-ASSOCIAR_RASTREADORES_JOBS_LOCK = threading.Lock()
+# sempre 1 nesse fluxo. Mesmo padrão de job/thread/polling dos outros dois
+# (uploads_sql e jobs_sql, tipo "associar_rastreadores").
 
 
 @bp.route("/api/associar-rastreadores/upload", methods=["POST"])
@@ -2033,15 +1912,13 @@ def associar_rastreadores_upload():
         return jsonify(ok=False, error=f"Falha ao ler Excel: {e}"), 400
     if not pares:
         return jsonify(ok=False, error="Nenhum par veículo/rastreador encontrado nas colunas A e B (a partir da linha 2)."), 400
-    file_id = uuid.uuid4().hex
-    with ASSOCIAR_RASTREADORES_UPLOADS_LOCK:
-        ASSOCIAR_RASTREADORES_UPLOADS[file_id] = pares
+    file_id = uploads_sql.guardar("associar_rastreadores", _usuario_id_sessao(), dados=pares)
     return jsonify(ok=True, file_id=file_id, total_linhas=len(pares))
 
 
 def _executar_associar_rastreadores(job_id, pares, token):
     headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
-    sucessos = erros = 0
+    progresso = jobs_sql.ProgressoJob(job_id)
     for i, (veiculo, rastreador) in enumerate(pares):
         try:
             r = requests.post(
@@ -2051,24 +1928,13 @@ def _executar_associar_rastreadores(job_id, pares, token):
                 timeout=20,
             )
             if r.status_code in (200, 201):
-                sucessos += 1
-                mensagem = f"Linha {i + 1}: veículo {veiculo} associado ao rastreador {rastreador}."
+                progresso.registrar(i + 1, True, f"Linha {i + 1}: veículo {veiculo} associado ao rastreador {rastreador}.")
             else:
-                erros += 1
-                mensagem = f"Erro linha {i + 1} (veículo {veiculo}, rastreador {rastreador}): HTTP {r.status_code} — {r.text[:200]}"
+                progresso.registrar(i + 1, False, f"Erro linha {i + 1} (veículo {veiculo}, rastreador {rastreador}): HTTP {r.status_code} — {r.text[:200]}")
         except requests.exceptions.RequestException as e:
-            erros += 1
-            mensagem = f"Erro linha {i + 1} (veículo {veiculo}, rastreador {rastreador}): {e}"
+            progresso.registrar(i + 1, False, f"Erro linha {i + 1} (veículo {veiculo}, rastreador {rastreador}): {e}")
 
-        with ASSOCIAR_RASTREADORES_JOBS_LOCK:
-            job = ASSOCIAR_RASTREADORES_JOBS[job_id]
-            job["logs"].append(mensagem)
-            job["atual"] = i + 1
-            job["sucessos"] = sucessos
-            job["erros"] = erros
-
-    with ASSOCIAR_RASTREADORES_JOBS_LOCK:
-        ASSOCIAR_RASTREADORES_JOBS[job_id]["status"] = "concluido"
+    progresso.finalizar()
 
 
 @bp.route("/api/associar-rastreadores/executar", methods=["POST"])
@@ -2081,32 +1947,17 @@ def associar_rastreadores_executar():
 
     file_id = body.get("file_id")
 
-    with ASSOCIAR_RASTREADORES_UPLOADS_LOCK:
-        pares = ASSOCIAR_RASTREADORES_UPLOADS.pop(file_id, None)
-    if pares is None:
+    upload = uploads_sql.consumir(file_id, "associar_rastreadores", _usuario_id_sessao())
+    if upload is None:
         return jsonify(ok=False, error="Arquivo não encontrado. Envie novamente."), 400
+    pares = upload["dados"]  # JSON devolve cada par como lista [veiculo, rastreador]
 
-    job_id = uuid.uuid4().hex
-    with ASSOCIAR_RASTREADORES_JOBS_LOCK:
-        ASSOCIAR_RASTREADORES_JOBS[job_id] = {
-            "status": "rodando", "atual": 0, "total": len(pares),
-            "sucessos": 0, "erros": 0, "logs": [],
-        }
-
-    threading.Thread(
-        target=_executar_associar_rastreadores,
-        args=(job_id, pares, token),
-        daemon=True,
-    ).start()
+    job_id = jobs_sql.criar_job("associar_rastreadores", len(pares), _usuario_id_sessao())
+    jobs_sql.iniciar_job_em_thread(job_id, _executar_associar_rastreadores, pares, token)
 
     return jsonify(ok=True, job_id=job_id, total=len(pares))
 
 
 @bp.route("/api/associar-rastreadores/status/<job_id>")
 def associar_rastreadores_status(job_id):
-    with ASSOCIAR_RASTREADORES_JOBS_LOCK:
-        job = ASSOCIAR_RASTREADORES_JOBS.get(job_id)
-        if not job:
-            return jsonify(ok=False, error="Job não encontrado."), 404
-        resultado = dict(job)
-    return jsonify(ok=True, **resultado)
+    return resposta_status_job(job_id, "associar_rastreadores")

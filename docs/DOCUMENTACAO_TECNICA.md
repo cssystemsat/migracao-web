@@ -427,6 +427,68 @@ fundo com polling de status** (`/api/.../status/<job_id>`), em vez de manter
 a requisição HTTP aberta — evita timeout da plataforma de deploy em
 operações demoradas.
 
+**Estado no banco (2026-12-09).** O status dos jobs e os arquivos entre
+`/upload` e `/executar` ficam no Postgres, não mais em dicionários em memória
+de cada processo (que sumiam num restart/deploy e quebravam o polling com
+mais de um worker do gunicorn). Migração `c7e2a9f4d1b8`.
+
+- **Tabela `jobs`** (`models.Job`, funções em `jobs_sql.py`): id (uuid hex),
+  tipo, status (`rodando` | `concluido` | `erro` | `interrompido`), total,
+  atual, sucessos, erros, logs (JSONB), resultado (JSONB: saldo,
+  status_por_veiculo, resumo...), erro, usuario_id, criado_em,
+  atualizado_em, concluido_em. Índice em (status, atualizado_em). Tipos hoje:
+  `import`, `atalhos_exclusao`, `comando_massa`, `deletar_veiculos`,
+  `associar_rastreadores`, `verificar_comunicacao_ssx`, `importacao_urs`.
+- **Disparo:** `jobs_sql.criar_job(tipo, total, usuario_id)` +
+  `jobs_sql.iniciar_job_em_thread(job_id, func, *args)` — roda
+  `func(job_id, *args)` numa thread daemon com uma thread de heartbeat a cada
+  30 s (`JOB_HEARTBEAT_SEGUNDOS`); exceção inesperada vai para o log do app e
+  marca o job como `erro`. A thread nunca usa `session`: token e auth da SMS
+  Market são resolvidos na requisição e passados como argumento — **nunca
+  gravados em tabela**.
+- **Andamento em lote:** `jobs_sql.ProgressoJob` grava no máximo a cada 1 s
+  ou 20 itens, e sempre no fim (`finalizar(resultado)`).
+- **Logs limitados:** todos os erros + as últimas 500 mensagens comuns por
+  job. Cada entrada é `{"i": posição, "m": texto, "e": true se erro}`. No
+  Postgres o append é `logs || novos` (não regrava a lista); a cada 100
+  comuns além do limite, uma gravação descarta as mais antigas (SQL com
+  `WITH ORDINALITY`). No SQLite (servidor local/testes) é ler-somar-gravar.
+  As URs não logam linha a linha: só o resumo no fim.
+- **Interrompido:** `jobs_sql.buscar` marca como `interrompido` um job
+  `rodando` sem atualização há mais de 2 min (`JOB_INTERROMPIDO_APOS_SEGUNDOS`),
+  com a mensagem "O servidor reiniciou durante a operação...". Os logs
+  gravados até ali ficam. Toda escrita de andamento só vale com status
+  `rodando`: se a thread ainda estiver viva, ela para (`JobEncerrado`).
+- **Limpeza:** jobs com mais de 30 dias saem ao criar um job novo (no máximo
+  1x por hora por processo).
+- **Rotas de status:** mesmas URLs e mesmo JSON de antes
+  (`rotas.comum.resposta_status_job`): status, atual, total, sucessos, erros,
+  logs (lista de textos), `erro` quando houver e os campos de `resultado` no
+  topo; 404 se o job é de outro tipo. `?logs_desde=N` (opcional) devolve só
+  os logs de posição >= N; `logs_total` diz a próxima posição. A rota de URs
+  mantém o formato próprio (`inicio`, `fim`, `resumo`, erro em `error`).
+- **Front:** os pollings de `static/js/ferramentas.js` usam o componente
+  único `acompanharJob` (logs_desde, para em `concluido`/`erro`/`interrompido`
+  e deixa a mensagem no fim do log). `migracao.js` e `urs.js` tratam
+  `interrompido` como erro.
+- **Uploads temporários** (`models.UploadTemporario`, `uploads_sql.py`):
+  id, tipo, conteudo (bytea: arquivo original) ou dados (JSON já extraído),
+  usuario_id, criado_em. `consumir` lê e apaga (uso único, só o mesmo
+  usuário); `ler` não apaga (validador). Tudo com mais de 1 h sai na limpeza
+  feita a cada `guardar` e não é devolvido mesmo antes dela. Tipos: `import`
+  (arquivo do modal de importação ou DataFrame vindo do "Importar via API"
+  dos Conversores — `rotas.ssx.guardar_df_para_importacao`), `validador`,
+  `comando_massa`, `deletar_veiculos`, `associar_rastreadores`,
+  `import_clientes` (prévia da importação de clientes).
+- **PENDÊNCIA QUE BLOQUEIA AUMENTAR OS WORKERS DO GUNICORN:** ainda ficam
+  em memória de cada processo o estado dos 7 Conversores
+  (`CONVERSOR_*_UPLOADS`), o `CONVERSOES` do conversor KML e a prévia da
+  sincronização com a planilha (`SYNC_PLANILHA_CACHE`/
+  `SYNC_PLANILHA_FINANCEIRO`). Com mais de um worker, a requisição seguinte
+  pode cair noutro processo e não achar o arquivo/prévia. **Não aumentar o
+  número de workers** (Start Command `gunicorn app:app`, 1 worker) até esses
+  também irem para o banco.
+
 ## Ambiente de desenvolvimento local
 
 - `scripts/dev/run_local.py` sobe o app com o banco de **produção**; só roda
@@ -1060,7 +1122,8 @@ mudar a escala, alterar só essa variável.
   `INSERT ... ON CONFLICT DO UPDATE` (Postgres e SQLite), em lotes de 1000.
   `pct_desatualizadas` é calculado na importação; diferenças e % da base,
   na consulta.
-- **Execução:** sempre em thread (status em memória,
+- **Execução:** sempre em thread (status na tabela `jobs`, tipo
+  `importacao_urs` — ver "Jobs longos / timeout do Render";
   `GET /api/admin/urs/importar/<job_id>`), porque a primeira importação passa
   do tempo limite de requisição do Render. Disparo automático em
   `GET /api/clientes/<id>/urs` quando `max(ur_comunicacao.importado_em)` tem

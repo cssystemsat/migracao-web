@@ -16,9 +16,10 @@ from zoneinfo import ZoneInfo
 
 import firebase_admin
 from firebase_admin import credentials, firestore
-from flask import jsonify, session
+from flask import jsonify, request, session
 
 import clientes_sql
+import jobs_sql
 import notificacoes_sql
 import wootric_api
 import wootric_sql
@@ -404,6 +405,23 @@ def _para_int(valor):
         return int(float(valor))
     except (TypeError, ValueError):
         return 0
+
+
+def _usuario_id_sessao():
+    """Id do usuário logado como texto (jobs/uploads temporários), ou None."""
+    usuario_id = session.get("app_usuario_id")
+    return str(usuario_id) if usuario_id else None
+
+
+def resposta_status_job(job_id, tipo):
+    """Resposta padrão das rotas /status/<job_id> (ver jobs_sql.py): 404 se
+    o job não existe ou é de outro tipo; senão o mesmo JSON dos dicionários
+    antigos, com `?logs_desde=N` opcional para devolver só logs novos."""
+    job = jobs_sql.buscar(job_id, tipo=tipo)
+    if job is None:
+        return jsonify(ok=False, error="Job não encontrado."), 404
+    logs_desde = max(_para_int(request.args.get("logs_desde")), 0)
+    return jsonify(ok=True, **jobs_sql.montar_status(job, logs_desde))
 
 
 STATUS_VEICULO_VALIDOS = ["Aguardando", "Enviar", "Enviado", "Migrado", "Cancelado", "Sem rastreador"]

@@ -71,6 +71,12 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
   DATABASE_URL=sqlite:///:memory: python -m unittest discover tests
   ```
 
+- O que só existe no Postgres (ex.: o append `logs || novos` de
+  `jobs_sql.py`) é testado quando `TESTE_POSTGRES_URL` aponta para um
+  Postgres **descartável** (nunca o de produção): o teste cria e apaga as
+  tabelas lá. Ex.: um cluster temporário com `initdb -A trust` numa porta
+  própria e `TESTE_POSTGRES_URL=postgresql://postgres@localhost:55432/teste`.
+
 ## 6. Componentes visuais
 
 Elementos que se repetem (quadro de tarefas, botões, formulários, abas,

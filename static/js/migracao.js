@@ -1695,7 +1695,8 @@ btnVerificarComunicacaoSsx.addEventListener("click", async () => {
     if (!dataInicio.ok) throw new Error(dataInicio.error || "falha ao iniciar verificação");
 
     const job = await esperarJobConcluir(`${base}/verificar-comunicacao/status/${dataInicio.job_id}`);
-    if (job.status === "erro") throw new Error(job.erro || "falha desconhecida");
+    // "erro" ou "interrompido" (o servidor reiniciou durante a verificação).
+    if (job.status !== "concluido") throw new Error(job.erro || "falha desconhecida");
 
     // migracao_confirmada_ssx já foi gravado no banco pelo backend antes do
     // job concluir — recarrega pra refletir o marco atualizado na tabela.

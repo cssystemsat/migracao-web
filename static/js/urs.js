@@ -46,8 +46,9 @@ if (btnImportarUrs) {
         }
         if (!data.ok || data.status !== "rodando") break;
       }
-      if (!data.ok || data.status === "erro") {
-        resumoEl.textContent = `Erro: ${data.error || "falha desconhecida"}`;
+      // "erro" ou "interrompido" (o servidor reiniciou durante a importação).
+      if (!data.ok || data.status !== "concluido") {
+        resumoEl.textContent = `${data.status === "interrompido" ? "Interrompido" : "Erro"}: ${data.error || "falha desconhecida"}`;
         return;
       }
       const { comunicacao, base, sem_cliente: semCliente } = data.resumo;

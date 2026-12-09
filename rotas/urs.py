@@ -2,12 +2,12 @@
 pra Ficha. O comando `flask importar-urs` fica em app.py."""
 import threading
 import time
-import uuid
 from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, jsonify, request, session
 
 import clientes_sql
+import jobs_sql
 import urs_sql
 from auditoria import registrar_acao
 from permissoes import pode_area_config
@@ -28,22 +28,25 @@ def periodo_urs_da_requisicao():
 
 # A importação roda em segundo plano: a primeira traz ~100 mil linhas e passa
 # do tempo limite de uma requisição no Render (gunicorn derruba em 30 s).
-# Status em memória, mesmo padrão de IMPORT_JOBS em rotas/ferramentas.py.
-IMPORTACAO_URS_JOBS = {}
-IMPORTACAO_URS_LOCK = threading.Lock()
+# Status no banco (jobs_sql, tipo "importacao_urs"), sem log linha a linha:
+# o resumo no fim basta. O heartbeat do iniciar_job_em_thread mantém o job
+# vivo durante a importação, que não grava andamento.
+TIPO_JOB = "importacao_urs"
+# Só evita duas importações no MESMO processo (cliques seguidos); entre
+# workers vale a consulta ao banco em _iniciar_importacao.
+_INICIO_LOCK = threading.Lock()
 
 
-def _executar_importacao(job_id, completo, usuario):
+def _executar_importacao(job_id, completo, usuario, automatica):
     try:
         resumo = urs_sql.importar_urs(completo=completo)
-        estado = {"status": "concluido", "resumo": resumo}
     except Exception as e:  # planilha, rede ou banco: mostra na tela
-        estado = {"status": "erro", "error": str(e)}
-    with IMPORTACAO_URS_LOCK:
-        IMPORTACAO_URS_JOBS[job_id].update(estado, fim=time.time())
+        jobs_sql.falhar(job_id, str(e))
+        return
+    jobs_sql.concluir(job_id, {"resumo": resumo, "automatica": automatica})
     # A automática não vai pra auditoria (seriam ~4 registros por dia sem
     # ação de ninguém); a manual sim.
-    if estado["status"] == "concluido" and usuario.get("app_usuario_id"):
+    if usuario.get("app_usuario_id"):
         # registrar_acao lê o usuário da sessão: recria um contexto de requisição.
         import app as _app
         with _app.app.test_request_context():
@@ -57,16 +60,19 @@ def _executar_importacao(job_id, completo, usuario):
 
 def _iniciar_importacao(completo, usuario):
     """Inicia a importação em segundo plano (ou devolve a que já está
-    rodando). -> (job_id, ja_rodando)."""
-    with IMPORTACAO_URS_LOCK:
-        rodando = next((jid for jid, j in IMPORTACAO_URS_JOBS.items() if j["status"] == "rodando"), None)
+    rodando, em qualquer worker). -> (job_id, ja_rodando). Entre a consulta e
+    a criação sobra uma corrida pequena entre workers; no pior caso rodam
+    duas importações, e a importação é idempotente."""
+    with _INICIO_LOCK:
+        rodando = jobs_sql.rodando_do_tipo(TIPO_JOB)
         if rodando:
             return rodando, True
-        job_id = uuid.uuid4().hex
-        IMPORTACAO_URS_JOBS[job_id] = {"status": "rodando", "inicio": time.time(), "automatica": usuario is None}
+        automatica = usuario is None
+        job_id = jobs_sql.criar_job(TIPO_JOB, 0, None if automatica else usuario.get("app_usuario_id"))
     usuario = usuario or {"app_usuario_nome": "Importação automática"}
-    threading.Thread(target=_executar_importacao, args=(job_id, completo, usuario), daemon=True).start()
+    jobs_sql.iniciar_job_em_thread(job_id, _executar_importacao, completo, usuario, automatica)
     return job_id, False
+
 
 
 # Importação automática (decisão de 2026-12-07): sem agendador, mesmo padrão
@@ -110,11 +116,22 @@ def importar_urs():
 def status_importacao_urs(job_id):
     if not pode_area_config("config-integracoes"):
         return jsonify(ok=False, error="Apenas administradores."), 403
-    with IMPORTACAO_URS_LOCK:
-        job = IMPORTACAO_URS_JOBS.get(job_id)
-        if not job:
-            return jsonify(ok=False, error="Importação não encontrada (o servidor pode ter reiniciado)."), 404
-        return jsonify(ok=True, **job)
+    job = jobs_sql.buscar(job_id, tipo=TIPO_JOB)
+    if not job:
+        return jsonify(ok=False, error="Importação não encontrada."), 404
+    # Mesmo formato de antes: inicio/fim em segundos (epoch), erro em "error".
+    corpo = {"status": job["status"], "inicio": _epoch(job["criado_em"]), **(job["resultado"] or {})}
+    if job["concluido_em"]:
+        corpo["fim"] = _epoch(job["concluido_em"])
+    if job["erro"]:
+        corpo["error"] = job["erro"]
+    return jsonify(ok=True, **corpo)
+
+
+def _epoch(momento):
+    if momento.tzinfo is None:  # SQLite devolve sem fuso (gravado em UTC)
+        momento = momento.replace(tzinfo=timezone.utc)
+    return momento.timestamp()
 
 
 @bp.route("/api/urs/ultimas", methods=["GET"])

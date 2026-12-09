@@ -142,7 +142,7 @@ cada correção):
   reduzir a curva de aprendizado entre um conversor e outro.
 - **Timeout de operações longas em produção** (Render) — importações e envios
   em massa rodam em thread de fundo com polling de status, em vez de travar a
-  requisição.
+  requisição; o estado fica no banco, então sobrevive a restart/deploy.
 - **Erro humano no envio de comando a rastreadores** — geração de comando
   padronizada por modelo, com histórico de autenticação e envio em massa
   controlado.
