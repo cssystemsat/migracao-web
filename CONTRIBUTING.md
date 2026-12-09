@@ -71,6 +71,15 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
   DATABASE_URL=sqlite:///:memory: python -m unittest discover tests
   ```
 
+- **Nenhum teste chega a serviço real** (`tests/trava_servicos_reais.py`,
+  ligada sozinha em toda execução da suíte): conexão para fora da máquina
+  (Google Sheets/Drive, SSX, SMS Market, qualquer HTTP) levanta "chamada
+  real bloqueada em teste", e o Firestore vira o fake do servidor local.
+  Se o código engolir o erro, o teste falha do mesmo jeito. Teste que
+  precisa de resposta de serviço usa mock explícito (`patch` de `requests`,
+  `build`, `_token_para`...). Localhost segue liberado. O projeto usa
+  unittest, não pytest — por isso não há `conftest.py`.
+
 - O que só existe no Postgres (ex.: o append `logs || novos` de
   `jobs_sql.py`) é testado quando `TESTE_POSTGRES_URL` aponta para um
   Postgres **descartável** (nunca o de produção): o teste cria e apaga as
