@@ -2,6 +2,17 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-09-operacoes-em-massa-reinicio",
+      "data": "2026-12-09",
+      "titulo": "Operações em massa não se perdem quando o sistema reinicia",
+      "itens": [
+        "Importação, exclusão e associação em massa, envio de comando em massa, verificação de comunicação SSX e importação de URs agora guardam o andamento mesmo se o sistema reiniciar (por exemplo, durante uma atualização).",
+        "Se uma operação for interrompida no meio, a tela avisa e mostra o log até onde ela foi, para você conferir o que já foi feito antes de rodar de novo.",
+        "Um erro inesperado também passa a aparecer na tela, em vez de a barra de progresso ficar parada.",
+        "A planilha enviada vale por 1 hora e só para quem enviou; depois de usada, é preciso enviar de novo para repetir a operação."
+      ]
+    },
+    {
       "id": "2026-12-09-perfis-acesso-configuracoes",
       "data": "2026-12-09",
       "titulo": "Configurações no perfil de acesso",
