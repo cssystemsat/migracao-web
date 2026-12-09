@@ -1152,8 +1152,9 @@ mudar a escala, alterar só essa variável.
   validação volta com `painel: "acesso"` para o modal abrir o painel certo).
 - **Front:** `static/js/perfis-acesso.js` — `criarArvoreAbas` (componente
   único da árvore, usado no modal de usuário e no modal de template),
-  `abasDePermissoes`/`permissoesDeAbas`, sub-abas de Configurações →
-  Templates (`CONFIG_TEMPLATES_SUBABAS`, `mostrarSubTemplates`) e a lista/modal
+  `abasDePermissoes`/`permissoesDeAbas`, a escolha de Configurações →
+  Templates (cards `data-sub-templates`; `CONFIG_TEMPLATES_SUBABAS`,
+  `mostrarSubTemplates`, `configTemplatesSubAtual` = null na escolha) e a lista/modal
   de perfis (`templates/modais/perfil-acesso.html`). Estado do modal de
   usuário em `usuarios.js` (`acessoTemplateId`, `acessoPersonalizadas`).
   URL `/configuracoes/<painel>/<sub2>`: `resolverCaminho` e `irParaTela`

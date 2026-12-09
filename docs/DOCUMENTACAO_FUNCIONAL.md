@@ -1101,10 +1101,11 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   três cartões: Usuários, Templates e Integrações (`/configuracoes`). Cada
   um abre seu painel (`/configuracoes/admin`, `/templates`,
   `/integracoes`), e "Voltar" de um painel retorna aos cartões.
-  Templates (antes "Templates de Objetivos", 2026-12-09) tem duas sub-abas
-  com URL própria: Objetivos de implantação (`/configuracoes/templates/objetivos`,
-  e `/configuracoes/templates` sozinho também abre ela) e Perfis de acesso
-  (`/configuracoes/templates/perfis-acesso`).
+  Templates (antes "Templates de Objetivos", 2026-12-09) abre uma escolha
+  com dois cards (`/configuracoes/templates`), cada um levando à sua área:
+  Objetivos de implantação (`/configuracoes/templates/objetivos`) e Perfis
+  de acesso (`/configuracoes/templates/perfis-acesso`). "Voltar" de uma área
+  retorna à escolha.
 - A tabela de usuários ordena por qualquer coluna (Usuário, Tipo de acesso,
   Área, Cargo, Supervisão e carteira, Clientes, Responsável): clique no cabeçalho alterna entre
   crescente e decrescente. Valores vazios ficam sempre no fim.

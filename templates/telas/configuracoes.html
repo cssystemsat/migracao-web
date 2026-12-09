@@ -106,25 +106,31 @@
           </div>
         </div>
 
-        <!-- Templates (2026-12-09): antes "Templates de Objetivos"; agora com
-             sub-abas, cada uma com URL própria
-             (/configuracoes/templates/objetivos | /perfis-acesso). Mesmo
-             componente de sub-abas da Ficha (ficha-subabas-navegador). -->
+        <!-- Templates (2026-12-09): antes "Templates de Objetivos". Tela de
+             escolha com um card por tipo (são coisas muito diferentes, cada
+             uma na sua área), cada área com URL própria:
+             /configuracoes/templates/objetivos | /perfis-acesso. -->
         <div id="config-painel-templates" class="hidden">
-          <div class="config-templates-topo">
-            <h3>Templates</h3>
-            <p class="placeholder">Modelos reutilizáveis de objetivos de implantação e de perfis de acesso.</p>
-          </div>
-          <div class="ficha-subabas ficha-subabas-navegador config-templates-abas" role="tablist" aria-label="Tipos de template">
-            <button type="button" class="ficha-subaba" role="tab" id="config-templates-aba-objetivos" data-sub-templates="objetivos">
-              <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">flag</span><span class="ficha-subaba-texto" data-texto="Objetivos de implantação">Objetivos de implantação</span>
+          <div id="config-templates-inicio" class="area-cards">
+            <button type="button" class="area-card card-config-templates" data-sub-templates="objetivos">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">flag</span></span>
+                <h3 class="area-card-titulo">Objetivos de implantação</h3>
+              </div>
+              <p class="area-card-desc">Modelos de objetivos e suas sub-atividades, copiados para a Ficha do cliente.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
-            <button type="button" class="ficha-subaba" role="tab" id="config-templates-aba-perfis-acesso" data-sub-templates="perfis-acesso">
-              <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">shield_person</span><span class="ficha-subaba-texto" data-texto="Perfis de acesso">Perfis de acesso</span>
+            <button type="button" class="area-card card-config-perfis-acesso" data-sub-templates="perfis-acesso">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">shield_person</span></span>
+                <h3 class="area-card-titulo">Perfis de acesso</h3>
+              </div>
+              <p class="area-card-desc">Quais abas do menu cada grupo de usuários vê.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
           </div>
 
-          <div id="config-templates-objetivos" class="config-templates-sub" role="tabpanel" aria-labelledby="config-templates-aba-objetivos">
+          <div id="config-templates-objetivos" class="config-templates-sub hidden">
             <div class="objetivos-templates-cabecalho">
               <div>
                 <h3>Objetivos de implantação</h3>
@@ -136,7 +142,7 @@
             <div id="objetivos-templates-lista" class="objetivos-templates-lista"></div>
           </div>
 
-          <div id="config-templates-perfis-acesso" class="config-templates-sub hidden" role="tabpanel" aria-labelledby="config-templates-aba-perfis-acesso">
+          <div id="config-templates-perfis-acesso" class="config-templates-sub hidden">
             <div class="objetivos-templates-cabecalho">
               <div>
                 <h3>Perfis de acesso</h3>

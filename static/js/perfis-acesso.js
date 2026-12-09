@@ -206,29 +206,27 @@ function pluralAcesso(n, singular, pluralTexto) {
   return `${n} ${n === 1 ? singular : pluralTexto}`;
 }
 
-// --- Configurações → Templates: sub-abas -----------------------------------
+// --- Configurações → Templates: tela de escolha + uma área por tipo ----------
+// /configuracoes/templates = os dois cards; cada card abre a área dele
+// (/configuracoes/templates/objetivos | /perfis-acesso). Null = tela de escolha.
 const CONFIG_TEMPLATES_SUBABAS = ["objetivos", "perfis-acesso"];
-let configTemplatesSubAtual = "objetivos";
+let configTemplatesSubAtual = null;
 
 function mostrarSubTemplates(sub) {
-  configTemplatesSubAtual = CONFIG_TEMPLATES_SUBABAS.includes(sub) ? sub : "objetivos";
-  CONFIG_TEMPLATES_SUBABAS.forEach((s) => {
-    const ativo = s === configTemplatesSubAtual;
-    const aba = el(`config-templates-aba-${s}`);
-    aba.classList.toggle("ativo", ativo);
-    aba.setAttribute("aria-selected", String(ativo));
-    el(`config-templates-${s}`).classList.toggle("hidden", !ativo);
-  });
+  configTemplatesSubAtual = CONFIG_TEMPLATES_SUBABAS.includes(sub) ? sub : null;
+  el("config-templates-inicio").classList.toggle("hidden", configTemplatesSubAtual !== null);
+  CONFIG_TEMPLATES_SUBABAS.forEach((s) =>
+    el(`config-templates-${s}`).classList.toggle("hidden", s !== configTemplatesSubAtual));
   if (configTemplatesSubAtual === "objetivos") carregarTemplatesObjetivosAdmin();
-  else carregarListaPerfisAcesso();
+  if (configTemplatesSubAtual === "perfis-acesso") carregarListaPerfisAcesso();
 }
 
-document.querySelectorAll("[data-sub-templates]").forEach((aba) => {
-  aba.addEventListener("click", () =>
-    irParaTela("configuracoes", { sub: "templates", sub2: aba.dataset.subTemplates }));
+document.querySelectorAll("[data-sub-templates]").forEach((card) => {
+  card.addEventListener("click", () =>
+    irParaTela("configuracoes", { sub: "templates", sub2: card.dataset.subTemplates }));
 });
 
-// --- Sub-aba Perfis de acesso: lista ----------------------------------------
+// --- Perfis de acesso: lista ----------------------------------------------------
 const perfisAcessoLista = el("perfis-acesso-lista");
 const perfisAcessoMensagem = el("perfis-acesso-mensagem");
 
@@ -320,7 +318,7 @@ async function excluirPerfilAcesso(t) {
   }
 }
 
-// --- Sub-aba Perfis de acesso: modal criar/editar/duplicar --------------------
+// --- Perfis de acesso: modal criar/editar/duplicar ----------------------------
 const overlayPerfilAcesso = el("overlay-perfil-acesso");
 const formPerfilAcesso = el("form-perfil-acesso");
 const inputPerfilAcessoNome = el("perfil-acesso-nome");

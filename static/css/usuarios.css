@@ -192,8 +192,9 @@
 /* Cards da tela inicial de Configurações (mesmo visual de Ferramentas Auxiliares). */
 .card-config-usuarios,
 .card-config-templates,
-.card-config-integracoes { padding-right: 26px; }
-.card-config-usuarios { --accent-card: var(--turquesa); }
+.card-config-integracoes,
+.card-config-perfis-acesso { padding-right: 26px; }
+.card-config-usuarios, .card-config-perfis-acesso { --accent-card: var(--turquesa); }
 .card-config-templates { --accent-card: var(--laranja); }
 .card-config-integracoes { --accent-card: var(--violeta); }
 /* CTAs de "Nova Tarefa" da Ficha — desde 2026-12-02 seguem o primário do
@@ -436,9 +437,6 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
 .arvore-abas-desabilitada .arvore-abas-item { opacity: 0.55; cursor: default; }
 .arvore-abas-desabilitada .arvore-abas-item input { cursor: default; }
 
-.config-templates-topo { margin-bottom: var(--esp-3); }
-.config-templates-topo h3 { margin-bottom: var(--esp-1); }
-.config-templates-topo .placeholder { margin-top: 0; }
 .perfil-acesso-modal { max-width: 620px; }
 .perfil-acesso-form { display: flex; flex-direction: column; gap: var(--esp-4); }
 .perfil-acesso-erro { margin: 0; color: #b91c1c; font-size: 0.82rem; }

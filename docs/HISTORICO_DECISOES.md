@@ -2475,11 +2475,13 @@ com a lista dos deploys.
 - **Perfil adm/analista/visualizacao não mudou:** continua controlando as
   ações e o acesso a Configurações (adm). No modal de usuário virou "Perfil
   de ações", no painel novo "Perfil de acesso".
-- **"Templates de Objetivos" virou "Templates"** em Configurações, com duas
-  sub-abas (Objetivos de implantação e Perfis de acesso), cada uma com URL
-  própria. `/configuracoes/templates` sozinho continua abrindo Objetivos
-  (links antigos). Sub-abas reaproveitam o componente da Ficha
-  (`ficha-subabas-navegador`).
+- **"Templates de Objetivos" virou "Templates"** em Configurações: uma tela
+  de escolha com um card por tipo (Objetivos de implantação e Perfis de
+  acesso), e cada card abre a área dele com URL própria
+  (`/configuracoes/templates/objetivos` e `/perfis-acesso`). A primeira
+  versão usava sub-abas; a usuária pediu cards porque são coisas muito
+  diferentes e cada uma deve ter sua área. `/configuracoes/templates`
+  (links antigos) cai na escolha; o Voltar de uma área volta pra escolha.
 - **"Gerenciar templates" abre em outra aba do navegador:** evita perder o
   que já foi preenchido no modal do usuário; ao voltar, a lista de templates
   do modal é recarregada.

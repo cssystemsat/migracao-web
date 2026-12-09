@@ -6,7 +6,7 @@
       "data": "2026-12-09",
       "titulo": "Perfis de acesso por aba",
       "itens": [
-        "Configurações > Templates agora tem duas abas: Objetivos de implantação e Perfis de acesso.",
+        "Configurações > Templates agora tem duas áreas, uma para cada tipo: Objetivos de implantação e Perfis de acesso.",
         "Perfis de acesso: templates com as abas do menu que cada grupo de usuários vê. Mudar o template muda para todos que seguem ele.",
         "Modal do usuário: nova seção Perfil de acesso, com o tipo de acesso (agora Perfil de ações) e as abas permitidas, por template ou personalizadas.",
         "Quem não tem template continua vendo todas as abas."

@@ -626,8 +626,8 @@ function irParaTela(tela, opcoes) {
 
   const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
   const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
-  // Sub-aba de Configurações → Templates; sem ela, /configuracoes/templates
-  // abre "Objetivos de implantação" (links antigos continuam valendo).
+  // Área de Configurações → Templates (objetivos | perfis-acesso); sem ela,
+  // /configuracoes/templates mostra a escolha entre as duas.
   const novoSubTemplates = novoSubConfig === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(opcoes.sub2) ? opcoes.sub2 : null;
   const abaFichaSolicitada = tela === "ficha"
     ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (fichaAbaAtual || "geral"))
@@ -796,6 +796,8 @@ function destinoVoltar() {
   // Painel aberto (Usuários/Templates/Integrações) volta pros cards de
   // Configurações; dos cards, volta pro Dashboard.
   if (telaNavAtual === "configuracoes") {
+    // Área de um tipo de template volta pra escolha de Templates.
+    if (configPainelAtual === "templates" && configTemplatesSubAtual) return { tela: "configuracoes", sub: "templates" };
     return configPainelAtual !== "inicio" ? { tela: "configuracoes", sub: "inicio" } : { tela: TELA_INICIAL };
   }
   return null;
