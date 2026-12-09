@@ -2449,3 +2449,39 @@ com a lista dos deploys.
   contar só o registro do dia fixo do teste: a contagem nova de chamados
   recalcula o score na data real, o que dava 2 linhas a partir de 09/12.
 
+## 2026-12-09 — Perfis de acesso por aba (etapa 1)
+
+- **Pedido:** liberar/esconder as telas do menu lateral por usuário, com
+  templates reutilizáveis (por área, cargo etc.). As ações dentro de cada
+  aba ficam para a etapa 2, mas o formato dos dados já nasce preparado:
+  `{"aba": ["ver"]}`.
+- **Template LIGADO, não copiado** (diferente dos Templates de Objetivos,
+  que copiam): o objetivo é mudar o acesso de um grupo inteiro num lugar só.
+  Personalizar um usuário desliga ele do template (guarda a própria lista),
+  com "Voltar a seguir o template" para religar. O template fica guardado
+  como "baseado em", e por isso também bloqueia a exclusão.
+- **`null` ≠ `{}`** em `usuarios.permissoes_personalizadas`: `null` = segue
+  o template (ou acesso total); `{}` = personalizado sem nenhuma aba.
+  Desmarcar tudo grava `{}`; "Voltar a seguir o template" grava `null`.
+- **Sem template e sem personalização = todas as abas**, para o deploy não
+  tirar acesso de ninguém; os templates são atribuídos aos poucos.
+- **Aba nova não entra sozinha em template nenhum:** o template guarda a
+  lista explícita. Mais seguro que liberar tela nova sem ninguém decidir.
+- **Calculado a cada carregamento** (não na sessão): mudar o template vale no
+  próximo F5, sem relogar.
+- **APIs ainda sem barreira por aba:** nesta etapa só o menu, as rotas de
+  página e a navegação do front. Quem conhece a URL de uma API ainda lê os
+  dados. Pendência registrada para a etapa 2, junto com as ações por aba.
+- **Perfil adm/analista/visualizacao não mudou:** continua controlando as
+  ações e o acesso a Configurações (adm). No modal de usuário virou "Perfil
+  de ações", no painel novo "Perfil de acesso".
+- **"Templates de Objetivos" virou "Templates"** em Configurações, com duas
+  sub-abas (Objetivos de implantação e Perfis de acesso), cada uma com URL
+  própria. `/configuracoes/templates` sozinho continua abrindo Objetivos
+  (links antigos). Sub-abas reaproveitam o componente da Ficha
+  (`ficha-subabas-navegador`).
+- **"Gerenciar templates" abre em outra aba do navegador:** evita perder o
+  que já foi preenchido no modal do usuário; ao voltar, a lista de templates
+  do modal é recarregada.
+- **JSONB com variante JSON:** Postgres usa JSONB; SQLite (testes e servidor
+  local) usa JSON, para os testes continuarem rodando sem Postgres.

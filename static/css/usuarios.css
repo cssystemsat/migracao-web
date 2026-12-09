@@ -319,7 +319,7 @@
 .usuario-secao-ajuda { margin: 0; font-size: 0.78rem; color: var(--cinza-500); }
 .usuario-campo { display: flex; flex-direction: column; gap: var(--esp-1); font-size: 0.78rem; color: var(--cinza-700); }
 .usuario-campo-largo { grid-column: 1 / -1; }
-.usuario-campo input, .usuario-campo select, .form-usuario > .usuario-secao > select, #transferir-form select, #transferir-form textarea {
+.usuario-campo input, .usuario-campo select, .usuario-painel > .usuario-secao > select, #transferir-form select, #transferir-form textarea {
   width: 100%; margin: 0; padding: 6px 8px; border: 1px solid var(--cinza-300); border-radius: var(--radius); font-size: 0.85rem;
 }
 .usuario-modal-rodape { display: flex; justify-content: flex-end; gap: var(--esp-2); }
@@ -386,3 +386,61 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
 .atualizacao-data { flex: none; font-size: 13px; color: var(--cinza-500); font-variant-numeric: tabular-nums; }
 .atualizacao-titulo { margin: 0; font-size: 14px; font-weight: 600; }
 .atualizacao-itens { margin: var(--esp-2) 0 0; padding-left: var(--esp-5); display: flex; flex-direction: column; gap: var(--esp-1); color: var(--cinza-700); }
+
+/* =====================================================================
+   Perfis de acesso por aba (2026-12-09). Painel "Perfil de acesso" do modal
+   de usuário, árvore de abas (componente único criarArvoreAbas, também no
+   modal de template) e sub-abas de Configurações → Templates.
+   ===================================================================== */
+.usuario-painel { display: flex; flex-direction: column; gap: var(--esp-5); }
+.usuario-acesso-template { display: flex; align-items: flex-end; gap: var(--esp-3); }
+.usuario-acesso-template .usuario-campo { flex: 1; min-width: 0; }
+.usuario-acesso-link { padding-bottom: var(--esp-2); font-size: 0.8rem; color: var(--azul); white-space: nowrap; }
+.usuario-acesso-personalizado {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3);
+  padding: var(--esp-2) var(--esp-3); border-radius: var(--radius); background: var(--cinza-100);
+  font-size: 0.82rem; color: var(--cinza-700);
+}
+.usuario-acesso-personalizado button { width: auto; margin: 0; }
+.usuario-acesso-aviso { margin: 0; font-size: 0.78rem; color: #92400e; }
+.usuario-tag-acesso { background: #eef2ff; color: #3730a3; }
+.usuario-tag-acesso.personalizado { background: #fef3c7; color: #92400e; }
+
+.arvore-abas { display: flex; flex-direction: column; gap: var(--esp-2); }
+.arvore-abas-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); font-size: 0.78rem; color: var(--cinza-500); }
+.arvore-abas-acoes { display: inline-flex; gap: var(--esp-3); }
+.arvore-abas-link { width: auto; margin: 0; padding: 0; border: 0; background: none; color: var(--azul); font: inherit; cursor: pointer; }
+.arvore-abas-link:hover:not(:disabled) { text-decoration: underline; background: none; }
+.arvore-abas-link:disabled { color: var(--cinza-500); cursor: default; }
+.arvore-abas-lista, .arvore-abas-filhos { list-style: none; margin: 0; padding: 0; }
+.arvore-abas-lista {
+  display: flex; flex-direction: column; gap: var(--esp-1);
+  padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-300); border-radius: var(--radius);
+}
+.arvore-abas-grupo-linha { display: flex; align-items: center; gap: var(--esp-1); }
+.arvore-abas-seta {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: 0; padding: 0;
+  border: 0; border-radius: var(--radius); background: none; color: var(--cinza-500); cursor: pointer;
+}
+.arvore-abas-seta .material-symbols-outlined { font-size: 18px; transition: transform .15s; }
+.arvore-abas-seta[aria-expanded="false"] .material-symbols-outlined { transform: rotate(-90deg); }
+.arvore-abas-seta:hover { background: var(--cinza-100); }
+.arvore-abas-filhos { display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-1) 0 var(--esp-1) 52px; }
+/* Item solto (sem grupo) alinha o checkbox com o dos grupos (seta 24px + gap). */
+.arvore-abas-solto { padding-left: 28px; }
+.arvore-abas-item { display: inline-flex; align-items: center; gap: var(--esp-2); font-size: 0.85rem; color: var(--cinza-700); cursor: pointer; }
+.arvore-abas-item input { flex: none; width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.arvore-abas-item-grupo { font-weight: 600; }
+.arvore-abas-icone { font-size: 18px; color: var(--cinza-500); }
+.arvore-abas-grupo-contagem { font-size: 0.72rem; font-weight: 500; color: var(--cinza-500); }
+.arvore-abas-desabilitada .arvore-abas-item { opacity: 0.55; cursor: default; }
+.arvore-abas-desabilitada .arvore-abas-item input { cursor: default; }
+
+.config-templates-topo { margin-bottom: var(--esp-3); }
+.config-templates-topo h3 { margin-bottom: var(--esp-1); }
+.config-templates-topo .placeholder { margin-top: 0; }
+.perfil-acesso-modal { max-width: 620px; }
+.perfil-acesso-form { display: flex; flex-direction: column; gap: var(--esp-4); }
+.perfil-acesso-erro { margin: 0; color: #b91c1c; font-size: 0.82rem; }
+.perfil-acesso-card-desc { margin: var(--esp-1) 0 0; }
+#perfis-acesso-mensagem.erro { color: #b91c1c; }

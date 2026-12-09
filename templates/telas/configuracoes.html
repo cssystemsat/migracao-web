@@ -19,7 +19,7 @@
                 <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg></span>
                 <h3 class="area-card-titulo">Templates</h3>
               </div>
-              <p class="area-card-desc">Gerencie os modelos reutilizáveis de objetivos e suas sub-atividades.</p>
+              <p class="area-card-desc">Modelos reutilizáveis: objetivos de implantação e perfis de acesso por aba.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
             <button type="button" class="area-card card-config-contatos" id="card-config-contatos">
@@ -106,16 +106,47 @@
           </div>
         </div>
 
+        <!-- Templates (2026-12-09): antes "Templates de Objetivos"; agora com
+             sub-abas, cada uma com URL própria
+             (/configuracoes/templates/objetivos | /perfis-acesso). Mesmo
+             componente de sub-abas da Ficha (ficha-subabas-navegador). -->
         <div id="config-painel-templates" class="hidden">
-          <div class="objetivos-templates-cabecalho">
-            <div>
-              <h3>Templates de Objetivos</h3>
-              <p class="placeholder">Gerencie modelos reutilizáveis de objetivos e suas sub-atividades.</p>
-            </div>
-            <button type="button" id="btn-criar-objetivo-template" class="btn-primary">Criar template</button>
+          <div class="config-templates-topo">
+            <h3>Templates</h3>
+            <p class="placeholder">Modelos reutilizáveis de objetivos de implantação e de perfis de acesso.</p>
           </div>
-          <p id="objetivos-templates-mensagem" class="placeholder hidden" role="status"></p>
-          <div id="objetivos-templates-lista" class="objetivos-templates-lista"></div>
+          <div class="ficha-subabas ficha-subabas-navegador config-templates-abas" role="tablist" aria-label="Tipos de template">
+            <button type="button" class="ficha-subaba" role="tab" id="config-templates-aba-objetivos" data-sub-templates="objetivos">
+              <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">flag</span><span class="ficha-subaba-texto" data-texto="Objetivos de implantação">Objetivos de implantação</span>
+            </button>
+            <button type="button" class="ficha-subaba" role="tab" id="config-templates-aba-perfis-acesso" data-sub-templates="perfis-acesso">
+              <span class="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">shield_person</span><span class="ficha-subaba-texto" data-texto="Perfis de acesso">Perfis de acesso</span>
+            </button>
+          </div>
+
+          <div id="config-templates-objetivos" class="config-templates-sub" role="tabpanel" aria-labelledby="config-templates-aba-objetivos">
+            <div class="objetivos-templates-cabecalho">
+              <div>
+                <h3>Objetivos de implantação</h3>
+                <p class="placeholder">Modelos de objetivos e suas sub-atividades, copiados para a Ficha do cliente.</p>
+              </div>
+              <button type="button" id="btn-criar-objetivo-template" class="btn-primary">Criar template de objetivo</button>
+            </div>
+            <p id="objetivos-templates-mensagem" class="placeholder hidden" role="status"></p>
+            <div id="objetivos-templates-lista" class="objetivos-templates-lista"></div>
+          </div>
+
+          <div id="config-templates-perfis-acesso" class="config-templates-sub hidden" role="tabpanel" aria-labelledby="config-templates-aba-perfis-acesso">
+            <div class="objetivos-templates-cabecalho">
+              <div>
+                <h3>Perfis de acesso</h3>
+                <p class="placeholder">Quais abas do menu cada grupo de usuários vê. Mudar um template muda o acesso de todos que seguem ele.</p>
+              </div>
+              <button type="button" id="btn-criar-perfil-acesso" class="btn-primary">Criar perfil de acesso</button>
+            </div>
+            <p id="perfis-acesso-mensagem" class="placeholder hidden" role="status"></p>
+            <div id="perfis-acesso-lista" class="objetivos-templates-lista"></div>
+          </div>
         </div>
 
         <div id="config-painel-atualizacoes" class="hidden">

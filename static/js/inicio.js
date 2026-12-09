@@ -4,19 +4,24 @@ irParaTela(rotaInicial.tela, {
   idcentral: rotaInicial.idcentral,
   usuarioId: rotaInicial.usuarioId,
   sub: rotaInicial.sub,
+  sub2: rotaInicial.sub2,
 });
+// irParaTela pode ter trocado a tela (Configurações sem ser adm, aba não
+// liberada pelo perfil de acesso): aí a URL vira a da tela inicial.
+const telaInicialBarrada = telaNavAtual !== rotaInicial.tela;
 const estadoInicialHistorico = history.state && typeof history.state === "object" ? history.state : {};
 history.replaceState({
   ...estadoInicialHistorico,
-  tela: rotaInicial.tela,
+  tela: telaNavAtual,
   idcentral: rotaInicial.idcentral,
   usuarioId: rotaInicial.usuarioId,
-  sub: rotaInicial.sub,
+  sub: telaInicialBarrada ? undefined : rotaInicial.sub,
+  sub2: telaInicialBarrada ? undefined : rotaInicial.sub2,
   origem: rotaInicial.tela === "ficha" ? fichaOrigem : undefined,
   indiceHistoricoApp: Number.isInteger(estadoInicialHistorico.indiceHistoricoApp)
     ? estadoInicialHistorico.indiceHistoricoApp
     : 0,
-}, "", window.location.pathname);
+}, "", telaInicialBarrada ? (CAMINHO_POR_TELA[telaNavAtual] || "/") : window.location.pathname);
 atualizarSidebarVoltar();
 
 atualizarStatus();

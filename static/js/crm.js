@@ -1492,5 +1492,5 @@ overlayEscolherClienteProjeto.addEventListener("keydown", (e) => {
 el("projetos-crm-novo").addEventListener("click", abrirEscolherClienteProjeto);
 if (USUARIO_PERFIL_ATUAL === "visualizacao") el("projetos-crm-novo").classList.add("hidden");
 
-NAV_BOTOES["projetos-crm"].addEventListener("click", () => irParaTela("projetos-crm"));
+NAV_BOTOES["projetos-crm"]?.addEventListener("click", () => irParaTela("projetos-crm"));
 

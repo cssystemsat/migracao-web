@@ -27,6 +27,7 @@ const USUARIOS_COLUNAS = [
   { chave: "nome_responsavel", rotulo: "Nome de exibição", valor: (u) => u.nome_responsavel },
   { chave: "usuario", rotulo: "Usuário", valor: (u) => u.usuario },
   { chave: "perfil", rotulo: "Tipo de acesso", valor: (u) => TIPO_ACESSO_LABELS[u.perfil] || u.perfil },
+  { chave: "abas", rotulo: "Abas", valor: (u) => rotuloAcessoUsuario(u) },
   { chave: "area", rotulo: "Área", valor: (u) => u.area },
   { chave: "cargo", rotulo: "Cargo", valor: (u) => u.cargo },
   { chave: "atribuicoes", rotulo: "Supervisão e carteira", valor: (u) => chipsAtribuicoesUsuario(u).join(" ") },
@@ -148,13 +149,16 @@ function criarBotaoIconeUsuario(rotulo, svg, perigo = false) {
   return b;
 }
 
-// Barra lateral do modal de usuário: "dados" | "transferir".
+// Barra lateral do modal de usuário: "dados" | "acesso" | "transferir".
+// "dados" e "acesso" moram no mesmo <form> (um submit salva os dois);
+// "transferir" fica fora dele, então o form inteiro some nesse painel.
 let usuarioEmEdicao = null;
 function mostrarPainelUsuario(painel) {
   document.querySelectorAll("#usuario-modal-nav .usuario-modal-nav-item").forEach((b) =>
     b.classList.toggle("ativo", b.dataset.painel === painel));
-  document.querySelectorAll(".usuario-modal-conteudo > [data-painel]").forEach((d) =>
+  document.querySelectorAll(".usuario-modal-conteudo [data-painel]").forEach((d) =>
     d.classList.toggle("hidden", d.dataset.painel !== painel));
+  formNovoUsuario.classList.toggle("hidden", painel === "transferir");
 }
 
 function abrirTransferenciaNoModal(u, opcoes = {}) {
@@ -449,9 +453,144 @@ const usuarioCarteira = ligarCarteiraUsuario({
 });
 let editandoUsuarioAtivo = true;
 
+// --- Perfil de acesso por aba no modal (2026-12-09, etapa 1) ---
+// Template LIGADO: mudar o template muda pra todo mundo que segue ele.
+// acessoPersonalizadas: null = segue o template (ou acesso total, sem
+// template); objeto = personalizado, parou de seguir ({} = nenhuma aba além
+// das sempre liberadas). NUNCA tratar null e {} como iguais. Mexer em
+// qualquer checkbox vira personalizado; "Voltar a seguir o template" volta
+// a null. Regra de resolução: permissoes.abas_efetivas (backend).
+const selectUsuarioPerfilAcesso = el("usuario-perfil-acesso");
+const usuarioAcessoAviso = el("usuario-acesso-aviso");
+const usuarioAcessoSugestao = el("usuario-acesso-sugestao");
+let acessoTemplateId = null;
+let acessoPersonalizadas = null;
+let acessoAviso = "";
+let acessoTemplateEscolhidoAMao = false;
+let acessoCarregamento = 0;
+const arvoreUsuarioAcesso = criarArvoreAbas(el("usuario-acesso-arvore"), {
+  aoMudar: (chaves) => {
+    if (acessoPersonalizadas === null) {
+      const template = perfilAcessoPorId(acessoTemplateId);
+      acessoAviso = template
+        ? `Este usuário vai deixar de seguir o template ${template.nome}.`
+        : "Este usuário vai deixar de ter acesso total e passa a ver só as abas marcadas.";
+    }
+    acessoPersonalizadas = permissoesDeAbas(chaves);
+    atualizarAcessoUsuario();
+  },
+});
+
+function rotuloAcessoUsuario(u) {
+  if (u.perfil === "adm") return "Acesso total";
+  // != null: {} (personalizado sem nenhuma aba) também é personalizado.
+  if (u.permissoes_personalizadas != null) return "Personalizado";
+  if (u.perfil_acesso_id != null) return (perfilAcessoPorId(u.perfil_acesso_id) || {}).nome || "Template";
+  return "Acesso total";
+}
+
+function preencherSelectPerfilAcesso() {
+  const templates = perfisAcessoCache || [];
+  selectUsuarioPerfilAcesso.replaceChildren(
+    new Option("Nenhum (acesso total)", ""),
+    ...templates.map((t) => new Option(t.area ? `${t.nome} · ${t.area}` : t.nome, String(t.id))),
+  );
+  if (acessoTemplateId != null && !templates.some((t) => t.id === acessoTemplateId)) {
+    selectUsuarioPerfilAcesso.add(new Option(`Template #${acessoTemplateId}`, String(acessoTemplateId)));
+  }
+  selectUsuarioPerfilAcesso.value = acessoTemplateId == null ? "" : String(acessoTemplateId);
+}
+
+function atualizarAcessoUsuario() {
+  const template = perfilAcessoPorId(acessoTemplateId);
+  const adm = inputUsuarioTipoAcesso.value === "adm";
+  const personalizado = acessoPersonalizadas !== null;
+  el("usuario-acesso-personalizado").classList.toggle("hidden", !personalizado);
+  el("usuario-acesso-personalizado-rotulo").textContent = template
+    ? `Personalizado (baseado em ${template.nome})` : "Personalizado";
+  el("btn-usuario-voltar-template").textContent = acessoTemplateId != null
+    ? "Voltar a seguir o template" : "Voltar ao acesso total";
+  usuarioAcessoAviso.textContent = acessoAviso;
+  usuarioAcessoAviso.classList.toggle("hidden", !acessoAviso || adm);
+  el("usuario-acesso-nota-adm").classList.toggle("hidden", !adm);
+  let chaves;
+  if (adm) chaves = todasAsAbas();
+  else if (personalizado) chaves = abasDePermissoes(acessoPersonalizadas);
+  else if (acessoTemplateId != null) chaves = template ? abasDePermissoes(template.permissoes) : new Set();
+  else chaves = todasAsAbas();
+  arvoreUsuarioAcesso.definir(chaves);
+  arvoreUsuarioAcesso.desabilitar(adm);
+}
+
+// Abre o painel com o estado do usuário (null = criando). Os templates vêm
+// de /api/perfis-acesso; enquanto não chegam, o select mostra o id guardado.
+async function iniciarAcessoUsuario(u) {
+  const carregamento = ++acessoCarregamento;
+  acessoTemplateId = u && u.perfil_acesso_id != null ? u.perfil_acesso_id : null;
+  acessoPersonalizadas = u && u.permissoes_personalizadas != null ? u.permissoes_personalizadas : null;
+  acessoAviso = "";
+  acessoTemplateEscolhidoAMao = false;
+  usuarioAcessoSugestao.classList.add("hidden");
+  preencherSelectPerfilAcesso();
+  atualizarAcessoUsuario();
+  try {
+    await carregarPerfisAcesso();
+  } catch (erro) {
+    return;
+  }
+  if (carregamento !== acessoCarregamento) return;
+  preencherSelectPerfilAcesso();
+  if (!u) sugerirPerfilAcessoPelaArea();
+  atualizarAcessoUsuario();
+}
+
+// Ao CRIAR: sugere o template cuja área bate com a escolhida em "Dados do
+// usuário" — só sugere (a pessoa pode trocar); para de sugerir depois que
+// alguém escolheu o template à mão ou personalizou.
+function sugerirPerfilAcessoPelaArea() {
+  if (editandoUsuarioId || acessoTemplateEscolhidoAMao || acessoPersonalizadas !== null) return;
+  const area = inputUsuarioArea.value;
+  const sugerido = area ? (perfisAcessoCache || []).find((t) => t.area === area) : null;
+  acessoTemplateId = sugerido ? sugerido.id : null;
+  usuarioAcessoSugestao.textContent = sugerido ? `Sugerido pela área ${area}.` : "";
+  usuarioAcessoSugestao.classList.toggle("hidden", !sugerido);
+  preencherSelectPerfilAcesso();
+  atualizarAcessoUsuario();
+}
+
+selectUsuarioPerfilAcesso.addEventListener("change", () => {
+  // Escolher um template no select = passar a seguir ele (sai do personalizado).
+  acessoTemplateId = selectUsuarioPerfilAcesso.value ? Number(selectUsuarioPerfilAcesso.value) : null;
+  acessoPersonalizadas = null;
+  acessoAviso = "";
+  acessoTemplateEscolhidoAMao = true;
+  usuarioAcessoSugestao.classList.add("hidden");
+  atualizarAcessoUsuario();
+});
+el("btn-usuario-voltar-template").addEventListener("click", () => {
+  acessoPersonalizadas = null;
+  acessoAviso = "";
+  atualizarAcessoUsuario();
+});
+inputUsuarioTipoAcesso.addEventListener("change", atualizarAcessoUsuario);
+inputUsuarioArea.addEventListener("change", sugerirPerfilAcessoPelaArea);
+// "Gerenciar templates" abre em outra aba do navegador (não perde o que já foi
+// preenchido aqui); ao voltar pra esta, a lista de templates é recarregada.
+window.addEventListener("focus", async () => {
+  if (overlayUsuario.classList.contains("hidden")) return;
+  try {
+    await carregarPerfisAcesso();
+  } catch (erro) {
+    return;
+  }
+  preencherSelectPerfilAcesso();
+  atualizarAcessoUsuario();
+});
+
 async function carregarAppUsuarios() {
   try {
-    const r = await fetch("/api/app-usuarios");
+    // Templates de acesso só pra tag "Abas" da lista — falha não bloqueia.
+    const [r] = await Promise.all([fetch("/api/app-usuarios"), carregarPerfisAcesso().catch(() => null)]);
     const data = await parseJsonResponse(r);
     if (!data.ok) return mostrarErroUsuarios(data.error || "Falha ao carregar usuários.");
     usuariosCache = data.usuarios || [];
@@ -531,6 +670,17 @@ function renderListaUsuarios() {
       const tdTipoAcesso = document.createElement("td");
       tdTipoAcesso.textContent = TIPO_ACESSO_LABELS[u.perfil] || u.perfil;
 
+      const tdAbas = document.createElement("td");
+      const tagAbas = document.createElement("span");
+      tagAbas.className = "tag-resumo usuario-chip usuario-tag-acesso";
+      tagAbas.textContent = rotuloAcessoUsuario(u);
+      if (tagAbas.textContent === "Personalizado") {
+        tagAbas.classList.add("personalizado");
+        const base = perfilAcessoPorId(u.perfil_acesso_id);
+        if (base) tagAbas.title = `Baseado em ${base.nome}`;
+      }
+      tdAbas.appendChild(tagAbas);
+
       const tdArea = document.createElement("td");
       tdArea.textContent = u.area || "-";
 
@@ -607,6 +757,7 @@ function renderListaUsuarios() {
       tr.appendChild(tdResponsavel);
       tr.appendChild(tdNome);
       tr.appendChild(tdTipoAcesso);
+      tr.appendChild(tdAbas);
       tr.appendChild(tdArea);
       tr.appendChild(tdCargo);
       tr.appendChild(tdAtribuicoes);
@@ -675,6 +826,10 @@ function resetFormUsuario() {
   el("usuario-ativo-linha").classList.add("hidden"); // usuário novo nasce ativo
   usuarioEmEdicao = null;
   el("usuario-nav-transferir").classList.add("hidden");
+  acessoCarregamento++; // descarta carregamento de templates ainda em andamento
+  acessoTemplateId = null;
+  acessoPersonalizadas = null;
+  acessoAviso = "";
   mostrarPainelUsuario("dados");
   usuarioPendentes.classList.add("hidden");
   usuarioCarteira.atualizar();
@@ -695,6 +850,7 @@ inputUsuarioSenha.addEventListener("input", () => { inputUsuarioSenha.type = "pa
 const overlayUsuario = el("overlay-usuario");
 el("btn-abrir-novo-usuario").addEventListener("click", () => {
   resetFormUsuario();
+  iniciarAcessoUsuario(null);
   overlayUsuario.classList.remove("hidden");
   inputUsuarioPrimeiroNome.focus();
 });
@@ -717,6 +873,7 @@ function abrirEdicaoUsuario(u) {
   el("usuario-nav-transferir").classList.toggle("hidden",
     !(areaTemCarteira(u.area) && (u.tem_carteira || totalClientesUsuario(u))));
   mostrarPainelUsuario("dados");
+  iniciarAcessoUsuario(u);
   usuarioPendentes.classList.add("hidden");
   usuarioCarteira.atualizar();
   inputUsuarioResponsavel.value = u.nome_responsavel || "";
@@ -743,6 +900,15 @@ async function salvarAtivoUsuario(usuarioId, ativo) {
   return { r, data: await parseJsonResponse(r) };
 }
 
+// Campo obrigatório vazio no painel que não está aberto: o navegador não
+// consegue mostrar o balão num campo escondido e o submit "não faz nada" —
+// troca pro painel do campo antes da validação nativa rodar.
+btnSalvarUsuario.addEventListener("click", () => {
+  const invalido = formNovoUsuario.querySelector(":invalid");
+  const painel = invalido && invalido.closest("[data-painel]");
+  if (painel) mostrarPainelUsuario(painel.dataset.painel);
+});
+
 formNovoUsuario.addEventListener("submit", async (e) => {
   e.preventDefault();
   const payload = {
@@ -754,11 +920,17 @@ formNovoUsuario.addEventListener("submit", async (e) => {
     nome_responsavel: inputUsuarioResponsavel.value,
     nome: inputUsuarioPrimeiroNome.value,
     sobrenome: inputUsuarioSobrenome.value,
+    // Os dois sempre juntos (um PUT/POST só). null ≠ {} — ver acessoPersonalizadas.
+    perfil_acesso_id: acessoTemplateId,
+    permissoes_personalizadas: acessoPersonalizadas,
   };
   if (!payload.usuario) return;
   if (!editandoUsuarioId && !payload.senha) return;
   const atribuicoes = usuarioCarteira.ler(usuarioSupervisao);
-  if (atribuicoes.erro) return alert(atribuicoes.erro);
+  if (atribuicoes.erro) {
+    mostrarPainelUsuario("dados");
+    return alert(atribuicoes.erro);
+  }
   Object.assign(payload, atribuicoes.payload);
   usuarioPendentes.classList.add("hidden");
   try {
@@ -773,7 +945,12 @@ formNovoUsuario.addEventListener("submit", async (e) => {
     if (r.status === 409 && data.codigo === "clientes_pendentes") {
       return renderClientesPendentesUsuario(usuarioPendentes, data, usuariosCache.find((x) => x.id === editandoUsuarioId));
     }
-    if (!data.ok) return alert(data.error || "Falha ao salvar usuário."); // modal aberto: erro em cima dele
+    if (!data.ok) {
+      // Erro de validação de outro painel (ex.: template/abas, último adm):
+      // abre o painel certo antes de mostrar o erro.
+      mostrarPainelUsuario(data.painel === "acesso" ? "acesso" : "dados");
+      return alert(data.error || "Falha ao salvar usuário."); // modal aberto: erro em cima dele
+    }
     // Ativo/inativo tem rota própria (mesmas travas do switch da tabela).
     if (editandoUsuarioId && inputUsuarioAtivo.checked !== editandoUsuarioAtivo) {
       const { r: rAtivo, data: dAtivo } = await salvarAtivoUsuario(editandoUsuarioId, inputUsuarioAtivo.checked);
@@ -1180,7 +1357,7 @@ const configPainelAtualizacoes = el("config-painel-atualizacoes");
 const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
 let configPainelAtual = "inicio";
 
-function mostrarConfigPainel(painel) {
+function mostrarConfigPainel(painel, subTemplates = null) {
   configPainelAtual = painel;
   configPainelInicio.classList.toggle("hidden", painel !== "inicio");
   configNavAdmin.classList.toggle("ativo", painel === "admin");
@@ -1199,7 +1376,8 @@ function mostrarConfigPainel(painel) {
   configPainelAtualizacoes.classList.toggle("hidden", painel !== "atualizacoes");
   if (painel === "atualizacoes") carregarAtualizacoes();
   if (painel === "admin") { resetFormUsuario(); mostrarErroUsuarios(""); carregarAppUsuarios(); }
-  if (painel === "templates") carregarTemplatesObjetivosAdmin();
+  // Templates tem sub-abas (2026-12-09): objetivos | perfis-acesso.
+  if (painel === "templates") mostrarSubTemplates(subTemplates);
   if (painel === "integracoes") carregarBasesUrsSemCliente();
 }
 if (configNavAdmin) {

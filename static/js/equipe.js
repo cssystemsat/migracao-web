@@ -782,7 +782,7 @@ el("feed-atualizar").addEventListener("click", () => {
   feedCarregar({ reiniciar: true });
 });
 
-NAV_BOTOES.feed.addEventListener("click", () => irParaTela("feed"));
+NAV_BOTOES.feed?.addEventListener("click", () => irParaTela("feed"));
 
 // --- EQUIPE (lista de funcionários + página de cada um) ---
 // "/equipe" = grade com todo mundo; "/equipe/<usuario_id>" = página da
@@ -1031,8 +1031,8 @@ function renderizarPerfilEquipe() {
   el("equipe-tarefas-recebi").appendChild(construirListaTarefas(recebi, opcoesLista));
 }
 
-NAV_BOTOES.equipe.addEventListener("click", () => irParaTela("equipe"));
-NAV_BOTOES["quadro-tarefas"].addEventListener("click", () => irParaTela("quadro-tarefas"));
+NAV_BOTOES.equipe?.addEventListener("click", () => irParaTela("equipe"));
+NAV_BOTOES["quadro-tarefas"]?.addEventListener("click", () => irParaTela("quadro-tarefas"));
 el("equipe-busca").addEventListener("input", renderizarGradeEquipe);
 el("equipe-voltar").addEventListener("click", () => irParaTela("equipe"));
 el("equipe-mostrar-concluidas").addEventListener("change", () => {

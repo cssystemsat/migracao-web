@@ -12,6 +12,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, Numeric, Text, UniqueConstraint, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -21,6 +22,13 @@ class Base(DeclarativeBase):
 
 def _agora():
     return datetime.now(timezone.utc)
+
+
+# Permissões por aba (perfis de acesso, 2026-12-09): JSONB no Postgres, JSON no
+# SQLite (testes/servidor local). none_as_null: None vira NULL de verdade —
+# em usuarios.permissoes_personalizadas, NULL (segue o template) e {}
+# (personalizado sem nenhuma aba) são coisas diferentes.
+JSON_PERMISSOES = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
 
 
 class LogAuditoria(Base):
@@ -140,6 +148,32 @@ class Usuario(Base):
     # app._registrar_presenca) e pelo heartbeat do navegador — serve tanto
     # pro "Último acesso" (Configurações > Usuários) quanto pro "online agora".
     ultimo_acesso: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    # Perfil de acesso por aba (2026-12-09, etapa 1 — ver permissoes.py).
+    # Ligado a um template: mudar o template muda pra todo mundo que usa.
+    # permissoes_personalizadas: None = segue o template; dict = personalizado
+    # (para de seguir; {} = nenhuma aba além das sempre liberadas). O template
+    # continua guardado como "baseado em" pra poder voltar a segui-lo.
+    perfil_acesso_id: Mapped[int | None] = mapped_column(
+        ForeignKey("perfis_acesso.id", ondelete="RESTRICT"), nullable=True, index=True)
+    permissoes_personalizadas: Mapped[dict | None] = mapped_column(JSON_PERMISSOES, nullable=True)
+
+
+class PerfilAcesso(Base):
+    """Template de abas liberadas (Configurações → Templates → Perfis de
+    acesso). `permissoes` no formato de permissoes.py ({"chave": ["ver"]}).
+    `area` só organiza/sugere o template ao criar usuário (não amarra nada).
+    Excluir com usuário ligado é bloqueado (409 na API + FK RESTRICT)."""
+
+    __tablename__ = "perfis_acesso"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    nome: Mapped[str] = mapped_column(unique=True)
+    descricao: Mapped[str] = mapped_column(Text, default="", server_default="")
+    area: Mapped[str | None] = mapped_column(nullable=True)
+    permissoes: Mapped[dict] = mapped_column(JSON_PERMISSOES, default=dict)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
 
 
 # Fases da equipe (mesmos códigos de clientes_sql.FASES_VIDA_ORDEM). Fonte

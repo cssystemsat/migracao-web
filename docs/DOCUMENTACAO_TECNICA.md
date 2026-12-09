@@ -176,6 +176,8 @@
    campos csm/implantador/vendedor). No front, `popularFiltroResponsaveis`.
    `subarea` removida (migração `f6b2d8e4a1c7`); supervisão só pra área CS
    com cargo `Supervisor` (`usuarios_sql.CARGO_SUPERVISOR`).
+   **Perfis de acesso por aba (2026-12-09, etapa 1):** ver seção própria
+   "Perfis de acesso por aba". O `perfil` continua controlando as ações.
 2. **Credencial SSX do cliente**: sessão/login na plataforma de rastreamento
    real (`BASE_URL = https://integration.systemsatx.com.br`), usada para
    autenticar operações (importação, consulta, comando) em nome de uma
@@ -1102,3 +1104,51 @@ mudar a escala, alterar só essa variável.
   `formatarCep`, opção `mascara` em `construirFichaCadastroCampo`,
   `construirFichaCadastroLocalizacaoEdicao` parametrizado pelas chaves de
   estado/cidade). Testes: `tests/test_documento_endereco.py`.
+
+## Perfis de acesso por aba (2026-12-09, etapa 1)
+
+- **Fonte única:** `permissoes.py` — `CATALOGO_ABAS` (chave, rótulo, grupo,
+  ícone, `acoes_disponiveis`; chaves = as de `TELAS_NAV` em
+  `static/js/navegacao.js`, ícones = os do sidebar), `GRUPOS_ABAS`,
+  `ABAS_SEMPRE_LIBERADAS`, `ABAS_POR_GRUPO_SIDEBAR`. Aba nova: acrescentar no
+  catálogo, no sidebar (com o `{% if %}`), em `ABAS_POR_GRUPO_SIDEBAR` se for
+  de grupo, e `@requer_aba` na rota de página.
+- **Formato:** `{"clientes-crm": ["ver"], ...}`. Aba liberada = "ver" na
+  lista. `normalizar_permissoes` (leitura) ignora chave/ação fora do
+  catálogo; `validar_permissoes` (escrita) rejeita (`PermissoesInvalidas`).
+  Etapa 2 acrescenta ações em `acoes_disponiveis`.
+- **Resolução:** `abas_efetivas(perfil, permissoes_personalizadas,
+  tem_template, permissoes_template)` — adm → todas; personalizadas não-None
+  → as dele (`{}` = nenhuma); template → as dele; nada → todas.
+  `abas_do_usuario_logado()` lê do banco a cada request (cache só em
+  `flask.g`), via `perfis_acesso_sql.dados_de_acesso`.
+- **Banco (migração `a3f8c1d6b247`):** tabela `perfis_acesso` (id, nome
+  único, descricao, area nullable, permissoes JSONB, criado_em,
+  atualizado_em); `usuarios.perfil_acesso_id` (FK RESTRICT, nullable,
+  indexada) e `usuarios.permissoes_personalizadas` (JSONB nullable). Tipo
+  `models.JSON_PERMISSOES` = `JSON(none_as_null=True)` com variante JSONB no
+  Postgres (SQLite nos testes/servidor local). `none_as_null` é obrigatório:
+  NULL (segue o template) e `{}` (personalizado vazio) não podem se misturar.
+- **Barreiras:** `_renderizar_shell` (rotas/paginas.py) passa
+  `abas_liberadas`, `grupos_sidebar_visiveis` e `permissoes_catalogo` ao
+  template; `templates/partes/sidebar.html` renderiza só os itens liberados;
+  `@requer_aba("<chave>")` nas rotas de página redireciona pra `/`
+  (`/equipe/tarefas` → `quadro-tarefas` e `/onboarding` → `implantacao` são
+  tratados à parte); `irParaTela` (navegacao.js) troca tela não liberada por
+  `TELA_INICIAL` usando `window.ABAS_LIBERADAS`. Listeners dos botões do
+  sidebar usam `?.` porque o item pode não existir no HTML.
+- **APIs NÃO barradas por aba** nesta etapa (pendência da etapa 2).
+- **API (só admin):** `GET/POST /api/perfis-acesso`, `PUT/DELETE
+  /api/perfis-acesso/<id>` (rotas/perfis_acesso.py; DELETE em uso → 409 com
+  `usuarios`). `POST/PUT /api/app-usuarios` aceitam `perfil_acesso_id` e
+  `permissoes_personalizadas` (PUT: só os campos presentes; erro de
+  validação volta com `painel: "acesso"` para o modal abrir o painel certo).
+- **Front:** `static/js/perfis-acesso.js` — `criarArvoreAbas` (componente
+  único da árvore, usado no modal de usuário e no modal de template),
+  `abasDePermissoes`/`permissoesDeAbas`, sub-abas de Configurações →
+  Templates (`CONFIG_TEMPLATES_SUBABAS`, `mostrarSubTemplates`) e a lista/modal
+  de perfis (`templates/modais/perfil-acesso.html`). Estado do modal de
+  usuário em `usuarios.js` (`acessoTemplateId`, `acessoPersonalizadas`).
+  URL `/configuracoes/<painel>/<sub2>`: `resolverCaminho` e `irParaTela`
+  aceitam `sub2` só para `templates`.
+- Testes: `tests/test_perfis_acesso.py`.

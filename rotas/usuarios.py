@@ -17,6 +17,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from sqlalchemy.exc import IntegrityError
 
 import notificacoes_sql
+import perfis_acesso_sql
+import permissoes
 import tarefas_sql
 import usuarios_sql
 import auditoria
@@ -71,6 +73,41 @@ def _ler_area_cargo(data, atual=None):
         return None
 
     return _campo("area", AREAS_USUARIO), _campo("cargo", CARGOS_USUARIO)
+
+
+class _AcessoInvalido(ValueError):
+    pass
+
+
+def _ler_acesso(data, so_presentes):
+    """Campos de perfil de acesso por aba (2026-12-09) do payload ->
+    {"perfil_acesso_id", "permissoes_personalizadas"}. so_presentes (PUT):
+    só os campos enviados (payload antigo não mexe). permissoes_personalizadas:
+    null = segue o template; {} = personalizado SEM nenhuma aba — nunca tratar
+    os dois como iguais."""
+    campos = {}
+    if not so_presentes or "perfil_acesso_id" in data:
+        valor = data.get("perfil_acesso_id")
+        if valor in (None, ""):
+            campos["perfil_acesso_id"] = None
+        else:
+            try:
+                perfil_id = int(valor)
+            except (TypeError, ValueError):
+                raise _AcessoInvalido("Template de acesso inválido.")
+            if not perfis_acesso_sql.existe(perfil_id):
+                raise _AcessoInvalido("Template de acesso não encontrado.")
+            campos["perfil_acesso_id"] = perfil_id
+    if not so_presentes or "permissoes_personalizadas" in data:
+        valor = data.get("permissoes_personalizadas")
+        if valor is None:
+            campos["permissoes_personalizadas"] = None
+        else:
+            try:
+                campos["permissoes_personalizadas"] = permissoes.validar_permissoes(valor)
+            except permissoes.PermissoesInvalidas as e:
+                raise _AcessoInvalido(str(e))
+    return campos
 
 
 @bp.route("/api/app-usuarios", methods=["GET"])
@@ -167,10 +204,14 @@ def criar_app_usuario():
         atribuicoes = _ler_atribuicoes(data, area, cargo)
     except usuarios_sql.AtribuicaoInvalida as e:
         return jsonify(ok=False, error=str(e)), 400
+    try:
+        acesso = _ler_acesso(data, so_presentes=False)
+    except _AcessoInvalido as e:
+        return jsonify(ok=False, error=str(e), painel="acesso"), 400
     novo = usuarios_sql.criar_usuario(
         usuario, senha, perfil=perfil, area=area, cargo=cargo,
         nome_responsavel=nome_responsavel, nome=nome, sobrenome=sobrenome, senha_provisoria=True,
-        atribuicoes=atribuicoes,
+        atribuicoes=atribuicoes, **acesso,
     )
     return jsonify(ok=True, usuario=_usuario_resposta(novo))
 
@@ -181,6 +222,8 @@ def _usuario_resposta(u):
         cargo=u["cargo"] or "", nome_responsavel=u["nome_responsavel"],
         tem_carteira=u["tem_carteira"], carteira_fases=u["carteira_fases"],
         supervisiona=u["supervisiona"],
+        perfil_acesso_id=u.get("perfil_acesso_id"),
+        permissoes_personalizadas=u.get("permissoes_personalizadas"),
     )
 
 
@@ -265,6 +308,10 @@ def editar_app_usuario(usuario_id):
             atual, perdidos, "Essa alteração tira a pessoa da carteira de clientes que ainda são dela.")
     if nova_senha and len(nova_senha) < 4:
         return jsonify(ok=False, error="A senha deve ter pelo menos 4 caracteres."), 400
+    try:
+        acesso = _ler_acesso(data, so_presentes=True)
+    except _AcessoInvalido as e:
+        return jsonify(ok=False, error=str(e), painel="acesso"), 400
 
     outro = usuarios_sql.buscar_usuario(novo_nome)
     if outro and outro["id"] != usuario_id:
@@ -273,7 +320,7 @@ def editar_app_usuario(usuario_id):
     # Não deixa remover o último administrador (senão ninguém mais gerencia usuários).
     if perfil_atual == "adm" and novo_perfil != "adm":
         if usuarios_sql.contar_admins(excluir_id=usuario_id) == 0:
-            return jsonify(ok=False, error="Precisa existir pelo menos um administrador."), 400
+            return jsonify(ok=False, error="Precisa existir pelo menos um administrador.", painel="acesso"), 400
 
     campos = {
         "usuario": novo_nome,
@@ -284,6 +331,7 @@ def editar_app_usuario(usuario_id):
         "nome_responsavel": novo_responsavel,
         "nome": str(data.get("nome", atual.get("nome", "")) or "").strip(),
         "sobrenome": str(data.get("sobrenome", atual.get("sobrenome", "")) or "").strip(),
+        **acesso,
     }
     # Update parcial (só os atributos passados) — ao contrário do antigo doc_ref.set()
     # do Firestore, não precisa recopiar nome/sobrenome/aniversario/telefone/email pra

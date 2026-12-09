@@ -25,7 +25,7 @@ import wootric_sql
 
 
 # Sobe 0.1 a cada edição publicada (3.0 -> 3.1 -> 3.2 ...); só sobe o inteiro quando pedido.
-APP_VERSION = "4.0"
+APP_VERSION = "4.1"
 
 
 # "aniversario" (Minha Conta) é "MM-DD" sem fuso — compara sempre contra o

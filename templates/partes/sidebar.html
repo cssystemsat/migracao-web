@@ -13,20 +13,29 @@
       <span class="sidebar-item-texto">Voltar</span>
     </button>
 
+    {# Perfis de acesso (2026-12-09): cada item só aparece se a aba estiver
+       liberada pro usuário (permissoes.abas_do_usuario_logado, calculado a
+       cada carregamento em _renderizar_shell); grupo sem nenhum item
+       liberado some inteiro. Meu painel é sempre liberado. #}
     <div id="sidebar-raiz" role="navigation" aria-label="Navegação geral">
       <div class="sidebar-secao-titulo">Navegação geral</div>
       <button type="button" class="sidebar-item" id="nav-meu-painel" title="Meu painel">
         <span class="material-symbols-outlined sidebar-item-icone">home</span>
         <span class="sidebar-item-texto">Meu painel</span>
       </button>
+      {% if 'dashboard' in abas_liberadas %}
       <button type="button" class="sidebar-item" id="nav-dashboard" title="Dashboard">
         <span class="material-symbols-outlined sidebar-item-icone">grid_view</span>
         <span class="sidebar-item-texto">Dashboard</span>
       </button>
+      {% endif %}
+      {% if 'feed' in abas_liberadas %}
       <button type="button" class="sidebar-item" id="nav-feed" title="Feed">
         <span class="material-symbols-outlined sidebar-item-icone">dynamic_feed</span>
         <span class="sidebar-item-texto">Feed</span>
       </button>
+      {% endif %}
+      {% if grupos_sidebar_visiveis['equipe'] %}
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-equipe" data-sidebar-group="equipe" aria-controls="sidebar-subnav-equipe" aria-expanded="false" title="Expandir ou recolher Equipe">
           <span class="material-symbols-outlined sidebar-item-icone">badge</span>
@@ -34,16 +43,22 @@
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
         <div class="sidebar-subnav hidden" id="sidebar-subnav-equipe" role="group" aria-label="Páginas da Equipe">
+          {% if 'equipe' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-equipe" title="Pessoas">
             <span class="material-symbols-outlined sidebar-item-icone">group</span>
             <span class="sidebar-item-texto">Pessoas</span>
           </button>
+          {% endif %}
+          {% if 'quadro-tarefas' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-quadro-tarefas" title="Quadro de tarefas">
             <span class="material-symbols-outlined sidebar-item-icone">view_kanban</span>
             <span class="sidebar-item-texto">Quadro de tarefas</span>
           </button>
+          {% endif %}
         </div>
       </div>
+      {% endif %}
+      {% if grupos_sidebar_visiveis['crm'] %}
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-crm" data-sidebar-group="crm" aria-controls="sidebar-subnav-crm" aria-expanded="false" title="Expandir ou recolher CRM">
           <span class="material-symbols-outlined sidebar-item-icone">groups</span>
@@ -51,38 +66,54 @@
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
         <div class="sidebar-subnav hidden" id="sidebar-subnav-crm" role="group" aria-label="Páginas de CRM">
+          {% if 'dashboard-crm' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-crm" title="Dashboard CRM">
             <span class="material-symbols-outlined sidebar-item-icone">bar_chart</span>
             <span class="sidebar-item-texto">Dashboard CRM</span>
           </button>
+          {% endif %}
+          {% if 'clientes-crm' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-clientes-crm" title="Clientes">
             <span class="material-symbols-outlined sidebar-item-icone">groups</span>
             <span class="sidebar-item-texto">Clientes</span>
           </button>
+          {% endif %}
+          {% if 'nps-crm' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-nps-crm" title="NPS">
             <span class="material-symbols-outlined sidebar-item-icone">sentiment_satisfied</span>
             <span class="sidebar-item-texto">NPS</span>
           </button>
+          {% endif %}
+          {% if 'flags-crm' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-flags-crm" title="Flags">
             <span class="material-symbols-outlined sidebar-item-icone">flag</span>
             <span class="sidebar-item-texto">Flags</span>
           </button>
+          {% endif %}
+          {% if 'churn-crm' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-churn-crm" title="Churn">
             <span class="material-symbols-outlined sidebar-item-icone">trending_down</span>
             <span class="sidebar-item-texto">Churn</span>
           </button>
+          {% endif %}
+          {% if 'contatos-crm' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-contatos-crm" title="Contatos ativos">
             <span class="material-symbols-outlined sidebar-item-icone">call</span>
             <span class="sidebar-item-texto">Contatos</span>
           </button>
+          {% endif %}
+          {% if 'projetos-crm' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-projetos-crm" title="Projetos">
             <span class="material-symbols-outlined sidebar-item-icone">folder_open</span>
             <span class="sidebar-item-texto">Projetos</span>
           </button>
+          {% endif %}
         </div>
       </div>
+      {% endif %}
       {# Onboarding engloba a Implantação (2026-12-01): correm em paralelo e
          os marcos são do onboarding. Ongoing segue em grupo próprio. #}
+      {% if grupos_sidebar_visiveis['onboarding'] %}
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-onboarding" data-sidebar-group="onboarding" aria-controls="sidebar-subnav-onboarding" aria-expanded="false" title="Expandir ou recolher Onboarding">
           <span class="material-symbols-outlined sidebar-item-icone">how_to_reg</span>
@@ -90,20 +121,28 @@
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
         <div class="sidebar-subnav hidden" id="sidebar-subnav-onboarding" role="group" aria-label="Páginas de Onboarding">
+          {% if 'dashboard-implantacao' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-implantacao" title="Dashboard de Implantação">
             <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
             <span class="sidebar-item-texto">Dashboard de Implantação</span>
           </button>
+          {% endif %}
+          {% if 'dashboard-onboarding' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-onboarding" title="Dashboard de Onboarding">
             <span class="material-symbols-outlined sidebar-item-icone">insights</span>
             <span class="sidebar-item-texto">Dashboard de Onboarding</span>
           </button>
+          {% endif %}
+          {% if 'implantacao' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-implantacao" title="Controle de Marcos">
             <span class="material-symbols-outlined sidebar-item-icone">checklist</span>
             <span class="sidebar-item-texto">Controle de Marcos</span>
           </button>
+          {% endif %}
         </div>
       </div>
+      {% endif %}
+      {% if grupos_sidebar_visiveis['ongoing'] %}
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-ongoing" data-sidebar-group="ongoing" aria-controls="sidebar-subnav-ongoing" aria-expanded="false" title="Expandir ou recolher Ongoing">
           <span class="material-symbols-outlined sidebar-item-icone">autorenew</span>
@@ -111,16 +150,22 @@
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
         <div class="sidebar-subnav hidden" id="sidebar-subnav-ongoing" role="group" aria-label="Páginas de Ongoing">
+          {% if 'dashboard-ongoing' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-ongoing" title="Dashboard de Ongoing">
             <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
             <span class="sidebar-item-texto">Dashboard de Ongoing</span>
           </button>
+          {% endif %}
+          {% if 'clientes-ongoing' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-clientes-ongoing" title="Clientes em Ongoing">
             <span class="material-symbols-outlined sidebar-item-icone">list</span>
             <span class="sidebar-item-texto">Clientes em Ongoing</span>
           </button>
+          {% endif %}
         </div>
       </div>
+      {% endif %}
+      {% if grupos_sidebar_visiveis['migracao'] %}
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-migracao" data-sidebar-group="migracao" aria-controls="sidebar-subnav-migracao" aria-expanded="false" title="Expandir ou recolher Migração">
           <span class="material-symbols-outlined sidebar-item-icone">sync_alt</span>
@@ -128,21 +173,29 @@
           <span class="material-symbols-outlined sidebar-grupo-seta">expand_more</span>
         </button>
         <div class="sidebar-subnav hidden" id="sidebar-subnav-migracao" role="group" aria-label="Páginas de Migração">
+          {% if 'dashboard-migracao' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-dashboard-migracao" title="Dashboard de Migração">
             <span class="material-symbols-outlined sidebar-item-icone">monitoring</span>
             <span class="sidebar-item-texto">Dashboard de Migração</span>
           </button>
+          {% endif %}
+          {% if 'migracao' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-sub-migracao" title="Controle de Migração">
             <span class="material-symbols-outlined sidebar-item-icone">swap_horiz</span>
             <span class="sidebar-item-texto">Controle de Migração</span>
           </button>
+          {% endif %}
         </div>
       </div>
+      {% endif %}
       {# App Personalizado (2026-12-07): tela ainda vazia, conteúdo vem depois. #}
+      {% if 'app-personalizado' in abas_liberadas %}
       <button type="button" class="sidebar-item" id="nav-app-personalizado" title="App Personalizado">
         <span class="material-symbols-outlined sidebar-item-icone">smartphone</span>
         <span class="sidebar-item-texto">App Personalizado</span>
       </button>
+      {% endif %}
+      {% if grupos_sidebar_visiveis['ferramentas'] %}
       <div class="sidebar-grupo">
         <button type="button" class="sidebar-grupo-toggle" id="sidebar-grupo-ferramentas" data-sidebar-group="ferramentas" aria-controls="sidebar-subnav-ferramentas" aria-expanded="false" title="Expandir ou recolher Ferramentas Auxiliares">
           <span class="material-symbols-outlined sidebar-item-icone">build_circle</span>
@@ -170,6 +223,7 @@
           </button>
         </div>
       </div>
+      {% endif %}
     </div>
 
 
@@ -183,9 +237,9 @@
         <span class="material-symbols-outlined sidebar-item-icone">cable</span>
         <span class="sidebar-item-texto">Integrações</span>
       </button>
-      <button type="button" class="sidebar-item" id="config-nav-templates" title="Templates de Objetivos">
+      <button type="button" class="sidebar-item" id="config-nav-templates" title="Templates" aria-label="Templates">
         <span class="material-symbols-outlined sidebar-item-icone">description</span>
-        <span class="sidebar-item-texto">Templates de Objetivos</span>
+        <span class="sidebar-item-texto">Templates</span>
       </button>
       <button type="button" class="sidebar-item" id="config-nav-contatos" title="Contatos ativos">
         <span class="material-symbols-outlined sidebar-item-icone">call</span>

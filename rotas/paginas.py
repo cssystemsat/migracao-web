@@ -10,11 +10,13 @@ from flask import Blueprint, current_app, redirect, render_template, session, ur
 import clientes_sql
 import marcos_implantacao
 import migracoes_sql
+import permissoes
 import projetos_sql
 import usuarios_sql
 
 from rotas.comum import APP_VERSION, AREAS_USUARIO, CARGOS_USUARIO, _sou_admin
 from rotas.implantacao import IMPLANTACAO_CHECKLIST_PADRAO
+from permissoes import redirecionar_se_sem_aba, requer_aba
 
 bp = Blueprint("paginas", __name__)
 
@@ -28,6 +30,9 @@ def _renderizar_shell(ficha_abas_iniciais=None):
     if usuarios_sql.senha_e_provisoria(session.get("app_usuario_id")):
         session["app_trocar_senha"] = True
         return redirect(url_for("trocar_senha_app"))
+    # Abas do menu (perfis de acesso, 2026-12-09): recalculadas do banco a
+    # cada carregamento — mudança de template vale no próximo F5.
+    abas_liberadas = permissoes.abas_do_usuario_logado()
     return render_template(
         "index.html",
         app_version=APP_VERSION,
@@ -48,6 +53,9 @@ def _renderizar_shell(ficha_abas_iniciais=None):
         },
         ficha_abas_iniciais=ficha_abas_iniciais,
         notas_painel_ativo=NOTAS_PAINEL_ATIVO,
+        abas_liberadas=abas_liberadas,
+        grupos_sidebar_visiveis=permissoes.grupos_sidebar_visiveis(abas_liberadas),
+        permissoes_catalogo=permissoes.catalogo_para_o_front(),
     )
 
 
@@ -84,95 +92,113 @@ def index():
 # próprio endpoint (em vez de todas empilhadas em "index") pra não confundir
 # os "url_for('paginas.index')" já usados nos redirects de login.
 @bp.route("/dashboard")
+@requer_aba("dashboard")
 def tela_dashboard():
     # "/" virou o Meu painel (2026-12-08); o Dashboard mora aqui.
     return _renderizar_shell()
 
 
 @bp.route("/implantacao")
+@requer_aba("implantacao")
 def tela_implantacao():
     return _renderizar_shell()
 
 
 @bp.route("/implantacao/dashboard")
+@requer_aba("dashboard-implantacao")
 def tela_dashboard_implantacao():
     return _renderizar_shell()
 
 
 @bp.route("/migracao")
+@requer_aba("migracao")
 def tela_migracao():
     return _renderizar_shell()
 
 
 @bp.route("/onboarding")
+@requer_aba("implantacao")
 def tela_clientes_onboarding():
     return _renderizar_shell()
 
 
 @bp.route("/onboarding/dashboard")
+@requer_aba("dashboard-onboarding")
 def tela_dashboard_onboarding():
     return _renderizar_shell()
 
 
 @bp.route("/ongoing")
+@requer_aba("clientes-ongoing")
 def tela_clientes_ongoing():
     return _renderizar_shell()
 
 
 # Dashboard do time de Ongoing — por enquanto só a página vazia.
 @bp.route("/migracao/dashboard")
+@requer_aba("dashboard-migracao")
 def tela_dashboard_migracao():
     return _renderizar_shell()
 
 
 @bp.route("/ongoing/dashboard")
+@requer_aba("dashboard-ongoing")
 def tela_dashboard_ongoing():
     return _renderizar_shell()
 
 
 
 @bp.route("/crm/dashboard")
+@requer_aba("dashboard-crm")
 def tela_dashboard_crm():
     return _renderizar_shell()
 
 
 @bp.route("/crm/clientes")
+@requer_aba("clientes-crm")
 def tela_clientes_crm():
     return _renderizar_shell()
 
 
 @bp.route("/crm/churn")
+@requer_aba("churn-crm")
 def tela_churn_crm():
     return _renderizar_shell()
 
 
 @bp.route("/crm/contatos")
+@requer_aba("contatos-crm")
 def tela_contatos_crm():
     return _renderizar_shell()
 
 
 # NPS, Flags e Projetos da CRM — por enquanto só a página vazia.
 @bp.route("/crm/nps")
+@requer_aba("nps-crm")
 def tela_nps_crm():
     return _renderizar_shell()
 
 
 @bp.route("/crm/flags")
+@requer_aba("flags-crm")
 def tela_flags_crm():
     return _renderizar_shell()
 
 
 @bp.route("/crm/projetos")
+@requer_aba("projetos-crm")
 def tela_projetos_crm():
     return _renderizar_shell()
 
 
 @bp.route("/app-personalizado")
+@requer_aba("app-personalizado")
 def tela_app_personalizado():
     return _renderizar_shell()
 
 
 @bp.route("/ferramentas")
+@requer_aba("ferramentas")
 def tela_ferramentas():
     return _renderizar_shell()
 
@@ -189,18 +215,21 @@ def tela_minha_conta():
 
 @bp.route("/configuracoes")
 @bp.route("/configuracoes/<sub>")
-def tela_configuracoes(sub=None):
+@bp.route("/configuracoes/<sub>/<sub2>")
+def tela_configuracoes(sub=None, sub2=None):
     # Página só pra admin — quem não é cai de volta no Dashboard (o próprio
     # menu do avatar já esconde o link pra quem não é admin, isso aqui é só
     # pra barrar acesso direto pela URL). <sub> (admin/integracoes/templates)
     # nem precisa ser validado aqui — mesmo racional de /ferramentas/<sub>,
     # quem decide o conteúdo é o JS lendo o path (ver CONFIG_PAINEIS_VALIDOS).
+    # <sub2>: sub-aba de Templates (objetivos/perfis-acesso, 2026-12-09).
     if not _sou_admin():
         return redirect(url_for("paginas.index"))
     return _renderizar_shell()
 
 
 @bp.route("/feed")
+@requer_aba("feed")
 def tela_feed():
     return _renderizar_shell()
 
@@ -208,13 +237,16 @@ def tela_feed():
 @bp.route("/equipe")
 @bp.route("/equipe/<usuario_id>")
 def tela_equipe(usuario_id=None):
-    return _renderizar_shell()
+    # /equipe/tarefas é o Quadro de tarefas (outra aba); o resto é Pessoas.
+    barrado = redirecionar_se_sem_aba("quadro-tarefas" if usuario_id == "tarefas" else "equipe")
+    return barrado if barrado is not None else _renderizar_shell()
 
 
 # Sub-telas de Ferramentas Auxiliares (cards -> Área de Importação e Consulta /
 # Envio de Comandos) — mesmo racional das rotas acima, quem decide o conteúdo é
 # o JS lendo o path; <sub> nem precisa ser validado aqui.
 @bp.route("/ferramentas/<sub>")
+@requer_aba("ferramentas")
 def tela_ferramentas_sub(sub):
     return _renderizar_shell()
 

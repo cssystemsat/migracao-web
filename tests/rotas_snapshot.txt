@@ -296,6 +296,10 @@
 /api/parametros-comando  [POST]  ferramentas.criar_parametro_comando
 /api/parametros-comando/<parametro_id>  [DELETE]  ferramentas.excluir_parametro_comando
 /api/parametros-comando/<parametro_id>  [PUT]  ferramentas.editar_parametro_comando
+/api/perfis-acesso  [GET]  perfis_acesso.listar_perfis_acesso
+/api/perfis-acesso  [POST]  perfis_acesso.criar_perfil_acesso
+/api/perfis-acesso/<int:perfil_id>  [DELETE]  perfis_acesso.excluir_perfil_acesso
+/api/perfis-acesso/<int:perfil_id>  [PUT]  perfis_acesso.editar_perfil_acesso
 /api/presenca  [GET]  equipe.presenca
 /api/projetos  [GET]  migracao.listar_todos_projetos
 /api/responsaveis-filtro  [GET]  usuarios.listar_responsaveis_filtro
@@ -317,6 +321,7 @@
 /cliente/<idcentral>/<aba>  [GET]  paginas.tela_ficha_cliente
 /configuracoes  [GET]  paginas.tela_configuracoes
 /configuracoes/<sub>  [GET]  paginas.tela_configuracoes
+/configuracoes/<sub>/<sub2>  [GET]  paginas.tela_configuracoes
 /crm/churn  [GET]  paginas.tela_churn_crm
 /crm/clientes  [GET]  paginas.tela_clientes_crm
 /crm/contatos  [GET]  paginas.tela_contatos_crm

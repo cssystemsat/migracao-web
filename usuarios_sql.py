@@ -245,6 +245,8 @@ def _usuario_para_dict(usuario, foto=None):
         "aniversario_post_em": usuario.aniversario_post_em,
         "ativo": usuario.ativo is not False,
         "senha_provisoria": bool(usuario.senha_provisoria),
+        "perfil_acesso_id": usuario.perfil_acesso_id,
+        "permissoes_personalizadas": usuario.permissoes_personalizadas,
         "foto": foto or "",
     }
 
@@ -285,7 +287,8 @@ def contar_admins(excluir_id=None):
 
 
 def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", cargo=None,
-                  nome="", sobrenome="", senha_provisoria=False, atribuicoes=None):
+                  nome="", sobrenome="", senha_provisoria=False, atribuicoes=None,
+                  perfil_acesso_id=None, permissoes_personalizadas=None):
     """`atribuicoes` já validado (validar_atribuicoes); None = padrão da área."""
     if atribuicoes is None:
         atribuicoes = atribuicoes_padrao(area)
@@ -301,6 +304,8 @@ def criar_usuario(usuario, senha, perfil, area=None, nome_responsavel="", cargo=
         nome=nome or "",
         sobrenome=sobrenome or "",
         senha_provisoria=bool(senha_provisoria),
+        perfil_acesso_id=perfil_acesso_id,
+        permissoes_personalizadas=permissoes_personalizadas,
     )
     with obter_sessao() as sessao:
         sessao.add(novo)
@@ -406,6 +411,8 @@ def listar_usuarios():
                 "senha_provisoria": bool(u.senha_provisoria),
                 "ativo": u.ativo is not False,
                 "ultimo_acesso": u.ultimo_acesso.isoformat() if u.ultimo_acesso else "",
+                "perfil_acesso_id": u.perfil_acesso_id,
+                "permissoes_personalizadas": u.permissoes_personalizadas,
             }
             for u in sessao.query(Usuario).all()
         ]

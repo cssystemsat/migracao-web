@@ -471,7 +471,7 @@ não significa implantado; a passagem pra Ongoing é manual).
     exclui; perfil visualização não vê a caixa de escrita.
 - Motivo de atraso: campo explícito quando a implantação não está andando.
 - Objetivos de Implantação com sub-atividades: administradores gerenciam
-  modelos em Configurações → Templates de Objetivos; analistas e
+  modelos em Configurações → Templates → Objetivos de implantação; analistas e
   administradores podem copiar um modelo ou criar objetivos personalizados
   na Ficha do cliente. Cada cópia é independente do modelo, e a conclusão
   das etapas determina o progresso do objetivo. Objetivos legados sem etapas
@@ -1078,8 +1078,10 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
     Comercial, sem fase. Outras áreas não têm carteira. Ao escolher a área,
     a carteira vem pré-marcada (CS/Comercial ligada, demais desligada),
     editável.
-  - **Acesso:** perfil (`adm`, `analista`, `visualizacao`) — é o que define
-    permissão.
+  - **Perfil de acesso** (painel próprio do modal desde 2026-12-09, em
+    segundo lugar, também ao criar): **Perfil de ações** (`adm`, `analista`,
+    `visualizacao`) — é o que define o que a pessoa pode FAZER — e **Abas
+    permitidas** (ver "Perfis de acesso por aba" abaixo).
   - Desligar a carteira, desmarcar uma fase, trocar a área ou desativar
     alguém que ainda é responsável por clientes ativos é **bloqueado** e a
     tela lista os clientes a reatribuir.
@@ -1099,6 +1101,10 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   três cartões: Usuários, Templates e Integrações (`/configuracoes`). Cada
   um abre seu painel (`/configuracoes/admin`, `/templates`,
   `/integracoes`), e "Voltar" de um painel retorna aos cartões.
+  Templates (antes "Templates de Objetivos", 2026-12-09) tem duas sub-abas
+  com URL própria: Objetivos de implantação (`/configuracoes/templates/objetivos`,
+  e `/configuracoes/templates` sozinho também abre ela) e Perfis de acesso
+  (`/configuracoes/templates/perfis-acesso`).
 - A tabela de usuários ordena por qualquer coluna (Usuário, Tipo de acesso,
   Área, Cargo, Supervisão e carteira, Clientes, Responsável): clique no cabeçalho alterna entre
   crescente e decrescente. Valores vazios ficam sempre no fim.
@@ -1118,6 +1124,47 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   comentários) e anel verde na tela Equipe para quem deu sinal nos últimos 3
   minutos; o cabeçalho do Feed mostra "N online" (nomes ao passar o mouse).
   O navegador avisa o servidor a cada 60s enquanto a aba está visível.
+
+## Perfis de acesso por aba (etapa 1, 2026-12-09)
+
+- **O que controla:** quais telas do menu lateral cada usuário vê. As ações
+  dentro de cada tela (ver/editar/excluir) continuam no Perfil de ações
+  (`adm`/`analista`/`visualizacao`) até a etapa 2.
+- **Template** = conjunto nomeado de abas liberadas (ex.: "CS - Ongoing"),
+  em Configurações → Templates → Perfis de acesso (só admin). Tem nome
+  único, descrição e área opcionais (a área só organiza e sugere).
+- **Usuário ligado ao template:** mudar o template muda o acesso de todos
+  que seguem ele (o salvar pede confirmação "Isso muda o acesso de N
+  usuários"). Excluir template com usuário ligado é bloqueado e lista quem
+  usa.
+- **Personalizar:** no modal do usuário, mexer em qualquer checkbox faz ele
+  virar "Personalizado (baseado em X)" e parar de seguir o template (aviso:
+  "Este usuário vai deixar de seguir o template X."). "Voltar a seguir o
+  template" desfaz. Desmarcar tudo = personalizado sem nenhuma aba (só as
+  sempre liberadas) — diferente de seguir o template. Escolher outro
+  template no select também volta a seguir (o escolhido).
+- **Quais abas a pessoa vê** (uma regra só, no backend):
+  1. Perfil de ações Administrador → todas, sempre;
+  2. Personalizado → as dele;
+  3. Com template → as do template;
+  4. Sem nenhum dos dois → todas ("Acesso total" — ninguém perdeu acesso no
+     deploy; os templates são atribuídos aos poucos).
+- **Sempre liberadas** (fora da lista): Meu painel, Minha conta,
+  Notificações e a Ficha do cliente. Configurações continua só para admin.
+- **Aba nova** que entrar no sistema não fica liberada em template nenhum
+  (só para quem tem acesso total e para admin) — precisa ser marcada nos
+  templates.
+- **Onde vale:** o menu lateral mostra só as abas liberadas (grupo sem
+  nenhuma some inteiro); abrir uma tela não liberada pela URL, pelo
+  voltar/avançar ou por link interno leva ao Meu painel. Mudança de
+  template vale no próximo carregamento da página (F5), sem relogar.
+- **Ainda não vale:** os dados por trás das telas (APIs) não são barrados
+  nesta etapa — pendência da etapa 2.
+- Ferramentas Auxiliares conta como uma aba só (o grupo inteiro).
+- Ao criar usuário, o template cuja área bate com a área escolhida em
+  "Dados do usuário" é sugerido (só sugere).
+- Lista de Configurações → Usuários: coluna **Abas** com o template,
+  "Personalizado" ou "Acesso total" (admin aparece como "Acesso total").
 
 ## Auditoria e histórico (transversal a todos os módulos)
 

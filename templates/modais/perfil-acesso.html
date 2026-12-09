@@ -1,0 +1,27 @@
+  <!-- Criar/editar template de perfil de acesso (Configurações → Templates →
+       Perfis de acesso, 2026-12-09). A árvore de abas é o MESMO componente
+       do modal de usuário (criarArvoreAbas, static/js/perfis-acesso.js). -->
+  <div id="overlay-perfil-acesso" class="overlay hidden">
+    <div class="modal perfil-acesso-modal" role="dialog" aria-modal="true" aria-labelledby="perfil-acesso-form-titulo">
+      <div class="modal-header">
+        <h3 id="perfil-acesso-form-titulo">Criar perfil de acesso</h3>
+        <button type="button" id="btn-fechar-perfil-acesso" class="btn-secondary">Fechar</button>
+      </div>
+      <form id="form-perfil-acesso" class="modal-body perfil-acesso-form" novalidate>
+        <p id="perfil-acesso-form-mensagem" class="perfil-acesso-erro hidden" role="alert"></p>
+        <div class="usuario-grade">
+          <label class="usuario-campo"><span>Nome</span><input id="perfil-acesso-nome" type="text" maxlength="120" placeholder="Ex.: CS - Ongoing"></label>
+          <label class="usuario-campo"><span>Área (opcional)</span><select id="perfil-acesso-area" title="Só organiza e sugere o template ao criar um usuário dessa área"></select></label>
+          <label class="usuario-campo usuario-campo-largo"><span>Descrição (opcional)</span><input id="perfil-acesso-descricao" type="text" maxlength="300"></label>
+        </div>
+        <section class="usuario-secao">
+          <h4 class="usuario-secao-titulo">Abas deste template</h4>
+          <div id="perfil-acesso-arvore"></div>
+        </section>
+        <div class="usuario-modal-rodape">
+          <button type="button" id="btn-cancelar-perfil-acesso" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="btn-salvar-perfil-acesso" class="btn-primary">Salvar template</button>
+        </div>
+      </form>
+    </div>
+  </div>

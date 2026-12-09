@@ -52,6 +52,21 @@ const SIDEBAR_GRUPOS = {
   ferramentas: { botao: el("sidebar-grupo-ferramentas"), submenu: el("sidebar-subnav-ferramentas") },
   equipe: { botao: el("sidebar-grupo-equipe"), submenu: el("sidebar-subnav-equipe") },
 };
+// Grupo sem nenhuma aba liberada nem é renderizado (perfis de acesso,
+// templates/partes/sidebar.html) — sai do mapa pra ninguém tocar em null.
+Object.keys(SIDEBAR_GRUPOS).forEach((nome) => { if (!SIDEBAR_GRUPOS[nome].botao) delete SIDEBAR_GRUPOS[nome]; });
+
+// Perfis de acesso por aba (2026-12-09, etapa 1). Fonte: permissoes.py, via
+// window.PERMISSOES_CATALOGO / window.ABAS_LIBERADAS (calculadas a cada
+// carregamento da página). Tela fora do catálogo (Meu painel, Ficha, Minha
+// conta, Notificações, Configurações) não passa por aqui — Configurações
+// continua barrada pelo perfil adm. É só a camada de UI: o backend também
+// barra as rotas de página (requer_aba); as APIs ainda não (etapa 2).
+const ABAS_LIBERADAS = new Set(window.ABAS_LIBERADAS || []);
+const ABAS_DO_CATALOGO = new Set(((window.PERMISSOES_CATALOGO || {}).abas || []).map((a) => a.chave));
+function telaLiberada(tela) {
+  return !ABAS_DO_CATALOGO.has(tela) || ABAS_LIBERADAS.has(tela);
+}
 
 // Grupos do sidebar (CRM, Implantação, Onboarding...) NÃO lembram mais se
 // estavam abertos: sempre começam fechados ao carregar a página e fecham
@@ -340,8 +355,12 @@ function resolverCaminho(caminho) {
   if (mEquipe) return { tela: "equipe", usuarioId: decodeURIComponent(mEquipe[1]) };
   const mFerramentas = caminho.match(/^\/ferramentas\/([^/]+)$/);
   if (mFerramentas && FERRAMENTAS_SUBTELAS[mFerramentas[1]]) return { tela: "ferramentas", sub: mFerramentas[1] };
-  const mConfig = caminho.match(/^\/configuracoes\/([^/]+)$/);
-  if (mConfig && CONFIG_PAINEIS_VALIDOS.includes(mConfig[1])) return { tela: "configuracoes", sub: mConfig[1] };
+  // /configuracoes/<painel> e, só em Templates, /configuracoes/templates/<sub-aba>.
+  const mConfig = caminho.match(/^\/configuracoes\/([^/]+)(?:\/([^/]+))?$/);
+  if (mConfig && CONFIG_PAINEIS_VALIDOS.includes(mConfig[1])) {
+    const sub2 = mConfig[1] === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(mConfig[2]) ? mConfig[2] : undefined;
+    if (!mConfig[2] || sub2) return { tela: "configuracoes", sub: mConfig[1], sub2 };
+  }
   return { tela: TELA_POR_CAMINHO_RAIZ[caminho] || TELA_INICIAL };
 }
 
@@ -592,9 +611,15 @@ function irParaTela(tela, opcoes) {
   // URL digitada) tentando cair nessa tela sem ser admin. O backend também
   // barra (GET /configuracoes), essa é só a camada de UI.
   if (tela === "configuracoes" && USUARIO_PERFIL_ATUAL !== "adm") tela = TELA_INICIAL;
+  // Aba não liberada pelo perfil de acesso (voltar/avançar, link interno,
+  // URL digitada) cai na tela inicial — mesmo padrão da linha acima.
+  if (!telaLiberada(tela)) tela = TELA_INICIAL;
 
   const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
   const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
+  // Sub-aba de Configurações → Templates; sem ela, /configuracoes/templates
+  // abre "Objetivos de implantação" (links antigos continuam valendo).
+  const novoSubTemplates = novoSubConfig === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(opcoes.sub2) ? opcoes.sub2 : null;
   const abaFichaSolicitada = tela === "ficha"
     ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (fichaAbaAtual || "geral"))
     : null;
@@ -670,7 +695,8 @@ function irParaTela(tela, opcoes) {
       ? caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada)
       : tela === "equipe" && opcoes.usuarioId ? `/equipe/${encodeURIComponent(opcoes.usuarioId)}`
       : novoSub ? `/ferramentas/${novoSub}`
-      : tela === "configuracoes" && novoSubConfig !== "inicio" ? `/configuracoes/${novoSubConfig}`
+      : tela === "configuracoes" && novoSubConfig !== "inicio"
+        ? `/configuracoes/${novoSubConfig}${novoSubTemplates ? `/${novoSubTemplates}` : ""}`
       : (CAMINHO_POR_TELA[tela] || "/");
     if (window.location.pathname !== caminho) {
       history.pushState({
@@ -678,6 +704,7 @@ function irParaTela(tela, opcoes) {
         idcentral: opcoes.idcentral,
         usuarioId: tela === "equipe" ? (opcoes.usuarioId || undefined) : undefined,
         sub: naFicha ? abaFichaSolicitada : (tela === "configuracoes" ? novoSubConfig : novoSub),
+        sub2: novoSubTemplates || undefined,
         origem: naFicha ? fichaOrigem : undefined,
         indiceHistoricoApp: indiceHistoricoApp + 1,
       }, "", caminho);
@@ -724,7 +751,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
   if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
   if (tela === "notificacoes") carregarPaginaNotificacoes();
-  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig);
+  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSubTemplates);
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
 }
 
@@ -809,22 +836,22 @@ el("sidebar-marca-btn").addEventListener("click", () => {
   if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
   irParaTela(TELA_INICIAL);
 });
-NAV_BOTOES["meu-painel"].addEventListener("click", () => irParaTela("meu-painel"));
-NAV_BOTOES.dashboard.addEventListener("click", () => irParaTela("dashboard"));
-NAV_BOTOES["dashboard-implantacao"].addEventListener("click", () => irParaTela("dashboard-implantacao"));
-NAV_BOTOES["dashboard-onboarding"].addEventListener("click", () => irParaTela("dashboard-onboarding"));
-NAV_BOTOES.implantacao.addEventListener("click", () => irParaTela("implantacao"));
-NAV_BOTOES.migracao.addEventListener("click", () => irParaTela("migracao"));
-NAV_BOTOES["dashboard-crm"].addEventListener("click", () => irParaTela("dashboard-crm"));
-NAV_BOTOES["clientes-crm"].addEventListener("click", () => irParaTela("clientes-crm"));
-NAV_BOTOES["clientes-ongoing"].addEventListener("click", () => irParaTela("clientes-ongoing"));
-NAV_BOTOES["dashboard-ongoing"].addEventListener("click", () => irParaTela("dashboard-ongoing"));
-NAV_BOTOES["dashboard-migracao"].addEventListener("click", () => irParaTela("dashboard-migracao"));
-NAV_BOTOES["app-personalizado"].addEventListener("click", () => irParaTela("app-personalizado"));
-NAV_BOTOES["churn-crm"].addEventListener("click", () => irParaTela("churn-crm"));
-NAV_BOTOES["contatos-crm"].addEventListener("click", () => irParaTela("contatos-crm"));
-NAV_BOTOES["nps-crm"].addEventListener("click", () => irParaTela("nps-crm"));
-NAV_BOTOES["flags-crm"].addEventListener("click", () => irParaTela("flags-crm"));
+NAV_BOTOES["meu-painel"]?.addEventListener("click", () => irParaTela("meu-painel"));
+NAV_BOTOES.dashboard?.addEventListener("click", () => irParaTela("dashboard"));
+NAV_BOTOES["dashboard-implantacao"]?.addEventListener("click", () => irParaTela("dashboard-implantacao"));
+NAV_BOTOES["dashboard-onboarding"]?.addEventListener("click", () => irParaTela("dashboard-onboarding"));
+NAV_BOTOES.implantacao?.addEventListener("click", () => irParaTela("implantacao"));
+NAV_BOTOES.migracao?.addEventListener("click", () => irParaTela("migracao"));
+NAV_BOTOES["dashboard-crm"]?.addEventListener("click", () => irParaTela("dashboard-crm"));
+NAV_BOTOES["clientes-crm"]?.addEventListener("click", () => irParaTela("clientes-crm"));
+NAV_BOTOES["clientes-ongoing"]?.addEventListener("click", () => irParaTela("clientes-ongoing"));
+NAV_BOTOES["dashboard-ongoing"]?.addEventListener("click", () => irParaTela("dashboard-ongoing"));
+NAV_BOTOES["dashboard-migracao"]?.addEventListener("click", () => irParaTela("dashboard-migracao"));
+NAV_BOTOES["app-personalizado"]?.addEventListener("click", () => irParaTela("app-personalizado"));
+NAV_BOTOES["churn-crm"]?.addEventListener("click", () => irParaTela("churn-crm"));
+NAV_BOTOES["contatos-crm"]?.addEventListener("click", () => irParaTela("contatos-crm"));
+NAV_BOTOES["nps-crm"]?.addEventListener("click", () => irParaTela("nps-crm"));
+NAV_BOTOES["flags-crm"]?.addEventListener("click", () => irParaTela("flags-crm"));
 
 // Abre uma tela do app a partir de um caminho ("/cliente/123/churn",
 // "/crm/flags"...) — usado pelas telas React (ex.: ações da fila do Meu
@@ -837,7 +864,7 @@ window.abrirCaminhoApp = (caminho) => {
     irParaTela("ficha", { idcentral: r.idcentral, origem, sub: r.sub });
     return;
   }
-  irParaTela(r.tela, { sub: r.sub, usuarioId: r.usuarioId });
+  irParaTela(r.tela, { sub: r.sub, sub2: r.sub2, usuarioId: r.usuarioId });
 };
 
 // Voltar/Avançar do navegador: não empurra uma URL nova, só reflete a que já
@@ -860,6 +887,7 @@ window.addEventListener("popstate", (e) => {
       idcentral: estado.idcentral || resolvido.idcentral,
       usuarioId: resolvido.usuarioId,
       sub: sub || resolvido.sub,
+      sub2: estado.sub2 || resolvido.sub2,
       origem: estado.origem,
     }
   );

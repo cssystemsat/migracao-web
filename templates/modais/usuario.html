@@ -1,7 +1,9 @@
   <!-- Modal de criar/editar usuário (2026-12-01; reorganizado 2026-12-05):
-       barra lateral com "Dados do usuário" e "Transferir carteira" (só ao
-       editar quem tem carteira/clientes — o formulário de transferência é o
-       mesmo do overlay-transferir, movido pra cá). -->
+       barra lateral com "Dados do usuário", "Perfil de acesso" (2026-12-09,
+       também ao criar) e "Transferir carteira" (só ao editar quem tem
+       carteira/clientes — o formulário de transferência é o mesmo do
+       overlay-transferir, movido pra cá). "Dados" e "Perfil de acesso" são
+       o MESMO <form>: um submit só salva os dois. -->
   <div id="overlay-usuario" class="overlay hidden">
     <div class="modal modal-usuario modal-usuario-largo" role="dialog" aria-modal="true" aria-labelledby="usuario-form-titulo">
       <div class="modal-header">
@@ -11,55 +13,77 @@
       <div class="usuario-modal-corpo">
         <nav class="usuario-modal-nav" id="usuario-modal-nav">
           <button type="button" class="usuario-modal-nav-item ativo" data-painel="dados">Dados do usuário</button>
+          <button type="button" class="usuario-modal-nav-item" data-painel="acesso" id="usuario-nav-acesso">Perfil de acesso</button>
           <button type="button" class="usuario-modal-nav-item" data-painel="transferir" id="usuario-nav-transferir">Transferir carteira</button>
         </nav>
         <div class="usuario-modal-conteudo">
-          <form id="form-novo-usuario" class="form-usuario" data-painel="dados">
-            <section class="usuario-secao">
-              <h4 class="usuario-secao-titulo">Identificação</h4>
-              <div class="usuario-grade">
-                <label class="usuario-campo"><span>Nome</span><input type="text" id="usuario-primeiro-nome"></label>
-                <label class="usuario-campo"><span>Sobrenome</span><input type="text" id="usuario-sobrenome"></label>
-                <label class="usuario-campo"><span>Nome de exibição</span><input type="text" id="usuario-responsavel" title="Como a pessoa aparece nos clientes — tem que ser IGUAL ao nome no cliente/planilha pra vincular. Se vazio, usa o login."></label>
-                <label class="usuario-campo"><span>Login</span><input type="text" id="usuario-nome" required></label>
-                <label class="usuario-campo usuario-campo-largo"><span>Senha</span>
-                  <span class="usuario-senha-linha">
-                    <input type="password" id="usuario-senha" placeholder="Em branco mantém a atual">
-                    <button type="button" id="btn-usuario-senha-padrao" class="btn-secondary" title="Preenche 123456 — provisória, a pessoa troca no primeiro acesso">Senha padrão</button>
-                  </span>
+          <form id="form-novo-usuario" class="form-usuario">
+            <div class="usuario-painel" data-painel="dados">
+              <section class="usuario-secao">
+                <h4 class="usuario-secao-titulo">Identificação</h4>
+                <div class="usuario-grade">
+                  <label class="usuario-campo"><span>Nome</span><input type="text" id="usuario-primeiro-nome"></label>
+                  <label class="usuario-campo"><span>Sobrenome</span><input type="text" id="usuario-sobrenome"></label>
+                  <label class="usuario-campo"><span>Nome de exibição</span><input type="text" id="usuario-responsavel" title="Como a pessoa aparece nos clientes — tem que ser IGUAL ao nome no cliente/planilha pra vincular. Se vazio, usa o login."></label>
+                  <label class="usuario-campo"><span>Login</span><input type="text" id="usuario-nome" required></label>
+                  <label class="usuario-campo usuario-campo-largo"><span>Senha</span>
+                    <span class="usuario-senha-linha">
+                      <input type="password" id="usuario-senha" placeholder="Em branco mantém a atual">
+                      <button type="button" id="btn-usuario-senha-padrao" class="btn-secondary" title="Preenche 123456 — provisória, a pessoa troca no primeiro acesso">Senha padrão</button>
+                    </span>
+                  </label>
+                  <label class="usuario-campo"><span>Área</span><select id="usuario-area" class="select-area-usuario" title="Define em qual lista de responsável a pessoa entra"></select></label>
+                  <label class="usuario-campo"><span>Cargo</span><select id="usuario-cargo" class="select-cargo-usuario"></select></label>
+                  <label class="usuario-check usuario-campo-largo" id="usuario-ativo-linha"><input type="checkbox" id="usuario-ativo" checked> Usuário ativo</label>
+                </div>
+              </section>
+
+              <section class="usuario-secao" id="usuario-secao-supervisao">
+                <h4 class="usuario-secao-titulo">Supervisão</h4>
+                <p class="usuario-secao-ajuda">Sugerido como acompanhante nas flags dos clientes dessas fases. Não dá permissão.</p>
+                <div class="usuario-fases" id="usuario-supervisiona"></div>
+              </section>
+
+              <section class="usuario-secao" id="usuario-secao-carteira">
+                <h4 class="usuario-secao-titulo">Carteira de clientes</h4>
+                <label class="usuario-switch">
+                  <span class="switch-tema"><input type="checkbox" id="usuario-tem-carteira"><span class="switch-tema-trilho"></span></span>
+                  <span id="usuario-tem-carteira-rotulo">Tem carteira de clientes</span>
                 </label>
-                <label class="usuario-campo"><span>Área</span><select id="usuario-area" class="select-area-usuario" title="Define em qual lista de responsável a pessoa entra"></select></label>
-                <label class="usuario-campo"><span>Cargo</span><select id="usuario-cargo" class="select-cargo-usuario"></select></label>
-                <label class="usuario-check usuario-campo-largo" id="usuario-ativo-linha"><input type="checkbox" id="usuario-ativo" checked> Usuário ativo</label>
-              </div>
-            </section>
+                <div class="usuario-subopcoes">
+                  <span class="usuario-subopcoes-rotulo">Em quais fases</span>
+                  <div class="usuario-fases" id="usuario-carteira-fases"></div>
+                </div>
+              </section>
+            </div>
 
-            <section class="usuario-secao" id="usuario-secao-supervisao">
-              <h4 class="usuario-secao-titulo">Supervisão</h4>
-              <p class="usuario-secao-ajuda">Sugerido como acompanhante nas flags dos clientes dessas fases. Não dá permissão.</p>
-              <div class="usuario-fases" id="usuario-supervisiona"></div>
-            </section>
+            <div class="usuario-painel hidden" data-painel="acesso">
+              <section class="usuario-secao">
+                <h4 class="usuario-secao-titulo">Perfil de ações</h4>
+                <p class="usuario-secao-ajuda">O que a pessoa pode fazer dentro das abas.</p>
+                <select id="usuario-tipo-acesso" title="Define o que esse login pode fazer no app">
+                  <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
+                  <option value="analista" selected>Analista — opera só nos clientes da própria carteira</option>
+                  <option value="visualizacao">Visualização — só lê, nenhuma ação</option>
+                </select>
+              </section>
 
-            <section class="usuario-secao" id="usuario-secao-carteira">
-              <h4 class="usuario-secao-titulo">Carteira de clientes</h4>
-              <label class="usuario-switch">
-                <span class="switch-tema"><input type="checkbox" id="usuario-tem-carteira"><span class="switch-tema-trilho"></span></span>
-                <span id="usuario-tem-carteira-rotulo">Tem carteira de clientes</span>
-              </label>
-              <div class="usuario-subopcoes">
-                <span class="usuario-subopcoes-rotulo">Em quais fases</span>
-                <div class="usuario-fases" id="usuario-carteira-fases"></div>
-              </div>
-            </section>
-
-            <section class="usuario-secao">
-              <h4 class="usuario-secao-titulo">Acesso</h4>
-              <select id="usuario-tipo-acesso" title="Define o que esse login pode fazer no app">
-                <option value="adm">Administrador — acesso total, gerencia outros usuários</option>
-                <option value="analista" selected>Analista — opera só nos clientes da própria carteira</option>
-                <option value="visualizacao">Visualização — só lê, nenhuma ação</option>
-              </select>
-            </section>
+              <section class="usuario-secao">
+                <h4 class="usuario-secao-titulo">Abas permitidas</h4>
+                <div class="usuario-acesso-template">
+                  <label class="usuario-campo"><span>Template</span><select id="usuario-perfil-acesso"></select></label>
+                  <a href="/configuracoes/templates/perfis-acesso" id="usuario-gerenciar-templates" class="usuario-acesso-link" target="_blank" rel="noopener" title="Abre em outra aba; ao voltar, a lista de templates é atualizada">Gerenciar templates</a>
+                </div>
+                <p id="usuario-acesso-sugestao" class="usuario-secao-ajuda hidden"></p>
+                <div id="usuario-acesso-personalizado" class="usuario-acesso-personalizado hidden">
+                  <span id="usuario-acesso-personalizado-rotulo"></span>
+                  <button type="button" id="btn-usuario-voltar-template" class="btn-secondary">Voltar a seguir o template</button>
+                </div>
+                <p id="usuario-acesso-aviso" class="usuario-acesso-aviso hidden" role="status"></p>
+                <p id="usuario-acesso-nota-adm" class="usuario-secao-ajuda hidden">Administrador vê todas as abas.</p>
+                <div id="usuario-acesso-arvore"></div>
+              </section>
+            </div>
 
             <div id="usuario-pendentes" class="usuario-pendentes hidden"></div>
             <div class="usuario-modal-rodape">

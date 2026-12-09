@@ -83,6 +83,8 @@
 
 {% include "modais/objetivo-template.html" %}
 
+{% include "modais/perfil-acesso.html" %}
+
 {% include "modais/importacao-ssx.html" %}
 
 {% include "modais/deletar-veiculos.html" %}
@@ -118,6 +120,9 @@
   <script>window.IMPLANTACAO_MARCOS_REGRAS = {{ marcos_implantacao | tojson }};</script>
   <script>window.EQUIPE_REGRAS = {{ equipe_regras | tojson }};</script>
   <script>window.FICHA_ABAS_INICIAIS = {{ ficha_abas_iniciais | tojson }};</script>
+  {# Perfis de acesso por aba (permissoes.py): catálogo e abas liberadas pro usuário logado. #}
+  <script>window.PERMISSOES_CATALOGO = {{ permissoes_catalogo | tojson }};</script>
+  <script>window.ABAS_LIBERADAS = {{ abas_liberadas | sort | list | tojson }};</script>
 
 {% include "modais/importar-clientes.html" %}
 
@@ -216,6 +221,7 @@
   <script src="{{ url_for('static', filename='js/implantacao.js') }}"></script>
   <script src="{{ url_for('static', filename='js/migracao.js') }}"></script>
   <script src="{{ url_for('static', filename='js/equipe.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/perfis-acesso.js') }}"></script>
   <script src="{{ url_for('static', filename='js/usuarios.js') }}"></script>
   <script src="{{ url_for('static', filename='js/quebra-string.js') }}"></script>
   <script src="{{ url_for('static', filename='js/quebra-string-suntech.js') }}"></script>
