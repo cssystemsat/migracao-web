@@ -1186,10 +1186,20 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   1. Perfil de ações Administrador → todas, sempre;
   2. Personalizado → as dele;
   3. Com template → as do template;
-  4. Sem nenhum dos dois → todas ("Acesso total" — ninguém perdeu acesso no
-     deploy; os templates são atribuídos aos poucos).
+  4. Sem nenhum dos dois → todas, menos as áreas de Configurações ("Padrão"
+     — ninguém perdeu acesso no deploy; os templates são atribuídos aos
+     poucos).
 - **Sempre liberadas** (fora da lista): Meu painel, Minha conta,
-  Notificações e a Ficha do cliente. Configurações continua só para admin.
+  Notificações e a Ficha do cliente.
+- **Configurações por área** (2026-12-09): Templates de objetivos, Contatos
+  ativos, Health Score, Integrações (URs, bases sem cliente e API, inclusive
+  criar/revogar chaves) e Últimas atualizações são marcáveis no perfil de
+  acesso; quem tem a área entra e edita nela, mesmo sem ser admin. O menu do
+  avatar mostra "Configurações" para quem tem pelo menos uma área, e a tela
+  de escolha mostra só os cards liberados. **Usuários** e **Templates →
+  Perfis de acesso** continuam só para admin (quem tivesse essas áreas
+  poderia se dar qualquer acesso). Só vêm marcadas explicitamente: o
+  "Padrão" (sem template) não inclui Configurações.
 - **Aba nova** que entrar no sistema não fica liberada em template nenhum
   (só para quem tem acesso total e para admin) — precisa ser marcada nos
   templates.

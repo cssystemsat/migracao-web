@@ -22,6 +22,8 @@ import perfis_acesso_sql
 from models import Base, PerfilAcesso, Usuario
 
 TODAS = set(permissoes.CHAVES_ABAS)
+# Sem template nem personalização: tudo menos as áreas de Configurações.
+PADRAO = TODAS - set(permissoes.ABAS_CONFIG)
 CRM = {"clientes-crm": ["ver"], "churn-crm": ["ver"]}
 
 
@@ -36,14 +38,16 @@ class AbasEfetivasTest(unittest.TestCase):
     def test_template(self):
         self.assertEqual(permissoes.abas_efetivas("analista", None, True, CRM), {"clientes-crm", "churn-crm"})
 
-    def test_sem_template_nem_personalizado_ve_tudo(self):
-        self.assertEqual(permissoes.abas_efetivas("visualizacao", None, False, None), TODAS)
+    def test_sem_template_nem_personalizado_ve_tudo_menos_configuracoes(self):
+        self.assertEqual(permissoes.abas_efetivas("visualizacao", None, False, None), PADRAO)
+        self.assertTrue(PADRAO)
+        self.assertFalse(PADRAO & set(permissoes.ABAS_CONFIG))
 
     def test_null_e_vazio_sao_diferentes(self):
-        # {} = personalizado SEM nenhuma aba; None = segue o template / acesso total.
+        # {} = personalizado SEM nenhuma aba; None = segue o template / padrão.
         self.assertEqual(permissoes.abas_efetivas("analista", {}, True, CRM), set())
         self.assertEqual(permissoes.abas_efetivas("analista", {}, False, None), set())
-        self.assertEqual(permissoes.abas_efetivas("analista", None, False, None), TODAS)
+        self.assertEqual(permissoes.abas_efetivas("analista", None, False, None), PADRAO)
 
     def test_template_vazio_nao_libera_nada(self):
         self.assertEqual(permissoes.abas_efetivas("analista", None, True, {}), set())
@@ -275,6 +279,65 @@ class RotasDePaginaTest(_BaseSql):
             self.logar("ana", "analista")
             for url in ("/configuracoes/templates", "/configuracoes/templates/perfis-acesso"):
                 self.assertEqual(self.client.get(url).status_code, 302, url)
+
+
+class ConfiguracoesPorAreaTest(_BaseSql):
+    """Áreas de Configurações no perfil de acesso (2026-12-09): quem não é adm
+    entra só nas marcadas; Usuários e Perfis de acesso seguem só do adm."""
+
+    def _ana_com(self, perms):
+        t = self.criar_template(nome="Config", perms=perms)
+        self.criar_usuario("ana", perfil_acesso_id=t["id"])
+        self.logar("ana", "analista")
+
+    def test_sem_template_nao_entra_em_configuracoes(self):
+        self.criar_usuario("ana")
+        self.logar("ana", "analista")
+        with patch("rotas.paginas.render_template", return_value="ok"):
+            r = self.client.get("/configuracoes")
+            self.assertEqual((r.status_code, r.headers["Location"]), (302, "/"))
+        self.assertEqual(self.client.get("/api/health/config").status_code, 403)
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn('id="btn-configuracoes"', html)
+
+    def test_area_marcada_entra_e_as_outras_voltam_pra_escolha(self):
+        self._ana_com({"config-health": ["ver"], "config-templates-objetivos": ["ver"]})
+        with patch("rotas.paginas.render_template", return_value="ok"):
+            for url in ("/configuracoes", "/configuracoes/health", "/configuracoes/templates",
+                        "/configuracoes/templates/objetivos"):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+            for url in ("/configuracoes/admin", "/configuracoes/contatos", "/configuracoes/integracoes",
+                        "/configuracoes/integracoes/api/chaves", "/configuracoes/templates/perfis-acesso"):
+                r = self.client.get(url)
+                self.assertEqual((r.status_code, r.headers["Location"]), (302, "/configuracoes"), url)
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn('id="btn-configuracoes"', html)
+        self.assertIn('"health": true', html)
+        self.assertIn('"admin": false', html)
+
+    def test_apis_da_area(self):
+        self._ana_com({"config-health": ["ver"], "config-templates-objetivos": ["ver"]})
+        self.assertEqual(self.client.get("/api/health/config").status_code, 200)
+        self.assertEqual(self.client.get("/api/contatos/config").status_code, 403)
+        self.assertEqual(self.client.get("/api/atualizacoes").status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/api-externa/chaves").status_code, 403)
+        self.assertEqual(self.client.get("/api/admin/urs/sem-cliente").status_code, 403)
+        self.assertNotEqual(self.client.put("/api/objetivos-templates/999", json={}).status_code, 403)
+        # Usuários e Perfis de acesso: nunca por aba.
+        self.assertEqual(self.client.get("/api/app-usuarios").status_code, 403)
+        self.assertEqual(self.client.get("/api/perfis-acesso").status_code, 403)
+
+    def test_usuarios_e_perfis_nao_sao_marcaveis(self):
+        for chave in ("config-usuarios", "config-perfis-acesso", "configuracoes"):
+            with self.assertRaises(permissoes.PermissoesInvalidas):
+                permissoes.validar_permissoes({chave: ["ver"]})
+
+    def test_adm_continua_com_tudo(self):
+        with patch("rotas.paginas.render_template", return_value="ok"):
+            for url in ("/configuracoes/admin", "/configuracoes/templates/perfis-acesso",
+                        "/configuracoes/integracoes/api/chaves"):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+        self.assertEqual(self.client.get("/api/health/config").status_code, 200)
 
 
 class MigracaoTest(unittest.TestCase):

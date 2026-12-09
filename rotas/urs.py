@@ -10,7 +10,7 @@ from flask import Blueprint, jsonify, request, session
 import clientes_sql
 import urs_sql
 from auditoria import registrar_acao
-from rotas.comum import _sou_admin
+from permissoes import pode_area_config
 
 bp = Blueprint("urs", __name__)
 
@@ -98,7 +98,7 @@ def _disparar_importacao_automatica_se_preciso():
 
 @bp.route("/api/admin/urs/importar", methods=["POST"])
 def importar_urs():
-    if not _sou_admin():
+    if not pode_area_config("config-integracoes"):
         return jsonify(ok=False, error="Apenas administradores podem importar URs."), 403
     completo = bool((request.get_json(silent=True) or {}).get("completo"))
     usuario = {k: session.get(k) for k in ("app_usuario_id", "app_usuario_nome", "app_usuario_perfil")}
@@ -108,7 +108,7 @@ def importar_urs():
 
 @bp.route("/api/admin/urs/importar/<job_id>", methods=["GET"])
 def status_importacao_urs(job_id):
-    if not _sou_admin():
+    if not pode_area_config("config-integracoes"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     with IMPORTACAO_URS_LOCK:
         job = IMPORTACAO_URS_JOBS.get(job_id)
@@ -150,7 +150,7 @@ def historico_urs_cliente(cliente_id):
 
 @bp.route("/api/admin/urs/sem-cliente", methods=["GET"])
 def bases_sem_cliente():
-    if not _sou_admin():
+    if not pode_area_config("config-integracoes"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     return jsonify(ok=True, bases=urs_sql.bases_sem_cliente())
 
@@ -160,7 +160,7 @@ def vincular_base():
     """Preenche o base_ssx de um cliente EXISTENTE e liga as linhas da base.
     Nunca cria cliente. Cliente que já tem outra base é recusado (trocar a
     base de um cliente é na Ficha, de propósito)."""
-    if not _sou_admin():
+    if not pode_area_config("config-integracoes"):
         return jsonify(ok=False, error="Apenas administradores podem vincular bases."), 403
     data = request.get_json(silent=True) or {}
     base = urs_sql.normalizar_base_ssx(data.get("base_ssx"))

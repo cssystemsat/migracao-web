@@ -25,7 +25,7 @@ from flask import Blueprint, current_app, g, jsonify, request, session
 import api_chaves_sql
 import clientes_sql
 from auditoria import registrar_acao
-from rotas.comum import _sou_admin
+from permissoes import pode_area_config
 
 bp = Blueprint("api_externa", __name__, url_prefix="/api/externa/v1")
 # Painel de documentação (Configurações → Integrações → API): rota INTERNA,
@@ -145,7 +145,7 @@ def buscar_cliente(idcentral):
 def painel_api_externa():
     """Status, NOMES dos sistemas com chave (nunca o valor das chaves) e os
     campos do contrato (mesma constante que a API usa)."""
-    if not _sou_admin():
+    if not pode_area_config("config-integracoes"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     nomes = list(carregar_chaves().values()) + api_chaves_sql.nomes_ativos()
     sistemas = sorted({n.strip().lower(): n for n in nomes}.values(), key=str.lower)
@@ -164,7 +164,7 @@ def painel_api_externa():
 # criação (uma única vez). Criar e revogar vão para a auditoria.
 
 def _somente_admin():
-    if not _sou_admin():
+    if not pode_area_config("config-integracoes"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     return None
 

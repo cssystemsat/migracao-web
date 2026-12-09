@@ -6,7 +6,7 @@
 
         <div id="config-painel-inicio" class="hidden">
           <div class="area-cards" id="config-cards">
-            <button type="button" class="area-card card-config-usuarios" id="card-config-usuarios">
+            <button type="button" class="area-card card-config-usuarios{% if not config_pode["admin"] %} hidden{% endif %}" id="card-config-usuarios">
               <div class="area-card-topo">
                 <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg></span>
                 <h3 class="area-card-titulo">Usuários</h3>
@@ -14,7 +14,7 @@
               <p class="area-card-desc">Cadastre e edite os usuários da ferramenta: tipo de acesso, área, subárea e cargo.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
-            <button type="button" class="area-card card-config-templates" id="card-config-templates">
+            <button type="button" class="area-card card-config-templates{% if not config_pode["templates"] %} hidden{% endif %}" id="card-config-templates">
               <div class="area-card-topo">
                 <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="13" y2="17"></line></svg></span>
                 <h3 class="area-card-titulo">Templates</h3>
@@ -22,7 +22,7 @@
               <p class="area-card-desc">Modelos reutilizáveis: objetivos de implantação e perfis de acesso por aba.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
-            <button type="button" class="area-card card-config-contatos" id="card-config-contatos">
+            <button type="button" class="area-card card-config-contatos{% if not config_pode["contatos"] %} hidden{% endif %}" id="card-config-contatos">
               <div class="area-card-topo">
                 <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">call</span></span>
                 <h3 class="area-card-titulo">Contatos ativos</h3>
@@ -30,7 +30,7 @@
               <p class="area-card-desc">Prazo sem contato por fase, metas de cobertura e pesos da urgência.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
-            <button type="button" class="area-card card-config-health" id="card-config-health">
+            <button type="button" class="area-card card-config-health{% if not config_pode["health"] %} hidden{% endif %}" id="card-config-health">
               <div class="area-card-topo">
                 <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">monitor_heart</span></span>
                 <h3 class="area-card-titulo">Health Score</h3>
@@ -38,7 +38,7 @@
               <p class="area-card-desc">Faixas e descontos de cada fator, cores do score e meta por fase.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
-            <button type="button" class="area-card card-config-integracoes" id="card-config-integracoes">
+            <button type="button" class="area-card card-config-integracoes{% if not config_pode["integracoes"] %} hidden{% endif %}" id="card-config-integracoes">
               <div class="area-card-topo">
                 <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span>
                 <h3 class="area-card-titulo">Integrações</h3>
@@ -46,7 +46,7 @@
               <p class="area-card-desc">URs, bases SSX sem cliente e API para outros sistemas.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
-            <button type="button" class="area-card card-config-atualizacoes" id="card-config-atualizacoes">
+            <button type="button" class="area-card card-config-atualizacoes{% if not config_pode["atualizacoes"] %} hidden{% endif %}" id="card-config-atualizacoes">
               <div class="area-card-topo">
                 <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">new_releases</span></span>
                 <h3 class="area-card-titulo">Últimas atualizações</h3>
@@ -275,7 +275,7 @@
               <p class="area-card-desc">Modelos de objetivos e suas sub-atividades, copiados para a Ficha do cliente.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
-            <button type="button" class="area-card card-config-perfis-acesso" data-sub-templates="perfis-acesso">
+            <button type="button" class="area-card card-config-perfis-acesso{% if not config_pode["perfis-acesso"] %} hidden{% endif %}" data-sub-templates="perfis-acesso">
               <div class="area-card-topo">
                 <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">shield_person</span></span>
                 <h3 class="area-card-titulo">Perfis de acesso</h3>

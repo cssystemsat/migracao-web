@@ -60,7 +60,7 @@
               <span class="switch-tema-trilho"></span>
             </span>
           </label>
-          {% if app_usuario_perfil == 'adm' %}
+          {% if config_pode.inicio %}
             <button type="button" id="btn-configuracoes" class="app-menu-item">Configurações</button>
           {% endif %}
           <a href="{{ url_for('logout_app') }}" class="app-menu-item app-menu-sair">Sair da ferramenta</a>

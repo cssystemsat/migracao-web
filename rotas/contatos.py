@@ -11,6 +11,7 @@ from flask import Blueprint, jsonify, request, session
 import contatos_sql
 from auditoria import diff_campos, registrar_acao
 from rotas.comum import _posso_operar, _sou_admin, _usuario_atual_nome
+from permissoes import pode_area_config
 
 bp = Blueprint("contatos", __name__)
 
@@ -164,14 +165,14 @@ def cobertura_contatos():
 
 @bp.route("/api/contatos/config", methods=["GET"])
 def ler_config_contatos():
-    if not _sou_admin():
+    if not pode_area_config("config-contatos"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     return jsonify(ok=True, config=contatos_sql.ler_config())
 
 
 @bp.route("/api/contatos/config", methods=["PUT"])
 def salvar_config_contatos():
-    if not _sou_admin():
+    if not pode_area_config("config-contatos"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     antes = contatos_sql.ler_config()
     try:

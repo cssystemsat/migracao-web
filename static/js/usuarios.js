@@ -474,7 +474,7 @@ const arvoreUsuarioAcesso = criarArvoreAbas(el("usuario-acesso-arvore"), {
       const template = perfilAcessoPorId(acessoTemplateId);
       acessoAviso = template
         ? `Este usuário vai deixar de seguir o template ${template.nome}.`
-        : "Este usuário vai deixar de ter acesso total e passa a ver só as abas marcadas.";
+        : "Este usuário vai deixar de ver o padrão (todas as abas, menos Configurações) e passa a ver só as abas marcadas.";
     }
     acessoPersonalizadas = permissoesDeAbas(chaves);
     atualizarAcessoUsuario();
@@ -486,13 +486,13 @@ function rotuloAcessoUsuario(u) {
   // != null: {} (personalizado sem nenhuma aba) também é personalizado.
   if (u.permissoes_personalizadas != null) return "Personalizado";
   if (u.perfil_acesso_id != null) return (perfilAcessoPorId(u.perfil_acesso_id) || {}).nome || "Template";
-  return "Acesso total";
+  return "Padrão";
 }
 
 function preencherSelectPerfilAcesso() {
   const templates = perfisAcessoCache || [];
   selectUsuarioPerfilAcesso.replaceChildren(
-    new Option("Nenhum (acesso total)", ""),
+    new Option("Nenhum (todas as abas, menos Configurações)", ""),
     ...templates.map((t) => new Option(t.area ? `${t.nome} · ${t.area}` : t.nome, String(t.id))),
   );
   if (acessoTemplateId != null && !templates.some((t) => t.id === acessoTemplateId)) {
@@ -509,7 +509,7 @@ function atualizarAcessoUsuario() {
   el("usuario-acesso-personalizado-rotulo").textContent = template
     ? `Personalizado (baseado em ${template.nome})` : "Personalizado";
   el("btn-usuario-voltar-template").textContent = acessoTemplateId != null
-    ? "Voltar a seguir o template" : "Voltar ao acesso total";
+    ? "Voltar a seguir o template" : "Voltar ao padrão";
   usuarioAcessoAviso.textContent = acessoAviso;
   usuarioAcessoAviso.classList.toggle("hidden", !acessoAviso || adm);
   el("usuario-acesso-nota-adm").classList.toggle("hidden", !adm);
@@ -517,7 +517,7 @@ function atualizarAcessoUsuario() {
   if (adm) chaves = todasAsAbas();
   else if (personalizado) chaves = abasDePermissoes(acessoPersonalizadas);
   else if (acessoTemplateId != null) chaves = template ? abasDePermissoes(template.permissoes) : new Set();
-  else chaves = todasAsAbas();
+  else chaves = abasPadrao();
   arvoreUsuarioAcesso.definir(chaves);
   arvoreUsuarioAcesso.desabilitar(adm);
 }

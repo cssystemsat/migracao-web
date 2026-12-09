@@ -1216,7 +1216,8 @@ mudar a escala, alterar só essa variável.
   Etapa 2 acrescenta ações em `acoes_disponiveis`.
 - **Resolução:** `abas_efetivas(perfil, permissoes_personalizadas,
   tem_template, permissoes_template)` — adm → todas; personalizadas não-None
-  → as dele (`{}` = nenhuma); template → as dele; nada → todas.
+  → as dele (`{}` = nenhuma); template → as dele; nada → `abas_padrao()`
+  (todas menos `ABAS_CONFIG`).
   `abas_do_usuario_logado()` lê do banco a cada request (cache só em
   `flask.g`), via `perfis_acesso_sql.dados_de_acesso`.
 - **Banco (migração `a3f8c1d6b247`):** tabela `perfis_acesso` (id, nome
@@ -1241,7 +1242,19 @@ mudar a escala, alterar só essa variável.
   sidebar com `{% if %}`; `irParaTela` (navegacao.js) troca tela não liberada por
   `TELA_INICIAL` usando `window.ABAS_LIBERADAS`. Listeners dos botões do
   sidebar usam `?.` porque o item pode não existir no HTML.
-- **APIs NÃO barradas por aba** nesta etapa (pendência da etapa 2).
+- **APIs NÃO barradas por aba** nesta etapa (pendência da etapa 2), com uma
+  exceção: as áreas de Configurações. Grupo `configuracoes` do catálogo
+  (`config-templates-objetivos|contatos|health|integracoes|atualizacoes`),
+  painel → aba em `CONFIG_ABA_POR_PAINEL`. `config_liberada(painel, sub2)`
+  decide a página `/configuracoes[/...]` (sem área nenhuma → `/`; área não
+  liberada → `/configuracoes`; `admin` e `templates/perfis-acesso` só adm) e
+  vai pronto ao front em `window.CONFIG_PODE` (`_config_pode` em
+  rotas/paginas.py; `configLiberada` em navegacao.js; topbar, sidebar de
+  Configurações e cards com `hidden`). As APIs das áreas trocaram
+  `_sou_admin()` por `pode_area_config("<chave>")`: `/api/contatos/config`,
+  `/api/health/config`, `/api/objetivos-templates` (escrita),
+  `/api/admin/urs/*`, `/api/admin/api-externa[/chaves...]` e
+  `/api/atualizacoes`. `/api/app-usuarios` e `/api/perfis-acesso` seguem só adm.
 - **API (só admin):** `GET/POST /api/perfis-acesso`, `PUT/DELETE
   /api/perfis-acesso/<id>` (rotas/perfis_acesso.py; DELETE em uso → 409 com
   `usuarios`). `POST/PUT /api/app-usuarios` aceitam `perfil_acesso_id` e

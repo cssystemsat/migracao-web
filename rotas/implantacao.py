@@ -23,10 +23,10 @@ import objetivos_sql
 from auditoria import registrar_acao
 from clientes_sql import ROTULOS_FASE
 
+from permissoes import pode_area_config
 from rotas.comum import (
     _dados_cliente, ESTAGIO_CLIENTE_PADRAO, ESTAGIOS_CLIENTE, FASES_SEMPRE_IMPLANTADO,
     IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_MARCOS, _posso_operar, requer_operador,
-    _sou_admin,
 )
 
 bp = Blueprint("implantacao", __name__)
@@ -493,7 +493,7 @@ def _validar_objetivos_detalhados(data):
 def api_objetivos_templates():
     if request.method == "GET":
         return jsonify(ok=True, templates=objetivos_sql.listar_templates())
-    if not _sou_admin():
+    if not pode_area_config("config-templates-objetivos"):
         return jsonify(ok=False, error="Apenas administradores podem gerenciar templates de objetivos."), 403
     data = request.get_json(force=True) or {}
     if not isinstance(data, dict):
@@ -524,7 +524,7 @@ def api_objetivos_templates():
 
 @bp.route("/api/objetivos-templates/<int:template_id>", methods=["PUT", "DELETE"])
 def api_objetivos_template(template_id):
-    if not _sou_admin():
+    if not pode_area_config("config-templates-objetivos"):
         return jsonify(ok=False, error="Apenas administradores podem gerenciar templates de objetivos."), 403
     if request.method == "DELETE":
         try:

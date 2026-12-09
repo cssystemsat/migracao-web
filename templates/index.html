@@ -122,6 +122,7 @@
   <script>window.FICHA_ABAS_INICIAIS = {{ ficha_abas_iniciais | tojson }};</script>
   {# Perfis de acesso por aba (permissoes.py): catálogo e abas liberadas pro usuário logado. #}
   <script>window.PERMISSOES_CATALOGO = {{ permissoes_catalogo | tojson }};</script>
+  <script>window.CONFIG_PODE = {{ config_pode | tojson }};</script>
   <script>window.ABAS_LIBERADAS = {{ abas_liberadas | sort | list | tojson }};</script>
 
 {% include "modais/importar-clientes.html" %}

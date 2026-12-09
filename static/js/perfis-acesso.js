@@ -29,6 +29,13 @@ function todasAsAbas() {
   return new Set(PERMISSOES_CATALOGO.abas.map((a) => a.chave));
 }
 
+// Padrão de quem não tem template nem personalização: tudo menos as áreas de
+// Configurações (mesma regra de permissoes.abas_efetivas).
+function abasPadrao() {
+  const config = new Set(PERMISSOES_CATALOGO.config_abas || []);
+  return new Set([...todasAsAbas()].filter((c) => !config.has(c)));
+}
+
 // Árvore no estilo "Funções deste template" do SSX: setinha expande/recolhe o
 // grupo, checkbox do grupo marca/desmarca os filhos e fica intermediário com
 // parte marcada; "Liberar todas" / "Limpar" no topo. aoMudar(chaves) só é

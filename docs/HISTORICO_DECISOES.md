@@ -2572,3 +2572,25 @@ servidor, e não havia registro de quem criou nem de último uso.
   de abas e endereço próprio por aba (`/configuracoes/integracoes/api/<aba>`).
   O terceiro nível de endereço só existe nessa área; em Templates e nas
   outras áreas continua 404.
+
+## 2026-12-09 — Áreas de Configurações no perfil de acesso
+
+- **Pedido:** colocar as opções de Configurações no perfil de acesso. A
+  usuária primeiro quis todas as áreas, inclusive Usuários e Perfis de
+  acesso, e o admin virando um template "tudo liberado". Depois de ver os
+  riscos (quem tem Usuários ou Perfis de acesso pode se dar qualquer acesso;
+  um template "Admin" editado por engano trancaria todo mundo para fora; o
+  perfil adm ainda controla ações em outras telas, que são da etapa 2),
+  decidiu: **marcáveis só as áreas que não são Usuários nem Perfis de
+  acesso, e o admin continua separado** (perfil de ações `adm`, vê tudo).
+- **Áreas marcáveis:** Templates de objetivos, Contatos ativos, Health
+  Score, Integrações (uma área só: URs, bases sem cliente e API, inclusive
+  as chaves) e Últimas atualizações.
+- **Marcar a área libera de verdade:** as APIs dela passam a aceitar quem
+  tem a aba (`pode_area_config`), não só admin — sem isso a tela abriria
+  quebrada. É a primeira barreira de API por aba; as demais APIs seguem
+  para a etapa 2.
+- **O "Padrão" (sem template nem personalização) não inclui
+  Configurações:** antes, quem não tinha template via todas as abas; se
+  Configurações entrasse aí, todos os 24 usuários ganhariam acesso a
+  Configurações no deploy. Configurações só vem marcada explicitamente.

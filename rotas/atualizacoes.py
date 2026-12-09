@@ -7,7 +7,7 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify
 
-from rotas.comum import _sou_admin
+from permissoes import pode_area_config
 
 bp = Blueprint("atualizacoes", __name__)
 
@@ -31,7 +31,7 @@ def ler_atualizacoes(caminho=ARQUIVO_ATUALIZACOES):
 
 @bp.route("/api/atualizacoes", methods=["GET"])
 def listar_atualizacoes():
-    if not _sou_admin():
+    if not pode_area_config("config-atualizacoes"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     try:
         return jsonify(ok=True, atualizacoes=ler_atualizacoes())

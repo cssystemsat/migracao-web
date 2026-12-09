@@ -16,6 +16,9 @@ Aba liberada = chave do catálogo com "ver" na lista. Hoje "ver" é a única aç
 As APIs (/api/...) NÃO são barradas por aba nesta etapa — só o menu, as rotas
 de página e a navegação do front (ver docs/HISTORICO_DECISOES.md). As ações
 continuam controladas por `usuarios.perfil` (adm/analista/visualizacao).
+Exceção: as áreas de Configurações (antes só adm) — as APIs delas aceitam adm
+OU quem tem a aba (`pode_area_config`), senão a área marcada não funcionaria.
+Usuários e Perfis de acesso seguem só do adm.
 """
 from functools import wraps
 
@@ -34,6 +37,7 @@ GRUPOS_ABAS = [
     {"chave": "ongoing", "rotulo": "Ongoing", "icone": "autorenew"},
     {"chave": "migracao", "rotulo": "Migração", "icone": "sync_alt"},
     {"chave": "ferramentas", "rotulo": "Ferramentas Auxiliares", "icone": "build_circle"},
+    {"chave": "configuracoes", "rotulo": "Configurações", "icone": "settings"},
 ]
 
 
@@ -74,12 +78,31 @@ CATALOGO_ABAS = [
     _aba("ferramentas-comandos", "Envio de Comandos", "ferramentas", "send"),
     _aba("ferramentas-quebra-string", "Quebra-String", "ferramentas", "code"),
     _aba("ferramentas-validador", "Validador de Planilha", "ferramentas", "task_alt"),
+    # Áreas de Configurações (2026-12-09). Usuários e Templates → Perfis de
+    # acesso NÃO entram: continuam só do adm (quem tivesse essas duas poderia
+    # se dar qualquer acesso). Ver CONFIG_ABA_POR_PAINEL e config_liberada.
+    _aba("config-templates-objetivos", "Templates de objetivos", "configuracoes", "flag"),
+    _aba("config-contatos", "Contatos ativos", "configuracoes", "call"),
+    _aba("config-health", "Health Score", "configuracoes", "monitor_heart"),
+    _aba("config-integracoes", "Integrações", "configuracoes", "cable"),
+    _aba("config-atualizacoes", "Últimas atualizações", "configuracoes", "new_releases"),
 ]
 CHAVES_ABAS = tuple(a["chave"] for a in CATALOGO_ABAS)
 _ACOES_POR_ABA = {a["chave"]: set(a["acoes_disponiveis"]) for a in CATALOGO_ABAS}
 
-# Fora da árvore: sempre liberadas pra todo mundo. Configurações continua só
-# pra adm, pelo perfil (não por aqui).
+# Painel de Configurações (/configuracoes/<painel>, CONFIG_PAINEIS_VALIDOS em
+# usuarios.js) -> aba do catálogo. Painel fora daqui ("admin" = Usuários) é
+# só do adm; em Templates, a área perfis-acesso também é só do adm.
+CONFIG_ABA_POR_PAINEL = {
+    "templates": "config-templates-objetivos",
+    "contatos": "config-contatos",
+    "health": "config-health",
+    "integracoes": "config-integracoes",
+    "atualizacoes": "config-atualizacoes",
+}
+ABAS_CONFIG = tuple(a["chave"] for a in CATALOGO_ABAS if a["grupo"] == "configuracoes")
+
+# Fora da árvore: sempre liberadas pra todo mundo.
 ABAS_SEMPRE_LIBERADAS = ("meu-painel", "minha-conta", "notificacoes", "ficha")
 
 # Grupos do SIDEBAR (ids sidebar-grupo-<x>) -> abas do catálogo dentro deles.
@@ -152,12 +175,20 @@ def abas_de_permissoes(permissoes):
     return {chave for chave, acoes in normalizar_permissoes(permissoes).items() if ACAO_VER in acoes}
 
 
+def abas_padrao():
+    """Padrão de quem não tem template nem personalização: tudo MENOS
+    Configurações — Configurações só vem marcada explicitamente (ou pelo
+    adm). Aba nova do catálogo (fora de Configurações) entra aqui na hora."""
+    return {c for c in CHAVES_ABAS if c not in ABAS_CONFIG}
+
+
 def abas_efetivas(perfil, permissoes_personalizadas, tem_template, permissoes_template):
     """A ÚNICA regra de quais abas do catálogo o usuário vê:
     1. perfil "adm" -> todas;
     2. permissoes_personalizadas não-None -> as dele ({} = nenhuma);
     3. ligado a um template -> as do template;
-    4. sem nenhum dos dois -> todas (deploy não quebra ninguém).
+    4. sem nenhum dos dois -> todas MENOS as de Configurações (deploy não
+       quebra ninguém e não abre Configurações pra quem nunca teve).
     None e {} NÃO são a mesma coisa: None = segue o template; {} =
     personalizado sem nenhuma aba (só as sempre liberadas)."""
     if perfil == "adm":
@@ -166,7 +197,7 @@ def abas_efetivas(perfil, permissoes_personalizadas, tem_template, permissoes_te
         return abas_de_permissoes(permissoes_personalizadas)
     if tem_template:
         return abas_de_permissoes(permissoes_template)
-    return set(CHAVES_ABAS)
+    return abas_padrao()
 
 
 def abas_do_usuario_logado():
@@ -179,7 +210,7 @@ def abas_do_usuario_logado():
     import perfis_acesso_sql  # import tardio: evita ciclo com models/db_sql
     dados = perfis_acesso_sql.dados_de_acesso(session.get("app_usuario_id"))
     if dados is None:
-        abas = set(CHAVES_ABAS)
+        abas = set(CHAVES_ABAS) if session.get("app_usuario_perfil") == "adm" else abas_padrao()
     else:
         abas = abas_efetivas(dados["perfil"], dados["permissoes_personalizadas"],
                              dados["tem_template"], dados["permissoes_template"])
@@ -199,6 +230,28 @@ def ferramentas_liberada(sub=None):
     if chave:
         return chave in abas
     return any(a in abas for a in ABAS_POR_GRUPO_SIDEBAR["ferramentas"])
+
+
+def config_liberada(painel=None, sub2=None):
+    """Configurações. adm: tudo. Os demais: painel None/"inicio" (tela de
+    escolha) se tiver alguma área; "admin" (Usuários) e Templates →
+    perfis-acesso nunca; o resto, a aba do painel (CONFIG_ABA_POR_PAINEL).
+    Painel desconhecido conta como a tela de escolha."""
+    if session.get("app_usuario_perfil") == "adm":
+        return True
+    abas = abas_do_usuario_logado()
+    if painel == "admin" or (painel == "templates" and sub2 == "perfis-acesso"):
+        return False
+    chave = CONFIG_ABA_POR_PAINEL.get(painel)
+    if chave:
+        return chave in abas
+    return any(a in abas for a in ABAS_CONFIG)
+
+
+def pode_area_config(chave):
+    """APIs de uma área de Configurações: adm ou quem tem a aba (antes era
+    só adm)."""
+    return session.get("app_usuario_perfil") == "adm" or chave in abas_do_usuario_logado()
 
 
 def redirecionar_se_sem_aba(chave):
@@ -228,6 +281,8 @@ def catalogo_para_o_front():
         "sempre_liberadas": list(ABAS_SEMPRE_LIBERADAS),
         "ferramentas_por_sub": ABA_POR_SUB_FERRAMENTAS,
         "ferramentas_abas": list(ABAS_POR_GRUPO_SIDEBAR["ferramentas"]),
+        "config_por_painel": CONFIG_ABA_POR_PAINEL,
+        "config_abas": list(ABAS_CONFIG),
     }
 
 

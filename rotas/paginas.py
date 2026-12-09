@@ -14,7 +14,7 @@ import permissoes
 import projetos_sql
 import usuarios_sql
 
-from rotas.comum import APP_VERSION, AREAS_USUARIO, CARGOS_USUARIO, _sou_admin
+from rotas.comum import APP_VERSION, AREAS_USUARIO, CARGOS_USUARIO
 from rotas.implantacao import IMPLANTACAO_CHECKLIST_PADRAO
 from permissoes import redirecionar_se_sem_aba, requer_aba
 
@@ -56,7 +56,17 @@ def _renderizar_shell(ficha_abas_iniciais=None):
         abas_liberadas=abas_liberadas,
         grupos_sidebar_visiveis=permissoes.grupos_sidebar_visiveis(abas_liberadas),
         permissoes_catalogo=permissoes.catalogo_para_o_front(),
+        config_pode=_config_pode(),
     )
+
+
+def _config_pode():
+    """O que o usuário pode em Configurações (menu do avatar, sidebar e
+    cards da tela de escolha). "inicio" = alguma área."""
+    pode = {p: permissoes.config_liberada(p) for p in
+            ("inicio", "admin", "templates", "contatos", "health", "integracoes", "atualizacoes")}
+    pode["perfis-acesso"] = permissoes.config_liberada("templates", "perfis-acesso")
+    return pode
 
 
 def _abas_ficha_do_cliente(cliente):
@@ -225,19 +235,22 @@ CONFIG_API_ABAS = ("documentacao", "chaves")
 @bp.route("/configuracoes/<sub>/<sub2>")
 @bp.route("/configuracoes/<sub>/<sub2>/<sub3>")
 def tela_configuracoes(sub=None, sub2=None, sub3=None):
-    # Página só pra admin — quem não é cai de volta no Dashboard (o próprio
-    # menu do avatar já esconde o link pra quem não é admin, isso aqui é só
-    # pra barrar acesso direto pela URL). <sub> (admin/integracoes/templates)
-    # nem precisa ser validado aqui — mesmo racional de /ferramentas/<sub>,
-    # quem decide o conteúdo é o JS lendo o path (ver CONFIG_PAINEIS_VALIDOS).
+    # adm vê tudo; os demais, só as áreas marcadas no perfil de acesso
+    # (2026-12-09, permissoes.config_liberada) — Usuários e Perfis de acesso
+    # nunca. Sem área nenhuma: volta pro Meu painel; área não liberada: volta
+    # pra tela de escolha de Configurações. <sub> (admin/integracoes/templates)
+    # não é validado aqui além disso — quem decide o conteúdo é o JS lendo o
+    # path (ver CONFIG_PAINEIS_VALIDOS).
     # <sub2>: área de Templates (objetivos/perfis-acesso) ou de Integrações
     # (urs/bases-sem-cliente/api), 2026-12-09.
     # <sub3>: só existe nas abas da área API de Integrações; em qualquer outro
     # lugar continua sendo endereço inexistente (404, como antes).
     if sub3 is not None and not (sub == "integracoes" and sub2 == "api"):
         abort(404)
-    if not _sou_admin():
+    if not permissoes.config_liberada():
         return redirect(url_for("paginas.index"))
+    if not permissoes.config_liberada(sub, sub2):
+        return redirect("/configuracoes")
     # Área API: sem aba ou aba inválida cai em Documentação.
     if sub == "integracoes" and sub2 == "api" and sub3 not in CONFIG_API_ABAS:
         return redirect("/configuracoes/integracoes/api/documentacao")

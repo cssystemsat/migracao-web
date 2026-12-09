@@ -231,29 +231,29 @@
     </div>
 
 
-    <div id="sidebar-config" class="hidden" role="navigation" aria-label="Configurações de administrador">
+    <div id="sidebar-config" class="hidden" role="navigation" aria-label="Configurações">
       <div class="sidebar-secao-titulo">Configurações</div>
-      <button type="button" class="sidebar-item" id="config-nav-admin" title="Usuários">
+      <button type="button" class="sidebar-item{% if not config_pode["admin"] %} hidden{% endif %}" id="config-nav-admin" title="Usuários">
         <span class="material-symbols-outlined sidebar-item-icone">admin_panel_settings</span>
         <span class="sidebar-item-texto">Usuários</span>
       </button>
-      <button type="button" class="sidebar-item" id="config-nav-integracoes" title="Integrações">
+      <button type="button" class="sidebar-item{% if not config_pode["integracoes"] %} hidden{% endif %}" id="config-nav-integracoes" title="Integrações">
         <span class="material-symbols-outlined sidebar-item-icone">cable</span>
         <span class="sidebar-item-texto">Integrações</span>
       </button>
-      <button type="button" class="sidebar-item" id="config-nav-templates" title="Templates" aria-label="Templates">
+      <button type="button" class="sidebar-item{% if not config_pode["templates"] %} hidden{% endif %}" id="config-nav-templates" title="Templates" aria-label="Templates">
         <span class="material-symbols-outlined sidebar-item-icone">description</span>
         <span class="sidebar-item-texto">Templates</span>
       </button>
-      <button type="button" class="sidebar-item" id="config-nav-contatos" title="Contatos ativos">
+      <button type="button" class="sidebar-item{% if not config_pode["contatos"] %} hidden{% endif %}" id="config-nav-contatos" title="Contatos ativos">
         <span class="material-symbols-outlined sidebar-item-icone">call</span>
         <span class="sidebar-item-texto">Contatos ativos</span>
       </button>
-      <button type="button" class="sidebar-item" id="config-nav-health" title="Health Score">
+      <button type="button" class="sidebar-item{% if not config_pode["health"] %} hidden{% endif %}" id="config-nav-health" title="Health Score">
         <span class="material-symbols-outlined sidebar-item-icone">monitor_heart</span>
         <span class="sidebar-item-texto">Health Score</span>
       </button>
-      <button type="button" class="sidebar-item" id="config-nav-atualizacoes" title="Últimas atualizações">
+      <button type="button" class="sidebar-item{% if not config_pode["atualizacoes"] %} hidden{% endif %}" id="config-nav-atualizacoes" title="Últimas atualizações">
         <span class="material-symbols-outlined sidebar-item-icone">new_releases</span>
         <span class="sidebar-item-texto">Últimas atualizações</span>
       </button>

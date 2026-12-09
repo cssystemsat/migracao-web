@@ -59,9 +59,10 @@ Object.keys(SIDEBAR_GRUPOS).forEach((nome) => { if (!SIDEBAR_GRUPOS[nome].botao)
 // Perfis de acesso por aba (2026-12-09, etapa 1). Fonte: permissoes.py, via
 // window.PERMISSOES_CATALOGO / window.ABAS_LIBERADAS (calculadas a cada
 // carregamento da página). Tela fora do catálogo (Meu painel, Ficha, Minha
-// conta, Notificações, Configurações) não passa por aqui — Configurações
-// continua barrada pelo perfil adm. É só a camada de UI: o backend também
-// barra as rotas de página (requer_aba); as APIs ainda não (etapa 2).
+// conta, Notificações, Configurações) não passa por aqui — Configurações tem
+// regra própria (configLiberada). É só a camada de UI: o backend também
+// barra as rotas de página (requer_aba); as APIs ainda não (etapa 2), menos
+// as das áreas de Configurações.
 const ABAS_LIBERADAS = new Set(window.ABAS_LIBERADAS || []);
 const ABAS_DO_CATALOGO = new Set(((window.PERMISSOES_CATALOGO || {}).abas || []).map((a) => a.chave));
 // Ferramentas Auxiliares: cada página é uma aba (ferramentas_por_sub); a
@@ -69,6 +70,17 @@ const ABAS_DO_CATALOGO = new Set(((window.PERMISSOES_CATALOGO || {}).abas || [])
 // permissoes.ferramentas_liberada.
 const FERRAMENTAS_ABA_POR_SUB = (window.PERMISSOES_CATALOGO || {}).ferramentas_por_sub || {};
 const FERRAMENTAS_ABAS = (window.PERMISSOES_CATALOGO || {}).ferramentas_abas || [];
+// Configurações (2026-12-09): adm tudo; os demais, as áreas marcadas no
+// perfil de acesso — Usuários e Perfis de acesso só adm. Mesma regra de
+// permissoes.config_liberada (window.CONFIG_PODE vem pronto do backend).
+const CONFIG_PODE = window.CONFIG_PODE || {};
+function configLiberada(sub, sub2) {
+  if (!CONFIG_PODE.inicio) return false;
+  if (!sub || sub === "inicio") return true;
+  if (sub === "templates" && sub2 === "perfis-acesso") return !!CONFIG_PODE["perfis-acesso"];
+  return CONFIG_PODE[sub] !== false;
+}
+
 function telaLiberada(tela, sub) {
   if (tela === "ferramentas") {
     const aba = sub && FERRAMENTAS_ABA_POR_SUB[sub];
@@ -637,11 +649,13 @@ function atualizarTituloTopbar(tela, sub) {
 function irParaTela(tela, opcoes) {
   opcoes = opcoes || {};
 
-  // Configurações é admin-only — o botão já some do menu pra quem não é,
-  // mas isso aqui barra navegação direta (voltar/avançar do navegador,
-  // URL digitada) tentando cair nessa tela sem ser admin. O backend também
-  // barra (GET /configuracoes), essa é só a camada de UI.
-  if (tela === "configuracoes" && USUARIO_PERFIL_ATUAL !== "adm") tela = TELA_INICIAL;
+  // Configurações: sem área nenhuma liberada, cai na tela inicial; área não
+  // liberada (voltar/avançar, URL digitada), cai na tela de escolha. O
+  // backend também barra (GET /configuracoes), essa é só a camada de UI.
+  if (tela === "configuracoes") {
+    if (!CONFIG_PODE.inicio) tela = TELA_INICIAL;
+    else if (!configLiberada(opcoes.sub, opcoes.sub2)) opcoes = { sub: "inicio" };
+  }
   // Aba não liberada pelo perfil de acesso (voltar/avançar, link interno,
   // URL digitada) cai na tela inicial — mesmo padrão da linha acima.
   if (!telaLiberada(tela, opcoes.sub)) tela = TELA_INICIAL;

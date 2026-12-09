@@ -9,8 +9,9 @@ import health_sql
 import ssxdesk_api
 import urs_sql
 from auditoria import diff_campos, registrar_acao
-from rotas.comum import _sou_admin, _usuario_atual_nome
+from rotas.comum import _usuario_atual_nome
 from rotas.urs import periodo_urs_da_requisicao
+from permissoes import pode_area_config
 
 bp = Blueprint("evolucao", __name__)
 
@@ -77,14 +78,14 @@ def evolucao_health(cliente_id):
 
 @bp.route("/api/health/config", methods=["GET"])
 def ler_config_health():
-    if not _sou_admin():
+    if not pode_area_config("config-health"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     return jsonify(ok=True, config=health_sql.ler_config())
 
 
 @bp.route("/api/health/config", methods=["PUT"])
 def salvar_config_health():
-    if not _sou_admin():
+    if not pode_area_config("config-health"):
         return jsonify(ok=False, error="Apenas administradores."), 403
     antes = health_sql.ler_config()
     try:
