@@ -2658,3 +2658,23 @@ waitress com 1 processo e pool de 8 threads — o mesmo modelo do gthread —
 contra o mesmo app com 1 thread. Com 8 threads, requisições rápidas
 responderam em ~10 ms durante uma de 5 s, e o polling de um job em ~13 ms
 com duas telas de 6 s carregando; com 1 thread, esperaram 4,7 s e 11,7 s.
+
+## 2026-12-09 — Meu painel: "Health Score da sua carteira"
+
+Novo painel lateral do Meu painel com a média e os piores/melhores clientes
+da carteira. Decisões:
+
+- **Média = último score de origem "sistema" de cada cliente ativo da
+  carteira do CSM** (CSM atual, mesma regra de `meu_painel_sql._meus_clientes`;
+  cancelado fora por `filtros_sql.cliente_ativo`). O registro "planilha" fica
+  fora mesmo quando é mais recente ou o único: é só histórico da coluna
+  "Saude" antiga e não é comparável com o cálculo do sistema. Cliente sem
+  registro "sistema" conta só no "N sem score".
+- O "último" é por cliente (não "o de hoje"): um cliente cujo score não foi
+  recalculado hoje entra com o mais recente que tiver. Para o número não
+  ficar velho, a rota dispara `disparar_rotina_diaria_se_preciso` antes de
+  ler, como a rota de health da Ficha.
+- A fase mostrada é a **atual** do cliente (`contatos_sql.grupo_do_cliente`),
+  não a gravada no registro.
+- Média arredondada para o inteiro mais próximo (,5 sobe); empate de score
+  ordena por nome.

@@ -103,6 +103,22 @@ e carteira ficam para depois).
 - **Coluna lateral (2026-12-08):** os mesmos painéis do Dashboard ("Seus
   clientes sem contato" e queda de URs), à direita dos cartões; só para quem
   tem carteira. O Dashboard continua com eles também.
+- **Painel "Health Score da sua carteira" (2026-12-09):** na coluna
+  lateral, depois do de queda de URs; só para quem tem carteira e só no Meu
+  painel (não no Dashboard). Recolhível (resumo recolhido "média X").
+  - **Média** em destaque, colorida pelas faixas de Configurações > Health
+    Score, com "média de N clientes". Conta o **último score de origem
+    "sistema"** de cada cliente **ativo** da carteira (CSM atual, mesma regra
+    da fila); score "planilha" (histórico antigo) não entra.
+  - Switch **Piores | Melhores** (padrão Piores): os 5 de menor / maior
+    score (empate por nome), com nome (abre a Ficha), fase atual e o score
+    num selo colorido.
+  - Rodapé "N sem score" para clientes da carteira sem nenhum registro
+    "sistema". Sem nenhum score: "Ainda sem Health Score calculado para seus
+    clientes".
+  - Rota `GET /api/meu-painel/health` (`health_sql.health_da_carteira`), só
+    leitura; antes de ler, dispara a rotina diária do Health se ela ainda não
+    rodou hoje (igual à Ficha).
 - **Dois cartões separados (2026-12-08, pedido da usuária): Tarefas e
   Avisos** (flags e pendências de churn). Cada um tem seus filtros, seu
   "Ver todos" e sua mensagem de vazio. Itens do usuário logado:

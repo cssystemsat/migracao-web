@@ -73,3 +73,21 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
    (.dashboard-colunas/.dashboard-lateral de dashboard.css). */
 .meu-painel-principal { display: flex; flex-direction: column; gap: var(--esp-5); min-width: 0; }
 .dashboard-colunas:has(> .dashboard-lateral:empty) { grid-template-columns: minmax(0, 1fr); }
+
+/* Painel "Health Score da sua carteira" (2026-12-09). Lista/linhas reaproveitam
+   contatos-painel-* e urs-queda-* (contatos.css); o switch, fazer-hoje-pilula.
+   Cores = as do Health da Ficha (.ficha-health-score). */
+.health-painel-media { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); padding: var(--esp-2) 0 var(--esp-3); }
+.health-painel-media-num { font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--cinza-900); }
+.health-painel-media-num.verde { color: var(--verde); }
+.health-painel-media-num.ambar { color: var(--amarelo); }
+.health-painel-media-num.vermelho { color: var(--vermelho); }
+.health-painel-media-legenda { font-size: 12px; color: var(--cinza-500); }
+.health-painel-lados { justify-content: center; }
+.health-painel-selo {
+  flex-shrink: 0; min-width: 32px; padding: 1px var(--esp-2); border-radius: 9999px; font-size: 12px; font-weight: 600;
+  text-align: center; font-variant-numeric: tabular-nums; color: var(--cinza-700); background: var(--cinza-100);
+}
+.health-painel-selo.verde { color: var(--verde); background: color-mix(in srgb, var(--verde) 14%, transparent); }
+.health-painel-selo.ambar { color: var(--amarelo); background: color-mix(in srgb, var(--amarelo) 14%, transparent); }
+.health-painel-selo.vermelho { color: var(--vermelho); background: color-mix(in srgb, var(--vermelho) 14%, transparent); }

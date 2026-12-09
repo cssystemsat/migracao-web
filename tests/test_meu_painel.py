@@ -1,4 +1,5 @@
-"""Meu painel: fila "Fazer hoje" (fontes tarefas, flags e pendências)."""
+"""Meu painel: fila "Fazer hoje" (fontes tarefas, flags e pendências) e
+painel "Health Score da sua carteira"."""
 import unittest
 from datetime import date, datetime, timedelta
 from unittest.mock import patch
@@ -7,8 +8,9 @@ from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import sessionmaker
 
 import db_sql
+import health_sql
 import meu_painel_sql as mp
-from models import Base, Cliente, ClienteChurn, Flag, Tarefa, Usuario
+from models import Base, Cliente, ClienteChurn, ClienteHealthRegistro, Flag, Tarefa, Usuario
 
 HOJE = date(2026, 12, 9)
 EU = {"id": "u1", "nome": "Ana", "perfil": "analista"}
@@ -85,6 +87,79 @@ class FilaTest(unittest.TestCase):
     def test_sem_codigo_idcentral_nao_entra(self):
         # Fora desta etapa (decisão 2026-12-08), mesmo para admin.
         self.assertEqual(mp.fila_fazer_hoje({**EU, "perfil": "adm"}, hoje=HOJE), [])
+
+
+class HealthCarteiraTest(unittest.TestCase):
+    def setUp(self):
+        self.engine = create_engine("sqlite:///:memory:", future=True)
+        event.listen(self.engine, "connect", lambda c, _: c.execute("PRAGMA foreign_keys=ON"))
+        Base.metadata.create_all(self.engine)
+        self.S = sessionmaker(bind=self.engine, future=True, expire_on_commit=False)
+        p = patch.object(db_sql, "SessionLocal", self.S)
+        p.start()
+        self.addCleanup(p.stop)
+        self.addCleanup(self.engine.dispose)
+        with self.S() as s:
+            s.add_all([Usuario(id="u1", usuario="ana", usuario_norm="ana", senha_hash="x"),
+                       Usuario(id="u2", usuario="beto", usuario_norm="beto", senha_hash="x")])
+            s.commit()
+            nomes = ["Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot"]
+            s.add_all([Cliente(idcentral=n.lower(), cliente=n, responsavel_usuario_id="u1", csm_nome="Ana",
+                               estagio="ongoing", implantado=True) for n in nomes])
+            s.add_all([
+                Cliente(idcentral="por-nome", cliente="Golf", csm_nome="Ana", estagio="ongoing", implantado=True),
+                Cliente(idcentral="beto", cliente="Do Beto", responsavel_usuario_id="u2", csm_nome="Beto"),
+                Cliente(idcentral="cancelado", cliente="Cancelado", responsavel_usuario_id="u1", csm_nome="Ana"),
+                Cliente(idcentral="sem", cliente="Sem score", responsavel_usuario_id="u1", csm_nome="Ana"),
+                Cliente(idcentral="so-planilha", cliente="Só planilha", responsavel_usuario_id="u1", csm_nome="Ana"),
+            ])
+            s.commit()
+            self.ids = {c.idcentral: c.id for c in s.scalars(select(Cliente))}
+            s.add(ClienteChurn(cliente_id=self.ids["cancelado"], data_saida=HOJE.isoformat()))
+            s.commit()
+
+    def _reg(self, idcentral, score, dias_atras=0, origem="sistema"):
+        with self.S() as s:
+            s.add(ClienteHealthRegistro(cliente_id=self.ids[idcentral], data=HOJE - timedelta(days=dias_atras),
+                                        origem=origem, score=score, fase="ongoing", fatores=[]))
+            s.commit()
+
+    def test_carteira_vazia_media_none(self):
+        r = health_sql.health_da_carteira({"id": "u9", "nome": "Ninguém"})
+        self.assertIsNone(r["media"])
+        self.assertIsNone(r["cor_media"])
+        self.assertEqual((r["total_com_score"], r["sem_score"], r["piores"], r["melhores"]), (0, 0, [], []))
+
+    def test_media_ordem_e_filtros(self):
+        self._reg("alfa", 90)
+        self._reg("bravo", 40)
+        self._reg("charlie", 40)
+        self._reg("delta", 75)
+        self._reg("echo", 20, dias_atras=1)
+        self._reg("echo", 95)                         # o mais recente vale
+        self._reg("foxtrot", 10, dias_atras=3)
+        self._reg("foxtrot", 99, origem="planilha")   # planilha ignorada, mesmo mais nova
+        self._reg("por-nome", 60)
+        self._reg("beto", 1)                          # de outro CSM: fora
+        self._reg("cancelado", 2)                     # cancelado: fora
+        self._reg("so-planilha", 50, origem="planilha")  # só planilha = sem score
+
+        r = health_sql.health_da_carteira(EU)
+        # 90+40+40+75+95+10+60 = 410 / 7 = 58,57 -> 59
+        self.assertEqual(r["media"], 59)
+        self.assertEqual(r["cor_media"], health_sql.faixa_de_cor(59, health_sql.ler_config()))
+        self.assertEqual(r["total_com_score"], 7)
+        self.assertEqual(r["sem_score"], 2)  # "Sem score" e "Só planilha"
+        self.assertEqual([(c["cliente"], c["score"]) for c in r["piores"]],
+                         [("Foxtrot", 10), ("Bravo", 40), ("Charlie", 40), ("Golf", 60), ("Delta", 75)])
+        self.assertEqual([c["cliente"] for c in r["melhores"]], ["Echo", "Alfa", "Delta", "Golf", "Bravo"])
+        foxtrot = r["piores"][0]
+        self.assertEqual(foxtrot["data"], (HOJE - timedelta(days=3)).isoformat())
+        self.assertEqual((foxtrot["idcentral"], foxtrot["fase"], foxtrot["fase_rotulo"]),
+                         ("foxtrot", "ongoing", "Ongoing"))
+        self.assertEqual(foxtrot["cor"], "vermelho")
+        self.assertEqual(set(r["limites"]), {"verde_min", "ambar_min"})
+        self.assertEqual(len(health_sql.health_da_carteira(EU, limite=2)["piores"]), 2)
 
 
 if __name__ == "__main__":

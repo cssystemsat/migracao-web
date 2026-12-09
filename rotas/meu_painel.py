@@ -2,20 +2,35 @@
 em meu_painel_sql.py."""
 from flask import Blueprint, jsonify, session
 
+import health_sql
 import meu_painel_sql
 from rotas.comum import _usuario_atual_nome
+from rotas.evolucao import _contador_de_chamados
 
 bp = Blueprint("meu_painel", __name__)
 
 
-@bp.route("/api/meu-painel/fila", methods=["GET"])
-def fila_fazer_hoje():
-    usuario = {
+def _usuario_logado():
+    return {
         "id": session.get("app_usuario_id"),
         "nome": _usuario_atual_nome(),
         "perfil": session.get("app_usuario_perfil"),
     }
+
+
+@bp.route("/api/meu-painel/fila", methods=["GET"])
+def fila_fazer_hoje():
+    usuario = _usuario_logado()
     nome = usuario["nome"] or session.get("app_usuario_nome", "")
     return jsonify(ok=True, itens=meu_painel_sql.fila_fazer_hoje(usuario),
                    primeiro_nome=(nome.split() or [""])[0],
                    hoje=meu_painel_sql.hoje_local().isoformat())
+
+
+@bp.route("/api/meu-painel/health", methods=["GET"])
+def health_da_carteira():
+    """Painel "Health Score da sua carteira". Dispara a rotina diária (como a
+    rota de health da Ficha) para o número não ficar velho; a leitura em si
+    não grava nada."""
+    health_sql.disparar_rotina_diaria_se_preciso(contar=_contador_de_chamados())
+    return jsonify(ok=True, **health_sql.health_da_carteira(_usuario_logado()))

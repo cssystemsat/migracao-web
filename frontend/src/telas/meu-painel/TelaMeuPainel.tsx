@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { PainelContatos } from "../painel-contatos/PainelContatos";
+import { PainelHealth } from "../painel-health/PainelHealth";
 import { PainelUrsQueda } from "../painel-urs/PainelUrsQueda";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
@@ -89,8 +90,8 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
       </header>
 
       {/* Coluna lateral (2026-12-08): os mesmos painéis do Dashboard —
-          "Seus clientes sem contato" e "queda de URs" —, só para quem tem
-          carteira. Sem painel visível, a coluna some (CSS :empty). */}
+          "Seus clientes sem contato" e "queda de URs" — e o "Health Score da
+          sua carteira" (2026-12-09), só para quem tem carteira. Sem painel visível, a coluna some (CSS :empty). */}
       <div className="dashboard-colunas">
       <div className="meu-painel-principal">
       {estado.tipo === "carregando" && <p className="placeholder">Carregando…</p>}
@@ -108,6 +109,7 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
       <aside className="dashboard-lateral" aria-label="Painéis">
         {responsavel && <PainelContatos responsavel={responsavel} />}
         {responsavel && <PainelUrsQueda responsavel={responsavel} />}
+        {responsavel && <PainelHealth />}
       </aside>
       </div>
     </div>

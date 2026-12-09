@@ -36,7 +36,9 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 import contatos_sql
+import filtros_sql
 import marcos_implantacao
+import meu_painel_sql
 import urs_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import (
@@ -561,6 +563,54 @@ def disparar_rotina_diaria_se_preciso(contar=None):
 
     threading.Thread(target=_rodar, daemon=True).start()
     return True
+
+
+# --- leitura para o Meu painel ------------------------------------------------
+
+def health_da_carteira(usuario, limite=5):
+    """Painel "Health Score da sua carteira" (Meu painel, 2026-12-09). Só
+    leitura. Carteira = clientes ATIVOS em que o usuário é o CSM atual (mesma
+    regra de meu_painel_sql._meus_clientes). De cada um vale o registro MAIS
+    RECENTE de origem "sistema" — "planilha" é só histórico antigo, não entra.
+    Fase = a atual do cliente (a do registro pode ter mudado desde então).
+    -> {media, cor_media, total_com_score, sem_score, piores, melhores, limites}."""
+    cfg = ler_config()
+    with obter_sessao_leitura() as sessao:
+        clientes = sessao.scalars(select(Cliente).where(
+            meu_painel_sql._meus_clientes(usuario), filtros_sql.cliente_ativo())).all()
+        ids = [c.id for c in clientes]
+        ultimos = {}
+        if ids:
+            ultima_data = (select(ClienteHealthRegistro.cliente_id, func.max(ClienteHealthRegistro.data).label("data"))
+                           .where(ClienteHealthRegistro.origem == "sistema",
+                                  ClienteHealthRegistro.cliente_id.in_(ids))
+                           .group_by(ClienteHealthRegistro.cliente_id).subquery())
+            linhas = sessao.scalars(select(ClienteHealthRegistro).join(
+                ultima_data, (ClienteHealthRegistro.cliente_id == ultima_data.c.cliente_id)
+                & (ClienteHealthRegistro.data == ultima_data.c.data))
+                .where(ClienteHealthRegistro.origem == "sistema")).all()
+            ultimos = {r.cliente_id: r for r in linhas}
+        itens = []
+        for c in clientes:
+            r = ultimos.get(c.id)
+            if r is None:
+                continue
+            fase = contatos_sql.grupo_do_cliente(c)
+            itens.append({"cliente_id": c.id, "idcentral": c.idcentral, "cliente": c.cliente or "",
+                          "fase": fase, "fase_rotulo": ROTULO_FASE.get(fase, fase), "score": r.score,
+                          "cor": faixa_de_cor(r.score, cfg), "data": r.data.isoformat()})
+
+    media = int(sum(i["score"] for i in itens) / len(itens) + 0.5) if itens else None
+    nome = lambda i: (i["cliente"].casefold(), i["cliente_id"])  # noqa: E731
+    return {
+        "media": media,
+        "cor_media": faixa_de_cor(media, cfg) if media is not None else None,
+        "total_com_score": len(itens),
+        "sem_score": len(clientes) - len(itens),
+        "piores": sorted(itens, key=lambda i: (i["score"], *nome(i)))[:limite],
+        "melhores": sorted(itens, key=lambda i: (-i["score"], *nome(i)))[:limite],
+        "limites": {"verde_min": cfg["cor_verde_min"], "ambar_min": cfg["cor_ambar_min"]},
+    }
 
 
 # --- leitura para a Ficha -----------------------------------------------------
