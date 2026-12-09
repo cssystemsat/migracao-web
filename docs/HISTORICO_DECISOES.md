@@ -2483,5 +2483,11 @@ com a lista dos deploys.
 - **"Gerenciar templates" abre em outra aba do navegador:** evita perder o
   que já foi preenchido no modal do usuário; ao voltar, a lista de templates
   do modal é recarregada.
+- **Ferramentas Auxiliares por página** (pedido da usuária no mesmo dia,
+  antes do deploy, substituindo o item único "ferramentas"): Central de
+  Importação SSX, Envio de Comandos, Quebra-String e Validador de Planilha.
+  As sub-telas da Central (conversores, Importação/Consulta, Atalhos) seguem
+  a Central, porque só se chega nelas por ela. Sincronizar Planilha ficou de
+  fora: já é só adm, e adm vê tudo.
 - **JSONB com variante JSON:** Postgres usa JSONB; SQLite (testes e servidor
   local) usa JSON, para os testes continuarem rodando sem Postgres.

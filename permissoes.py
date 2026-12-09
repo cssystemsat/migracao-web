@@ -33,6 +33,7 @@ GRUPOS_ABAS = [
     {"chave": "onboarding", "rotulo": "Onboarding", "icone": "how_to_reg"},
     {"chave": "ongoing", "rotulo": "Ongoing", "icone": "autorenew"},
     {"chave": "migracao", "rotulo": "Migração", "icone": "sync_alt"},
+    {"chave": "ferramentas", "rotulo": "Ferramentas Auxiliares", "icone": "build_circle"},
 ]
 
 
@@ -65,8 +66,14 @@ CATALOGO_ABAS = [
     _aba("dashboard-migracao", "Dashboard de Migração", "migracao", "monitoring"),
     _aba("migracao", "Controle de Migração", "migracao", "swap_horiz"),
     _aba("app-personalizado", "App Personalizado", None, "smartphone"),
-    # O grupo inteiro de Ferramentas Auxiliares, por enquanto um item só.
-    _aba("ferramentas", "Ferramentas Auxiliares", None, "build_circle"),
+    # Ferramentas Auxiliares por página (2026-12-09). Não são telas de
+    # TELAS_NAV e sim sub-telas de "ferramentas" (/ferramentas/<sub>) — ver
+    # ABA_POR_SUB_FERRAMENTAS. A visão geral (/ferramentas) abre pra quem tem
+    # pelo menos uma delas e mostra só os cards liberados.
+    _aba("ferramentas-central-importacao", "Central de Importação SSX", "ferramentas", "grid_view"),
+    _aba("ferramentas-comandos", "Envio de Comandos", "ferramentas", "send"),
+    _aba("ferramentas-quebra-string", "Quebra-String", "ferramentas", "code"),
+    _aba("ferramentas-validador", "Validador de Planilha", "ferramentas", "task_alt"),
 ]
 CHAVES_ABAS = tuple(a["chave"] for a in CATALOGO_ABAS)
 _ACOES_POR_ABA = {a["chave"]: set(a["acoes_disponiveis"]) for a in CATALOGO_ABAS}
@@ -83,7 +90,23 @@ ABAS_POR_GRUPO_SIDEBAR = {
     "onboarding": ("dashboard-implantacao", "dashboard-onboarding", "implantacao"),
     "ongoing": ("dashboard-ongoing", "clientes-ongoing"),
     "migracao": ("dashboard-migracao", "migracao"),
-    "ferramentas": ("ferramentas",),
+    "ferramentas": ("ferramentas-central-importacao", "ferramentas-comandos",
+                    "ferramentas-quebra-string", "ferramentas-validador"),
+}
+
+# Sub-tela de Ferramentas (FERRAMENTAS_SUBTELAS em navegacao.js) -> aba do
+# catálogo. Conversores, Importação/Consulta e Atalhos vivem dentro da
+# Central de Importação. Sub-tela fora daqui (ex.: sync-planilha, só adm)
+# exige só ter alguma aba de Ferramentas.
+_CENTRAL = "ferramentas-central-importacao"
+ABA_POR_SUB_FERRAMENTAS = {
+    "central-importacao": _CENTRAL, "importacao-consulta": _CENTRAL, "atalhos": _CENTRAL,
+    "conversor-clientes": _CENTRAL, "conversor-veiculos": _CENTRAL, "conversor-rastreadores": _CENTRAL,
+    "conversor-simcards": _CENTRAL, "conversor-areas": _CENTRAL, "conversor-kml": _CENTRAL,
+    "conversor-uo": _CENTRAL, "conversor-colaboradores": _CENTRAL, "conversor-viagens": _CENTRAL,
+    "conversor-abastecimento": _CENTRAL,
+    "comandos": "ferramentas-comandos",
+    "quebra-string": "ferramentas-quebra-string",
 }
 
 
@@ -168,6 +191,16 @@ def aba_liberada(chave):
     return chave in ABAS_SEMPRE_LIBERADAS or chave in abas_do_usuario_logado()
 
 
+def ferramentas_liberada(sub=None):
+    """/ferramentas (sub None): alguma aba de Ferramentas; /ferramentas/<sub>:
+    a aba daquela sub-tela (ou alguma, se a sub-tela não está no mapa)."""
+    abas = abas_do_usuario_logado()
+    chave = ABA_POR_SUB_FERRAMENTAS.get(sub) if sub else None
+    if chave:
+        return chave in abas
+    return any(a in abas for a in ABAS_POR_GRUPO_SIDEBAR["ferramentas"])
+
+
 def redirecionar_se_sem_aba(chave):
     """None se pode; senão o redirect pra "/" (Meu painel). Pra rota que
     decide a aba pelo parâmetro (ex.: /equipe/tarefas)."""
@@ -193,6 +226,8 @@ def catalogo_para_o_front():
         "grupos": GRUPOS_ABAS,
         "abas": CATALOGO_ABAS,
         "sempre_liberadas": list(ABAS_SEMPRE_LIBERADAS),
+        "ferramentas_por_sub": ABA_POR_SUB_FERRAMENTAS,
+        "ferramentas_abas": list(ABAS_POR_GRUPO_SIDEBAR["ferramentas"]),
     }
 
 

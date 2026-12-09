@@ -198,8 +198,9 @@ def tela_app_personalizado():
 
 
 @bp.route("/ferramentas")
-@requer_aba("ferramentas")
 def tela_ferramentas():
+    if session.get("app_ok") and not permissoes.ferramentas_liberada():
+        return redirect(url_for("paginas.index"))
     return _renderizar_shell()
 
 
@@ -246,8 +247,10 @@ def tela_equipe(usuario_id=None):
 # Envio de Comandos) — mesmo racional das rotas acima, quem decide o conteúdo é
 # o JS lendo o path; <sub> nem precisa ser validado aqui.
 @bp.route("/ferramentas/<sub>")
-@requer_aba("ferramentas")
 def tela_ferramentas_sub(sub):
+    # Cada página de Ferramentas é uma aba do catálogo (permissoes.ABA_POR_SUB_FERRAMENTAS).
+    if session.get("app_ok") and not permissoes.ferramentas_liberada(sub):
+        return redirect(url_for("paginas.index"))
     return _renderizar_shell()
 
 

@@ -1160,7 +1160,12 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   template vale no próximo carregamento da página (F5), sem relogar.
 - **Ainda não vale:** os dados por trás das telas (APIs) não são barrados
   nesta etapa — pendência da etapa 2.
-- Ferramentas Auxiliares conta como uma aba só (o grupo inteiro).
+- Ferramentas Auxiliares é liberada por página: Central de Importação SSX
+  (inclui os conversores, a Importação/Consulta e os Atalhos, que vivem
+  dentro dela), Envio de Comandos, Quebra-String e Validador de Planilha. A
+  visão geral de Ferramentas abre para quem tem pelo menos uma e mostra só
+  os cards liberados; sem nenhuma, o grupo some do menu. Sincronizar
+  Planilha continua só para admin.
 - Ao criar usuário, o template cuja área bate com a área escolhida em
   "Dados do usuário" é sugerido (só sugere).
 - Lista de Configurações → Usuários: coluna **Abas** com o template,

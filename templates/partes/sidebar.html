@@ -207,20 +207,24 @@
             <span class="material-symbols-outlined sidebar-item-icone">apps</span>
             <span class="sidebar-item-texto">Ferramentas Auxiliares</span>
           </button>
+          {% if 'ferramentas-central-importacao' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-tool-central-importacao" data-ferramenta-sub="central-importacao" title="Central de Importação SSX">
             <span class="material-symbols-outlined sidebar-item-icone">grid_view</span>
             <span class="sidebar-item-texto">Central de Importação SSX</span>
           </button>
-          {% if app_usuario_perfil != 'visualizacao' %}
+          {% endif %}
+          {% if app_usuario_perfil != 'visualizacao' and 'ferramentas-comandos' in abas_liberadas %}
             <button type="button" class="sidebar-item sidebar-subitem" id="nav-tool-comandos" data-ferramenta-sub="comandos" title="Envio de Comandos">
               <span class="material-symbols-outlined sidebar-item-icone">send</span>
               <span class="sidebar-item-texto">Envio de Comandos</span>
             </button>
           {% endif %}
+          {% if 'ferramentas-quebra-string' in abas_liberadas %}
           <button type="button" class="sidebar-item sidebar-subitem" id="nav-tool-quebra-string" data-ferramenta-sub="quebra-string" title="Quebra-String">
             <span class="material-symbols-outlined sidebar-item-icone">code</span>
             <span class="sidebar-item-texto">Quebra-String</span>
           </button>
+          {% endif %}
         </div>
       </div>
       {% endif %}

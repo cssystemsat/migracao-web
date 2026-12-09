@@ -2263,7 +2263,7 @@ async function abrirModalValidador() {
   if (validadorTipoSelect.value) await carregarValidadorCampos(validadorTipoSelect.value);
 }
 
-el("card-ferramentas-validador").addEventListener("click", () => {
+el("card-ferramentas-validador")?.addEventListener("click", () => {
   abrirModalValidador();
 });
 
@@ -2408,8 +2408,8 @@ if (el("card-ferramentas-comandos")) {
 if (el("card-ferramentas-sync-planilha")) {
   el("card-ferramentas-sync-planilha").addEventListener("click", () => irParaTela("ferramentas", { sub: "sync-planilha" }));
 }
-el("card-ferramentas-quebra-string").addEventListener("click", () => irParaTela("ferramentas", { sub: "quebra-string" }));
-el("card-ferramentas-central-importacao").addEventListener("click", () => irParaTela("ferramentas", { sub: "central-importacao" }));
+el("card-ferramentas-quebra-string")?.addEventListener("click", () => irParaTela("ferramentas", { sub: "quebra-string" }));
+el("card-ferramentas-central-importacao")?.addEventListener("click", () => irParaTela("ferramentas", { sub: "central-importacao" }));
 // Pelo card o formulário do conversor começa limpo; Voltar/Avançar do navegador mantém o que estava.
 // Os dois cards de Áreas (Planilha e KML) agora vivem dentro da Central de
 // Importação, não mais soltos no grid raiz de Ferramentas Auxiliares — ver

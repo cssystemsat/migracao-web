@@ -64,7 +64,16 @@ Object.keys(SIDEBAR_GRUPOS).forEach((nome) => { if (!SIDEBAR_GRUPOS[nome].botao)
 // barra as rotas de página (requer_aba); as APIs ainda não (etapa 2).
 const ABAS_LIBERADAS = new Set(window.ABAS_LIBERADAS || []);
 const ABAS_DO_CATALOGO = new Set(((window.PERMISSOES_CATALOGO || {}).abas || []).map((a) => a.chave));
-function telaLiberada(tela) {
+// Ferramentas Auxiliares: cada página é uma aba (ferramentas_por_sub); a
+// visão geral abre com pelo menos uma. Mesma regra de
+// permissoes.ferramentas_liberada.
+const FERRAMENTAS_ABA_POR_SUB = (window.PERMISSOES_CATALOGO || {}).ferramentas_por_sub || {};
+const FERRAMENTAS_ABAS = (window.PERMISSOES_CATALOGO || {}).ferramentas_abas || [];
+function telaLiberada(tela, sub) {
+  if (tela === "ferramentas") {
+    const aba = sub && FERRAMENTAS_ABA_POR_SUB[sub];
+    return aba ? ABAS_LIBERADAS.has(aba) : FERRAMENTAS_ABAS.some((a) => ABAS_LIBERADAS.has(a));
+  }
   return !ABAS_DO_CATALOGO.has(tela) || ABAS_LIBERADAS.has(tela);
 }
 
@@ -613,7 +622,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "configuracoes" && USUARIO_PERFIL_ATUAL !== "adm") tela = TELA_INICIAL;
   // Aba não liberada pelo perfil de acesso (voltar/avançar, link interno,
   // URL digitada) cai na tela inicial — mesmo padrão da linha acima.
-  if (!telaLiberada(tela)) tela = TELA_INICIAL;
+  if (!telaLiberada(tela, opcoes.sub)) tela = TELA_INICIAL;
 
   const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
   const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";

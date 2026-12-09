@@ -1134,7 +1134,14 @@ mudar a escala, alterar só essa variável.
   template; `templates/partes/sidebar.html` renderiza só os itens liberados;
   `@requer_aba("<chave>")` nas rotas de página redireciona pra `/`
   (`/equipe/tarefas` → `quadro-tarefas` e `/onboarding` → `implantacao` são
-  tratados à parte); `irParaTela` (navegacao.js) troca tela não liberada por
+  tratados à parte); Ferramentas Auxiliares é por página: chaves
+  `ferramentas-central-importacao|comandos|quebra-string|validador` (não são
+  telas de `TELAS_NAV`), sub-tela → aba em `ABA_POR_SUB_FERRAMENTAS`
+  (conversores/importacao-consulta/atalhos → Central), checagem em
+  `permissoes.ferramentas_liberada(sub)` (rotas `/ferramentas[/<sub>]`) e
+  `telaLiberada("ferramentas", sub)` no front (mapa vai em
+  `PERMISSOES_CATALOGO.ferramentas_por_sub`); cards da visão geral e itens do
+  sidebar com `{% if %}`; `irParaTela` (navegacao.js) troca tela não liberada por
   `TELA_INICIAL` usando `window.ABAS_LIBERADAS`. Listeners dos botões do
   sidebar usam `?.` porque o item pode não existir no HTML.
 - **APIs NÃO barradas por aba** nesta etapa (pendência da etapa 2).

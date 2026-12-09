@@ -4,6 +4,7 @@
           </div>
         </div>
         <div class="area-cards" id="ferramentas-cards">
+          {% if 'ferramentas-central-importacao' in abas_liberadas %}
           <button type="button" class="area-card card-ferr-conversor" id="card-ferramentas-central-importacao">
             <div class="area-card-topo">
               <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg></span>
@@ -12,7 +13,9 @@
             <p class="area-card-desc">Prepare planilhas de clientes, veículos, rastreadores e SIM cards para importar na SSX.</p>
             <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
-          {% if app_usuario_perfil != 'visualizacao' %}
+          {% endif %}
+          {# Cada card = uma aba do perfil de acesso (permissoes.py, 2026-12-09). #}
+          {% if app_usuario_perfil != 'visualizacao' and 'ferramentas-comandos' in abas_liberadas %}
             <button type="button" class="area-card card-ferr-comandos" id="card-ferramentas-comandos">
               <div class="area-card-topo">
                 <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg></span>
@@ -22,6 +25,7 @@
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
           {% endif %}
+          {% if 'ferramentas-quebra-string' in abas_liberadas %}
           <button type="button" class="area-card card-ferr-quebrastring" id="card-ferramentas-quebra-string">
             <div class="area-card-topo">
               <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg></span>
@@ -30,6 +34,8 @@
             <p class="area-card-desc">Analisa byte a byte a string bruta enviada por um rastreador.</p>
             <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
+          {% endif %}
+          {% if 'ferramentas-validador' in abas_liberadas %}
           <button type="button" class="area-card card-ferr-validador" id="card-ferramentas-validador">
             <div class="area-card-topo">
               <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg></span>
@@ -38,6 +44,7 @@
             <p class="area-card-desc">Confere a planilha contra as regras oficiais de cada tipo de importação da SSX antes de importar de verdade.</p>
             <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
           </button>
+          {% endif %}
           {% if app_usuario_perfil == 'adm' %}
             <button type="button" class="area-card card-ferr-sync-planilha" id="card-ferramentas-sync-planilha">
               <div class="area-card-topo">

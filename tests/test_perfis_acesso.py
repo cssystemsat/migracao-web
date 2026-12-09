@@ -240,6 +240,32 @@ class RotasDePaginaTest(_BaseSql):
         self.assertIn('id="nav-meu-painel"', html)
         self.assertIn('window.ABAS_LIBERADAS = ["clientes-crm"]', html)
 
+    def test_ferramentas_por_pagina(self):
+        t = self.criar_template(perms={"ferramentas-quebra-string": ["ver"]})
+        self.criar_usuario("ana", perfil_acesso_id=t["id"])
+        self.logar("ana", "analista")
+        with patch("rotas.paginas.render_template", return_value="ok"):
+            for url in ("/ferramentas", "/ferramentas/quebra-string"):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
+            for url in ("/ferramentas/comandos", "/ferramentas/central-importacao",
+                        "/ferramentas/conversor-clientes", "/ferramentas/importacao-consulta"):
+                self.assertEqual(self.client.get(url).status_code, 302, url)
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn('id="sidebar-grupo-ferramentas"', html)
+        self.assertIn('id="nav-tool-quebra-string"', html)
+        self.assertNotIn('id="nav-tool-central-importacao"', html)
+        self.assertNotIn('id="nav-tool-comandos"', html)
+        self.assertNotIn('id="card-ferramentas-validador"', html)
+        self.assertIn('id="card-ferramentas-quebra-string"', html)
+
+    def test_sem_nenhuma_ferramenta_some_o_grupo(self):
+        t = self.criar_template(perms={"feed": ["ver"]})
+        self.criar_usuario("ana", perfil_acesso_id=t["id"])
+        self.logar("ana", "analista")
+        with patch("rotas.paginas.render_template", return_value="ok"):
+            self.assertEqual(self.client.get("/ferramentas").status_code, 302)
+        self.assertNotIn('id="sidebar-grupo-ferramentas"', self.client.get("/").get_data(as_text=True))
+
     def test_configuracoes_templates_urls(self):
         with patch("rotas.paginas.render_template", return_value="ok"):
             for url in ("/configuracoes/templates", "/configuracoes/templates/objetivos",
