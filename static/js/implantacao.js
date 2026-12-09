@@ -488,7 +488,7 @@ function renderizarListaImplantados() {
   table.className = "tabela-saida tabela-implantados";
   const thead = document.createElement("thead");
   const trh = document.createElement("tr");
-  ["IdCentral", "Cliente", "Responsável", "Data de implantação"].forEach((h) => {
+  ["IdCentral", "Cliente", "Implantador", "Data de implantação"].forEach((h) => {
     const th = document.createElement("th");
     th.textContent = h;
     trh.appendChild(th);
@@ -500,7 +500,7 @@ function renderizarListaImplantados() {
     const tr = document.createElement("tr");
     tr.className = "tabela-implantados-linha";
     const dataBR = formatarDataBRSimples(c.implantado_em);
-    [c.idcentral || "-", c.cliente || "(sem nome)", c.csm || "-", dataBR || "sem data registrada"].forEach((valor, i) => {
+    [c.idcentral || "-", c.cliente || "(sem nome)", c.implantador || "-", dataBR || "sem data registrada"].forEach((valor, i) => {
       const td = document.createElement("td");
       td.textContent = valor;
       if (i === 3 && !dataBR) td.className = "kmarcos-card-apagado";
@@ -570,7 +570,9 @@ function iniciarResizeObjetivo(e, th, tds) {
 // ordemClienteDir/onClickOrdenarCliente controlam a ordenação A-Z da coluna Cliente
 // (a ordem padrão da lista continua sendo por Última ação, vinda do backend).
 function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, onClickOrdenarCliente) {
-  const headers = ["IdCentral", "Cliente", "Implantação", "Data de entrada", "Objetivo", "Valor de contrato", "Última ação", "Etapa", "Responsável", ""];
+  // Coluna "Implantador" (2026-12-09): sempre o implantador do cliente, mesmo
+  // depois de implantado — não cai para o CS atual (responsavelExibido).
+  const headers = ["IdCentral", "Cliente", "Implantação", "Data de entrada", "Objetivo", "Valor de contrato", "Última ação", "Etapa", "Implantador", ""];
   const table = document.createElement("table");
   table.className = "tabela-saida tabela-implantacao-clientes";
 
@@ -624,8 +626,8 @@ function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, on
     tr.addEventListener("click", () => abrirClienteOuFicha(c, abrirTimelineImplantacao));
     const etapaLabel = IMPLANTACAO_ETAPA_LABELS[c.etapa] || IMPLANTACAO_ETAPA_LABELS["marco-1"];
     // Trilha de implantação, paralela ao onboarding (2026-12-01).
-    const faseLabel = c.implantado ? "Implantado" : `Em andamento${c.implantador ? ` · ${c.implantador}` : ""}`;
-    [c.idcentral, c.cliente, faseLabel, formatarDataBRSimples(c.data_entrada), c.objetivo, formatarMoedaBRL(c.valor_contrato), c.ultima_acao, etapaLabel, responsavelExibido(c)].forEach((v, i) => {
+    const faseLabel = c.implantado ? "Implantado" : "Em andamento";
+    [c.idcentral, c.cliente, faseLabel, formatarDataBRSimples(c.data_entrada), c.objetivo, formatarMoedaBRL(c.valor_contrato), c.ultima_acao, etapaLabel, c.implantador].forEach((v, i) => {
       const td = document.createElement("td");
       td.textContent = v === null || v === undefined || v === "" ? "-" : String(v);
       if (headers[i] === "Objetivo") {

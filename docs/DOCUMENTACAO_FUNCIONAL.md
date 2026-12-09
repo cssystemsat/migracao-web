@@ -491,6 +491,11 @@ não significa implantado; a passagem pra Ongoing é manual).
   implantador), em todo o sistema; os marcos são progresso do onboarding,
   controlados pelo CS, e não definem mais quem é implantado. Ver
   HISTORICO_DECISOES.md.
+- Coluna **Implantador** (era "Responsável", 2026-12-09) na tabela da
+  Implantação e na lista de implantados: mostra sempre o implantador do
+  cliente, mesmo depois de implantado — não troca para o CS atual. Sem
+  implantador cadastrado, "-". Os cards do kanban de marcos continuam com o
+  responsável exibido (implantador durante a implantação, CS depois).
 - Importação de clientes em lote por planilha (preview antes de confirmar).
 - Credencial da SSX do cliente, para autenticar operações na plataforma em
   nome dele quando necessário.
