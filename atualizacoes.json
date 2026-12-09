@@ -2,6 +2,15 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-09-sistema-nao-trava",
+      "data": "2026-12-09",
+      "titulo": "O sistema não trava mais enquanto outra tela demora",
+      "itens": [
+        "Uma tela ou ação demorada (consulta à SSX, relatório pesado) não segura mais as outras pessoas nem o acompanhamento das operações em massa.",
+        "A prévia da sincronização com a planilha e os arquivos do conversor KML não se perdem quando o sistema reinicia."
+      ]
+    },
+    {
       "id": "2026-12-09-operacoes-em-massa-reinicio",
       "data": "2026-12-09",
       "titulo": "Operações em massa não se perdem quando o sistema reinicia",
