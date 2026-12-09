@@ -672,6 +672,11 @@ aplicação.
 
 ## Observações de infraestrutura
 
+- **Endereço de produção (Render):** https://migracao-web.onrender.com —
+  o deploy sai sozinho a cada push na `main`. A API externa fica em
+  https://migracao-web.onrender.com/api/externa/v1. Para confirmar que a
+  versão nova já está no ar sem login, baixar um arquivo de
+  `/static/js/` que a mudança alterou e procurar um trecho novo.
 - `FIREBASE_CREDENTIALS_JSON` é obrigatória (conteúdo da service account,
   via variável de ambiente — não arquivo), tanto local quanto em produção.
 - `SSXDESK_API_KEY` é opcional: sem ela, o bloco de chamados da Ficha
