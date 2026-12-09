@@ -1357,7 +1357,7 @@ const configPainelAtualizacoes = el("config-painel-atualizacoes");
 const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
 let configPainelAtual = "inicio";
 
-function mostrarConfigPainel(painel, subTemplates = null) {
+function mostrarConfigPainel(painel, sub2 = null) {
   configPainelAtual = painel;
   configPainelInicio.classList.toggle("hidden", painel !== "inicio");
   configNavAdmin.classList.toggle("ativo", painel === "admin");
@@ -1377,8 +1377,10 @@ function mostrarConfigPainel(painel, subTemplates = null) {
   if (painel === "atualizacoes") carregarAtualizacoes();
   if (painel === "admin") { resetFormUsuario(); mostrarErroUsuarios(""); carregarAppUsuarios(); }
   // Templates tem sub-abas (2026-12-09): objetivos | perfis-acesso.
-  if (painel === "templates") mostrarSubTemplates(subTemplates);
-  if (painel === "integracoes") carregarBasesUrsSemCliente();
+  if (painel === "templates") mostrarSubTemplates(sub2);
+  // Integrações também tem tela de escolha + áreas (2026-12-09):
+  // urs | bases-sem-cliente | api (ver config-integracoes.js).
+  if (painel === "integracoes") mostrarSubIntegracoes(sub2);
 }
 if (configNavAdmin) {
   configNavAdmin.addEventListener("click", () => irParaTela("configuracoes", { sub: "admin" }));

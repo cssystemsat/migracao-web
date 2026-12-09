@@ -1106,6 +1106,24 @@ para quem criou e na Ficha do cliente. As tarefas criadas antes de
   Objetivos de implantação (`/configuracoes/templates/objetivos`) e Perfis
   de acesso (`/configuracoes/templates/perfis-acesso`). "Voltar" de uma área
   retorna à escolha.
+  Integrações (2026-12-09) segue o mesmo padrão: escolha com três cards
+  (`/configuracoes/integracoes`), cada um com sua área: URs
+  (`/configuracoes/integracoes/urs`, botão "Importar URs"), Bases SSX sem
+  cliente (`/configuracoes/integracoes/bases-sem-cliente`, vincular base a
+  cliente) e API (`/configuracoes/integracoes/api`, documentação da API
+  para outros sistemas). Endereço de área inexistente volta para a escolha;
+  "Voltar" de uma área retorna à escolha.
+- **Configurações → Integrações → API** (só admin): documentação da API de
+  leitura usada por outros sistemas internos — mostra se a API está ligada
+  e os nomes dos sistemas com acesso (nunca as chaves), as rotas e filtros,
+  como mandar a chave, a tabela de campos devolvidos (lida do próprio
+  código, nunca desatualiza), os códigos de erro, um exemplo de `curl` com
+  botão Copiar e como dar/cortar acesso. Não há tela para criar ou apagar
+  chave: elas ficam só na variável de ambiente `API_EXTERNA_CHAVES` do
+  servidor. Regras da API: só leitura; lista só clientes ativos, a não ser
+  com `incluir_churn=1`; a busca por ID Central encontra também cliente
+  cancelado (vem com `em_churn: true`); a chamada deve partir do servidor
+  do outro sistema, nunca do navegador.
 - A tabela de usuários ordena por qualquer coluna (Usuário, Tipo de acesso,
   Área, Cargo, Supervisão e carteira, Clientes, Responsável): clique no cabeçalho alterna entre
   crescente e decrescente. Valores vazios ficam sempre no fim.
@@ -1202,8 +1220,8 @@ guardado, e a última medição de cada base vale até chegar uma nova.
   `SSX_WEBTRAC`), gravado em maiúsculas e único. Fica na Ficha → Informações,
   e só admin edita (mesma regra do Código IdCentral).
 - **Base sem cliente:** as linhas são gravadas mesmo assim, sem cliente, e
-  aparecem em Configurações → Integrações → "Bases SSX sem cliente
-  vinculado". O botão "Vincular" busca um cliente **existente**, preenche o
+  aparecem em Configurações → Integrações → Bases SSX sem cliente
+  (`/configuracoes/integracoes/bases-sem-cliente`). O botão "Vincular" busca um cliente **existente**, preenche o
   Base SSX dele e liga todas as linhas da base. Nunca cria cliente. Um
   cliente que já tem outra base é recusado; para trocar, edita-se na Ficha.
   Trocar ou apagar o Base SSX na Ficha também religa ou solta as linhas.
@@ -1211,7 +1229,7 @@ guardado, e a última medição de cada base vale até chegar uma nova.
   plano, uma importação das datas novas se a última tem mais de 6 horas
   (tentativa falha espera 30 min para tentar de novo). Não entra na auditoria.
 - **Importação manual:** botão "Importar URs" em Configurações
-  → Integrações, só admin, ou `flask importar-urs`). A primeira traz o
+  → Integrações → URs (`/configuracoes/integracoes/urs`), só admin, ou `flask importar-urs`). A primeira traz o
   histórico inteiro; as seguintes, só as datas a partir da última já
   importada (`--completo` reimporta tudo). Rodar de novo não duplica.
 - **Ficha → Visão Geral, card "URs":**

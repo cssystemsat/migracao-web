@@ -43,7 +43,7 @@
                 <span class="area-card-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg></span>
                 <h3 class="area-card-titulo">Integrações</h3>
               </div>
-              <p class="area-card-desc">Configuração das integrações com SSX, Wootric e Google Sheets.</p>
+              <p class="area-card-desc">URs, bases SSX sem cliente e API para outros sistemas.</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
             <button type="button" class="area-card card-config-atualizacoes" id="card-config-atualizacoes">
@@ -66,19 +66,132 @@
           <button type="button" id="btn-usuarios-lote-toggle" class="btn-secondary" style="margin-top:12px;">Adicionar vários de uma vez</button>
         </div>
 
+        <!-- Integrações (2026-12-09): tela de escolha com um card por
+             integração, cada área com URL própria (mesmo padrão de Templates):
+             /configuracoes/integracoes/urs | /bases-sem-cliente | /api. -->
         <div id="config-painel-integracoes" class="hidden">
-          <div class="ficha-painel urs-config">
-            <h3>URs (planilha de log de URs)</h3>
-            <p class="placeholder">Importa as abas "atualizados" e "D". A primeira importação traz o histórico inteiro; as seguintes, só as datas novas. Rodar de novo não duplica.</p>
-            <div class="botoes botoes-linha">
-              <button type="button" id="btn-importar-urs" class="btn-primary">Importar URs</button>
-            </div>
-            <div id="urs-importacao-resumo" class="urs-resumo hidden" role="status"></div>
+          <div id="config-integracoes-inicio" class="area-cards">
+            <button type="button" class="area-card card-config-int-urs" data-sub-integracoes="urs">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">monitoring</span></span>
+                <h3 class="area-card-titulo">URs</h3>
+              </div>
+              <p class="area-card-desc">Importação da planilha de log de URs.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button type="button" class="area-card card-config-int-bases" data-sub-integracoes="bases-sem-cliente">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">link_off</span></span>
+                <h3 class="area-card-titulo">Bases SSX sem cliente</h3>
+              </div>
+              <p class="area-card-desc">Bases com medição de URs ainda sem cliente vinculado.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button type="button" class="area-card card-config-int-api" data-sub-integracoes="api">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">api</span></span>
+                <h3 class="area-card-titulo">API</h3>
+              </div>
+              <p class="area-card-desc">Documentação da API de leitura para outros sistemas internos.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
           </div>
-          <div class="ficha-painel urs-config" id="urs-sem-cliente">
-            <h3>Bases SSX sem cliente vinculado</h3>
-            <p class="placeholder">As medições dessas bases já estão guardadas. Ao vincular, elas passam a aparecer na Ficha do cliente. Daqui só se vincula a cliente existente.</p>
-            <div id="urs-sem-cliente-lista"></div>
+
+          <div id="config-integracoes-urs" class="config-integracoes-sub hidden">
+            <div class="ficha-painel urs-config">
+              <h3>URs (planilha de log de URs)</h3>
+              <p class="placeholder">Importa as abas "atualizados" e "D". A primeira importação traz o histórico inteiro; as seguintes, só as datas novas. Rodar de novo não duplica.</p>
+              <div class="botoes botoes-linha">
+                <button type="button" id="btn-importar-urs" class="btn-primary">Importar URs</button>
+              </div>
+              <div id="urs-importacao-resumo" class="urs-resumo hidden" role="status"></div>
+            </div>
+          </div>
+
+          <div id="config-integracoes-bases-sem-cliente" class="config-integracoes-sub hidden">
+            <div class="ficha-painel urs-config" id="urs-sem-cliente">
+              <h3>Bases SSX sem cliente vinculado</h3>
+              <p class="placeholder">As medições dessas bases já estão guardadas. Ao vincular, elas passam a aparecer na Ficha do cliente. Daqui só se vincula a cliente existente.</p>
+              <div id="urs-sem-cliente-lista"></div>
+            </div>
+          </div>
+
+          <div id="config-integracoes-api" class="config-integracoes-sub hidden">
+            <div class="ficha-painel api-externa-doc">
+              <h3>API para outros sistemas</h3>
+              <p class="placeholder">Somente leitura: outros sistemas internos consultam o cadastro de clientes com uma chave de acesso. As chaves ficam só na variável de ambiente do servidor — não há tela para gerenciá-las.</p>
+              <div id="api-externa-status" class="api-externa-status" role="status"></div>
+            </div>
+
+            <div class="ficha-painel api-externa-doc">
+              <h3>Endereços</h3>
+              <p class="placeholder">Endereço base: <code id="api-externa-base">/api/externa/v1</code> (precedido do domínio do sistema). Só o método GET; outros métodos respondem 405.</p>
+              <table class="tabela-saida api-externa-tabela">
+                <thead><tr><th>Rota</th><th>O que devolve</th></tr></thead>
+                <tbody>
+                  <tr><td><code>GET /api/externa/v1/clientes</code></td><td>Clientes ativos (sem churn), por nome. Resposta: <code>{"ok": true, "total": N, "clientes": [...]}</code>.</td></tr>
+                  <tr><td><code>GET /api/externa/v1/clientes?fase=ongoing</code></td><td>Filtra pela fase atual: <code>implantacao</code> | <code>onboarding</code> | <code>ongoing</code>. Outro valor dá 400.</td></tr>
+                  <tr><td><code>GET /api/externa/v1/clientes?incluir_churn=1</code></td><td>Inclui os clientes cancelados (<code>em_churn: true</code>). Pode ser combinado com <code>fase</code>.</td></tr>
+                  <tr><td><code>GET /api/externa/v1/clientes/&lt;idcentral&gt;</code></td><td>Um cliente pelo ID Central. Resposta: <code>{"ok": true, "cliente": {...}}</code>. Encontra também cliente cancelado, mesmo sem <code>incluir_churn</code> (vem com <code>em_churn: true</code>).</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="ficha-painel api-externa-doc">
+              <h3>Autenticação</h3>
+              <p class="placeholder">Mande a chave em um destes cabeçalhos:</p>
+              <pre class="api-externa-codigo">Authorization: Bearer &lt;chave&gt;
+X-API-Key: &lt;chave&gt;</pre>
+              <p class="api-externa-aviso"><strong>A chamada deve partir do servidor do outro sistema, nunca do navegador.</strong> Chamada feita pelo navegador (JavaScript na página) deixa a chave visível para qualquer pessoa que abra as ferramentas de desenvolvedor.</p>
+            </div>
+
+            <div class="ficha-painel api-externa-doc">
+              <h3>Exemplo</h3>
+              <div class="api-externa-exemplo">
+                <pre class="api-externa-codigo" id="api-externa-curl"></pre>
+                <button type="button" id="api-externa-copiar" class="btn-secondary">Copiar</button>
+              </div>
+            </div>
+
+            <div class="ficha-painel api-externa-doc">
+              <h3>Campos devolvidos</h3>
+              <p class="placeholder">Cada cliente vem com estes campos. A lista é lida do próprio código da API, então está sempre atualizada.</p>
+              <table class="tabela-saida api-externa-tabela">
+                <thead><tr><th>Campo</th><th>Tipo</th><th>Descrição</th></tr></thead>
+                <tbody id="api-externa-campos"></tbody>
+              </table>
+              <p class="placeholder">Ficam fora de propósito: valores financeiros, contato do decisor, dados crus da planilha de CS e marcos.</p>
+            </div>
+
+            <div class="ficha-painel api-externa-doc">
+              <h3>Erros</h3>
+              <table class="tabela-saida api-externa-tabela">
+                <thead><tr><th>Código</th><th>Significado</th></tr></thead>
+                <tbody>
+                  <tr><td><code>400</code></td><td>Filtro inválido (ex.: <code>fase</code> diferente de implantacao, onboarding ou ongoing).</td></tr>
+                  <tr><td><code>401</code></td><td>Chave ausente ou inválida.</td></tr>
+                  <tr><td><code>404</code></td><td>Nenhum cliente com esse ID Central (ou rota inexistente).</td></tr>
+                  <tr><td><code>405</code></td><td>Método diferente de GET — a API é só de leitura.</td></tr>
+                  <tr><td><code>503</code></td><td>API desligada: nenhuma chave configurada no servidor.</td></tr>
+                </tbody>
+              </table>
+              <p class="placeholder">Em todo erro a resposta é <code>{"ok": false, "error": "mensagem"}</code>.</p>
+            </div>
+
+            <div class="ficha-painel api-externa-doc">
+              <h3>Dar ou cortar acesso</h3>
+              <ol class="api-externa-passos">
+                <li>Gere uma chave nova para o sistema: <code>python -c "import secrets; print(secrets.token_urlsafe(32))"</code></li>
+                <li>No Render, edite a variável <code>API_EXTERNA_CHAVES</code> no formato <code>nome:chave,nome2:chave2</code> (uma chave por sistema; o nome aparece no log de cada chamada).</li>
+                <li>Para cortar o acesso, tire o par <code>nome:chave</code> do sistema da variável. Sem nenhum par, a API fica desligada (503).</li>
+                <li>Mande a chave ao responsável pelo outro sistema por um canal privado — nunca em grupo, e-mail aberto ou planilha.</li>
+              </ol>
+            </div>
+
+            <div class="ficha-painel api-externa-doc">
+              <h3>Pedir um campo novo</h3>
+              <p class="placeholder">Peça à administração do sistema informando o campo, para que o outro sistema precisa dele e quem vai consumi-lo. Campo novo é só acrescentado, sem quebrar quem já usa; renomear ou remover um campo exige uma versão nova (<code>/v2</code>).</p>
+            </div>
           </div>
         </div>
 

@@ -1,4 +1,5 @@
 /  [GET]  paginas.index
+/api/admin/api-externa  [GET]  api_externa_painel.painel_api_externa
 /api/admin/urs/importar  [POST]  urs.importar_urs
 /api/admin/urs/importar/<job_id>  [GET]  urs.status_importacao_urs
 /api/admin/urs/sem-cliente  [GET]  urs.bases_sem_cliente
@@ -233,6 +234,8 @@
 /api/equipe/<usuario_id>  [GET]  equipe.api_perfil_equipe
 /api/equipe/<usuario_id>/foto  [GET]  equipe.api_foto_equipe
 /api/exportar-excel  [POST]  ferramentas.exportar_excel
+/api/externa/v1/clientes  [GET]  api_externa.listar_clientes
+/api/externa/v1/clientes/<idcentral>  [GET]  api_externa.buscar_cliente
 /api/fabricantes  [GET]  ferramentas.listar_fabricantes
 /api/fabricantes  [POST]  ferramentas.criar_fabricante
 /api/fabricantes/<fabricante_id>  [DELETE]  ferramentas.excluir_fabricante

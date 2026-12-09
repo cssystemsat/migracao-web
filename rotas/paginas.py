@@ -214,6 +214,9 @@ def tela_minha_conta():
     return _renderizar_shell()
 
 
+CONFIG_INTEGRACOES_SUBABAS = ("urs", "bases-sem-cliente", "api")
+
+
 @bp.route("/configuracoes")
 @bp.route("/configuracoes/<sub>")
 @bp.route("/configuracoes/<sub>/<sub2>")
@@ -223,9 +226,15 @@ def tela_configuracoes(sub=None, sub2=None):
     # pra barrar acesso direto pela URL). <sub> (admin/integracoes/templates)
     # nem precisa ser validado aqui — mesmo racional de /ferramentas/<sub>,
     # quem decide o conteúdo é o JS lendo o path (ver CONFIG_PAINEIS_VALIDOS).
-    # <sub2>: sub-aba de Templates (objetivos/perfis-acesso, 2026-12-09).
+    # <sub2>: área de Templates (objetivos/perfis-acesso) ou de Integrações
+    # (urs/bases-sem-cliente/api), 2026-12-09.
     if not _sou_admin():
         return redirect(url_for("paginas.index"))
+    # Integrações (2026-12-09): tela de escolha + uma área por sub-endereço;
+    # sub inválido volta para a escolha (mesma lista do JS,
+    # CONFIG_INTEGRACOES_SUBABAS em static/js/config-integracoes.js).
+    if sub == "integracoes" and sub2 is not None and sub2 not in CONFIG_INTEGRACOES_SUBABAS:
+        return redirect("/configuracoes/integracoes")
     return _renderizar_shell()
 
 

@@ -2493,3 +2493,48 @@ com a lista dos deploys.
   fora: já é só adm, e adm vê tudo.
 - **JSONB com variante JSON:** Postgres usa JSONB; SQLite (testes e servidor
   local) usa JSON, para os testes continuarem rodando sem Postgres.
+
+## 2026-12-09 — API externa de clientes (somente leitura)
+
+Pedido da usuária: uma API para enviar as informações do sistema para outros
+lugares. Escopo confirmado com ela: o consumidor é **outro sistema interno**,
+ele **busca** os dados (não há webhook), só **cadastro/fase do cliente** e
+**somente leitura**.
+
+- **Chave por sistema em variável de ambiente** (`API_EXTERNA_CHAVES`), e não
+  tabela nem tela de gestão: é a solução mais simples para poucos
+  consumidores internos. Se aparecerem muitos consumidores ou a necessidade
+  de criar/revogar chave pela tela, migrar para tabela.
+- **Contrato próprio e versionado** (`/api/externa/v1`), separado do dict
+  usado pelas telas: mudar a interface não pode quebrar a integração.
+- **Fora do contrato**, de propósito: valor de contrato e da UR, contato do
+  decisor, linha crua da planilha de CS e marcos. Entram só se um consumidor
+  precisar e a usuária liberar.
+- **Cliente com churn fica fora da lista por padrão**, igual ao resto do
+  sistema (decisão de 2026-11-30); `incluir_churn=1` traz os cancelados e a
+  busca por IdCentral sempre encontra o cliente.
+- **Sem chave configurada a API responde 503** (desligada), em vez de ficar
+  aberta. O teste de fumaça roda com uma chave configurada.
+
+## 2026-12-09 — Integrações dividida em áreas + documentação da API
+
+Pedido da usuária, antes do commit da API externa: Configurações →
+Integrações passa a ter tela de escolha com cards (mesmo padrão de
+Templates), cada área com URL própria — URs, Bases SSX sem cliente e API.
+
+- **URs e Bases sem cliente só mudaram de lugar**, sem mudança de
+  comportamento. Antes, abrir Integrações já carregava a lista de bases;
+  agora ela carrega ao abrir a área dela.
+- **Área inexistente volta para a escolha** (o servidor redireciona
+  `/configuracoes/integracoes/<qualquer>` e o JS faz o mesmo). Em Templates
+  o comportamento antigo foi mantido como estava (a usuária pediu para não
+  mexer em Templates); só a validação da área virou uma função comum
+  (`subAreaConfigValida`), com o mesmo resultado para Templates.
+- **Campos da documentação vêm da mesma constante da API**
+  (`clientes_sql.CAMPOS_API_EXTERNA`), para a documentação nunca ficar
+  desatualizada.
+- **O painel mostra só os nomes dos sistemas com acesso, nunca as chaves**,
+  e não gerencia chaves: elas continuam só na variável de ambiente.
+- **Endpoint do painel fora de `/api/externa/`** (`/api/admin/api-externa`),
+  com login e só admin: o prefixo da API é liberado do login, então nada
+  interno pode ficar nele.

@@ -11,6 +11,7 @@ falhar, mesmo que o app trate a exceção.
 Threads de segundo plano disparadas pelas rotas (sync Wootric, prazos de
 tarefas) não são iniciadas.
 """
+import os
 import socket
 import threading
 import requests
@@ -99,6 +100,8 @@ class FumacaTest(unittest.TestCase):
             patch.object(planilha_migracao, "_servico_drive", MagicMock(name="drive")),
             patch.object(wootric_api, "buscar_respostas_desde", MagicMock(return_value=[])),
             patch.object(ssxdesk_api, "listar_chamados_por_idcentral", MagicMock(return_value=[])),
+            # API externa ligada (sem chave ela responde 503 de propósito).
+            patch.dict(os.environ, {"API_EXTERNA_CHAVES": "fumaca:chave-fumaca"}),
             # Rede: qualquer conexão de verdade derruba o teste.
             patch.object(socket.socket, "connect", _sem_rede),
             patch.object(socket, "create_connection", _sem_rede),

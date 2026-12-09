@@ -442,3 +442,35 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
 .perfil-acesso-erro { margin: 0; color: #b91c1c; font-size: 0.82rem; }
 .perfil-acesso-card-desc { margin: var(--esp-1) 0 0; }
 #perfis-acesso-mensagem.erro { color: #b91c1c; }
+
+/* Configurações → Integrações (2026-12-09): cards da tela de escolha, mesmo
+   visual dos cards de Configurações/Templates. */
+.card-config-int-urs,
+.card-config-int-bases,
+.card-config-int-api { padding-right: 26px; }
+.card-config-int-urs { --accent-card: var(--violeta); }
+.card-config-int-bases { --accent-card: var(--laranja); }
+.card-config-int-api { --accent-card: var(--turquesa); }
+.card-config-int-urs .area-card-titulo,
+.card-config-int-bases .area-card-titulo,
+.card-config-int-api .area-card-titulo { color: var(--accent-card); }
+
+/* Integrações → API: documentação da API externa. */
+.api-externa-doc code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85em; }
+.api-externa-status { padding: var(--esp-3) var(--esp-4); border-radius: var(--radius); border: 1px solid var(--cinza-200); }
+.api-externa-status.ligada { border-color: var(--verde-escuro); }
+.api-externa-status.ligada strong { color: var(--verde-escuro); }
+.api-externa-status.desligada strong { color: var(--vermelho); }
+.api-externa-tabela { margin: var(--esp-2) 0 var(--esp-3); }
+.api-externa-tabela td { vertical-align: top; }
+.api-externa-codigo {
+  margin: var(--esp-2) 0; padding: var(--esp-3); border-radius: var(--radius);
+  background: var(--cinza-100); border: 1px solid var(--cinza-200);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85rem;
+  white-space: pre-wrap; word-break: break-all;
+}
+.api-externa-exemplo { display: flex; align-items: flex-start; gap: var(--esp-3); }
+.api-externa-exemplo .api-externa-codigo { flex: 1; margin: 0; }
+.api-externa-exemplo > button { width: auto; margin: 0; flex-shrink: 0; }
+.api-externa-aviso { margin: var(--esp-3) 0 0; padding: var(--esp-3); border-left: 3px solid var(--vermelho); background: var(--cinza-100); border-radius: var(--radius); }
+.api-externa-passos { margin: 0; padding-left: var(--esp-5); display: grid; gap: var(--esp-2); }

@@ -218,6 +218,47 @@
   `Sem rastreador` e `Cancelado` são excluídos dos totais e percentuais; as
   linhas permanecem armazenadas e disponíveis na tabela.
 - **SMS Market** — envio de comando em massa aos rastreadores.
+- **API externa (saída)** (`rotas/api_externa.py`) — outros sistemas
+  internos da Systemsat leem o cadastro de clientes deste sistema. Somente
+  leitura, sem sessão de usuário, autenticada por chave
+  (`Authorization: Bearer <chave>` ou `X-API-Key: <chave>`). Chaves em
+  `API_EXTERNA_CHAVES` (`nome:chave,nome2:chave2`), uma por sistema
+  consumidor; o nome aparece no log de cada chamada, e revogar uma chave é
+  tirar o par da variável. Endpoints (v1):
+  - `GET /api/externa/v1/clientes` — clientes ativos, ordenados por nome.
+    Filtros opcionais: `fase=implantacao|onboarding|ongoing` e
+    `incluir_churn=1`.
+  - `GET /api/externa/v1/clientes/<idcentral>` — um cliente, inclusive
+    cancelado (`em_churn: true`).
+
+  Campos do contrato: constante `clientes_sql.CAMPOS_API_EXTERNA` (campo,
+  tipo, descrição, extrator) — **fonte única**: a API monta a resposta a
+  partir dela e o painel de documentação lista dela. Hoje: id, idcentral,
+  codigo_idcentral, base_ssx, nome, cnpj, estado, cidade, data_entrada,
+  fase, fase_rotulo, tem_implantacao, implantado, implantado_em, csm,
+  implantador, vendedor, em_churn, ultima_atualizacao. O contrato é
+  separado do `_cliente_para_dict` interno de propósito: mudar a tela não
+  pode quebrar quem consome. Campo novo só se acrescenta; renomear ou
+  remover exige `/v2`. Ficam fora: valores financeiros, contato do decisor,
+  dados crus da planilha de CS e marcos.
+
+  Segurança: chave comparada com `hmac.compare_digest` (contra todas as
+  chaves, sem sair no primeiro acerto); o log registra método, caminho (sem
+  query string) e o NOME do sistema, nunca a chave; mensagens de erro não
+  ecoam a chave recebida; resposta com `Cache-Control: no-store`.
+  `app.exigir_login_app` libera do login só o prefixo exato `/api/externa/`
+  (`api_externa.PREFIXO`); a proteção é o `before_request` do blueprint.
+  Por isso **nenhuma rota interna pode morar nesse prefixo** — há teste que
+  falha se uma rota de outro blueprint aparecer lá. Método diferente de GET
+  dá 405 (o Flask responde antes do `before_request`, sem tocar no banco).
+  Cliente em churn buscado pelo ID Central aparece mesmo sem
+  `incluir_churn` (com `em_churn: true`); na lista, só com `incluir_churn=1`.
+
+  Painel de documentação: `GET /api/admin/api-externa` (blueprint
+  `api_externa_painel`, com login e só admin, fora do prefixo) devolve
+  `ligada`, `sistemas` (só os NOMES de `API_EXTERNA_CHAVES`), `base`,
+  `fases` e `campos`. Tela em Configurações → Integrações → API
+  (`static/js/config-integracoes.js`).
 - **API de Integrações do ssxdesk** (`ssxdesk_api.py`) — chamados de suporte
   do cliente, buscados pelo IdCentral (bloco "Chamados abertos" na Visão
   Geral da Ficha + sub-aba Suporte do Histórico). Chave fixa
@@ -510,6 +551,11 @@ aplicação.
     Minha senha, Minha Conta, Central de tarefas e ajuste da foto de
     perfil. A partida do app usa `configPainelAtual` daqui (via
     `destinoVoltar`).
+  - `static/js/config-integracoes.js` — Configurações → Integrações: tela
+    de escolha e áreas (urs | bases-sem-cliente | api, ver
+    `CONFIG_INTEGRACOES_SUBABAS`) e o painel de documentação da API
+    externa. `subAreaConfigValida` (navegacao.js) valida a área de
+    Templates e de Integrações em `/configuracoes/<painel>/<área>`.
   - `static/js/quebra-string.js` — tela do Quebra-String (decodificação
     de pacotes de rastreador) e os protocolos GT06, J-R12 (String, Zip,
     JSON) e Suntech Normal (texto); `formatarNumeroBR` e
@@ -584,6 +630,9 @@ aplicação.
 - `SSXDESK_API_KEY` é opcional: sem ela, o bloco de chamados da Ficha
   simplesmente mostra "não foi possível carregar" (ver `ssxdesk_api.py`) —
   não derruba o resto do app.
+- `API_EXTERNA_CHAVES` é opcional: sem ela, a API externa
+  (`/api/externa/v1/...`) fica desligada e responde 503. Gerar cada chave
+  com `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
 - `WOOTRIC_CLIENT_ID`/`WOOTRIC_CLIENT_SECRET` são opcionais, mesmo padrão:
   sem elas, o bloco "Avaliações NPS" da Ficha mostra "não foi possível
   carregar" (ver `wootric_api.py`) — não derruba o resto do app.

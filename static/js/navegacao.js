@@ -364,13 +364,24 @@ function resolverCaminho(caminho) {
   if (mEquipe) return { tela: "equipe", usuarioId: decodeURIComponent(mEquipe[1]) };
   const mFerramentas = caminho.match(/^\/ferramentas\/([^/]+)$/);
   if (mFerramentas && FERRAMENTAS_SUBTELAS[mFerramentas[1]]) return { tela: "ferramentas", sub: mFerramentas[1] };
-  // /configuracoes/<painel> e, só em Templates, /configuracoes/templates/<sub-aba>.
+  // /configuracoes/<painel> e, em Templates e Integrações, /configuracoes/<painel>/<área>.
   const mConfig = caminho.match(/^\/configuracoes\/([^/]+)(?:\/([^/]+))?$/);
   if (mConfig && CONFIG_PAINEIS_VALIDOS.includes(mConfig[1])) {
-    const sub2 = mConfig[1] === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(mConfig[2]) ? mConfig[2] : undefined;
+    const sub2 = subAreaConfigValida(mConfig[1], mConfig[2]) || undefined;
     if (!mConfig[2] || sub2) return { tela: "configuracoes", sub: mConfig[1], sub2 };
+    // Integrações: área inválida volta pra tela de escolha.
+    if (mConfig[1] === "integracoes") return { tela: "configuracoes", sub: "integracoes" };
   }
   return { tela: TELA_POR_CAMINHO_RAIZ[caminho] || TELA_INICIAL };
+}
+
+// Área dentro de um painel de Configurações (/configuracoes/<painel>/<área>):
+// Templates (CONFIG_TEMPLATES_SUBABAS, perfis-acesso.js) e Integrações
+// (CONFIG_INTEGRACOES_SUBABAS, config-integracoes.js). Null = tela de escolha.
+function subAreaConfigValida(painel, sub2) {
+  if (painel === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(sub2)) return sub2;
+  if (painel === "integracoes" && CONFIG_INTEGRACOES_SUBABAS.includes(sub2)) return sub2;
+  return null;
 }
 
 // Rastreia a tela atual só pra saber quando a navegação está SAINDO da
@@ -626,9 +637,10 @@ function irParaTela(tela, opcoes) {
 
   const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
   const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
-  // Área de Configurações → Templates (objetivos | perfis-acesso); sem ela,
-  // /configuracoes/templates mostra a escolha entre as duas.
-  const novoSubTemplates = novoSubConfig === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(opcoes.sub2) ? opcoes.sub2 : null;
+  // Área de Configurações → Templates (objetivos | perfis-acesso) ou
+  // Integrações (urs | bases-sem-cliente | api); sem ela, o painel mostra a
+  // tela de escolha.
+  const novoSub2Config = subAreaConfigValida(novoSubConfig, opcoes.sub2);
   const abaFichaSolicitada = tela === "ficha"
     ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (fichaAbaAtual || "geral"))
     : null;
@@ -705,7 +717,7 @@ function irParaTela(tela, opcoes) {
       : tela === "equipe" && opcoes.usuarioId ? `/equipe/${encodeURIComponent(opcoes.usuarioId)}`
       : novoSub ? `/ferramentas/${novoSub}`
       : tela === "configuracoes" && novoSubConfig !== "inicio"
-        ? `/configuracoes/${novoSubConfig}${novoSubTemplates ? `/${novoSubTemplates}` : ""}`
+        ? `/configuracoes/${novoSubConfig}${novoSub2Config ? `/${novoSub2Config}` : ""}`
       : (CAMINHO_POR_TELA[tela] || "/");
     if (window.location.pathname !== caminho) {
       history.pushState({
@@ -713,7 +725,7 @@ function irParaTela(tela, opcoes) {
         idcentral: opcoes.idcentral,
         usuarioId: tela === "equipe" ? (opcoes.usuarioId || undefined) : undefined,
         sub: naFicha ? abaFichaSolicitada : (tela === "configuracoes" ? novoSubConfig : novoSub),
-        sub2: novoSubTemplates || undefined,
+        sub2: novoSub2Config || undefined,
         origem: naFicha ? fichaOrigem : undefined,
         indiceHistoricoApp: indiceHistoricoApp + 1,
       }, "", caminho);
@@ -760,7 +772,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
   if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
   if (tela === "notificacoes") carregarPaginaNotificacoes();
-  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSubTemplates);
+  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config);
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
 }
 
@@ -798,6 +810,8 @@ function destinoVoltar() {
   if (telaNavAtual === "configuracoes") {
     // Área de um tipo de template volta pra escolha de Templates.
     if (configPainelAtual === "templates" && configTemplatesSubAtual) return { tela: "configuracoes", sub: "templates" };
+    // Mesmo para uma área de Integrações (urs/bases-sem-cliente/api).
+    if (configPainelAtual === "integracoes" && configIntegracoesSubAtual) return { tela: "configuracoes", sub: "integracoes" };
     return configPainelAtual !== "inicio" ? { tela: "configuracoes", sub: "inicio" } : { tela: TELA_INICIAL };
   }
   return null;

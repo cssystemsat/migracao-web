@@ -21,7 +21,7 @@ from rotas.comum import (
 # antigos de scripts/migracoes_unicas/ leem app.db.
 from rotas.comum import db  # noqa: F401
 from rotas import (
-    app_personalizado, atualizacoes, clientes, contatos, conversores, crm, dashboard, equipe, evolucao, ferramentas,
+    api_externa, app_personalizado, atualizacoes, clientes, contatos, conversores, crm, dashboard, equipe, evolucao, ferramentas,
     implantacao, meu_painel, migracao, paginas, perfis_acesso, urs, usuarios,
 )
 
@@ -76,6 +76,10 @@ def _sessao_login_app(usuario_doc):
 @app.before_request
 def exigir_login_app():
     if request.endpoint in ("login_app", "logout_app", "static"):
+        return
+    # API externa: sem sessão — autentica por chave no próprio blueprint
+    # (rotas/api_externa.py).
+    if request.path.startswith(api_externa.PREFIXO):
         return
     if not session.get("app_ok"):
         return redirect(url_for("login_app"))
@@ -293,6 +297,8 @@ app.register_blueprint(meu_painel.bp)
 app.register_blueprint(app_personalizado.bp)
 app.register_blueprint(atualizacoes.bp)
 app.register_blueprint(perfis_acesso.bp)
+app.register_blueprint(api_externa.bp)
+app.register_blueprint(api_externa.bp_painel)
 
 
 @app.cli.command("importar-saude-planilha")

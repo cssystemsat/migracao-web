@@ -2,6 +2,16 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-09-api-externa",
+      "data": "2026-12-09",
+      "titulo": "API para outros sistemas e Integrações em áreas",
+      "itens": [
+        "Nova API de leitura: outros sistemas internos da Systemsat podem consultar o cadastro de clientes (ID Central, fase, responsáveis, churn), com chave de acesso.",
+        "Configurações > Integrações agora abre uma escolha com três áreas: URs, Bases SSX sem cliente e API.",
+        "A área API traz a documentação para quem vai integrar: endereços, campos, erros e exemplo pronto para copiar."
+      ]
+    },
+    {
       "id": "2026-12-09-perfis-acesso",
       "data": "2026-12-09",
       "titulo": "Perfis de acesso por aba",

@@ -209,6 +209,78 @@ def buscar_cliente_por_idcentral(idcentral):
         return _cliente_para_dict(c) if c else None
 
 
+def _fase_atual_chave(c):
+    """"implantacao"/"onboarding"/"ongoing" — mesma regra de
+    fase_atual_do_cliente (flags_sql.fases_supervisao_do_cliente)."""
+    if c.estagio != "ongoing" and c.tem_implantacao is not False and not c.implantado:
+        return "implantacao"
+    return c.estagio or "onboarding"
+
+
+# Contrato da API externa v1 (rotas/api_externa.py): (campo, tipo, descrição,
+# como extrair). FONTE ÚNICA — a API monta a resposta a partir daqui e o
+# painel de documentação (Configurações → Integrações → API) lista daqui,
+# então a documentação nunca fica desatualizada. Campo novo: só acrescentar;
+# renomear/remover exige /v2. `x` = {"fase": ..., "em_churn": ...}.
+CAMPOS_API_EXTERNA = (
+    ("id", "inteiro", "Id interno do cliente neste sistema.", lambda c, x: c.id),
+    ("idcentral", "texto", "ID Central (único por cliente).", lambda c, x: c.idcentral),
+    ("codigo_idcentral", "texto", "Código do ID Central usado por ssxdesk/Wootric (vazio se não houver).",
+     lambda c, x: c.codigo_idcentral or ""),
+    ("base_ssx", "texto", "Base do cliente na SSX (vazio se não houver).", lambda c, x: c.base_ssx or ""),
+    ("nome", "texto", "Nome do cliente (central).", lambda c, x: c.cliente),
+    ("cnpj", "texto", "CNPJ, só dígitos (vazio se não cadastrado).", lambda c, x: c.cnpj or ""),
+    ("estado", "texto", "UF do cliente.", lambda c, x: c.estado),
+    ("cidade", "texto", "Cidade do cliente.", lambda c, x: c.cidade),
+    ("data_entrada", "texto (AAAA-MM-DD)", "Data de entrada do cliente.", lambda c, x: c.data_entrada),
+    ("fase", "texto", "Fase atual: implantacao | onboarding | ongoing.", lambda c, x: x["fase"]),
+    ("fase_rotulo", "texto", "Fase atual para exibir: Implantação | Onboarding | Ongoing.",
+     lambda c, x: ROTULOS_FASE.get(x["fase"], x["fase"])),
+    ("tem_implantacao", "booleano", "Cliente passou (ou passa) pela Implantação.",
+     lambda c, x: bool(c.tem_implantacao)),
+    ("implantado", "booleano", "Implantação concluída.", lambda c, x: bool(c.implantado)),
+    ("implantado_em", "texto (AAAA-MM-DD)", "Data em que foi marcado como implantado (vazio se não).",
+     lambda c, x: c.implantado_em),
+    ("csm", "texto", "Nome do CSM responsável.", lambda c, x: c.csm_nome),
+    ("implantador", "texto", "Nome do implantador.", lambda c, x: c.implantador_nome),
+    ("vendedor", "texto", "Nome do consultor comercial.", lambda c, x: c.vendedor_nome),
+    ("em_churn", "booleano", "Cliente cancelado (churn registrado).", lambda c, x: x["em_churn"]),
+    ("ultima_atualizacao", "texto (data/hora)", "Data da última ação registrada no cliente.",
+     lambda c, x: c.ultima_acao_data),
+)
+
+
+def campos_api_externa():
+    """Campos do contrato para documentação: [{campo, tipo, descricao}]."""
+    return [{"campo": n, "tipo": t, "descricao": d} for n, t, d, _ in CAMPOS_API_EXTERNA]
+
+
+def _cliente_api_externa(c, em_churn):
+    x = {"fase": _fase_atual_chave(c), "em_churn": em_churn}
+    return {nome: extrair(c, x) for nome, _, _, extrair in CAMPOS_API_EXTERNA}
+
+
+def listar_clientes_api_externa(incluir_churn=False, fase=None):
+    with obter_sessao_leitura() as sessao:
+        em_churn = {cid for (cid,) in sessao.query(ClienteChurn.cliente_id)}
+        consulta = sessao.query(Cliente)
+        if not incluir_churn:
+            consulta = consulta.filter(_filtro_ativo())
+        lista = [_cliente_api_externa(c, c.id in em_churn) for c in consulta.order_by(Cliente.cliente)]
+    if fase:
+        lista = [c for c in lista if c["fase"] == fase]
+    return lista
+
+
+def buscar_cliente_api_externa(idcentral):
+    with obter_sessao_leitura() as sessao:
+        c = sessao.query(Cliente).filter(Cliente.idcentral == idcentral).first()
+        if not c:
+            return None
+        churn = sessao.query(ClienteChurn.cliente_id).filter(ClienteChurn.cliente_id == c.id).first()
+        return _cliente_api_externa(c, churn is not None)
+
+
 def buscar_cliente_por_idcentral_wootric(idcentral_resposta):
     """Caminho inverso de `listar_avaliacoes_wootric_cliente` (que busca na
     Wootric por `codigo_idcentral or idcentral`) — aqui a Wootric já mandou o
