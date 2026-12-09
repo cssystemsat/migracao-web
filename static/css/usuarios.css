@@ -300,7 +300,7 @@
 .minha-senha-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius); background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.85rem; line-height: 1.45; }
 .usuario-tag-senha-provisoria { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 600; }
 .modal-usuario #usuarios-lote-painel .form-credencial-botoes { flex-wrap: wrap; }
-.usuario-modal-corpo { display: grid; grid-template-columns: 180px 1fr; min-height: 420px; }
+.usuario-modal-corpo { display: grid; grid-template-columns: 180px 1fr; min-height: 480px; }
 .usuario-modal-nav {
   display: flex; flex-direction: column; gap: var(--esp-1);
   padding: var(--esp-4) var(--esp-3); border-right: 1px solid var(--cinza-300);
@@ -312,7 +312,7 @@
 }
 .usuario-modal-nav-item:hover { color: var(--azul); }
 .usuario-modal-nav-item.ativo { color: var(--azul); font-weight: 600; box-shadow: inset 3px 0 0 var(--azul); }
-.usuario-modal-conteudo { padding: var(--esp-4) var(--esp-5); overflow: auto; max-height: calc(72vh / var(--ui-zoom)); }
+.usuario-modal-conteudo { padding: var(--esp-4) var(--esp-5); overflow: auto; max-height: calc(80vh / var(--ui-zoom)); }
 .form-usuario { display: flex; flex-direction: column; gap: var(--esp-5); }
 .usuario-secao { display: flex; flex-direction: column; gap: var(--esp-2); }
 .usuario-secao + .usuario-secao { padding-top: var(--esp-4); border-top: 1px solid var(--cinza-300); }

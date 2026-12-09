@@ -232,7 +232,8 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 
 /* Modal de usuário (2026-12-05): barra lateral + seções com rótulo.
    Espaçamento pela escala --esp-*. */
-.modal-usuario-largo { width: min(760px, calc(96vw / var(--ui-zoom))); }
+/* max-width: none — o .modal base trava em 544px e a largura abaixo nunca valia (2026-12-09). */
+.modal-usuario-largo { width: min(760px, calc(96vw / var(--ui-zoom))); max-width: none; }
 .usuario-grade { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3) var(--esp-4); }
 .btn-icone:hover { background: var(--cinza-100, #f3f4f6); }
 .crm-clientes-transferir-modo { width: 32px; height: 32px; flex-shrink: 0; }
