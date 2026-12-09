@@ -492,7 +492,8 @@ não significa implantado; a passagem pra Ongoing é manual).
   controlados pelo CS, e não definem mais quem é implantado. Ver
   HISTORICO_DECISOES.md.
 - Coluna **Implantador** (era "Responsável", 2026-12-09) na tabela da
-  Implantação e na lista de implantados: mostra sempre o implantador do
+  Implantação, na lista de implantados e no card da aba Implantação da
+  Ficha: mostra sempre o implantador do
   cliente, mesmo depois de implantado — não troca para o CS atual. Sem
   implantador cadastrado, "-". Os cards do kanban de marcos continuam com o
   responsável exibido (implantador durante a implantação, CS depois).

@@ -2,6 +2,14 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-09-implantador-na-implantacao",
+      "data": "2026-12-09",
+      "titulo": "Implantação mostra quem implantou o cliente",
+      "itens": [
+        "Na aba Implantação da ficha, na lista de Implantação e na lista de clientes implantados, o campo agora se chama Implantador e mostra quem fez a implantação, mesmo depois de o cliente ser marcado como implantado (antes aparecia o CS atual)."
+      ]
+    },
+    {
       "id": "2026-12-09-sistema-nao-trava",
       "data": "2026-12-09",
       "titulo": "O sistema não trava mais enquanto outra tela demora",

@@ -2878,7 +2878,9 @@ function construirFichaImplantacao(implantacao, migracao) {
     valorEtapa.append(" ", linkOnboarding);
   }
   grid.appendChild(itemEtapa);
-  grid.appendChild(criarInfoItem("Responsável", responsavelExibido(implantacao)));
+  // Aba Implantação mostra sempre o implantador, mesmo depois de implantado —
+  // não troca para o CS atual (2026-12-09).
+  grid.appendChild(criarInfoItem("Implantador", implantacao.implantador || "-"));
   const itemScore = criarInfoItem("Score de implantação", "Carregando...");
   grid.appendChild(itemScore);
   fetch(`/api/clientes/${implantacao.id}/diagnostico-prontidao`)
