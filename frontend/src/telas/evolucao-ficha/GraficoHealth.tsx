@@ -58,8 +58,8 @@ export function GraficoHealth({ clienteId, recarga = 0 }: { clienteId: number; r
   ) : null;
 
   let corpo;
-  if (estado.tipo === "carregando") corpo = <EstadoEvolucao texto="Carregando..." />;
-  else if (estado.tipo === "erro") corpo = <EstadoEvolucao texto="Não foi possível carregar a evolução do Health Score agora." />;
+  if (estado.tipo === "carregando") corpo = <EstadoEvolucao tipo="carregando" texto="Carregando..." />;
+  else if (estado.tipo === "erro") corpo = <EstadoEvolucao tipo="erro" texto="Não foi possível carregar a evolução do Health Score agora." />;
   else if (!estado.evolucao.registros.length) corpo = <EstadoEvolucao texto="Sem histórico ainda" />;
   else {
     const serie = prepararSerieHealth(estado.evolucao.registros);

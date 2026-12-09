@@ -1,0 +1,105 @@
+/* Card padrão (componente React frontend/src/componentes/Card.tsx), 2026-12-08.
+   Base visual = .ficha-painel; espaçamentos só pela escala --esp-*. */
+
+.cartao {
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: var(--esp-4);
+  min-width: 0;
+}
+.cartao-alerta { background: #fef2f2; border-color: #fecaca; }
+:root[data-theme="dark"] .cartao-alerta { background: rgba(185, 28, 28, 0.12); border-color: rgba(185, 28, 28, 0.45); }
+
+/* Topo: título + contador à esquerda; direita e ações empurradas pro fim. */
+.cartao-topo {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--esp-2) var(--esp-3);
+  margin-bottom: var(--esp-3);
+}
+.cartao-titulo {
+  display: flex; align-items: center; gap: var(--esp-2);
+  margin: 0; margin-right: auto;
+  font-size: 15px; line-height: 20px; font-weight: 600; color: var(--cinza-900);
+}
+.cartao-contador {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 20px; height: 20px; padding: 0 var(--esp-1);
+  border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700);
+  font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.cartao-direita {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3);
+  font-size: 12px; color: var(--cinza-500);
+}
+.cartao-acoes { display: flex; align-items: center; gap: var(--esp-2); }
+.cartao-acoes button { width: auto; margin: 0; }
+
+.cartao-corpo { min-width: 0; }
+
+.cartao-rodape {
+  margin-top: var(--esp-3); padding-top: var(--esp-3);
+  border-top: 1px solid var(--cinza-200);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3);
+}
+
+/* Estados (carregando/vazio/erro): mesmo texto discreto em todo card. */
+.cartao-estado { margin: 0; font-size: 0.85rem; color: var(--cinza-500); }
+.cartao-estado-grande { padding: var(--esp-5) 0; text-align: center; }
+
+/* Seções internas: rótulo em maiúsculas + meta; linha entre seções. */
+.cartao-secao + .cartao-secao {
+  margin-top: var(--esp-3); padding-top: var(--esp-3);
+  border-top: 1px solid var(--cinza-200);
+}
+.cartao-secao-topo {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2);
+  margin-bottom: var(--esp-2);
+}
+.cartao-secao-titulo {
+  font-size: 0.75rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--cinza-500);
+}
+.cartao-secao-direita { font-size: 12px; color: var(--cinza-500); }
+
+/* Métricas. */
+.cartao-metricas {
+  display: grid; gap: var(--esp-3);
+  grid-template-columns: repeat(var(--cartao-colunas, 3), minmax(0, 1fr));
+}
+.cartao-metrica { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.cartao-metrica-valor {
+  font-size: 1.25rem; line-height: 1.2; font-weight: 600; color: var(--cinza-900);
+  font-variant-numeric: tabular-nums;
+}
+.cartao-metrica-grande .cartao-metrica-valor { font-size: 2.25rem; line-height: 1; font-weight: 700; }
+.cartao-metrica-rotulo { font-size: 0.75rem; color: var(--cinza-500); }
+.cartao-metrica-bom .cartao-metrica-valor { color: var(--verde-escuro); }
+.cartao-metrica-atencao .cartao-metrica-valor { color: var(--amarelo); }
+.cartao-metrica-ruim .cartao-metrica-valor { color: var(--vermelho); }
+
+/* Itens de lista. */
+.cartao-item {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3);
+  width: 100%; margin: 0; padding: var(--esp-2) 0;
+  border: 0; border-top: 1px solid var(--cinza-200); background: none;
+  text-align: left; font: inherit; color: inherit;
+}
+.cartao-item:first-child { border-top: 0; padding-top: 0; }
+.cartao-item-clicavel { cursor: pointer; }
+.cartao-item-clicavel:hover .cartao-item-titulo { color: var(--azul); }
+.cartao-item-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cartao-item-titulo { font-weight: 500; color: var(--cinza-900); overflow-wrap: anywhere; }
+.cartao-item-sub { font-size: 0.8rem; color: var(--cinza-500); }
+.cartao-item-direita { flex-shrink: 0; font-size: 0.8rem; color: var(--cinza-500); }
+
+/* Link de rodapé/atalho. */
+.cartao-link {
+  width: auto; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; font-size: 0.85rem; font-weight: 500; color: var(--azul);
+}
+.cartao-link:hover { text-decoration: underline; }
+
+@media (max-width: 640px) {
+  .cartao-metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

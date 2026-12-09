@@ -72,8 +72,8 @@ export function GraficoUrs({ clienteId, periodo }: { clienteId: number; periodo:
   );
 
   let corpo;
-  if (estado.tipo === "carregando") corpo = <EstadoEvolucao texto="Carregando..." />;
-  else if (estado.tipo === "erro") corpo = <EstadoEvolucao texto="Não foi possível carregar a evolução das URs agora." />;
+  if (estado.tipo === "carregando") corpo = <EstadoEvolucao tipo="carregando" texto="Carregando..." />;
+  else if (estado.tipo === "erro") corpo = <EstadoEvolucao tipo="erro" texto="Não foi possível carregar a evolução das URs agora." />;
   else if (!estado.evolucao.pontos.length) corpo = <EstadoEvolucao texto="Sem histórico ainda" />;
   else {
     const serie = prepararSerieUrs(estado.evolucao.pontos);

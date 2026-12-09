@@ -1,0 +1,140 @@
+/* Visão Geral da Ficha em React (frontend/src/telas/visao-geral), 2026-12-08.
+   Cards = componente Card (static/css/cartao.css); aqui só o miolo de cada
+   um e o layout. Espaçamentos pela escala --esp-*. */
+
+.vg { display: flex; flex-direction: column; gap: var(--esp-5); }
+.vg-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-5); align-items: start; }
+.vg-coluna { display: flex; flex-direction: column; gap: var(--esp-5); min-width: 0; }
+.vg-tarefas-lista { min-width: 0; }
+.vg .ficha-evolucao .ficha-evolucao-bloco { margin-bottom: var(--esp-4); }
+@media (max-width: 900px) {
+  .vg-colunas { grid-template-columns: 1fr; }
+}
+
+/* Flag aberta: fundo e faixa esquerda na cor do nível. */
+.vg-flag { border-left-width: 4px; }
+.vg-flag-red { background: #fef2f2; border-color: #fca5a5; border-left-color: #dc2626; }
+.vg-flag-yellow { background: #fffbeb; border-color: #fcd34d; border-left-color: #d97706; }
+.vg-flag-black { background: #f4f4f5; border-color: #a1a1aa; border-left-color: #18181b; }
+:root[data-theme="dark"] .vg-flag-red { background: rgba(185, 28, 28, 0.12); }
+:root[data-theme="dark"] .vg-flag-yellow { background: rgba(217, 119, 6, 0.12); }
+:root[data-theme="dark"] .vg-flag-black { background: rgba(113, 113, 122, 0.15); }
+.vg-flag .cartao-titulo { font-size: 14px; }
+.vg-flag-problema { margin: 0; font-size: 0.85rem; color: var(--cinza-700); white-space: pre-wrap; }
+.vg-flag .cartao-rodape { justify-content: space-between; border-top-color: rgba(0, 0, 0, 0.08); }
+.vg-flag-responsavel { font-size: 0.8rem; color: var(--cinza-500); }
+.vg-flag-acoes { display: flex; gap: var(--esp-2); }
+.vg-flag-acoes button { margin: 0; }
+.vg-flag-historico {
+  display: flex; align-items: center; gap: var(--esp-2); margin: 0;
+  font-size: 0.85rem; color: var(--cinza-500);
+}
+
+/* Contatos essenciais: 4 colunas com divisória, avatar + rótulo + nome. */
+.vg-contatos-grade { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.vg-contato {
+  position: relative; display: flex; align-items: flex-start; gap: var(--esp-3); min-width: 0;
+  padding: 0 var(--esp-3);
+}
+.vg-contato:first-child { padding-left: 0; }
+.vg-contato + .vg-contato { border-left: 1px solid var(--cinza-200); }
+.vg-contato-avatar {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%; font-size: 12px; font-weight: 700;
+}
+.vg-contato-icone { display: inline-flex; }
+.vg-contato-icone svg { width: 16px; height: 16px; }
+.vg-contato-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vg-contato-rotulo { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--cinza-500); }
+.vg-contato-nome { font-weight: 600; color: var(--cinza-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vg-contato-nome.vazio { font-weight: 400; color: var(--cinza-500); }
+.vg-contato-detalhe { font-size: 0.8rem; color: var(--cinza-500); }
+.vg-contato-wpp {
+  margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; height: 26px; border-radius: 50%; color: #16a34a; background: #f0fdf4;
+}
+.vg-contato-wpp:hover { background: #dcfce7; }
+@media (max-width: 900px) {
+  .vg-contatos-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--esp-3); }
+  .vg-contato:nth-child(3) { padding-left: 0; border-left: 0; }
+}
+@media (max-width: 480px) {
+  .vg-contatos-grade { grid-template-columns: 1fr; }
+  .vg-contato { padding-left: 0; border-left: 0 !important; }
+}
+
+/* Progresso: marcos em barra de 5 segmentos. */
+.vg-marcos-barra { display: flex; gap: var(--esp-1); }
+.vg-marcos-seg { flex: 1; height: 6px; border-radius: 3px; background: var(--cinza-200); }
+.vg-marcos-seg.feito { background: var(--verde); }
+.vg-marcos-seg.atual { background: var(--azul); }
+.vg-marcos-seg.atual.atrasado { background: var(--vermelho); }
+.vg-marcos-linha {
+  display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2);
+  margin-top: var(--esp-2); font-size: 0.85rem; color: var(--cinza-700);
+}
+.vg-marcos-linha .atrasado { color: var(--vermelho); font-weight: 600; }
+.vg-progresso .stepper { margin: var(--esp-2) 0 0; }
+
+/* Listas (chamados, NPS). */
+.vg-lista { display: flex; flex-direction: column; }
+.vg-chamado + .vg-chamado .cartao-item { border-top: 1px solid var(--cinza-200); padding-top: var(--esp-2); }
+.vg-chamado:first-child .cartao-item { padding-top: 0; }
+.vg-chamado-meta { display: inline-flex; align-items: center; gap: var(--esp-2); }
+.vg-chamado-prioridade { width: 8px; height: 8px; border-radius: 50%; background: var(--cinza-500); }
+.vg-chamado-prioridade.urgente { background: var(--vermelho); }
+.vg-chamado-prioridade.alta { background: var(--laranja); }
+.vg-chamado-prioridade.media { background: var(--amarelo); }
+.vg-chamado-detalhe { display: flex; flex-direction: column; gap: var(--esp-1); padding-bottom: var(--esp-2); }
+.vg-chamado-info { font-size: 0.78rem; color: var(--cinza-500); }
+.vg-chamado-descricao { margin: 0; font-size: 0.85rem; color: var(--cinza-700); white-space: pre-wrap; }
+
+.vg-nps-item { padding: var(--esp-2) 0 var(--esp-2) var(--esp-3); border-left: 3px solid var(--cinza-300); }
+.vg-nps-item + .vg-nps-item { margin-top: var(--esp-2); }
+.vg-nps-promotor { border-left-color: var(--verde-escuro); }
+.vg-nps-neutro { border-left-color: var(--amarelo); }
+.vg-nps-detrator { border-left-color: var(--vermelho); }
+.vg-nps-topo { display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2); }
+.vg-nps-score { font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vg-nps-promotor .vg-nps-score { color: var(--verde-escuro); }
+.vg-nps-neutro .vg-nps-score { color: var(--amarelo); }
+.vg-nps-detrator .vg-nps-score { color: var(--vermelho); }
+.vg-nps-de { font-size: 0.75rem; font-weight: 600; opacity: 0.7; }
+.vg-nps-data { font-size: 0.78rem; color: var(--cinza-500); }
+.vg-nps-comentario { margin: var(--esp-1) 0 0; font-size: 0.85rem; color: var(--cinza-700); white-space: pre-wrap; }
+.vg-paginacao { display: flex; align-items: center; gap: var(--esp-3); font-size: 0.85rem; color: var(--cinza-500); }
+
+/* Health. */
+.vg-health-de { font-size: 0.85rem; font-weight: 500; color: var(--cinza-500); }
+.vg-health-porque { margin: var(--esp-3) 0 0; font-size: 0.85rem; line-height: 1.5; color: var(--cinza-700); }
+.vg-health-porque strong { color: var(--vermelho); }
+.vg-health-sem-dados { margin: var(--esp-2) 0 0; font-size: 0.78rem; color: var(--cinza-500); }
+
+/* URs. */
+.vg-data-antiga { color: var(--cinza-500); }
+.vg-urs-base { margin: 0; font-size: 0.9rem; color: var(--cinza-900); }
+.vg-urs-variacao { color: var(--cinza-500); }
+.vg-urs-variacao.sobe { color: var(--verde); }
+.vg-urs-variacao.desce { color: var(--vermelho); }
+.vg-aviso { margin: var(--esp-2) 0 0; font-size: 0.8rem; color: var(--vermelho); }
+.vg-periodos { display: inline-flex; border: 1px solid var(--cinza-200); border-radius: 6px; overflow: hidden; }
+.vg-periodos button {
+  width: auto; margin: 0; background: none; border: 0; padding: var(--esp-1) var(--esp-2);
+  font-size: 0.78rem; cursor: pointer; color: inherit;
+}
+.vg-periodos button + button { border-left: 1px solid var(--cinza-200); }
+.vg-periodos button.ativo { background: var(--brand); color: #fff; }
+.vg-urs .cartao-metricas + .vg-urs-barra-wrap { margin-top: var(--esp-3); }
+.vg-urs-barra-wrap { display: flex; align-items: center; gap: var(--esp-3); }
+.vg-urs-barra { flex: 1; display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--cinza-200); }
+.vg-urs-barra-real { background: var(--verde); }
+.vg-urs-barra-sem { background: var(--amarelo); }
+.vg-urs-pct-real { font-weight: 700; color: var(--verde); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vg-urs-legenda { margin: var(--esp-2) 0 0; font-size: 0.78rem; color: var(--cinza-500); }
+
+/* Dados cadastrais: grade rótulo/valor. */
+.vg-info-grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-3); margin: 0; }
+.vg-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.vg-info dt { font-size: 0.75rem; color: var(--cinza-500); }
+.vg-info dd { margin: 0; font-weight: 500; color: var(--cinza-900); overflow-wrap: anywhere; }
+.vg-info dd.vazio { font-weight: 400; color: var(--cinza-500); }

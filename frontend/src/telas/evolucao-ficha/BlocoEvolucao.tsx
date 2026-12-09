@@ -1,23 +1,17 @@
 import type { CSSProperties, ReactNode } from "react";
+import { Card, EstadoCard } from "../../componentes/Card";
 
-// Um gráfico da seção "Evolução": card padrão da Ficha (.ficha-painel), título
+// Um gráfico da seção "Evolução": Card padrão (componentes/Card.tsx), título
 // à esquerda e legenda/subtítulo à direita.
 export function BlocoEvolucao({ titulo, direita, children }: {
   titulo: string; direita?: ReactNode; children: ReactNode;
 }) {
-  return (
-    <section className="ficha-painel ficha-evolucao-bloco" aria-label={titulo}>
-      <div className="ficha-evolucao-topo">
-        <h3>{titulo}</h3>
-        {direita ? <div className="ficha-evolucao-direita">{direita}</div> : null}
-      </div>
-      {children}
-    </section>
-  );
+  return <Card titulo={titulo} direita={direita} className="ficha-evolucao-bloco">{children}</Card>;
 }
 
-export function EstadoEvolucao({ texto }: { texto: string }) {
-  return <p className="placeholder ficha-evolucao-vazio">{texto}</p>;
+// Carregando/erro/"Sem histórico ainda": estado padrão do Card, centralizado.
+export function EstadoEvolucao({ texto, tipo = "vazio" }: { texto: string; tipo?: "carregando" | "vazio" | "erro" }) {
+  return <EstadoCard tipo={tipo} texto={texto} grande />;
 }
 
 export function ItemLegenda({ cor, rotulo, tipo = "linha" }: {

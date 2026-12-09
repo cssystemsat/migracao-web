@@ -511,6 +511,16 @@ não significa implantado; a passagem pra Ongoing é manual).
 - **Coluna esquerda da Visão Geral** (2026-12-08): Tarefas → Chamados
   abertos → Avaliações NPS. O card de NPS aparece sempre; sem nenhuma
   avaliação mostra "Cliente nunca avaliou".
+- **Visão Geral com cards padronizados** (2026-12-09): todos os cards da
+  Visão Geral seguem o mesmo modelo: título com contador opcional à
+  esquerda, ações à direita (ex. "+ Nova tarefa"), corpo, e rodapé de links
+  quando houver (ex. "Ver mais N pendentes", "Ver tarefas concluídas (n)").
+  Ordem: flag (se houver) → contatos → Progresso (marcos/migração, só em
+  Implantação/Onboarding ou com Migração) → duas colunas [Tarefas, Chamados
+  abertos, Avaliações NPS] | [Health Score, URs, Dados cadastrais,
+  Operacional] → Evolução. Tarefas mostra as 4 primeiras pendentes. O card
+  de Chamados abertos passa a aparecer sempre: sem chamado mostra "Nenhum
+  chamado em aberto." (antes sumia). Regras e textos dos cards não mudaram.
 - **CNPJ e endereços na ficha cadastral** (Informações, 2026-12-08): campos
   manuais, todos opcionais, sem fonte automática (planilha de CS e API da
   SSX não trazem endereço). CNPJ fica em "Identificação" (valida os dígitos

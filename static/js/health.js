@@ -24,11 +24,11 @@ async function carregarHealthFicha(clienteId) {
     fichaHealthAtual = "erro";
   }
   if (fichaHealthClienteId !== clienteId) return;
-  atualizarFichaAposSegundoPlano("health", []);
   // O GET acima grava o registro de hoje: o gráfico de evolução busca de novo
-  // para incluir o ponto do dia.
+  // para incluir o ponto do dia (a Visão Geral em React lê fichaHealthRecarga).
+  if (fichaHealthAtual !== "erro") fichaHealthRecarga += 1;
+  atualizarFichaAposSegundoPlano("health", []);
   if (fichaHealthAtual !== "erro") {
-    fichaHealthRecarga += 1;
     const container = el("ficha-evolucao");
     if (container && fichaAbaAtual === "geral") montarFichaEvolucao(container, clienteId);
   }

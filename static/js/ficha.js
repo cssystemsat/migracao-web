@@ -1511,7 +1511,9 @@ function construirFichaOperacionalCard(idcentral, implantacao, credencialConfigu
 // vazio). Valor "-" da planilha (célula sem preenchimento) também não conta
 // como dado de verdade, então não vira item aqui. `incluirLocalizacao` fica
 // false na Ficha cadastral, que já mostra Estado/Cidade na própria seção.
-function construirFichaIndicadoresPlanilha(implantacao, incluirLocalizacao) {
+// Itens [rótulo, valor] dos indicadores da planilha de CS (null = nenhum).
+// Usado pelo card em JS (abaixo) e pela Visão Geral em React.
+function itensIndicadoresPlanilha(implantacao, incluirLocalizacao) {
   if (!implantacao || !implantacao.dados_planilha) return null;
   const dp = implantacao.dados_planilha;
   const valorUtil = (v) => (v && v !== "-" ? v : null);
@@ -1527,7 +1529,12 @@ function construirFichaIndicadoresPlanilha(implantacao, incluirLocalizacao) {
       return d === null ? null : `${d} dia${d === "1" ? "" : "s"}`;
     })()],
   ].filter(([, valor]) => valor !== null);
-  if (!itensIndicadores.length) return null;
+  return itensIndicadores.length ? itensIndicadores : null;
+}
+
+function construirFichaIndicadoresPlanilha(implantacao, incluirLocalizacao) {
+  const itensIndicadores = itensIndicadoresPlanilha(implantacao, incluirLocalizacao);
+  if (!itensIndicadores) return null;
 
   const secIndicadores = document.createElement("div");
   secIndicadores.className = "ficha-operacional-bloco";
@@ -2548,6 +2555,10 @@ function preencherSlotFicha(slot, tipo, implantacao) {
 // Histórico (Timeline/Detalhado/Suporte/NPS, que misturam esses dados nos
 // acontecimentos) a aba é redesenhada como antes.
 function atualizarFichaAposSegundoPlano(tipo, areasHistorico) {
+  if (fichaAbaAtual === "geral" && el("ficha-visao-geral")) {
+    montarVisaoGeralReact(el("ficha-visao-geral"));
+    return;
+  }
   if (fichaAbaAtual === "geral") {
     const slot = el(`ficha-slot-${tipo}`);
     if (slot && fichaClienteAtual) preencherSlotFicha(slot, tipo, fichaClienteAtual.implantacao);
@@ -2571,6 +2582,15 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
     }
     wrap.appendChild(construirFichaResumoCard(implantacao, migracao));
     wrap.appendChild(construirFichaOperacionalCard(idcentral, implantacao, credencialConfigurada, credencialLogin));
+    return wrap;
+  }
+
+  // Visão Geral em React (2026-12-08, padronização dos cards): ver
+  // montarVisaoGeralReact abaixo. O caminho em JS daqui pra baixo só sobra
+  // para a ficha sem registro de cliente (Migração órfã).
+  if (implantacao) {
+    wrap.id = "ficha-visao-geral";
+    montarVisaoGeralReact(wrap);
     return wrap;
   }
 
@@ -2671,8 +2691,157 @@ function montarFichaEvolucao(container, clienteId, periodoUrs = fichaUrsPeriodo)
 // Troca de período no card "URs" (static/js/urs.js): o gráfico de evolução
 // das URs acompanha.
 function atualizarPeriodoEvolucaoFicha(clienteId, periodoUrs) {
+  // Na Visão Geral em React a Evolução vem junto (o período sai de fichaUrsPeriodo).
+  if (fichaAbaAtual === "geral" && el("ficha-visao-geral")) {
+    montarVisaoGeralReact(el("ficha-visao-geral"));
+    return;
+  }
   const container = el("ficha-evolucao");
   if (container && fichaAbaAtual === "geral") montarFichaEvolucao(container, clienteId, periodoUrs);
+}
+
+// --- Visão Geral em React (frontend/src/telas/visao-geral) ------------------
+// O JS continua dono das regras e dos carregamentos; aqui só monta os dados
+// prontos para mostrar (tipos em visao-geral/tipos.ts) e as ações.
+
+function montarVisaoGeralReact(container) {
+  const montar = () => {
+    if (!fichaClienteAtual?.implantacao) return;
+    window.montarVisaoGeral(container, propsVisaoGeralReact());
+  };
+  if (window.montarVisaoGeral) montar();
+  else window.addEventListener("ilhas-react-prontas", montar, { once: true });
+}
+
+function propsVisaoGeralReact() {
+  const { implantacao, migracao } = fichaClienteAtual;
+  const deste = (id) => id === implantacao.id;
+  return {
+    clienteId: implantacao.id,
+    flag: flagVisaoGeralVM(implantacao),
+    contatos: contatosVisaoGeralVM(implantacao),
+    iconeWhatsapp: ICONE_WHATSAPP_SVG,
+    // SVG embutido (a fonte de ícones do Google nem sempre carrega).
+    iconesContato: ICONES_CONTATO,
+    marcos: marcosVisiveisNaVisaoGeral(implantacao) ? marcosVisaoGeralVM(implantacao) : null,
+    migracao: migracao ? {
+      etapas: MIGRACAO_ETAPAS_ORDEM.map((k) => ({ chave: k, rotulo: MIGRACAO_ETAPA_LABELS[k] || k })),
+      atual: migracao.etapa,
+      pct: migracao.percentual_migracao ? String(migracao.percentual_migracao) : null,
+    } : null,
+    chamados: deste(fichaChamadosClienteId) ? fichaChamadosAtual : null,
+    wootric: deste(fichaWootricClienteId) ? fichaWootricAtual : null,
+    health: deste(fichaHealthClienteId) ? fichaHealthAtual : null,
+    urs: deste(fichaUrsClienteId) ? fichaUrsAtual : null,
+    ursCrescimento: deste(fichaUrsClienteId) ? fichaUrsCrescimento : null,
+    periodoUrs: fichaUrsPeriodo,
+    recargaHealth: fichaHealthRecarga,
+    dadosCadastrais: dadosCadastraisVisaoGeralVM(implantacao, migracao),
+    indicadores: (itensIndicadoresPlanilha(implantacao, true) || []).map(([rotulo, valor]) => ({ rotulo, valor: String(valor) })),
+    acoes: {
+      abrirOnboarding: () => { if (podeSairDaAbaFicha()) mostrarFichaAba("marcos"); },
+      abrirTratativa: () => { const a = fichaFlagAberta(implantacao); if (a) fichaAbrirTratativa(a); },
+      abrirListaFlags: () => abrirListaFlagsFicha(implantacao),
+      trocarPeriodoUrs: (p) => trocarPeriodoUrsFicha(p),
+      // Tarefas: a lista é a compartilhada (construirListaTarefas), a mesma de
+      // Minha Conta/Equipe; o card em volta é React.
+      listaTarefas: (tarefas, aoMudar) => construirListaTarefas(tarefas, {
+        compacta: true, mostrarResponsavel: true, aoMudar, aoClicar: (t) => abrirDetalhesTarefa(t, aoMudar),
+      }),
+      novaTarefa: (aoSalvar) => abrirModalTarefa({ clienteId: implantacao.id, aoSalvar }),
+      abrirTarefasConcluidas: (concluidas, aoMudar) => abrirFichaTarefasConcluidas(concluidas, aoMudar),
+      tarefasRecarregadas: (concluidas, aoMudar) => {
+        const overlay = el("overlay-ficha-tarefas-concluidas");
+        if (!concluidas.length) overlay.classList.add("hidden");
+        else if (!overlay.classList.contains("hidden")) renderizarFichaTarefasConcluidas(concluidas, aoMudar);
+      },
+    },
+  };
+}
+
+// Mesmas regras de construirFichaFlagsPainel (ficha-historico.js).
+function flagVisaoGeralVM(implantacao) {
+  const flags = implantacao.flags || [];
+  if (!flags.length) return null;
+  const aberta = fichaFlagAberta(implantacao);
+  if (!aberta) {
+    const ultima = flags[0];
+    const qtd = `${flags.length} ocorrência${flags.length === 1 ? "" : "s"}`;
+    const desfecho = FLAGS_DESFECHO_ROTULO[ultima.desfecho] || ultima.desfecho;
+    return { tipo: "historico", texto: `Histórico de flags: ${qtd} · última ${FLAGS_NIVEL_ROTULO[ultima.nivel]} em ${flagMesAno(ultima.aberta_em)} (${desfecho})` };
+  }
+  return {
+    tipo: "aberta",
+    nivel: aberta.nivel,
+    nivelRotulo: FLAGS_NIVEL_ROTULO[aberta.nivel] || aberta.nivel,
+    titulo: `${aberta.flag} · ${flagDiasTexto(aberta)} em flag`,
+    status: `${FLAGS_STATUS_ROTULO[aberta.status] || aberta.status} há ${aberta.dias_no_status}d`,
+    problema: aberta.problema || "",
+    responsavel: aberta.responsavel_nome || "",
+    qtdHistorico: flags.length,
+  };
+}
+
+// Mesmos 4 contatos de construirFichaLinhaContato.
+function contatosVisaoGeralVM(implantacao) {
+  const impl = emImplantacao(implantacao);
+  return [
+    { chave: "responsavel", icone: "pessoa", rotulo: impl ? "Implantador" : "CS de onboarding",
+      valor: responsavelExibido(implantacao) || "", vazio: "não definido",
+      whatsappUrl: impl ? null : linkWhatsapp(implantacao.csm_whatsapp), accent: "azul" },
+    { chave: "comercial", icone: "maleta", rotulo: "Comercial", valor: implantacao.vendedor || "", vazio: "não definido",
+      whatsappUrl: linkWhatsapp(implantacao.vendedor_whatsapp), accent: "violeta" },
+    { chave: "decisor", icone: "pessoa", rotulo: "Decisor", valor: implantacao.decisor_nome || "", vazio: "sem nome cadastrado",
+      detalhe: implantacao.decisor_whatsapp || "", whatsappUrl: linkWhatsapp(implantacao.decisor_whatsapp), accent: "verde" },
+    { chave: "regiao", icone: "pin", rotulo: "Região", valor: implantacao.cidade || "", vazio: "não definida",
+      detalhe: implantacao.estado || "", whatsappUrl: null, accent: "turquesa" },
+  ];
+}
+
+// Mesmas regras de construirMarcosCompacto.
+function marcosVisaoGeralVM(implantacao) {
+  const marcos = IMPLANTACAO_ETAPAS_ORDEM.filter((e) => e !== "concluido");
+  const concluido = implantacao.etapa === "concluido";
+  const idxAtual = concluido ? marcos.length : marcos.indexOf(implantacao.etapa);
+  const atrasado = !concluido && implantacaoAtrasada(implantacao);
+  let texto = "Todos os marcos concluídos";
+  if (!concluido) {
+    const info = IMPLANTACAO_MARCOS_INFO[implantacao.etapa];
+    const partes = [info ? info.nome : nomeCurtoEtapaImplantacao(implantacao.etapa)];
+    const diff = diasAtrasoImplantacao(implantacao);
+    if (diff !== null && !clienteCancelado(implantacao)) {
+      if (diff > 0) partes.push(`atrasado há ${diff} dia${diff === 1 ? "" : "s"}`);
+      else if (diff === 0) partes.push("vence hoje");
+      else partes.push(`vence em ${-diff} dia${diff === -1 ? "" : "s"}`);
+    }
+    texto = partes.join(" · ");
+  }
+  return {
+    etapas: marcos.map((e) => ({ chave: e, nome: nomeCompletoMarco(e) })),
+    idxAtual, concluido, atrasado, texto,
+  };
+}
+
+// Mesmos campos de construirFichaResumoCard.
+function dadosCadastraisVisaoGeralVM(implantacao, migracao) {
+  const grupos = [{ itens: [
+    { rotulo: "IdCentral", valor: implantacao.idcentral || "" },
+    { rotulo: emImplantacao(implantacao) ? "Implantador" : "CS de onboarding", valor: responsavelExibido(implantacao) || "" },
+  ] }];
+  if (implantacao.tem_implantacao !== false) {
+    const dias = diasDesdeEntrada(implantacao.data_entrada);
+    const diasSemAcao = diasSemAtividade(implantacao);
+    grupos.push({ titulo: "Comercial", itens: [
+      { rotulo: "Vendedor", valor: implantacao.vendedor || "" },
+      { rotulo: "Data de entrada", valor: formatarDataBRSimples(implantacao.data_entrada) || implantacao.data_entrada || "" },
+      { rotulo: "Dias desde a entrada", valor: dias === null ? "" : `${dias} dia${dias === 1 ? "" : "s"}` },
+      { rotulo: "Dias sem atividade", valor: diasSemAcao === null ? "Sem registro" : `${diasSemAcao} dia${diasSemAcao === 1 ? "" : "s"}` },
+      { rotulo: "Valor de contrato", valor: formatarMoeda(implantacao.valor_contrato) || "" },
+      { rotulo: "Objetivos de implantação", valor: textoObjetivosImplantacao(implantacao) },
+    ] });
+  }
+  if (migracao) grupos.push({ titulo: "Migração", itens: [{ rotulo: "Plataforma de origem", valor: migracao.plataforma_origem || "" }] });
+  return grupos;
 }
 
 function construirFichaImplantacao(implantacao, migracao) {

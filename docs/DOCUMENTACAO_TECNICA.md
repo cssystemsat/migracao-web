@@ -841,6 +841,32 @@ mudar a escala, alterar só essa variável.
   `/api/dashboard-crm` ganhou `por_csm_fase` = `{nome: {implantacao,
   onboarding, ongoing}}`, com o nome do responsável exibido (implantador em
   implantação, como `responsavelExibido`); as chaves antigas não mudaram.
+- **Card padrão (`src/componentes/Card.tsx`, 2026-12-09):** `Card`
+  (`section.cartao`: `.cartao-topo` com título + `.cartao-contador`,
+  `.cartao-direita`, `.cartao-acoes`; `.cartao-corpo`; `footer.cartao-rodape`;
+  `variante="alerta"`), `EstadoCard` (carregando/vazio/erro), `SecaoCard`,
+  `Metrica`/`Metricas`, `ItemLista` e `LinkCard`. CSS em
+  `static/css/cartao.css` (escala `--esp-*`). Todo card novo usa esse
+  componente; os blocos da Evolução (`BlocoEvolucao`) já usam.
+  `NoVanilla.tsx` encaixa um nó DOM do JS antigo dentro do React (usado pela
+  lista de tarefas compartilhada, `construirListaTarefas`, que continua sendo
+  o componente único do quadro de tarefas).
+- **Visão Geral da Ficha (`src/telas/visao-geral/`, 2026-12-09):** ponte
+  sem duplicar regra. O `ficha.js` continua carregando e decidindo
+  (chamados, Wootric, Health, URs, flag, marcos, dados cadastrais) e monta
+  *view models* em `propsVisaoGeralReact()` (`flagVisaoGeralVM`,
+  `contatosVisaoGeralVM`, `marcosVisaoGeralVM`,
+  `dadosCadastraisVisaoGeralVM`, `itensIndicadoresPlanilha`), mais as ações
+  (`AcoesVisaoGeral`: abrir onboarding/tratativa/flags, trocar período de
+  URs, lista e modal de tarefas). `montarVisaoGeralReact(wrap)` chama
+  `window.montarVisaoGeral(container, props)` (espera
+  `ilhas-react-prontas`); cada carga em segundo plano
+  (`atualizarFichaAposSegundoPlano`, troca de período, recarga do Health via
+  `fichaHealthRecarga`) remonta com props novos (`key = clienteId`). Tipos em
+  `tipos.ts`, textos/formatos puros em `dados.ts`, cards em `CardsTopo.tsx`,
+  `CardsDados.tsx` e `CardTarefas.tsx` (busca `/api/tarefas?cliente_id=`).
+  O caminho antigo em vanilla ficou só para cliente sem implantação (só
+  Migração).
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
   linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio, csm, vendedor })`
   (`crm.js`; cliques do Dashboard CRM: abre CRM → Clientes filtrada; tudo

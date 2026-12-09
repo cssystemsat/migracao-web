@@ -8,6 +8,7 @@
 // evento "ilhas-react-prontas" quando as funções já existem.
 
 import type { OpcoesEvolucao } from "./telas/evolucao-ficha/SecaoEvolucao.montar";
+import type { PropsVisaoGeral } from "./telas/visao-geral/tipos";
 
 type MontarTela = (container: Element) => Promise<void>;
 
@@ -21,6 +22,7 @@ declare global {
     montarPainelContatos?: MontarTela;
     montarPainelUrsQueda?: MontarTela;
     montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
+    montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
   }
 }
 
@@ -65,6 +67,12 @@ window.montarPainelUrsQueda = async (container) => {
 window.montarSecaoEvolucao = async (container, opcoes) => {
   const { montarSecaoEvolucao } = await import("./telas/evolucao-ficha/SecaoEvolucao.montar");
   montarSecaoEvolucao(container, opcoes);
+};
+
+// Visão Geral da Ficha inteira (static/js/ficha.js, montarVisaoGeralReact).
+window.montarVisaoGeral = async (container, props) => {
+  const { montarVisaoGeral } = await import("./telas/visao-geral/VisaoGeral.montar");
+  montarVisaoGeral(container, props);
 };
 
 window.dispatchEvent(new Event("ilhas-react-prontas"));

@@ -2428,3 +2428,24 @@ com a lista dos deploys.
      (notificações) ou modal "Novidades" no primeiro acesso depois do deploy.
   3. Usuário recém-criado: começa já "em dia" (sem aviso do passado) ou vê a
      última novidade?
+
+## 2026-12-09 — Visão Geral da Ficha em React, com card padrão
+
+- **Pedido:** padronizar os cards da Visão Geral pensando em componentes
+  React; escolhida a opção "Visão Geral toda em React", em etapas.
+- **Card único (`Card.tsx` + `cartao.css`)** para todos os cards, inclusive
+  os blocos da Evolução, seguindo a regra de padronizar como componente.
+- **Ponte em vez de reescrita das regras:** o JS antigo segue dono das
+  cargas e das regras (chamados, NPS, Health, URs, flags, marcos) e passa
+  *view models* prontos ao React. Assim a regra não fica duplicada nem
+  diverge entre o React e o restante da Ficha. Migrar as regras para o
+  React fica para quando o resto da Ficha migrar.
+- **Lista de tarefas reaproveitada via `NoVanilla`**: o quadro de tarefas é
+  componente único do sistema (mesma lista do Meu painel e da aba Tarefas);
+  reescrever só para a Visão Geral criaria uma segunda versão.
+- **Chamados abertos sempre visível** ("Nenhum chamado em aberto."), como o
+  NPS, para o card não "pular" de lugar entre clientes.
+- **Teste do Health dependente de data** (`test_rotina_diaria`) passou a
+  contar só o registro do dia fixo do teste: a contagem nova de chamados
+  recalcula o score na data real, o que dava 2 linhas a partir de 09/12.
+

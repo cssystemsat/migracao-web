@@ -64,8 +64,8 @@ export function GraficoFinanceiro({ clienteId }: { clienteId: number }) {
   );
 
   let corpo;
-  if (estado.tipo === "carregando") corpo = <EstadoEvolucao texto="Carregando..." />;
-  else if (estado.tipo === "erro") corpo = <EstadoEvolucao texto="Não foi possível carregar a evolução financeira agora." />;
+  if (estado.tipo === "carregando") corpo = <EstadoEvolucao tipo="carregando" texto="Carregando..." />;
+  else if (estado.tipo === "erro") corpo = <EstadoEvolucao tipo="erro" texto="Não foi possível carregar a evolução financeira agora." />;
   else if (!estado.evolucao.tem_dados) corpo = <EstadoEvolucao texto="Sem histórico ainda" />;
   else {
     const serie = prepararSerieFinanceira(estado.evolucao.meses);

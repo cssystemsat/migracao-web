@@ -245,7 +245,10 @@ class BancoTest(unittest.TestCase):
         self.assertEqual(r, {"clientes": 1, "chamados_contados": 1, "scores": 1})
         with self.S() as s:
             self.assertEqual(s.get(ClienteChamadosContagem, self.cid).abertos, 7)
-            self.assertEqual(s.scalar(select(func.count()).select_from(ClienteHealthRegistro)), 1)
+            # a contagem nova de chamados também recalcula o score na data
+            # real (hoje_local); aqui só interessa o registro do dia da rotina
+            self.assertEqual(s.scalar(select(func.count()).select_from(ClienteHealthRegistro)
+                                      .where(ClienteHealthRegistro.data == HOJE)), 1)
 
 
 if __name__ == "__main__":
