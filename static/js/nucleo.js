@@ -52,6 +52,16 @@ const USUARIO_PERFIL_ATUAL = document.body.dataset.usuarioPerfil || "adm";
 // como responsável ao criar uma tarefa nova.
 const USUARIO_ID_ATUAL = document.body.dataset.usuarioId || "";
 
+// Roda fn quando as funções React (frontend/src/main.tsx) já existem. A
+// entrada é type="module" e roda depois destes scripts; ela marca
+// window.ilhasReactProntas e dispara "ilhas-react-prontas". Mesmo padrão do
+// montarIlhaReact (navegacao.js), mas pela marca, porque algumas funções
+// React têm o mesmo nome de funções antigas (ex.: abrirCentralTarefas).
+function quandoIlhasReactProntas(fn) {
+  if (window.ilhasReactProntas) fn();
+  else window.addEventListener("ilhas-react-prontas", fn, { once: true });
+}
+
 // Lê a resposta como texto e só então tenta JSON.parse — se vier HTML (ex.: página
 // de erro do proxy quando o Render "acorda" do modo ocioso), mostra uma mensagem
 // clara em vez do erro cru "Unexpected token '<'".

@@ -946,8 +946,6 @@ async function carregarPerfilEquipe(usuarioId) {
   el("equipe-perfil-area").textContent = "";
   el("equipe-perfil-contatos").innerHTML = "";
   el("equipe-perfil-clientes").innerHTML = "";
-  el("equipe-tarefas-passei").innerHTML = "";
-  el("equipe-tarefas-recebi").innerHTML = "";
   el("equipe-perfil-avatar").innerHTML = "";
   try {
     const data = await parseJsonResponse(await fetch(`/api/equipe/${encodeURIComponent(usuarioId)}`));
@@ -960,13 +958,11 @@ async function carregarPerfilEquipe(usuarioId) {
 }
 
 function renderizarPerfilEquipe() {
-  const { perfil, clientes, tarefas, eu_mesmo: euMesmo } = equipePerfilAtual;
+  const { perfil, clientes, eu_mesmo: euMesmo } = equipePerfilAtual;
   topbarTitulo.textContent = perfil.nome || "Equipe";
   el("equipe-perfil-nome").textContent = perfil.nome || perfil.usuario || "Usuário";
   el("equipe-perfil-area").textContent = equipeRotuloCargoArea(perfil);
   equipeMontarAvatar(el("equipe-perfil-avatar"), perfil);
-  const primeiroNome = (perfil.nome || "").split(" ")[0] || "essa pessoa";
-  document.querySelectorAll(".equipe-perfil-primeiro-nome").forEach((s) => { s.textContent = primeiroNome; });
 
   const contatos = el("equipe-perfil-contatos");
   contatos.innerHTML = "";
@@ -1009,35 +1005,20 @@ function renderizarPerfilEquipe() {
   });
 
   // Na própria página não há "tarefas entre vocês" — as suas ficam em Minha Conta.
-  el("equipe-perfil-bloco-tarefas").classList.toggle("hidden", euMesmo);
+  // Mesmo painel da Minha Conta (módulo de tarefas React, modo "equipe"):
+  // pendentes que você passou / que recebeu; o histórico fica na Central.
+  const blocoTarefas = el("equipe-perfil-bloco-tarefas");
+  blocoTarefas.classList.toggle("hidden", euMesmo);
   if (euMesmo) return;
-  const mostrarConcluidas = el("equipe-mostrar-concluidas").checked;
-  const visiveis = tarefas
-    .filter((t) => mostrarConcluidas || !t.concluida)
-    .sort((a, b) => Number(a.concluida) - Number(b.concluida)
-      || String(a.data_limite).localeCompare(String(b.data_limite)));
-  const passei = visiveis.filter((t) => t.criado_por === USUARIO_ID_ATUAL);
-  const recebi = visiveis.filter((t) => t.responsavel_id === USUARIO_ID_ATUAL);
-  const recarregar = () => carregarPerfilEquipe(perfil.id);
-  const opcoesLista = {
-    mostrarCliente: true, compacta: true, aoMudar: recarregar,
-    aoClicar: (t) => abrirDetalhesTarefa(t, recarregar),
-  };
-  el("equipe-tarefas-passei-contagem").textContent = String(passei.length);
-  el("equipe-tarefas-recebi-contagem").textContent = String(recebi.length);
-  el("equipe-tarefas-passei").innerHTML = "";
-  el("equipe-tarefas-recebi").innerHTML = "";
-  el("equipe-tarefas-passei").appendChild(construirListaTarefas(passei, opcoesLista));
-  el("equipe-tarefas-recebi").appendChild(construirListaTarefas(recebi, opcoesLista));
+  quandoIlhasReactProntas(() => window.montarPainelTarefas(blocoTarefas, {
+    modo: "equipe", usuarioId: perfil.id, nome: perfil.nome || perfil.usuario || "",
+  }));
 }
 
 NAV_BOTOES.equipe?.addEventListener("click", () => irParaTela("equipe"));
 NAV_BOTOES["quadro-tarefas"]?.addEventListener("click", () => irParaTela("quadro-tarefas"));
 el("equipe-busca").addEventListener("input", renderizarGradeEquipe);
 el("equipe-voltar").addEventListener("click", () => irParaTela("equipe"));
-el("equipe-mostrar-concluidas").addEventListener("change", () => {
-  if (equipePerfilAtual) renderizarPerfilEquipe();
-});
 
 // --- TAREFAS (vinculadas a cliente, atribuídas a um app_usuario) ---
 // Compartilhado entre Ficha > Visão Geral (mostrarResponsavel) e Minha Conta >

@@ -9,7 +9,9 @@
 
 import type { OpcoesEvolucao } from "./telas/evolucao-ficha/SecaoEvolucao.montar";
 import type { PropsVisaoGeral } from "./telas/visao-geral/tipos";
+import type { OpcoesCentral } from "./tarefas/CentralTarefas";
 import type { OpcoesModalTarefa } from "./tarefas/modais";
+import type { OpcoesPainelTarefas } from "./tarefas/PainelTarefas";
 import type { Tarefa } from "./tarefas/tipos";
 
 type MontarTela = (container: Element) => Promise<void>;
@@ -22,6 +24,8 @@ declare global {
     ilhasReactProntas?: boolean;
     abrirModalTarefa?: (opcoes?: OpcoesModalTarefa) => Promise<void>;
     abrirDetalhesTarefa?: (tarefa: Tarefa | number | string, aoMudar?: () => void) => Promise<void>;
+    abrirCentralTarefas?: (opcoes?: OpcoesCentral) => Promise<void>;
+    montarPainelTarefas?: (container: Element, opcoes: OpcoesPainelTarefas) => Promise<void>;
     montarTelaChurn?: MontarTela;
     montarTelaDashboardCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
@@ -89,6 +93,13 @@ window.montarVisaoGeral = async (container, props) => {
 const ponteTarefas = () => import("./tarefas/ponte");
 window.abrirModalTarefa = async (opcoes) => (await ponteTarefas()).ponteAbrirModalTarefa(opcoes);
 window.abrirDetalhesTarefa = async (tarefa, aoMudar) => (await ponteTarefas()).ponteAbrirDetalhesTarefa(tarefa, aoMudar);
+// abrirCentralTarefas({ visao?, status?, clienteId?, clienteNome?, pessoaId?, pessoaNome? })
+window.abrirCentralTarefas = async (opcoes) => (await ponteTarefas()).ponteAbrirCentralTarefas(opcoes);
+// Painel compacto (Minha Conta, perfil da Equipe, Ficha só com Migração).
+window.montarPainelTarefas = async (container, opcoes) => {
+  const { montarPainelTarefas } = await import("./tarefas/PainelTarefas.montar");
+  montarPainelTarefas(container, opcoes);
+};
 
 window.ilhasReactProntas = true;
 window.dispatchEvent(new Event("ilhas-react-prontas"));

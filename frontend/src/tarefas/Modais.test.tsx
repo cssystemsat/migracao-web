@@ -160,11 +160,8 @@ describe("TarefaDetalhesModal", () => {
     expect(screen.getByText("Achada", { selector: "h3" })).toBeTruthy();
     act(() => limparPilha());
 
-    window.abrirCentralTarefas = vi.fn();
     await act(() => abrirDetalhesTarefa(99));
-    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent("Essa tarefa não existe mais ou não está com você.");
-    expect(window.abrirCentralTarefas).toHaveBeenCalledOnce();
-    delete window.abrirCentralTarefas;
+    expect(await screen.findByRole("dialog", { name: "Central de tarefas" })).toBeInTheDocument();
   });
 });

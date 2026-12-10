@@ -62,6 +62,7 @@ export type AcoesVisaoGeral = {
 
 export type PropsVisaoGeral = {
   clienteId: number;
+  clienteNome: string;
   flag: FlagVM | null;
   contatos: ContatoVM[];
   iconeWhatsapp: string;

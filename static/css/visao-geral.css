@@ -5,7 +5,6 @@
 .vg { display: flex; flex-direction: column; gap: var(--esp-5); }
 .vg-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-5); align-items: start; }
 .vg-coluna { display: flex; flex-direction: column; gap: var(--esp-5); min-width: 0; }
-.vg-tarefas-lista { min-width: 0; }
 .vg .ficha-evolucao .ficha-evolucao-bloco { margin-bottom: var(--esp-4); }
 @media (max-width: 900px) {
   .vg-colunas { grid-template-columns: 1fr; }

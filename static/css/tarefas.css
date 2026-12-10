@@ -122,3 +122,32 @@ span.tarefa-card-cliente { color: inherit; cursor: default; }
   background: var(--cinza-900); color: var(--painel); box-shadow: var(--shadow-card); font-size: 0.88rem;
 }
 .tarefa-aviso-erro { background: var(--vermelho); color: var(--branco); }
+
+/* Central de tarefas (CentralTarefas.tsx) */
+.modal.tarefas-central { max-width: 880px; height: calc(88vh / var(--ui-zoom)); }
+.tarefas-central .modal-body { display: flex; flex-direction: column; gap: var(--esp-3); min-height: 0; }
+.tarefas-central-abas { display: flex; gap: var(--esp-1); border-bottom: 1px solid var(--cinza-200); }
+.tarefas-central-aba {
+  display: inline-flex; align-items: center; gap: var(--esp-2); width: auto; margin: 0 0 -1px;
+  padding: var(--esp-2) var(--esp-3); background: none; border: none; border-bottom: 2px solid transparent;
+  border-radius: 0; box-shadow: none; font: inherit; font-size: 0.88rem; font-weight: 600; color: var(--cinza-500); cursor: pointer;
+}
+.tarefas-central-aba:hover { color: var(--cinza-900); }
+.tarefas-central-aba.ativo { color: var(--cinza-900); border-bottom-color: var(--brand); }
+.tarefas-central-aba-qtd {
+  min-width: 20px; height: 20px; padding: 0 var(--esp-1); border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cinza-100); color: var(--cinza-700); font-size: 11px;
+}
+.tarefas-central-filtros { margin: 0; }
+.tarefas-central-chips { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
+.tarefas-central-ativos { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.tarefas-central-chip-filtro {
+  display: inline-flex; align-items: center; gap: var(--esp-1); width: auto; margin: 0;
+  padding: var(--esp-1) var(--esp-3); border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent);
+  font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--cinza-900);
+}
+.tarefas-central-chip-filtro span { font-size: 1rem; line-height: 1; color: var(--cinza-500); }
+.tarefas-central-chip-filtro:hover span { color: var(--vermelho); }
+.tarefas-central-lista { flex: 1; min-height: 0; overflow-y: auto; }

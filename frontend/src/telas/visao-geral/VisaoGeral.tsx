@@ -1,6 +1,6 @@
 import { SecaoEvolucao } from "../evolucao-ficha/SecaoEvolucao";
 import { CardChamados, CardDadosCadastrais, CardHealth, CardNps, CardOperacional, CardUrs } from "./CardsDados";
-import { CardTarefas } from "./CardTarefas";
+import { PainelTarefas } from "../../tarefas/PainelTarefas";
 import { CardContatos, CardFlag, CardProgresso } from "./CardsTopo";
 import type { PropsVisaoGeral } from "./tipos";
 
@@ -16,7 +16,7 @@ export function VisaoGeral(p: PropsVisaoGeral) {
       <CardProgresso marcos={p.marcos} migracao={p.migracao} acoes={p.acoes} />
       <div className="vg-colunas">
         <div className="vg-coluna">
-          <CardTarefas clienteId={p.clienteId} />
+          <PainelTarefas modo="ficha" clienteId={p.clienteId} clienteNome={p.clienteNome} />
           <CardChamados estado={p.chamados} />
           <CardNps estado={p.wootric} />
         </div>

@@ -6,7 +6,8 @@ import type { FonteTarefas } from "./tipos";
 // Carrega as tarefas de uma fonte e recarrega sozinho quando qualquer tela
 // avisa "tarefas:mudou". Recarga em segundo plano mantém a lista na tela
 // (sem piscar "Carregando...").
-export function useTarefas(fonte: FonteTarefas) {
+// `recarga`: muda quando quem montou a ilha pede dados novos (ex.: voltar à tela).
+export function useTarefas(fonte: FonteTarefas, recarga = 0) {
   const [estado, setEstado] = useState<EstadoLista>({ tipo: "carregando" });
   const [versao, setVersao] = useState(0);
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
@@ -24,7 +25,7 @@ export function useTarefas(fonte: FonteTarefas) {
       .catch((e) => { if (vivo) setEstado({ tipo: "erro", texto: e instanceof Error ? e.message : "Não foi possível carregar as tarefas agora." }); });
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave, versao]);
+  }, [chave, versao, recarga]);
 
   return { estado, recarregar };
 }

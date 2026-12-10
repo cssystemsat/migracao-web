@@ -214,6 +214,7 @@ function construirFichaNovaTarefaDropdown(implantacao, migracaoAtiva) {
     fechar();
     abrirModalTarefa({
       clienteId: implantacao.id,
+      clienteNome: implantacao.cliente || "",
       aoSalvar: () => mostrarFichaAba(fichaAbaAtual),
     });
   }));
@@ -1221,124 +1222,15 @@ function abrirFichaTarefasConcluidas(concluidas, aoMudar) {
 el("ficha-tarefas-concluidas-fechar").addEventListener("click", () =>
   el("overlay-ficha-tarefas-concluidas").classList.add("hidden"));
 
-// Sidebar de Tarefas da Visão Geral — mesmo conceito visual do painel de
-// Tarefas de "Minha Conta" (reaproveita as classes .minha-conta-*): lista
-// compacta, poucas tarefas por padrão, "Ver mais" pra pendentes extras e pra
-// concluídas, sem nunca ocupar a largura toda da tela.
+// Tarefas da Ficha de cliente sem implantação (só Migração): o mesmo painel
+// da Visão Geral React (frontend/src/tarefas/PainelTarefas.tsx, modo "ficha"):
+// 4 pendentes, "Ver mais" e "Ver todas as tarefas do cliente" (Central).
 function construirFichaTarefasPainel(implantacao) {
   const painel = document.createElement("div");
-  painel.className = "minha-conta-painel-tarefas ficha-painel-tarefas";
-
-  const topo = document.createElement("div");
-  topo.className = "minha-conta-tarefas-topo";
-  const h = document.createElement("h3");
-  h.textContent = "Tarefas";
-  const badge = document.createElement("span");
-  badge.className = "minha-conta-tarefas-badge";
-  badge.textContent = "0";
-  h.appendChild(badge);
-  topo.appendChild(h);
-  const btnNova = document.createElement("button");
-  btnNova.type = "button";
-  btnNova.className = "btn-primary";
-  btnNova.textContent = "+ Nova tarefa";
-  topo.appendChild(btnNova);
-  painel.appendChild(topo);
-
-  const lista = document.createElement("div");
-  lista.className = "minha-conta-tarefas-lista";
-  painel.appendChild(lista);
-
-  const btnMaisPendentes = document.createElement("button");
-  btnMaisPendentes.type = "button";
-  btnMaisPendentes.className = "minha-conta-link-concluidas hidden";
-  painel.appendChild(btnMaisPendentes);
-
-  const btnConcluidas = document.createElement("button");
-  btnConcluidas.type = "button";
-  btnConcluidas.className = "minha-conta-link-concluidas hidden";
-  painel.appendChild(btnConcluidas);
-
-  const LIMITE_INICIAL = 4;
-  let mostrarTodasPendentes = false;
-  let concluidasAtuais = [];
-
-  const recarregar = async () => {
-    lista.innerHTML = '<p class="placeholder">Carregando...</p>';
-    try {
-      const r = await fetch(`/api/tarefas?cliente_id=${encodeURIComponent(implantacao.id)}`);
-      const data = await parseJsonResponse(r);
-      lista.innerHTML = "";
-      if (!data.ok) {
-        const p = document.createElement("p");
-        p.className = "placeholder";
-        p.textContent = `Erro: ${data.error || "falha ao carregar tarefas"}`;
-        lista.appendChild(p);
-        badge.textContent = "0";
-        btnMaisPendentes.classList.add("hidden");
-        btnConcluidas.classList.add("hidden");
-        return;
-      }
-
-      const todas = data.tarefas || [];
-      const pendentes = todas.filter((t) => !t.concluida);
-      const concluidas = todas.filter((t) => t.concluida);
-      concluidasAtuais = concluidas;
-      badge.textContent = String(pendentes.length);
-
-      if (!todas.length) {
-        const p = document.createElement("p");
-        p.className = "placeholder";
-        p.textContent = "Nenhuma tarefa.";
-        lista.appendChild(p);
-        btnMaisPendentes.classList.add("hidden");
-        btnConcluidas.classList.add("hidden");
-        return;
-      }
-
-      const pendentesVisiveis = mostrarTodasPendentes ? pendentes : pendentes.slice(0, LIMITE_INICIAL);
-      if (pendentesVisiveis.length) {
-        lista.appendChild(construirListaTarefas(pendentesVisiveis, {
-          compacta: true,
-          mostrarResponsavel: true,
-          aoMudar: recarregar,
-          aoClicar: (t) => abrirDetalhesTarefa(t, recarregar),
-        }));
-      } else {
-        const p = document.createElement("p");
-        p.className = "placeholder";
-        p.textContent = "Nenhuma tarefa pendente.";
-        lista.appendChild(p);
-      }
-
-      const restantes = mostrarTodasPendentes ? 0 : Math.max(0, pendentes.length - LIMITE_INICIAL);
-      if (restantes) {
-        btnMaisPendentes.textContent = `Ver mais ${restantes} pendente${restantes === 1 ? "" : "s"}`;
-        btnMaisPendentes.classList.remove("hidden");
-      } else {
-        btnMaisPendentes.classList.add("hidden");
-      }
-
-      if (concluidas.length) {
-        btnConcluidas.textContent = `Ver tarefas concluídas (${concluidas.length})`;
-        btnConcluidas.classList.remove("hidden");
-        if (!el("overlay-ficha-tarefas-concluidas").classList.contains("hidden")) {
-          renderizarFichaTarefasConcluidas(concluidasAtuais, recarregar);
-        }
-      } else {
-        btnConcluidas.classList.add("hidden");
-        el("overlay-ficha-tarefas-concluidas").classList.add("hidden");
-      }
-    } catch (err) {
-      lista.innerHTML = "";
-    }
-  };
-
-  btnNova.addEventListener("click", () => abrirModalTarefa({ clienteId: implantacao.id, aoSalvar: recarregar }));
-  btnMaisPendentes.addEventListener("click", () => { mostrarTodasPendentes = true; recarregar(); });
-  btnConcluidas.addEventListener("click", () => abrirFichaTarefasConcluidas(concluidasAtuais, recarregar));
-
-  recarregar();
+  painel.className = "ficha-painel-tarefas";
+  quandoIlhasReactProntas(() => window.montarPainelTarefas(painel, {
+    modo: "ficha", clienteId: implantacao.id, clienteNome: implantacao.cliente || "",
+  }));
   return painel;
 }
 
@@ -2718,6 +2610,7 @@ function propsVisaoGeralReact() {
   const deste = (id) => id === implantacao.id;
   return {
     clienteId: implantacao.id,
+    clienteNome: implantacao.cliente || "",
     flag: flagVisaoGeralVM(implantacao),
     contatos: contatosVisaoGeralVM(implantacao),
     iconeWhatsapp: ICONE_WHATSAPP_SVG,

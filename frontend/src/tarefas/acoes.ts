@@ -1,16 +1,11 @@
 import { mostrarAviso } from "./aviso";
 import { avisarTarefasMudou, buscarTarefa, concluirTarefa, excluirTarefa, reabrirTarefa } from "./api";
+import type { OpcoesCentral } from "./CentralTarefas";
 import { empilhar, fecharPedido, type OpcoesModalTarefa } from "./modais";
 import type { Finalizacao, ResultadoTarefa, Tarefa } from "./tipos";
 
 // Fluxos de tarefa usados pelos componentes e pela ponte (window.*). Toda
 // mudança chama o aoMudar de quem abriu e dispara "tarefas:mudou".
-
-declare global {
-  interface Window {
-    abrirCentralTarefas?: (opcoes?: { visao?: string; status?: string[]; clienteId?: number }) => void;
-  }
-}
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -34,7 +29,7 @@ export async function abrirDetalhesTarefa(tarefaOuId: Tarefa | number | string, 
     }
     if (!tarefa) {
       mostrarAviso("Essa tarefa não existe mais ou não está com você.");
-      window.abrirCentralTarefas?.();
+      abrirCentralTarefas();
       return;
     }
   }
@@ -100,4 +95,8 @@ export async function excluir(tarefa: Tarefa, aoMudar?: () => void) {
   }
   depoisDeMudar(aoMudar);
   return true;
+}
+
+export function abrirCentralTarefas(opcoes: OpcoesCentral = {}) {
+  empilhar({ tipo: "central", opcoes });
 }

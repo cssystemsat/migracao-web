@@ -1865,60 +1865,13 @@ async function carregarMinhaConta() {
   }
 }
 
-// Painel de Tarefas do hub "Minha Conta" mostra só pendentes — concluídas
-// ficam atrás do botão "Ver tarefas concluídas" (histórico à parte).
-// Divide em "Minhas tarefas" (sou responsável) e "Tarefas delegadas" (criei
-// pra outra pessoa executar), pra facilitar o monitoramento do que foi
-// delegado sem misturar com o que eu mesmo preciso fazer.
-async function carregarMinhasTarefas() {
-  const container = el("minha-conta-tarefas-lista");
-  const containerDelegadas = el("minha-conta-tarefas-delegadas-lista");
-  container.innerHTML = '<p class="placeholder">Carregando...</p>';
-  containerDelegadas.innerHTML = '<p class="placeholder">Carregando...</p>';
-  try {
-    const r = await fetch("/api/tarefas?minhas_e_criadas=1");
-    const data = await parseJsonResponse(r);
-    container.innerHTML = "";
-    containerDelegadas.innerHTML = "";
-    if (!data.ok) {
-      const p = document.createElement("p");
-      p.className = "placeholder";
-      p.textContent = `Erro: ${data.error || "falha ao carregar tarefas"}`;
-      container.appendChild(p);
-      el("minha-conta-tarefas-contagem").textContent = "0";
-      el("minha-conta-tarefas-minhas-contagem").textContent = "0";
-      el("minha-conta-tarefas-delegadas-contagem").textContent = "0";
-      return;
-    }
-    const pendentes = (data.tarefas || []).filter((t) => !t.concluida);
-    const minhas = pendentes.filter((t) => t.responsavel_id === USUARIO_ID_ATUAL);
-    const delegadas = pendentes.filter((t) =>
-      t.criado_por === USUARIO_ID_ATUAL && t.responsavel_id !== USUARIO_ID_ATUAL);
-
-    el("minha-conta-tarefas-contagem").textContent = String(minhas.length + delegadas.length);
-    el("minha-conta-tarefas-minhas-contagem").textContent = String(minhas.length);
-    el("minha-conta-tarefas-delegadas-contagem").textContent = String(delegadas.length);
-
-    container.appendChild(construirListaTarefas(minhas, {
-      mostrarCliente: true,
-      compacta: true,
-      aoMudar: carregarMinhasTarefas,
-      aoClicar: (t) => abrirDetalhesTarefa(t, carregarMinhasTarefas),
-    }));
-    containerDelegadas.appendChild(construirListaTarefas(delegadas, {
-      mostrarCliente: true,
-      mostrarResponsavel: true,
-      compacta: true,
-      aoMudar: carregarMinhasTarefas,
-      aoClicar: (t) => abrirDetalhesTarefa(t, carregarMinhasTarefas),
-    }));
-  } catch (err) {
-    container.innerHTML = "";
-    containerDelegadas.innerHTML = "";
-  }
+// Painel de Tarefas do hub "Minha Conta": módulo de tarefas React
+// (frontend/src/tarefas/PainelTarefas.tsx, modo "minha-conta"): pendentes em
+// "Minhas tarefas" (sou responsável) e "Tarefas delegadas" (criei pra outra
+// pessoa); o histórico fica na Central. Chamar de novo recarrega os dados.
+function carregarMinhasTarefas() {
+  quandoIlhasReactProntas(() => window.montarPainelTarefas(el("minha-conta-tarefas-raiz"), { modo: "minha-conta" }));
 }
-
-el("btn-nova-tarefa-minha-conta").addEventListener("click", () => abrirModalTarefa({ aoSalvar: carregarMinhasTarefas }));
 
 // --- CENTRAL DE TAREFAS (Minha Conta) ---
 // Junta as tarefas em que sou responsável com as que criei pra outras
@@ -2021,7 +1974,6 @@ function abrirCentralTarefas() {
 // painel de Tarefas do hub, atrás dela.
 function recarregarCentralTarefas() { carregarCentralTarefas(); carregarMinhasTarefas(); }
 
-el("btn-central-tarefas").addEventListener("click", abrirCentralTarefas);
 el("central-tarefas-fechar").addEventListener("click", () => el("overlay-central-tarefas").classList.add("hidden"));
 centralTarefasStatus.querySelectorAll("button").forEach((btn) => {
   btn.addEventListener("click", () => {

@@ -1,3 +1,4 @@
+import type { OpcoesCentral } from "./CentralTarefas";
 import type { Finalizacao, ResultadoTarefa, Tarefa } from "./tipos";
 
 // Pilha dos modais de tarefa abertos (Finalizar pode abrir sobre Detalhes).
@@ -9,11 +10,14 @@ export type OpcoesModalTarefa = {
   clienteId?: number | string | null;
   // Opcional: evita esperar a lista de clientes para mostrar a tag.
   clienteNome?: string;
+  // Responsável já escolhido na tarefa nova (ex.: Nova tarefa no perfil da Equipe).
+  responsavelId?: string;
   aoSalvar?: () => void;
 };
 
 export type Pedido =
   | { id: number; tipo: "form"; opcoes: OpcoesModalTarefa }
+  | { id: number; tipo: "central"; opcoes: OpcoesCentral }
   | { id: number; tipo: "detalhes"; tarefa: Tarefa; aoMudar?: () => void }
   | {
     id: number; tipo: "finalizar"; tarefa: Tarefa; resultadoInicial: ResultadoTarefa;
