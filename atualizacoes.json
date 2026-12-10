@@ -2,6 +2,14 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-10-meu-painel-tarefas-semana",
+      "data": "2026-12-10",
+      "titulo": "Meu painel: tarefas da semana",
+      "itens": [
+        "O cartão Tarefas do Meu painel agora mostra também as tarefas que vencem nos próximos 7 dias, como Pendência (\"vence amanhã\", \"vence em X dias\"), com a mais próxima primeiro. Atrasadas e as que vencem hoje continuam no topo."
+      ]
+    },
+    {
       "id": "2026-12-10-comentarios-tarefas",
       "data": "2026-12-10",
       "titulo": "Comentários nas tarefas",
