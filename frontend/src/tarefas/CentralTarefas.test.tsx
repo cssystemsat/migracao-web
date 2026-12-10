@@ -93,6 +93,19 @@ describe("CentralTarefas", () => {
     expect(within(dialogo).getByText("Delegada à Carla")).toBeInTheDocument();
   });
 
+  it("filtro de Pessoa sem abrir pelo perfil: escolher vira chip e o select some", async () => {
+    const dialogo = await abrir({ visao: "todas", status: TODOS_STATUS });
+    const select = within(dialogo).getByRole("combobox", { name: "Pessoa" });
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Todas", "Bruno Lima", "Carla Dias"]);
+    fireEvent.change(select, { target: { value: "u2" } });
+    expect(within(dialogo).getByRole("button", { name: "Remover filtro Pessoa: Bruno Lima" })).toBeInTheDocument();
+    expect(within(dialogo).queryByRole("combobox", { name: "Pessoa" })).toBeNull();
+    expect(within(dialogo).getByText("Delegada ao Bruno")).toBeInTheDocument();
+    expect(within(dialogo).queryByText("Delegada à Carla")).toBeNull();
+    fireEvent.click(within(dialogo).getByRole("button", { name: "Remover filtro Pessoa: Bruno Lima" }));
+    expect(within(dialogo).getByRole("combobox", { name: "Pessoa" })).toBeInTheDocument();
+  });
+
   it("fecha com Esc", async () => {
     await abrir();
     fireEvent.keyDown(document, { key: "Escape" });

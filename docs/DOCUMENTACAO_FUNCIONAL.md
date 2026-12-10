@@ -812,7 +812,10 @@ cliente, todas as tarefas daquele cliente):
 - Abas **Minhas · Delegadas · Todas**, cada uma com a contagem já com os
   filtros aplicados.
 - Status em chips de múltipla escolha (padrão: Pendente + Em andamento),
-  filtro de cliente e busca pelo título (sem acento nem caixa).
+  filtros de **Cliente** e de **Pessoa** (quem aparece como responsável ou
+  como quem criou, fora você; com a lista só sua, são as tarefas entre você
+  e ela) e busca pelo título (sem acento nem caixa). Cliente ou pessoa
+  escolhidos viram chip removível, como abaixo (2026-12-10).
 - Encerradas agrupadas no fim; as abertas por urgência (Atrasadas, Hoje,
   Próximos 7 dias, Depois).
 - Filtro de origem vira chip removível no topo: **"Cliente: X ×"** (aberta

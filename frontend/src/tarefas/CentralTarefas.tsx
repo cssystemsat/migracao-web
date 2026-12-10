@@ -10,8 +10,8 @@ import { usuarioAtualId } from "./usuario";
 
 // Central de tarefas (modal): abas Minhas / Delegadas / Todas com contagem,
 // chips de status (multisseleção; padrão Pendente + Em andamento), filtro de
-// cliente e busca por título. Filtro inicial de cliente ou de pessoa vira
-// chip removível ("Cliente: X ×", "Pessoa: Y ×").
+// cliente, de pessoa e busca por título. Cliente e pessoa escolhidos (no
+// select ou já na abertura) viram chip removível ("Cliente: X ×", "Pessoa: Y ×").
 // Fonte: com cliente, todas as tarefas dele (/api/tarefas?cliente_id=, como a
 // Ficha mostra); sem cliente, as minhas e as que eu criei (minhas_e_criadas).
 
@@ -21,7 +21,8 @@ export type OpcoesCentral = {
   status?: EstadoTarefa[];
   clienteId?: number;
   clienteNome?: string;
-  // Tarefas entre mim e essa pessoa (as que passei + as que recebi).
+  // Tarefas em que essa pessoa é responsável ou quem criou. Sem cliente, a
+  // lista já é só minha, então são as tarefas entre mim e ela (passei + recebi).
   pessoaId?: string;
   pessoaNome?: string;
 };
@@ -43,8 +44,8 @@ export function daVisao(t: Tarefa, visao: VisaoCentral, eu: string) {
   return true;
 }
 
-export function entrePessoas(t: Tarefa, eu: string, pessoa: string) {
-  return (t.criado_por === eu && t.responsavel_id === pessoa) || (t.criado_por === pessoa && t.responsavel_id === eu);
+export function envolvePessoa(t: Tarefa, pessoa: string) {
+  return t.responsavel_id === pessoa || t.criado_por === pessoa;
 }
 
 export function CentralTarefas({ opcoes, aoFechar }: { opcoes: OpcoesCentral; aoFechar: () => void }) {
@@ -72,10 +73,20 @@ export function CentralTarefas({ opcoes, aoFechar }: { opcoes: OpcoesCentral; ao
     return [...mapa].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
   }, [tarefas]);
 
+  // Pessoas das tarefas carregadas (responsável ou quem criou), menos eu.
+  const pessoas = useMemo(() => {
+    const mapa = new Map<string, string>();
+    tarefas.forEach((t) => {
+      if (t.responsavel_id && t.responsavel_id !== eu && t.responsavel_nome) mapa.set(t.responsavel_id, t.responsavel_nome);
+      if (t.criado_por && t.criado_por !== eu && t.criado_por_nome) mapa.set(t.criado_por, t.criado_por_nome);
+    });
+    return [...mapa].sort((a, b) => a[1].localeCompare(b[1], "pt-BR"));
+  }, [tarefas, eu]);
+
   // Filtros menos a aba (as contagens das abas saem daqui).
   const termo = normalizar(busca.trim());
   const filtradas = tarefas.filter((t) => status.has(estadoTarefa(t))
-    && (!pessoa || entrePessoas(t, eu, pessoa.id))
+    && (!pessoa || envolvePessoa(t, pessoa.id))
     && (!termo || normalizar(t.titulo).includes(termo)));
   const contagem = (v: VisaoCentral) => filtradas.filter((t) => daVisao(t, v, eu)).length;
   const visiveis = filtradas.filter((t) => daVisao(t, visao, eu));
@@ -111,6 +122,17 @@ export function CentralTarefas({ opcoes, aoFechar }: { opcoes: OpcoesCentral; ao
             }}>
               <option value="">Todos</option>
               {clientes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+            </select>
+          </CampoFiltro>
+        ) : null}
+        {!pessoa ? (
+          <CampoFiltro rotulo="Pessoa">
+            <select value="" onChange={(e) => {
+              const id = e.target.value;
+              if (id) setPessoa({ id, nome: pessoas.find(([p]) => p === id)?.[1] ?? "" });
+            }}>
+              <option value="">Todas</option>
+              {pessoas.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
             </select>
           </CampoFiltro>
         ) : null}

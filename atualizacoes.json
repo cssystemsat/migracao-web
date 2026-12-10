@@ -2,6 +2,14 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-10-central-filtro-pessoa",
+      "data": "2026-12-10",
+      "titulo": "Central de tarefas com filtro por pessoa",
+      "itens": [
+        "A Central de tarefas ganhou o filtro \"Pessoa\": escolha alguém para ver só as tarefas que essa pessoa criou ou das quais é responsável, sem precisar abrir o perfil dela na Equipe."
+      ]
+    },
+    {
       "id": "2026-12-10-tarefas-novas",
       "data": "2026-12-10",
       "titulo": "Tarefas com o mesmo visual em todo o sistema",
