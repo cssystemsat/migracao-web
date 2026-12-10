@@ -673,7 +673,9 @@ class Flag(Base):
     (encerrada_em IS NULL) por cliente — índice único parcial abaixo.
     Toda escrita passa por flags_sql, que mantém Cliente.flag sincronizado.
 
-    status: "nova" | "plano" | "tratativa" | "escalonar" | "fora_setor" |
+    status: "nova" | "plano" | "tratativa" | "comercial" | "coordenacao_cs" |
+    "futuro_churn" (colunas desde 2026-12-10; antes havia "escalonar" e
+    "fora_setor", que ainda aparecem em eventos antigos) |
     "resolvida" (este só em ocorrência encerrada).
     desfecho (só encerrada): "resolvida" | "virou_churn" | "cancelada".
     caminho: níveis percorridos + desfecho, ex. "yellow>red>churn"."""

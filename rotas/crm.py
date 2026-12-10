@@ -36,8 +36,11 @@ FLAG_CLIENTE_OPCOES = ["Yellow Flag", "Red Flag", "Black Flag"]
 # Erro de regra de negócio (FlagErro) -> 400 com a mensagem pronta.
 FLAG_ROTULO_NIVEL = {"yellow": "Yellow", "red": "Red", "black": "Black"}
 FLAG_ROTULO_STATUS = {
-    "nova": "Nova Flag", "plano": "Plano de ação", "tratativa": "Em tratativa", "escalonar": "Escalonar",
-    "fora_setor": "Fora do setor", "resolvida": "Resolvida",
+    "nova": "Nova Flag", "plano": "Plano de ação", "tratativa": "Em tratativa",
+    "comercial": "Encaminhado ao comercial", "coordenacao_cs": "Coordenação/Gerência de CS",
+    "futuro_churn": "Futuro Churn", "resolvida": "Resolvida",
+    # Colunas que saíram em 2026-12-10; só aparecem em registros antigos.
+    "escalonar": "Precisa escalonar", "fora_setor": "Fora do setor",
 }
 FLAG_ROTULO_DESFECHO = {"resolvida": "Resolvida", "virou_churn": "Virou churn", "cancelada": "Cancelada"}
 
@@ -72,9 +75,12 @@ def _flag_executar(operacao):
 
 @bp.route("/api/flags", methods=["GET"])
 def listar_flags():
-    """Quadro: abertas + encerradas nos últimos 30 dias. `usuario_id` volta
-    junto pro filtro "flags que eu acompanho" ser feito na tela."""
-    return jsonify(ok=True, flags=flags_sql.listar_quadro(), usuario_id=session.get("app_usuario_id"))
+    """Quadro: abertas + encerradas nos últimos 7 dias
+    (flags_sql.DIAS_RESOLVIDA_NO_QUADRO; depois disso só na Ficha). `usuario_id`
+    e `dias_resolvida` voltam junto: o filtro "flags que eu acompanho" é feito
+    na tela e o cabeçalho da coluna Resolvida mostra o prazo."""
+    return jsonify(ok=True, flags=flags_sql.listar_quadro(), usuario_id=session.get("app_usuario_id"),
+                   dias_resolvida=flags_sql.DIAS_RESOLVIDA_NO_QUADRO)
 
 
 @bp.route("/api/flags/<int:flag_id>", methods=["GET"])

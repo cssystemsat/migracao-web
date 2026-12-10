@@ -6,6 +6,19 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Flags: novas colunas e Resolvida por 7 dias (2026-12-10)
+
+Decisão do usuário: o quadro de Flags passa a ter Nova Flag, Plano de ação
+feito, Em tratativa, Encaminhado ao comercial, Coordenação/Gerência de CS,
+Futuro Churn e Resolvida. Saem "Precisa escalonar" e "Fora do setor"; as
+flags abertas nelas **foram para Em tratativa** (escolha do usuário, em vez
+de mapear para as colunas novas), e o CS reposiciona à mão. A mudança fica
+registrada na linha do tempo de cada flag.
+
+A Resolvida mostra só as encerradas nos últimos **7 dias** (antes, 30).
+Depois disso a flag sai só do quadro: todas continuam guardadas e visíveis
+na Ficha do cliente. "Futuro Churn" é apenas coluna; não registra churn.
+
 ## Feed em React, com a @menção ainda no equipe.js (2026-12-10)
 
 O Feed (Mural da equipe) foi a próxima tela da Fase 4 do

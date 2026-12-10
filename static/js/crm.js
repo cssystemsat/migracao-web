@@ -245,15 +245,23 @@ async function carregarNpsCrm() {
 // encerramento (resolução + desfecho). Clicar no cartão abre o modal da
 // ocorrência — componente único (abrirOcorrenciaFlag / abrirEncerrarFlag /
 // abrirNovaFlag), reaproveitado pela Ficha.
+// Colunas desde 2026-12-10 (espelham flags_sql.STATUS_ABERTA + "resolvida").
 const FLAGS_COLUNAS = [
   ["nova", "Nova Flag", "#f59e0b"],
   ["plano", "Plano de ação feito", "#0ea5e9"],
   ["tratativa", "Em tratativa", "#8b5cf6"],
-  ["escalonar", "Precisa escalonar", "#f43f5e"],
-  ["fora_setor", "Fora do setor", "#64748b"],
+  ["comercial", "Encaminhado ao comercial", "#ea580c"],
+  ["coordenacao_cs", "Coordenação/Gerência de CS", "#f43f5e"],
+  ["futuro_churn", "Futuro Churn", "#64748b"],
   ["resolvida", "Resolvida", "#10b981"],
 ];
-const FLAGS_STATUS_ROTULO = Object.fromEntries(FLAGS_COLUNAS.map(([v, r]) => [v, r]));
+// Status que saíram do quadro: só rótulo, para o histórico antigo das flags.
+const FLAGS_STATUS_ANTIGOS = { escalonar: "Precisa escalonar", fora_setor: "Fora do setor" };
+const FLAGS_STATUS_ROTULO = { ...FLAGS_STATUS_ANTIGOS, ...Object.fromEntries(FLAGS_COLUNAS.map(([v, r]) => [v, r])) };
+// Status aberto que não é coluna (ex.: antigo antes da migração) cai aqui.
+const FLAGS_COLUNA_RESERVA = "tratativa";
+// Dias que a Resolvida fica no quadro (vem do /api/flags).
+let flagsDiasResolvida = 7;
 const FLAGS_NIVEL_ROTULO = { yellow: "Yellow", red: "Red", black: "Black" };
 const FLAGS_DESFECHO_ROTULO = { resolvida: "Resolvida", virou_churn: "Virou churn", cancelada: "Cancelada" };
 let flagsOcorrencias = [];
@@ -296,6 +304,7 @@ async function carregarFlagsCrm() {
     const data = await flagApi("/api/flags");
     flagsOcorrencias = data.flags || [];
     flagsUsuarioId = data.usuario_id;
+    if (data.dias_resolvida) flagsDiasResolvida = data.dias_resolvida;
     const popular = (id, valores, todos) => {
       const sel = el(id);
       const atual = sel.value;
@@ -415,15 +424,18 @@ function renderizarFlags() {
   const visiveis = flagsFiltrados();
   el("flags-contagem").textContent = `${visiveis.length} de ${flagsOcorrencias.length} cards`;
   board.innerHTML = "";
+  const colunas = new Set(FLAGS_COLUNAS.map(([v]) => v));
+  const colunaDe = (f) => (colunas.has(f.status) ? f.status : f.aberta ? FLAGS_COLUNA_RESERVA : "resolvida");
   FLAGS_COLUNAS.forEach(([chave, rotulo, cor]) => {
-    const doStatus = flagsOrdenarColuna(chave, visiveis.filter((f) => f.status === chave));
+    const doStatus = flagsOrdenarColuna(chave, visiveis.filter((f) => colunaDe(f) === chave));
     const col = document.createElement("section");
     col.className = "flags-coluna";
     col.style.setProperty("--flags-cor", cor);
     const cab = document.createElement("header");
     cab.className = "flags-coluna-cabecalho";
     cab.innerHTML = "<h3></h3><span></span>";
-    cab.firstChild.textContent = chave === "resolvida" ? `${rotulo} · 30 dias` : rotulo;
+    cab.firstChild.textContent = chave === "resolvida" ? `${rotulo} · ${flagsDiasResolvida} dias` : rotulo;
+    if (chave === "resolvida") cab.title = `Encerradas nos últimos ${flagsDiasResolvida} dias. Depois disso saem do quadro, mas continuam na Ficha do cliente.`;
     cab.lastChild.textContent = String(doStatus.length);
     const lista = document.createElement("div");
     lista.className = "flags-coluna-lista";

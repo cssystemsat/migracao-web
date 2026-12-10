@@ -259,7 +259,8 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .flags-atualizar-icone { width: 32px; padding: 0; justify-content: center; }
 .flags-legenda { display: flex; justify-content: space-between; gap: var(--esp-3); margin-top: var(--esp-3); padding-top: var(--esp-2); border-top: 1px solid var(--cinza-100); font-size: 0.72rem; color: var(--cinza-500); }
 .flags-legenda > span:only-child { margin-left: auto; }
-.flags-board { display: grid; grid-template-columns: repeat(6, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; align-items: stretch; min-height: 0; }
+/* 7 colunas desde 2026-12-10 (FLAGS_COLUNAS do crm.js). */
+.flags-board { display: grid; grid-template-columns: repeat(7, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; align-items: stretch; min-height: 0; }
 .flags-coluna-cabecalho { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--cinza-200); }
 .flags-coluna-cabecalho h3 { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--cinza-900); }
 .flags-coluna-cabecalho span { min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--cinza-200); border-radius: 999px; font-size: 0.72rem; color: var(--cinza-700); }

@@ -2,6 +2,16 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-10-flags-novas-colunas",
+      "data": "2026-12-10",
+      "titulo": "Flags: novas colunas no quadro",
+      "itens": [
+        "O quadro de Flags agora tem as colunas Nova Flag, Plano de ação feito, Em tratativa, Encaminhado ao comercial, Coordenação/Gerência de CS, Futuro Churn e Resolvida.",
+        "As colunas \"Precisa escalonar\" e \"Fora do setor\" saíram. As flags que estavam nelas foram para \"Em tratativa\"; arraste cada uma para a coluna certa.",
+        "Flags resolvidas ficam 7 dias no quadro e depois saem dele. Elas continuam guardadas na Ficha do cliente, com todo o histórico."
+      ]
+    },
+    {
       "id": "2026-12-10-meu-painel-tarefas-semana",
       "data": "2026-12-10",
       "titulo": "Meu painel: tarefas da semana",

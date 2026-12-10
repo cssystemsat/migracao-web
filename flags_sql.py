@@ -25,7 +25,9 @@ from models import Cliente, ClienteChurn, Flag, FlagAcompanhante, FlagEvento, Us
 NIVEIS = ("yellow", "red", "black")
 NIVEL_PARA_CAMPO_CLIENTE = {"yellow": "Yellow Flag", "red": "Red Flag", "black": "Black Flag"}
 CAMPO_CLIENTE_PARA_NIVEL = {v: k for k, v in NIVEL_PARA_CAMPO_CLIENTE.items()}
-STATUS_ABERTA = ("nova", "plano", "tratativa", "escalonar", "fora_setor")
+# Colunas do quadro, na ordem (2026-12-10). "escalonar" e "fora_setor" saíram;
+# a migração e5b1c9d3a7f4 levou as abertas para "tratativa".
+STATUS_ABERTA = ("nova", "plano", "tratativa", "comercial", "coordenacao_cs", "futuro_churn")
 STATUS_TODOS = STATUS_ABERTA + ("resolvida",)
 DESFECHOS = ("resolvida", "virou_churn", "cancelada")
 # Parte final do `caminho` por desfecho (ex. "yellow>red>churn").
@@ -494,7 +496,12 @@ def listar_do_cliente(cliente_id):
         return [_flag_para_dict(f, acompanhantes=acomp[f.id], eventos=eventos[f.id], agora=agora) for f in flags]
 
 
-def listar_quadro(dias_resolvidas=30):
+# Encerrada fica no quadro (coluna Resolvida) por 7 dias e depois some só do
+# quadro; continua na Ficha (listar_do_cliente), nada é apagado.
+DIAS_RESOLVIDA_NO_QUADRO = 7
+
+
+def listar_quadro(dias_resolvidas=DIAS_RESOLVIDA_NO_QUADRO):
     """Ocorrências pro quadro: todas as abertas + encerradas nos últimos
     `dias_resolvidas` dias. Cada item já vem com dados básicos do cliente."""
     from datetime import timedelta

@@ -919,6 +919,19 @@ mudar a escala, alterar só essa variável.
   `ao_desfazer_churn`). Ele mantém `clientes.flag` sincronizado na mesma
   transação — não gravar `clientes.flag` em nenhum outro lugar.
 - Erros de regra levantam `flags_sql.FlagErro` (mensagem pronta pra tela).
+- **Status / colunas (2026-12-10):** `flags_sql.STATUS_ABERTA` = `nova`,
+  `plano`, `tratativa`, `comercial`, `coordenacao_cs`, `futuro_churn` (+
+  `resolvida`, só encerrada). Espelhados em `FLAGS_COLUNAS` (`js/crm.js`) e
+  `FLAG_ROTULO_STATUS` (`rotas/crm.py`). `escalonar`/`fora_setor` saíram:
+  a migração `e5b1c9d3a7f4` (só dados) levou as abertas para `tratativa`
+  com evento `mudou_status` (autor "Sistema") e corrigiu
+  `clientes.flag_status`; os rótulos antigos ficam só para exibir eventos
+  antigos (`FLAGS_STATUS_ANTIGOS`). Status aberto que não é coluna cai em
+  Em tratativa no quadro (`FLAGS_COLUNA_RESERVA`).
+- **Resolvida no quadro:** `listar_quadro` traz as encerradas nos últimos
+  `DIAS_RESOLVIDA_NO_QUADRO` = 7 dias; `GET /api/flags` devolve
+  `dias_resolvida` para o cabeçalho da coluna. A Ficha usa
+  `listar_do_cliente`, sem corte: nenhuma flag é apagada.
 - Supervisor por fase: `flags_sql.sugerir_acompanhantes(estagio)` lê
   `usuario_supervisao_fases` (usuários ativos) — independente da carteira.
 - Timeline e Detalhado da Ficha mostram a flag como eventos SINTÉTICOS

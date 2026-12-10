@@ -1073,6 +1073,32 @@ tenta GT06/Concox primeiro nesse formato de pacote).
 - Deletar veículos em massa e Associar rastreadores em massa (por planilha
   de códigos de integração).
 
+## Flags (quadro do CRM)
+
+Quadro em CRM → Flags (`/crm/flags`). Cada cartão é uma ocorrência de flag
+de um cliente; arrastar entre colunas muda o status. Colunas, na ordem
+(desde 2026-12-10):
+
+1. Nova Flag
+2. Plano de ação feito
+3. Em tratativa
+4. Encaminhado ao comercial
+5. Coordenação/Gerência de CS
+6. Futuro Churn
+7. Resolvida
+
+- **Futuro Churn** é só uma coluna de acompanhamento: não registra
+  cancelamento. Churn continua sendo o desfecho "Virou churn" ao encerrar
+  (ou o registro de cancelamento na Ficha).
+- **Resolvida:** arrastar para ela abre o encerramento (resolução +
+  desfecho). A flag encerrada fica **7 dias** no quadro e depois sai dele.
+  Ela não é apagada: continua na Ficha do cliente (Timeline e Detalhado),
+  com toda a linha do tempo.
+- As colunas "Precisa escalonar" e "Fora do setor" saíram em 2026-12-10.
+  As flags abertas nelas foram para "Em tratativa", com o registro dessa
+  mudança na linha do tempo de cada flag (autor "Sistema"). O histórico
+  antigo continua mostrando os nomes antigos.
+
 ## Feed
 
 Mural interno de comunicados da equipe: posts, curtidas e comentários.

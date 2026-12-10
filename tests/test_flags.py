@@ -233,6 +233,62 @@ class FlagsTest(_Base):
         self.assertEqual(quadro[0]["cliente"]["nome"], "Central A")
         self.assertEqual(set(flags_sql.resumo_abertas_por_cliente()), {self.c1})
 
+    def test_resolvida_fica_7_dias_no_quadro_e_sempre_na_ficha(self):
+        flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        b = flags_sql.abrir(self.c2, "red", "y", AUTOR)
+        flags_sql.encerrar(b["id"], "ok", "resolvida", AUTOR)
+
+        def encerrada_ha(dias):
+            with self.SessionLocal() as s:
+                s.get(Flag, b["id"]).encerrada_em = datetime.now(timezone.utc) - timedelta(days=dias)
+                s.commit()
+            return {q["id"] for q in flags_sql.listar_quadro()}
+
+        self.assertIn(b["id"], encerrada_ha(6))
+        self.assertNotIn(b["id"], encerrada_ha(8))
+        # Some só do quadro: a Ficha continua com a flag e os eventos.
+        [na_ficha] = flags_sql.listar_do_cliente(self.c2)
+        self.assertEqual(na_ficha["id"], b["id"])
+        self.assertEqual([e["tipo"] for e in na_ficha["eventos"]], ["abertura", "encerramento"])
+
+    def test_colunas_novas_e_antigas(self):
+        f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        for status in ("plano", "tratativa", "comercial", "coordenacao_cs", "futuro_churn", "nova"):
+            self.assertEqual(flags_sql.mudar_status(f["id"], status, AUTOR)["status"], status)
+        for antigo in ("escalonar", "fora_setor"):
+            with self.assertRaises(flags_sql.FlagErro):
+                flags_sql.mudar_status(f["id"], antigo, AUTOR)
+        self.assertEqual(set(rotas.crm.FLAG_ROTULO_STATUS) >= set(flags_sql.STATUS_TODOS), True)
+
+    def test_migracao_leva_colunas_removidas_para_tratativa(self):
+        import importlib.util
+        import pathlib
+
+        from alembic.migration import MigrationContext
+        from alembic.operations import Operations
+
+        nome = "e5b1c9d3a7f4_flags_novas_colunas.py"
+        caminho = pathlib.Path(__file__).resolve().parent.parent / "migrations" / "versions" / nome
+        spec = importlib.util.spec_from_file_location(nome[:-3], caminho)
+        mig = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mig)
+
+        a = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        b = flags_sql.abrir(self.c2, "red", "y", AUTOR)
+        with self.SessionLocal() as s:
+            s.get(Flag, a["id"]).status = "escalonar"
+            s.get(Cliente, self.c1).flag_status = "escalonar"
+            s.get(Flag, b["id"]).status = "plano"
+            s.commit()
+        with self.engine.begin() as con, patch.object(mig, "op", Operations(MigrationContext.configure(con))):
+            mig.upgrade()
+        with self.SessionLocal() as s:
+            self.assertEqual(s.get(Flag, a["id"]).status, "tratativa")
+            self.assertEqual(s.get(Flag, b["id"]).status, "plano")  # coluna que ficou: intacta
+            self.assertEqual(s.get(Cliente, self.c1).flag_status, "tratativa")
+            ev = s.scalars(select(FlagEvento).where(FlagEvento.flag_id == a["id"], FlagEvento.tipo == "mudou_status")).one()
+            self.assertEqual((ev.de, ev.para, ev.autor_nome), ("escalonar", "tratativa", "Sistema"))
+
 
 class FlagsAppTest(_Base):
     """Formulário do cliente não grava mais flag; rota antiga usa o serviço."""
