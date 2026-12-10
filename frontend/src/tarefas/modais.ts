@@ -15,7 +15,12 @@ export type OpcoesModalTarefa = {
 export type Pedido =
   | { id: number; tipo: "form"; opcoes: OpcoesModalTarefa }
   | { id: number; tipo: "detalhes"; tarefa: Tarefa; aoMudar?: () => void }
-  | { id: number; tipo: "finalizar"; tarefa: Tarefa; resultadoInicial: ResultadoTarefa; resolver: (f: Finalizacao | null) => void };
+  | {
+    id: number; tipo: "finalizar"; tarefa: Tarefa; resultadoInicial: ResultadoTarefa;
+    // Foco no botão Finalizar (concluir com um Enter), em vez do motivo.
+    focarBotao?: boolean;
+    resolver: (f: Finalizacao | null) => void;
+  };
 
 type SemId<T> = T extends unknown ? Omit<T, "id"> : never;
 

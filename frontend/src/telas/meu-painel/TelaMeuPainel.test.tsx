@@ -84,11 +84,22 @@ describe("TelaMeuPainel", () => {
     expect(within(tarefas).getByText("Ligar para o financeiro")).toBeInTheDocument();
   });
 
-  it("checkbox da tarefa abre o Finalizar do módulo de tarefas", async () => {
-    simular([item("urgente", "tarefa", "Enviar proposta")]);
+  it("checkbox: Finalizar com Concluída e foco no botão; Enter conclui, risca e só depois recarrega", async () => {
+    const it0 = item("urgente", "tarefa", "Enviar proposta");
+    const fetch = simular([it0], (url) => (url.endsWith("/concluir") ? json({ ok: true }) : undefined));
     render(<TelaMeuPainel agora={MANHA} />);
     fireEvent.click(await screen.findByRole("checkbox", { name: "Concluir tarefa: Enviar proposta" }));
-    expect(await screen.findByRole("dialog", { name: "Finalizar tarefa" })).toBeInTheDocument();
+    const dialogo = await screen.findByRole("dialog", { name: "Finalizar tarefa" });
+    expect(within(dialogo).getByRole("radio", { name: "Concluída" })).toBeChecked();
+    const botao = within(dialogo).getByRole("button", { name: "Finalizar" });
+    await waitFor(() => expect(botao).toHaveFocus());
+    fireEvent.submit(botao.closest("form") ?? document.getElementById(botao.getAttribute("form")!)!);
+    await waitFor(() => expect(screen.getByText("Enviar proposta").closest("li")).toHaveClass("concluindo"));
+    const corpo = fetch.mock.calls.find((c) => String(c[0]).endsWith(`/api/tarefas/${it0.ref_id}/concluir`))?.[1]?.body;
+    expect(JSON.parse(String(corpo))).toEqual({ resultado: "concluida", descricao: "" });
+    const filas = () => fetch.mock.calls.filter((c) => String(c[0]) === "/api/meu-painel/fila").length;
+    expect(filas()).toBe(1);
+    await waitFor(() => expect(filas()).toBe(2), { timeout: 2000 });
   });
 
   it("recarrega fila e tarefas com o evento tarefas:mudou", async () => {

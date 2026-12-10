@@ -1,13 +1,16 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Botao } from "../componentes/Botao";
 import { Modal } from "../componentes/Modal";
 import type { Finalizacao, ResultadoTarefa, Tarefa } from "./tipos";
 
 // Concluída ou Cancelada; cancelada exige o motivo (a rota também exige).
-export function TarefaFinalizarModal({ tarefa, resultadoInicial, aoResponder }: {
-  tarefa: Tarefa; resultadoInicial: ResultadoTarefa; aoResponder: (f: Finalizacao | null) => void;
+export function TarefaFinalizarModal({ tarefa, resultadoInicial, focarBotao, aoResponder }: {
+  tarefa: Tarefa; resultadoInicial: ResultadoTarefa; focarBotao?: boolean; aoResponder: (f: Finalizacao | null) => void;
 }) {
   const id = useId();
+  const botao = useRef<HTMLButtonElement>(null);
+  // Roda depois do efeito do Modal (filho), que foca o 1º campo.
+  useEffect(() => { if (focarBotao) botao.current?.focus(); }, [focarBotao]);
   const [resultado, setResultado] = useState<ResultadoTarefa>(resultadoInicial);
   const [descricao, setDescricao] = useState("");
   const [erro, setErro] = useState("");
@@ -25,7 +28,7 @@ export function TarefaFinalizarModal({ tarefa, resultadoInicial, aoResponder }: 
     <Modal titulo="Finalizar tarefa" aoFechar={() => aoResponder(null)} className="tarefa-modal"
       rodape={<>
         <Botao onClick={() => aoResponder(null)}>Cancelar</Botao>
-        <Botao papel="primary" type="submit" form={`${id}-form`}>Finalizar</Botao>
+        <Botao ref={botao} papel="primary" type="submit" form={`${id}-form`}>Finalizar</Botao>
       </>}>
       <form id={`${id}-form`} className="tarefa-form" noValidate onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <p className="tarefa-form-contexto">{tarefa.titulo}</p>

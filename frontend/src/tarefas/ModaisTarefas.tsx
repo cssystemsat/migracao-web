@@ -14,7 +14,7 @@ export function ModaisTarefas() {
         const fechar = () => fecharPedido(p.id);
         if (p.tipo === "form") return <TarefaFormModal key={p.id} opcoes={p.opcoes} aoFechar={fechar} />;
         if (p.tipo === "detalhes") return <TarefaDetalhesModal key={p.id} tarefa={p.tarefa} aoMudar={p.aoMudar} aoFechar={fechar} />;
-        return <TarefaFinalizarModal key={p.id} tarefa={p.tarefa} resultadoInicial={p.resultadoInicial} aoResponder={p.resolver} />;
+        return <TarefaFinalizarModal key={p.id} tarefa={p.tarefa} resultadoInicial={p.resultadoInicial} focarBotao={p.focarBotao} aoResponder={p.resolver} />;
       })}
     </>
   );

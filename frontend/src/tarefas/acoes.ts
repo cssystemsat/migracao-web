@@ -42,19 +42,26 @@ export async function abrirDetalhesTarefa(tarefaOuId: Tarefa | number | string, 
 }
 
 // Modal Concluída/Cancelada. null = desistiu.
-export function pedirFinalizacao(tarefa: Tarefa, resultadoInicial: ResultadoTarefa = "concluida") {
+export function pedirFinalizacao(tarefa: Tarefa, resultadoInicial: ResultadoTarefa = "concluida", focarBotao = false) {
   return new Promise<Finalizacao | null>((resolve) => {
     const id = empilhar({
-      tipo: "finalizar", tarefa, resultadoInicial,
+      tipo: "finalizar", tarefa, resultadoInicial, focarBotao,
       resolver: (f) => { fecharPedido(id); resolve(f); },
     });
   });
 }
 
+export type OpcoesFinalizar = {
+  focarBotao?: boolean;
+  // Roda depois de salvar e antes de avisar "tarefas:mudou" (ex.: o Meu
+  // painel risca a linha por um instante antes de ela sair da fila).
+  antesDeAvisar?: (fim: Finalizacao) => Promise<void> | void;
+};
+
 // Encerra (pedindo o desfecho) ou reabre. Também troca o desfecho de uma
 // tarefa já encerrada sem reabrir (a rota de concluir aceita).
-export async function finalizarTarefa(tarefa: Tarefa, resultadoInicial?: ResultadoTarefa, aoMudar?: () => void) {
-  const fim = await pedirFinalizacao(tarefa, resultadoInicial);
+export async function finalizarTarefa(tarefa: Tarefa, resultadoInicial?: ResultadoTarefa, aoMudar?: () => void, opcoes: OpcoesFinalizar = {}) {
+  const fim = await pedirFinalizacao(tarefa, resultadoInicial, opcoes.focarBotao);
   if (!fim) return false;
   try {
     await concluirTarefa(tarefa.id, fim);
@@ -62,6 +69,7 @@ export async function finalizarTarefa(tarefa: Tarefa, resultadoInicial?: Resulta
     mostrarAviso(mensagem(e), "erro");
     return false;
   }
+  await opcoes.antesDeAvisar?.(fim);
   depoisDeMudar(aoMudar);
   return true;
 }

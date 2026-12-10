@@ -4,7 +4,7 @@ import { PainelHealth } from "../painel-health/PainelHealth";
 import { PainelUrsQueda } from "../painel-urs/PainelUrsQueda";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
-import { abrirDetalhesTarefa, abrirModalTarefa, alternarConclusao } from "../../tarefas/acoes";
+import { abrirDetalhesTarefa, abrirModalTarefa, finalizarTarefa } from "../../tarefas/acoes";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
 import { TarefaCard } from "../../tarefas/TarefaCard";
 import type { Tarefa } from "../../tarefas/tipos";
@@ -32,6 +32,7 @@ type Resposta = { ok: boolean; error?: string; itens: ItemFila[]; primeiro_nome?
 type Estado = { tipo: "carregando" } | { tipo: "erro"; mensagem: string } | { tipo: "ok"; itens: ItemFila[] };
 
 const chave = (i: ItemFila) => `${i.origem}-${i.ref_id}-${i.cliente_id}`;
+const TEMPO_RISCADO_MS = 700;
 
 export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
@@ -39,6 +40,17 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const [tentativa, setTentativa] = useState(0);
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
   const { estado: estadoTarefas } = useTarefas({ visao: "apenas_minhas" });
+  // Checkbox: Finalizar com Concluída marcada e foco no botão (um Enter
+  // conclui); depois de salvar a linha fica riscada um instante e só então
+  // a fila recarrega (o "tarefas:mudou" sai depois do riscado).
+  const [riscando, setRiscando] = useState<Set<number>>(new Set());
+  const concluir = (t: Tarefa) => finalizarTarefa(t, "concluida", undefined, {
+    focarBotao: true,
+    antesDeAvisar: async () => {
+      setRiscando((s) => new Set(s).add(t.id));
+      await new Promise((r) => setTimeout(r, TEMPO_RISCADO_MS));
+    },
+  }).finally(() => setRiscando((s) => { const n = new Set(s); n.delete(t.id); return n; }));
   const tarefasPorId = new Map<number, Tarefa>(estadoTarefas.tipo === "ok" ? estadoTarefas.tarefas.map((t) => [t.id, t]) : []);
 
   useEffect(() => {
@@ -94,7 +106,7 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
       )}
       {estado.tipo === "ok" && BLOCOS.map((b) => (
         <BlocoFila key={b.valor} bloco={b.valor} titulo={b.titulo} vazio={b.vazio} itens={doBloco(itens, b.valor)}
-          tarefasPorId={tarefasPorId} aoAgir={agir} />
+          tarefasPorId={tarefasPorId} riscando={riscando} aoConcluir={concluir} aoAgir={agir} />
       ))}
       </div>
       <aside className="dashboard-lateral" aria-label="Painéis">
@@ -108,9 +120,9 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
 }
 
 // Um cartão (Tarefas ou Avisos): filtros por nível, lista e "ver todos".
-function BlocoFila({ bloco, titulo, vazio, itens, tarefasPorId, aoAgir }: {
+function BlocoFila({ bloco, titulo, vazio, itens, tarefasPorId, riscando, aoConcluir, aoAgir }: {
   bloco: Bloco; titulo: string; vazio: string; itens: ItemFila[]; tarefasPorId: Map<number, Tarefa>;
-  aoAgir: (i: ItemFila) => void;
+  riscando: Set<number>; aoConcluir: (t: Tarefa) => void; aoAgir: (i: ItemFila) => void;
 }) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [verTodos, setVerTodos] = useState(false);
@@ -144,10 +156,10 @@ function BlocoFila({ bloco, titulo, vazio, itens, tarefasPorId, aoAgir }: {
             if (tarefa) {
               // Tarefa: nível + card padrão (checkbox, status, cliente, prazo).
               return (
-                <li key={k} className="fazer-hoje-item fazer-hoje-item-tarefa" data-item={i.texto}>
+                <li key={k} className={`fazer-hoje-item fazer-hoje-item-tarefa${riscando.has(tarefa.id) ? " concluindo" : ""}`} data-item={i.texto}>
                   <span className={`fazer-hoje-nivel nivel-${i.nivel}`}>{ROTULO_NIVEL[i.nivel]}</span>
                   <TarefaCard tarefa={tarefa} compacto mostrarCliente mostrarCheckbox
-                    onAlternar={(t) => alternarConclusao(t)} onAbrir={(t) => abrirDetalhesTarefa(t)} />
+                    onAlternar={aoConcluir} onAbrir={(t) => abrirDetalhesTarefa(t)} />
                 </li>
               );
             }

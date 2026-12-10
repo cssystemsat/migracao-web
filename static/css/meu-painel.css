@@ -42,6 +42,9 @@
 /* Linha de tarefa: nível + TarefaCard (módulo de tarefas, tarefas.css). */
 .fazer-hoje-item-tarefa { grid-template-columns: auto minmax(0, 1fr); }
 .fazer-hoje-item-tarefa .tarefa-card { border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; }
+/* Concluída pelo checkbox: riscada um instante antes de sair da fila. */
+.fazer-hoje-item.concluindo { opacity: 0.55; transition: opacity 0.3s ease; }
+.fazer-hoje-item.concluindo .tarefa-card-titulo { text-decoration: line-through; }
 
 .fazer-hoje-nivel { padding: 2px var(--esp-2); border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .fazer-hoje-nivel.nivel-urgente { background: var(--nivel-urgente-bg); color: var(--nivel-urgente-tx); }

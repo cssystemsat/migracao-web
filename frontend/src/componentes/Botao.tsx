@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, Ref } from "react";
 
 // Botão do sistema unificado (static/css/base.css, "Sistema Unificado de
 // Botões"; catálogo em docs/DOCUMENTACAO_TECNICA.md): um papel + tamanho.
@@ -8,6 +8,7 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   papel?: Papel;
   tamanho?: "sm" | "lg";
   carregando?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Botao({ papel = "secondary", tamanho, carregando, className, type = "button", ...resto }: Props) {
