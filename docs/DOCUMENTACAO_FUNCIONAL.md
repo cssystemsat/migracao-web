@@ -123,8 +123,10 @@ e carteira ficam para depois).
   Avisos** (flags e pendências de churn). Cada um tem seus filtros, seu
   "Ver todos" e sua mensagem de vazio. Itens do usuário logado:
   - **Tarefas abertas em que sou responsável:** prazo vencido = Urgente
-    ("atrasada há X dias"); vence hoje = Prioridade ("vence hoje"); prazo
-    futuro não entra.
+    ("atrasada há X dias"); vence hoje = Prioridade ("vence hoje"); vence
+    nos próximos 7 dias = Pendência ("vence amanhã" / "vence em X dias", a
+    mais próxima primeiro — desde 2026-12-10); prazo mais distante não
+    entra.
   - **Flags abertas dos meus clientes** (ativos): aberta há 7 dias ou mais =
     Urgente, menos = Prioridade; "Flag aberta há X dias, ainda sem
     desfecho", ação "Abrir flag".

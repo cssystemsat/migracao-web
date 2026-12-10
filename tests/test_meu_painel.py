@@ -55,12 +55,15 @@ class FilaTest(unittest.TestCase):
     def test_tarefas_atrasada_hoje_futura(self):
         self._tarefa("Atrasada", HOJE - timedelta(days=3), cliente="a")
         self._tarefa("Hoje", HOJE)
-        self._tarefa("Futura", HOJE + timedelta(days=1))
+        self._tarefa("Amanhã", HOJE + timedelta(days=1))
+        self._tarefa("Semana", HOJE + timedelta(days=7))
+        self._tarefa("Distante", HOJE + timedelta(days=8))
         self._tarefa("De outro", HOJE - timedelta(days=9), resp="u2")
         self._tarefa("Feita", HOJE - timedelta(days=9), concluida=True)
         itens = mp.fila_fazer_hoje(EU, hoje=HOJE)
         self.assertEqual([(i["texto"], i["nivel"], i["rotulo_tempo"]) for i in itens],
-                         [("Atrasada", "urgente", "atrasada há 3 dias"), ("Hoje", "prioridade", "vence hoje")])
+                         [("Atrasada", "urgente", "atrasada há 3 dias"), ("Hoje", "prioridade", "vence hoje"),
+                          ("Amanhã", "pendencia", "vence amanhã"), ("Semana", "pendencia", "vence em 7 dias")])
         self.assertEqual(itens[0]["acao_url"], "/cliente/a")
         self.assertEqual(itens[1]["acao_url"], "/equipe/tarefas")
 

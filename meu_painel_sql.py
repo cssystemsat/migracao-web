@@ -26,6 +26,7 @@ from models import Cliente, ClienteChurn, Flag, Tarefa
 
 # --- Limites (ajuste aqui) -------------------------------------------------
 FLAG_DIAS_URGENTE = 7          # flag aberta há N dias ou mais = urgente
+TAREFA_DIAS_ANTECEDENCIA = 7   # tarefa com prazo nos próximos N dias = pendência
 # ---------------------------------------------------------------------------
 
 FUSO_BR = ZoneInfo("America/Sao_Paulo")
@@ -72,18 +73,25 @@ def _meus_clientes(usuario):
 
 def fonte_tarefas(sessao, usuario, hoje):
     """Tarefas abertas em que sou responsável: vencida = urgente, vence hoje =
-    prioridade. Prazo futuro ou sem prazo não entra."""
+    prioridade, vence nos próximos TAREFA_DIAS_ANTECEDENCIA dias = pendência.
+    Prazo mais distante ou sem prazo não entra. Nas futuras `dias` é negativo
+    (faltam N dias), assim a ordenação põe a mais próxima primeiro."""
     itens = []
     for t in sessao.scalars(select(Tarefa).where(Tarefa.responsavel_id == usuario["id"], Tarefa.concluida.is_(False))):
         prazo = _data(t.data_limite)
-        if prazo is None or prazo > hoje:
+        if prazo is None or (prazo - hoje).days > TAREFA_DIAS_ANTECEDENCIA:
             continue
         dias = (hoje - prazo).days
+        if dias > 0:
+            nivel, rotulo = "urgente", f"atrasada há {_dias_txt(dias)}"
+        elif dias == 0:
+            nivel, rotulo = "prioridade", "vence hoje"
+        else:
+            nivel, rotulo = "pendencia", "vence amanhã" if dias == -1 else f"vence em {_dias_txt(-dias)}"
         itens.append(_item(
-            tipo="tarefa", nivel="urgente" if dias > 0 else "prioridade", origem="tarefa",
+            tipo="tarefa", nivel=nivel, origem="tarefa",
             cliente_id=t.cliente_id, cliente_nome=t.cliente_nome or "", idcentral=t.idcentral or "",
-            texto=t.titulo, dias=dias,
-            rotulo_tempo=f"atrasada há {_dias_txt(dias)}" if dias > 0 else "vence hoje",
+            texto=t.titulo, dias=dias, rotulo_tempo=rotulo,
             acao_label="Abrir ficha" if t.idcentral else "Ver tarefas",
             acao_url=_url_ficha(t.idcentral) if t.idcentral else "/equipe/tarefas",
             ref_id=t.id,

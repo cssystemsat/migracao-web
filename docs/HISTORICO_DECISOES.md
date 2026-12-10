@@ -2794,3 +2794,13 @@ fim, a remoção do código antigo. Decisões:
   agregada no `/api/tarefas`, nunca uma chamada por card.
 - Detalhes da tarefa passam a abrir com o foco no próprio modal (não no
   campo de comentário, que fica no fim e puxaria a rolagem).
+
+## 2026-12-10 — Meu painel: tarefas da semana entram como Pendência
+
+Pedido da usuária: o cartão Tarefas ficava vazio quando nenhuma tarefa
+estava vencida ou vencendo hoje. Agora tarefas com prazo nos próximos 7 dias
+(`TAREFA_DIAS_ANTECEDENCIA` em `meu_painel_sql.py`) entram como Pendência,
+com "vence amanhã" / "vence em X dias". Escolha de implementação: "semana" =
+próximos 7 dias corridos (não "até domingo"), para o painel não esvaziar na
+sexta. `dias` fica negativo nas futuras, e a ordenação existente (mais dias
+primeiro) já põe a mais próxima no topo; a API não mudou de formato.
