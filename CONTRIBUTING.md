@@ -86,6 +86,19 @@ Antes de qualquer tarefa, leia `DOCUMENTACAO_CENTRAL_PROJETO.md` e a parte de
   tabelas lá. Ex.: um cluster temporário com `initdb -A trust` numa porta
   própria e `TESTE_POSTGRES_URL=postgresql://postgres@localhost:55432/teste`.
 
+- **CI (GitHub Actions, desde 2026-12-10)**: `.github/workflows/testes.yml`
+  roda a cada push e PR na `main`, em dois jobs paralelos — back-end
+  (Python 3.13, `python -m unittest discover tests` com
+  `DATABASE_URL=sqlite:///:memory:` e uma `CREDENCIAIS_ENCRYPTION_KEY`
+  descartável gerada na hora) e front-end (`frontend/`, Node 22: `npm ci`,
+  `npm run typecheck`, `npm test`). O resultado aparece na aba **Actions**
+  do GitHub e no ✓/✗ ao lado do commit. O CI sozinho **não bloqueia** o
+  deploy automático do Render: um push na `main` sobe mesmo com teste
+  vermelho, a menos que o Render esteja configurado para esperar o CI.
+  Os testes que dependem de `TESTE_POSTGRES_URL` ficam pulados no CI (não
+  há Postgres lá) — rode-os localmente quando mexer em SQL específico do
+  Postgres.
+
 ## 6. Componentes visuais
 
 Elementos que se repetem (quadro de tarefas, botões, formulários, abas,

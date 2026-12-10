@@ -1,0 +1,54 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Back-end (unittest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      # unittest, não pytest: a trava de serviços reais é instalada por
+      # tests/__init__.py e tests/test_000_trava_servicos_reais.py.
+      # A chave é descartável, gerada a cada execução — nunca a real.
+      - name: Rodar testes
+        env:
+          DATABASE_URL: "sqlite:///:memory:"
+        run: |
+          export CREDENCIAIS_ENCRYPTION_KEY="$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())")"
+          python -m unittest discover tests
+
+  frontend:
+    name: Front-end (typecheck + vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test

@@ -6,6 +6,27 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## CI com GitHub Actions (2026-12-10)
+
+Os commits iam direto para a `main`, que sobe sozinha para produção no
+Render, e os testes só rodavam quando alguém lembrava. Agora
+`.github/workflows/testes.yml` roda as suítes do back-end e do front-end
+a cada push e PR na `main`, para que um teste quebrado apareça no commit
+em vez de ser descoberto em produção. Detalhes em `CONTRIBUTING.md`, seção 5.
+
+Back-end roda com `python -m unittest discover tests`, **não pytest**: a
+trava de serviços reais (`tests/trava_servicos_reais.py`) é instalada por
+`tests/__init__.py` e por `tests/test_000_trava_servicos_reais.py`, que o
+discover do unittest importa antes dos demais. Outro runner pode carregar
+os módulos em outra ordem ou sem o pacote e pular essa proteção — e aí um
+teste poderia chegar a serviço real.
+
+A `CREDENCIAIS_ENCRYPTION_KEY` do CI é gerada a cada execução e jogada
+fora; a chave real nunca vira secret do repositório. Python 3.13 no CI:
+o repositório não fixa versão (sem `runtime.txt`, `.python-version` ou
+`render.yaml`), então vale a variável `PYTHON_VERSION` do painel do
+Render, se houver — manter as duas iguais.
+
 ## Notificações do sininho — sem pop-up (2026-11-24)
 
 Decisão explícita do usuário: notificações (tarefa criada, prazo de tarefa,
