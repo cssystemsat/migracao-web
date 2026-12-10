@@ -6,6 +6,22 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Feed em React, com a @menção ainda no equipe.js (2026-12-10)
+
+O Feed (Mural da equipe) foi a próxima tela da Fase 4 do
+`PLANO_MIGRACAO_REACT.md` e saiu do `equipe.js` para
+`frontend/src/telas/feed/`, com o mesmo visual (classes `.feed-*`), as
+mesmas rotas e o mesmo comportamento, incluindo a ausência de atualização
+automática (cada leitura do feed custa consulta; recarrega só ao abrir a
+tela ou no botão Atualizar).
+
+O autocomplete de @menção e a presença (bolinha de online) **continuam no
+`equipe.js`**, de propósito: os comentários de tarefa (React) e a página da
+Equipe (vanilla) também usam. A tela React chama esse código por pontes
+(`src/mencao.ts`, `presencaPintar`, `mentionCarregarUsuarios`), em vez de
+ter uma segunda cópia. A @menção vira componente React quando a Equipe
+migrar.
+
 ## CI com GitHub Actions (2026-12-10)
 
 Os commits iam direto para a `main`, que sobe sozinha para produção no

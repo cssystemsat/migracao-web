@@ -6,16 +6,8 @@ import type { ComentarioTarefa, Tarefa } from "./tipos";
 import { podeOperar, usuarioAtualId } from "./usuario";
 
 // @menção do Feed (static/js/equipe.js), reaproveitada num textarea não
-// controlado. Ausente em teste (jsdom) ou antes do equipe.js carregar: o
-// campo funciona sem o autocomplete.
-type OpcoesMencao = { carregarUsuarios?: () => Promise<OpcaoUsuario[]>; dica?: string };
-declare global {
-  interface Window {
-    attachMentionAutocomplete?: (campo: HTMLTextAreaElement, opcoes?: OpcoesMencao) => void;
-    mentionColetarIds?: (campo: HTMLTextAreaElement) => string[];
-    mentionLimparCampo?: (campo: HTMLTextAreaElement) => void;
-  }
-}
+// controlado; as pontes pelo window estão declaradas em ../mencao.ts.
+import "../mencao";
 
 export const DICA_MENCAO_PRIVADA = "Torne a tarefa pública para chamar outras pessoas";
 

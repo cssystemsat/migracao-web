@@ -32,6 +32,7 @@ declare global {
     montarTelaContatos?: MontarTela;
     montarTelaAppPersonalizado?: MontarTela;
     montarTelaMeuPainel?: MontarTela;
+    montarTelaFeed?: MontarTela;
     montarPainelContatos?: MontarTela;
     montarPainelUrsQueda?: MontarTela;
     montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
@@ -63,6 +64,12 @@ window.montarTelaAppPersonalizado = async (container) => {
 window.montarTelaMeuPainel = async (container) => {
   const { montarMeuPainel } = await import("./telas/meu-painel/TelaMeuPainel.montar");
   montarMeuPainel(container);
+};
+
+// Feed / Mural da equipe.
+window.montarTelaFeed = async (container) => {
+  const { montarFeed } = await import("./telas/feed/TelaFeed.montar");
+  montarFeed(container);
 };
 
 // Painel da coluna lateral do Dashboard inicial (static/js/dashboard.js).

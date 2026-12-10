@@ -424,7 +424,8 @@
   os ids escolhidos em `mencionados`, backend só valida que cada id existe
   (`_feed_notificar_mencionados`). Na exibição, o `@nome` vira link
   pra `/equipe/<id>` reconhecendo o texto contra a mesma lista de
-  `/api/app-usuarios/opcoes` (`feedPreencherTextoComMencoes`) — a menção não
+  `/api/app-usuarios/opcoes` (`partesComMencoes` em
+  `frontend/src/telas/feed/dados.ts`, desde 2026-12-10) — a menção não
   é gravada no banco, então nome renomeado/excluído volta a ser texto comum. Não é parse de texto livre por `@nome` de
   propósito (ambiguidade/erro de digitação não notificaria ninguém).
 - **Google Sheets/Drive API** (`planilha_migracao.py`) — geração/leitura da
@@ -687,10 +688,12 @@ aplicação.
     cliente em migração, sincronização com SSX e verificação de
     comunicação, busca/filtro por status dos veículos e o modal "+
     Adicionar migração".
-  - `static/js/equipe.js` — autocomplete de @menção, Feed, Equipe (lista
-    e perfil; o bloco de tarefas do perfil monta o painel React) e
-    Presença (heartbeat e bolinha de online). Tarefas saíram daqui
-    (2026-12-10): ver "Módulo de tarefas" na seção do frontend React.
+  - `static/js/equipe.js` — autocomplete de @menção, pontes do Feed,
+    Equipe (lista e perfil; o bloco de tarefas do perfil monta o painel
+    React) e Presença (heartbeat e bolinha de online). Tarefas saíram daqui
+    (2026-12-10): ver "Módulo de tarefas" na seção do frontend React. A
+    tela do Feed também saiu (2026-12-10): ver "Feed / Mural da equipe" na
+    mesma seção.
   - `static/js/usuarios.js` — usuários da ferramenta (lista, edição,
     carteira e supervisão, transferir carteira, cadastro em massa), menu
     da engrenagem, sininho e página Notificações, Configurações
@@ -1119,6 +1122,30 @@ mudar a escala, alterar só essa variável.
   Todo cliente passa por aqui, inclusive o que só tem Migração: o
   `/api/ficha` responde 404 sem registro de cliente, então o caminho antigo
   em vanilla do `construirFichaVisaoGeral` não é mais alcançado.
+- **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
+  `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
+  classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em
+  `templates/telas/feed.html`; roteador `montarIlhaReact("Feed",
+  "feed-raiz")`, remontando a cada abertura (`key` nova), como o
+  `carregarFeed` antigo. `dados.ts` tem tipos e regras puras (tempo
+  relativo, separador de dia, @menção como link, cor/iniciais do avatar),
+  `api.ts` as chamadas, `imagens.ts` o redimensionamento no canvas,
+  `comum.tsx` contexto, Avatar e TextoComMencoes, `PostFeed.tsx` o card com
+  curtidas e comentários e `Composer.tsx` a caixa de publicar (textarea não
+  controlado, por causa do autocomplete). Pontes:
+  - **antigo → React:** `feedIrParaPost(postId, abrirComentarios)` (no
+    `equipe.js`, chamado pela notificação) grava
+    `window.feedPostParaFocar` e abre a tela; o `TelaFeed.montar.tsx` lê e
+    limpa. Post fora da lista vem de `GET /api/feed/<id>` e entra no topo.
+  - **React → antigo:** `irParaPerfilEquipe(id)` (autor e @menção),
+    `presencaPintar()` (depois de cada render; pinta `[data-presenca-id]` e
+    o `#feed-online`), `mentionCarregarUsuarios()` (mesmo cache do
+    autocomplete e do contador online) e a @menção por
+    `src/mencao.ts` (`anexarMencao`, uma vez por elemento por causa do
+    StrictMode; `idsMencionados`, `limparMencoes`), que os comentários de
+    tarefa também usam.
+  - Ficaram no `equipe.js`: `feedIniciais` (Equipe) e `feedFormatarData`
+    (Usuários).
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
   linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio, csm, vendedor })`
   (`crm.js`; cliques do Dashboard CRM: abre CRM → Clientes filtrada; tudo

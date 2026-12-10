@@ -1092,6 +1092,9 @@ específico. Publicação e comentário podem marcar outro usuário com `@`
   14:20"; a data completa aparece ao passar o mouse), separadores por dia
   (Hoje / Ontem / data), barra Curtir/Comentar e comentários em balão.
   Ctrl+Enter publica.
+- A tela é feita em React desde 2026-12-10, com o mesmo visual e o mesmo
+  funcionamento de antes. A lista não se atualiza sozinha: recarrega ao
+  abrir o Feed ou no botão de atualizar do cabeçalho.
 
 ## Notificações (sininho)
 

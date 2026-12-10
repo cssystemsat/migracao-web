@@ -795,7 +795,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "flags-crm") carregarFlagsCrm();
   if (tela === "projetos-crm") carregarProjetosCrm();
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
-  if (tela === "feed") carregarFeed();
+  if (tela === "feed") montarIlhaReact("Feed", "feed-raiz");
   if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
   if (tela === "quadro-tarefas") quandoIlhasReactProntas(() => window.montarQuadroTarefas(el("tela-quadro-tarefas")));
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);

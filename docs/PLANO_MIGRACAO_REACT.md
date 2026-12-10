@@ -560,3 +560,6 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [ ] Avaliar o piloto e decidir seguir para a Fase 4 ou parar
 - [x] Fase 4: CRM → Dashboard CRM em React *(07/12; componentes
       `StatTile`, `BarraDistribuicao`, `RankingSimples` em `Painel.tsx`)*
+- [x] Fase 4: Feed (Mural da equipe) em React *(10/12;
+      `frontend/src/telas/feed/`; a @menção e a presença continuam no
+      `equipe.js` como pontes)*

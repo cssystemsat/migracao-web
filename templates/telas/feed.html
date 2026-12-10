@@ -1,36 +1,8 @@
       <section id="tela-feed" class="panel hidden">
-        <div class="feed-coluna">
-          <div class="feed-canal-header">
-            <div class="feed-canal-icone"><span class="material-symbols-outlined">forum</span></div>
-            <div class="feed-canal-info">
-              <h2 class="feed-canal-titulo">Mural da equipe</h2>
-              <p class="feed-canal-desc">Avisos, alinhamentos e conversas do time</p>
-            </div>
-            <span id="feed-online" class="feed-online hidden"></span>
-            <button type="button" id="feed-atualizar" class="feed-canal-atualizar" title="Buscar publicações novas">
-              <span class="material-symbols-outlined">refresh</span>
-            </button>
-          </div>
-          <form id="feed-composer" class="feed-composer">
-            <div class="feed-composer-linha">
-              <div class="feed-avatar feed-avatar-grande" id="feed-composer-avatar"></div>
-              <div class="mention-campo feed-composer-campo">
-                <textarea id="feed-texto" rows="2" maxlength="2000" placeholder="Escreva algo para a equipe… Use @ pra marcar alguém"></textarea>
-              </div>
-            </div>
-            <div id="feed-imagens-preview" class="feed-imagens-preview hidden"></div>
-            <div class="feed-composer-acoes">
-              <input type="file" id="feed-imagem-input" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
-              <button type="button" class="feed-btn-imagem" id="feed-btn-imagem" title="Anexar imagens (até 4)">
-                <span class="material-symbols-outlined">photo_library</span> Foto
-              </button>
-              <span class="feed-composer-espaco"></span>
-              <span class="feed-composer-dica">Ctrl+Enter para publicar</span>
-              <button type="submit" class="btn-primary" id="feed-publicar">Publicar</button>
-            </div>
-          </form>
-          <p id="feed-erro" class="feed-erro hidden"></p>
-          <div id="feed-lista" class="feed-lista"></div>
-          <button type="button" id="feed-mais" class="feed-mais hidden">Carregar mais</button>
+        <!-- Feed / Mural da equipe (React desde 2026-12-10): tela em
+             frontend/src/telas/feed/. O roteador chama window.montarTelaFeed,
+             que substitui o aviso abaixo. -->
+        <div id="feed-raiz">
+          <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
         </div>
       </section>
