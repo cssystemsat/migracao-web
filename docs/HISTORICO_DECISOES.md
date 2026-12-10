@@ -2732,3 +2732,17 @@ fim, a remoção do código antigo. Decisões:
   Geral React (o `/api/ficha` responde 404 sem cliente), então o painel de
   tarefas do caminho vanilla antigo (`construirFichaTarefasPainel`) era
   código morto e saiu.
+
+## 2026-12-10 — Vínculo com cliente em switch e "Pública" desligada por padrão
+
+- **"Pública" passou a vir desligada por padrão** no formulário de tarefa
+  nova (antes vinha ligada). Tarefa nova só aparece no Quadro da Equipe se a
+  pessoa marcar "Pública". Edição mantém o valor salvo. O backend continua
+  tratando ausência do campo como pública, mas o formulário sempre envia.
+- **Switch "Vincular a um cliente"** separado de "Pública": desligado não
+  mostra campo de cliente; ligado mostra o combobox (ou a tag fixa, quando
+  aberto pela Ficha) com a ajuda "Aparece na Ficha do cliente para quem tem
+  acesso a ela". Ligado sem cliente bloqueia o salvar ("Escolha o cliente ou
+  desligue o vínculo"). Desligar na edição e salvar desvincula a tarefa
+  (`cliente_id` vazio no PUT, que já zerava `cliente_id`/`idcentral`/
+  `cliente_nome`).

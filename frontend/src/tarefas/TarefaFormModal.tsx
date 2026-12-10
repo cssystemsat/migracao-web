@@ -9,9 +9,11 @@ import type { OpcoesModalTarefa } from "./modais";
 import type { DadosTarefa } from "./tipos";
 import { usuarioAtualId } from "./usuario";
 
-// Nova / Editar tarefa. Cliente: combobox pesquisável e opcional; com
-// cliente fixo (aberto da Ficha, ou tarefa que já tem cliente) vira tag não
-// editável, como no modal antigo. Nova tarefa nasce pública.
+// Nova / Editar tarefa. Switch "Vincular a um cliente": desligado, sem
+// cliente; ligado, combobox pesquisável. Com cliente fixo (aberto da Ficha,
+// ou tarefa que já tem cliente) o switch nasce ligado e o cliente vira tag;
+// desligar avisa que a tarefa sai da Ficha e, ao salvar, desvincula
+// (cliente_id vazio). Nova tarefa nasce privada (Pública desligado, 2026-12-10).
 
 // As duas listas mudam pouco: uma carga por página aberta.
 let cacheResponsaveis: Promise<OpcaoUsuario[]> | null = null;
@@ -30,9 +32,9 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
   const [descricao, setDescricao] = useState(t?.descricao ?? "");
   const [prazo, setPrazo] = useState(t?.data_limite ?? "");
   const [responsavel, setResponsavel] = useState(t?.responsavel_id ?? opcoes.responsavelId ?? usuarioAtualId());
-  const [publica, setPublica] = useState(t ? t.publica : true);
+  const [publica, setPublica] = useState(t ? t.publica : false);
+  const [vincular, setVincular] = useState(!!clienteFixoId);
   const [clienteId, setClienteId] = useState("");
-  const [clienteTexto, setClienteTexto] = useState("");
   const [clienteNome, setClienteNome] = useState(opcoes.clienteNome || t?.cliente_nome || "");
   const [listaResp, setListaResp] = useState<OpcaoUsuario[]>([]);
   const [listaClientes, setListaClientes] = useState<OpcaoCliente[]>([]);
@@ -59,13 +61,13 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
     if (!titulo.trim()) novos.titulo = "Informe o título.";
     if (!prazo) novos.data_limite = "Informe o prazo.";
     if (!responsavel) novos.responsavel = "Escolha o responsável.";
-    if (!clienteFixoId && clienteTexto.trim() && !clienteId) novos.cliente = "Cliente não encontrado. Escolha um da lista ou deixe em branco.";
+    if (vincular && !clienteFixoId && !clienteId) novos.cliente = "Escolha o cliente ou desligue o vínculo";
     setErros(novos);
     if (Object.keys(novos).length) return;
 
     const dados: DadosTarefa = {
       titulo: titulo.trim(), descricao: descricao.trim(), data_limite: prazo, responsavel_id: responsavel,
-      cliente_id: clienteFixoId ?? (clienteId ? Number(clienteId) : ""), publica,
+      cliente_id: !vincular ? "" : clienteFixoId ?? Number(clienteId), publica,
     };
     setSalvando(true);
     try {
@@ -93,14 +95,22 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
         <Botao papel="primary" type="submit" form={`${id}-form`} carregando={salvando}>Salvar</Botao>
       </>}>
       <form id={`${id}-form`} className="tarefa-form" noValidate onSubmit={(e) => { e.preventDefault(); salvar(); }}>
-        <div className="campo-migracao">
-          <label htmlFor={`${id}-cliente`}>Cliente{clienteFixoId ? "" : " (opcional)"}</label>
-          {clienteFixoId
-            ? <span className="tarefa-form-tag" id={`${id}-cliente`}>{clienteNome || "Carregando…"}</span>
-            : <Combobox id={`${id}-cliente`} placeholder="Deixe em branco para não vincular" invalido={!!erros.cliente}
-                opcoes={listaClientes.map((c) => ({ valor: String(c.id), rotulo: c.cliente }))}
-                valor={clienteId} aoMudar={(v, texto) => { setClienteId(v); setClienteTexto(texto); limpar("cliente"); }} />}
-          {erro("cliente")}
+        <div className="tarefa-form-vinculo">
+          <Switch ligado={vincular} aoMudar={(v) => { setVincular(v); limpar("cliente"); }} rotulo="Vincular a um cliente" />
+          {vincular ? (
+            <div className="campo-migracao">
+              <label htmlFor={`${id}-cliente`}>Cliente</label>
+              {clienteFixoId
+                ? <span className="tarefa-form-tag" id={`${id}-cliente`}>{clienteNome || "Carregando…"}</span>
+                : <Combobox id={`${id}-cliente`} placeholder="Digite o nome do cliente" invalido={!!erros.cliente}
+                    opcoes={listaClientes.map((c) => ({ valor: String(c.id), rotulo: c.cliente }))}
+                    valor={clienteId} aoMudar={(v) => { setClienteId(v); limpar("cliente"); }} />}
+              {erro("cliente")}
+              <span className="tarefa-form-ajuda">Aparece na Ficha do cliente para quem tem acesso a ela.</span>
+            </div>
+          ) : clienteFixoId ? (
+            <p className="tarefa-form-aviso" role="status">A tarefa não vai mais aparecer na Ficha deste cliente.</p>
+          ) : null}
         </div>
         <label className="campo-migracao">
           <span>Título</span>
@@ -129,7 +139,7 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
             {erro("responsavel")}
           </label>
         </div>
-        <Switch ligado={publica} aoMudar={setPublica} rotulo="Pública" dica="Aparece no Quadro da Equipe" />
+        <Switch ligado={publica} aoMudar={setPublica} rotulo="Pública" dica="Aparece no Quadro da Equipe." />
         {erros.geral ? <p className="tarefa-form-erro" role="alert">{erros.geral}</p> : null}
       </form>
     </Modal>

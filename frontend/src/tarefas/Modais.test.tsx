@@ -42,49 +42,98 @@ describe("TarefaFormModal", () => {
     expect(chamadas.some((c) => c.chave === "POST /api/tarefas")).toBe(false);
   });
 
-  it("cria com cliente escolhido no combobox, pública por padrão, e avisa a mudança", async () => {
+  it("cria com cliente escolhido no combobox, privada por padrão, e avisa a mudança", async () => {
     rotas["POST /api/tarefas"] = () => ({ ok: true, tarefa: tarefaFalsa() });
     const aoSalvar = vi.fn();
     const evento = vi.fn();
     window.addEventListener(EVENTO_TAREFAS_MUDOU, evento);
     act(() => abrirModalTarefa({ aoSalvar }));
 
+    const vinculo = await screen.findByRole("switch", { name: /Vincular a um cliente/ });
+    expect(vinculo).not.toBeChecked();
+    fireEvent.click(vinculo);
+    expect(screen.getByText("Aparece na Ficha do cliente para quem tem acesso a ela.")).toBeTruthy();
     const cliente = await screen.findByRole("combobox", { name: /Cliente/ });
     fireEvent.click(cliente);
     fireEvent.change(cliente, { target: { value: "agil" } });
     fireEvent.mouseDown(await screen.findByRole("option", { name: "Ágil Frotas" }));
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Treinar equipe" } });
     fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "2026-12-20" } });
-    expect(screen.getByRole("switch", { name: /Pública/ })).toBeChecked();
+    expect(screen.getByRole("switch", { name: /Pública/ })).not.toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalledOnce());
     expect(chamadas.find((c) => c.chave === "POST /api/tarefas")?.corpo).toEqual({
-      titulo: "Treinar equipe", descricao: "", data_limite: "2026-12-20", responsavel_id: "u1", cliente_id: 6, publica: true,
+      titulo: "Treinar equipe", descricao: "", data_limite: "2026-12-20", responsavel_id: "u1", cliente_id: 6, publica: false,
     });
     expect(evento).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog")).toBeNull();
     window.removeEventListener(EVENTO_TAREFAS_MUDOU, evento);
   });
 
-  it("cliente digitado que não está na lista vira erro inline", async () => {
+  it("sem vínculo: não mostra o campo de cliente e envia cliente_id vazio", async () => {
+    rotas["POST /api/tarefas"] = () => ({ ok: true, tarefa: tarefaFalsa() });
     act(() => abrirModalTarefa());
-    const cliente = await screen.findByRole("combobox", { name: /Cliente/ });
-    fireEvent.change(cliente, { target: { value: "Inexistente" } });
+    expect(await screen.findByRole("switch", { name: /Vincular a um cliente/ })).not.toBeChecked();
+    expect(screen.queryByRole("combobox", { name: /Cliente/ })).toBeNull();
+    expect(screen.getByRole("switch", { name: /Pública/ })).toHaveAccessibleName(/Aparece no Quadro da Equipe\./);
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Solta" } });
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "2026-12-20" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    expect(await screen.findByText(/Cliente não encontrado/)).toBeTruthy();
+    await waitFor(() => expect(chamadas.find((c) => c.chave === "POST /api/tarefas")?.corpo).toMatchObject({ cliente_id: "" }));
+  });
+
+  it("vínculo ligado sem cliente escolhido (vazio ou digitado fora da lista) vira erro inline", async () => {
+    act(() => abrirModalTarefa());
+    fireEvent.click(await screen.findByRole("switch", { name: /Vincular a um cliente/ }));
+    fireEvent.change(screen.getByLabelText("Título"), { target: { value: "X" } });
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "2026-12-20" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Escolha o cliente ou desligue o vínculo")).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: /Cliente/ }), { target: { value: "Inexistente" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Escolha o cliente ou desligue o vínculo")).toBeTruthy();
+    // Desligar o vínculo tira o erro e deixa salvar sem cliente.
+    rotas["POST /api/tarefas"] = () => ({ ok: true, tarefa: tarefaFalsa() });
+    fireEvent.click(screen.getByRole("switch", { name: /Vincular a um cliente/ }));
+    expect(screen.queryByText("Escolha o cliente ou desligue o vínculo")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(chamadas.find((c) => c.chave === "POST /api/tarefas")?.corpo).toMatchObject({ cliente_id: "" }));
   });
 
   it("editando tarefa com cliente: tag fixa, PUT e erro do servidor inline", async () => {
     rotas["PUT /api/tarefas/9"] = () => ({ ok: false, error: "Responsável não encontrado." });
     act(() => abrirModalTarefa({ tarefa: tarefaFalsa({ id: 9, cliente_id: 5, cliente_nome: "Rastro Sul", publica: false }) }));
     expect(await screen.findByText("Editar tarefa")).toBeTruthy();
+    expect(screen.getByRole("switch", { name: /Vincular a um cliente/ })).toBeChecked();
     expect(screen.queryByRole("combobox", { name: /Cliente/ })).toBeNull();
     expect(screen.getByText("Rastro Sul")).toHaveClass("tarefa-form-tag");
     expect(screen.getByRole("switch", { name: /Pública/ })).not.toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Responsável não encontrado.");
     expect(chamadas.find((c) => c.chave === "PUT /api/tarefas/9")?.corpo).toMatchObject({ cliente_id: 5, publica: false });
+  });
+
+  it("editando: desligar o vínculo avisa e o PUT desvincula (cliente_id vazio)", async () => {
+    rotas["PUT /api/tarefas/9"] = () => ({ ok: true, tarefa: tarefaFalsa({ id: 9 }) });
+    act(() => abrirModalTarefa({ tarefa: tarefaFalsa({ id: 9, cliente_id: 5, cliente_nome: "Rastro Sul" }) }));
+    fireEvent.click(await screen.findByRole("switch", { name: /Vincular a um cliente/ }));
+    expect(screen.getByRole("status")).toHaveTextContent("A tarefa não vai mais aparecer na Ficha deste cliente.");
+    expect(screen.queryByText("Rastro Sul")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(chamadas.find((c) => c.chave === "PUT /api/tarefas/9")?.corpo).toMatchObject({ cliente_id: "" }));
+  });
+
+  it("aberto pela Ficha: vínculo ligado com tag; desligar avisa, religar volta a tag", async () => {
+    act(() => abrirModalTarefa({ clienteId: 5, clienteNome: "Rastro Sul" }));
+    const vinculo = await screen.findByRole("switch", { name: /Vincular a um cliente/ });
+    expect(vinculo).toBeChecked();
+    expect(screen.getByText("Rastro Sul")).toHaveClass("tarefa-form-tag");
+    fireEvent.click(vinculo);
+    expect(screen.getByRole("status")).toHaveTextContent("A tarefa não vai mais aparecer na Ficha deste cliente.");
+    fireEvent.click(vinculo);
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByText("Rastro Sul")).toHaveClass("tarefa-form-tag");
   });
 
   it("clienteId fixo sem nome busca o nome na lista; Esc e X fecham", async () => {

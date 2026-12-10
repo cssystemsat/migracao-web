@@ -1127,9 +1127,10 @@ selo de cada cartão mostra o prazo ou o status, em vermelho quando
 atrasada.
 O botão "Nova tarefa" abre o mesmo formulário de tarefa do resto do app.
 
-No formulário de tarefa, o checkbox **Pública** vem marcado nas tarefas
-novas. Desmarcado, a tarefa fica privada: só aparece para o responsável,
-para quem criou e na Ficha do cliente. As tarefas criadas antes de
+No formulário de tarefa, o switch **Pública** vem **desligado** nas tarefas
+novas (a partir de 2026-12-10; antes vinha ligado). Desligado, a tarefa fica
+privada: só aparece para o responsável, para quem criou e na Ficha do
+cliente. Ligado, aparece também no Quadro da Equipe. As tarefas criadas antes de
 2026-12-02 ficaram privadas.
 
 ## Minha conta / Gerenciar usuários

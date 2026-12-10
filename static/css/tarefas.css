@@ -90,6 +90,14 @@ span.tarefa-card-cliente { color: inherit; cursor: default; }
 .tarefa-form .combobox-pesquisavel input[aria-invalid="true"] { border-color: var(--vermelho); }
 .tarefa-form-erro { font-size: 0.78rem; color: var(--vermelho); margin: 0; }
 .tarefa-form-contexto { margin: 0; font-weight: 600; color: var(--cinza-900); }
+/* Switch "Vincular a um cliente" + campo do cliente logo abaixo. */
+.tarefa-form-vinculo { display: flex; flex-direction: column; gap: var(--esp-2); }
+.tarefa-form-ajuda { font-size: 0.78rem; color: var(--cinza-500); }
+.tarefa-form-aviso {
+  margin: 0; padding: var(--esp-2) var(--esp-3); border-radius: var(--radius);
+  border-left: 3px solid var(--amarelo); background: color-mix(in srgb, var(--amarelo) 12%, transparent);
+  font-size: 0.82rem; color: var(--cinza-900);
+}
 .tarefa-form-tag {
   align-self: flex-start; padding: var(--esp-1) var(--esp-2); border-radius: 999px;
   background: var(--cinza-100); border: 1px solid var(--cinza-200);

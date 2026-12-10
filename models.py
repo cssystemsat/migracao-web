@@ -983,8 +983,8 @@ class Tarefa(Base):
 
     # Pública = aparece no Quadro de tarefas (Equipe), visível a todo usuário
     # logado. Privada = só responsável/criador/Ficha do cliente. Tarefas
-    # antigas ficaram privadas na migração; novas nascem públicas (padrão do
-    # formulário). Ver HISTORICO_DECISOES.
+    # antigas ficaram privadas na migração; o formulário cria privadas desde
+    # 2026-12-10 (antes nasciam públicas). Ver HISTORICO_DECISOES.
     publica: Mapped[bool] = mapped_column(default=False, index=True)
 
     # Em andamento = tarefa aberta que alguém já começou (coluna própria no
