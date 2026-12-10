@@ -153,6 +153,16 @@
 .ficha-detalhado-card .ficha-chat-mensagem.com-descricao { cursor: pointer; }
 .ficha-chat-mensagem-linha1 { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; min-height: 24px; }
 .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tag { flex-shrink: 0; font-size: 0.7rem; }
+/* Tarefa no Detalhado (2026-12-10): rótulo com ícone + título da tarefa
+   (link para os detalhes; excluída fica só texto). Cor = FICHA_TAREFA_COR. */
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-rotulo { display: inline-flex; align-items: center; gap: var(--esp-1); flex-shrink: 0; padding: 2px 7px; border-radius: 999px; background: #EEF2FF; color: #4F46E5; font-size: 0.7rem; font-weight: 700; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link,
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-excluida { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.85rem; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link { padding: 0; border: none; background: none; color: var(--azul); font: inherit; font-size: 0.85rem; text-align: left; cursor: pointer; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link:hover,
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link:focus-visible { text-decoration: underline; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-excluida { color: var(--cinza-500); }
+:root[data-theme="dark"] .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-rotulo { background: #312e81; color: #c7d2fe; }
 .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-titulo { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.88rem; }
 .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-data { flex-shrink: 0; font-size: 0.72rem; }
 .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-editado { flex-shrink: 0; font-size: 0.7rem; }

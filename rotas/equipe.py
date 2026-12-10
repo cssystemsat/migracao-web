@@ -166,7 +166,7 @@ def criar_tarefa():
     tarefa = tarefas_sql.criar_tarefa(dados)
     registrar_acao(
         acao="criar", entidade_tipo="tarefa", entidade_id=tarefa["id"],
-        entidade_nome=tarefa["titulo"], titulo="Tarefa criada",
+        entidade_nome=tarefa["titulo"], titulo=tarefas_sql.TITULO_TAREFA_CRIADA,
         cliente_id=tarefa["cliente_id"] or None, idcentral=tarefa["idcentral"],
         cliente_nome=tarefa["cliente_nome"], tipo_historico="tarefa", tarefa_id=tarefa["id"],
     )
@@ -229,7 +229,33 @@ def editar_tarefa(tarefa_id):
             cliente_id=tarefa_completa.get("cliente_id") or None, idcentral=tarefa_completa.get("idcentral", ""),
             cliente_nome=tarefa_completa.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
         )
+    _registrar_troca_de_cliente(tarefa_id, atual, tarefa_completa)
     return jsonify(ok=True, tarefa=tarefa_completa)
+
+
+def _registrar_troca_de_cliente(tarefa_id, antes, depois):
+    """Vínculo com cliente mudou na edição: "Desvinculada do cliente" fica sob
+    o cliente antigo e "Vinculada ao cliente" sob o novo, para os dois
+    aparecerem no Histórico > Detalhado de cada Ficha (2026-12-10)."""
+    cliente_antes = antes.get("cliente_id") or None
+    cliente_depois = depois.get("cliente_id") or None
+    if cliente_antes == cliente_depois:
+        return
+    titulo_tarefa = depois.get("titulo", "")
+    if cliente_antes:
+        registrar_acao(
+            acao="desvincular_cliente", entidade_tipo="tarefa", entidade_id=tarefa_id,
+            entidade_nome=titulo_tarefa, titulo=tarefas_sql.TITULO_TAREFA_DESVINCULADA,
+            cliente_id=cliente_antes, idcentral=antes.get("idcentral", ""),
+            cliente_nome=antes.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
+        )
+    if cliente_depois:
+        registrar_acao(
+            acao="vincular_cliente", entidade_tipo="tarefa", entidade_id=tarefa_id,
+            entidade_nome=titulo_tarefa, titulo=tarefas_sql.TITULO_TAREFA_VINCULADA,
+            cliente_id=cliente_depois, idcentral=depois.get("idcentral", ""),
+            cliente_nome=depois.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
+        )
 
 
 @bp.route("/api/tarefas/<int:tarefa_id>/concluir", methods=["POST"])
@@ -278,9 +304,12 @@ def concluir_tarefa(tarefa_id):
     registrar_acao(
         acao="concluir" if resultado == "concluida" else "cancelar", entidade_tipo="tarefa", entidade_id=tarefa_id,
         entidade_nome=dados_atuais.get("titulo", ""),
-        titulo="Tarefa concluída" if resultado == "concluida" else "Tarefa cancelada",
+        titulo=tarefas_sql.TITULO_TAREFA_CONCLUIDA if resultado == "concluida" else tarefas_sql.TITULO_TAREFA_CANCELADA,
         cliente_id=dados_atuais.get("cliente_id") or None, idcentral=dados_atuais.get("idcentral", ""),
         cliente_nome=dados_atuais.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
+        # Motivo do cancelamento / descrição opcional da conclusão aparecem no
+        # Histórico > Detalhado da Ficha (gravado desde 2026-12-10).
+        descricao=descricao or None,
     )
     return jsonify(ok=True)
 
@@ -294,7 +323,7 @@ def reabrir_tarefa(tarefa_id):
     tarefas_sql.reabrir_tarefa(tarefa_id)
     registrar_acao(
         acao="reabrir", entidade_tipo="tarefa", entidade_id=tarefa_id,
-        entidade_nome=dados_atuais.get("titulo", ""), titulo="Tarefa reaberta",
+        entidade_nome=dados_atuais.get("titulo", ""), titulo=tarefas_sql.TITULO_TAREFA_REABERTA,
         cliente_id=dados_atuais.get("cliente_id") or None, idcentral=dados_atuais.get("idcentral", ""),
         cliente_nome=dados_atuais.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
     )
@@ -315,6 +344,14 @@ def tarefa_em_andamento(tarefa_id):
     em_andamento = bool((request.get_json(silent=True) or {}).get("em_andamento", True))
     if dados_atuais.get("concluida"):
         tarefas_sql.reabrir_tarefa(tarefa_id)
+        # Sair de Concluída/Cancelada no Quadro é reabrir: grava o momento
+        # "Reaberta" (Histórico > Detalhado da Ficha), como a rota /reabrir.
+        registrar_acao(
+            acao="reabrir", entidade_tipo="tarefa", entidade_id=tarefa_id,
+            entidade_nome=dados_atuais.get("titulo", ""), titulo=tarefas_sql.TITULO_TAREFA_REABERTA,
+            cliente_id=dados_atuais.get("cliente_id") or None, idcentral=dados_atuais.get("idcentral", ""),
+            cliente_nome=dados_atuais.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
+        )
     tarefa = tarefas_sql.definir_em_andamento(tarefa_id, em_andamento)
     if em_andamento != bool(dados_atuais.get("em_andamento")) or dados_atuais.get("concluida"):
         registrar_acao(

@@ -2,8 +2,29 @@
 `cliente_id` FK pra Cliente (ON DELETE CASCADE — ver clientes_sql.excluir_cliente,
 que lê as tarefas antes de apagar o cliente pra registrar auditoria, já que o
 cascade em si não loga nada)."""
+from datetime import timezone
+
 from db_sql import obter_sessao
-from models import Tarefa
+from models import HistoricoCliente, LogAuditoria, Tarefa
+
+# Momentos da tarefa que aparecem no Histórico > Detalhado da Ficha
+# (2026-12-10). A chave é o `titulo` gravado em historico_cliente pelo
+# registrar_acao das rotas de tarefa; edição comum ("Tarefa editada",
+# "Tarefa em andamento"...) e exclusão ficam de fora.
+TITULO_TAREFA_CRIADA = "Tarefa criada"
+TITULO_TAREFA_CONCLUIDA = "Tarefa concluída"
+TITULO_TAREFA_CANCELADA = "Tarefa cancelada"
+TITULO_TAREFA_REABERTA = "Tarefa reaberta"
+TITULO_TAREFA_VINCULADA = "Vinculada ao cliente"
+TITULO_TAREFA_DESVINCULADA = "Desvinculada do cliente"
+MOMENTOS_HISTORICO_TAREFA = {
+    TITULO_TAREFA_CRIADA: "criada",
+    TITULO_TAREFA_CONCLUIDA: "concluida",
+    TITULO_TAREFA_CANCELADA: "cancelada",
+    TITULO_TAREFA_REABERTA: "reaberta",
+    TITULO_TAREFA_VINCULADA: "vinculada",
+    TITULO_TAREFA_DESVINCULADA: "desvinculada",
+}
 
 
 def _tarefa_para_dict(t):
@@ -34,6 +55,48 @@ def listar_por_cliente(cliente_id):
     with obter_sessao() as sessao:
         tarefas = sessao.query(Tarefa).filter(Tarefa.cliente_id == cliente_id).all()
         return [_tarefa_para_dict(t) for t in tarefas]
+
+
+def listar_historico_cliente(cliente_id):
+    """Momentos das tarefas gravados sob o cliente (historico_cliente), do
+    mais antigo ao mais recente. As linhas guardam o cliente da época: tarefa
+    desvinculada depois continua com os itens antigos aqui (decisão da
+    usuária). O título é o atual da tarefa; se ela foi excluída, o do log de
+    auditoria, e `tarefa_existe` vem falso."""
+    with obter_sessao() as sessao:
+        linhas = (
+            sessao.query(HistoricoCliente, LogAuditoria.entidade_nome)
+            .outerjoin(LogAuditoria, LogAuditoria.id == HistoricoCliente.log_auditoria_id)
+            .filter(
+                HistoricoCliente.cliente_id == str(cliente_id),
+                HistoricoCliente.tipo == "tarefa",
+                HistoricoCliente.titulo.in_(list(MOMENTOS_HISTORICO_TAREFA)),
+            )
+            .order_by(HistoricoCliente.criado_em, HistoricoCliente.id)
+            .all()
+        )
+        ids = {int(h.tarefa_id) for h, _ in linhas if str(h.tarefa_id or "").isdigit()}
+        titulos_atuais = dict(
+            sessao.query(Tarefa.id, Tarefa.titulo).filter(Tarefa.id.in_(ids)).all()
+        ) if ids else {}
+
+        itens = []
+        for h, titulo_log in linhas:
+            tid = int(h.tarefa_id) if str(h.tarefa_id or "").isdigit() else None
+            criado_em = h.criado_em
+            if criado_em.tzinfo is None:
+                criado_em = criado_em.replace(tzinfo=timezone.utc)
+            itens.append({
+                "id": h.id,
+                "tarefa_id": tid,
+                "momento": MOMENTOS_HISTORICO_TAREFA[h.titulo],
+                "titulo_tarefa": titulos_atuais.get(tid) or titulo_log or "",
+                "tarefa_existe": tid in titulos_atuais,
+                "descricao": h.descricao or "",
+                "autor_nome": h.autor_nome or "",
+                "criado_em": criado_em.isoformat(),
+            })
+        return itens
 
 
 def listar_apenas_minhas(usuario_id):

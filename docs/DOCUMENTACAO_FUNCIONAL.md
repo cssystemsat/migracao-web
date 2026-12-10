@@ -341,13 +341,28 @@ contrário de Implantação/Migração, que olham só o processo específico).
     lista rola. Caixa de escrita fixa no rodapé (1 linha, cresce até ~5):
     [Registrar acontecimento] (abre o modal com o texto digitado na
     descrição) e [Salvar nota] (Ctrl+Enter). Filtros numa linha só, junto
-    do [Timeline | Detalhado]: tipo (Tudo / Acontecimentos / Notas —
-    "Acontecimentos" = registrados + automáticos; chamados e NPS só em
-    "Tudo" e no setor), setor em lista suspensa (Todos, CS =
+    do [Timeline | Detalhado]: tipo (Tudo / Acontecimentos / Notas /
+    Tarefas — "Acontecimentos" = registrados + automáticos; chamados e NPS
+    só em "Tudo" e no setor), setor em lista suspensa (Todos, CS =
     CS+Implantação+Migração, Treinamento, Suporte, Comercial, Financeiro,
     NPS; com Suporte aparece Chamado / Atendimento / Registrado), Tags
     (mesmo filtro da Timeline), Atualizar e ⓘ (legenda acontecimento ×
     nota). O cabeçalho do cliente é igual em todas as abas.
+  - *Tarefa* (2026-12-10): momentos das tarefas **vinculadas ao cliente**
+    — Criada, Concluída (com a descrição opcional), Cancelada (com
+    "Motivo: …"), Reaberta, Vinculada ao cliente e Desvinculada do cliente.
+    Rótulo "Tarefa" com ícone e cor própria, na ordem de data e hora
+    (mostra a hora), só leitura: não entra na Timeline nem em
+    "Acontecimentos", sem lápis, e edição comum (título, prazo, em
+    andamento) não aparece. Clicar no título abre os detalhes da tarefa;
+    tarefa excluída fica sem link, com "(tarefa excluída)". Tarefa
+    desvinculada depois **continua** com os itens antigos no Histórico do
+    cliente (o registro é do que aconteceu enquanto estava vinculada).
+    Motivo/descrição só existem para encerramentos a partir de 2026-12-10;
+    tarefa criada sem cliente e vinculada depois mostra "Vinculada ao
+    cliente" (não "Criada"). Sem setor (não some no filtro de setor); com
+    o filtro de Tags "(Sem tag)" desmarcado, some como acontecimento sem
+    tag. Atualiza sozinho quando uma tarefa muda (`tarefas:mudou`).
   - *Nota* (no banco, "comentário") entra no chip da **área atual de quem
     escreveu** (cadastro do usuário); autor sem área só aparece em "Todos".
     Com filtro de tag ou do Suporte, notas somem (não têm tag/categoria).

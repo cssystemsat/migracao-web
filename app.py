@@ -236,7 +236,8 @@ def _cache_api_invalidar(resposta):
 # (2) os marcos (criado, iniciado, paralisado, retomado, concluído,
 # cancelado, reaberto) viram acontecimentos na Timeline do cliente
 # (cliente_eventos, setor CS, origem_tipo="projeto"). historico_cliente
-# também é gravada pelo registrar_acao, mas nenhuma tela lê.
+# também é gravada pelo registrar_acao, mas nenhuma tela lê as linhas de
+# projeto (só as de tarefa: /api/clientes/<id>/historico-tarefas).
 
 _RE_ROTA_PROJETO = re.compile(r"^/api/clientes/\d+/projetos/(\d+)(/.*)?$")
 

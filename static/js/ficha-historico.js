@@ -1092,6 +1092,89 @@ function construirEventosSinteticosFlags(flags, soMarcos) {
   return eventos;
 }
 
+// --- Tarefas no Detalhado (2026-12-10) ---
+// Momentos das tarefas vinculadas ao cliente (criada, concluída, cancelada,
+// reaberta, vinculada, desvinculada), lidos de /historico-tarefas. Só
+// leitura: não entram na Timeline nem em "Acontecimentos" e não têm lápis.
+// Itens de tarefa desvinculada depois continuam (o backend guarda o cliente
+// da época).
+const FICHA_TAREFA_COR = "#4F46E5";
+const FICHA_TAREFA_MOMENTO_ROTULO = {
+  criada: "Criada",
+  concluida: "Concluída",
+  cancelada: "Cancelada",
+  reaberta: "Reaberta",
+  vinculada: "Vinculada ao cliente",
+  desvinculada: "Desvinculada do cliente",
+};
+const ICONE_TAREFA_SVG = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><path d="m8 12 3 3 5-6"></path></svg>';
+let fichaTarefasHistClienteId = null;
+let fichaTarefasHistCache = [];
+let fichaTarefasHistErro = false;
+
+async function obterFichaTarefasHistorico(clienteId, forcarRecarga) {
+  if (!forcarRecarga && fichaTarefasHistClienteId === clienteId) return fichaTarefasHistCache;
+  // Falha aqui não derruba o Detalhado: vira aviso (avisosFichaDetalhado).
+  try {
+    const r = await fetch(`/api/clientes/${encodeURIComponent(clienteId)}/historico-tarefas`);
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "");
+    fichaTarefasHistCache = data.itens || [];
+    fichaTarefasHistErro = false;
+  } catch (_) {
+    fichaTarefasHistCache = [];
+    fichaTarefasHistErro = true;
+  }
+  fichaTarefasHistClienteId = clienteId;
+  return fichaTarefasHistCache;
+}
+
+function construirEventosSinteticosTarefas(itens, clienteId) {
+  return (itens || []).map((h) => ({
+    id: `sintetico-tarefa-${h.id}`,
+    setor: "",
+    tag: "",
+    cor: FICHA_TAREFA_COR,
+    titulo: FICHA_TAREFA_MOMENTO_ROTULO[h.momento] || "Tarefa",
+    descricao: h.descricao ? (h.momento === "cancelada" ? `Motivo: ${h.descricao}` : h.descricao) : "",
+    data: dataLocalIsoDe(h.criado_em),
+    criado_em: h.criado_em,
+    responsavel: h.autor_nome || "",
+    sintetico: true,
+    tarefa: {
+      id: h.tarefa_id,
+      titulo: h.titulo_tarefa || "",
+      existe: !!h.tarefa_existe,
+      clienteId,
+    },
+  }));
+}
+
+// Abre a tarefa pela lista do cliente (quem vê a Ficha pode não ser
+// responsável nem criador); se ela já saiu do cliente, tenta pelo id.
+async function abrirTarefaDoHistorico(clienteId, tarefaId) {
+  if (typeof window.abrirDetalhesTarefa !== "function") return;
+  let tarefa = null;
+  try {
+    const r = await fetch(`/api/tarefas?cliente_id=${encodeURIComponent(clienteId)}`);
+    const data = await parseJsonResponse(r);
+    tarefa = ((data.ok && data.tarefas) || []).find((t) => t.id === tarefaId) || null;
+  } catch (_) { /* cai no id */ }
+  window.abrirDetalhesTarefa(tarefa || tarefaId);
+}
+
+// Tarefa mudou em qualquer lugar: o Detalhado aberto recarrega as tarefas.
+window.addEventListener("tarefas:mudou", () => {
+  fichaTarefasHistClienteId = null;
+  const card = document.querySelector(".ficha-detalhado-card");
+  if (card && card.isConnected && card._fichaImplantacao) {
+    const impl = card._fichaImplantacao;
+    obterFichaTarefasHistorico(impl.id, true).then(() => {
+      if (card.isConnected) renderFichaDetalhado(card, impl);
+    });
+  }
+});
+
 function fichaFlagsAtuais(implantacao) {
   return (implantacao && implantacao.flags) || [];
 }
@@ -1137,11 +1220,41 @@ function construirFichaChatMensagem(ev) {
     tagSpan.textContent = ev.tag;
     linha1.appendChild(tagSpan);
   }
+  if (ev.tarefa) {
+    const rotulo = document.createElement("span");
+    rotulo.className = "ficha-chat-mensagem-tarefa-rotulo";
+    rotulo.innerHTML = ICONE_TAREFA_SVG;
+    rotulo.appendChild(document.createTextNode("Tarefa"));
+    linha1.appendChild(rotulo);
+  }
   const titulo = document.createElement("span");
   titulo.className = "ficha-chat-mensagem-titulo";
   titulo.textContent = ev.titulo;
   titulo.title = ev.titulo || "";
   linha1.appendChild(titulo);
+  if (ev.tarefa) {
+    // Título da tarefa: link para os detalhes; excluída fica só o texto.
+    const nome = ev.tarefa.titulo || "Tarefa sem título";
+    let alvo;
+    if (ev.tarefa.existe && ev.tarefa.id) {
+      alvo = document.createElement("button");
+      alvo.type = "button";
+      alvo.className = "ficha-chat-mensagem-tarefa-link";
+      alvo.textContent = nome;
+      alvo.title = "Abrir a tarefa";
+      const { id, clienteId } = ev.tarefa;
+      alvo.addEventListener("click", (e) => {
+        e.stopPropagation();
+        abrirTarefaDoHistorico(clienteId, id);
+      });
+    } else {
+      alvo = document.createElement("span");
+      alvo.className = "ficha-chat-mensagem-tarefa-excluida";
+      alvo.textContent = `${nome} (tarefa excluída)`;
+    }
+    alvo.title = alvo.title || nome;
+    linha1.appendChild(alvo);
+  }
   if (ev.editado_em) {
     const ed = document.createElement("span");
     ed.className = "ficha-chat-mensagem-editado";
@@ -1151,7 +1264,14 @@ function construirFichaChatMensagem(ev) {
     ed.title = `Editado em ${txt}${ev.editado_por ? ` por ${ev.editado_por}` : ""}`;
     linha1.appendChild(ed);
   }
-  if (ev.data) {
+  if (ev.criado_em) {
+    const horaSpan = document.createElement("time");
+    horaSpan.className = "ficha-chat-mensagem-data";
+    horaSpan.dateTime = ev.criado_em;
+    horaSpan.textContent = horaLocalDe(ev.criado_em);
+    horaSpan.title = `${formatarDataBRSimples(ev.data)} ${horaLocalDe(ev.criado_em)}`;
+    linha1.appendChild(horaSpan);
+  } else if (ev.data) {
     const dataSpan = document.createElement("time");
     dataSpan.className = "ficha-chat-mensagem-data";
     dataSpan.dateTime = ev.data;
@@ -1176,7 +1296,7 @@ function construirFichaChatMensagem(ev) {
   const partes = [];
   if (ev.responsavel) partes.push(["ficha-chat-mensagem-responsavel", ev.responsavel]);
   if (ev.setor) partes.push(["ficha-chat-mensagem-setor", ev.setor]);
-  if (ev.sintetico) partes.push(["ficha-chat-mensagem-sintetico-rotulo", ev.sinteticoRotulo || "registrado no cadastro de migração"]);
+  if (ev.sintetico && !ev.tarefa) partes.push(["ficha-chat-mensagem-sintetico-rotulo", ev.sinteticoRotulo || "registrado no cadastro de migração"]);
   partes.forEach(([classe, texto]) => {
     const span = document.createElement("span");
     span.className = classe;
@@ -1356,8 +1476,10 @@ function construirFichaChatDivisorData(dataIso) {
 // e os comentários depois, na ordem da hora em que foram escritos.
 function renderFichaChat(container, eventos, comentarios = [], opcoes = {}) {
   container.innerHTML = "";
+  // Tarefa tem data e hora (criado_em): entra na ordem da hora, junto das notas.
   const itens = (eventos || []).map((ev) => ({
-    dia: ev.data || "", chave: `${ev.data || ""} 0`, montar: () => construirFichaChatItem(ev),
+    dia: ev.data || "", chave: ev.criado_em ? `${ev.data || ""} 1 ${ev.criado_em}` : `${ev.data || ""} 0`,
+    montar: () => construirFichaChatItem(ev),
   })).concat((comentarios || []).map((c) => {
     const dia = dataLocalIsoDe(c.criado_em);
     return { dia, chave: `${dia} 1 ${c.criado_em}`, montar: () => construirFichaComentarioItem(c, opcoes.aoExcluirComentario, opcoes.aoRegistrarComentario) };
@@ -1512,6 +1634,7 @@ const FICHA_DETALHADO_FILTROS = [
   ["tudo", "Tudo"],
   ["acontecimentos", "Acontecimentos"],
   ["notas", "Notas"],
+  ["tarefas", "Tarefas"],
 ];
 let fichaDetalhadoFiltro = "tudo";
 
@@ -1588,11 +1711,12 @@ function filtrarFichaDetalhado(eventos, notas) {
   );
   // Nota não tem tag: some com o filtro de tag.
   const notasFiltradas = filtroTagAtivo ? [] : (notas || []).filter((n) => !setorHistoricoExcluido(n.autor_area));
-  const acontecimentos = eventosFiltrados.filter((ev) => !eventoHistoricoExterno(ev));
+  const acontecimentos = eventosFiltrados.filter((ev) => !eventoHistoricoExterno(ev) && !ev.tarefa);
   return {
     tudo: { eventos: eventosFiltrados, notas: notasFiltradas },
     acontecimentos: { eventos: acontecimentos, notas: [] },
     notas: { eventos: [], notas: notasFiltradas },
+    tarefas: { eventos: eventosFiltrados.filter((ev) => ev.tarefa), notas: [] },
   };
 }
 
@@ -1607,6 +1731,10 @@ function avisosFichaDetalhado(implantacao) {
     if (carregando) avisos.push("Buscando chamados e atendimentos do SSXDesk...");
     else if (fichaChamadosAtual === "erro") avisos.push(`Não foi possível carregar chamados do SSXDesk: ${fichaChamadosErro || "tente novamente mais tarde."}`);
   }
+  if ((fichaDetalhadoFiltro === "tudo" || fichaDetalhadoFiltro === "tarefas")
+      && fichaTarefasHistClienteId === implantacao.id && fichaTarefasHistErro) {
+    avisos.push("Não foi possível carregar as tarefas do cliente. Clique em Atualizar para tentar de novo.");
+  }
   if (mostraWootric && fichaWootricClienteId === implantacao.id && fichaWootricAtual === "erro") {
     avisos.push("Não foi possível carregar as avaliações da Wootric. Os acontecimentos NPS registrados continuam disponíveis.");
   }
@@ -1619,7 +1747,7 @@ function renderFichaDetalhado(card, implantacao) {
     fichaTimelineClienteIdCache === implantacao.id ? fichaTimelineEventosCache : [], migracoes,
     fichaChamadosConcluidosAtuais(implantacao.id), fichaWootricAtuaisValidas(implantacao.id),
     fichaFlagsAtuais(implantacao)
-  );
+  ).concat(construirEventosSinteticosTarefas(fichaTarefasHistClienteId === implantacao.id ? fichaTarefasHistCache : [], implantacao.id));
   const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
   const porTipo = filtrarFichaDetalhado(eventos, notas);
 
@@ -1643,9 +1771,11 @@ function renderFichaDetalhado(card, implantacao) {
     aoExcluirComentario: (c, btn) => excluirFichaComentario(implantacao, c, btn),
     aoRegistrarComentario: (c) => abrirModalFichaChatEvento(implantacao, null, { descricao: c.texto }),
     vazioTitulo: filtroAtivo ? "Nada com esses filtros"
-      : fichaDetalhadoFiltro === "notas" ? "Nenhuma nota ainda" : "Nada registrado ainda",
+      : fichaDetalhadoFiltro === "notas" ? "Nenhuma nota ainda"
+      : fichaDetalhadoFiltro === "tarefas" ? "Nenhuma tarefa deste cliente ainda" : "Nada registrado ainda",
     vazioTexto: filtroAtivo ? "Troque o setor ou as tags para ver mais registros."
       : fichaDetalhadoFiltro === "notas" ? "Escreva no campo abaixo — notas ficam só aqui, fora da Timeline."
+      : fichaDetalhadoFiltro === "tarefas" ? "Tarefas vinculadas a este cliente aparecem aqui quando são criadas, concluídas, canceladas ou reabertas."
       : "Registre um acontecimento ou escreva uma nota no campo abaixo.",
   });
   fichaChatAoEditarEvento = null;
@@ -1658,6 +1788,7 @@ async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
     await Promise.all([
       obterFichaTimelineEventos(implantacao.id, forcarRecarga),
       obterFichaComentarios(implantacao.id, forcarRecarga),
+      obterFichaTarefasHistorico(implantacao.id, forcarRecarga),
     ]);
     renderFichaDetalhado(card, implantacao);
   } catch (err) {
@@ -2045,7 +2176,7 @@ function construirFichaDetalhadoChat(implantacao, barra) {
   direita.appendChild(construirFiltroExcelCheckbox("Tags", opcoesTags, fichaTimelineTagsExcluidas, () => renderFichaDetalhado(card, implantacao)));
   direita.appendChild(construirBotaoAtualizarHistorico(() => carregarFichaDetalhadoChat(implantacao, true, card)));
   direita.appendChild(construirInfoHistorico(
-    "Acontecimento: entra na Timeline. Nota: anotação interna, só aparece aqui."
+    "Acontecimento: entra na Timeline. Nota: anotação interna, só aparece aqui. Tarefa: momentos das tarefas vinculadas ao cliente, só leitura."
   ));
   barra.appendChild(direita);
 
@@ -2062,7 +2193,9 @@ function construirFichaDetalhadoChat(implantacao, barra) {
   // Caixa de escrita fixa no rodapé (formato chat).
   if (podeOperarFicha()) card.appendChild(construirFichaDetalhadoComposer(implantacao));
 
-  if (fichaTimelineClienteIdCache === implantacao.id && fichaComentariosClienteId === implantacao.id) {
+  card._fichaImplantacao = implantacao;
+  if (fichaTimelineClienteIdCache === implantacao.id && fichaComentariosClienteId === implantacao.id
+      && fichaTarefasHistClienteId === implantacao.id) {
     renderFichaDetalhado(card, implantacao);
   } else {
     carregarFichaDetalhadoChat(implantacao, false, card);

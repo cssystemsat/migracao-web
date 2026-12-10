@@ -2746,3 +2746,28 @@ fim, a remoção do código antigo. Decisões:
   desligue o vínculo"). Desligar na edição e salvar desvincula a tarefa
   (`cliente_id` vazio no PUT, que já zerava `cliente_id`/`idcentral`/
   `cliente_nome`).
+
+## 2026-12-10 — Tarefas no Histórico > Detalhado da Ficha
+
+- **Fonte:** `historico_cliente` (já gravada pelo `registrar_acao` das rotas
+  de tarefa, com data e hora e `tarefa_id`) + `log_auditoria` para o título
+  de tarefa excluída. Rota nova só de leitura
+  `GET /api/clientes/<id>/historico-tarefas`, **sem mudança no banco**.
+  Antes nenhuma tela lia essa tabela.
+- **Momentos:** criada, concluída, cancelada, reaberta e, novos desde
+  2026-12-10, "Vinculada ao cliente" (tarefa ganha cliente por edição) e
+  "Desvinculada do cliente" (gravado sob o cliente antigo). Edição comum não
+  aparece. Só leitura, fora da Timeline e de "Acontecimentos"; filtro
+  próprio "Tarefas".
+- **Desvincular não apaga:** os itens antigos ficam no Histórico do cliente
+  (decisão da usuária) — as linhas guardam o cliente da época.
+- **Motivo/descrição:** a partir de 2026-12-10 concluir grava a descrição
+  opcional e cancelar grava o motivo na `descricao` da linha. Encerramentos
+  anteriores aparecem sem texto (o `resultado_descricao` da tarefa só vale
+  para o último encerramento, por isso não foi usado para preencher os
+  antigos).
+- **Ordem por data e hora** (o item mostra a hora), intercalado com as notas
+  do mesmo dia.
+- Mover no Quadro de Concluída/Cancelada para Pendente ou Em andamento
+  reabre a tarefa: a rota `/andamento` passou a gravar também o momento
+  "Reaberta", igual à rota `/reabrir`.

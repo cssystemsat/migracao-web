@@ -53,7 +53,20 @@
   SQLAlchemy + Alembic — `models.py`, `db_sql.py`) roda **em paralelo**, só
   para:
   - `log_auditoria` + `log_auditoria_mudanca`: log de auditoria imutável.
-  - `historico_cliente`: timeline curada do cliente.
+  - `historico_cliente`: timeline curada do cliente. Só as linhas de
+    tarefa (`tipo="tarefa"`) são lidas por uma tela:
+    `GET /api/clientes/<id>/historico-tarefas` (`tarefas_sql.
+    listar_historico_cliente`, só leitura) filtra pelos títulos de
+    `MOMENTOS_HISTORICO_TAREFA` (criada, concluída, cancelada, reaberta,
+    vinculada, desvinculada), devolve o título atual da tarefa (ou o
+    `log_auditoria.entidade_nome`, se excluída, com `tarefa_existe=false`)
+    e `criado_em` ISO em UTC. Consumida pelo Histórico > Detalhado da
+    Ficha (`ficha-historico.js`, `construirEventosSinteticosTarefas`).
+    Concluir/cancelar grava a descrição/motivo em `descricao`; trocar o
+    cliente na edição grava "Desvinculada do cliente" sob o antigo e
+    "Vinculada ao cliente" sob o novo (`_registrar_troca_de_cliente`,
+    `rotas/equipe.py`). Os títulos são a chave da leitura: renomear um
+    deles exige migrar as linhas antigas.
   - `objetivo_templates` / `objetivo_template_itens` e
     `cliente_objetivos` / `cliente_objetivo_itens`: modelos globais e cópias
     independentes por cliente. A revisão Alembic
@@ -78,7 +91,8 @@
   em `log_auditoria.metadados["titulo"]` (parâmetro `metadados` de
   `registrar_acao`), lido por `GET .../projetos/<pid>/historico`; marcos
   em `cliente_eventos` (setor CS, `origem_tipo="projeto"`).
-  `historico_cliente` também recebe a linha, mas nenhuma tela lê.
+  `historico_cliente` também recebe a linha de projeto, mas nenhuma tela
+  a lê.
 - Os IDs entre os dois bancos (`cliente_id`, `usuario_id`, `tarefa_id`) são
   referências soltas (string), não FK de verdade — FK real só existe dentro
   do próprio banco relacional.

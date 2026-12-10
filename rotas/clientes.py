@@ -349,6 +349,16 @@ def listar_eventos_cliente(cliente_id):
     return jsonify(ok=True, eventos=cliente_eventos_sql.listar_eventos(cliente_id))
 
 
+@bp.route("/api/clientes/<int:cliente_id>/historico-tarefas", methods=["GET"])
+def listar_historico_tarefas_cliente(cliente_id):
+    """Só leitura: momentos das tarefas do cliente (criada, concluída,
+    cancelada, reaberta, vinculada, desvinculada) para o Histórico >
+    Detalhado da Ficha. Não entram na Timeline nem são editáveis."""
+    if not cliente_eventos_sql.cliente_existe(cliente_id):
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    return jsonify(ok=True, itens=tarefas_sql.listar_historico_cliente(cliente_id))
+
+
 @bp.route("/api/clientes/<int:cliente_id>/eventos", methods=["POST"])
 def criar_evento_cliente(cliente_id):
     if not cliente_eventos_sql.cliente_existe(cliente_id):

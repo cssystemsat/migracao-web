@@ -70,6 +70,7 @@
 /api/clientes/<int:cliente_id>/flags  [GET]  crm.listar_flags_cliente
 /api/clientes/<int:cliente_id>/flags/sugestao-acompanhantes  [GET]  crm.sugerir_acompanhantes_flag
 /api/clientes/<int:cliente_id>/health  [GET]  evolucao.health_cliente
+/api/clientes/<int:cliente_id>/historico-tarefas  [GET]  clientes.listar_historico_tarefas_cliente
 /api/clientes/<int:cliente_id>/implantado  [PUT]  implantacao.salvar_implantado_cliente
 /api/clientes/<int:cliente_id>/marcos  [PUT]  implantacao.salvar_marcos_cliente
 /api/clientes/<int:cliente_id>/migracoes  [GET]  migracao.listar_migracoes_cliente
