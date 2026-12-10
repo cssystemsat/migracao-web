@@ -1,0 +1,80 @@
+/* Módulo de tarefas React (frontend/src/tarefas/), 2026-12-10.
+   Card único (TarefaCard), lista agrupada (TarefaLista). A cor de cada status
+   vem de --tarefa-cor, definida pela classe tarefa-st-<chave>; barra lateral e
+   pill usam a mesma cor. Espaçamentos só pela escala --esp-*. */
+
+.tarefa-st-atrasada { --tarefa-cor: var(--vermelho); }
+.tarefa-st-hoje { --tarefa-cor: var(--laranja); }
+.tarefa-st-andamento { --tarefa-cor: var(--amarelo); }
+.tarefa-st-pendente { --tarefa-cor: var(--azul); }
+.tarefa-st-concluida { --tarefa-cor: var(--verde-escuro); }
+.tarefa-st-cancelada { --tarefa-cor: var(--cinza-500); }
+:root[data-theme="dark"] .tarefa-st-pendente { --tarefa-cor: #60a5fa; }
+
+/* Lista */
+.tarefa-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.tarefa-grupos { display: flex; flex-direction: column; gap: var(--esp-4); }
+.tarefa-grupo-titulo {
+  display: flex; align-items: center; gap: var(--esp-2);
+  margin: 0 0 var(--esp-2); font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--cinza-500);
+}
+.tarefa-grupo-atrasadas .tarefa-grupo-titulo { color: var(--vermelho); }
+.tarefa-grupo-qtd {
+  min-width: 18px; height: 18px; padding: 0 var(--esp-1); border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--cinza-100); color: var(--cinza-700); font-size: 11px; letter-spacing: 0;
+}
+
+/* Card */
+.tarefa-card {
+  display: flex; align-items: flex-start; gap: var(--esp-2);
+  padding: var(--esp-2) var(--esp-3);
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-left: 3px solid var(--tarefa-cor, var(--cinza-300));
+  border-radius: var(--radius);
+  min-width: 0;
+}
+.tarefa-card-clicavel { cursor: pointer; }
+.tarefa-card-clicavel:hover { background: var(--cinza-100); }
+.tarefa-card-arrastavel { cursor: grab; }
+.tarefa-card.arrastando { opacity: 0.5; }
+.tarefa-card-compacto { padding: var(--esp-1) var(--esp-2); }
+
+.tarefa-card-check { width: 14px; height: 14px; flex-shrink: 0; margin: 3px 0 0; cursor: pointer; }
+.tarefa-card-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--esp-1); }
+.tarefa-card-topo { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; }
+.tarefa-card-titulo {
+  flex: 1; min-width: 0; margin: 0; padding: 0; width: auto; min-height: 0;
+  background: none; border: none; box-shadow: none; text-align: left; cursor: inherit;
+  font: inherit; font-size: 0.9rem; font-weight: 600; color: var(--cinza-900);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+button.tarefa-card-titulo:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: 2px; border-radius: 2px; }
+.tarefa-card-encerrada .tarefa-card-titulo { text-decoration: line-through; color: var(--cinza-500); }
+
+.tarefa-pill {
+  flex-shrink: 0; padding: 1px var(--esp-2); border-radius: 999px;
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  color: var(--tarefa-cor, var(--cinza-700));
+  background: color-mix(in srgb, var(--tarefa-cor, var(--cinza-500)) 14%, transparent);
+}
+
+.tarefa-card-descricao {
+  margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--cinza-700);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.tarefa-card-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-2);
+  font-size: 0.78rem; color: var(--cinza-500);
+}
+.tarefa-card-meta > * + *::before { content: "·"; margin-right: var(--esp-2); color: var(--cinza-300); }
+.tarefa-card-cliente {
+  margin: 0; padding: 0; width: auto; min-height: 0; background: none; border: none; box-shadow: none;
+  font: inherit; color: var(--azul); cursor: pointer;
+}
+:root[data-theme="dark"] .tarefa-card-cliente { color: #60a5fa; }
+button.tarefa-card-cliente:hover { text-decoration: underline; }
+span.tarefa-card-cliente { color: inherit; cursor: default; }
+.tarefa-card-privada { font-weight: 600; color: var(--cinza-700); }
