@@ -1115,7 +1115,8 @@ class Notificacao(Base):
     usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
 
     # "tarefa_criada" | "tarefa_prazo_3d" | "tarefa_prazo_1d" | "tarefa_prazo_hoje" |
-    # "tarefa_atrasada" | "tarefa_concluida" | "tarefa_cancelada" | "nps" |
+    # "tarefa_atrasada" | "tarefa_concluida" | "tarefa_cancelada" |
+    # "tarefa_desfecho_trocado" | "nps" |
     # "mencao" | "comentario" | "curtida"
     tipo: Mapped[str] = mapped_column()
     texto: Mapped[str] = mapped_column()

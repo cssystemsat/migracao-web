@@ -261,6 +261,20 @@ def concluir_tarefa(tarefa_id):
             origem_usuario_id=session.get("app_usuario_id", ""), origem_usuario_nome=quem_encerrou,
             detalhe=dados_atuais.get("titulo", ""),
         )
+    else:
+        # Já encerrada: troca direta de desfecho (Quadro de tarefas, 2026-12-10).
+        # Só notifica se o desfecho mudou de verdade (encerrada sem resultado
+        # = concluída, como no resto do app).
+        anterior = "cancelada" if dados_atuais.get("resultado") == "cancelada" else "concluida"
+        if anterior != resultado:
+            rotulo = {"concluida": "Concluída", "cancelada": "Cancelada"}
+            _notificar(
+                dados_atuais.get("criado_por", ""), "tarefa_desfecho_trocado",
+                entidade_tipo="tarefa", entidade_id=tarefa_id,
+                origem_usuario_id=session.get("app_usuario_id", ""), origem_usuario_nome=quem_encerrou,
+                texto=(f"Tarefa “{dados_atuais.get('titulo', '')}” mudou de {rotulo[anterior]} "
+                       f"para {rotulo[resultado]} por {quem_encerrou}"),
+            )
     registrar_acao(
         acao="concluir" if resultado == "concluida" else "cancelar", entidade_tipo="tarefa", entidade_id=tarefa_id,
         entidade_nome=dados_atuais.get("titulo", ""),

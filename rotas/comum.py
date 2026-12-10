@@ -369,6 +369,9 @@ NOTIFICACAO_TEXTOS = {
     "tarefa_atrasada": lambda n: "Uma tarefa sua está atrasada",
     "tarefa_concluida": lambda n: f"{n} concluiu uma tarefa que você criou",
     "tarefa_cancelada": lambda n: f"{n} cancelou uma tarefa que você criou",
+    # Troca direta Concluída <-> Cancelada; a rota passa o texto completo
+    # ("Tarefa “X” mudou de Concluída para Cancelada por Fulano").
+    "tarefa_desfecho_trocado": lambda n: f"{n} mudou o desfecho de uma tarefa que você criou",
     "nps": lambda n: "Seu cliente respondeu uma avaliação de NPS",
     "mencao": lambda n: f"{n} te marcou numa publicação do Feed",
     "comentario": lambda n: f"{n} comentou na sua publicação",
@@ -378,10 +381,12 @@ NOTIFICACAO_TEXTOS = {
 
 
 def _notificar(usuario_id, tipo, entidade_tipo="", entidade_id=None, origem_usuario_id=None, origem_usuario_nome="",
-               detalhe="", complemento=""):
-    texto = NOTIFICACAO_TEXTOS[tipo](origem_usuario_nome) + complemento
-    if detalhe:
-        texto = f"{texto}: “{detalhe}”"
+               detalhe="", complemento="", texto=None):
+    """`texto` substitui o texto padrão do tipo (NOTIFICACAO_TEXTOS)."""
+    if texto is None:
+        texto = NOTIFICACAO_TEXTOS[tipo](origem_usuario_nome) + complemento
+        if detalhe:
+            texto = f"{texto}: “{detalhe}”"
     notificacoes_sql.criar_notificacao(
         usuario_id, tipo, texto, entidade_tipo=entidade_tipo, entidade_id=entidade_id,
         origem_usuario_id=origem_usuario_id, origem_usuario_nome=origem_usuario_nome,
