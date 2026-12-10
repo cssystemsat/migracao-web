@@ -277,6 +277,17 @@ def encerrar_flag(flag_id):
     return jsonify(ok=True, flag=flag)
 
 
+@bp.route("/api/flags/<int:flag_id>/retirar-quadro", methods=["POST"])
+def retirar_flag_do_quadro(flag_id):
+    """Flag encerrada sai do quadro na hora (sem esperar os 7 dias da
+    Resolvida). Continua na Ficha — ver flags_sql.retirar_do_quadro."""
+    flag, erro = _flag_executar(lambda: flags_sql.retirar_do_quadro(flag_id, _usuario_autor()))
+    if erro:
+        return erro
+    _flag_auditar(flag, "editar", "Flag retirada do quadro")
+    return jsonify(ok=True, flag=flag)
+
+
 # Aba "CHURNS" da MESMA planilha de CS (ver PLANILHA_CS_URL acima) — leitura
 # só (nunca escreve de volta nela, diferente do board React de referência que
 # tinha edição de motivo/persona/boleto + análise por IA; ficou de fora desta

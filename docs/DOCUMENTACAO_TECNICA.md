@@ -932,6 +932,13 @@ mudar a escala, alterar só essa variável.
   `DIAS_RESOLVIDA_NO_QUADRO` = 7 dias; `GET /api/flags` devolve
   `dias_resolvida` para o cabeçalho da coluna. A Ficha usa
   `listar_do_cliente`, sem corte: nenhuma flag é apagada.
+- **Retirar do quadro (2026-12-10):** coluna `flags.retirada_quadro_em`
+  (migração `f7c2d4e8b6a1`, só adiciona; aplicar antes do deploy).
+  `flags_sql.retirar_do_quadro` (só encerrada; idempotente; evento
+  `retirada_quadro`) via `POST /api/flags/<id>/retirar-quadro`;
+  `listar_quadro` exclui as retiradas. Front: `flagsRetirarDoQuadro` no
+  `crm.js` (botão `.flags-card-retirar` no cartão e `#flag-retirar-quadro`
+  no modal).
 - Supervisor por fase: `flags_sql.sugerir_acompanhantes(estagio)` lê
   `usuario_supervisao_fases` (usuários ativos) — independente da carteira.
 - Timeline e Detalhado da Ficha mostram a flag como eventos SINTÉTICOS

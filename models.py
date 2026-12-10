@@ -703,6 +703,9 @@ class Flag(Base):
     resolucao: Mapped[str] = mapped_column(Text, default="", server_default="")
     desfecho: Mapped[str] = mapped_column(default="", server_default="")
     caminho: Mapped[str] = mapped_column(default="", server_default="")
+    # Encerrada retirada do quadro antes dos 7 dias (botão "Retirar do
+    # quadro", 2026-12-10). Só some do quadro; a Ficha continua mostrando.
+    retirada_quadro_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
         Index(

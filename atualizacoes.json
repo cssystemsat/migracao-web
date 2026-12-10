@@ -2,6 +2,16 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-10-flags-retirar-do-quadro",
+      "data": "2026-12-10",
+      "titulo": "Flags: busca rápida e retirar resolvidas do quadro",
+      "itens": [
+        "Flags resolvidas agora têm o botão \"Retirar do quadro\", no cartão da coluna Resolvida e no detalhe da flag. Ela sai do quadro na hora, sem esperar os 7 dias, e continua guardada na Ficha do cliente.",
+        "Busca rápida no quadro de Flags: digite o nome do cliente ou o IdCentral e o quadro filtra na hora.",
+        "Cartões de flag mais enxutos: o texto do problema aparece só ao abrir o cartão."
+      ]
+    },
+    {
       "id": "2026-12-10-flags-novas-colunas",
       "data": "2026-12-10",
       "titulo": "Flags: novas colunas no quadro",

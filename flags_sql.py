@@ -147,6 +147,7 @@ def _flag_para_dict(f, acompanhantes=None, eventos=None, agora=None):
         "resolucao": f.resolucao,
         "desfecho": f.desfecho,
         "caminho": f.caminho,
+        "retirada_quadro_em": _utc(f.retirada_quadro_em).isoformat() if f.retirada_quadro_em else None,
         # Dias em flag: até hoje (aberta) ou até o encerramento.
         "dias_em_flag": max(0, (fim.date() - _utc(f.aberta_em).date()).days),
         "dias_no_status": _dias_desde(f.status_desde, agora) if f.encerrada_em is None else 0,
@@ -427,6 +428,21 @@ def encerrar(flag_id, resolucao, desfecho, autor, _sessao=None):
         return _fazer(sessao)
 
 
+def retirar_do_quadro(flag_id, autor):
+    """Tira uma flag ENCERRADA do quadro antes dos DIAS_RESOLVIDA_NO_QUADRO.
+    Só esconde do quadro (a Ficha continua mostrando) e registra evento.
+    Repetir não faz nada."""
+    with obter_sessao() as sessao:
+        flag = _carregar(sessao, flag_id, exigir_aberta=False)
+        if flag.encerrada_em is None:
+            raise FlagErro("Só flag encerrada pode ser retirada do quadro.")
+        if flag.retirada_quadro_em is None:
+            flag.retirada_quadro_em = _agora()
+            _evento(sessao, flag, "retirada_quadro", autor, data=flag.retirada_quadro_em,
+                    texto="Saiu do quadro de Flags; continua na Ficha do cliente.")
+        return _resposta(sessao, flag)
+
+
 # --- Ganchos de churn (chamados por clientes_sql.registrar_churn/remover_churn) -
 
 def ao_registrar_churn(cliente_id, autor, texto="Cliente registrado como churn.", _sessao=None):
@@ -511,7 +527,8 @@ def listar_quadro(dias_resolvidas=DIAS_RESOLVIDA_NO_QUADRO):
         linhas = (
             sessao.query(Flag, Cliente)
             .join(Cliente, Cliente.id == Flag.cliente_id)
-            .filter((Flag.encerrada_em.is_(None)) | (Flag.encerrada_em >= limite))
+            .filter((Flag.encerrada_em.is_(None))
+                    | ((Flag.encerrada_em >= limite) & Flag.retirada_quadro_em.is_(None)))
             .all()
         )
         acomp = _acompanhantes_de(sessao, [f.id for f, _ in linhas])
