@@ -1163,10 +1163,9 @@ async function notifClicarItem(n) {
     return;
   }
   // Tarefa abre direto no modal de detalhes (módulo React de tarefas). Se a
-  // tarefa não existe mais, o próprio modal avisa e abre a Central. Sem o
-  // build do React, cai no comportamento antigo (Minha Conta).
-  if (n.entidade_tipo === "tarefa" && n.entidade_id && window.ilhasReactProntas) {
-    window.abrirDetalhesTarefa(Number(n.entidade_id));
+  // tarefa não existe mais, o próprio modal avisa e abre a Central.
+  if (n.entidade_tipo === "tarefa" && n.entidade_id) {
+    quandoIlhasReactProntas(() => window.abrirDetalhesTarefa(Number(n.entidade_id)));
     return;
   }
   const tela = NOTIF_ENTIDADE_TELA[n.entidade_tipo];
@@ -1873,116 +1872,8 @@ function carregarMinhasTarefas() {
   quandoIlhasReactProntas(() => window.montarPainelTarefas(el("minha-conta-tarefas-raiz"), { modo: "minha-conta" }));
 }
 
-// --- CENTRAL DE TAREFAS (Minha Conta) ---
-// Junta as tarefas em que sou responsável com as que criei pra outras
-// pessoas (acompanhamento). Sempre abre em "Pendentes"; status, responsável
-// e "só as que eu criei" filtram em memória, sem buscar de novo.
-const centralTarefasStatus = el("central-tarefas-status");
-const centralTarefasResponsavel = el("central-tarefas-responsavel");
-const centralTarefasSoCriadas = el("central-tarefas-so-criadas");
-let centralTarefasCache = [];
-let centralTarefasFiltroStatus = "pendentes";
-
-function statusCentralCombina(t, status) {
-  if (status === "todas") return true;
-  if (status === "pendentes") return !t.concluida;
-  return t.concluida && resultadoTarefa(t) === status;
-}
-
-function renderizarCentralTarefas() {
-  const responsavel = centralTarefasResponsavel.value;
-  const soCriadas = centralTarefasSoCriadas.checked;
-  // Contagem de cada aba respeita os filtros da direita, só não o de status.
-  const base = centralTarefasCache.filter((t) =>
-    (!responsavel || t.responsavel_id === responsavel)
-    && (!soCriadas || t.criado_por === USUARIO_ID_ATUAL));
-
-  centralTarefasStatus.querySelectorAll("button").forEach((btn) => {
-    btn.classList.toggle("ativo", btn.dataset.status === centralTarefasFiltroStatus);
-    btn.querySelector(".central-tarefas-contagem").textContent =
-      `(${base.filter((t) => statusCentralCombina(t, btn.dataset.status)).length})`;
-  });
-
-  const container = el("central-tarefas-lista");
-  container.innerHTML = "";
-  container.appendChild(construirListaTarefas(
-    base.filter((t) => statusCentralCombina(t, centralTarefasFiltroStatus)),
-    {
-      mostrarCliente: true,
-      mostrarResponsavel: true,
-      compacta: true,
-      aoMudar: recarregarCentralTarefas,
-      aoClicar: (t) => abrirDetalhesTarefa(t, recarregarCentralTarefas),
-    },
-  ));
-}
-
-async function carregarCentralTarefas() {
-  const container = el("central-tarefas-lista");
-  container.innerHTML = '<p class="placeholder">Carregando...</p>';
-  try {
-    const r = await fetch("/api/tarefas?minhas_e_criadas=1");
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      container.innerHTML = "";
-      const p = document.createElement("p");
-      p.className = "placeholder";
-      p.textContent = `Erro: ${data.error || "falha ao carregar tarefas"}`;
-      container.appendChild(p);
-      return;
-    }
-    // Pendentes por prazo (já vem assim do backend); finalizadas da mais
-    // recente pra mais antiga.
-    const lista = data.tarefas || [];
-    centralTarefasCache = lista.filter((t) => !t.concluida)
-      .concat(lista.filter((t) => t.concluida)
-        .sort((a, b) => (b.concluida_em || "").localeCompare(a.concluida_em || "")));
-
-    // Opções de responsável = quem aparece nas tarefas carregadas; mantém a
-    // escolha atual se ela ainda existir (recarga depois de uma mudança).
-    const escolhido = centralTarefasResponsavel.value;
-    const nomes = {};
-    centralTarefasCache.forEach((t) => {
-      if (t.responsavel_id) nomes[t.responsavel_id] = t.responsavel_nome || "(sem nome)";
-    });
-    centralTarefasResponsavel.innerHTML = '<option value="">Todos os responsáveis</option>';
-    Object.entries(nomes)
-      .sort((a, b) => a[1].localeCompare(b[1], "pt-BR"))
-      .forEach(([id, nome]) => {
-        const opt = document.createElement("option");
-        opt.value = id;
-        opt.textContent = id === USUARIO_ID_ATUAL ? `${nome} (eu)` : nome;
-        centralTarefasResponsavel.appendChild(opt);
-      });
-    centralTarefasResponsavel.value = nomes[escolhido] ? escolhido : "";
-
-    renderizarCentralTarefas();
-  } catch (err) {
-    container.innerHTML = "";
-  }
-}
-
-function abrirCentralTarefas() {
-  centralTarefasFiltroStatus = "pendentes";
-  centralTarefasResponsavel.value = "";
-  centralTarefasSoCriadas.checked = false;
-  el("overlay-central-tarefas").classList.remove("hidden");
-  carregarCentralTarefas();
-}
-
-// Mudança feita na central (concluir, cancelar, editar...) também mexe no
-// painel de Tarefas do hub, atrás dela.
-function recarregarCentralTarefas() { carregarCentralTarefas(); carregarMinhasTarefas(); }
-
-el("central-tarefas-fechar").addEventListener("click", () => el("overlay-central-tarefas").classList.add("hidden"));
-centralTarefasStatus.querySelectorAll("button").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    centralTarefasFiltroStatus = btn.dataset.status;
-    renderizarCentralTarefas();
-  });
-});
-centralTarefasResponsavel.addEventListener("change", renderizarCentralTarefas);
-centralTarefasSoCriadas.addEventListener("change", renderizarCentralTarefas);
+// Central de tarefas: React (frontend/src/tarefas/CentralTarefas.tsx),
+// window.abrirCentralTarefas({ visao, status, clienteId, pessoaId }).
 
 el("minha-conta-foto-btn").addEventListener("click", () => el("minha-conta-foto-input").click());
 el("minha-conta-foto-trocar").addEventListener("click", () => el("minha-conta-foto-input").click());

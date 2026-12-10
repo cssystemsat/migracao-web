@@ -135,9 +135,12 @@ e carteira ficam para depois).
     usuário; sem vínculo, pelo nome) — não a cópia do CSM gravada na flag.
   - Ordem: Urgente → Prioridade → Pendência; dentro do nível, mais dias
     primeiro.
-- **Linha:** checkbox (só tarefa) · etiqueta do nível · cliente (abre a Ficha) · motivo · tempo · ação. Marcar o checkbox conclui
-  a tarefa na hora (rota normal de concluir: avisa quem criou e, com
-  cliente, entra no histórico da Ficha); a linha fica riscada e some.
+- **Linha:** checkbox (só tarefa) · etiqueta do nível · cliente (abre a Ficha) · motivo · tempo · ação. Marcar o checkbox abre o
+  **Finalizar** com **Concluída** já marcada e o foco no botão: um Enter
+  conclui (rota normal de concluir: avisa quem criou e, com cliente, entra
+  no histórico da Ficha). Trocar para Cancelada continua pedindo o motivo.
+  Depois de salvar, a linha fica riscada por um instante e some da fila;
+  desistir do modal não muda nada (2026-12-10).
 - **Filtros** em pílulas com contagem, em cada cartão: Todos · Urgentes ·
   Prioridades · Pendências. Máximo de 10 itens por cartão + "Ver todos".
 - **Vazio:** "Nenhuma tarefa para hoje 🎉" / "Nenhum aviso urgente hoje 🎉"
@@ -536,7 +539,8 @@ não significa implantado; a passagem pra Ongoing é manual).
 - **Visão Geral com cards padronizados** (2026-12-09): todos os cards da
   Visão Geral seguem o mesmo modelo: título com contador opcional à
   esquerda, ações à direita (ex. "+ Nova tarefa"), corpo, e rodapé de links
-  quando houver (ex. "Ver mais N pendentes", "Ver tarefas concluídas (n)").
+  quando houver (ex. "Ver mais N pendentes", "Ver todas as tarefas do
+  cliente", que abre a Central filtrada pelo cliente com todos os status).
   Ordem: flag (se houver) → contatos → Progresso (marcos/migração, só em
   Implantação/Onboarding ou com Migração) → duas colunas [Tarefas, Chamados
   abertos, Avaliações NPS] | [Health Score, URs, Dados cadastrais,
@@ -781,14 +785,41 @@ cliente, com histórico permanente.
   o projeto aberto (não há detalhe duplicado no CRM). "+ Novo projeto"
   pede primeiro o cliente (mesmo padrão do "+ Adicionar migração").
 
-## Central de tarefas
+## Tarefas
 
-- Tarefas com responsável, prazo, status (aberta/concluída) e vínculo
-  opcional a um cliente.
-- Concluir/reabrir tarefa.
-- Contagem de tarefas abertas visível em "Minha conta" (badge).
+- Tarefas com responsável, prazo, status (Pendente, Em andamento,
+  Concluída, Cancelada), visibilidade (pública/privada) e vínculo opcional a
+  um cliente. Encerrar pede o desfecho (Concluída ou Cancelada; Cancelada
+  exige o motivo). Uma tarefa já encerrada pode trocar de desfecho direto
+  (Concluída ↔ Cancelada), sem reabrir.
+- O mesmo card, os mesmos modais (nova/editar, detalhes, finalizar) e a
+  mesma Central em todo lugar: Meu painel, Minha conta, perfil da Equipe,
+  Ficha e Quadro. Qualquer mudança atualiza na hora as outras listas abertas
+  na tela (2026-12-10).
+- **Painel de Tarefas** (Minha conta, perfil da Equipe e Ficha): só as
+  pendentes, com "+ Nova tarefa" e um link para a Central.
+  - Minha conta: "Minhas tarefas" e "Tarefas delegadas" (criei pra outra
+    pessoa); link "Abrir central de tarefas".
+  - Ficha: as 4 primeiras pendentes do cliente, "Ver mais N pendentes" e
+    "Ver todas as tarefas do cliente".
 - Toda criação/edição/conclusão gera entrada na linha do tempo do cliente
   vinculado (quando houver) e no log de auditoria.
+
+### Central de tarefas
+
+Modal com as tarefas em que sou responsável e as que criei (com filtro de
+cliente, todas as tarefas daquele cliente):
+- Abas **Minhas · Delegadas · Todas**, cada uma com a contagem já com os
+  filtros aplicados.
+- Status em chips de múltipla escolha (padrão: Pendente + Em andamento),
+  filtro de cliente e busca pelo título (sem acento nem caixa).
+- Encerradas agrupadas no fim; as abertas por urgência (Atrasadas, Hoje,
+  Próximos 7 dias, Depois).
+- Filtro de origem vira chip removível no topo: **"Cliente: X ×"** (aberta
+  pela Ficha) e **"Pessoa: Y ×"** (aberta pelo perfil da Equipe: só as
+  tarefas entre mim e a pessoa, as que passei e as que recebi). Nos dois
+  casos a Central abre em "Todas" e com todos os status, encerradas
+  incluídas.
 
 ## App Personalizado
 
@@ -1031,6 +1062,9 @@ como lidas", no painel e na página). Gera notificação quando:
 - Alguém cria uma tarefa pra você (responsável).
 - Uma tarefa que você criou (delegou) é concluída ou cancelada pelo
   responsável — o texto traz o título da tarefa.
+- O desfecho de uma tarefa que você criou é trocado direto (Concluída ↔
+  Cancelada): "Tarefa “X” mudou de Concluída para Cancelada por Fulano".
+  Só quando o desfecho muda de verdade (2026-12-10).
 - Uma tarefa sua (responsável) está a 3 dias, a 1 dia, no dia do
   vencimento, ou já passou do prazo sem estar concluída.
 - Um cliente seu (responsável/CSM) responde uma avaliação de NPS (Wootric).
@@ -1039,6 +1073,10 @@ como lidas", no painel e na página). Gera notificação quando:
 
 Quem gera o evento nunca recebe notificação do próprio evento (ex.: criar
 tarefa pra si mesmo, curtir o próprio post).
+
+Clicar numa notificação de tarefa abre os detalhes da tarefa. Se ela não
+existe mais (ou não está mais com você), aparece "Essa tarefa não existe
+mais ou não está com você." e a Central de tarefas abre.
 
 ## Equipe → Pessoas (página de cada funcionário)
 
@@ -1056,10 +1094,12 @@ internet. Mostra:
   "Não informado".
 - Clientes da carteira: onde a pessoa é Responsável (CS) e/ou Consultor
   Comercial. Clicar abre a Ficha.
-- Tarefas entre vocês: as que você passou pra ela e as que ela passou pra
-  você (pendentes; as concluídas aparecem com "Mostrar concluídas"). Na
-  própria página esse bloco some, porque as suas tarefas ficam em Minha
-  conta.
+- Tarefas: o mesmo painel da Minha conta, com "Você passou pra X" e "X
+  passou pra você" (só pendentes). "+ Nova tarefa" já vem com a pessoa como
+  responsável. Não há mais "Mostrar concluídas": o histórico fica em "Ver
+  todas as tarefas entre vocês", que abre a Central filtrada pela pessoa
+  (2026-12-10). Na própria página esse bloco some, porque as suas tarefas
+  ficam em Minha conta.
 
 ## Equipe → Quadro de tarefas
 
@@ -1067,11 +1107,21 @@ Página "Quadro de tarefas" (`/equipe/tarefas`): kanban com as tarefas
 marcadas como **públicas**, para os supervisores acompanharem a equipe.
 Qualquer usuário logado vê. As colunas são Pendentes, Em andamento,
 Concluídas e Canceladas. Arrastar o cartão muda o status, e só o **responsável** pela
-tarefa consegue arrastar o cartão dela (na rota de "em andamento" essa trava
-também vale no servidor). Mover para Canceladas pede o motivo.
+tarefa consegue mover o cartão dela (na rota de "em andamento" essa trava
+também vale no servidor); nos outros cartões o motivo aparece ao passar o
+mouse. Como alternativa ao arrastar (teclado, notebook), o cartão do
+responsável tem o seletor **"Mover para…"** (2026-12-10).
+- Para Concluídas: abre o Finalizar com Concluída marcada (um Enter conclui).
+- Para Canceladas: abre o Finalizar com Cancelada marcada e pede o motivo.
+- Entre Concluídas e Canceladas a troca é direta, sem reabrir.
+- Desistir do modal não muda nada: o cartão continua na coluna de origem.
+- Para Pendentes ou Em andamento: muda na hora (reabre se estava encerrada).
+
 Clicar no cartão abre os detalhes da tarefa. Há filtros por Área (a área
 atual do responsável, do cadastro dele), por Responsável e por quem criou a
-tarefa, e as tarefas atrasadas recebem um selo vermelho.
+tarefa (os dois com busca por nome), com a contagem "X de Y tarefas"; o
+selo de cada cartão mostra o prazo ou o status, em vermelho quando
+atrasada.
 O botão "Nova tarefa" abre o mesmo formulário de tarefa do resto do app.
 
 No formulário de tarefa, o checkbox **Pública** vem marcado nas tarefas

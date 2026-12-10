@@ -22,46 +22,7 @@
 .mention-opcao { display: block; width: 100%; text-align: left; padding: 7px 10px; background: none; border: none; font-size: 0.82rem; cursor: pointer; color: var(--cinza-900); }
 .mention-opcao:hover, .mention-opcao.mention-opcao-ativa { background: var(--cinza-100); }
 
-.tarefa-item-compacta { cursor: pointer; border-radius: var(--radius); }
-.tarefa-item-compacta:hover { background: var(--cinza-100); }
-
-.tarefa-detalhes-acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
-.tarefa-detalhes-acoes .btn-secondary { width: auto; }
 .info-item-label { font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); margin-bottom: 3px; }
-
-/* Lista de Tarefas (Ficha > Visão Geral e Minha Conta > Tarefas) — mesma
-   "receita" de linha do .marco-linha, com corpo maior pra caber meta-info. */
-.tarefa-item { display: flex; align-items: flex-start; gap: 8px; padding: 8px 3px; border-bottom: 1px solid var(--cinza-200); }
-.tarefa-item:last-child { border-bottom: none; }
-.tarefa-item input[type="checkbox"] { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
-.tarefa-item-corpo { flex: 1; min-width: 0; }
-.tarefa-item-titulo { font-weight: 600; font-size: 0.9rem; }
-.tarefa-item.concluida .tarefa-item-titulo { text-decoration: line-through; color: var(--cinza-500); }
-.tarefa-item-meta { font-size: 0.78rem; color: var(--cinza-500); margin-top: 2px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.tarefa-item-cliente { cursor: pointer; color: var(--azul); }
-.tarefa-item-cliente:hover { text-decoration: underline; }
-.tarefa-item-acoes { display: flex; gap: 3px; flex-shrink: 0; }
-.tarefa-item-acoes button { width: auto; padding: 3px 6px; font-size: 0.75rem; margin-top: 0; }
-/* Mesma paleta de cor da legenda de prazo dos Marcos (.stepper-legenda.*),
-   só que como badge de status em vez de linha de texto sozinha. */
-.tarefa-status { font-weight: 700; }
-.tarefa-status.ok { color: var(--verde-escuro); }
-.tarefa-status.atrasado { color: var(--vermelho); }
-.tarefa-status.concluido { color: var(--cinza-500); font-weight: 400; }
-.tarefa-status.cancelado { color: var(--vermelho); font-weight: 600; }
-
-/* Finalizar tarefa (Concluída/Cancelada) e desfecho mostrado nos detalhes. */
-.tarefa-resultado-opcoes { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; font-size: 0.9rem; }
-.tarefa-resultado-opcoes label { display: flex; align-items: center; gap: 5px; cursor: pointer; }
-.tarefa-resultado-box {
-  margin-top: 11px;
-  padding: 8px 11px;
-  border-left: 2px solid var(--verde-escuro);
-  background: var(--cinza-100);
-  border-radius: var(--radius);
-}
-.tarefa-resultado-box.cancelada { border-left-color: var(--vermelho); }
-.tarefa-resultado-box p { margin: 3px 0 0; font-size: 0.9rem; white-space: pre-wrap; }
 /* Tiles de dado cadastral no mockup são preenchimento cinza plano, sem borda
    nem sombra (diferente do .info-item "card" usado no resto do app) —
    escopado só aqui pra não mudar a Implantação/Migração. */
@@ -202,7 +163,6 @@
 .equipe-cliente:hover { background: var(--cinza-100); border-color: var(--cinza-200); }
 .equipe-cliente strong { color: var(--cinza-900); font-size: 0.9rem; }
 .equipe-cliente span { font-size: 0.78rem; color: var(--cinza-500); }
-.equipe-mostrar-concluidas { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--cinza-700); }
 .equipe-link { cursor: pointer; }
 .equipe-link:hover { text-decoration: underline; }
 .feed-mencao { color: var(--azul); font-weight: 600; text-decoration: none; }
@@ -228,8 +188,6 @@
 
 /* Quadro de tarefas (Equipe, QuadroTarefas.tsx) — usa o kanban das Flags; aqui só o que muda. */
 .quadro-tarefas-board { grid-template-columns: repeat(4, minmax(220px, 1fr)); }
-.tarefa-visibilidade { display: flex; align-items: flex-start; gap: 8px; font-size: 0.82rem; color: var(--cinza-700); cursor: pointer; }
-.tarefa-visibilidade input { width: auto; margin: 2px 0 0; }
 /* O container do combobox é um <span> filho de .flags-select — anula o estilo
    de rótulo (.flags-select > span: maiúsculas, 0.72rem, cinza) que vazava
    pro campo e pra lista de nomes. */

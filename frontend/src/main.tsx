@@ -88,8 +88,8 @@ window.montarVisaoGeral = async (container, props) => {
   montarVisaoGeral(container, props);
 };
 
-// Módulo de tarefas (frontend/src/tarefas/). Substitui as funções de mesmo
-// nome do equipe.js: quem as chama pelo nome passa a abrir os modais React.
+// Módulo de tarefas (frontend/src/tarefas/). Substituiu as funções de mesmo
+// nome do equipe.js (apagadas); o JS antigo chama window.abrirModalTarefa etc.
 // Mesma assinatura de antes: abrirModalTarefa({ tarefa?, clienteId?, aoSalvar? }).
 const ponteTarefas = () => import("./tarefas/ponte");
 window.abrirModalTarefa = async (opcoes) => (await ponteTarefas()).ponteAbrirModalTarefa(opcoes);

@@ -158,14 +158,6 @@
   text-align: center;
 }
 
-.minha-conta-painel-tarefas {
-  background: var(--painel);
-  border: 1px solid var(--cinza-200);
-  border-radius: var(--radius);
-  padding: 13px;
-}
-.minha-conta-tarefas-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
-.minha-conta-tarefas-topo h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 6px; }
 .minha-conta-tarefas-badge {
   background: var(--cinza-200);
   color: var(--cinza-700);
@@ -177,18 +169,6 @@
   text-align: center;
   display: inline-block;
 }
-.minha-conta-painel-tarefas .btn-primary { min-height: var(--btn-h-sm); padding: 0 var(--btn-px-sm); font-size: var(--btn-fs-sm); }
-.minha-conta-tarefas-lista { margin-top: 3px; }
-.minha-conta-tarefas-secao { margin-bottom: 14px; }
-.minha-conta-tarefas-secao h4 {
-  margin: 0 0 6px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--cinza-700);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 /* Cards da tela inicial de Configurações (mesmo visual de Ferramentas Auxiliares). */
 .card-config-usuarios,
 .card-config-templates,
@@ -199,11 +179,11 @@
 .card-config-integracoes { --accent-card: var(--violeta); }
 /* CTAs de "Nova Tarefa" da Ficha — desde 2026-12-02 seguem o primário do
    Stitch (antes era um azul próprio #2563eb), só mais compactos. */
-.ficha-header-nova-tarefa, .ficha-painel-tarefas .minha-conta-tarefas-topo .btn-primary {
+.ficha-header-nova-tarefa {
   width: auto; margin-top: 0; min-height: var(--btn-h); padding: 0 var(--btn-px); background: var(--brand); color: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); border-radius: var(--btn-radius); font-size: var(--btn-fs); font-weight: 500;
   display: inline-flex; align-items: center; gap: 8px;
 }
-.ficha-header-nova-tarefa:hover:not(:disabled), .ficha-painel-tarefas .minha-conta-tarefas-topo .btn-primary:hover:not(:disabled) {
+.ficha-header-nova-tarefa:hover:not(:disabled) {
   background: var(--brand-hover);
 }
 .objetivos-templates-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -249,20 +229,6 @@
 .objetivo-editor-varias-botoes { display: flex; gap: 8px; }
 .objetivo-editor-varias-botoes button { width: auto; margin: 0; }
 #objetivos-templates-mensagem.erro { color: #b91c1c; }
-
-/* Central de tarefas: abas de status à esquerda, filtros à direita. */
-.central-tarefas-barra {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--esp-3);
-  flex-wrap: wrap;
-  margin-bottom: var(--esp-4);
-}
-.central-tarefas-status { display: flex; gap: var(--esp-2); flex-wrap: wrap; }
-.central-tarefas-status button { width: auto; margin-top: 0; padding: 4px 10px; font-size: 0.8rem; }
-.central-tarefas-status button.ativo { background: var(--azul); color: var(--branco); border-color: var(--azul); }
-.central-tarefas-contagem { font-weight: 400; opacity: 0.8; }
 
 /* Ajuste da foto de perfil: quadrado com a imagem, máscara escurecendo tudo
    fora do círculo (o formato do avatar), zoom embaixo. */

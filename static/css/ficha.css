@@ -17,20 +17,6 @@
   border-radius: var(--radius);
 }
 .btn-engrenagem-pagina:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
-.minha-conta-link-concluidas {
-  display: block;
-  width: 100%;
-  background: none;
-  border: none;
-  border-top: 1px solid var(--cinza-200);
-  color: var(--azul);
-  font-size: 0.82rem;
-  text-align: center;
-  padding: 8px 0 0;
-  margin-top: 6px;
-  cursor: pointer;
-}
-.minha-conta-link-concluidas:hover { text-decoration: underline; }
 
 /* --- FASE 3a: sidebar contextual + Ficha do Cliente --- */
 
@@ -305,7 +291,7 @@
    de 900px. */
 .ficha-colunas { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
 .ficha-coluna { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
-.ficha-coluna .ficha-painel, .ficha-coluna .ficha-painel-tarefas { margin-bottom: 0; }
+.ficha-coluna .ficha-painel { margin-bottom: 0; }
 @media (max-width: 900px) {
   .ficha-colunas { grid-template-columns: 1fr; }
 }

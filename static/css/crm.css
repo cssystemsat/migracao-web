@@ -337,7 +337,7 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 /* Churn: a barra já é um painel colado no conteúdo — sem margem extra. */
 .churn-topbar.filtros { margin: 0; }
 /* Barra dentro de um painel/moldura: o painel já dá o respiro. */
-.flags-topo > .filtros, .central-tarefas-barra > .filtros, .churn-topbar.filtros { margin-bottom: 0; }
+.flags-topo > .filtros, .churn-topbar.filtros { margin-bottom: 0; }
 .churn-conteudo { padding: var(--esp-4); }
 
 /* Quadro de tarefas e Flags ocupam toda a altura disponível (2026-12-02): a tela

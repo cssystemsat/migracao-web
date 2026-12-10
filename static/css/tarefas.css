@@ -65,11 +65,12 @@ button.tarefa-card-titulo:focus-visible { outline: 2px solid var(--brand-ring); 
   margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--cinza-700);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
+/* Itens separados só pelo gap (sem "·"): na quebra de linha nada sobra no
+   começo da linha nova. */
 .tarefa-card-meta {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-2);
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-1) var(--esp-3);
   font-size: 0.78rem; color: var(--cinza-500);
 }
-.tarefa-card-meta > * + *::before { content: "·"; margin-right: var(--esp-2); color: var(--cinza-300); }
 .tarefa-card-cliente {
   margin: 0; padding: 0; width: auto; min-height: 0; background: none; border: none; box-shadow: none;
   font: inherit; color: var(--azul); cursor: pointer;

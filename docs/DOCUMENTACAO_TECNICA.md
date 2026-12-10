@@ -638,7 +638,8 @@ aplicação.
     (Voltar/Avançar do navegador) e o toggle `.menu-cabecalho` (sem uso
     hoje, ver histórico). Botões de uma área só
     ficam no arquivo da área (Projetos no `crm.js`, Equipe e Quadro de
-    tarefas no `equipe.js`). As telas e o início do app usam esses nomes
+    tarefas no `equipe.js`; o conteúdo do Quadro é React, montado pelo
+    roteador com `window.montarQuadroTarefas`). As telas e o início do app usam esses nomes
     no carregamento, por isso este arquivo vem antes delas.
   - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
     estado), CRM → Clientes, CRM → NPS, quadro de
@@ -672,15 +673,15 @@ aplicação.
     comunicação, busca/filtro por status dos veículos e o modal "+
     Adicionar migração".
   - `static/js/equipe.js` — autocomplete de @menção, Feed, Equipe (lista
-    e perfil), Tarefas (lista compartilhada pela Ficha e pela Minha Conta,
-    modais de detalhes/finalizar/nova tarefa, Quadro de tarefas) e
-    Presença (heartbeat e bolinha de online).
+    e perfil; o bloco de tarefas do perfil monta o painel React) e
+    Presença (heartbeat e bolinha de online). Tarefas saíram daqui
+    (2026-12-10): ver "Módulo de tarefas" na seção do frontend React.
   - `static/js/usuarios.js` — usuários da ferramenta (lista, edição,
     carteira e supervisão, transferir carteira, cadastro em massa), menu
     da engrenagem, sininho e página Notificações, Configurações
     (Administração de Usuários, Integrações, Templates de objetivos),
-    Minha senha, Minha Conta, Central de tarefas e ajuste da foto de
-    perfil. A partida do app usa `configPainelAtual` daqui (via
+    Minha senha, Minha Conta (o painel de tarefas é React) e ajuste da
+    foto de perfil. A partida do app usa `configPainelAtual` daqui (via
     `destinoVoltar`).
   - `static/js/config-integracoes.js` — Configurações → Integrações: tela
     de escolha e áreas (urs | bases-sem-cliente | api, ver
@@ -851,14 +852,14 @@ Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
 - Filtro ativo (select ≠ opção vazia, busca preenchida, checkbox marcado)
   fica em teal e aparece "Limpar filtros" (`.btn-ghost`) no início de
   `.filtros-acoes`. Limpar dispara `input`/`change` nos controles, então cada
-  tela refiltra com os handlers que já tinha. Chips e o combobox pesquisável
-  do Quadro de tarefas ficam fora do Limpar (estado próprio).
+  tela refiltra com os handlers que já tinha. Chips e as telas React
+  (Quadro e Central de tarefas, com estado próprio) ficam fora do Limpar.
 - Valores definidos por código são detectados por um MutationObserver que
   revarre as barras visíveis.
 - Aplicado em: Clientes (CRM e fases), NPS, Flags, Quadro de tarefas, Churn,
   Equipe, Notificações, Central de tarefas, Veículos da migração e barras de
   Implantação/Migração. Fora: filtro de coluna estilo Excel das tabelas e as
-  abas de status da Central de tarefas.
+  abas Minhas/Delegadas/Todas da Central de tarefas.
 
 ## Escala de espaçamento (2026-12-02)
 
@@ -1036,9 +1037,38 @@ mudar a escala, alterar só essa variável.
   `Metrica`/`Metricas`, `ItemLista` e `LinkCard`. CSS em
   `static/css/cartao.css` (escala `--esp-*`). Todo card novo usa esse
   componente; os blocos da Evolução (`BlocoEvolucao`) já usam.
-  `NoVanilla.tsx` encaixa um nó DOM do JS antigo dentro do React (usado pela
-  lista de tarefas compartilhada, `construirListaTarefas`, que continua sendo
-  o componente único do quadro de tarefas).
+- **Módulo de tarefas (`src/tarefas/`, 2026-12-10):** componente único de
+  tarefa no app inteiro; substituiu o `construirListaTarefas` e os modais
+  antigos do `equipe.js`, a Central antiga do `usuarios.js` e o
+  `NoVanilla.tsx` (apagados). CSS em `static/css/tarefas.css`.
+  - `tipos.ts`, `api.ts` (rotas que já existiam; `{ok:false}` vira
+    exceção; `buscarTarefa(id)` procura em `minhas_e_criadas`, porque não há
+    GET por id), `status.ts` (status/cor, grupos por urgência, ordenação).
+  - `TarefaCard` (props `mostrarCliente`, `mostrarResponsavel`,
+    `mostrarCriador`, `mostrarCheckbox`, `arrastavel`, `bloqueio`, `extra`,
+    `compacto`, `onAbrir`) e `TarefaLista` (estados e agrupamento).
+  - Modais (`TarefaFormModal`, `TarefaDetalhesModal`, `TarefaFinalizarModal`,
+    `CentralTarefas`) numa pilha (`modais.ts`, `useSyncExternalStore`)
+    desenhada por `ModaisTarefas`; sem host registrado, `raiz.tsx` monta um
+    sob demanda em `#tarefas-modais-raiz`. Portal no body, X "Fechar" e Esc
+    (componente `Modal`).
+  - Fluxos em `acoes.ts` (`finalizarTarefa` também troca o desfecho de uma
+    encerrada sem reabrir; `moverTarefa`/`motivoBloqueioMover` do Quadro).
+  - `PainelTarefas` (modos `minha-conta`, `equipe`, `ficha`) e
+    `QuadroTarefas` (kanban das públicas, visual `flags-*`).
+  - **Ponte `window.*`** (registrada no `main.tsx`, import dinâmico):
+    `abrirModalTarefa({tarefa?, clienteId?, clienteNome?, responsavelId?,
+    aoSalvar?})`, `abrirDetalhesTarefa(tarefa|id, aoMudar?)`,
+    `abrirCentralTarefas({visao?, status?, clienteId?, clienteNome?,
+    pessoaId?, pessoaNome?})`, `montarPainelTarefas(container, opcoes)` e
+    `montarQuadroTarefas(container)`. O JS antigo chama sempre por
+    `window.` e, quando pode rodar antes da entrada React (ex.: clique na
+    notificação), dentro de `quandoIlhasReactProntas(fn)` (`nucleo.js`).
+  - **Evento `tarefas:mudou`** (`window`): toda mudança dispara
+    (`avisarTarefasMudou`); `useTarefas` (painéis, Central, Quadro, Visão
+    Geral) e o Meu painel recarregam ao ouvir. Chamar `montarPainelTarefas`
+    /`montarQuadroTarefas` de novo no mesmo container recarrega sem
+    desmontar.
 - **Visão Geral da Ficha (`src/telas/visao-geral/`, 2026-12-09):** ponte
   sem duplicar regra. O `ficha.js` continua carregando e decidindo
   (chamados, Wootric, Health, URs, flag, marcos, dados cadastrais) e monta
@@ -1046,15 +1076,16 @@ mudar a escala, alterar só essa variável.
   `contatosVisaoGeralVM`, `marcosVisaoGeralVM`,
   `dadosCadastraisVisaoGeralVM`, `itensIndicadoresPlanilha`), mais as ações
   (`AcoesVisaoGeral`: abrir onboarding/tratativa/flags, trocar período de
-  URs, lista e modal de tarefas). `montarVisaoGeralReact(wrap)` chama
+  URs). `montarVisaoGeralReact(wrap)` chama
   `window.montarVisaoGeral(container, props)` (espera
   `ilhas-react-prontas`); cada carga em segundo plano
   (`atualizarFichaAposSegundoPlano`, troca de período, recarga do Health via
   `fichaHealthRecarga`) remonta com props novos (`key = clienteId`). Tipos em
   `tipos.ts`, textos/formatos puros em `dados.ts`, cards em `CardsTopo.tsx`,
-  `CardsDados.tsx` e `CardTarefas.tsx` (busca `/api/tarefas?cliente_id=`).
-  O caminho antigo em vanilla ficou só para cliente sem implantação (só
-  Migração).
+  `CardsDados.tsx`; o card de tarefas é o `PainelTarefas` modo `ficha`.
+  Todo cliente passa por aqui, inclusive o que só tem Migração: o
+  `/api/ficha` responde 404 sem registro de cliente, então o caminho antigo
+  em vanilla do `construirFichaVisaoGeral` não é mais alcançado.
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
   linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio, csm, vendedor })`
   (`crm.js`; cliques do Dashboard CRM: abre CRM → Clientes filtrada; tudo

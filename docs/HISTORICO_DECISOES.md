@@ -2446,6 +2446,8 @@ com a lista dos deploys.
 - **Lista de tarefas reaproveitada via `NoVanilla`**: o quadro de tarefas é
   componente único do sistema (mesma lista do Meu painel e da aba Tarefas);
   reescrever só para a Visão Geral criaria uma segunda versão.
+  *(Substituído em 2026-12-10 pelo módulo de tarefas React; ver
+  "Tarefas inteiras em React".)*
 - **Chamados abertos sempre visível** ("Nenhum chamado em aberto."), como o
   NPS, para o card não "pular" de lugar entre clientes.
 - **Teste do Health dependente de data** (`test_rotina_diaria`) passou a
@@ -2678,3 +2680,55 @@ da carteira. Decisões:
   não a gravada no registro.
 - Média arredondada para o inteiro mais próximo (,5 sobe); empate de score
   ordena por nome.
+
+## 2026-12-10 — Tarefas inteiras em React (módulo `frontend/src/tarefas/`)
+
+O módulo de tarefas foi migrado inteiro para React, em seis etapas no
+branch `feat/tarefas-react`: card e lista, modais e ponte, Visão Geral e
+Meu painel, Central e painéis (Minha conta, Equipe, Ficha), Quadro e, por
+fim, a remoção do código antigo. Decisões:
+
+- **Fim do `construirListaTarefas` como componente único.** O componente
+  único passa a ser o `TarefaCard`/`TarefaLista` React, usado em todo lugar.
+  O `NoVanilla.tsx`, os modais antigos (`templates/modais/tarefa*.html`,
+  `central-tarefas.html`, `ficha-tarefas-concluidas.html`), a Central do
+  `usuarios.js`, o Quadro do `equipe.js` e o CSS deles foram apagados.
+- **Ponte com o mesmo nome e a mesma assinatura** (`window.abrirModalTarefa`,
+  `abrirDetalhesTarefa`, `abrirCentralTarefas`, mais `montarPainelTarefas` e
+  `montarQuadroTarefas`): o JS antigo que abre tarefas não precisou mudar de
+  lógica, só passou a chamar por `window.`.
+- **Evento `tarefas:mudou` em vez de callbacks encadeados:** qualquer
+  mudança avisa a janela e cada lista aberta recarrega sozinha (antes, cada
+  tela passava o seu `aoMudar` e as outras ficavam velhas).
+- **Troca de desfecho sem reabrir:** a rota de concluir já aceitava trocar
+  Concluída ↔ Cancelada numa tarefa encerrada; o Quadro e os detalhes usam
+  isso direto (antes reabria e encerrava de novo, gerando duas notificações).
+  O criador é notificado da troca com "Tarefa “X” mudou de Concluída para
+  Cancelada por Fulano", só quando o desfecho muda de verdade (aprovado pela
+  usuária; teste em `tests/test_tarefas_desfecho.py`).
+- **Checkbox do Meu painel abre o Finalizar** com Concluída marcada e foco
+  no botão (um Enter conclui), em vez de concluir sem perguntar: o desfecho
+  e a descrição passam a poder ser informados ali também, e Cancelada
+  continua exigindo motivo. A linha fica riscada antes de sumir.
+- **Central com abas Minhas / Delegadas / Todas e chips de status**
+  (padrão Pendente + Em andamento). Filtro de origem (cliente pela Ficha,
+  pessoa pelo perfil da Equipe) vira chip removível, para ficar claro por
+  que a lista está reduzida. "Ver concluídas" virou "Ver todas as tarefas
+  do cliente" (abre a Central com todos os status).
+- **Perfil da Equipe igual à Minha conta**, sem o checkbox "Mostrar
+  concluídas" (pedido da usuária): o painel mostra só pendentes e o
+  histórico fica na Central filtrada pela pessoa (Passei + Recebi).
+- **Quadro:** mantém "só o responsável move" com o motivo no hover, e ganha
+  **"Mover para…"** como alternativa ao arrastar (teclado/notebook).
+  Desistir do Finalizar deixa o card na coluna de origem (o card só muda
+  quando a API confirma). Área continua select comum; Responsável e Criada
+  por usam o `Combobox` React.
+- **Tarefa aberta por id** (notificação): não há GET por id; procura em
+  `minhas_e_criadas`. Se não achar, avisa ("Essa tarefa não existe mais ou
+  não está com você.") e abre a Central, em vez de não fazer nada.
+- **Separador do card por espaço (gap), sem "·":** o ponto ia junto do item
+  na quebra de linha e sobrava no começo da linha nova.
+- **Ficha só com Migração:** conferido que todo cliente passa pela Visão
+  Geral React (o `/api/ficha` responde 404 sem cliente), então o painel de
+  tarefas do caminho vanilla antigo (`construirFichaTarefasPainel`) era
+  código morto e saiu.

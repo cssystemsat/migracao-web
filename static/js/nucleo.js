@@ -55,8 +55,8 @@ const USUARIO_ID_ATUAL = document.body.dataset.usuarioId || "";
 // Roda fn quando as funções React (frontend/src/main.tsx) já existem. A
 // entrada é type="module" e roda depois destes scripts; ela marca
 // window.ilhasReactProntas e dispara "ilhas-react-prontas". Mesmo padrão do
-// montarIlhaReact (navegacao.js), mas pela marca, porque algumas funções
-// React têm o mesmo nome de funções antigas (ex.: abrirCentralTarefas).
+// montarIlhaReact (navegacao.js), mas pela marca, que vale para qualquer
+// função React (ex.: window.abrirDetalhesTarefa, window.montarPainelTarefas).
 function quandoIlhasReactProntas(fn) {
   if (window.ilhasReactProntas) fn();
   else window.addEventListener("ilhas-react-prontas", fn, { once: true });

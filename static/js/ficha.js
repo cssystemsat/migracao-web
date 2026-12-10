@@ -212,7 +212,7 @@ function construirFichaNovaTarefaDropdown(implantacao, migracaoAtiva) {
 
   menu.appendChild(criarItemMenuCabecalhoFicha("Nova tarefa", () => {
     fechar();
-    abrirModalTarefa({
+    window.abrirModalTarefa({
       clienteId: implantacao.id,
       clienteNome: implantacao.cliente || "",
       aoSalvar: () => mostrarFichaAba(fichaAbaAtual),
@@ -1151,7 +1151,7 @@ function construirBlocoMotivoAtraso(implantacao) {
 }
 
 // "Resumo do cliente" — mesmos dados do grid antigo, só que agora com título
-// próprio e emparelhado com a sidebar de Tarefas (construirFichaTarefasPainel).
+// próprio.
 // Agrupado em seções com subtítulo (em vez de um info-grid só) — dá a
 // hierarquia de formulário/ficha de ERP que o dado pede: identificação
 // separada de comercial, sem misturar tudo num grid só.
@@ -1198,40 +1198,6 @@ function construirFichaResumoCard(implantacao, migracao) {
     card.appendChild(gridMigracao);
   }
   return card;
-}
-
-// "Tarefas concluídas" do painel de Tarefas da Ficha — mesmo padrão da
-// Central de tarefas da Minha Conta: abre num modal em vez de expandir
-// inline na sidebar (que é estreita pra caber uma lista grande).
-function renderizarFichaTarefasConcluidas(concluidas, aoMudar) {
-  const container = el("ficha-tarefas-concluidas-lista");
-  container.innerHTML = "";
-  container.appendChild(construirListaTarefas(concluidas, {
-    compacta: true,
-    mostrarResponsavel: true,
-    aoMudar,
-    aoClicar: (t) => abrirDetalhesTarefa(t, aoMudar),
-  }));
-}
-
-function abrirFichaTarefasConcluidas(concluidas, aoMudar) {
-  renderizarFichaTarefasConcluidas(concluidas, aoMudar);
-  el("overlay-ficha-tarefas-concluidas").classList.remove("hidden");
-}
-
-el("ficha-tarefas-concluidas-fechar").addEventListener("click", () =>
-  el("overlay-ficha-tarefas-concluidas").classList.add("hidden"));
-
-// Tarefas da Ficha de cliente sem implantação (só Migração): o mesmo painel
-// da Visão Geral React (frontend/src/tarefas/PainelTarefas.tsx, modo "ficha"):
-// 4 pendentes, "Ver mais" e "Ver todas as tarefas do cliente" (Central).
-function construirFichaTarefasPainel(implantacao) {
-  const painel = document.createElement("div");
-  painel.className = "ficha-painel-tarefas";
-  quandoIlhasReactProntas(() => window.montarPainelTarefas(painel, {
-    modo: "ficha", clienteId: implantacao.id, clienteNome: implantacao.cliente || "",
-  }));
-  return painel;
 }
 
 // Progresso — Marcos (compacto: barra de 5 segmentos + uma linha de texto)
@@ -2513,7 +2479,6 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
 
   const colEsquerda = document.createElement("div");
   colEsquerda.className = "ficha-coluna";
-  if (implantacao) colEsquerda.appendChild(construirFichaTarefasPainel(implantacao));
   // Cada um num "slot" próprio (display: contents) que é preenchido de novo
   // sozinho quando os dados chegam — ver preencherSlotFicha.
   // Chamados de suporte abertos (ssxdesk, buscados pelo IdCentral) — antes do NPS;
