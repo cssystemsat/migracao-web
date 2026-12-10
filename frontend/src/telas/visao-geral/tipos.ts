@@ -3,8 +3,6 @@
 // carregamentos: entrega aqui os dados prontos para mostrar ("view models") e
 // as ações. Estados assíncronos: null = carregando, "erro" = falhou.
 import type { PeriodoUrs } from "../evolucao-ficha/dados";
-import type { Tarefa } from "../../tarefas/tipos";
-
 export type Assincrono<T> = T | null | "erro";
 
 export type FlagVM =
@@ -60,14 +58,7 @@ export type AcoesVisaoGeral = {
   abrirTratativa: () => void;
   abrirListaFlags: () => void;
   trocarPeriodoUrs: (p: PeriodoUrs) => void;
-  listaTarefas: (tarefas: Tarefa[], aoMudar: () => void) => HTMLElement;
-  novaTarefa: (aoSalvar: () => void) => void;
-  abrirTarefasConcluidas: (concluidas: Tarefa[], aoMudar: () => void) => void;
-  tarefasRecarregadas: (concluidas: Tarefa[], aoMudar: () => void) => void;
 };
-
-// Tipo único do módulo de tarefas (frontend/src/tarefas/tipos.ts).
-export type { Tarefa };
 
 export type PropsVisaoGeral = {
   clienteId: number;

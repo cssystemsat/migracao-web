@@ -4,6 +4,11 @@ import { PainelHealth } from "../painel-health/PainelHealth";
 import { PainelUrsQueda } from "../painel-urs/PainelUrsQueda";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
+import { abrirDetalhesTarefa, abrirModalTarefa, alternarConclusao } from "../../tarefas/acoes";
+import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
+import { TarefaCard } from "../../tarefas/TarefaCard";
+import type { Tarefa } from "../../tarefas/tipos";
+import { useTarefas } from "../../tarefas/useTarefas";
 import {
   BLOCOS, contagens, dataPorExtenso, doBloco, filtrar, FILTROS, LIMITE_FILA, ROTULO_NIVEL, saudacao, type Bloco, type Filtro,
   type ItemFila,
@@ -11,9 +16,10 @@ import {
 
 // Meu painel (2026-12-08): tela inicial do usuário logado ("/"). Saudação +
 // fila "Fazer hoje" (GET /api/meu-painel/fila; regras em meu_painel_sql.py).
-// Nova tarefa usa o modal do módulo de tarefas (window.abrirModalTarefa, main.tsx); concluir
-// usa a rota que já existe (POST /api/tarefas/<id>/concluir), que grava no
-// histórico da Ficha quando a tarefa tem cliente.
+// Tarefas (2026-12-10): a linha usa o TarefaCard do módulo de tarefas, com
+// os dados completos de /api/tarefas?apenas_minhas=1 (a fila só traz o
+// resumo). Concluir, abrir e criar usam os modais do módulo; a fila e as
+// tarefas recarregam com o evento "tarefas:mudou".
 
 declare global {
   interface Window {
@@ -26,14 +32,19 @@ type Resposta = { ok: boolean; error?: string; itens: ItemFila[]; primeiro_nome?
 type Estado = { tipo: "carregando" } | { tipo: "erro"; mensagem: string } | { tipo: "ok"; itens: ItemFila[] };
 
 const chave = (i: ItemFila) => `${i.origem}-${i.ref_id}-${i.cliente_id}`;
-const TEMPO_RISCADO_MS = 700;
 
 export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
   const [nome, setNome] = useState("");
-  const [concluindo, setConcluindo] = useState<Set<string>>(new Set());
   const [tentativa, setTentativa] = useState(0);
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
+  const { estado: estadoTarefas } = useTarefas({ visao: "apenas_minhas" });
+  const tarefasPorId = new Map<number, Tarefa>(estadoTarefas.tipo === "ok" ? estadoTarefas.tarefas.map((t) => [t.id, t]) : []);
+
+  useEffect(() => {
+    window.addEventListener(EVENTO_TAREFAS_MUDOU, recarregar);
+    return () => window.removeEventListener(EVENTO_TAREFAS_MUDOU, recarregar);
+  }, [recarregar]);
 
   useEffect(() => {
     let vivo = true;
@@ -47,25 +58,6 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
       .catch((e) => vivo && setEstado({ tipo: "erro", mensagem: e instanceof Error ? e.message : String(e) }));
     return () => { vivo = false; };
   }, [tentativa]);
-
-  const concluir = async (item: ItemFila) => {
-    const k = chave(item);
-    setConcluindo((s) => new Set(s).add(k));
-    try {
-      const r = await api<{ ok: boolean; error?: string }>(`/api/tarefas/${item.ref_id}/concluir`, {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resultado: "concluida" }),
-      });
-      if (!r.ok) throw new Error(r.error || "Falha ao concluir a tarefa.");
-      // Riscada por um instante, depois sai da fila.
-      setTimeout(() => {
-        setEstado((e) => (e.tipo === "ok" ? { tipo: "ok", itens: e.itens.filter((i) => chave(i) !== k) } : e));
-        setConcluindo((s) => { const n = new Set(s); n.delete(k); return n; });
-      }, TEMPO_RISCADO_MS);
-    } catch (e) {
-      setConcluindo((s) => { const n = new Set(s); n.delete(k); return n; });
-      alert(e instanceof Error ? e.message : String(e));
-    }
-  };
 
   const agir = (item: ItemFila) => {
     if (item.origem === "flag" && item.ref_id && window.abrirOcorrenciaFlag) {
@@ -85,7 +77,7 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
           <h2 className="meu-painel-saudacao">{saudacao(agora)}{nome ? `, ${nome}` : ""}</h2>
           <p className="meu-painel-data">{dataPorExtenso(agora)}</p>
         </div>
-        <Botao papel="primary" onClick={() => window.abrirModalTarefa?.({ aoSalvar: recarregar })}>+ Nova tarefa</Botao>
+        <Botao papel="primary" onClick={() => abrirModalTarefa()}>+ Nova tarefa</Botao>
       </header>
 
       {/* Coluna lateral (2026-12-08): os mesmos painéis do Dashboard —
@@ -102,7 +94,7 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
       )}
       {estado.tipo === "ok" && BLOCOS.map((b) => (
         <BlocoFila key={b.valor} bloco={b.valor} titulo={b.titulo} vazio={b.vazio} itens={doBloco(itens, b.valor)}
-          concluindo={concluindo} aoConcluir={concluir} aoAgir={agir} />
+          tarefasPorId={tarefasPorId} aoAgir={agir} />
       ))}
       </div>
       <aside className="dashboard-lateral" aria-label="Painéis">
@@ -116,9 +108,9 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
 }
 
 // Um cartão (Tarefas ou Avisos): filtros por nível, lista e "ver todos".
-function BlocoFila({ bloco, titulo, vazio, itens, concluindo, aoConcluir, aoAgir }: {
-  bloco: Bloco; titulo: string; vazio: string; itens: ItemFila[]; concluindo: Set<string>;
-  aoConcluir: (i: ItemFila) => void; aoAgir: (i: ItemFila) => void;
+function BlocoFila({ bloco, titulo, vazio, itens, tarefasPorId, aoAgir }: {
+  bloco: Bloco; titulo: string; vazio: string; itens: ItemFila[]; tarefasPorId: Map<number, Tarefa>;
+  aoAgir: (i: ItemFila) => void;
 }) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [verTodos, setVerTodos] = useState(false);
@@ -148,15 +140,20 @@ function BlocoFila({ bloco, titulo, vazio, itens, concluindo, aoConcluir, aoAgir
         <ul className="fazer-hoje-lista">
           {mostrados.map((i) => {
             const k = chave(i);
-            const feito = concluindo.has(k);
+            const tarefa = i.tipo === "tarefa" && i.ref_id ? tarefasPorId.get(i.ref_id) : undefined;
+            if (tarefa) {
+              // Tarefa: nível + card padrão (checkbox, status, cliente, prazo).
+              return (
+                <li key={k} className="fazer-hoje-item fazer-hoje-item-tarefa" data-item={i.texto}>
+                  <span className={`fazer-hoje-nivel nivel-${i.nivel}`}>{ROTULO_NIVEL[i.nivel]}</span>
+                  <TarefaCard tarefa={tarefa} compacto mostrarCliente mostrarCheckbox
+                    onAlternar={(t) => alternarConclusao(t)} onAbrir={(t) => abrirDetalhesTarefa(t)} />
+                </li>
+              );
+            }
             return (
-              <li key={k} className={`fazer-hoje-item${feito ? " concluindo" : ""}`} data-item={i.texto}>
-                <span className="fazer-hoje-check">
-                  {i.tipo === "tarefa" && (
-                    <input type="checkbox" checked={feito} disabled={feito} onChange={() => aoConcluir(i)}
-                      aria-label={`Concluir tarefa: ${i.texto}`} />
-                  )}
-                </span>
+              <li key={k} className="fazer-hoje-item" data-item={i.texto}>
+                <span className="fazer-hoje-check" />
                 <span className={`fazer-hoje-nivel nivel-${i.nivel}`}>{ROTULO_NIVEL[i.nivel]}</span>
                 <span className="fazer-hoje-corpo">
                   {i.cliente_nome && (

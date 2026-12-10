@@ -33,7 +33,22 @@ export function ouvirPilha(f: () => void) {
   return () => { ouvintes.delete(f); };
 }
 
+// Quem desenha a pilha (ModaisTarefas) se registra ao montar. Sem nenhum,
+// o primeiro pedido monta a raiz própria (raiz.tsx), uma vez só.
+let hosts = 0;
+let pedindoRaiz = false;
+export function registrarHost() {
+  hosts++;
+  return () => { hosts--; };
+}
+function garantirHost() {
+  if (hosts || pedindoRaiz) return;
+  pedindoRaiz = true;
+  void import("./raiz").then((m) => m.montarRaizModais());
+}
+
 export function empilhar(p: SemId<Pedido>) {
+  garantirHost();
   const pedido = { ...p, id: proximoId++ } as Pedido;
   pilha = [...pilha, pedido];
   avisar();

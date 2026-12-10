@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
-import { fecharPedido, lerPilha, ouvirPilha } from "./modais";
+import { useEffect, useSyncExternalStore } from "react";
+import { fecharPedido, lerPilha, ouvirPilha, registrarHost } from "./modais";
 import { TarefaDetalhesModal } from "./TarefaDetalhesModal";
 import { TarefaFinalizarModal } from "./TarefaFinalizarModal";
 import { TarefaFormModal } from "./TarefaFormModal";
@@ -7,6 +7,7 @@ import { TarefaFormModal } from "./TarefaFormModal";
 // Desenha os modais de tarefa abertos, na ordem em que foram abertos.
 export function ModaisTarefas() {
   const pilha = useSyncExternalStore(ouvirPilha, lerPilha);
+  useEffect(() => registrarHost(), []);
   return (
     <>
       {pilha.map((p) => {

@@ -1,68 +1,40 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api } from "../../api";
+import { useState } from "react";
 import { Botao } from "../../componentes/Botao";
-import { Card, EstadoCard, LinkCard } from "../../componentes/Card";
-import { NoVanilla } from "../../componentes/NoVanilla";
-import type { AcoesVisaoGeral, Tarefa } from "./tipos";
+import { Card, LinkCard } from "../../componentes/Card";
+import { abrirDetalhesTarefa, abrirModalTarefa, alternarConclusao } from "../../tarefas/acoes";
+import { ordenarTarefas } from "../../tarefas/status";
+import { TarefaLista } from "../../tarefas/TarefaLista";
+import { useTarefas } from "../../tarefas/useTarefas";
 
-// Card "Tarefas" da Visão Geral. Busca as tarefas do cliente; a lista em si é
-// a compartilhada em JS (construirListaTarefas, via acoes.listaTarefas), a
-// mesma de Minha Conta e Equipe, para não ter dois quadros de tarefas.
+// Card "Tarefas" da Visão Geral: as pendentes do cliente com o card padrão
+// do módulo de tarefas (frontend/src/tarefas/). Recarrega sozinho com
+// "tarefas:mudou". Histórico completo (concluídas/canceladas) fica na
+// Central, já filtrada pelo cliente.
 const LIMITE_INICIAL = 4;
 
-type Estado = { tipo: "carregando" } | { tipo: "erro"; texto: string } | { tipo: "ok"; tarefas: Tarefa[] };
-
-export function CardTarefas({ clienteId, acoes }: { clienteId: number; acoes: AcoesVisaoGeral }) {
-  const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
+export function CardTarefas({ clienteId }: { clienteId: number }) {
+  const { estado } = useTarefas({ clienteId });
   const [todasPendentes, setTodasPendentes] = useState(false);
-  const [versao, setVersao] = useState(0);
-  const recarregar = useCallback(() => setVersao((v) => v + 1), []);
-
-  useEffect(() => {
-    let vivo = true;
-    api<{ ok: boolean; tarefas?: Tarefa[]; error?: string }>(`/api/tarefas?cliente_id=${encodeURIComponent(clienteId)}`)
-      .then((r) => {
-        if (!vivo) return;
-        setEstado(r.ok ? { tipo: "ok", tarefas: r.tarefas ?? [] } : { tipo: "erro", texto: `Erro: ${r.error || "falha ao carregar tarefas"}` });
-      })
-      .catch(() => { if (vivo) setEstado({ tipo: "erro", texto: "Não foi possível carregar as tarefas agora." }); });
-    return () => { vivo = false; };
-  }, [clienteId, versao]);
 
   const tarefas = estado.tipo === "ok" ? estado.tarefas : [];
-  const pendentes = tarefas.filter((t) => !t.concluida);
-  const concluidas = tarefas.filter((t) => t.concluida);
+  const pendentes = ordenarTarefas(tarefas.filter((t) => !t.concluida));
   const visiveis = todasPendentes ? pendentes : pendentes.slice(0, LIMITE_INICIAL);
-  const restantes = todasPendentes ? 0 : Math.max(0, pendentes.length - LIMITE_INICIAL);
+  const restantes = pendentes.length - visiveis.length;
 
-  // Modal de concluídas aberto acompanha a recarga (igual ao JS antigo).
-  useEffect(() => {
-    if (estado.tipo === "ok") acoes.tarefasRecarregadas(concluidas, recarregar);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [estado]);
-
-  const lista = useMemo(
-    () => (visiveis.length ? acoes.listaTarefas(visiveis, recarregar) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [estado, todasPendentes],
-  );
-
-  const rodape = restantes || concluidas.length ? (
+  const rodape = (
     <>
       {restantes ? <LinkCard aoClicar={() => setTodasPendentes(true)}>Ver mais {restantes} pendente{restantes === 1 ? "" : "s"}</LinkCard> : null}
-      {concluidas.length ? <LinkCard aoClicar={() => acoes.abrirTarefasConcluidas(concluidas, recarregar)}>Ver tarefas concluídas ({concluidas.length})</LinkCard> : null}
+      {tarefas.length ? <LinkCard aoClicar={() => window.abrirCentralTarefas?.({ clienteId })}>Ver todas as tarefas do cliente</LinkCard> : null}
     </>
-  ) : undefined;
+  );
 
   return (
     <Card titulo="Tarefas" contador={estado.tipo === "ok" ? pendentes.length : null} className="vg-tarefas"
-      acoes={<Botao papel="primary" tamanho="sm" onClick={() => acoes.novaTarefa(recarregar)}>+ Nova tarefa</Botao>}
-      rodape={rodape}>
-      {estado.tipo === "carregando" ? <EstadoCard tipo="carregando" /> : null}
-      {estado.tipo === "erro" ? <EstadoCard tipo="erro" texto={estado.texto} /> : null}
-      {estado.tipo === "ok" && !tarefas.length ? <EstadoCard tipo="vazio" texto="Nenhuma tarefa." /> : null}
-      {estado.tipo === "ok" && tarefas.length && !pendentes.length ? <EstadoCard tipo="vazio" texto="Nenhuma tarefa pendente." /> : null}
-      <NoVanilla no={lista} className="vg-tarefas-lista" />
+      acoes={<Botao papel="primary" tamanho="sm" onClick={() => abrirModalTarefa({ clienteId, clienteNome: tarefas[0]?.cliente_nome })}>+ Nova tarefa</Botao>}
+      rodape={tarefas.length ? rodape : undefined}>
+      <TarefaLista estado={estado.tipo === "ok" ? { tipo: "ok", tarefas: visiveis } : estado} semOrdenar
+        vazio={tarefas.length ? "Nenhuma tarefa pendente." : "Nenhuma tarefa."}
+        compacto mostrarResponsavel mostrarCheckbox onAlternar={(t) => alternarConclusao(t)} onAbrir={(t) => abrirDetalhesTarefa(t)} />
     </Card>
   );
 }

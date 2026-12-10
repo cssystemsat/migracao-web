@@ -1,5 +1,8 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
+import { limparPilha } from "../../tarefas/modais";
+import { tarefaFalsa } from "../../testes/tarefa";
 import { dataPorExtenso, saudacao } from "./dados";
 import { TelaMeuPainel } from "./TelaMeuPainel";
 
@@ -18,13 +21,23 @@ function item(nivel: string, tipo: string, texto: string, extra: Record<string, 
   };
 }
 
-function simular(itens: unknown[], extra?: (url: string) => Response | undefined) {
+// /api/tarefas?apenas_minhas=1 devolve as tarefas completas das linhas de
+// tarefa da fila (mesmo id = ref_id, prazo vencido há 3 dias).
+function simular(itens: { tipo: string; ref_id: number; texto: string }[], extra?: (url: string) => Response | undefined) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (entrada) => {
     const url = String(entrada);
     const r = extra?.(url);
     if (r) return r;
     if (url === "/api/meu-painel/fila") return json({ ok: true, itens, primeiro_nome: "Ana" });
-    return json({ ok: false }, );
+    if (url === "/api/tarefas?apenas_minhas=1") {
+      return json({
+        ok: true,
+        tarefas: itens.filter((i) => i.tipo === "tarefa").map((i) => tarefaFalsa({
+          id: i.ref_id, titulo: i.texto, data_limite: "2020-01-01", cliente_nome: "Alfa", idcentral: "10", cliente_id: 1,
+        })),
+      });
+    }
+    return json({ ok: false });
   });
 }
 
@@ -39,7 +52,7 @@ describe("dados do Meu painel", () => {
 });
 
 describe("TelaMeuPainel", () => {
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => act(() => limparPilha()));
 
   it("saudação, tarefas e avisos em cartões separados, cada um com seus filtros", async () => {
     simular([
@@ -52,13 +65,14 @@ describe("TelaMeuPainel", () => {
     expect(screen.getByText("Terça-feira, 8 de dezembro")).toBeInTheDocument();
     const tarefas = screen.getByRole("region", { name: "Tarefas" });
     const avisos = screen.getByRole("region", { name: "Avisos" });
-    expect(within(tarefas).getByText("Ligar para o financeiro")).toBeInTheDocument();
+    // Linha de tarefa = nível + TarefaCard (status pelo prazo, cliente, checkbox).
+    const linha = (await within(tarefas).findByText("Ligar para o financeiro")).closest("li")!;
     expect(within(tarefas).queryByText(/Flag aberta/)).toBeNull();
     expect(within(avisos).getByText(/Flag aberta/)).toBeInTheDocument();
-    const linha = screen.getByText("Ligar para o financeiro").closest("li")!;
     expect(within(linha).getByText("Urgente")).toHaveClass("nivel-urgente");
-    expect(within(linha).getByText("atrasada há 3 dias")).toBeInTheDocument();
-    expect(within(linha).getByRole("checkbox")).toBeInTheDocument();
+    expect(linha.querySelector(".tarefa-card.tarefa-st-atrasada")).not.toBeNull();
+    expect(within(linha).getByText(/^Atrasada há/)).toHaveClass("tarefa-pill");
+    expect(within(linha).getByRole("checkbox", { name: "Concluir tarefa: Ligar para o financeiro" })).toBeInTheDocument();
     // alerta não tem checkbox
     expect(within(screen.getByText(/Flag aberta/).closest("li")!).queryByRole("checkbox")).toBeNull();
     expect(within(tarefas).getByRole("button", { name: "Todos 1" })).toHaveAttribute("aria-pressed", "true");
@@ -70,18 +84,29 @@ describe("TelaMeuPainel", () => {
     expect(within(tarefas).getByText("Ligar para o financeiro")).toBeInTheDocument();
   });
 
-  it("concluir tarefa: risca na hora e some, sem recarregar", async () => {
-    const fetch = simular([item("urgente", "tarefa", "Enviar proposta")],
-      (url) => (url.endsWith("/concluir") ? json({ ok: true }) : undefined));
+  it("checkbox da tarefa abre o Finalizar do módulo de tarefas", async () => {
+    simular([item("urgente", "tarefa", "Enviar proposta")]);
     render(<TelaMeuPainel agora={MANHA} />);
-    const caixa = await screen.findByRole("checkbox", { name: "Concluir tarefa: Enviar proposta" });
-    vi.useFakeTimers();
-    await act(async () => { fireEvent.click(caixa); });
-    expect(String(fetch.mock.calls.at(-1)![0])).toMatch(/\/api\/tarefas\/\d+\/concluir$/);
-    expect(screen.getByText("Enviar proposta").closest("li")).toHaveClass("concluindo");
-    await act(async () => { vi.advanceTimersByTime(800); });
-    expect(screen.queryByText("Enviar proposta")).toBeNull();
-    expect(fetch.mock.calls.filter((c) => String(c[0]) === "/api/meu-painel/fila")).toHaveLength(1);
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Concluir tarefa: Enviar proposta" }));
+    expect(await screen.findByRole("dialog", { name: "Finalizar tarefa" })).toBeInTheDocument();
+  });
+
+  it("recarrega fila e tarefas com o evento tarefas:mudou", async () => {
+    const fetch = simular([item("urgente", "tarefa", "Enviar proposta")]);
+    render(<TelaMeuPainel agora={MANHA} />);
+    await screen.findByRole("checkbox", { name: "Concluir tarefa: Enviar proposta" });
+    const contar = (u: string) => fetch.mock.calls.filter((c) => String(c[0]) === u).length;
+    act(() => { window.dispatchEvent(new CustomEvent(EVENTO_TAREFAS_MUDOU)); });
+    await waitFor(() => expect(contar("/api/meu-painel/fila")).toBe(2));
+    expect(contar("/api/tarefas?apenas_minhas=1")).toBe(2);
+  });
+
+  it("tarefa da fila sem dados completos ainda mostra a linha resumida", async () => {
+    simular([item("urgente", "tarefa", "Sem detalhe")], (url) => (url.startsWith("/api/tarefas") ? json({ ok: true, tarefas: [] }) : undefined));
+    render(<TelaMeuPainel agora={MANHA} />);
+    const linha = (await screen.findByText("Sem detalhe")).closest("li")!;
+    expect(within(linha).getByText("3 dias")).toBeInTheDocument();
+    expect(within(linha).queryByRole("checkbox")).toBeNull();
   });
 
   it("no máximo 10 itens e Ver todos", async () => {
@@ -101,14 +126,11 @@ describe("TelaMeuPainel", () => {
     expect(screen.getByText("Churn sem boleto")).toBeInTheDocument();
   });
 
-  it("Nova tarefa abre o modal existente", async () => {
+  it("Nova tarefa abre o formulário do módulo de tarefas", async () => {
     simular([]);
-    const abrir = vi.fn();
-    window.abrirModalTarefa = abrir;
     render(<TelaMeuPainel agora={MANHA} />);
     await screen.findByText("Nenhuma tarefa para hoje 🎉");
     fireEvent.click(screen.getByRole("button", { name: "+ Nova tarefa" }));
-    expect(abrir).toHaveBeenCalledWith({ aoSalvar: expect.any(Function) });
-    delete window.abrirModalTarefa;
+    expect(await screen.findByRole("dialog", { name: "Nova tarefa" })).toBeInTheDocument();
   });
 });

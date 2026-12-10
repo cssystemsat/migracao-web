@@ -2743,18 +2743,8 @@ function propsVisaoGeralReact() {
       abrirTratativa: () => { const a = fichaFlagAberta(implantacao); if (a) fichaAbrirTratativa(a); },
       abrirListaFlags: () => abrirListaFlagsFicha(implantacao),
       trocarPeriodoUrs: (p) => trocarPeriodoUrsFicha(p),
-      // Tarefas: a lista é a compartilhada (construirListaTarefas), a mesma de
-      // Minha Conta/Equipe; o card em volta é React.
-      listaTarefas: (tarefas, aoMudar) => construirListaTarefas(tarefas, {
-        compacta: true, mostrarResponsavel: true, aoMudar, aoClicar: (t) => abrirDetalhesTarefa(t, aoMudar),
-      }),
-      novaTarefa: (aoSalvar) => abrirModalTarefa({ clienteId: implantacao.id, aoSalvar }),
-      abrirTarefasConcluidas: (concluidas, aoMudar) => abrirFichaTarefasConcluidas(concluidas, aoMudar),
-      tarefasRecarregadas: (concluidas, aoMudar) => {
-        const overlay = el("overlay-ficha-tarefas-concluidas");
-        if (!concluidas.length) overlay.classList.add("hidden");
-        else if (!overlay.classList.contains("hidden")) renderizarFichaTarefasConcluidas(concluidas, aoMudar);
-      },
+      // Tarefas: o card React usa o módulo de tarefas (frontend/src/tarefas/)
+      // sozinho; nenhuma ação daqui.
     },
   };
 }

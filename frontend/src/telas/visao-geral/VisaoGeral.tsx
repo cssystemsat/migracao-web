@@ -7,7 +7,7 @@ import type { PropsVisaoGeral } from "./tipos";
 // Visão Geral da Ficha (2026-12-08): todos os cards no componente Card
 // (componentes/Card.tsx). Ordem: flag · contatos · progresso · duas colunas
 // (Tarefas, Chamados, NPS | Health, URs, Dados cadastrais, Operacional) ·
-// Evolução. A lista do card Tarefas é a compartilhada em JS (ver CardTarefas).
+// Evolução. O card Tarefas usa o módulo de tarefas React (frontend/src/tarefas/).
 export function VisaoGeral(p: PropsVisaoGeral) {
   return (
     <div className="vg">
@@ -16,7 +16,7 @@ export function VisaoGeral(p: PropsVisaoGeral) {
       <CardProgresso marcos={p.marcos} migracao={p.migracao} acoes={p.acoes} />
       <div className="vg-colunas">
         <div className="vg-coluna">
-          <CardTarefas clienteId={p.clienteId} acoes={p.acoes} />
+          <CardTarefas clienteId={p.clienteId} />
           <CardChamados estado={p.chamados} />
           <CardNps estado={p.wootric} />
         </div>

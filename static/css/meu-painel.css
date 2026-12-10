@@ -37,12 +37,11 @@
 .fazer-hoje-item {
   display: grid; grid-template-columns: 20px auto minmax(0, 1fr) auto auto; align-items: center;
   gap: var(--esp-3); padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200);
-  transition: opacity 0.3s ease;
 }
 .fazer-hoje-item:first-child { border-top: none; }
-.fazer-hoje-item.concluindo { opacity: 0.55; }
-.fazer-hoje-item.concluindo .fazer-hoje-corpo { text-decoration: line-through; }
-.fazer-hoje-check input { margin: 0; width: 16px; height: 16px; cursor: pointer; }
+/* Linha de tarefa: nível + TarefaCard (módulo de tarefas, tarefas.css). */
+.fazer-hoje-item-tarefa { grid-template-columns: auto minmax(0, 1fr); }
+.fazer-hoje-item-tarefa .tarefa-card { border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; }
 
 .fazer-hoje-nivel { padding: 2px var(--esp-2); border-radius: 9999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .fazer-hoje-nivel.nivel-urgente { background: var(--nivel-urgente-bg); color: var(--nivel-urgente-tx); }
