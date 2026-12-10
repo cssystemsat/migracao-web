@@ -822,6 +822,29 @@ cliente, com histórico permanente.
 - Toda criação/edição/conclusão gera entrada na linha do tempo do cliente
   vinculado (quando houver) e no log de auditoria.
 
+### Comentários (2026-12-10)
+
+- Bloco **"Comentários"** no fim dos detalhes da tarefa: lista do mais
+  antigo ao mais novo (autor, data e hora, "(editado)") e um campo com o
+  botão "Comentar" (Ctrl+Enter também envia). Tarefa encerrada continua
+  aceitando comentário. Perfil de visualização só lê.
+- **Quem comenta:** quem vê a tarefa — quem criou, o responsável, todos se
+  ela for pública, quem acessa a Ficha se ela tiver cliente, e admin.
+- **Notificação:** quem criou e o responsável, menos quem escreveu.
+- **@menção:** o mesmo autocomplete do Feed, mas só com quem vê a tarefa.
+  Em tarefa privada, só quem criou e o responsável, com a dica "Torne a
+  tarefa pública para chamar outras pessoas"; em pública, qualquer pessoa.
+  Quem é marcado (e ainda não foi avisado como criador/responsável) recebe
+  "te marcou num comentário de tarefa". O servidor confere de novo quem
+  pode ser marcado.
+- **Editar e apagar:** o autor edita e apaga o próprio; admin apaga
+  qualquer um. Editar não notifica de novo. Apagar não some: fica
+  "Comentário removido por X em data hora" (o texto continua guardado e vai
+  para o log de auditoria, como a criação e a edição).
+- **No card**, só o contador: ícone de balão + número na linha de baixo,
+  quando há comentário (os removidos não contam). O texto nunca aparece no
+  card.
+
 ### Central de tarefas
 
 Modal com as tarefas em que sou responsável e as que criei (com filtro de
@@ -1089,12 +1112,16 @@ como lidas", no painel e na página). Gera notificação quando:
   vencimento, ou já passou do prazo sem estar concluída.
 - Um cliente seu (responsável/CSM) responde uma avaliação de NPS (Wootric).
 - Alguém te marca com `@` numa publicação ou comentário do Feed.
+- Alguém comenta numa tarefa que você criou ou da qual é responsável, ou te
+  marca com `@` num comentário de tarefa — o texto traz o título da tarefa.
 - Alguém comenta ou curte uma publicação sua no Feed.
 
 Quem gera o evento nunca recebe notificação do próprio evento (ex.: criar
 tarefa pra si mesmo, curtir o próprio post).
 
-Clicar numa notificação de tarefa abre os detalhes da tarefa. Se ela não
+Clicar numa notificação de tarefa abre os detalhes da tarefa (com os
+comentários no fim). Procura entre as suas e, se não achar, entre as
+públicas (quem foi marcado num comentário). Se ela não
 existe mais (ou não está mais com você), aparece "Essa tarefa não existe
 mais ou não está com você." e a Central de tarefas abre.
 

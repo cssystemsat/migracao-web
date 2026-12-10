@@ -317,8 +317,12 @@
 /api/tarefas/<int:tarefa_id>  [DELETE]  equipe.excluir_tarefa
 /api/tarefas/<int:tarefa_id>  [PUT]  equipe.editar_tarefa
 /api/tarefas/<int:tarefa_id>/andamento  [POST]  equipe.tarefa_em_andamento
+/api/tarefas/<int:tarefa_id>/comentarios  [GET]  equipe.listar_comentarios_tarefa
+/api/tarefas/<int:tarefa_id>/comentarios  [POST]  equipe.criar_comentario_tarefa
 /api/tarefas/<int:tarefa_id>/concluir  [POST]  equipe.concluir_tarefa
 /api/tarefas/<int:tarefa_id>/reabrir  [POST]  equipe.reabrir_tarefa
+/api/tarefas/comentarios/<int:comentario_id>  [DELETE]  equipe.remover_comentario_tarefa
+/api/tarefas/comentarios/<int:comentario_id>  [PUT]  equipe.editar_comentario_tarefa
 /api/urs/ultimas  [GET]  urs.ultimas_urs_todos
 /api/validador/campos/<tipo>  [GET]  ferramentas.validador_campos
 /api/validador/rodar  [POST]  ferramentas.validador_rodar

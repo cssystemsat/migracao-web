@@ -8,12 +8,15 @@ import { createPortal } from "react-dom";
 
 const pilha: string[] = [];
 
-export function Modal({ titulo, aoFechar, rodape, estreito, className, children }: {
+export function Modal({ titulo, aoFechar, rodape, estreito, className, focarCampo = true, children }: {
   titulo: ReactNode;
   aoFechar: () => void;
   rodape?: ReactNode;
   estreito?: boolean;
   className?: string;
+  // false: abre com foco no próprio modal (ex.: Detalhes da tarefa, para o
+  // campo de comentário no fim não puxar a rolagem para baixo).
+  focarCampo?: boolean;
   children: ReactNode;
 }) {
   const id = useId();
@@ -25,7 +28,9 @@ export function Modal({ titulo, aoFechar, rodape, estreito, className, children 
     pilha.push(id);
     const anterior = document.activeElement as HTMLElement | null;
     // Foco no primeiro campo; sem campo, no próprio modal.
-    const primeiro = caixa.current?.querySelector<HTMLElement>(".modal-body :is(input:not([type=hidden]), textarea, select, button)");
+    const primeiro = focarCampo
+      ? caixa.current?.querySelector<HTMLElement>(".modal-body :is(input:not([type=hidden]), textarea, select, button)")
+      : null;
     (primeiro ?? caixa.current)?.focus();
     const aoTeclar = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || pilha[pilha.length - 1] !== id || e.defaultPrevented) return;

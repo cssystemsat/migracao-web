@@ -29,7 +29,18 @@ function mentionColetarIds(campo) {
   return [...new Set(ids)];
 }
 
-function attachMentionAutocomplete(campo) {
+// Limpa os @ escolhidos de um campo (depois de enviar, quando o campo é
+// reaproveitado sem recriar — comentário de tarefa em React).
+function mentionLimparCampo(campo) {
+  const mapa = mentionMapaPorCampo.get(campo);
+  if (mapa) mapa.clear();
+}
+
+// `opcoes` (comentário de tarefa, 2026-12-10): `carregarUsuarios` troca a
+// lista de todos os usuários por uma própria (quem vê a tarefa) e `dica`
+// aparece no rodapé do dropdown (ex.: tarefa privada). Sem opções = Feed.
+function attachMentionAutocomplete(campo, opcoes = {}) {
+  const carregarUsuarios = opcoes.carregarUsuarios || mentionCarregarUsuarios;
   mentionMapaPorCampo.set(campo, new Map());
   const wrapper = campo.closest(".mention-campo") || campo.parentElement;
   const dropdown = document.createElement("div");
@@ -63,10 +74,10 @@ function attachMentionAutocomplete(campo) {
     const match = antesDoCursor.match(/@([^\s@]{0,40})$/);
     if (!match) return fechar();
     const termo = match[1].toLowerCase();
-    const usuarios = await mentionCarregarUsuarios();
+    const usuarios = await carregarUsuarios();
     opcoesAtuais = usuarios.filter((u) => u.nome.toLowerCase().includes(termo)).slice(0, 8);
-    if (!opcoesAtuais.length) return fechar();
-    ativo = 0;
+    if (!opcoesAtuais.length && !opcoes.dica) return fechar();
+    ativo = opcoesAtuais.length ? 0 : -1;
     dropdown.innerHTML = "";
     opcoesAtuais.forEach((u, i) => {
       const opcao = document.createElement("button");
@@ -76,6 +87,12 @@ function attachMentionAutocomplete(campo) {
       opcao.addEventListener("mousedown", (e) => { e.preventDefault(); escolher(u); });
       dropdown.appendChild(opcao);
     });
+    if (opcoes.dica) {
+      const dica = document.createElement("p");
+      dica.className = "mention-dica";
+      dica.textContent = opcoes.dica;
+      dropdown.appendChild(dica);
+    }
     dropdown.style.top = `${campo.offsetTop + campo.offsetHeight}px`;
     dropdown.classList.remove("hidden");
   }
@@ -87,7 +104,9 @@ function attachMentionAutocomplete(campo) {
     if (e.key === "ArrowDown") { e.preventDefault(); ativo = (ativo + 1) % opcoesAtuais.length; }
     else if (e.key === "ArrowUp") { e.preventDefault(); ativo = (ativo - 1 + opcoesAtuais.length) % opcoesAtuais.length; }
     else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); escolher(opcoesAtuais[ativo]); return; }
-    else if (e.key === "Escape") { fechar(); return; }
+    // preventDefault: num modal React, o Esc fecha só o dropdown (o Modal
+    // ignora tecla já tratada).
+    else if (e.key === "Escape") { e.preventDefault(); fechar(); return; }
     else return;
     dropdown.querySelectorAll(".mention-opcao").forEach((el, i) => el.classList.toggle("mention-opcao-ativa", i === ativo));
   });

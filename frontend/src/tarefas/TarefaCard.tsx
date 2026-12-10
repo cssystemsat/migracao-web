@@ -77,6 +77,15 @@ export function TarefaCard({
           {mostrarCriador && t.criado_por_nome ? <span>Criada por {t.criado_por_nome}</span> : null}
           <span>Prazo {formatarData(t.data_limite) || "—"}</span>
           {!t.publica ? <span className="tarefa-card-privada">Privada</span> : null}
+          {t.comentarios_qtd ? (
+            <span className="tarefa-card-comentarios" title={`${t.comentarios_qtd} ${t.comentarios_qtd === 1 ? "comentário" : "comentários"}`}
+              aria-label={`${t.comentarios_qtd} ${t.comentarios_qtd === 1 ? "comentário" : "comentários"}`}>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              {t.comentarios_qtd}
+            </span>
+          ) : null}
         </div>
         {extra != null ? <div className="tarefa-card-extra">{extra}</div> : null}
       </div>

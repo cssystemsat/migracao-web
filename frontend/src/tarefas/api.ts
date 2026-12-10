@@ -1,5 +1,5 @@
 import { api } from "../api";
-import type { DadosTarefa, Finalizacao, FonteTarefas, Tarefa } from "./tipos";
+import type { ComentarioTarefa, DadosTarefa, Finalizacao, FonteTarefas, Tarefa } from "./tipos";
 
 // Funções tipadas sobre as rotas de tarefa que já existem (rotas/equipe.py).
 // Resposta {ok: false, error} vira exceção com a mensagem do servidor, para
@@ -30,10 +30,14 @@ export async function listarTarefas(fonte: FonteTarefas): Promise<Tarefa[]> {
 }
 
 // Não há GET /api/tarefas/<id>. Quem abre uma tarefa por id (notificação do
-// sininho) é o responsável ou quem criou, então ela está em minhas_e_criadas.
+// sininho) costuma ser o responsável ou quem criou (minhas_e_criadas); quem
+// foi marcado num comentário só pode ser marcado em tarefa pública.
 export async function buscarTarefa(id: number): Promise<Tarefa | null> {
-  const lista = await listarTarefas({ visao: "minhas_e_criadas" });
-  return lista.find((t) => t.id === id) ?? null;
+  const minhas = await listarTarefas({ visao: "minhas_e_criadas" });
+  const achada = minhas.find((t) => t.id === id);
+  if (achada) return achada;
+  const publicas = await listarTarefas({ visao: "publicas" });
+  return publicas.find((t) => t.id === id) ?? null;
 }
 
 export async function criarTarefa(dados: DadosTarefa): Promise<Tarefa> {
@@ -65,6 +69,26 @@ export async function marcarAndamento(id: number, emAndamento: boolean): Promise
 }
 
 // Opções do formulário (as mesmas rotas que o modal antigo usava).
+export async function listarComentarios(tarefaId: number): Promise<ComentarioTarefa[]> {
+  const r = await chamar<{ comentarios: ComentarioTarefa[] }>(`/api/tarefas/${tarefaId}/comentarios`, undefined, "Falha ao carregar os comentários.");
+  return r.comentarios ?? [];
+}
+
+export async function criarComentario(tarefaId: number, texto: string, mencionados: string[]): Promise<ComentarioTarefa> {
+  const r = await chamar<{ comentario: ComentarioTarefa }>(`/api/tarefas/${tarefaId}/comentarios`, json("POST", { texto, mencionados }), "Falha ao comentar.");
+  return r.comentario as ComentarioTarefa;
+}
+
+export async function editarComentario(id: number, texto: string): Promise<ComentarioTarefa> {
+  const r = await chamar<{ comentario: ComentarioTarefa }>(`/api/tarefas/comentarios/${id}`, json("PUT", { texto }), "Falha ao salvar o comentário.");
+  return r.comentario as ComentarioTarefa;
+}
+
+export async function removerComentario(id: number): Promise<ComentarioTarefa> {
+  const r = await chamar<{ comentario: ComentarioTarefa }>(`/api/tarefas/comentarios/${id}`, { method: "DELETE" }, "Falha ao apagar o comentário.");
+  return r.comentario as ComentarioTarefa;
+}
+
 export type OpcaoUsuario = { id: string; nome: string };
 export type OpcaoCliente = { id: number; cliente: string; idcentral: string };
 

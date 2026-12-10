@@ -993,6 +993,37 @@ class Tarefa(Base):
     em_andamento: Mapped[bool] = mapped_column(default=False)
 
 
+class TarefaComentario(Base):
+    """Comentário numa tarefa (2026-12-10). Comenta quem vê a tarefa, mesmo
+    encerrada. O autor edita e apaga o próprio; admin apaga qualquer um.
+    Exclusão é lógica: `removido_em`/`removido_por_*` preenchidos, a tela
+    mostra "Comentário removido" com quem e quando (o texto continua aqui e
+    no log de auditoria). Sai junto com a tarefa (CASCADE)."""
+
+    __tablename__ = "tarefa_comentarios"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    tarefa_id: Mapped[int] = mapped_column(ForeignKey("tarefas.id", ondelete="CASCADE"))
+    texto: Mapped[str] = mapped_column(Text)
+    autor_id: Mapped[str | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    autor_nome: Mapped[str] = mapped_column(default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    editado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    removido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    removido_por_id: Mapped[str | None] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
+    )
+    removido_por_nome: Mapped[str] = mapped_column(default="")
+
+    __table_args__ = (
+        # Lista de uma tarefa e contagem agregada (removido_em IS NULL) das
+        # listas de tarefas.
+        Index("ix_tarefa_comentarios_tarefa", "tarefa_id", "removido_em"),
+    )
+
+
 class Credencial(Base):
     """Login salvo manual (Ferramentas Auxiliares), admin-only — sem ligação
     com cliente (ver CredencialCliente pra essa)."""

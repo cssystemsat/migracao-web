@@ -1079,6 +1079,24 @@ mudar a escala, alterar só essa variável.
     `montarQuadroTarefas(container)`. O JS antigo chama sempre por
     `window.` e, quando pode rodar antes da entrada React (ex.: clique na
     notificação), dentro de `quandoIlhasReactProntas(fn)` (`nucleo.js`).
+  - **Comentários** (2026-12-10): tabela `tarefa_comentarios` (revisão
+    `d4f8a1c6e2b9`; FK `tarefas.id` CASCADE, autor/removido_por FK
+    `usuarios.id` SET NULL, índice `(tarefa_id, removido_em)`), acesso em
+    `tarefa_comentarios_sql.py`, rotas em `rotas/equipe.py`
+    (`GET/POST /api/tarefas/<id>/comentarios`,
+    `PUT/DELETE /api/tarefas/comentarios/<cid>`). Exclusão lógica
+    (`removido_em`/`removido_por_*`; a API devolve `texto` vazio). Quem vê a
+    tarefa: `_pode_ver_tarefa`; @ aceito: `_mencionaveis_validos`.
+    Auditoria via `registrar_acao(entidade_tipo="tarefa")` com acões
+    `comentar`/`editar_comentario`/`remover_comentario`, sem `cliente_id`
+    (não entra no `historico_cliente`). `GET /api/tarefas` devolve
+    `comentarios_qtd` por tarefa numa consulta agregada
+    (`contar_por_tarefa`). Front: `TarefaComentarios.tsx` no fim do
+    `TarefaDetalhesModal` (Modal com `focarCampo={false}`), textarea não
+    controlado com `window.attachMentionAutocomplete(campo, {carregarUsuarios,
+    dica})` do `equipe.js` (opções novas; sem opções = Feed) e
+    `mentionColetarIds`/`mentionLimparCampo`. `buscarTarefa(id)` procura
+    também nas públicas.
   - **Evento `tarefas:mudou`** (`window`): toda mudança dispara
     (`avisarTarefasMudou`); `useTarefas` (painéis, Central, Quadro, Visão
     Geral) e o Meu painel recarregam ao ouvir. Chamar `montarPainelTarefas`

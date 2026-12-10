@@ -203,10 +203,16 @@ describe("TarefaDetalhesModal", () => {
     expect(chamadas.some((c) => c.chave === "DELETE /api/tarefas/1")).toBe(true);
   });
 
-  it("por id: acha em minhas_e_criadas; se não achar, avisa e abre a Central", async () => {
+  it("por id: acha em minhas_e_criadas ou nas públicas; se não achar, avisa e abre a Central", async () => {
     rotas["GET /api/tarefas?minhas_e_criadas=1"] = () => ({ ok: true, tarefas: [tarefaFalsa({ id: 4, titulo: "Achada" })] });
+    rotas["GET /api/tarefas?publicas=1"] = () => ({ ok: true, tarefas: [tarefaFalsa({ id: 7, titulo: "Pública de outra pessoa" })] });
     await act(() => abrirDetalhesTarefa(4));
     expect(screen.getByText("Achada", { selector: "h3" })).toBeTruthy();
+    act(() => limparPilha());
+
+    // Marcada num comentário de tarefa pública que não é minha.
+    await act(() => abrirDetalhesTarefa(7));
+    expect(screen.getByText("Pública de outra pessoa", { selector: "h3" })).toBeTruthy();
     act(() => limparPilha());
 
     await act(() => abrirDetalhesTarefa(99));

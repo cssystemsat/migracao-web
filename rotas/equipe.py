@@ -10,6 +10,7 @@ from flask import Blueprint, Response, jsonify, request, session
 
 import clientes_sql
 import feed_sql
+import tarefa_comentarios_sql
 import tarefas_sql
 import usuarios_sql
 from auditoria import diff_campos, registrar_acao
@@ -120,6 +121,10 @@ def listar_tarefas():
     else:
         return jsonify(ok=False, error="Informe cliente_id, apenas_minhas=1, minhas_e_criadas=1 ou publicas=1."), 400
     lista.sort(key=lambda t: (bool(t.get("concluida")), t.get("data_limite", "")))
+    # Contador do card: uma consulta agregada para a lista inteira.
+    qtds = tarefa_comentarios_sql.contar_por_tarefa(t["id"] for t in lista)
+    for t in lista:
+        t["comentarios_qtd"] = qtds.get(t["id"], 0)
     return jsonify(ok=True, tarefas=lista)
 
 
@@ -378,6 +383,162 @@ def excluir_tarefa(tarefa_id):
         cliente_nome=dados_atuais.get("cliente_nome", ""), tipo_historico="tarefa", tarefa_id=tarefa_id,
     )
     return jsonify(ok=True)
+
+
+# --- COMENTÁRIOS NAS TAREFAS (2026-12-10) ---
+# Comenta quem vê a tarefa (mesmo encerrada). Notifica quem criou e o
+# responsável, menos quem escreveu; @menção só para quem vê a tarefa (privada:
+# quem criou e o responsável). O autor edita e apaga o próprio; admin apaga
+# qualquer um. Exclusão lógica ("Comentário removido"). Tudo vai para o log
+# de auditoria (sem cliente_id: não entra no historico_cliente).
+TAREFA_COMENTARIO_MAX = 2000
+
+
+def _pode_ver_tarefa(t):
+    """Vê a tarefa: quem criou, o responsável, todos se pública, quem acessa
+    a Ficha se vinculada a cliente, e admin."""
+    uid = session.get("app_usuario_id", "")
+    return bool(
+        _sou_admin()
+        or (uid and uid in (t.get("criado_por"), t.get("responsavel_id")))
+        or t.get("publica")
+        or t.get("cliente_id")
+    )
+
+
+def _mencionaveis_validos(t, ids):
+    """Filtra os ids do @: tarefa privada só aceita quem criou e o
+    responsável; pública, qualquer usuário existente."""
+    if not isinstance(ids, list):
+        return []
+    validos = []
+    for usuario_id in dict.fromkeys(str(i).strip() for i in ids if str(i).strip()):
+        if not t.get("publica") and usuario_id not in (t.get("criado_por"), t.get("responsavel_id")):
+            continue
+        if usuarios_sql.buscar_usuario_por_id(usuario_id):
+            validos.append(usuario_id)
+    return validos
+
+
+def _comentario_com_permissoes(c):
+    uid = session.get("app_usuario_id", "")
+    meu = bool(uid) and c.get("autor_id") == uid
+    c["pode_editar"] = meu and not c["removido"]
+    c["pode_excluir"] = (meu or _sou_admin()) and not c["removido"]
+    return c
+
+
+def _tarefa_visivel_ou_erro(tarefa_id):
+    t = tarefas_sql.buscar_tarefa(tarefa_id)
+    if not t:
+        return None, (jsonify(ok=False, error="Tarefa não encontrada."), 404)
+    if not _pode_ver_tarefa(t):
+        return None, (jsonify(ok=False, error="Você não tem acesso a essa tarefa."), 403)
+    return t, None
+
+
+def _texto_comentario(data):
+    texto = str(data.get("texto", "")).strip()
+    return texto if texto and len(texto) <= TAREFA_COMENTARIO_MAX else None
+
+
+@bp.route("/api/tarefas/<int:tarefa_id>/comentarios", methods=["GET"])
+def listar_comentarios_tarefa(tarefa_id):
+    _, erro = _tarefa_visivel_ou_erro(tarefa_id)
+    if erro:
+        return erro
+    return jsonify(ok=True, comentarios=[_comentario_com_permissoes(c) for c in tarefa_comentarios_sql.listar(tarefa_id)])
+
+
+@bp.route("/api/tarefas/<int:tarefa_id>/comentarios", methods=["POST"])
+@requer_operador
+def criar_comentario_tarefa(tarefa_id):
+    t, erro = _tarefa_visivel_ou_erro(tarefa_id)
+    if erro:
+        return erro
+    data = request.get_json(force=True) or {}
+    texto = _texto_comentario(data)
+    if texto is None:
+        return jsonify(ok=False, error=f"Escreva o comentário (até {TAREFA_COMENTARIO_MAX} caracteres)."), 400
+    autor_id, autor_nome = session.get("app_usuario_id", ""), session.get("app_usuario_nome", "")
+    comentario = tarefa_comentarios_sql.criar(tarefa_id, texto, autor_id, autor_nome)
+    registrar_acao(
+        acao="comentar", entidade_tipo="tarefa", entidade_id=tarefa_id,
+        entidade_nome=t.get("titulo", ""), titulo="Comentário na tarefa",
+        metadados={"comentario_id": comentario["id"], "texto": texto},
+    )
+    # Quem criou e o responsável recebem "comentou"; mencionado que não é
+    # nenhum dos dois recebe "te marcou" (uma notificação por pessoa).
+    avisados = set()
+    for destino in (t.get("criado_por"), t.get("responsavel_id")):
+        if destino and destino != autor_id and destino not in avisados:
+            avisados.add(destino)
+            _notificar(
+                destino, "tarefa_comentario", entidade_tipo="tarefa", entidade_id=tarefa_id,
+                origem_usuario_id=autor_id, origem_usuario_nome=autor_nome, detalhe=t.get("titulo", ""),
+            )
+    for destino in _mencionaveis_validos(t, data.get("mencionados")):
+        if destino != autor_id and destino not in avisados:
+            avisados.add(destino)
+            _notificar(
+                destino, "tarefa_mencao", entidade_tipo="tarefa", entidade_id=tarefa_id,
+                origem_usuario_id=autor_id, origem_usuario_nome=autor_nome, detalhe=t.get("titulo", ""),
+            )
+    return jsonify(ok=True, comentario=_comentario_com_permissoes(comentario))
+
+
+def _comentario_da_rota(comentario_id):
+    c = tarefa_comentarios_sql.buscar(comentario_id)
+    if not c:
+        return None, None, (jsonify(ok=False, error="Comentário não encontrado."), 404)
+    t, erro = _tarefa_visivel_ou_erro(c["tarefa_id"])
+    if erro:
+        return None, None, erro
+    if c["removido"]:
+        return None, None, (jsonify(ok=False, error="Esse comentário foi removido."), 409)
+    return c, t, None
+
+
+@bp.route("/api/tarefas/comentarios/<int:comentario_id>", methods=["PUT"])
+@requer_operador
+def editar_comentario_tarefa(comentario_id):
+    c, t, erro = _comentario_da_rota(comentario_id)
+    if erro:
+        return erro
+    if c.get("autor_id") != session.get("app_usuario_id", ""):
+        return jsonify(ok=False, error="Só quem escreveu pode editar o comentário."), 403
+    texto = _texto_comentario(request.get_json(force=True) or {})
+    if texto is None:
+        return jsonify(ok=False, error=f"Escreva o comentário (até {TAREFA_COMENTARIO_MAX} caracteres)."), 400
+    if texto == c["texto"]:
+        return jsonify(ok=True, comentario=_comentario_com_permissoes(tarefa_comentarios_sql.obter(comentario_id)))
+    novo = tarefa_comentarios_sql.editar(comentario_id, texto)
+    registrar_acao(
+        acao="editar_comentario", entidade_tipo="tarefa", entidade_id=c["tarefa_id"],
+        entidade_nome=t.get("titulo", ""), titulo="Comentário da tarefa editado",
+        mudancas=[{"campo": "comentario", "rotulo": "Comentário", "valor_de": c["texto"], "valor_para": texto}],
+        metadados={"comentario_id": comentario_id},
+    )
+    return jsonify(ok=True, comentario=_comentario_com_permissoes(novo))
+
+
+@bp.route("/api/tarefas/comentarios/<int:comentario_id>", methods=["DELETE"])
+@requer_operador
+def remover_comentario_tarefa(comentario_id):
+    c, t, erro = _comentario_da_rota(comentario_id)
+    if erro:
+        return erro
+    uid = session.get("app_usuario_id", "")
+    if c.get("autor_id") != uid and not _sou_admin():
+        return jsonify(ok=False, error="Só quem escreveu (ou um admin) pode apagar o comentário."), 403
+    nome = session.get("app_usuario_nome", "")
+    removido = tarefa_comentarios_sql.remover(comentario_id, uid, nome)
+    registrar_acao(
+        acao="remover_comentario", entidade_tipo="tarefa", entidade_id=c["tarefa_id"],
+        entidade_nome=t.get("titulo", ""), titulo="Comentário da tarefa removido",
+        metadados={"comentario_id": comentario_id, "texto": c["texto"], "autor_nome": c.get("autor_nome", "")},
+    )
+    return jsonify(ok=True, comentario=_comentario_com_permissoes(removido))
 
 
 # --- FEED (publicações da equipe, estilo comunidade: curtidas e comentários) ---

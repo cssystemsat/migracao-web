@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Botao } from "../componentes/Botao";
 import { Modal } from "../componentes/Modal";
 import { abrirModalTarefa, excluir, finalizarTarefa, reabrir } from "./acoes";
+import { TarefaComentarios } from "./TarefaComentarios";
 import { formatarData, resultadoTarefa, statusTarefa } from "./status";
 import type { Tarefa } from "./tipos";
 import { podeOperar } from "./usuario";
@@ -24,7 +25,7 @@ export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: 
   const quando = formatarData(t.concluida_em);
 
   return (
-    <Modal titulo={t.titulo} aoFechar={aoFechar} className="tarefa-modal"
+    <Modal titulo={t.titulo} aoFechar={aoFechar} className="tarefa-modal" focarCampo={false}
       rodape={operar ? <>
         <Botao papel="danger-outline" className="modal-acao-esquerda" disabled={ocupado}
           onClick={() => agir(() => excluir(t, aoMudar))}>Excluir</Botao>
@@ -54,6 +55,7 @@ export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: 
             <p>{t.resultado_descricao || "Sem descrição."}</p>
           </div>
         ) : null}
+        <TarefaComentarios tarefa={t} />
       </div>
     </Modal>
   );

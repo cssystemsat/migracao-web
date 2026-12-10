@@ -2775,3 +2775,22 @@ fim, a remoção do código antigo. Decisões:
 - Mover no Quadro de Concluída/Cancelada para Pendente ou Em andamento
   reabre a tarefa: a rota `/andamento` passou a gravar também o momento
   "Reaberta", igual à rota `/reabrir`.
+
+## 2026-12-10 — Comentários nas tarefas
+
+- Tabela própria `tarefa_comentarios` (desenho aprovado pela usuária antes
+  de mexer no banco), com exclusão **lógica**: no lugar fica "Comentário
+  removido", com quem removeu e quando; o texto fica no banco e no log de
+  auditoria.
+- Comenta quem vê a tarefa (quem criou, responsável, todos se pública, quem
+  acessa a Ficha se vinculada, admin), inclusive tarefa encerrada.
+- Notifica quem criou e o responsável, menos o autor. @menção reaproveita o
+  autocomplete do Feed, restrito a quem vê a tarefa (privada: só quem criou
+  e o responsável, com a dica "Torne a tarefa pública para chamar outras
+  pessoas"). Mencionado não recebe duas notificações pelo mesmo comentário.
+- Autor edita e apaga o próprio; admin apaga qualquer um. Editar não
+  notifica de novo (decisão de implementação: evita aviso repetido).
+- Card mostra só o contador (balão + número), vindo de uma consulta
+  agregada no `/api/tarefas`, nunca uma chamada por card.
+- Detalhes da tarefa passam a abrir com o foco no próprio modal (não no
+  campo de comentário, que fica no fim e puxaria a rolagem).

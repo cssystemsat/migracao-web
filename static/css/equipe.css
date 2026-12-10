@@ -21,6 +21,8 @@
 }
 .mention-opcao { display: block; width: 100%; text-align: left; padding: 7px 10px; background: none; border: none; font-size: 0.82rem; cursor: pointer; color: var(--cinza-900); }
 .mention-opcao:hover, .mention-opcao.mention-opcao-ativa { background: var(--cinza-100); }
+.mention-dica { margin: 0; padding: var(--esp-2) 10px; border-top: 1px solid var(--cinza-200); font-size: 0.76rem; color: var(--cinza-500); }
+.mention-dica:first-child { border-top: none; }
 
 .info-item-label { font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); margin-bottom: 3px; }
 /* Tiles de dado cadastral no mockup são preenchimento cinza plano, sem borda

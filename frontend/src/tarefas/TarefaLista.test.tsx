@@ -29,6 +29,15 @@ describe("TarefaCard", () => {
     expect(screen.queryByText("Privada")).toBeNull();
   });
 
+  it("contador de comentários só aparece quando há comentário", () => {
+    const { rerender } = render(<TarefaCard tarefa={tarefaFalsa({ comentarios_qtd: 0 })} hoje={HOJE} />);
+    expect(screen.queryByLabelText(/coment/)).toBeNull();
+    rerender(<TarefaCard tarefa={tarefaFalsa({ comentarios_qtd: 3 })} hoje={HOJE} />);
+    expect(screen.getByLabelText("3 comentários")).toHaveTextContent("3");
+    rerender(<TarefaCard tarefa={tarefaFalsa({ comentarios_qtd: 1 })} hoje={HOJE} />);
+    expect(screen.getByLabelText("1 comentário")).toBeTruthy();
+  });
+
   it("checkbox chama onAlternar sem abrir a tarefa; clique no card abre", () => {
     const onAlternar = vi.fn();
     const onAbrir = vi.fn();

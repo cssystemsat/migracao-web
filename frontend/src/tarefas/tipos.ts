@@ -26,6 +26,26 @@ export type Tarefa = {
   finalizada_por_nome: string;
   publica: boolean;
   em_andamento: boolean;
+  // Só nas listas (GET /api/tarefas, contagem agregada): comentários não
+  // removidos. Ausente nas respostas de criar/editar.
+  comentarios_qtd?: number;
+};
+
+// GET /api/tarefas/<id>/comentarios. Removido: texto vem vazio e o bloco
+// mostra "Comentário removido" com quem e quando. Datas ISO com fuso.
+export type ComentarioTarefa = {
+  id: number;
+  tarefa_id: number;
+  texto: string;
+  autor_id: string;
+  autor_nome: string;
+  criado_em: string;
+  editado_em: string | null;
+  removido: boolean;
+  removido_em: string | null;
+  removido_por_nome: string;
+  pode_editar: boolean;
+  pode_excluir: boolean;
 };
 
 // Corpo de POST /api/tarefas e PUT /api/tarefas/<id>. cliente_id "" = sem

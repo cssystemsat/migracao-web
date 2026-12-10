@@ -372,6 +372,8 @@ NOTIFICACAO_TEXTOS = {
     # Troca direta Concluída <-> Cancelada; a rota passa o texto completo
     # ("Tarefa “X” mudou de Concluída para Cancelada por Fulano").
     "tarefa_desfecho_trocado": lambda n: f"{n} mudou o desfecho de uma tarefa que você criou",
+    "tarefa_comentario": lambda n: f"{n} comentou numa tarefa",
+    "tarefa_mencao": lambda n: f"{n} te marcou num comentário de tarefa",
     "nps": lambda n: "Seu cliente respondeu uma avaliação de NPS",
     "mencao": lambda n: f"{n} te marcou numa publicação do Feed",
     "comentario": lambda n: f"{n} comentou na sua publicação",
