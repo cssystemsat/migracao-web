@@ -1162,6 +1162,13 @@ async function notifClicarItem(n) {
     abrirOcorrenciaFlag(Number(n.entidade_id));
     return;
   }
+  // Tarefa abre direto no modal de detalhes (módulo React de tarefas). Se a
+  // tarefa não existe mais, o próprio modal avisa e abre a Central. Sem o
+  // build do React, cai no comportamento antigo (Minha Conta).
+  if (n.entidade_tipo === "tarefa" && n.entidade_id && window.ilhasReactProntas) {
+    window.abrirDetalhesTarefa(Number(n.entidade_id));
+    return;
+  }
   const tela = NOTIF_ENTIDADE_TELA[n.entidade_tipo];
   if (tela) irParaTela(tela);
 }

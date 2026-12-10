@@ -78,3 +78,47 @@ button.tarefa-card-titulo:focus-visible { outline: 2px solid var(--brand-ring); 
 button.tarefa-card-cliente:hover { text-decoration: underline; }
 span.tarefa-card-cliente { color: inherit; cursor: default; }
 .tarefa-card-privada { font-weight: 600; color: var(--cinza-700); }
+
+/* Modais (TarefaFormModal, TarefaDetalhesModal, TarefaFinalizarModal) */
+.tarefa-form { display: flex; flex-direction: column; gap: var(--esp-3); }
+.tarefa-form-linha { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3); }
+@media (max-width: 520px) { .tarefa-form-linha { grid-template-columns: 1fr; } }
+.tarefa-form .campo-migracao input[aria-invalid="true"],
+.tarefa-form .campo-migracao textarea[aria-invalid="true"],
+.tarefa-form .campo-migracao select[aria-invalid="true"],
+.tarefa-form .combobox-pesquisavel input[aria-invalid="true"] { border-color: var(--vermelho); }
+.tarefa-form-erro { font-size: 0.78rem; color: var(--vermelho); margin: 0; }
+.tarefa-form-contexto { margin: 0; font-weight: 600; color: var(--cinza-900); }
+.tarefa-form-tag {
+  align-self: flex-start; padding: var(--esp-1) var(--esp-2); border-radius: 999px;
+  background: var(--cinza-100); border: 1px solid var(--cinza-200);
+  font-size: 0.85rem; font-weight: 600; color: var(--cinza-900);
+}
+
+.tarefa-desfecho-opcoes { display: flex; gap: var(--esp-2); }
+.tarefa-desfecho-opcao {
+  display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cinza-300); border-radius: var(--radius); cursor: pointer; font-size: 0.9rem;
+}
+.tarefa-desfecho-opcao input { margin: 0; }
+.tarefa-desfecho-opcao.ativo { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, transparent); }
+
+.tarefa-detalhes { display: flex; flex-direction: column; gap: var(--esp-4); }
+.tarefa-detalhes-descricao { margin: 0; white-space: pre-wrap; font-size: 0.9rem; color: var(--cinza-700); }
+.tarefa-detalhes-dados { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3) var(--esp-4); margin: 0; }
+.tarefa-detalhes-dados dt { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--cinza-500); }
+.tarefa-detalhes-dados dd { margin: 2px 0 0; font-size: 0.88rem; color: var(--cinza-900); }
+.tarefa-desfecho {
+  padding: var(--esp-2) var(--esp-3); border-left: 3px solid var(--verde-escuro);
+  background: var(--cinza-100); border-radius: var(--radius); font-size: 0.88rem;
+}
+.tarefa-desfecho-cancelada { border-left-color: var(--vermelho); }
+.tarefa-desfecho p { margin: var(--esp-1) 0 0; white-space: pre-wrap; }
+
+/* Aviso curto (tarefas/aviso.ts) */
+.tarefa-aviso {
+  position: fixed; right: var(--esp-5); bottom: var(--esp-5); z-index: 80; max-width: 360px;
+  padding: var(--esp-3) var(--esp-4); border-radius: var(--radius-lg);
+  background: var(--cinza-900); color: var(--painel); box-shadow: var(--shadow-card); font-size: 0.88rem;
+}
+.tarefa-aviso-erro { background: var(--vermelho); color: var(--branco); }

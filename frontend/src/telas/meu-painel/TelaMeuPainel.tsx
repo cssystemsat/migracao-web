@@ -11,13 +11,12 @@ import {
 
 // Meu painel (2026-12-08): tela inicial do usuário logado ("/"). Saudação +
 // fila "Fazer hoje" (GET /api/meu-painel/fila; regras em meu_painel_sql.py).
-// Nova tarefa usa o modal que já existe (window.abrirModalTarefa); concluir
+// Nova tarefa usa o modal do módulo de tarefas (window.abrirModalTarefa, main.tsx); concluir
 // usa a rota que já existe (POST /api/tarefas/<id>/concluir), que grava no
 // histórico da Ficha quando a tarefa tem cliente.
 
 declare global {
   interface Window {
-    abrirModalTarefa?: (opcoes?: { aoSalvar?: () => void }) => void;
     abrirOcorrenciaFlag?: (flagId: number, opcoes?: { aoMudar?: () => void }) => void;
     abrirCaminhoApp?: (caminho: string) => void;
   }

@@ -1,0 +1,95 @@
+import { mostrarAviso } from "./aviso";
+import { avisarTarefasMudou, buscarTarefa, concluirTarefa, excluirTarefa, reabrirTarefa } from "./api";
+import { empilhar, fecharPedido, type OpcoesModalTarefa } from "./modais";
+import type { Finalizacao, ResultadoTarefa, Tarefa } from "./tipos";
+
+// Fluxos de tarefa usados pelos componentes e pela ponte (window.*). Toda
+// mudança chama o aoMudar de quem abriu e dispara "tarefas:mudou".
+
+declare global {
+  interface Window {
+    abrirCentralTarefas?: (opcoes?: { visao?: string; status?: string[]; clienteId?: number }) => void;
+  }
+}
+
+const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export function depoisDeMudar(aoMudar?: () => void) {
+  aoMudar?.();
+  avisarTarefasMudou();
+}
+
+export function abrirModalTarefa(opcoes: OpcoesModalTarefa = {}) {
+  empilhar({ tipo: "form", opcoes });
+}
+
+export async function abrirDetalhesTarefa(tarefaOuId: Tarefa | number | string, aoMudar?: () => void) {
+  let tarefa: Tarefa | null = typeof tarefaOuId === "object" ? tarefaOuId : null;
+  if (!tarefa) {
+    try {
+      tarefa = await buscarTarefa(Number(tarefaOuId));
+    } catch (e) {
+      mostrarAviso(mensagem(e), "erro");
+      return;
+    }
+    if (!tarefa) {
+      mostrarAviso("Essa tarefa não existe mais ou não está com você.");
+      window.abrirCentralTarefas?.();
+      return;
+    }
+  }
+  empilhar({ tipo: "detalhes", tarefa, aoMudar });
+}
+
+// Modal Concluída/Cancelada. null = desistiu.
+export function pedirFinalizacao(tarefa: Tarefa, resultadoInicial: ResultadoTarefa = "concluida") {
+  return new Promise<Finalizacao | null>((resolve) => {
+    const id = empilhar({
+      tipo: "finalizar", tarefa, resultadoInicial,
+      resolver: (f) => { fecharPedido(id); resolve(f); },
+    });
+  });
+}
+
+// Encerra (pedindo o desfecho) ou reabre. Também troca o desfecho de uma
+// tarefa já encerrada sem reabrir (a rota de concluir aceita).
+export async function finalizarTarefa(tarefa: Tarefa, resultadoInicial?: ResultadoTarefa, aoMudar?: () => void) {
+  const fim = await pedirFinalizacao(tarefa, resultadoInicial);
+  if (!fim) return false;
+  try {
+    await concluirTarefa(tarefa.id, fim);
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  depoisDeMudar(aoMudar);
+  return true;
+}
+
+export async function reabrir(tarefa: Tarefa, aoMudar?: () => void) {
+  try {
+    await reabrirTarefa(tarefa.id);
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  depoisDeMudar(aoMudar);
+  return true;
+}
+
+// Checkbox do card: aberta → finalizar; encerrada → reabrir.
+export function alternarConclusao(tarefa: Tarefa, aoMudar?: () => void) {
+  return tarefa.concluida ? reabrir(tarefa, aoMudar) : finalizarTarefa(tarefa, "concluida", aoMudar);
+}
+
+export async function excluir(tarefa: Tarefa, aoMudar?: () => void) {
+  if (!window.confirm(`Excluir a tarefa "${tarefa.titulo}"?`)) return false;
+  try {
+    await excluirTarefa(tarefa.id);
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  depoisDeMudar(aoMudar);
+  return true;
+}

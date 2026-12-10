@@ -9,11 +9,19 @@
 
 import type { OpcoesEvolucao } from "./telas/evolucao-ficha/SecaoEvolucao.montar";
 import type { PropsVisaoGeral } from "./telas/visao-geral/tipos";
+import type { OpcoesModalTarefa } from "./tarefas/modais";
+import type { Tarefa } from "./tarefas/tipos";
 
 type MontarTela = (container: Element) => Promise<void>;
 
 declare global {
   interface Window {
+    // true depois que este arquivo registrou tudo (o JS antigo usa para saber
+    // se as funções abaixo já são as do React, já que algumas têm o mesmo
+    // nome das antigas).
+    ilhasReactProntas?: boolean;
+    abrirModalTarefa?: (opcoes?: OpcoesModalTarefa) => Promise<void>;
+    abrirDetalhesTarefa?: (tarefa: Tarefa | number | string, aoMudar?: () => void) => Promise<void>;
     montarTelaChurn?: MontarTela;
     montarTelaDashboardCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
@@ -75,6 +83,14 @@ window.montarVisaoGeral = async (container, props) => {
   montarVisaoGeral(container, props);
 };
 
+// Módulo de tarefas (frontend/src/tarefas/). Substitui as funções de mesmo
+// nome do equipe.js: quem as chama pelo nome passa a abrir os modais React.
+// Mesma assinatura de antes: abrirModalTarefa({ tarefa?, clienteId?, aoSalvar? }).
+const ponteTarefas = () => import("./tarefas/ponte");
+window.abrirModalTarefa = async (opcoes) => (await ponteTarefas()).ponteAbrirModalTarefa(opcoes);
+window.abrirDetalhesTarefa = async (tarefa, aoMudar) => (await ponteTarefas()).ponteAbrirDetalhesTarefa(tarefa, aoMudar);
+
+window.ilhasReactProntas = true;
 window.dispatchEvent(new Event("ilhas-react-prontas"));
 
 export {};

@@ -1,0 +1,52 @@
+import type { Finalizacao, ResultadoTarefa, Tarefa } from "./tipos";
+
+// Pilha dos modais de tarefa abertos (Finalizar pode abrir sobre Detalhes).
+// Um só componente (ModaisTarefas) desenha a pilha; as ações (acoes.ts) só
+// empilham e desempilham.
+
+export type OpcoesModalTarefa = {
+  tarefa?: Tarefa | null;
+  clienteId?: number | string | null;
+  // Opcional: evita esperar a lista de clientes para mostrar a tag.
+  clienteNome?: string;
+  aoSalvar?: () => void;
+};
+
+export type Pedido =
+  | { id: number; tipo: "form"; opcoes: OpcoesModalTarefa }
+  | { id: number; tipo: "detalhes"; tarefa: Tarefa; aoMudar?: () => void }
+  | { id: number; tipo: "finalizar"; tarefa: Tarefa; resultadoInicial: ResultadoTarefa; resolver: (f: Finalizacao | null) => void };
+
+type SemId<T> = T extends unknown ? Omit<T, "id"> : never;
+
+let pilha: Pedido[] = [];
+let proximoId = 1;
+const ouvintes = new Set<() => void>();
+const avisar = () => ouvintes.forEach((f) => f());
+
+export function lerPilha() {
+  return pilha;
+}
+
+export function ouvirPilha(f: () => void) {
+  ouvintes.add(f);
+  return () => { ouvintes.delete(f); };
+}
+
+export function empilhar(p: SemId<Pedido>) {
+  const pedido = { ...p, id: proximoId++ } as Pedido;
+  pilha = [...pilha, pedido];
+  avisar();
+  return pedido.id;
+}
+
+export function fecharPedido(id: number) {
+  pilha = pilha.filter((p) => p.id !== id);
+  avisar();
+}
+
+// Para os testes.
+export function limparPilha() {
+  pilha = [];
+  avisar();
+}
