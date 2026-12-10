@@ -283,6 +283,7 @@
 /api/logout  [POST]  ferramentas.logout
 /api/logout-avulso  [POST]  ferramentas.logout_avulso
 /api/meu-painel/fila  [GET]  meu_painel.fila_fazer_hoje
+/api/meu-painel/health  [GET]  meu_painel.health_da_carteira
 /api/migracao/clientes  [GET]  migracao.listar_clientes_migracao
 /api/modelos-comando  [GET]  ferramentas.listar_modelos_comando
 /api/modelos-comando  [POST]  ferramentas.criar_modelo_comando
