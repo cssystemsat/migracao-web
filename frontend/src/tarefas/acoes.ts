@@ -1,7 +1,9 @@
 import { mostrarAviso } from "./aviso";
-import { avisarTarefasMudou, buscarTarefa, concluirTarefa, excluirTarefa, reabrirTarefa } from "./api";
+import { avisarTarefasMudou, buscarTarefa, concluirTarefa, excluirTarefa, marcarAndamento, reabrirTarefa } from "./api";
 import type { OpcoesCentral } from "./CentralTarefas";
 import { empilhar, fecharPedido, type OpcoesModalTarefa } from "./modais";
+import { estadoTarefa, type EstadoTarefa } from "./status";
+import { podeOperar, usuarioAtualId } from "./usuario";
 import type { Finalizacao, ResultadoTarefa, Tarefa } from "./tipos";
 
 // Fluxos de tarefa usados pelos componentes e pela ponte (window.*). Toda
@@ -99,4 +101,31 @@ export async function excluir(tarefa: Tarefa, aoMudar?: () => void) {
 
 export function abrirCentralTarefas(opcoes: OpcoesCentral = {}) {
   empilhar({ tipo: "central", opcoes });
+}
+
+// Quadro: só o responsável muda o status (a rota de andamento devolve 403
+// para os outros). Devolve o motivo do bloqueio, ou null se pode mover.
+export function motivoBloqueioMover(tarefa: Tarefa) {
+  if (!podeOperar()) return "Seu perfil é só de visualização";
+  if (tarefa.responsavel_id !== usuarioAtualId()) return "Só o responsável pela tarefa pode mudar o status";
+  return null;
+}
+
+// Arrastar no Quadro ou "Mover para…": Pendente/Em andamento pela rota de
+// andamento (reabre se estava encerrada); Concluída/Cancelada pelo Finalizar
+// com o desfecho marcado (troca direta, sem reabrir; Cancelada pede motivo).
+// Desistir do modal não muda nada: o card continua na coluna de origem.
+export async function moverTarefa(tarefa: Tarefa, destino: EstadoTarefa, aoMudar?: () => void) {
+  if (destino === estadoTarefa(tarefa) || motivoBloqueioMover(tarefa)) return false;
+  if (destino === "concluida" || destino === "cancelada") {
+    return finalizarTarefa(tarefa, destino, aoMudar, { focarBotao: destino === "concluida" });
+  }
+  try {
+    await marcarAndamento(tarefa.id, destino === "andamento");
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  depoisDeMudar(aoMudar);
+  return true;
 }

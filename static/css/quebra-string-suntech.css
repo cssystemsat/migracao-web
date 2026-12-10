@@ -109,4 +109,3 @@ table.quebra-string-tabela tbody tr.qs-linha-selecionada td:first-child {
 .quebra-string-bruto-ativo { cursor: help; text-decoration: underline dotted var(--cinza-300); text-underline-offset: 3px; }
 table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef3c7; }
 :root[data-theme="dark"] table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #4a3b12; }
-.quadro-tarefas-board .flags-card.bloqueado { cursor: pointer; user-select: none; -webkit-user-drag: none; }

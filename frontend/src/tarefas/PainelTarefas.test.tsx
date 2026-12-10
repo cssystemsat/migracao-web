@@ -36,7 +36,7 @@ const secao = (titulo: string) => screen.getByText(titulo).closest(".cartao-seca
 
 describe("PainelTarefas modo ficha", () => {
   it("4 pendentes por prazo, Ver mais e sem as concluídas", async () => {
-    render(<PainelTarefas modo="ficha" clienteId={7} />);
+    render(<><ModaisTarefas /><PainelTarefas modo="ficha" clienteId={7} /></>);
     expect(await screen.findByText("Pendente 1")).toBeInTheDocument();
     expect(screen.queryByText("Pendente 5")).toBeNull();
     expect(screen.queryByText("Já feita")).toBeNull();
@@ -46,7 +46,7 @@ describe("PainelTarefas modo ficha", () => {
   });
 
   it("Ver todas as tarefas do cliente abre a Central filtrada pelo cliente, com todos os status", async () => {
-    render(<PainelTarefas modo="ficha" clienteId={7} />);
+    render(<><ModaisTarefas /><PainelTarefas modo="ficha" clienteId={7} /></>);
     fireEvent.click(await screen.findByRole("button", { name: "Ver todas as tarefas do cliente" }));
     const pedido = lerPilha().at(-1);
     expect(pedido?.tipo).toBe("central");
@@ -66,7 +66,7 @@ describe("PainelTarefas modo ficha", () => {
 
 describe("PainelTarefas modo minha-conta", () => {
   it("separa Minhas tarefas e Tarefas delegadas, só abertas", async () => {
-    render(<PainelTarefas modo="minha-conta" />);
+    render(<><ModaisTarefas /><PainelTarefas modo="minha-conta" /></>);
     await screen.findByText("Recebi do Bruno");
     expect(within(secao("Minhas tarefas")).getByText("Recebi do Bruno")).toBeInTheDocument();
     expect(within(secao("Tarefas delegadas")).getByText("Passei pro Bruno")).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("PainelTarefas modo minha-conta", () => {
 
 describe("PainelTarefas modo equipe", () => {
   it("mostra só as tarefas entre mim e a pessoa, sem checkbox de concluídas", async () => {
-    render(<PainelTarefas modo="equipe" usuarioId="u2" nome="Bruno Lima" />);
+    render(<><ModaisTarefas /><PainelTarefas modo="equipe" usuarioId="u2" nome="Bruno Lima" /></>);
     await screen.findByText("Recebi do Bruno");
     expect(within(secao("Você passou pra Bruno")).getByText("Passei pro Bruno")).toBeInTheDocument();
     expect(within(secao("Bruno passou pra você")).getByText("Recebi do Bruno")).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe("PainelTarefas modo equipe", () => {
   });
 
   it("Nova tarefa já vem com a pessoa como responsável e o link abre a Central pela pessoa", async () => {
-    render(<PainelTarefas modo="equipe" usuarioId="u2" nome="Bruno Lima" />);
+    render(<><ModaisTarefas /><PainelTarefas modo="equipe" usuarioId="u2" nome="Bruno Lima" /></>);
     await screen.findByText("Recebi do Bruno");
     fireEvent.click(screen.getByRole("button", { name: "+ Nova tarefa" }));
     let pedido = lerPilha().at(-1);

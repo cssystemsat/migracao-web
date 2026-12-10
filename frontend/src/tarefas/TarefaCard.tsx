@@ -1,4 +1,4 @@
-import type { DragEvent, MouseEvent } from "react";
+import type { DragEvent, MouseEvent, ReactNode } from "react";
 import { formatarData, hojeSP, statusTarefa } from "./status";
 import type { Tarefa } from "./tipos";
 
@@ -22,6 +22,11 @@ export type PropsTarefaCard = {
   onAlternar?: (t: Tarefa) => void;
   // Kanban: o id vai em dataTransfer "text/plain".
   arrastavel?: boolean;
+  // Kanban: card que não pode ser arrastado; o texto vira o title (hover).
+  bloqueio?: string | null;
+  mostrarCriador?: boolean;
+  // Conteúdo extra no rodapé do card (ex.: "Mover para…" do Quadro).
+  extra?: ReactNode;
   // Uma linha só, sem descrição.
   compacto?: boolean;
   onAbrir?: (t: Tarefa) => void;
@@ -29,11 +34,12 @@ export type PropsTarefaCard = {
 };
 
 export function TarefaCard({
-  tarefa: t, mostrarCliente, mostrarResponsavel, mostrarCheckbox, onAlternar, arrastavel, compacto, onAbrir, hoje = hojeSP(),
+  tarefa: t, mostrarCliente, mostrarResponsavel, mostrarCheckbox, onAlternar, arrastavel, bloqueio, mostrarCriador, extra, compacto, onAbrir,
+  hoje = hojeSP(),
 }: PropsTarefaCard) {
   const st = statusTarefa(t, hoje);
   const classes = ["tarefa-card", `tarefa-st-${st.chave}`, compacto && "tarefa-card-compacto", t.concluida && "tarefa-card-encerrada",
-    onAbrir && "tarefa-card-clicavel", arrastavel && "tarefa-card-arrastavel"].filter(Boolean).join(" ");
+    onAbrir && "tarefa-card-clicavel", arrastavel && "tarefa-card-arrastavel", bloqueio && "tarefa-card-bloqueado"].filter(Boolean).join(" ");
 
   const parar = (e: MouseEvent) => e.stopPropagation();
   const aoArrastar = (e: DragEvent) => {
@@ -42,7 +48,7 @@ export function TarefaCard({
   };
 
   return (
-    <article className={classes} data-tarefa-id={t.id} draggable={arrastavel || undefined}
+    <article className={classes} data-tarefa-id={t.id} draggable={arrastavel || undefined} title={bloqueio || undefined}
       onDragStart={arrastavel ? aoArrastar : undefined}
       onDragEnd={arrastavel ? (e) => e.currentTarget.classList.remove("arrastando") : undefined}
       onClick={onAbrir ? () => onAbrir(t) : undefined}>
@@ -68,9 +74,11 @@ export function TarefaCard({
               : <span className="tarefa-card-cliente">{t.cliente_nome}</span>
           ) : null}
           {mostrarResponsavel && t.responsavel_nome ? <span>{t.responsavel_nome}</span> : null}
+          {mostrarCriador && t.criado_por_nome ? <span>Criada por {t.criado_por_nome}</span> : null}
           <span>Prazo {formatarData(t.data_limite) || "—"}</span>
           {!t.publica ? <span className="tarefa-card-privada">Privada</span> : null}
         </div>
+        {extra != null ? <div className="tarefa-card-extra">{extra}</div> : null}
       </div>
     </article>
   );

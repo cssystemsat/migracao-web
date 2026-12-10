@@ -26,6 +26,7 @@ declare global {
     abrirDetalhesTarefa?: (tarefa: Tarefa | number | string, aoMudar?: () => void) => Promise<void>;
     abrirCentralTarefas?: (opcoes?: OpcoesCentral) => Promise<void>;
     montarPainelTarefas?: (container: Element, opcoes: OpcoesPainelTarefas) => Promise<void>;
+    montarQuadroTarefas?: MontarTela;
     montarTelaChurn?: MontarTela;
     montarTelaDashboardCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
@@ -99,6 +100,11 @@ window.abrirCentralTarefas = async (opcoes) => (await ponteTarefas()).ponteAbrir
 window.montarPainelTarefas = async (container, opcoes) => {
   const { montarPainelTarefas } = await import("./tarefas/PainelTarefas.montar");
   montarPainelTarefas(container, opcoes);
+};
+// Equipe → Quadro (kanban das tarefas públicas).
+window.montarQuadroTarefas = async (container) => {
+  const { montarQuadroTarefas } = await import("./tarefas/QuadroTarefas.montar");
+  montarQuadroTarefas(container);
 };
 
 window.ilhasReactProntas = true;

@@ -797,7 +797,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") carregarFeed();
   if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
-  if (tela === "quadro-tarefas") carregarQuadroTarefas();
+  if (tela === "quadro-tarefas") quandoIlhasReactProntas(() => window.montarQuadroTarefas(el("tela-quadro-tarefas")));
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
   if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
   if (tela === "notificacoes") carregarPaginaNotificacoes();

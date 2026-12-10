@@ -83,3 +83,10 @@ export const EVENTO_TAREFAS_MUDOU = "tarefas:mudou";
 export function avisarTarefasMudou() {
   window.dispatchEvent(new CustomEvent(EVENTO_TAREFAS_MUDOU));
 }
+
+// Equipe (Quadro): área de cada pessoa vem do cadastro atual, não da tarefa.
+export type PessoaEquipe = { id: string; nome: string; area?: string };
+export async function listarEquipe(): Promise<PessoaEquipe[]> {
+  const r = await chamar<{ usuarios: PessoaEquipe[] }>("/api/equipe");
+  return r.usuarios ?? [];
+}
