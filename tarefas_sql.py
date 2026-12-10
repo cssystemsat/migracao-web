@@ -57,12 +57,16 @@ def listar_por_cliente(cliente_id):
         return [_tarefa_para_dict(t) for t in tarefas]
 
 
-def listar_historico_cliente(cliente_id):
+def listar_historico_cliente(cliente_id, usuario_id=""):
     """Momentos das tarefas gravados sob o cliente (historico_cliente), do
     mais antigo ao mais recente. As linhas guardam o cliente da época: tarefa
     desvinculada depois continua com os itens antigos aqui (decisão da
     usuária). O título é o atual da tarefa; se ela foi excluída, o do log de
-    auditoria, e `tarefa_existe` vem falso."""
+    auditoria, e `tarefa_existe` vem falso.
+
+    `pode_abrir`: o link para os detalhes só vale se a pessoa ainda vê a
+    tarefa hoje — vinculada a este cliente, pública, ou ela criou ou é a
+    responsável. Senão o item aparece sem link ("(sem acesso)")."""
     with obter_sessao() as sessao:
         linhas = (
             sessao.query(HistoricoCliente, LogAuditoria.entidade_nome)
@@ -76,9 +80,16 @@ def listar_historico_cliente(cliente_id):
             .all()
         )
         ids = {int(h.tarefa_id) for h, _ in linhas if str(h.tarefa_id or "").isdigit()}
-        titulos_atuais = dict(
-            sessao.query(Tarefa.id, Tarefa.titulo).filter(Tarefa.id.in_(ids)).all()
-        ) if ids else {}
+        atuais = {
+            t.id: t for t in sessao.query(Tarefa).filter(Tarefa.id.in_(ids)).all()
+        } if ids else {}
+
+        def pode_abrir(t):
+            return t is not None and (
+                str(t.cliente_id or "") == str(cliente_id)
+                or bool(t.publica)
+                or (usuario_id and usuario_id in (t.criado_por, t.responsavel_id))
+            )
 
         itens = []
         for h, titulo_log in linhas:
@@ -86,12 +97,14 @@ def listar_historico_cliente(cliente_id):
             criado_em = h.criado_em
             if criado_em.tzinfo is None:
                 criado_em = criado_em.replace(tzinfo=timezone.utc)
+            atual = atuais.get(tid)
             itens.append({
                 "id": h.id,
                 "tarefa_id": tid,
                 "momento": MOMENTOS_HISTORICO_TAREFA[h.titulo],
-                "titulo_tarefa": titulos_atuais.get(tid) or titulo_log or "",
-                "tarefa_existe": tid in titulos_atuais,
+                "titulo_tarefa": (atual.titulo if atual else "") or titulo_log or "",
+                "tarefa_existe": atual is not None,
+                "pode_abrir": bool(pode_abrir(atual)),
                 "descricao": h.descricao or "",
                 "autor_nome": h.autor_nome or "",
                 "criado_em": criado_em.isoformat(),

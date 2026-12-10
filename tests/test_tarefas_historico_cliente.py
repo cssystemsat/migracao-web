@@ -111,6 +111,45 @@ class HistoricoTarefasClienteTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.get_json())
         self.assertEqual([i["momento"] for i in self._historico(self.cli_a)], ["criada", "concluida", "reaberta"])
 
+    def _como(self, usuario_id, nome):
+        with self.client.session_transaction() as s:
+            s["app_usuario_id"] = usuario_id
+            s["app_usuario_nome"] = nome
+
+    def test_tarefa_privada_desvinculada_fica_sem_acesso(self):
+        with self.S() as s:
+            s.add(Usuario(id="u2", usuario="beto", usuario_norm="beto", senha_hash="x", nome="Beto"))
+            s.commit()
+        tid = self._criar(self.cli_a)  # privada, criada e com responsável Ana
+        self._como("u2", "Beto")
+        self.assertTrue(all(i["pode_abrir"] for i in self._historico(self.cli_a)))  # vinculada a este cliente
+        self._como("u1", "Ana")
+        self._editar(tid, "")
+        self._como("u2", "Beto")
+        itens = self._historico(self.cli_a)
+        self.assertEqual([i["momento"] for i in itens], ["criada", "desvinculada"])
+        self.assertTrue(all(i["tarefa_existe"] and not i["pode_abrir"] for i in itens))
+        # Quem criou continua abrindo.
+        self._como("u1", "Ana")
+        self.assertTrue(all(i["pode_abrir"] for i in self._historico(self.cli_a)))
+
+    def test_publica_desvinculada_ou_em_outro_cliente_abre(self):
+        with self.S() as s:
+            s.add(Usuario(id="u2", usuario="beto", usuario_norm="beto", senha_hash="x", nome="Beto"))
+            s.commit()
+        tid = self._criar(self.cli_a)
+        self.client.put(f"/api/tarefas/{tid}", json={
+            "titulo": "Ligar", "data_limite": "2026-12-20", "responsavel_id": "u1",
+            "cliente_id": self.cli_b, "publica": True,
+        })
+        self._como("u2", "Beto")
+        self.assertTrue(all(i["pode_abrir"] for i in self._historico(self.cli_a)))
+
+    def test_tarefa_excluida_nao_abre(self):
+        tid = self._criar(self.cli_a)
+        self.client.delete(f"/api/tarefas/{tid}")
+        self.assertEqual([i["pode_abrir"] for i in self._historico(self.cli_a)], [False])
+
     def test_cliente_inexistente(self):
         r = self.client.get("/api/clientes/9999/historico-tarefas")
         self.assertEqual(r.status_code, 404)

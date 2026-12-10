@@ -1145,21 +1145,25 @@ function construirEventosSinteticosTarefas(itens, clienteId) {
       id: h.tarefa_id,
       titulo: h.titulo_tarefa || "",
       existe: !!h.tarefa_existe,
+      podeAbrir: !!h.pode_abrir,
       clienteId,
     },
   }));
 }
 
-// Abre a tarefa pela lista do cliente (quem vê a Ficha pode não ser
-// responsável nem criador); se ela já saiu do cliente, tenta pelo id.
+// Só é chamado com pode_abrir. Procura a tarefa onde a pessoa a vê: na
+// lista do cliente (ela pode não ser responsável nem criadora) e, se a
+// tarefa saiu do cliente, entre as públicas; senão pelo id (minhas/criadas).
 async function abrirTarefaDoHistorico(clienteId, tarefaId) {
   if (typeof window.abrirDetalhesTarefa !== "function") return;
   let tarefa = null;
-  try {
-    const r = await fetch(`/api/tarefas?cliente_id=${encodeURIComponent(clienteId)}`);
-    const data = await parseJsonResponse(r);
-    tarefa = ((data.ok && data.tarefas) || []).find((t) => t.id === tarefaId) || null;
-  } catch (_) { /* cai no id */ }
+  for (const url of [`/api/tarefas?cliente_id=${encodeURIComponent(clienteId)}`, "/api/tarefas?publicas=1"]) {
+    try {
+      const data = await parseJsonResponse(await fetch(url));
+      tarefa = ((data.ok && data.tarefas) || []).find((t) => t.id === tarefaId) || null;
+    } catch (_) { tarefa = null; }
+    if (tarefa) break;
+  }
   window.abrirDetalhesTarefa(tarefa || tarefaId);
 }
 
@@ -1233,10 +1237,11 @@ function construirFichaChatMensagem(ev) {
   titulo.title = ev.titulo || "";
   linha1.appendChild(titulo);
   if (ev.tarefa) {
-    // Título da tarefa: link para os detalhes; excluída fica só o texto.
+    // Título da tarefa: link para os detalhes só se a pessoa ainda vê a
+    // tarefa (pode_abrir, calculado no servidor); senão fica só o texto.
     const nome = ev.tarefa.titulo || "Tarefa sem título";
     let alvo;
-    if (ev.tarefa.existe && ev.tarefa.id) {
+    if (ev.tarefa.existe && ev.tarefa.podeAbrir && ev.tarefa.id) {
       alvo = document.createElement("button");
       alvo.type = "button";
       alvo.className = "ficha-chat-mensagem-tarefa-link";
@@ -1250,7 +1255,7 @@ function construirFichaChatMensagem(ev) {
     } else {
       alvo = document.createElement("span");
       alvo.className = "ficha-chat-mensagem-tarefa-excluida";
-      alvo.textContent = `${nome} (tarefa excluída)`;
+      alvo.textContent = `${nome} ${ev.tarefa.existe ? "(sem acesso)" : "(tarefa excluída)"}`;
     }
     alvo.title = alvo.title || nome;
     linha1.appendChild(alvo);

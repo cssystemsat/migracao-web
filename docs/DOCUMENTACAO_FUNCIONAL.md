@@ -354,8 +354,10 @@ contrário de Implantação/Migração, que olham só o processo específico).
     Rótulo "Tarefa" com ícone e cor própria, na ordem de data e hora
     (mostra a hora), só leitura: não entra na Timeline nem em
     "Acontecimentos", sem lápis, e edição comum (título, prazo, em
-    andamento) não aparece. Clicar no título abre os detalhes da tarefa;
-    tarefa excluída fica sem link, com "(tarefa excluída)". Tarefa
+    andamento) não aparece. Clicar no título abre os detalhes da tarefa
+    só se a pessoa ainda a vê (vinculada a este cliente, pública, ou ela
+    criou ou é a responsável); senão o item fica sem link, com "(sem
+    acesso)". Tarefa excluída fica sem link, com "(tarefa excluída)". Tarefa
     desvinculada depois **continua** com os itens antigos no Histórico do
     cliente (o registro é do que aconteceu enquanto estava vinculada).
     Motivo/descrição só existem para encerramentos a partir de 2026-12-10;

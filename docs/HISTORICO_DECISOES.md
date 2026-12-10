@@ -2766,6 +2766,10 @@ fim, a remoção do código antigo. Decisões:
   anteriores aparecem sem texto (o `resultado_descricao` da tarefa só vale
   para o último encerramento, por isso não foi usado para preencher os
   antigos).
+- **Link só com acesso:** o título abre os detalhes só se a pessoa ainda vê
+  a tarefa (vinculada a este cliente, pública, ou criou/é responsável —
+  `pode_abrir`, calculado no servidor). Senão o item continua, sem link,
+  com "(sem acesso)" (ex.: tarefa privada desvinculada).
 - **Ordem por data e hora** (o item mostra a hora), intercalado com as notas
   do mesmo dia.
 - Mover no Quadro de Concluída/Cancelada para Pendente ou Em andamento

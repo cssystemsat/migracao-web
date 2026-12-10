@@ -356,7 +356,9 @@ def listar_historico_tarefas_cliente(cliente_id):
     Detalhado da Ficha. Não entram na Timeline nem são editáveis."""
     if not cliente_eventos_sql.cliente_existe(cliente_id):
         return jsonify(ok=False, error="Cliente não encontrado."), 404
-    return jsonify(ok=True, itens=tarefas_sql.listar_historico_cliente(cliente_id))
+    return jsonify(ok=True, itens=tarefas_sql.listar_historico_cliente(
+        cliente_id, session.get("app_usuario_id", ""),
+    ))
 
 
 @bp.route("/api/clientes/<int:cliente_id>/eventos", methods=["POST"])

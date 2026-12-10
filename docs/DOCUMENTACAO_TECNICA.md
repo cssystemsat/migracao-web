@@ -60,7 +60,8 @@
     `MOMENTOS_HISTORICO_TAREFA` (criada, concluída, cancelada, reaberta,
     vinculada, desvinculada), devolve o título atual da tarefa (ou o
     `log_auditoria.entidade_nome`, se excluída, com `tarefa_existe=false`)
-    e `criado_em` ISO em UTC. Consumida pelo Histórico > Detalhado da
+    e `criado_em` ISO em UTC, mais `pode_abrir` por item (tarefa vinculada
+    a este cliente, pública, ou a pessoa da sessão criou/é responsável). Consumida pelo Histórico > Detalhado da
     Ficha (`ficha-historico.js`, `construirEventosSinteticosTarefas`).
     Concluir/cancelar grava a descrição/motivo em `descricao`; trocar o
     cliente na edição grava "Desvinculada do cliente" sob o antigo e
