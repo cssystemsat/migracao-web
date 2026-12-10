@@ -19,6 +19,31 @@ A Resolvida mostra só as encerradas nos últimos **7 dias** (antes, 30).
 Depois disso a flag sai só do quadro: todas continuam guardadas e visíveis
 na Ficha do cliente. "Futuro Churn" é apenas coluna; não registra churn.
 
+Depois, a pedido do usuário: quem pode operar também retira uma flag
+encerrada do quadro na hora ("Retirar do quadro"), sem esperar os 7 dias.
+É só visual, guardado em `flags.retirada_quadro_em`: a flag não é apagada
+e continua na Ficha. Flag aberta não pode ser retirada.
+
+## Flags: importação do sistema antigo com reset (2026-12-10)
+
+Decisão do usuário: as flags do banco são **substituídas** pelas do quadro
+de "Problemas" do sistema antigo (export CSV), mantendo o visual atual do
+quadro. Script `scripts/migracoes_unicas/importar_flags_problemas.py`
+(prévia por padrão; `--aplicar` salva backup JSON em `backups/` e grava numa
+transação). Regras principais:
+
+- No sistema antigo, `precisa_escalonar` já era a coluna "Encaminhado ao
+  comercial" e `fora_do_setor`, "Coordenação/Gerência de CS" (conferido
+  contra o print do quadro antigo: mesmas contagens por coluna).
+- `isActive=1` entra aberta (77 cards do quadro antigo); `isActive=0` entra
+  encerrada, só para o histórico da Ficha: etapa resolvida -> desfecho
+  resolvida (virou_churn se a situação era "11 - Cancelado"); outra etapa
+  -> cancelada (flag retirada do quadro).
+- Responsável vira usuário do sistema pelo nome; sem equivalente, fica o
+  CSM do cliente (e o nome escrito vai para a nota de importação).
+- Boleto, comercial, CSM, persona e setor da planilha **não** são
+  importados: são dados do cliente, que o CRM já tem.
+
 ## Feed em React, com a @menção ainda no equipe.js (2026-12-10)
 
 O Feed (Mural da equipe) foi a próxima tela da Fase 4 do

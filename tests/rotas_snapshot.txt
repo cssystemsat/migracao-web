@@ -265,6 +265,7 @@
 /api/flags/<int:flag_id>/nivel  [PUT]  crm.mudar_nivel_flag
 /api/flags/<int:flag_id>/notas  [POST]  crm.adicionar_nota_flag
 /api/flags/<int:flag_id>/notificar  [POST]  crm.notificar_flag
+/api/flags/<int:flag_id>/retirar-quadro  [POST]  crm.retirar_flag_do_quadro
 /api/flags/<int:flag_id>/status  [PUT]  crm.mudar_status_flag
 /api/health/config  [GET]  evolucao.ler_config_health
 /api/health/config  [PUT]  evolucao.salvar_config_health

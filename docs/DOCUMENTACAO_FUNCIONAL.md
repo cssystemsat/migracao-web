@@ -1094,6 +1094,16 @@ de um cliente; arrastar entre colunas muda o status. Colunas, na ordem
   desfecho). A flag encerrada fica **7 dias** no quadro e depois sai dele.
   Ela não é apagada: continua na Ficha do cliente (Timeline e Detalhado),
   com toda a linha do tempo.
+- **Retirar do quadro:** quem pode operar retira uma flag encerrada do
+  quadro na hora, sem esperar os 7 dias, pelo botão "Retirar do quadro" no
+  cartão da Resolvida ou no detalhe da flag (pede confirmação). Ela também
+  continua na Ficha, e a linha do tempo registra a retirada.
+- **Busca rápida:** o campo "Buscar" (primeiro da barra de filtros) filtra
+  o quadro enquanto se digita, por nome do cliente (sem diferenciar acento
+  nem maiúscula) ou IdCentral, e soma com os outros filtros.
+- **Cartão enxuto (2026-12-10):** mostra cliente, nível, dias em flag/no
+  status, CSM e prazo. O texto do problema não aparece mais no quadro:
+  fica só no detalhe, que abre ao clicar no cartão.
 - As colunas "Precisa escalonar" e "Fora do setor" saíram em 2026-12-10.
   As flags abertas nelas foram para "Em tratativa", com o registro dessa
   mudança na linha do tempo de cada flag (autor "Sistema"). O histórico

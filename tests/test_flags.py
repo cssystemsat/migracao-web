@@ -251,6 +251,19 @@ class FlagsTest(_Base):
         self.assertEqual(na_ficha["id"], b["id"])
         self.assertEqual([e["tipo"] for e in na_ficha["eventos"]], ["abertura", "encerramento"])
 
+    def test_retirar_do_quadro_antes_dos_7_dias(self):
+        a = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        with self.assertRaises(flags_sql.FlagErro):
+            flags_sql.retirar_do_quadro(a["id"], AUTOR)  # aberta não sai
+        flags_sql.encerrar(a["id"], "ok", "resolvida", AUTOR)
+        self.assertIn(a["id"], {q["id"] for q in flags_sql.listar_quadro()})
+        r = flags_sql.retirar_do_quadro(a["id"], AUTOR)
+        self.assertIsNotNone(r["retirada_quadro_em"])
+        self.assertNotIn(a["id"], {q["id"] for q in flags_sql.listar_quadro()})
+        flags_sql.retirar_do_quadro(a["id"], AUTOR)  # repetir não duplica evento
+        [na_ficha] = flags_sql.listar_do_cliente(self.c1)
+        self.assertEqual([e["tipo"] for e in na_ficha["eventos"]], ["abertura", "encerramento", "retirada_quadro"])
+
     def test_colunas_novas_e_antigas(self):
         f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
         for status in ("plano", "tratativa", "comercial", "coordenacao_cs", "futuro_churn", "nova"):
@@ -336,6 +349,18 @@ class FlagsApiTest(_Base):
             s["app_usuario_id"] = "u1"
             s["app_usuario_nome"] = "Ana"
             s["app_usuario_perfil"] = perfil
+
+    def test_rota_retirar_do_quadro(self):
+        f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        self.assertEqual(self.client.post(f"/api/flags/{f['id']}/retirar-quadro").status_code, 400)  # aberta
+        flags_sql.encerrar(f["id"], "ok", "resolvida", AUTOR)
+        self._login("visualizacao")
+        self.assertEqual(self.client.post(f"/api/flags/{f['id']}/retirar-quadro").status_code, 403)
+        self._login("analista")
+        r = self.client.post(f"/api/flags/{f['id']}/retirar-quadro")
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertNotIn(f["id"], [q["id"] for q in self.client.get("/api/flags").get_json()["flags"]])
+        self.assertEqual(self.reg.call_args.kwargs["titulo"], "Flag retirada do quadro")
 
     def test_fluxo_completo(self):
         r = self.client.post("/api/flags", json={"cliente_id": self.c1, "nivel": "yellow", "problema": "Sem uso"})

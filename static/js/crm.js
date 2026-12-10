@@ -333,8 +333,10 @@ function flagsFiltrados() {
   const persona = el("flags-filtro-persona").value;
   const fase = el("flags-filtro-fase").value;
   const acompanho = el("flags-filtro-acompanho").checked;
+  const busca = normalizarBusca(el("flags-busca").value);
   return flagsOcorrencias.filter((f) =>
-    (!fase || normalizarFase(f.cliente.estagio) === fase)
+    (!busca || normalizarBusca(f.cliente.nome).includes(busca) || String(f.cliente.idcentral ?? "").includes(busca))
+    && (!fase || normalizarFase(f.cliente.estagio) === fase)
     && (!csm || f.cliente.csm === csm)
     && (!flag || f.flag === flag)
     && (!persona || f.cliente.persona === persona)
@@ -364,10 +366,8 @@ function flagsMontarCartao(f) {
   nome.addEventListener("click", (e) => { e.stopPropagation(); irParaFicha(f.cliente.idcentral); });
   topo.append(nome, flagBadge(f.nivel));
 
-  const problema = document.createElement("p");
-  problema.className = "flags-card-problema";
-  problema.textContent = f.problema;
-
+  // O texto do problema fica só no detalhe (clique no cartão): o quadro
+  // mostra só cliente, dias e responsável, pra caber mais cartões.
   const dias = document.createElement("div");
   dias.className = "flags-card-dias";
   const pilula = (icone, texto, titulo, extra = "") => {
@@ -399,7 +399,20 @@ function flagsMontarCartao(f) {
   info.className = "flags-card-csm";
   info.textContent = `CSM: ${f.cliente.csm || f.responsavel_nome || "-"}`;
 
-  card.append(topo, problema, dias, info);
+  card.append(topo, dias, info);
+  // Encerrada: sai do quadro na hora, sem esperar os dias da Resolvida.
+  if (!f.aberta && podeOperarFicha()) {
+    const retirar = document.createElement("button");
+    retirar.type = "button";
+    retirar.className = "flags-card-retirar";
+    retirar.title = "Retirar do quadro (continua na Ficha do cliente)";
+    retirar.innerHTML = '<span class="material-symbols-outlined">visibility_off</span><span>Retirar do quadro</span>';
+    retirar.addEventListener("click", (e) => {
+      e.stopPropagation();
+      flagsRetirarDoQuadro(f);
+    });
+    card.appendChild(retirar);
+  }
   if (f.prazo && f.aberta) {
     const vencido = f.prazo < new Date().toISOString().slice(0, 10);
     const prazo = document.createElement("p");
@@ -454,6 +467,21 @@ function renderizarFlags() {
     col.append(cab, lista);
     board.appendChild(col);
   });
+}
+
+// Retira uma flag encerrada do quadro (POST /api/flags/<id>/retirar-quadro).
+// Devolve true se retirou; a flag continua na Ficha.
+async function flagsRetirarDoQuadro(f) {
+  if (!confirm(`Retirar a flag de ${f.cliente ? f.cliente.nome : "este cliente"} do quadro agora?\n\nEla continua guardada na Ficha do cliente.`)) return false;
+  try {
+    await flagApi(`/api/flags/${f.id}/retirar-quadro`, "POST");
+    flagsOcorrencias = flagsOcorrencias.filter((x) => x.id !== f.id);
+    if (el("flags-board")) renderizarFlags();
+    return true;
+  } catch (e) {
+    alert(e.message);
+    return false;
+  }
 }
 
 async function flagsMudarStatus(f, status) {
@@ -554,6 +582,7 @@ const FLAG_EVENTO_TITULO = {
   encerramento: (e) => `Encerrada · ${FLAGS_DESFECHO_ROTULO[e.para] || e.para}`,
   churn_desfeito: () => "Churn desfeito",
   responsavel: (e) => `Responsável: ${e.de || "—"} → ${e.para}`,
+  retirada_quadro: () => "Retirada do quadro de Flags",
 };
 
 function renderizarOcorrenciaFlag() {
@@ -673,6 +702,7 @@ function renderizarOcorrenciaFlag() {
   el("flag-encerrar").classList.toggle("hidden", !editavel);
   el("flag-abrir-ficha").classList.toggle("hidden", !f.cliente);
   el("flag-notificar").classList.toggle("hidden", !pode);
+  el("flag-retirar-quadro").classList.toggle("hidden", !pode || f.aberta || !!f.retirada_quadro_em);
 }
 
 function fecharOcorrenciaFlag() {
@@ -726,6 +756,11 @@ el("flag-nivel").addEventListener("change", () => {
   flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/nivel`, "PUT", { nivel }));
 });
 el("flag-encerrar").addEventListener("click", () => abrirEncerrarFlag(flagAtual, () => flagRecarregar()));
+el("flag-retirar-quadro").addEventListener("click", async () => {
+  if (!(await flagsRetirarDoQuadro(flagAtual))) return;
+  fecharOcorrenciaFlag();
+  if (flagAoMudar) flagAoMudar(flagAtual);
+});
 el("flag-notificar").addEventListener("click", async () => {
   try {
     await flagGarantirUsuarios();
@@ -999,6 +1034,7 @@ el("form-flag-nova").addEventListener("submit", async (e) => {
 
 ["flags-filtro-fase", "flags-filtro-csm", "flags-filtro-flag", "flags-filtro-persona",
   "flags-filtro-acompanho"].forEach((id) => el(id).addEventListener("change", renderizarFlags));
+el("flags-busca").addEventListener("input", renderizarFlags);
 el("flags-atualizar").addEventListener("click", carregarFlagsCrm);
 el("flags-nova").addEventListener("click", () => abrirNovaFlag({ aoCriar: carregarFlagsCrm }));
 
