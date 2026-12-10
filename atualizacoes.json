@@ -8,7 +8,8 @@
       "itens": [
         "Flags resolvidas agora têm o botão \"Retirar do quadro\", no cartão da coluna Resolvida e no detalhe da flag. Ela sai do quadro na hora, sem esperar os 7 dias, e continua guardada na Ficha do cliente.",
         "Busca rápida no quadro de Flags: digite o nome do cliente ou o IdCentral e o quadro filtra na hora.",
-        "Cartões de flag mais enxutos: o texto do problema aparece só ao abrir o cartão."
+        "Cartões de flag mais enxutos: o texto do problema aparece só ao abrir o cartão.",
+        "Cliente em implantação mostra no cartão da flag, além do CSM, o Implantador."
       ]
     },
     {

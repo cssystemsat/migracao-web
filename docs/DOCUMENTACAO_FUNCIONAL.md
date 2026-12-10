@@ -1103,7 +1103,9 @@ de um cliente; arrastar entre colunas muda o status. Colunas, na ordem
   nem maiúscula) ou IdCentral, e soma com os outros filtros.
 - **Cartão enxuto (2026-12-10):** mostra cliente, nível, dias em flag/no
   status, CSM e prazo. O texto do problema não aparece mais no quadro:
-  fica só no detalhe, que abre ao clicar no cartão.
+  fica só no detalhe, que abre ao clicar no cartão. Cliente em
+  implantação (tem implantação e ainda não foi implantado) mostra também
+  o Implantador, abaixo do CSM.
 - As colunas "Precisa escalonar" e "Fora do setor" saíram em 2026-12-10.
   As flags abertas nelas foram para "Em tratativa", com o registro dessa
   mudança na linha do tempo de cada flag (autor "Sistema"). O histórico

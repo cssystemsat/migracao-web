@@ -400,6 +400,13 @@ function flagsMontarCartao(f) {
   info.textContent = `CSM: ${f.cliente.csm || f.responsavel_nome || "-"}`;
 
   card.append(topo, dias, info);
+  // Cliente em implantação: o implantador também (a API só manda nessa fase).
+  if (f.cliente.implantador) {
+    const impl = document.createElement("p");
+    impl.className = "flags-card-csm";
+    impl.textContent = `Implantador: ${f.cliente.implantador}`;
+    card.append(impl);
+  }
   // Encerrada: sai do quadro na hora, sem esperar os dias da Resolvida.
   if (!f.aberta && podeOperarFicha()) {
     const retirar = document.createElement("button");

@@ -539,6 +539,10 @@ def listar_quadro(dias_resolvidas=DIAS_RESOLVIDA_NO_QUADRO):
             d["cliente"] = {
                 "id": c.id, "nome": c.cliente, "idcentral": c.idcentral, "estagio": c.estagio,
                 "csm": c.csm_nome, "persona": c.persona,
+                # Só em implantação (mesma regra da fase de supervisão);
+                # vazio nas outras fases.
+                "implantador": (c.implantador_nome or "")
+                if fases_supervisao_do_cliente(c)[0] == "implantacao" else "",
             }
             saida.append(d)
         return saida

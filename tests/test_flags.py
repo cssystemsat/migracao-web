@@ -264,6 +264,19 @@ class FlagsTest(_Base):
         [na_ficha] = flags_sql.listar_do_cliente(self.c1)
         self.assertEqual([e["tipo"] for e in na_ficha["eventos"]], ["abertura", "encerramento", "retirada_quadro"])
 
+    def test_quadro_mostra_implantador_so_em_implantacao(self):
+        flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        with self.SessionLocal() as s:
+            c = s.get(Cliente, self.c1)
+            c.implantador_nome = "Igor"
+            c.estagio, c.tem_implantacao, c.implantado = "onboarding", True, False
+            s.commit()
+        self.assertEqual(flags_sql.listar_quadro()[0]["cliente"]["implantador"], "Igor")
+        with self.SessionLocal() as s:
+            s.get(Cliente, self.c1).implantado = True  # implantação concluída
+            s.commit()
+        self.assertEqual(flags_sql.listar_quadro()[0]["cliente"]["implantador"], "")
+
     def test_colunas_novas_e_antigas(self):
         f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
         for status in ("plano", "tratativa", "comercial", "coordenacao_cs", "futuro_churn", "nova"):
