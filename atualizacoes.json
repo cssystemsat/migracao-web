@@ -2,6 +2,16 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-10-tarefas-vinculo-historico",
+      "data": "2026-12-10",
+      "titulo": "Tarefas: vínculo com cliente e tarefas no Histórico",
+      "itens": [
+        "Ao criar ou editar uma tarefa, ligue \"Vincular a um cliente\" para ela aparecer na Ficha desse cliente. Desligar na edição tira a tarefa da Ficha.",
+        "Tarefa nova agora vem como privada: só aparece no Quadro da Equipe se você ligar \"Pública\".",
+        "No Histórico > Detalhado da Ficha aparecem as tarefas do cliente: quando foram criadas, concluídas, canceladas (com o motivo), reabertas, vinculadas ou desvinculadas. Use o filtro \"Tarefas\" para ver só elas e clique no título para abrir a tarefa."
+      ]
+    },
+    {
       "id": "2026-12-10-central-filtro-pessoa",
       "data": "2026-12-10",
       "titulo": "Central de tarefas com filtro por pessoa",
