@@ -2,6 +2,16 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-10-comentarios-tarefas",
+      "data": "2026-12-10",
+      "titulo": "Comentários nas tarefas",
+      "itens": [
+        "Nos detalhes de uma tarefa agora dá para comentar, inclusive em tarefa já encerrada. Quem criou a tarefa e o responsável são avisados no sininho.",
+        "Use @ para chamar alguém. Em tarefa privada, só quem criou e o responsável podem ser chamados; para chamar outras pessoas, torne a tarefa pública.",
+        "Você pode editar ou apagar os seus comentários. No cartão da tarefa, um balão mostra quantos comentários ela tem."
+      ]
+    },
+    {
       "id": "2026-12-10-tarefas-vinculo-historico",
       "data": "2026-12-10",
       "titulo": "Tarefas: vínculo com cliente e tarefas no Histórico",
