@@ -2,6 +2,18 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-10-tarefas-novas",
+      "data": "2026-12-10",
+      "titulo": "Tarefas com o mesmo visual em todo o sistema",
+      "itens": [
+        "Meu painel, Minha conta, perfil da Equipe, Ficha e Quadro agora mostram as tarefas do mesmo jeito, e uma mudança feita em um lugar já aparece nos outros sem recarregar a página.",
+        "Central de tarefas nova: abas Minhas, Delegadas e Todas com contagem, filtro por status, por cliente e busca pelo título. Aberta pela Ficha ou pelo perfil de alguém da Equipe, ela já vem filtrada pelo cliente ou pela pessoa (é só clicar no × para tirar o filtro).",
+        "No Meu painel, marcar a tarefa abre a finalização com Concluída já escolhida: é só apertar Enter. Para cancelar, escolha Cancelada e informe o motivo.",
+        "No perfil de alguém da Equipe, o bloco de tarefas ficou igual ao da Minha conta. As concluídas ficam em \"Ver todas as tarefas entre vocês\".",
+        "No Quadro de tarefas, além de arrastar, dá para usar \"Mover para…\" no cartão. Uma tarefa concluída pode virar cancelada (e o contrário) direto, sem reabrir; quem criou a tarefa é avisado da troca."
+      ]
+    },
+    {
       "id": "2026-12-09-implantador-na-implantacao",
       "data": "2026-12-09",
       "titulo": "Implantação mostra quem implantou o cliente",
