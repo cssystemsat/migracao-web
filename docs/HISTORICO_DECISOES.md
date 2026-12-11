@@ -2897,3 +2897,135 @@ para trocar a logo do modelo pela oficial da Systemsat. Decisões:
   não existe recuperação de senha por e-mail.
 - A tela "Alterar senha" ficou com o visual antigo por enquanto (classes
   `.tela-acesso`/`.cartao-acesso`); o login usa classes próprias `.login-*`.
+
+## Churn: período único, filtros de motivo/tipo e filtros na URL (2026-12-11)
+
+Pedido da usuária. Muda o "filtros iguais aos de antes" do piloto React.
+
+- **Período num controle só.** O select de atalho, os 12 chips de mês e o
+  ano com "Todos" diziam quase a mesma coisa e confundiam; os chips
+  mostravam um ano só, então em janeiro "Últimos 3 meses" acendia só Jan.
+  Agora: atalho (Mês atual, Últimos 3/6/12 meses, Esse ano, Ano passado,
+  Tudo) + intervalo "de mês/ano até mês/ano", sempre coerentes. O modelo
+  `Periodo` virou `{ atalho, de, ate }` (meses "AAAA-MM"); saíram `Faixa`,
+  `inferirFaixa` e `TODOS_OS_MESES`. "Esse ano" continua até dezembro.
+- **Motivo e Tipo** viraram filtro (a pergunta mais comum é "só os
+  cancelamentos por X").
+- **Taxa:** Tipo tira a taxa (cliente ativo também tem fase; o certo seria
+  dividir pela base daquela fase, que `/api/churn/base-mensal` não separa —
+  mesmo caso de CSM/persona). Motivo **não** tira: motivo só existe no
+  cancelamento, então a carteira inteira é o único denominador possível e
+  o número é exato — a fatia da taxa total causada por aquele motivo (as
+  fatias somam a taxa). O rótulo diz "Taxa de churn · só <motivo>" e "Fatia
+  da taxa total" para não ser lida como a taxa geral. O corte (jan/2025)
+  vale igual: "Últimos 12 meses"/"Ano passado" começando antes dele ficam
+  só com a contagem.
+- **Filtros na URL** (query string), regravados com `replaceState` (não
+  `pushState`: o Voltar não passa por cada clique). Atalho vai pelo nome
+  (relativo: recalcula no dia em que o link abre); intervalo à mão vai por
+  `de`/`ate` (fixo). Valor inválido = padrão.
+- **Navegação:** o `inicio.js` gravava só o `pathname` na carga inicial e
+  apagava a query (os filtros sumiriam ao abrir um link; a `?projeto=` da
+  Ficha também ganha com isso). O "Clientes" do breadcrumb voltava para a
+  origem sem a query; agora a Ficha guarda a query da origem.
+- **CSM e vendedor** (e Motivo, Tipo, persona) listam só quem tem
+  cancelamento no período, com a contagem; o selecionado fica mesmo com
+  zero. A Churn deixou de usar `/api/responsaveis-filtro` (escolher alguém
+  sem churn dava tela vazia); a rota continua para as outras telas.
+- **Linha de filtros ativos** (`FiltrosAtivos`, componente reaproveitável)
+  com "Limpar filtros". Filtro novo (ex.: o clique no gráfico do próximo
+  plano) = uma linha em `CAMPOS_FILTRO` do `dados.ts`.
+
+## Churn: hierarquia dos gráficos e clique para filtrar (2026-12-11)
+
+Pedido da usuária: 9 gráficos com o mesmo peso não diziam o que olhar
+primeiro, só mostravam, e Comercial/CSM ocupavam dois cartões.
+
+- **Tendência em abas** (Cancelamentos, padrão; Receita perdida; Taxa) num
+  cartão largo, no lugar dos três cartões lado a lado. A decisão do piloto
+  continua: uma medida por gráfico, sem eixo duplo — muda só que não se vê
+  as três ao mesmo tempo.
+- **Perfil dos cancelamentos** com Motivo em destaque (2 de 3 colunas) e
+  **Por responsável** num cartão só, alternando Comercial/CSM.
+- **Clique para filtrar:** barra de motivo, tempo de casa, tipo, persona,
+  CSM ou vendedor liga o filtro (os do plano de filtros; tempo de casa
+  entrou agora em `CAMPOS_FILTRO` e tira a taxa, porque cliente ativo
+  também tem tempo de casa). Clicar de novo tira. Campo vazio = "Sem valor"
+  (`SEM_VALOR`), também filtrável.
+- **Filtro cruzado:** cada gráfico de barras ignora o próprio filtro, para
+  continuar mostrando as outras barras (senão, com Motivo = X, o gráfico de
+  motivo ficaria com uma barra só e não daria para trocar).
+- **Clique no mês** da tendência = período só daquele mês; clicar de novo
+  volta ao período anterior (guardado só até outra mudança de período).
+- **Acessibilidade:** barra/ponto viram botões com `aria-pressed`; roving
+  tabindex (um item por gráfico no Tab; setas, Home, End). A seleção não
+  depende só da cor (esmaece as outras, contorno e "✓").
+- **Continua Recharts** (barra pelo `shape`, ponto pelo `dot`), em vez de
+  barras em HTML. O Recharts 3 recria os elementos em renders comuns, o que
+  tirava o foco do teclado; resolvido com dados estáveis e restauração do
+  foco por `MutationObserver` (detalhe na técnica).
+- A aba da tendência e a vista Comercial/CSM vão para a URL
+  (`tendencia`, `responsavel`), fora dos filtros ativos.
+- Testes: os gráficos passam a desenhar no jsdom por um mock de tamanho no
+  `setup.ts` (decisão da usuária, em vez de uma prop de largura só para
+  teste).
+
+## Churn: KPIs com comparação, pendências e fim do parágrafo explicativo (2026-12-11)
+
+Pedido da usuária: os KPIs não tinham referência, os registros incompletos
+ficavam escondidos, "Valor total dos boletos" não dizia o que era e o
+parágrafo acima dos KPIs era longo.
+
+- **Comparação:** período anterior de mesmo tamanho e, com menos de 12
+  meses, o mesmo período do ano anterior (com 12, seria o mesmo). As
+  contagens vão até o mesmo dia de hoje nos dois lados — "Esse ano" vai até
+  dezembro por causa das saídas previstas, mas comparar janeiro–dezembro
+  contra um ano inteiro favoreceria o atual. Mesmo número de meses, mesmo
+  dia de corte (dia que não existe vira o último do mês).
+- **Taxa comparada pela média mensal** (só meses fechados), por mês inteiro:
+  a taxa do período inclui o mês parcial, e compará-la com um período
+  fechado sempre favoreceria o atual. A fórmula não mudou (a mesma
+  `calcularTaxa`). "Mês atual" fica sem comparação de taxa (não há mês
+  fechado) — dito no cartão e no ⓘ, para não parecer erro. Decisão da
+  usuária.
+- **Tempo de casa** com seta neutra (cancelar mais cedo ou mais tarde não é,
+  sozinho, bom ou ruim). **Cliente mais antigo** virou linha desse cartão:
+  um número sem comparação não justificava um cartão.
+- **Pendências só da Ficha** (decisão da usuária): o aviso conta os
+  registrados pela Ficha sem motivo da lista ou sem boleto (`null`; R$ 0 é
+  informado). Os importados da aba CHURNS (124 em produção) são histórico e
+  o motivo/boleto da maioria não se recupera: se entrassem, o aviso ficaria
+  sempre aceso e a equipe deixaria de olhar. Eles aparecem só no ⓘ e
+  continuam filtráveis (`pendencia=planilha`).
+- **Diferença conhecida com o Meu painel:** lá "sem motivo" é motivo vazio
+  (inclui importados, não pega motivo fora da lista). Alinhar fica para um
+  plano separado (decisão da usuária).
+- **"Receita mensal perdida"** no lugar de "Valor total dos boletos", com
+  "N sem boleto (contam R$ 0)". A tabela passou a mostrar boleto R$ 0 como
+  "R$ 0,00" (antes "—", o que contradizia o aviso).
+- **O parágrafo `churn-nota` saiu.** Fórmula, corte e clientes sem data de
+  entrada foram para o ⓘ da taxa; saídas futuras, para o ⓘ de cancelamentos
+  e a linha visível "+N previstas" (muda a leitura do número, então não
+  fica só escondida).
+
+## 2026-12-11 — Churn: tabela redesenhada
+
+- **Linha expansível em vez de painel lateral.** Os textos livres dos
+  motivos são curtos e consultados de vez em quando; expandir na linha não
+  tira o contexto da lista. A seta expande; o resto da linha continua
+  abrindo a Ficha (a seta e o Completar não propagam o clique).
+- **Selos no lugar da coluna "Falta".** A pendência aparece em toda linha,
+  não só com o filtro ligado: âmbar para registros da Ficha (acionáveis),
+  cinza para importados da planilha (histórico, coerente com o aviso).
+- **Completar sempre nas linhas da Ficha com pendência**, escondido para o
+  perfil Visualização (mesma regra de `podeOperar`).
+- **Sem paginação, cabeçalho fixo.** O volume de cancelamentos por período
+  é pequeno; paginar atrapalharia a busca visual e o Ctrl+F.
+- **Ordem na URL** (`ordem=campo-sentido`), junto com a visão, e não no
+  localStorage como em Contatos: o link compartilhado traz a mesma tabela
+  e o Excel sai na mesma ordem.
+- **Nome do Excel com o período** e `_filtrado` quando há filtro além do
+  período, para não confundir arquivos baixados.
+- **Termo único "Sem motivo"** (antes "Sem categoria" no gráfico/filtro e na
+  aba Churn da Ficha, "sem motivo" no aviso). Links antigos com
+  `motivo=Sem categoria` continuam funcionando.

@@ -101,6 +101,69 @@
 .filtro-chip:hover:not(.ativo) { background: var(--cinza-100); color: var(--cinza-900); }
 .filtro-chip.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
 
+/* Gráficos com seleção (frontend/src/componentes/Graficos.tsx): barra ou
+   ponto vira botão. Foco visível em volta da forma (o <g> do SVG não tem
+   outline confiável); a seleção também tem contorno, esmaecimento das outras
+   e "✓", então não depende só da cor. */
+.grafico-selecionavel .grafico-item { cursor: pointer; outline: none; }
+.grafico-selecionavel .grafico-item:focus-visible path,
+.grafico-selecionavel .grafico-item:focus-visible circle:last-child {
+  stroke: var(--brand); stroke-width: 3px; paint-order: stroke;
+}
+.grafico-selecionavel .grafico-barra:hover path { filter: brightness(1.08); }
+.churn-grafico-card .segmentado button:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+
+/* Dica (ⓘ com balão; frontend/src/componentes/Dica.tsx). Abre no clique/
+   teclado; o balão fica acima do botão, alinhado à direita (não sai do
+   cartão da ponta). */
+.dica { position: relative; display: inline-flex; }
+.dica-botao {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--cinza-500); font-size: 14px; line-height: 1; cursor: pointer;
+}
+.dica-botao:hover, .dica-botao[aria-expanded="true"] { background: var(--cinza-100); color: var(--cinza-900); }
+.dica-botao:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.dica-balao {
+  position: absolute; right: 0; bottom: calc(100% + var(--esp-1)); z-index: 30;
+  width: max-content; max-width: min(320px, 80vw); padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cinza-200); border-radius: var(--radius); background: var(--painel);
+  box-shadow: var(--shadow); color: var(--cinza-700); font-size: 12px; font-weight: 400; line-height: 1.45;
+  text-align: left; white-space: normal;
+}
+
+/* Variação de KPI (Variacao.tsx): cor + seta + sinal (a cor não é o único sinal). */
+.variacao-piora { color: var(--vermelho); }
+.variacao-melhora { color: var(--verde-escuro); }
+.variacao-neutro, .variacao-igual { color: var(--cinza-700); }
+
+/* Filtros ativos: "Filtros: [Rótulo: valor ×] … Limpar filtros"
+   (componente FiltrosAtivos, frontend/src/componentes/Filtros.tsx). */
+.filtros-ativos {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2);
+  margin: 0 0 var(--esp-3); font-size: 12px; color: var(--cinza-700);
+}
+.filtros-ativos-rotulo { font-weight: 600; color: var(--cinza-500); }
+.filtro-ativo-chip {
+  display: inline-flex; align-items: center; gap: var(--esp-1);
+  height: 26px; padding: 0 var(--esp-1) 0 var(--esp-3);
+  border: 1px solid var(--cinza-200); border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700);
+}
+.filtro-ativo-chip strong { font-weight: 600; color: var(--cinza-900); }
+.filtro-ativo-remover {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 20px; height: 20px; margin: 0; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--cinza-500);
+  font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
+}
+.filtro-ativo-remover:hover { background: var(--cinza-200); color: var(--cinza-900); }
+.filtro-ativo-remover:focus-visible, .filtros-ativos-limpar:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.filtros-ativos-limpar {
+  width: auto; margin: 0; padding: 0 var(--esp-1); border: 0; background: transparent;
+  color: var(--brand); font: inherit; font-weight: 600; cursor: pointer;
+}
+.filtros-ativos-limpar:hover { text-decoration: underline; }
+
 /* Checkbox */
 .filtro-check {
   display: inline-flex;

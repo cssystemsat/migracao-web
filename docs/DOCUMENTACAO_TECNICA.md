@@ -1050,10 +1050,46 @@ mudar a escala, alterar só essa variável.
   `GET /api/dashboard-crm`; container `#dashboard-crm-raiz`, roteador
   `montarIlhaReact("DashboardCrm", "dashboard-crm-raiz")`. A aba do mapa
   (Geral por padrão) é lembrada entre aberturas, como na versão antiga.
+- **Gráficos com seleção (2026-12-11):** `BarrasHorizontais`,
+  `BarrasVerticais` e `LinhaMensal` aceitam `selecionado`, `aoSelecionar` e
+  `rotuloAcao`. Com `aoSelecionar`, cada barra/ponto é um `<g role="button"
+  aria-pressed data-chave>` (barra pelo `shape`, ponto pelo `dot` do
+  Recharts), com roving tabindex (um item por gráfico no Tab) e sem a
+  `accessibilityLayer` do Recharts (senão seriam duas paradas). Cuidados com
+  o Recharts 3: ele recria os elementos quando o array de dados muda de
+  identidade e quando redesenha as camadas de z-index (portal). Por isso os
+  dados ficam estáveis pelo conteúdo (`useEstavel`), o "✓" vem do
+  `valueAccessor` do rótulo (`rotuloDoValor`) e um `MutationObserver`
+  devolve o foco ao item de mesmo `data-chave` quando o focado sai do DOM.
+  `CartaoGrafico` ganhou `acoes` (à direita do título) e `className`.
+  Testes: `src/testes/setup.ts` faz o `.recharts-responsive-container`
+  "medir" 800px × a altura da prop (o jsdom não faz layout), então os
+  gráficos desenham nos testes. Os rótulos de valor só aparecem no fim da
+  animação, que o jsdom não roda.
+- **Filtros na URL (Churn, 2026-12-11):** a tela lê a query string ao montar
+  e regrava com `history.replaceState` (300 ms depois da última mudança,
+  só se a URL ainda for a da tela). Regras puras em `telas/churn/dados.ts`
+  (`filtrosDaUrl`/`filtrosParaUrl`); filtro novo = uma linha em
+  `CAMPOS_FILTRO` (entra na URL, na linha de ativos e na regra da taxa).
+  O `inicio.js` mantém `location.search` no `replaceState` da carga
+  inicial; o `navegacao.js` guarda a query da origem da Ficha
+  (`fichaOrigemBusca`, também no `history.state` como `origemBusca`) e
+  `irParaTela(tela, { busca })` a recoloca ao voltar.
 - **Componentes base (`src/componentes/`)**, só os que a
   Churn usa, com as classes de `static/css/`: `Botao` (papéis do sistema
   unificado de botões), `BarraFiltros`/`CampoFiltro`/`Chip`/`SelectFiltro`
-  (componente `.filtros`), `CartaoKpi`/`CartaoGrafico` (`.churn-kpi-card`,
+  (componente `.filtros`; `SelectFiltro` aceita `{valor, rotulo}`),
+  `FiltrosAtivos` (`.filtros-ativos`: chips removíveis + "Limpar filtros"),
+  `Segmentado` (`.segmentado`; `comoAbas` = tablist com setas, senão
+  alternância com `aria-pressed`), `Dica` (ⓘ com balão `.dica`: abre no
+  clique/teclado, Esc e clique fora fecham, `aria-describedby`),
+  `LinhaVariacao` (`Variacao.tsx`: seta, ±, %, "vs …", classes
+  `.variacao-piora/-melhora/-neutro` e `aria-label` por extenso),
+  `CabecalhoOrdenavel` (`<th>` com botão, `aria-sort`, ▲▼↕; classes
+  `.th-ordenavel*`), `TabelaChurn` (em `telas/churn/`: linha expansível,
+  selos `.selo-churn-prevista/-pendente/-historico`; a ordem vem de
+  `ordenarRegistros` em `dados.ts` e fica na URL em `Visao.ordem`),
+  `CartaoKpi` com `info` (o ⓘ) e `children` (linhas abaixo do valor), `CartaoKpi`/`CartaoGrafico` (`.churn-kpi-card`,
   `.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
   `BarrasVerticais`, `LinhaMensal`; uma série por gráfico, sem eixo duplo,
   cores e textos por variável CSS, então o tema escuro funciona sozinho).

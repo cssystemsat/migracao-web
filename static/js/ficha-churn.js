@@ -119,7 +119,7 @@ function fichaChurnCampo(campo, tipo, extra = {}) {
   let input;
   if (tipo === "select") {
     input = document.createElement("select");
-    input.appendChild(new Option("Sem categoria", ""));
+    input.appendChild(new Option("Sem motivo", ""));
     const motivos = fichaChurnMotivos();
     if (valores[campo] && !motivos.includes(valores[campo])) motivos.unshift(valores[campo]);
     motivos.forEach((m) => input.appendChild(new Option(m, m)));
@@ -193,7 +193,7 @@ function construirFichaChurnMotivo(churn, editando) {
     return card;
   }
   if (churn.motivo_cancelamento) card.appendChild(fichaChurnNo("p", "ficha-churn-motivo-categoria", churn.motivo_cancelamento));
-  else card.appendChild(fichaChurnNo("p", "ficha-churn-motivo-categoria ficha-churn-vazio", "Sem categoria"));
+  else card.appendChild(fichaChurnNo("p", "ficha-churn-motivo-categoria ficha-churn-vazio", "Sem motivo"));
   if (churn.motivo_detalhe) card.appendChild(fichaChurnNo("p", "ficha-churn-motivo-detalhe", churn.motivo_detalhe));
   return card;
 }

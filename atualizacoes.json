@@ -2,6 +2,18 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-11-churn-redesenho",
+      "data": "2026-12-11",
+      "titulo": "CRM → Churn: filtros, gráficos, indicadores e tabela novos",
+      "itens": [
+        "Período único com atalhos (Mês atual, Últimos 3/6/12 meses, Este ano, Ano passado, Tudo) ou intervalo de/até, e novos filtros de Motivo e Tipo. Os filtros aparecem como chips com \"Limpar filtros\" e ficam no link: dá para compartilhar a mesma visão e, ao voltar da Ficha, a tela continua igual.",
+        "Clicar numa barra de um gráfico ou num mês da tendência filtra a tela inteira; clicar de novo tira o filtro. A tendência tem abas (Cancelamentos, Receita perdida, Taxa) e \"Por responsável\" alterna entre Comercial e CSM.",
+        "Os indicadores comparam com o período anterior e com o mesmo período do ano anterior. O aviso de pendências conta só os registros feitos pela Ficha, e as explicações ficaram nos ícones ⓘ.",
+        "Tabela nova: Tipo e Persona embaixo do nome, selos \"Prevista\", \"Sem motivo\" e \"Sem boleto\", botão Completar nas linhas com pendência, seta para ver os detalhes sem sair da tela e ordenação clicando no cabeçalho. O Excel sai na ordem da tela, com o período no nome do arquivo.",
+        "\"Sem categoria\" passou a se chamar \"Sem motivo\" em todo o Churn, inclusive na aba Churn da Ficha."
+      ]
+    },
+    {
       "id": "2026-12-10-flags-retirar-do-quadro",
       "data": "2026-12-10",
       "titulo": "Flags: busca rápida e retirar resolvidas do quadro",

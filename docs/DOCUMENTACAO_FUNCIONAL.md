@@ -209,34 +209,121 @@ contrário de Implantação/Migração, que olham só o processo específico).
   **Tela em React desde 06/12/2026** (piloto da Fase 3,
   `docs/PLANO_MIGRACAO_REACT.md`), com gráficos Recharts (tooltip ao passar
   o mouse). Busca os dados de novo toda vez que abre.
-  - **Filtros** (iguais aos de antes): período com atalhos (mês atual,
-    últimos 3 e 6 meses, esse ano) ou seleção manual de mês e ano, "Todos"
-    os anos, cliente, CSM, vendedor e persona. "Últimos 3/6 meses" agora
-    atravessa a virada do ano.
-  - **KPIs:** cancelamentos no período, **taxa de churn**, média de tempo
-    de casa, cliente mais antigo e total dos boletos.
+  - **Filtros** (revistos em 11/12/2026):
+    - **Período** num controle só: atalho (Mês atual, Últimos 3/6/12 meses,
+      Esse ano, Ano passado, Tudo) e o intervalo "de mês/ano até mês/ano",
+      sempre coerentes (escolher o atalho preenche o intervalo; mexer no
+      intervalo acha o atalho ou vira "Personalizado"). Atravessa a virada
+      do ano (em janeiro, "Últimos 3 meses" = nov–jan). Padrão: Esse ano
+      (até dezembro, para as saídas previstas aparecerem).
+    - **Cliente, Motivo, Tipo, CSM, vendedor e persona.** Motivo usa as
+      mesmas categorias do gráfico (os da lista, "Não informado" e "Sem
+      categoria"). As opções de Motivo, Tipo, CSM, vendedor e persona vêm
+      com a contagem no período ("Ana (12)") e só com quem tem
+      cancelamento nele; quem está selecionado continua na lista, com (0).
+      Campo vazio aparece como "Sem valor" e também é filtrável.
+    - **Tempo de casa** (faixas 0–3, 3–6, 6–12, 12–24, 24+ meses): filtro
+      sem select na barra; liga pelo gráfico e aparece nos filtros ativos.
+    - **Filtros ativos:** linha com um chip removível por filtro diferente
+      do padrão e "Limpar filtros" (volta para Esse ano, sem filtro).
+    - **Na URL:** período e filtros ficam na query string
+      (`/crm/churn?periodo=ultimos3&motivo=…`; intervalo à mão =
+      `?de=AAAA-MM&ate=AAAA-MM`; padrão = sem query). Atalho vai pelo
+      nome, então um link de "Últimos 3 meses" recalcula no dia em que é
+      aberto. Um link traz a mesma visão, e voltar da Ficha (Voltar do
+      navegador, da lateral ou "Clientes" do breadcrumb) mantém os filtros.
+  - **KPIs** (revistos em 11/12/2026): 4 cartões, cada um com um ⓘ que
+    explica o número (o antigo parágrafo acima dos KPIs saiu; o texto dele
+    está nos ⓘ):
+    - **Cancelamentos** (saídas até hoje; "+N previstas (ainda não
+      contam)" quando há saída futura).
+    - **Taxa de churn** (ver abaixo).
+    - **Receita mensal perdida** (antes "Valor total dos boletos"): soma
+      do boleto mensal de quem cancelou; "N sem boleto (contam R$ 0)".
+    - **Tempo médio de casa**, com "Mais antigo: nome · N meses" como linha
+      do cartão (deixou de ser cartão próprio).
+    - **Comparação:** cada cartão mostra a variação (seta, ±, %, "vs
+      <período>") contra o período anterior de mesmo tamanho e, se o
+      período tiver menos de 12 meses, contra o mesmo período do ano
+      anterior. Contagens comparam até o mesmo dia (em 06/12, "Esse ano" =
+      01/01–06/12 contra 01/01–06/12 do ano anterior), com os mesmos
+      filtros. Subir é piora (vermelho) em cancelamentos, taxa e receita;
+      tempo de casa não tem cor de bom/ruim. "Tudo" não tem comparação.
+  - **Pendências** (aviso acima dos KPIs): "N cancelamentos sem motivo · M
+    sem boleto", contando **só os registrados pela Ficha** (sem motivo da
+    lista; boleto não informado — boleto R$ 0 conta como informado), no
+    período e nos filtros atuais, inclusive saídas previstas. Os antigos
+    importados da planilha não acendem o aviso (são histórico): aparecem só
+    no ⓘ ("Além disso, N antigos da planilha…") e continuam filtráveis.
+    Clicar liga o filtro **Pendência** (chip, URL, tira a taxa). Na
+    tabela, o que falta aparece sempre como selo na linha ("Sem motivo",
+    "Sem boleto").
   - **Taxa de churn** = cancelados no período ÷ base ativa no início do
     período (rota `/api/churn/base-mensal`), com a média das taxas mensais.
     Base no início do mês = clientes com entrada antes do mês e sem
     cancelamento, ou com saída no mês ou depois; cliente sem data de
     entrada conta desde sempre (a tela diz quantos). A taxa só aparece com
     o período inteiro a partir do **corte: jan/2025, a confirmar** (antes
-    dele, só a contagem, com aviso) e sem filtro de cliente, CSM, vendedor
-    ou persona (a base é a carteira inteira). Mês em andamento = parcial:
+    dele, só a contagem, com aviso; vale também para "Últimos 12 meses" e
+    "Ano passado") e sem filtro de cliente, tipo, tempo de casa, CSM,
+    vendedor ou persona
+    (a base é a carteira inteira). Com filtro de **motivo** a taxa aparece
+    como a **fatia da taxa total** causada por ele ("Taxa de churn · só
+    <motivo>", cancelados por esse motivo ÷ base inteira; as fatias somam a
+    taxa total). Mês em andamento = parcial:
     entra na taxa do período e no gráfico (com aviso), mas fica fora da
-    média mensal, que é só dos meses fechados.
+    média mensal, que é só dos meses fechados. A **comparação** da taxa é
+    pela média mensal de cada período, por mês inteiro (a fórmula não
+    muda); "Mês atual" não tem mês fechado e fica sem comparação ("Sem
+    comparação: o período não tem mês fechado"); período anterior antes do
+    corte mostra "sem base antes de <corte>".
   - **Saída futura** ("cancelamento anunciado"): aparece na tabela com
     "(prevista)", mas não conta em KPI, gráfico nem taxa até a data chegar.
-  - **Gráficos:** cancelamentos, receita perdida (soma dos boletos) e taxa
-    mês a mês (os meses do período; período com menos de 12 meses mostra
-    os 12 últimos até o fim dele); por motivo (uma barra por motivo da
-    lista, do maior para o menor, mais "Não informado" para os importados
-    sem motivo e "Sem categoria" para os da Ficha ainda sem motivo da
-    lista); por tempo de casa, tipo, persona, comercial e CSM.
-  - **Tabela:** ganhou a coluna Motivo; clicar na linha (ou Enter) abre a
-    Ficha do cliente.
-  - **Exportar Excel:** botão novo acima da tabela; exporta as linhas da
-    tabela (filtradas) pela rota `/api/churn/exportar`.
+  - **Gráficos** (reorganizados em 11/12/2026), em duas seções:
+    - **Tendência:** um cartão largo com abas Cancelamentos (padrão),
+      Receita perdida (soma dos boletos) e Taxa, uma medida por vez, cada
+      uma no seu eixo. Meses do período; período com menos de 12 meses
+      mostra os 12 últimos até o fim dele. **Clicar num mês** filtra a tela
+      só por ele; clicar de novo volta ao período de antes.
+    - **Perfil dos cancelamentos:** **Motivo** em destaque (cartão maior;
+      uma barra por motivo da lista, do maior para o menor, mais "Não
+      informado" para os importados sem motivo e "Sem motivo" para os da
+      Ficha ainda sem motivo da lista — o mesmo termo no gráfico, no filtro,
+      nos chips, no selo da tabela, no aviso e na aba Churn da Ficha; link
+      antigo com `motivo=Sem categoria` é lido como "Sem motivo"), Tempo de casa, Tipo, Persona e
+      **Por responsável** (um cartão, alternando Comercial/CSM).
+    - **Clicar numa barra** liga o filtro dela na tela inteira (KPIs,
+      tendência, tabela, outros gráficos); clicar de novo tira. Cada
+      gráfico de barras ignora o próprio filtro (mostra todas as barras e
+      destaca a escolhida: as outras esmaecem, a escolhida ganha contorno e
+      "✓").
+    - **Teclado:** cada gráfico é uma parada do Tab; setas, Home e End
+      andam entre barras/meses; Enter ou Espaço escolhem. Abas da
+      tendência com setas.
+    - A aba da tendência e a vista Comercial/CSM ficam na URL
+      (`?tendencia=taxa&responsavel=csm`), mas não contam como filtro.
+  - **Tabela "Clientes cancelados":** contagem "N cancelamentos · M
+    previstas" acima. Colunas: Cliente (Tipo e Persona como etiquetas
+    embaixo do nome), Saída (selo "Prevista" se futura), Tempo de casa,
+    Motivo, CSM, Vendedor e Boleto (R$ 0 aparece como "R$ 0,00").
+    - **Selos de pendência:** "Sem motivo"/"Sem boleto" em âmbar nos
+      registros da Ficha; nos importados da planilha, "Não informado"/"Sem
+      boleto" em cinza (histórico).
+    - **Completar:** aparece sempre nas linhas da Ficha com pendência (não
+      só com o filtro ligado) e abre a aba Churn da Ficha; o perfil
+      Visualização não vê o botão (só a seta ›).
+    - **Linha expansível:** a seta à esquerda mostra Entrada, Registrado
+      por e os textos preenchidos (Detalhe do motivo, Motivo Cliente / CSM /
+      Financeiro / Comercial) ou "Sem detalhes registrados." Clicar no resto
+      da linha (ou Enter) abre a Ficha.
+    - **Ordenação:** clicar no cabeçalho ordena (de novo inverte); vazios
+      ficam no fim nos dois sentidos. Padrão: saída mais recente primeiro.
+      A ordem fica na URL (`?ordem=boleto-desc`), sem contar como filtro.
+    - Sem paginação: o cabeçalho fica fixo ao rolar a página.
+  - **Exportar Excel:** exporta as linhas da tabela na ordem da tela pela
+    rota `/api/churn/exportar`. Nome do arquivo com o período
+    (`churns_2026-01_a_2026-12.xlsx`, `churns_2026-03.xlsx`,
+    `churns_tudo.xlsx`) e `_filtrado` se há filtro além do período.
 
   Inspirada na tela Churn de outro projeto
   interno (ver `docs/HISTORICO_DECISOES.md`) — sem o botão de análise por IA
@@ -268,7 +355,7 @@ contrário de Implantação/Migração, que olham só o processo específico).
   - faixa de resumo: data de saída (futura: "Sai em … · faltam N dias"),
     fase no cancelamento, tempo de casa em meses (entrada → saída), CSM,
     comercial e valor do boleto;
-  - motivo: categoria em destaque ("Sem categoria" se vazia) e o detalhe;
+  - motivo: categoria em destaque ("Sem motivo" se vazia) e o detalhe;
   - visão por área: Cliente, CSM, Financeiro, Comercial ("Não preenchido" +
     "Adicionar", que entra na edição com o campo em foco);
   - origem: se houver flag encerrada como "virou churn", "Veio de uma flag
@@ -1262,9 +1349,11 @@ cliente. Ligado, aparece também no Quadro da Equipe. As tarefas criadas antes d
     que deixou de ser elegível continua aparecendo, marcado "⚠ (não
     elegível)". Responsável de tarefa: qualquer usuário ativo. Migração:
     continua listando a área CS inteira.
-  - Filtros por responsável (Implantação, CRM, listas por fase, Churn, NPS,
+  - Filtros por responsável (Implantação, CRM, listas por fase, NPS,
     Projetos, Flags; CS e Comercial) listam quem tem carteira hoje, quem é
-    responsável hoje e quem já foi (trocas registradas no histórico).
+    responsável hoje e quem já foi (trocas registradas no histórico). A
+    Churn é exceção desde 11/12/2026: lista só quem tem cancelamento no
+    período, com a contagem.
   - A antiga subárea foi removida (2026-12-05).
 - Usuário pode estar ligado a um nome da lista de Responsável (CSM) dos
   clientes.

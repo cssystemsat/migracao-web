@@ -23,7 +23,9 @@ history.replaceState({
   indiceHistoricoApp: Number.isInteger(estadoInicialHistorico.indiceHistoricoApp)
     ? estadoInicialHistorico.indiceHistoricoApp
     : 0,
-}, "", telaInicialBarrada ? (CAMINHO_POR_TELA[telaNavAtual] || "/") : window.location.pathname);
+  // A query string fica (filtros da Churn, ?projeto= da Ficha): só cai se a
+  // tela foi barrada e a URL virou a da tela inicial.
+}, "", telaInicialBarrada ? (CAMINHO_POR_TELA[telaNavAtual] || "/") : window.location.pathname + window.location.search);
 atualizarSidebarVoltar();
 
 atualizarStatus();

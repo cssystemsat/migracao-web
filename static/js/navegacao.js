@@ -422,6 +422,9 @@ let ferramentasSubAtual = null;
 // tela anterior no app) conta como vinda de CRM → Clientes.
 const FICHA_ORIGEM_PADRAO = "clientes-crm";
 let fichaOrigem = FICHA_ORIGEM_PADRAO;
+// Query string da tela de origem (ex.: filtros da Churn, "?periodo=tudo&csm=…"),
+// para o "Clientes" do breadcrumb voltar com os mesmos filtros.
+let fichaOrigemBusca = "";
 
 function telaNavDestacadaNaFicha() {
   return NAV_BOTOES[fichaOrigem] ? fichaOrigem : FICHA_ORIGEM_PADRAO;
@@ -690,7 +693,10 @@ function irParaTela(tela, opcoes) {
   const entrandoNaImportacaoConsulta = tela === "ferramentas" && novoSub === "importacao-consulta"
     && !(telaNavAtual === "ferramentas" && ferramentasSubAtual === "importacao-consulta");
 
-  if (tela === "ficha") fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
+  if (tela === "ficha") {
+    fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
+    if (typeof opcoes.origemBusca === "string") fichaOrigemBusca = opcoes.origemBusca;
+  }
 
   if (tela !== "ficha") fecharPainelNotas();
   // Chave da API recém-criada não fica no DOM fora de Configurações.
@@ -747,7 +753,9 @@ function irParaTela(tela, opcoes) {
       : tela === "configuracoes" && novoSubConfig !== "inicio"
         ? `/configuracoes/${novoSubConfig}${novoSub2Config ? `/${novoSub2Config}` : ""}${novoSub3Config ? `/${novoSub3Config}` : ""}`
       : (CAMINHO_POR_TELA[tela] || "/");
-    if (window.location.pathname !== caminho) {
+    // opcoes.busca: query string a levar junto (volta da Ficha para a origem).
+    const busca = opcoes.busca || "";
+    if (window.location.pathname + (busca ? window.location.search : "") !== caminho + busca) {
       history.pushState({
         tela,
         idcentral: opcoes.idcentral,
@@ -756,8 +764,9 @@ function irParaTela(tela, opcoes) {
         sub2: novoSub2Config || undefined,
         sub3: novoSub3Config || undefined,
         origem: naFicha ? fichaOrigem : undefined,
+        origemBusca: naFicha ? fichaOrigemBusca : undefined,
         indiceHistoricoApp: indiceHistoricoApp + 1,
-      }, "", caminho);
+      }, "", caminho + busca);
     }
   } else if (naFicha) {
     const caminho = caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada);
@@ -768,6 +777,7 @@ function irParaTela(tela, opcoes) {
         idcentral: opcoes.idcentral,
         sub: abaFichaSolicitada,
         origem: fichaOrigem,
+        origemBusca: fichaOrigemBusca,
         indiceHistoricoApp,
       }, "", caminho);
     }
@@ -813,7 +823,8 @@ function irParaFicha(idcentral) {
   const origem = telaNavAtual === "ficha" ? fichaOrigem
     : (NAV_BOTOES[telaNavAtual] || telaNavAtual === "minha-conta") ? telaNavAtual
     : FICHA_ORIGEM_PADRAO;
-  irParaTela("ficha", { idcentral, origem, sub: FICHA_ABA_PADRAO });
+  const origemBusca = telaNavAtual === "ficha" ? fichaOrigemBusca : window.location.search;
+  irParaTela("ficha", { idcentral, origem, origemBusca, sub: FICHA_ABA_PADRAO });
 }
 
 // "Voltar" discreto do sidebar: só aparece em telas "filhas" — sub-tela de
@@ -831,7 +842,7 @@ function destinoVoltar() {
     }
     return { tela: "ferramentas" };
   }
-  if (telaNavAtual === "ficha") return { tela: fichaOrigem || TELA_INICIAL };
+  if (telaNavAtual === "ficha") return { tela: fichaOrigem || TELA_INICIAL, busca: fichaOrigem ? fichaOrigemBusca : "" };
   if (telaNavAtual === "minha-conta") return { tela: TELA_INICIAL };
   if (telaNavAtual === "notificacoes") return { tela: TELA_INICIAL };
   // Painel aberto (Usuários/Templates/Integrações) volta pros cards de
@@ -870,7 +881,7 @@ sidebarVoltar.addEventListener("click", () => {
     return;
   }
   const destino = destinoVoltar();
-  irParaTela(destino?.tela || TELA_INICIAL, { sub: destino?.sub });
+  irParaTela(destino?.tela || TELA_INICIAL, { sub: destino?.sub, busca: destino?.busca });
 });
 
 // "Clientes" no breadcrumb da topbar (só aparece na Ficha) volta pra tela de
@@ -878,7 +889,8 @@ sidebarVoltar.addEventListener("click", () => {
 topbarBreadcrumbRaiz.addEventListener("click", (ev) => {
   ev.preventDefault();
   if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela(telaNavAtual === "ficha" ? (fichaOrigem || FICHA_ORIGEM_PADRAO) : TELA_INICIAL);
+  if (telaNavAtual === "ficha") irParaTela(fichaOrigem || FICHA_ORIGEM_PADRAO, { busca: fichaOrigemBusca });
+  else irParaTela(TELA_INICIAL);
 });
 // Central CRC e o logo levam à tela inicial (Meu painel) e protegem o
 // checklist de marcos não salvo.
@@ -915,7 +927,8 @@ window.abrirCaminhoApp = (caminho) => {
   if (r.tela === "ficha") {
     if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
     const origem = NAV_BOTOES[telaNavAtual] ? telaNavAtual : FICHA_ORIGEM_PADRAO;
-    irParaTela("ficha", { idcentral: r.idcentral, origem, sub: r.sub });
+    const origemBusca = telaNavAtual === "ficha" ? fichaOrigemBusca : window.location.search;
+    irParaTela("ficha", { idcentral: r.idcentral, origem, origemBusca, sub: r.sub });
     return;
   }
   irParaTela(r.tela, { sub: r.sub, sub2: r.sub2, sub3: r.sub3, usuarioId: r.usuarioId });
@@ -931,6 +944,7 @@ window.addEventListener("popstate", (e) => {
     && telaNavAtual === "ficha"
     && fichaClienteAtual?.idcentral === resolvido.idcentral) {
     fichaOrigem = estado.origem || fichaOrigem;
+    if (typeof estado.origemBusca === "string") fichaOrigemBusca = estado.origemBusca;
     mostrarFichaAba(sub || "geral", { semHistorico: true });
     return;
   }
@@ -944,6 +958,7 @@ window.addEventListener("popstate", (e) => {
       sub2: estado.sub2 || resolvido.sub2,
       sub3: estado.sub3 || resolvido.sub3,
       origem: estado.origem,
+      origemBusca: estado.origemBusca,
     }
   );
 });

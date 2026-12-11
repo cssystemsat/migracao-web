@@ -5,7 +5,14 @@
 export const MESES_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 export const REGISTRADO_PELA_IMPORTACAO = "Importação da aba CHURNS";
 export const NAO_INFORMADO = "Não informado";
-export const SEM_CATEGORIA = "Sem categoria";
+// Cancelamento registrado pela Ficha sem um motivo da lista (vazio ou texto
+// fora dela). Até 11/12/2026 chamava "Sem categoria"; o termo foi unificado
+// com o "sem motivo" do aviso de pendências (link antigo é convertido).
+export const SEM_MOTIVO = "Sem motivo";
+const SEM_MOTIVO_ANTIGO = "Sem categoria";
+// Categoria dos gráficos/filtros para campo vazio (tipo, persona, CSM,
+// vendedor); como filtro, quer dizer "campo vazio".
+export const SEM_VALOR = "Sem valor";
 
 export type RegistroChurn = {
   id: string;
@@ -38,18 +45,27 @@ export type BaseMensal = {
   mes_atual: string;
 };
 
-export type Faixa = "" | "currentMonth" | "last3Months" | "last6Months" | "thisYear";
+// Período = um intervalo de meses ("AAAA-MM", de/até inclusive) com um nome
+// de atalho. Os atalhos são relativos a hoje (na URL vão pelo nome, então um
+// link de "Últimos 3 meses" recalcula no dia em que for aberto); de/até
+// escolhidos à mão = "personalizado" (fixo). de/até null = todo o histórico.
+export type Atalho =
+  | "mesAtual" | "ultimos3" | "ultimos6" | "ultimos12" | "esseAno" | "anoPassado" | "tudo" | "personalizado";
 
-export type Periodo = {
-  faixa: Faixa;
-  meses: Set<number>; // 1..12, usado na seleção manual
-  ano: number;
-  todosAnos: boolean;
-};
+export type Periodo = { atalho: Atalho; de: string | null; ate: string | null };
 
-export type FiltrosCliente = { busca: string; csm: string; vendedor: string; persona: string };
+export const ATALHOS: { valor: Exclude<Atalho, "personalizado">; rotulo: string }[] = [
+  { valor: "mesAtual", rotulo: "Mês atual" },
+  { valor: "ultimos3", rotulo: "Últimos 3 meses" },
+  { valor: "ultimos6", rotulo: "Últimos 6 meses" },
+  { valor: "ultimos12", rotulo: "Últimos 12 meses" },
+  { valor: "esseAno", rotulo: "Esse ano" },
+  { valor: "anoPassado", rotulo: "Ano passado" },
+  { valor: "tudo", rotulo: "Tudo" },
+];
 
-export const TODOS_OS_MESES = () => new Set(MESES_LABELS.map((_, i) => i + 1));
+export const ATALHO_PADRAO = "esseAno";
+export const PERIODO_TUDO: Periodo = { atalho: "tudo", de: null, ate: null };
 
 export function mesIso(ano: number, mes: number) {
   return `${ano}-${String(mes).padStart(2, "0")}`;
@@ -64,69 +80,170 @@ function voltarMeses(ano: number, mes: number, n: number) {
   return { ano: Math.floor(total / 12), mes: (total % 12) + 1 };
 }
 
-export function periodoDaFaixa(faixa: Exclude<Faixa, "">, hoje: Date): Periodo {
+export function periodoDoAtalho(atalho: Exclude<Atalho, "personalizado">, hoje: Date): Periodo {
   const ano = hoje.getFullYear();
   const mes = hoje.getMonth() + 1;
-  if (faixa === "currentMonth") return { faixa, meses: new Set([mes]), ano, todosAnos: false };
-  if (faixa === "thisYear") return { faixa, meses: TODOS_OS_MESES(), ano, todosAnos: false };
-  const n = faixa === "last3Months" ? 3 : 6;
-  // Os meses no ano atual (os chips mostram um ano só); os do ano anterior
-  // entram pelo mesesDoPeriodo.
-  const meses = new Set<number>();
-  for (let i = 0; i < n; i++) {
-    const m = voltarMeses(ano, mes, i);
-    if (m.ano === ano) meses.add(m.mes);
+  const atual = mesIso(ano, mes);
+  const ultimos = (n: number) => {
+    const inicio = voltarMeses(ano, mes, n - 1);
+    return { atalho, de: mesIso(inicio.ano, inicio.mes), ate: atual };
+  };
+  switch (atalho) {
+    case "mesAtual": return { atalho, de: atual, ate: atual };
+    case "ultimos3": return ultimos(3);
+    case "ultimos6": return ultimos(6);
+    case "ultimos12": return ultimos(12);
+    // Até dezembro: saída prevista para o resto do ano aparece na tabela.
+    case "esseAno": return { atalho, de: mesIso(ano, 1), ate: mesIso(ano, 12) };
+    case "anoPassado": return { atalho, de: mesIso(ano - 1, 1), ate: mesIso(ano - 1, 12) };
+    case "tudo": return PERIODO_TUDO;
   }
-  return { faixa, meses, ano, todosAnos: false };
+}
+
+// Atalho que corresponde a um intervalo; nenhum = "personalizado".
+export function atalhoDoIntervalo(de: string, ate: string, hoje: Date): Atalho {
+  const achado = ATALHOS.find((a) => {
+    if (a.valor === "tudo") return false;
+    const p = periodoDoAtalho(a.valor, hoje);
+    return p.de === de && p.ate === ate;
+  });
+  return achado ? achado.valor : "personalizado";
+}
+
+// Intervalo escolhido à mão: "de" depois de "até" troca de lugar.
+export function periodoDoIntervalo(de: string, ate: string, hoje: Date): Periodo {
+  const [a, b] = de <= ate ? [de, ate] : [ate, de];
+  return { atalho: atalhoDoIntervalo(a, b, hoje), de: a, ate: b };
 }
 
 // Meses ("AAAA-MM") que o período cobre. `null` = todos (sem filtro de data).
-export function mesesDoPeriodo(periodo: Periodo, hoje: Date): string[] | null {
-  if (periodo.todosAnos) return null;
-  const ano = hoje.getFullYear();
-  const mes = hoje.getMonth() + 1;
-  if (periodo.faixa === "last3Months" || periodo.faixa === "last6Months") {
-    const n = periodo.faixa === "last3Months" ? 3 : 6;
-    const lista: string[] = [];
-    for (let i = n - 1; i >= 0; i--) {
-      const m = voltarMeses(ano, mes, i);
-      lista.push(mesIso(m.ano, m.mes));
-    }
-    return lista;
+export function mesesDoPeriodo(periodo: Periodo): string[] | null {
+  if (!periodo.de || !periodo.ate) return null;
+  const [anoIni, mesIni] = periodo.de.split("-").map(Number);
+  const lista: string[] = [];
+  for (let total = anoIni * 12 + mesIni - 1; ; total++) {
+    const m = mesIso(Math.floor(total / 12), (total % 12) + 1);
+    if (m > periodo.ate) break;
+    lista.push(m);
   }
-  return [...periodo.meses].sort((a, b) => a - b).map((m) => mesIso(periodo.ano, m));
-}
-
-// Faixa que corresponde a uma seleção manual (para o select "Período").
-export function inferirFaixa(meses: Set<number>, ano: number, todosAnos: boolean, hoje: Date): Faixa {
-  if (todosAnos || ano !== hoje.getFullYear()) return "";
-  if (meses.size === 12) return "thisYear";
-  const mesAtual = hoje.getMonth() + 1;
-  if (meses.size === 1 && meses.has(mesAtual)) return "currentMonth";
-  for (const faixa of ["last3Months", "last6Months"] as const) {
-    const esperado = periodoDaFaixa(faixa, hoje).meses;
-    if (esperado.size === meses.size && [...esperado].every((m) => meses.has(m))) return faixa;
-  }
-  return "";
+  return lista;
 }
 
 export function rotuloPeriodo(periodo: Periodo) {
-  const rotulos: Record<string, string> = {
-    currentMonth: "Mês atual", last3Months: "Últimos 3 meses", last6Months: "Últimos 6 meses", thisYear: "Esse ano",
-  };
-  if (periodo.faixa) return rotulos[periodo.faixa];
-  if (periodo.todosAnos) return "Todos os anos";
-  if (periodo.meses.size === 12) return `Todos os meses de ${periodo.ano}`;
-  if (periodo.meses.size === 1) return `${MESES_LABELS[[...periodo.meses][0] - 1]} de ${periodo.ano}`;
-  return `${periodo.meses.size} meses de ${periodo.ano}`;
+  const atalho = ATALHOS.find((a) => a.valor === periodo.atalho);
+  if (atalho) return atalho.rotulo;
+  if (!periodo.de || !periodo.ate) return "Tudo";
+  if (periodo.de === periodo.ate) return mesPorExtenso(periodo.de);
+  return `${mesPorExtenso(periodo.de)} – ${mesPorExtenso(periodo.ate)}`;
 }
 
-export function temFiltroDeCliente(f: FiltrosCliente) {
-  return Boolean(f.busca.trim() || f.csm || f.vendedor || f.persona);
+// Filtros além do período. Para um filtro novo (ex.: clique no gráfico):
+// acrescentar a chave no tipo e uma linha em CAMPOS_FILTRO — a linha de
+// filtros ativos, a URL e a regra da taxa já leem daqui.
+export type FiltrosCliente = {
+  busca: string; csm: string; vendedor: string; persona: string; tipo: string; motivo: string; tempo: string;
+  pendencia: string; // Pendencia ou "" (ver "Pendências de dados")
+};
+
+export const FILTROS_VAZIOS: FiltrosCliente = {
+  busca: "", csm: "", vendedor: "", persona: "", tipo: "", motivo: "", tempo: "", pendencia: "",
+};
+
+// tiraTaxa: a base da taxa é a carteira inteira. Cliente, CSM, vendedor,
+// persona, tipo e tempo de casa existem também no cliente ativo; o certo seria dividir pela
+// base daquela parte, que a rota não separa — então sem taxa. Motivo só
+// existe no cancelamento: a base inteira é o único denominador possível, e o
+// resultado é a fatia da taxa total causada por aquele motivo.
+// rotuloValor: como o valor aparece no chip de filtro ativo (padrão: o próprio).
+// Pendência tira a taxa: é recorte de qualidade de dado, não de churn.
+export const CAMPOS_FILTRO: {
+  chave: keyof FiltrosCliente; rotulo: string; tiraTaxa: boolean; rotuloValor?: (v: string) => string;
+}[] = [
+  { chave: "busca", rotulo: "Cliente", tiraTaxa: true },
+  { chave: "motivo", rotulo: "Motivo", tiraTaxa: false },
+  { chave: "tipo", rotulo: "Tipo", tiraTaxa: true },
+  { chave: "tempo", rotulo: "Tempo de casa (meses)", tiraTaxa: true },
+  { chave: "csm", rotulo: "CSM", tiraTaxa: true },
+  { chave: "vendedor", rotulo: "Vendedor", tiraTaxa: true },
+  { chave: "persona", rotulo: "Persona", tiraTaxa: true },
+  { chave: "pendencia", rotulo: "Pendência", tiraTaxa: true,
+    rotuloValor: (v) => ROTULOS_PENDENCIA[v as Pendencia] ?? v },
+];
+
+export function filtroQueTiraTaxa(f: FiltrosCliente) {
+  return CAMPOS_FILTRO.some((c) => c.tiraTaxa && f[c.chave].trim());
 }
 
-export function filtrarRegistros(registros: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, hoje: Date) {
-  const meses = mesesDoPeriodo(periodo, hoje);
+export type FiltroAtivo = { chave: "periodo" | keyof FiltrosCliente; rotulo: string; valor: string };
+
+// Só o que difere do padrão (Esse ano, sem filtro).
+export function filtrosAtivos(periodo: Periodo, filtros: FiltrosCliente): FiltroAtivo[] {
+  const lista: FiltroAtivo[] = [];
+  if (periodo.atalho !== ATALHO_PADRAO) lista.push({ chave: "periodo", rotulo: "Período", valor: rotuloPeriodo(periodo) });
+  CAMPOS_FILTRO.forEach((c) => {
+    const valor = filtros[c.chave].trim();
+    if (valor) lista.push({ chave: c.chave, rotulo: c.rotulo, valor: c.rotuloValor ? c.rotuloValor(valor) : valor });
+  });
+  return lista;
+}
+
+// URL (query string). Padrão = sem query. Atalho vai pelo nome (relativo);
+// personalizado vai por de/até (fixo). Valor inválido = padrão.
+const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+// Estado de visualização (não é filtro: não entra nos filtros ativos nem na
+// regra da taxa), também guardado na URL.
+export type MedidaTendencia = "cancelamentos" | "receita" | "taxa";
+export type VistaResponsavel = "vendedor" | "csm";
+export type Visao = { tendencia: MedidaTendencia; responsavel: VistaResponsavel; ordem: Ordem };
+export const VISAO_PADRAO: Visao = { tendencia: "cancelamentos", responsavel: "vendedor", ordem: { campo: "saida", sentido: "desc" } }; // = ORDEM_PADRAO (declarado abaixo)
+const MEDIDAS: MedidaTendencia[] = ["cancelamentos", "receita", "taxa"];
+const VISTAS: VistaResponsavel[] = ["vendedor", "csm"];
+
+export function filtrosParaUrl(periodo: Periodo, filtros: FiltrosCliente, visao: Visao = VISAO_PADRAO) {
+  const q = new URLSearchParams();
+  if (periodo.atalho === "personalizado" && periodo.de && periodo.ate) {
+    q.set("de", periodo.de);
+    q.set("ate", periodo.ate);
+  } else if (periodo.atalho !== ATALHO_PADRAO) {
+    q.set("periodo", periodo.atalho);
+  }
+  CAMPOS_FILTRO.forEach((c) => {
+    const valor = filtros[c.chave].trim();
+    if (valor) q.set(c.chave, valor);
+  });
+  if (visao.tendencia !== VISAO_PADRAO.tendencia) q.set("tendencia", visao.tendencia);
+  if (visao.responsavel !== VISAO_PADRAO.responsavel) q.set("responsavel", visao.responsavel);
+  if (ordemParaTexto(visao.ordem) !== ordemParaTexto(ORDEM_PADRAO)) q.set("ordem", ordemParaTexto(visao.ordem));
+  const texto = q.toString();
+  return texto ? `?${texto}` : "";
+}
+
+export function filtrosDaUrl(search: string, hoje: Date): { periodo: Periodo; filtros: FiltrosCliente; visao: Visao } {
+  const q = new URLSearchParams(search);
+  const filtros = { ...FILTROS_VAZIOS };
+  CAMPOS_FILTRO.forEach((c) => {
+    filtros[c.chave] = (q.get(c.chave) ?? "").trim();
+  });
+  if (filtros.motivo === SEM_MOTIVO_ANTIGO) filtros.motivo = SEM_MOTIVO; // link antigo
+  const de = q.get("de") ?? "";
+  const ate = q.get("ate") ?? "";
+  const atalho = ATALHOS.find((a) => a.valor === q.get("periodo"));
+  let periodo = periodoDoAtalho(ATALHO_PADRAO, hoje);
+  if (MES_VALIDO.test(de) || MES_VALIDO.test(ate)) {
+    const ini = MES_VALIDO.test(de) ? de : ate;
+    const fim = MES_VALIDO.test(ate) ? ate : de;
+    periodo = periodoDoIntervalo(ini, fim, hoje);
+  } else if (atalho) {
+    periodo = periodoDoAtalho(atalho.valor, hoje);
+  }
+  const tendencia = MEDIDAS.find((m) => m === q.get("tendencia")) ?? VISAO_PADRAO.tendencia;
+  const responsavel = VISTAS.find((v) => v === q.get("responsavel")) ?? VISAO_PADRAO.responsavel;
+  return { periodo, filtros, visao: { tendencia, responsavel, ordem: ordemDoTexto(q.get("ordem")) } };
+}
+
+export function filtrarRegistros(registros: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, motivos: string[]) {
+  const meses = mesesDoPeriodo(periodo);
   const noPeriodo = meses ? new Set(meses) : null;
   const busca = filtros.busca.trim().toLowerCase();
   return registros
@@ -134,12 +251,59 @@ export function filtrarRegistros(registros: RegistroChurn[], periodo: Periodo, f
       if (!r.data_saida_iso) return false;
       if (noPeriodo && !noPeriodo.has(r.data_saida_iso.slice(0, 7))) return false;
       if (busca && !r.nome.toLowerCase().includes(busca)) return false;
-      if (filtros.csm && r.csm !== filtros.csm) return false;
-      if (filtros.vendedor && r.vendedor !== filtros.vendedor) return false;
-      if (filtros.persona && r.persona !== filtros.persona) return false;
+      if (!bate(r.csm, filtros.csm) || !bate(r.vendedor, filtros.vendedor)) return false;
+      if (!bate(r.persona, filtros.persona) || !bate(r.tipo, filtros.tipo)) return false;
+      if (filtros.motivo && categoriaMotivo(r, motivos) !== filtros.motivo) return false;
+      if (filtros.tempo && faixaDeTempo(r.meses_casa) !== filtros.tempo) return false;
+      if (filtros.pendencia && !temPendencia(r, motivos, filtros.pendencia)) return false;
       return true;
     })
     .sort((a, b) => b.data_saida_iso.localeCompare(a.data_saida_iso));
+}
+
+// Valor do campo bate com o filtro (filtro vazio = tudo; SEM_VALOR = campo vazio).
+function bate(valor: string, filtro: string) {
+  if (!filtro) return true;
+  return filtro === SEM_VALOR ? !valor : valor === filtro;
+}
+
+// Todos os filtros menos um: cada gráfico de dimensão (motivo, tipo…) ignora
+// o próprio filtro, para continuar mostrando as outras barras e destacar a
+// escolhida (filtro cruzado).
+export function filtrarExceto(
+  registros: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, motivos: string[], chave: keyof FiltrosCliente,
+) {
+  return filtrarRegistros(registros, periodo, { ...filtros, [chave]: "" }, motivos);
+}
+
+// Clique num mês da tendência: o período vira só aquele mês.
+export function periodoDoMes(mes: string, hoje: Date): Periodo {
+  return periodoDoIntervalo(mes, mes, hoje);
+}
+
+export type OpcaoContada = { valor: string; rotulo: string };
+
+// Opções de um select com a contagem ao lado ("Ana (12)"), só de quem tem
+// cancelamento nos registros dados (o período); quem está selecionado entra
+// mesmo com zero, para o filtro não sumir sem aviso.
+export function opcoesContadas(registros: RegistroChurn[], campo: "csm" | "vendedor" | "tipo" | "persona", selecionado: string): OpcaoContada[] {
+  const contagem = new Map<string, number>();
+  registros.forEach((r) => {
+    const chave = r[campo] || SEM_VALOR;
+    contagem.set(chave, (contagem.get(chave) ?? 0) + 1);
+  });
+  if (selecionado && !contagem.has(selecionado)) contagem.set(selecionado, 0);
+  return [...contagem]
+    .sort((a, b) => a[0].localeCompare(b[0], "pt-BR"))
+    .map(([valor, n]) => ({ valor, rotulo: `${valor} (${n})` }));
+}
+
+// Motivos: a lista inteira (mesmo com zero, como no gráfico) mais "Não
+// informado"/"Sem motivo" só se houver, e o selecionado.
+export function opcoesDeMotivo(registros: RegistroChurn[], motivos: string[], selecionado: string): OpcaoContada[] {
+  const itens = porMotivo(registros, motivos);
+  if (selecionado && !itens.some((i) => i.nome === selecionado)) itens.push({ nome: selecionado, valor: 0 });
+  return itens.map((i) => ({ valor: i.nome, rotulo: `${i.nome} (${i.valor})` }));
 }
 
 // "Cancelamento anunciado": saída depois de hoje. Aparece na tabela, mas só
@@ -154,6 +318,10 @@ export const FAIXAS_TEMPO: [string, number, number][] = [
   ["0–3", 0, 3], ["3–6", 3, 6], ["6–12", 6, 12], ["12–24", 12, 24], ["24+", 24, Infinity],
 ];
 
+export function faixaDeTempo(meses: number) {
+  return FAIXAS_TEMPO.find(([, min, max]) => meses >= min && meses < max)?.[0] ?? "";
+}
+
 export function porTempoDeCasa(registros: RegistroChurn[]): Item[] {
   return FAIXAS_TEMPO.map(([nome, min, max]) => ({
     nome, valor: registros.filter((r) => r.meses_casa >= min && r.meses_casa < max).length,
@@ -163,18 +331,18 @@ export function porTempoDeCasa(registros: RegistroChurn[]): Item[] {
 export function contarPor(registros: RegistroChurn[], campo: "tipo" | "persona" | "vendedor" | "csm"): Item[] {
   const contagem = new Map<string, number>();
   registros.forEach((r) => {
-    const chave = r[campo] || "Sem valor";
+    const chave = r[campo] || SEM_VALOR;
     contagem.set(chave, (contagem.get(chave) ?? 0) + 1);
   });
   return [...contagem].map(([nome, valor]) => ({ nome, valor })).sort((a, b) => b.valor - a.valor);
 }
 
 // Motivo para o gráfico: o da lista; vazio vindo da importação da planilha =
-// "Não informado"; vazio registrado pela Ficha = "Sem categoria" (registro
+// "Não informado"; vazio registrado pela Ficha = "Sem motivo" (registro
 // anterior à lista, esperando alguém escolher o motivo).
 export function categoriaMotivo(r: RegistroChurn, motivos: string[]) {
   if (r.motivo_cancelamento && motivos.includes(r.motivo_cancelamento)) return r.motivo_cancelamento;
-  return r.registrado_por === REGISTRADO_PELA_IMPORTACAO ? NAO_INFORMADO : SEM_CATEGORIA;
+  return r.registrado_por === REGISTRADO_PELA_IMPORTACAO ? NAO_INFORMADO : SEM_MOTIVO;
 }
 
 export function porMotivo(registros: RegistroChurn[], motivos: string[]): Item[] {
@@ -193,7 +361,8 @@ export type Kpis = {
   cancelamentos: number;
   mediaTempo: number;
   maisAntigo: RegistroChurn | null;
-  totalBoletos: number;
+  totalBoletos: number; // "Receita mensal perdida": soma do boleto mensal
+  semBoleto: number; // boleto não informado (conta como 0 na soma)
 };
 
 export function calcularKpis(registros: RegistroChurn[]): Kpis {
@@ -207,6 +376,7 @@ export function calcularKpis(registros: RegistroChurn[]): Kpis {
     mediaTempo,
     maisAntigo,
     totalBoletos: registros.reduce((s, r) => s + (r.boleto_valor ?? 0), 0),
+    semBoleto: registros.filter((r) => r.boleto_valor == null).length,
   };
 }
 
@@ -226,15 +396,16 @@ function contarPorMes(registros: RegistroChurn[]) {
 // Taxa do período = cancelados no período ÷ base no início do período, com a
 // média das taxas mensais ao lado. A média é só dos meses fechados: o mês
 // atual (em andamento) fica fora dela, mas entra na taxa do período e no
-// gráfico, marcado como parcial; sem mês fechado, a média fica null. Só sem filtro de cliente (a base é a
-// carteira inteira) e só com o período todo a partir do corte.
+// gráfico, marcado como parcial; sem mês fechado, a média fica null. Só sem os
+// filtros que tiram a taxa (CAMPOS_FILTRO) e só com o período todo a partir do
+// corte. Com filtro de motivo, é a fatia da taxa total causada por ele.
 // `efetivados`: registros do período já sem as saídas futuras.
 export function calcularTaxa(
-  efetivados: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, base: BaseMensal, hoje: Date,
+  efetivados: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, base: BaseMensal,
 ): Taxa {
-  if (temFiltroDeCliente(filtros)) return { ok: false, motivo: "filtro" };
+  if (filtroQueTiraTaxa(filtros)) return { ok: false, motivo: "filtro" };
   const baseDoMes = new Map(base.meses.map((m) => [m.mes, m.base]));
-  const meses = (mesesDoPeriodo(periodo, hoje) ?? base.meses.map((m) => m.mes)).filter((m) => m <= base.mes_atual);
+  const meses = (mesesDoPeriodo(periodo) ?? base.meses.map((m) => m.mes)).filter((m) => m <= base.mes_atual);
   if (!meses.length) return { ok: false, motivo: "sem-base" };
   if (meses[0] < base.corte) return { ok: false, motivo: "antes-do-corte" };
   const baseInicio = baseDoMes.get(meses[0]) ?? 0;
@@ -259,18 +430,18 @@ export type PontoMes = {
   rotulo: string;
   cancelamentos: number;
   receitaPerdida: number;
-  taxa: number | null; // %; null antes do corte ou com filtro de cliente
+  taxa: number | null; // %; null antes do corte ou com filtro que tira a taxa
   parcial: boolean;
 };
 
 // Evolução mês a mês: os meses do período até o mês atual; período curto
 // (menos de 12 meses) ganha os meses anteriores para dar contexto, até 12.
 export function evolucaoMensal(
-  efetivadosSemPeriodo: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, base: BaseMensal, hoje: Date,
+  efetivadosSemPeriodo: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, base: BaseMensal,
 ): PontoMes[] {
   const todos = base.meses.map((m) => m.mes);
   if (!todos.length) return [];
-  let meses = (mesesDoPeriodo(periodo, hoje) ?? todos).filter((m) => m <= base.mes_atual);
+  let meses = (mesesDoPeriodo(periodo) ?? todos).filter((m) => m <= base.mes_atual);
   if (!meses.length) return [];
   if (meses.length < 12) {
     const fim = todos.indexOf(meses[meses.length - 1]);
@@ -278,7 +449,7 @@ export function evolucaoMensal(
   }
   const baseDoMes = new Map(base.meses.map((m) => [m.mes, m.base]));
   const porMes = contarPorMes(efetivadosSemPeriodo);
-  const comTaxa = !temFiltroDeCliente(filtros);
+  const comTaxa = !filtroQueTiraTaxa(filtros);
   return meses.map((mes) => {
     const doMes = porMes.get(mes) ?? [];
     const b = baseDoMes.get(mes) ?? 0;
@@ -304,3 +475,255 @@ export const formatarMoeda = (v: number) =>
 
 export const formatarPercentual = (v: number, casas = 1) =>
   `${(v * 100).toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas })}%`;
+
+// --- Pendências de dados (aviso acima dos KPIs) ---------------------------
+// Só os registros feitos pela Ficha entram no aviso: é o que dá para
+// completar. Os importados da aba CHURNS são histórico (o motivo/boleto da
+// maioria não se recupera) e ficam só no tooltip, ainda filtráveis.
+
+export type Pendencia = "ficha" | "ficha-motivo" | "ficha-boleto" | "planilha";
+export const ROTULOS_PENDENCIA: Record<Pendencia, string> = {
+  ficha: "sem motivo ou boleto (Ficha)",
+  "ficha-motivo": "sem motivo (Ficha)",
+  "ficha-boleto": "sem boleto (Ficha)",
+  planilha: "sem motivo ou boleto (antigos da planilha)",
+};
+
+export function importado(r: RegistroChurn) {
+  return r.registrado_por === REGISTRADO_PELA_IMPORTACAO;
+}
+
+// O que falta no registro: motivo (não é um da lista) e/ou boleto (null;
+// boleto 0 é valor informado).
+export function faltaNoRegistro(r: RegistroChurn, motivos: string[]): ("motivo" | "boleto")[] {
+  const falta: ("motivo" | "boleto")[] = [];
+  if (!motivos.includes(categoriaMotivo(r, motivos))) falta.push("motivo");
+  if (r.boleto_valor == null) falta.push("boleto");
+  return falta;
+}
+
+export function temPendencia(r: RegistroChurn, motivos: string[], pendencia: string) {
+  const falta = faltaNoRegistro(r, motivos);
+  switch (pendencia) {
+    case "ficha": return !importado(r) && falta.length > 0;
+    case "ficha-motivo": return !importado(r) && falta.includes("motivo");
+    case "ficha-boleto": return !importado(r) && falta.includes("boleto");
+    case "planilha": return importado(r) && falta.length > 0;
+    default: return true;
+  }
+}
+
+export function pendencias(registros: RegistroChurn[], motivos: string[]) {
+  const p = { fichaSemMotivo: 0, fichaSemBoleto: 0, ficha: 0, planilha: 0, planilhaSemMotivo: 0, planilhaSemBoleto: 0 };
+  registros.forEach((r) => {
+    const falta = faltaNoRegistro(r, motivos);
+    if (!falta.length) return;
+    if (importado(r)) {
+      p.planilha++;
+      if (falta.includes("motivo")) p.planilhaSemMotivo++;
+      if (falta.includes("boleto")) p.planilhaSemBoleto++;
+    } else {
+      p.ficha++;
+      if (falta.includes("motivo")) p.fichaSemMotivo++;
+      if (falta.includes("boleto")) p.fichaSemBoleto++;
+    }
+  });
+  return p;
+}
+
+// --- Comparação dos KPIs ---------------------------------------------------
+// Contagens (cancelamentos, receita, tempo de casa) por DIA: o período vai
+// só até hoje, e o anterior tem o mesmo número de meses, recuado, com o mesmo
+// dia de corte (em 06/12, "Esse ano" = 01/01–06/12 contra 01/01–06/12 do ano
+// anterior). A taxa compara a MÉDIA MENSAL (só meses fechados) de cada
+// período, por mês inteiro — a fórmula da taxa não muda; "Mês atual" não tem
+// mês fechado, então fica sem comparação de taxa.
+
+export type IntervaloDias = { ini: string; fim: string }; // "AAAA-MM-DD", inclusive
+
+function ultimoDia(ano: number, mes: number) {
+  return new Date(ano, mes, 0).getDate();
+}
+
+function partes(dia: string) {
+  const [a, m, d] = dia.split("-").map(Number);
+  return { a, m, d };
+}
+
+function ehFimDoMes(dia: string) {
+  const { a, m, d } = partes(dia);
+  return d === ultimoDia(a, m);
+}
+
+// Recua (n negativo) ou avança n meses; dia que não existe vira o último do
+// mês, e fim de mês continua fim de mês.
+export function deslocarDia(dia: string, n: number) {
+  const { a, m, d } = partes(dia);
+  const alvo = voltarMeses(a, m, -n);
+  const ult = ultimoDia(alvo.ano, alvo.mes);
+  const novoDia = ehFimDoMes(dia) ? ult : Math.min(d, ult);
+  return `${mesIso(alvo.ano, alvo.mes)}-${String(novoDia).padStart(2, "0")}`;
+}
+
+export function deslocarMes(mes: string, n: number) {
+  const [a, m] = mes.split("-").map(Number);
+  const alvo = voltarMeses(a, m, -n);
+  return mesIso(alvo.ano, alvo.mes);
+}
+
+export function mesesNoPeriodo(periodo: Periodo) {
+  return mesesDoPeriodo(periodo)?.length ?? 0;
+}
+
+// Período cortado em hoje; null = Tudo ou período todo no futuro.
+export function intervaloEfetivo(periodo: Periodo, hoje: Date): IntervaloDias | null {
+  if (!periodo.de || !periodo.ate) return null;
+  const [a, m] = periodo.ate.split("-").map(Number);
+  const fimDoPeriodo = `${periodo.ate}-${String(ultimoDia(a, m)).padStart(2, "0")}`;
+  const ini = `${periodo.de}-01`;
+  const fim = fimDoPeriodo < hojeIso(hoje) ? fimDoPeriodo : hojeIso(hoje);
+  return ini <= fim ? { ini, fim } : null;
+}
+
+export type Comparacao = {
+  tipo: "anterior" | "anoAnterior";
+  intervalo: IntervaloDias; // contagens
+  periodoMeses: Periodo; // taxa (meses inteiros)
+  rotulo: string;
+};
+
+export function rotuloIntervalo(iv: IntervaloDias) {
+  const curto = (dia: string) => {
+    const { a, m } = partes(dia);
+    return { mes: MESES_LABELS[m - 1].toLowerCase(), ano: String(a).slice(2) };
+  };
+  const mesesInteiros = iv.ini.endsWith("-01") && ehFimDoMes(iv.fim);
+  const i = curto(iv.ini);
+  const f = curto(iv.fim);
+  if (mesesInteiros) {
+    if (iv.ini.slice(0, 7) === iv.fim.slice(0, 7)) return `${i.mes}/${i.ano}`;
+    return i.ano === f.ano ? `${i.mes}–${f.mes}/${f.ano}` : `${i.mes}/${i.ano}–${f.mes}/${f.ano}`;
+  }
+  const dm = (dia: string) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+  return `${dm(iv.ini)}–${dm(iv.fim)}/${f.ano}`;
+}
+
+// Período anterior de mesmo tamanho e, quando o período tem menos de 12
+// meses, o mesmo período do ano anterior (com 12 ou mais, seria o mesmo ou
+// se sobreporia). "Tudo" não tem comparação.
+export function comparacoesDoPeriodo(periodo: Periodo, hoje: Date): Comparacao[] {
+  const ef = intervaloEfetivo(periodo, hoje);
+  if (!ef || !periodo.de || !periodo.ate) return [];
+  const n = mesesNoPeriodo(periodo);
+  const montar = (tipo: Comparacao["tipo"], meses: number): Comparacao => {
+    const intervalo = { ini: deslocarDia(ef.ini, -meses), fim: deslocarDia(ef.fim, -meses) };
+    return {
+      tipo,
+      intervalo,
+      periodoMeses: { atalho: "personalizado", de: deslocarMes(periodo.de!, -meses), ate: deslocarMes(periodo.ate!, -meses) },
+      rotulo: rotuloIntervalo(intervalo),
+    };
+  };
+  const lista = [montar("anterior", n)];
+  if (n < 12) lista.push(montar("anoAnterior", 12));
+  return lista;
+}
+
+export function filtrarPorDias(registros: RegistroChurn[], iv: IntervaloDias, filtros: FiltrosCliente, motivos: string[]) {
+  return filtrarRegistros(registros, PERIODO_TUDO, filtros, motivos)
+    .filter((r) => r.data_saida_iso >= iv.ini && r.data_saida_iso <= iv.fim);
+}
+
+// Média mensal da taxa (só meses fechados), pela mesma calcularTaxa. null =
+// sem taxa (filtro, antes do corte, sem base) ou sem mês fechado.
+export function mediaMensalDoPeriodo(
+  registros: RegistroChurn[], periodoMeses: Periodo, filtros: FiltrosCliente, motivos: string[], base: BaseMensal, hoje: Date,
+): { media: number | null; motivo?: "filtro" | "antes-do-corte" | "sem-base" | "sem-mes-fechado" } {
+  const efetivados = filtrarRegistros(registros, periodoMeses, filtros, motivos).filter((r) => !saidaFutura(r, hoje));
+  const t = calcularTaxa(efetivados, periodoMeses, filtros, base);
+  if (!t.ok) return { media: null, motivo: t.motivo };
+  return t.mediaMensal === null ? { media: null, motivo: "sem-mes-fechado" } : { media: t.mediaMensal };
+}
+
+export type Sentido = "piora" | "melhora" | "neutro" | "igual";
+export type Variacao = { atual: number; anterior: number; diferenca: number; percentual: number | null; sentido: Sentido };
+
+// subirE: "ruim" (churn: mais é pior) ou "neutro" (ex.: tempo de casa).
+export function variacao(atual: number, anterior: number, subirE: "ruim" | "neutro"): Variacao {
+  const diferenca = atual - anterior;
+  const percentual = anterior ? diferenca / anterior : null;
+  let sentido: Sentido = "igual";
+  if (Math.abs(diferenca) > 1e-9) sentido = subirE === "neutro" ? "neutro" : diferenca > 0 ? "piora" : "melhora";
+  return { atual, anterior, diferenca, percentual, sentido };
+}
+
+// --- Tabela de cancelamentos ----------------------------------------------
+// Ordenação por coluna (estado de visualização, na URL como "ordem=campo-
+// sentido"; padrão = saída, da mais recente: as previstas ficam no topo).
+
+export type CampoOrdem = "cliente" | "saida" | "tempo" | "motivo" | "csm" | "vendedor" | "boleto";
+export type Ordem = { campo: CampoOrdem; sentido: "asc" | "desc" };
+export const ORDEM_PADRAO: Ordem = { campo: "saida", sentido: "desc" };
+const CAMPOS_ORDEM: CampoOrdem[] = ["cliente", "saida", "tempo", "motivo", "csm", "vendedor", "boleto"];
+
+export function ordemParaTexto(o: Ordem) {
+  return `${o.campo}-${o.sentido}`;
+}
+
+export function ordemDoTexto(texto: string | null): Ordem {
+  const [campo, sentido] = (texto ?? "").split("-");
+  if (CAMPOS_ORDEM.includes(campo as CampoOrdem) && (sentido === "asc" || sentido === "desc")) {
+    return { campo: campo as CampoOrdem, sentido };
+  }
+  return ORDEM_PADRAO;
+}
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+// Vazio / sem boleto / sem motivo da lista vão para o fim nos dois sentidos;
+// empate = saída mais recente primeiro.
+export function ordenarRegistros(registros: RegistroChurn[], ordem: Ordem, motivos: string[]) {
+  const valor = (r: RegistroChurn): string | number | null => {
+    switch (ordem.campo) {
+      case "cliente": return semAcento(r.nome);
+      case "saida": return r.data_saida_iso || null;
+      case "tempo": return r.meses_casa;
+      case "motivo": return motivos.includes(categoriaMotivo(r, motivos)) ? semAcento(categoriaMotivo(r, motivos)) : null;
+      case "csm": return r.csm ? semAcento(r.csm) : null;
+      case "vendedor": return r.vendedor ? semAcento(r.vendedor) : null;
+      case "boleto": return r.boleto_valor ?? null;
+    }
+  };
+  const fator = ordem.sentido === "asc" ? 1 : -1;
+  return [...registros].sort((a, b) => {
+    const va = valor(a);
+    const vb = valor(b);
+    if (va === null || vb === null) {
+      if (va !== vb) return va === null ? 1 : -1;
+    } else if (va !== vb) {
+      const c = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), "pt-BR");
+      if (c) return c * fator;
+    }
+    return b.data_saida_iso.localeCompare(a.data_saida_iso);
+  });
+}
+
+// Nome do Excel com o período (e "_filtrado" se há filtro além do período).
+export function nomeArquivoExcel(periodo: Periodo, filtrado: boolean) {
+  const base = !periodo.de || !periodo.ate ? "churns_tudo"
+    : periodo.de === periodo.ate ? `churns_${periodo.de}` : `churns_${periodo.de}_a_${periodo.ate}`;
+  return `${base}${filtrado ? "_filtrado" : ""}.xlsx`;
+}
+
+// Textos livres do registro para a linha expansível (só os preenchidos).
+export function detalhesDoRegistro(r: RegistroChurn): { rotulo: string; texto: string }[] {
+  return ([
+    ["Detalhe do motivo", r.motivo_detalhe ?? ""],
+    ["Motivo Cliente", r.motivo_cliente],
+    ["Motivo CSM", r.motivo_csm],
+    ["Motivo Financeiro", r.motivo_financeiro],
+    ["Motivo Comercial", r.motivo_comercial],
+  ] as [string, string][])
+    .filter(([, texto]) => texto && texto.trim())
+    .map(([rotulo, texto]) => ({ rotulo, texto: texto.trim() }));
+}

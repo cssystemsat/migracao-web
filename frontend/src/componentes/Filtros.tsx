@@ -36,15 +36,43 @@ export function Chip({ ativo, onClick, children, className }: {
   );
 }
 
+// Opção = texto (valor e rótulo iguais) ou { valor, rotulo } (ex.: "Ana (12)").
+export type OpcaoSelect = string | { valor: string; rotulo: string };
+
 export function SelectFiltro({ valor, aoMudar, opcoes, placeholder, rotuloAcessivel }: {
-  valor: string; aoMudar: (v: string) => void; opcoes: string[]; placeholder: string; rotuloAcessivel?: string;
+  valor: string; aoMudar: (v: string) => void; opcoes: OpcaoSelect[]; placeholder: string; rotuloAcessivel?: string;
 }) {
   return (
     <select value={valor} onChange={(e) => aoMudar(e.target.value)} aria-label={rotuloAcessivel}>
       <option value="">{placeholder}</option>
-      {opcoes.map((o) => (
-        <option key={o} value={o}>{o}</option>
-      ))}
+      {opcoes.map((o) => {
+        const { valor: v, rotulo } = typeof o === "string" ? { valor: o, rotulo: o } : o;
+        return <option key={v} value={v}>{rotulo}</option>;
+      })}
     </select>
+  );
+}
+
+// Linha "Filtros: [Rótulo: valor ×] … Limpar filtros" (.filtros-ativos de
+// static/css/ajustes-gerais.css). Some quando não há filtro ativo. Serve a
+// qualquer tela: quem usa diz o que está ativo e o que fazer ao remover.
+export type ItemFiltroAtivo = { chave: string; rotulo: string; valor: string };
+
+export function FiltrosAtivos({ itens, aoRemover, aoLimpar }: {
+  itens: ItemFiltroAtivo[]; aoRemover: (chave: string) => void; aoLimpar: () => void;
+}) {
+  if (!itens.length) return null;
+  return (
+    <div className="filtros-ativos" role="group" aria-label="Filtros ativos">
+      <span className="filtros-ativos-rotulo">Filtros:</span>
+      {itens.map((i) => (
+        <span key={i.chave} className="filtro-ativo-chip">
+          {i.rotulo}: <strong>{i.valor}</strong>
+          <button type="button" className="filtro-ativo-remover" aria-label={`Remover filtro ${i.rotulo}: ${i.valor}`}
+            title="Remover filtro" onClick={() => aoRemover(i.chave)}>×</button>
+        </span>
+      ))}
+      <button type="button" className="filtros-ativos-limpar" onClick={aoLimpar}>Limpar filtros</button>
+    </div>
   );
 }
