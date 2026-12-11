@@ -35,30 +35,6 @@
   max-width: 256px;
   text-align: center;
 }
-.logo-acesso {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  margin: 0 auto 13px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 30px;
-  background: linear-gradient(135deg, var(--azul), var(--violeta));
-  box-shadow: 0 10px 24px rgba(29, 78, 216, 0.4);
-}
-.logo-acesso::before,
-.logo-acesso::after {
-  content: "";
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  border: 2px solid rgba(99, 102, 241, 0.55);
-  animation: pulso-anel 2.6s ease-out infinite;
-}
-.logo-acesso::after { animation-delay: 1.3s; }
-
 .particulas-tech { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .particulas-tech span {
   position: absolute;
@@ -120,3 +96,346 @@
 .cartao-trocar-senha input { height: 40px; margin-bottom: var(--esp-3); }
 .cartao-trocar-senha .btn-primary { margin-top: var(--esp-2); }
 .cartao-trocar-senha .acesso-erro { margin: 0 0 var(--esp-3); }
+
+/* ---------------------------------------------------------------------------
+   Tela de login (/login-app) — redesenho de 2026-12-11 a partir do modelo
+   enviado pelo usuário: fundo azul-noite, chamada "Painel de Controle do CS"
+   à esquerda, foto do mapa/caminhão (static/login-caminhao.jpg) no meio e
+   cartão branco de acesso à direita. Logo oficial da Systemsat. A tela de
+   troca de senha continua usando .tela-acesso/.cartao-acesso acima.
+   --------------------------------------------------------------------------- */
+.login-tela {
+  --login-azul: #0b6bf2;
+  --login-azul-claro: #1e9bff;
+  --login-noite: #061634;
+  position: relative;
+  min-height: calc(100vh / var(--ui-zoom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 460px);
+  align-items: center;
+  gap: 48px;
+  padding: 48px clamp(24px, 6vw, 96px);
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(ellipse 60% 70% at 100% 0%, rgba(37, 99, 235, 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 60% at 100% 100%, rgba(96, 165, 250, 0.45) 0%, transparent 70%),
+    linear-gradient(115deg, #040d22 0%, var(--login-noite) 45%, #0a2a66 100%);
+}
+/* Faixas diagonais claras do canto direito, como no modelo. */
+.login-tela, .login-tela *, .login-tela *::before, .login-tela *::after { box-sizing: border-box; }
+.login-tela::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(120deg, transparent 72%, rgba(147, 197, 253, 0.10) 72%, rgba(147, 197, 253, 0.10) 80%, transparent 80%),
+    linear-gradient(120deg, transparent 84%, rgba(191, 219, 254, 0.16) 84%, rgba(191, 219, 254, 0.16) 92%, transparent 92%);
+  pointer-events: none;
+}
+.login-foto {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 30%;
+  width: 42%;
+  background-size: cover;
+  background-position: center 40%;
+  /* Funde a foto no fundo pelas quatro bordas. */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 85%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 12%, #000 85%, transparent 100%);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+
+.login-chamada {
+  position: relative;
+  z-index: 1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 40px;
+  max-width: 520px;
+}
+.login-marca { width: 220px; height: auto; display: block; }
+.login-titulo {
+  margin: 0;
+  font-size: clamp(2.6rem, 4.4vw, 3.9rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+}
+.login-titulo span {
+  display: inline-block;
+  font-size: 1.55em;
+  line-height: 0.95;
+  color: var(--login-azul-claro);
+}
+.login-titulo-traco {
+  display: block;
+  width: 110px;
+  height: 4px;
+  margin: 18px 0 22px;
+  border-radius: 2px;
+  background: var(--login-azul-claro);
+}
+.login-slogan {
+  margin: 0 0 36px;
+  font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+.login-slogan strong { color: var(--login-azul-claro); font-weight: 700; }
+.login-pilares {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.login-pilares li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 28px;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+}
+.login-pilares li:first-child { padding-left: 0; }
+.login-pilares li + li { border-left: 2px solid rgba(96, 165, 250, 0.55); }
+.login-pilares svg {
+  width: 42px;
+  height: 42px;
+  fill: none;
+  stroke: var(--login-azul-claro);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 8px rgba(30, 155, 255, 0.45));
+}
+.login-rodape {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+.login-rodape::after {
+  content: "";
+  flex: 1;
+  max-width: 420px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--login-azul-claro), transparent);
+}
+
+/* Cartão de acesso */
+.login-cartao {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 40px 40px 32px;
+  border-radius: 20px;
+  background: #fff;
+  color: var(--cinza-900, #0f172a);
+  box-shadow: 0 30px 80px rgba(2, 8, 30, 0.55);
+  text-align: center;
+}
+.login-cartao-icone svg {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke: var(--login-azul);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.login-boas-vindas {
+  margin: 10px 0 8px;
+  font-size: 2rem;
+  font-weight: 800;
+  color: #0b1f44;
+}
+.login-subtitulo {
+  margin: 0 0 28px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: #334155;
+}
+.login-erro {
+  margin: -12px 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 0.88rem;
+}
+.login-campo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 54px;
+  margin-bottom: 16px;
+  padding: 0 14px 0 16px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  transition: border-color .15s, box-shadow .15s;
+}
+.login-campo:focus-within {
+  border-color: var(--login-azul);
+  box-shadow: 0 0 0 3px rgba(11, 107, 242, 0.15);
+}
+.login-campo > svg {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--login-azul);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.login-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 1rem;
+  color: #0f172a;
+}
+.login-campo input::placeholder { color: #64748b; }
+.login-olho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #64748b;
+  cursor: pointer;
+}
+.login-olho:hover { background: #f1f5f9; color: #0f172a; }
+.login-olho svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.login-olho .olho-aberto { display: none; }
+.login-olho.ativo .olho-aberto { display: block; }
+.login-olho.ativo .olho-fechado { display: none; }
+.login-entrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  height: 54px;
+  margin: 8px 0 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--login-azul);
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(11, 107, 242, 0.35);
+  transition: background-color .15s, transform .15s;
+}
+.login-entrar:hover { background: #075ad0; }
+.login-entrar:active { transform: translateY(1px); }
+.login-entrar svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.login-ajuda { margin: 28px 0 0; }
+.login-ajuda summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  list-style: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--login-azul);
+  cursor: pointer;
+}
+.login-ajuda summary::-webkit-details-marker { display: none; }
+.login-ajuda summary::before,
+.login-ajuda summary::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+.login-ajuda summary svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.login-ajuda p {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #475569;
+}
+.login-cartao-marca {
+  display: block;
+  width: 170px;
+  height: auto;
+  margin: 24px auto 0;
+}
+
+/* Telas estreitas: some a foto, cartão vem primeiro, chamada enxuta embaixo. */
+@media (max-width: 1100px) {
+  .login-foto { left: 20%; width: 60%; opacity: 0.45; }
+  .login-pilares, .login-rodape { display: none; }
+}
+@media (max-width: 860px) {
+  .login-tela {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 28px;
+    padding: 28px 18px;
+  }
+  .login-foto { display: none; }
+  .login-chamada { align-self: auto; align-items: center; text-align: center; gap: 0; }
+  .login-chamada-texto { display: none; }
+  .login-marca { width: 180px; }
+  .login-cartao { width: 100%; max-width: 440px; padding: 32px 24px 26px; }
+}

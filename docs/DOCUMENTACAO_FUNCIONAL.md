@@ -1222,10 +1222,18 @@ cliente. Ligado, aparece também no Quadro da Equipe. As tarefas criadas antes d
 
 ## Minha conta / Gerenciar usuários
 
+- Tela de login (`/login-app`, redesenhada em 2026-12-11): fundo azul com a
+  chamada "Painel de Controle do CS", foto do mapa do Brasil com o caminhão e
+  cartão "Bem-vindo(a)!" à direita, com a logo oficial da Systemsat. O acesso é
+  só por usuário (não por e-mail). O olho no campo Senha mostra/oculta a senha;
+  "Precisa de ajuda?" orienta a falar com um administrador, que redefine a
+  senha ou cria o usuário. No celular aparecem só a logo e o cartão. No
+  primeiro acesso do sistema (banco sem usuários) o mesmo cartão pede o
+  usuário administrador e a confirmação da senha.
 - Perfil do próprio usuário (nome, foto, telefone, aniversário), troca de
   senha, tema claro/escuro.
 - Senha definida ou restaurada por um admin é provisória. Ao entrar com ela,
-  a pessoa cai na tela "Alterar senha" (mesmo fundo do login) e só acessa a
+  a pessoa cai na tela "Alterar senha" (fundo escuro com grade, o do login antigo) e só acessa a
   plataforma depois de definir uma senha nova (mínimo 4 caracteres, diferente
   da provisória). A seta de voltar sai e retorna ao login.
 - Perfis de acesso: `adm`, `analista`, `visualizacao`.
