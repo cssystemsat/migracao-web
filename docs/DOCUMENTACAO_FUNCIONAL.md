@@ -25,9 +25,13 @@
   continua mostrando todas as fases.
 - **CRM → NPS** (`/crm/nps`): avaliações da Wootric do período escolhido
   (último mês = 30 dias, últimos 3 meses = 90, último ano = 365; padrão:
-  último mês), mais recentes primeiro. Cartões de NPS, Detratores (0-6),
-  Passivos (7-8) e Promotores (9-10), com a variação em relação ao período
-  anterior de mesmo tamanho
+  último mês), mais recentes primeiro. Desde 2026-12-11 também
+  **Personalizado** (datas De/Até no calendário de Brasília, os dois dias
+  inclusive; carrega ao clicar em Aplicar, sugere os últimos 30 dias) e
+  **Todo o histórico** (todas as notas registradas na base). Cartões de NPS,
+  Detratores (0-6), Passivos (7-8) e Promotores (9-10), com a variação em
+  relação ao período anterior de mesmo tamanho (no personalizado, os dias
+  imediatamente antes do De; em Todo o histórico não há comparação)
   (NPS em pontos, os demais em pontos percentuais). Os cartões também
   filtram a lista: Detratores/Passivos/Promotores mostram só aquela
   categoria, e NPS (ou clicar de novo no ativo) volta pra todas. Cada avaliação mostra

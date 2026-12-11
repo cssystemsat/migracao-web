@@ -2,6 +2,15 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-11-nps-periodo-personalizado",
+      "data": "2026-12-11",
+      "titulo": "NPS: período personalizado e todo o histórico",
+      "itens": [
+        "Na aba CRM → NPS, além de Último mês, Últimos 3 meses e Último ano, agora há \"Personalizado\": escolha as datas De e Até e clique em Aplicar. Os cartões comparam com o mesmo número de dias logo antes.",
+        "\"Todo o histórico\" mostra todas as notas de NPS já registradas, com o NPS geral."
+      ]
+    },
+    {
       "id": "2026-12-11-churn-redesenho",
       "data": "2026-12-11",
       "titulo": "CRM → Churn: filtros, gráficos, indicadores e tabela novos",

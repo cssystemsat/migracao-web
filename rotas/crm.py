@@ -583,9 +583,25 @@ def exportar_churn():
 
 @bp.route("/api/nps", methods=["GET"])
 def painel_nps():
-    """Página CRM → NPS: avaliações da Wootric dos últimos `dias` (padrão 30)
-    + métricas do período e do anterior. Mesmo racional da Ficha: lê só da
-    tabela local e dispara a sincronização em segundo plano, sem esperar."""
+    """Página CRM → NPS: avaliações da Wootric do período + métricas do
+    período e do anterior. Período: `dias` (padrão 30), ou `de`/`ate`
+    (AAAA-MM-DD, personalizado), ou `periodo=tudo` (todas as notas). Mesmo
+    racional da Ficha: lê só da tabela local e dispara a sincronização em
+    segundo plano, sem esperar."""
+    if request.args.get("periodo") == "tudo":
+        _disparar_sync_wootric_em_segundo_plano()
+        return jsonify(ok=True, **wootric_sql.painel_nps(tudo=True))
+    de_txt, ate_txt = request.args.get("de"), request.args.get("ate")
+    if de_txt or ate_txt:
+        try:
+            de = date.fromisoformat(de_txt or "")
+            ate = date.fromisoformat(ate_txt or "")
+        except ValueError:
+            return jsonify(ok=False, error="Informe as duas datas do período."), 400
+        if de > ate:
+            return jsonify(ok=False, error="A data inicial é depois da data final."), 400
+        _disparar_sync_wootric_em_segundo_plano()
+        return jsonify(ok=True, **wootric_sql.painel_nps(de=de, ate=ate))
     try:
         dias = min(max(int(request.args.get("dias") or 30), 1), 365)
     except ValueError:

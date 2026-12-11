@@ -1,15 +1,41 @@
 // --- CRM → NPS (avaliações da Wootric do período escolhido) ---
 // Lê /api/nps (tabela local wootric_avaliacoes; a sincronização com a
 // Wootric roda em segundo plano no servidor). Período: último mês (30 dias),
-// últimos 3 meses (90) ou último ano (365). Variação dos cartões = período
-// atual menos o período anterior de mesmo tamanho. Clicar numa avaliação de
-// cliente cadastrado abre a Ficha dele.
+// últimos 3 meses (90), último ano (365), personalizado (De/Até, datas de
+// Brasília) ou todo o histórico (todas as notas, 2026-12-11). Variação dos
+// cartões = período atual menos o período anterior de mesmo tamanho (no
+// histórico inteiro não há comparação). Clicar numa avaliação de cliente
+// cadastrado abre a Ficha dele.
 const NPS_PERIODOS = {
   30: { titulo: "do último mês", anterior: "ao mês anterior" },
   90: { titulo: "dos últimos 3 meses", anterior: "aos 3 meses anteriores" },
   365: { titulo: "do último ano", anterior: "ao ano anterior" },
+  tudo: { titulo: "de todo o histórico", anterior: "" },
 };
-let npsDias = 30;
+let npsPeriodo = "30"; // "30" | "90" | "365" | "personalizado" | "tudo"
+let npsDe = "";        // AAAA-MM-DD do personalizado já aplicado
+let npsAte = "";
+
+function npsDataBR(iso) {
+  const [a, m, d] = iso.split("-");
+  return `${d}/${m}/${a}`;
+}
+
+function npsTextosPeriodo() {
+  if (npsPeriodo === "personalizado") {
+    return {
+      titulo: npsDe === npsAte ? `de ${npsDataBR(npsDe)}` : `de ${npsDataBR(npsDe)} a ${npsDataBR(npsAte)}`,
+      anterior: "ao período anterior de mesmo tamanho",
+    };
+  }
+  return NPS_PERIODOS[npsPeriodo];
+}
+
+function npsUrlPeriodo() {
+  if (npsPeriodo === "tudo") return "/api/nps?periodo=tudo";
+  if (npsPeriodo === "personalizado") return `/api/nps?de=${npsDe}&ate=${npsAte}`;
+  return `/api/nps?dias=${npsPeriodo}`;
+}
 let npsSeq = 0; // descarta resposta atrasada quando o período muda no meio
 // Filtro pelos cartões de cima: "nps" = todas; senão só aquela categoria.
 // Roda no navegador sobre a lista já carregada (troca na hora).
@@ -42,7 +68,7 @@ function npsPintarVariacao(elemento, delta, sufixo, melhorSeSobe) {
   }
   const sobe = arredondado > 0;
   elemento.textContent = `${sobe ? "↗ +" : "↘ "}${npsFormatarNumero(arredondado)}${sufixo}`;
-  elemento.title = `Comparado ${NPS_PERIODOS[npsDias].anterior}`;
+  elemento.title = `Comparado ${npsTextosPeriodo().anterior}`;
   if (melhorSeSobe === null) elemento.classList.add("nps-variacao-neutra");
   else elemento.classList.add(sobe === melhorSeSobe ? "nps-variacao-boa" : "nps-variacao-ruim");
 }
@@ -189,7 +215,7 @@ function npsRenderizarLista() {
   lista.innerHTML = "";
   if (!visiveis.length) {
     const rotulo = { nps: "", detratores: "de detratores ", passivos: "de passivos ", promotores: "de promotores " }[npsFiltro];
-    lista.appendChild(construirFichaHistoricoVazio(`Nenhuma avaliação ${rotulo}${NPS_PERIODOS[npsDias].titulo}`, ""));
+    lista.appendChild(construirFichaHistoricoVazio(`Nenhuma avaliação ${rotulo}${npsTextosPeriodo().titulo}`, ""));
     return;
   }
   visiveis.forEach((a) => lista.appendChild(npsConstruirItem(a)));
@@ -203,28 +229,67 @@ document.querySelectorAll("#tela-nps-crm .nps-cartao").forEach((cartao) => {
   });
 });
 
+function npsMarcarBotaoPeriodo(periodo) {
+  document.querySelectorAll("#tela-nps-crm .nps-periodo-btn").forEach((b) => {
+    const ativo = b.dataset.periodo === periodo;
+    b.classList.toggle("ativo", ativo);
+    b.setAttribute("aria-pressed", String(ativo));
+  });
+  el("nps-periodo-personalizado").classList.toggle("hidden", periodo !== "personalizado");
+}
+
+function npsDataLocalISO(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 document.querySelectorAll("#tela-nps-crm .nps-periodo-btn").forEach((botao) => {
   botao.addEventListener("click", () => {
-    const dias = Number(botao.dataset.dias);
-    if (dias === npsDias) return;
-    npsDias = dias;
+    const periodo = botao.dataset.periodo;
+    if (periodo === "personalizado") {
+      // Só abre as datas; carrega no "Aplicar". Sugere os últimos 30 dias.
+      npsMarcarBotaoPeriodo("personalizado");
+      if (!el("nps-de").value || !el("nps-ate").value) {
+        const hoje = new Date();
+        el("nps-ate").value = npsDataLocalISO(hoje);
+        el("nps-de").value = npsDataLocalISO(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 30));
+      }
+      el("nps-de").focus();
+      return;
+    }
+    if (periodo === npsPeriodo) {
+      npsMarcarBotaoPeriodo(periodo);
+      return;
+    }
+    npsPeriodo = periodo;
     carregarNpsCrm();
   });
+});
+
+el("nps-periodo-personalizado").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const de = el("nps-de").value, ate = el("nps-ate").value;
+  const erro = el("nps-erro");
+  if (!de || !ate) return;
+  if (de > ate) {
+    erro.textContent = "A data inicial é depois da data final.";
+    erro.classList.remove("hidden");
+    return;
+  }
+  npsPeriodo = "personalizado";
+  npsDe = de;
+  npsAte = ate;
+  carregarNpsCrm();
 });
 
 async function carregarNpsCrm() {
   const seq = ++npsSeq;
   const erro = el("nps-erro");
   erro.classList.add("hidden");
-  el("nps-titulo").textContent = `Avaliações NPS ${NPS_PERIODOS[npsDias].titulo}`;
-  document.querySelectorAll("#tela-nps-crm .nps-periodo-btn").forEach((b) => {
-    const ativo = Number(b.dataset.dias) === npsDias;
-    b.classList.toggle("ativo", ativo);
-    b.setAttribute("aria-pressed", String(ativo));
-  });
+  el("nps-titulo").textContent = `Avaliações NPS ${npsTextosPeriodo().titulo}`;
+  npsMarcarBotaoPeriodo(npsPeriodo);
   el("nps-subtitulo").textContent = "Carregando...";
   try {
-    const data = await parseJsonResponse(await fetch(`/api/nps?dias=${npsDias}`));
+    const data = await parseJsonResponse(await fetch(npsUrlPeriodo()));
     if (seq !== npsSeq) return;
     if (!data.ok) throw new Error(data.error || "Falha ao carregar as avaliações de NPS.");
     npsAvaliacoes = data.avaliacoes || [];

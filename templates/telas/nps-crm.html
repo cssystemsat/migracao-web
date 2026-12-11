@@ -5,10 +5,19 @@
               <h2 class="nps-titulo" id="nps-titulo">Avaliações NPS do último mês</h2>
               <p class="nps-subtitulo" id="nps-subtitulo">Carregando...</p>
             </div>
-            <div class="nps-periodo" role="group" aria-label="Período das avaliações">
-              <button type="button" class="nps-periodo-btn ativo" data-dias="30" aria-pressed="true">Último mês</button>
-              <button type="button" class="nps-periodo-btn" data-dias="90" aria-pressed="false">Últimos 3 meses</button>
-              <button type="button" class="nps-periodo-btn" data-dias="365" aria-pressed="false">Último ano</button>
+            <div class="nps-periodo-area">
+              <div class="nps-periodo" role="group" aria-label="Período das avaliações">
+                <button type="button" class="nps-periodo-btn ativo" data-periodo="30" aria-pressed="true">Último mês</button>
+                <button type="button" class="nps-periodo-btn" data-periodo="90" aria-pressed="false">Últimos 3 meses</button>
+                <button type="button" class="nps-periodo-btn" data-periodo="365" aria-pressed="false">Último ano</button>
+                <button type="button" class="nps-periodo-btn" data-periodo="personalizado" aria-pressed="false">Personalizado</button>
+                <button type="button" class="nps-periodo-btn" data-periodo="tudo" aria-pressed="false">Todo o histórico</button>
+              </div>
+              <form class="nps-periodo-personalizado hidden" id="nps-periodo-personalizado">
+                <label>De <input type="date" id="nps-de" required></label>
+                <label>Até <input type="date" id="nps-ate" required></label>
+                <button type="submit" class="btn-primary">Aplicar</button>
+              </form>
             </div>
           </div>
           <div class="nps-cartoes">

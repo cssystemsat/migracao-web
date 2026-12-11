@@ -3,11 +3,14 @@ models.WootricAvaliacao / wootric_api.py). A Ficha lê só daqui — nunca
 chama a API da Wootric na hora de abrir a tela; quem alimenta a tabela é a
 sincronização incremental (ver sincronizar_avaliacoes_wootric em app.py)."""
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, or_
 
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, WootricAvaliacao
+
+FUSO_BR = ZoneInfo("America/Sao_Paulo")
 
 
 def _avaliacao_para_dict(a):
@@ -126,30 +129,48 @@ def _metricas_nps(scores):
     }
 
 
-def painel_nps(dias=30, agora=None):
-    """Avaliações dos últimos `dias` (mais recentes primeiro) + métricas do
-    período e do período anterior de mesmo tamanho (pras variações dos
-    cartões). Cada avaliação vem com o cliente do app (nome, idcentral pra
-    abrir a Ficha, CSM) e a avaliação anterior do mesmo e-mail, se houver.
+def _inicio_do_dia_br_em_utc(dia):
+    """Meia-noite de `dia` (date) no horário de Brasília, em UTC sem fuso —
+    o mesmo formato de `criado_em_wootric`."""
+    local = datetime(dia.year, dia.month, dia.day, tzinfo=FUSO_BR)
+    return local.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def painel_nps(dias=30, agora=None, de=None, ate=None, tudo=False):
+    """Avaliações do período (mais recentes primeiro) + métricas do período e
+    do período anterior de mesmo tamanho (pras variações dos cartões). Cada
+    avaliação vem com o cliente do app (nome, idcentral pra abrir a Ficha,
+    CSM) e a avaliação anterior do mesmo e-mail, se houver.
+
+    Período (2026-12-11): últimos `dias`; ou personalizado `de`..`ate`
+    (datas do calendário de Brasília, os dois dias inclusive); ou `tudo`
+    (todas as notas registradas — sem período anterior pra comparar).
 
     Poucas consultas no total (não 1 por avaliação): o banco de produção
     fica longe de quem testa local, e cada ida e volta pesa."""
     agora = agora or datetime.now(timezone.utc).replace(tzinfo=None)
-    inicio = agora - timedelta(days=dias)
-    inicio_anterior = inicio - timedelta(days=dias)
+    criado = WootricAvaliacao.criado_em_wootric
+    if tudo:
+        filtro_atual, filtro_anterior = [], None
+    elif de and ate:
+        inicio = _inicio_do_dia_br_em_utc(de)
+        fim = _inicio_do_dia_br_em_utc(ate + timedelta(days=1))  # exclusivo
+        filtro_atual = [criado >= inicio, criado < fim]
+        filtro_anterior = [criado >= inicio - (fim - inicio), criado < inicio]
+    else:
+        inicio = agora - timedelta(days=dias)
+        filtro_atual = [criado >= inicio, criado <= agora]
+        filtro_anterior = [criado >= inicio - timedelta(days=dias), criado < inicio]
     with obter_sessao_leitura() as sessao:
         atuais = (
             sessao.query(WootricAvaliacao)
-            .filter(WootricAvaliacao.criado_em_wootric >= inicio, WootricAvaliacao.criado_em_wootric <= agora)
-            .order_by(WootricAvaliacao.criado_em_wootric.desc())
+            .filter(*filtro_atual)
+            .order_by(criado.desc())
             .all()
         )
         scores_anteriores = [
-            score for (score,) in sessao.query(WootricAvaliacao.score).filter(
-                WootricAvaliacao.criado_em_wootric >= inicio_anterior,
-                WootricAvaliacao.criado_em_wootric < inicio,
-            )
-        ]
+            score for (score,) in sessao.query(WootricAvaliacao.score).filter(*filtro_anterior)
+        ] if filtro_anterior is not None else []
 
         # Histórico por e-mail (pra "avaliação anterior").
         emails = {a.email for a in atuais if a.email}
@@ -197,6 +218,12 @@ def painel_nps(dias=30, agora=None):
             })
 
     atual = _metricas_nps([a["score"] for a in avaliacoes])
-    anterior = _metricas_nps(scores_anteriores)
-    return {"dias": dias, "atual": atual, "anterior": anterior, "avaliacoes": avaliacoes}
+    anterior = _metricas_nps(scores_anteriores) if filtro_anterior is not None else None
+    return {
+        "dias": None if (tudo or (de and ate)) else dias,
+        "de": de.isoformat() if (de and ate and not tudo) else None,
+        "ate": ate.isoformat() if (de and ate and not tudo) else None,
+        "tudo": bool(tudo),
+        "atual": atual, "anterior": anterior, "avaliacoes": avaliacoes,
+    }
 
