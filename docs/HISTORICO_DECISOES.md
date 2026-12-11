@@ -2879,3 +2879,21 @@ com "vence amanhã" / "vence em X dias". Escolha de implementação: "semana" =
 próximos 7 dias corridos (não "até domingo"), para o painel não esvaziar na
 sexta. `dias` fica negativo nas futuras, e a ordenação existente (mais dias
 primeiro) já põe a mais próxima no topo; a API não mudou de formato.
+
+## 2026-12-11 — Nova tela de login
+
+O usuário enviou um modelo pronto da tela de login (fundo azul, "Painel de
+Controle do CS", mapa do Brasil com caminhão, cartão branco à direita) e pediu
+para trocar a logo do modelo pela oficial da Systemsat. Decisões:
+
+- Logo: os mesmos PNGs oficiais do menu lateral (`systemsat-logo-escuro.png`
+  no fundo azul, `systemsat-logo-claro.png` no cartão branco).
+- Foto: recortada do próprio modelo (`static/login-caminhao.jpg`, só mapa e
+  caminhão, sem textos nem logo) e fundida no fundo com máscara. Se chegar uma
+  foto original em resolução maior, é só trocar o arquivo.
+- Campo "Usuário", não "Usuário ou e-mail" como no modelo: o login só aceita o
+  nome de usuário.
+- "Precisa de ajuda?" abre um texto curto (falar com um administrador), porque
+  não existe recuperação de senha por e-mail.
+- A tela "Alterar senha" ficou com o visual antigo por enquanto (classes
+  `.tela-acesso`/`.cartao-acesso`); o login usa classes próprias `.login-*`.
