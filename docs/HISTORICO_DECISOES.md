@@ -1445,6 +1445,10 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   cai pra outra fase). Vale na abertura da flag e na rota de sugestão. O
   Notificar ainda não tem tela (fase futura das Flags) — vai pré-selecionar
   os acompanhantes, então segue a mesma regra.
+- **Acompanhantes automáticos ampliados (2026-12-11):** além dos supervisores
+  da fase (regra acima), entram o CSM responsável e, se o cliente estiver em
+  implantação, o implantador. Sem repetição, só usuários ativos. Substitui o
+  "menos o próprio CSM" da fase 5.
 - **Supervisão só pro cargo Supervisor (2026-12-05, pedido da usuária):**
   muda a decisão de "cargo só informativo" — agora o cargo `Supervisor` (e
   área CS) é condição pra supervisionar fases; analista não vê a seção. A
@@ -3029,3 +3033,78 @@ parágrafo acima dos KPIs era longo.
 - **Termo único "Sem motivo"** (antes "Sem categoria" no gráfico/filtro e na
   aba Churn da Ficha, "sem motivo" no aviso). Links antigos com
   `motivo=Sem categoria` continuam funcionando.
+
+## 2026-12-11 — Tabela padrão do sistema
+
+- **Um componente só** (`<Tabela>` + seção "Tabela padrão" no `base.css`),
+  no visual da tabela da Churn/Contatos: sem borda vertical, cabeçalho
+  discreto e fixo. Começa pelo React e só a Churn usa nesta etapa, sem
+  mudança para o usuário; as telas antigas seguem em `tabela-saida` até
+  migrarem.
+- **Tipos A/B/C pelo propósito da tela:** A = Lista (ordenação, filtros,
+  contagem, filtros ativos), B = Resultado/edição (só ordenação; paginação e
+  edição existentes ficam), C = Resumo (só o visual). Linha clicável, ação e
+  detalhe expansível são recursos opcionais, não tipos.
+- **Filtros fazem parte da tabela** em dois lugares: barra no topo (busca
+  geral e filtros que não são coluna, prop `ferramentas`) e funil no
+  cabeçalho da coluna (Etapa 2; o `th` já tem o espaço `extra`).
+- **Ordenação controlada por quem usa:** a tela decide onde guardar
+  (URL com `useOrdemNaUrl`, localStorage com `useOrdemLocal`). Vazio vai
+  para o fim nos dois sentidos, como já era na Churn.
+- **Churn sem `useOrdemNaUrl`:** a URL da tela já é regravada em bloco pelo
+  `filtrosParaUrl`; um segundo escritor na mesma query criaria corrida.
+- **Filtro da tela no topo, filtro da tabela na tabela:** filtro que vale
+  para a tela inteira (KPIs, gráficos e tabela) fica no topo da tela
+  (`BarraFiltros` + `FiltrosAtivos`); filtro que vale só para a tabela fica
+  em `ferramentas` ou no funil da coluna. Por isso, na Churn, só a contagem
+  foi para `ferramentas`.
+- **Funil na Churn grava no estado da tela (Etapa 2):** Motivo, CSM,
+  Vendedor e Tempo de casa passaram para o funil da coluna, mas continuam
+  filtrando a tela inteira e aparecem no `FiltrosAtivos` do topo. Cliente,
+  Fase, Persona e o novo Pendência ficam na barra.
+- **Escolha única no funil da Churn:** o estado da Churn é um valor por
+  filtro, ligado ao destaque dos gráficos, à regra da taxa e à URL. Aceitar
+  vários valores mudaria essa lógica. O componente aceita vários (padrão);
+  a Churn usa `multiplo: false` (clicar aplica e fecha).
+- **Vários valores na URL = parâmetro repetido** (`?csm=Ana&csm=Pedro`), não
+  lista com vírgula: valor com vírgula não quebra.
+- **Painel do funil em portal**, fechando ao rolar a página e ao
+  redimensionar, para não ser cortado pela moldura nem ficar solto longe do
+  cabeçalho.
+
+## 2026-12-11 — Churn: Fase com Implantação; Comercial e CSM lado a lado
+
+Pedido da usuária ao ver a tela publicada:
+
+- **"Tipo" passou a se chamar "Fase"** no gráfico, no filtro e no chip, e o
+  gráfico mostra sempre Implantação → Onboarding → Ongoing (com zero se
+  não houver). O registro pela Ficha já grava "Implantação"
+  (`fase_atual_do_cliente`); a planilha antiga não tinha essa fase, e isso
+  está numa nota do cartão. O parâmetro da URL continua `tipo=` (links
+  antigos seguem valendo).
+- **Tempo de casa e Fase empilhados ao lado do Motivo**; embaixo, em linha,
+  Persona, **Comercial e CSM em dois
+  cartões lado a lado**, no lugar do cartão único com alternância. Sai o
+  `responsavel=` da URL (link antigo com ele é simplesmente ignorado).
+
+## 2026-12-11 — Contatos na tabela padrão (Etapa 3)
+
+- **Coluna Urgência aparece sempre** (ajuste da decisão de 08/12, "linha
+  igual nas duas ordens"): para ter cabeçalho ordenável, a badge da nota
+  fica visível nos dois modos. Os chips de fatores embaixo do nome continuam
+  só quando a ordem é Urgência.
+- **Ordem "atraso" sem coluna:** o switch Tempo põe a ordem `atraso-desc`
+  (dias ÷ prazo, Nunca primeiro, empate pelo nome, igual ao backend). Não
+  há cabeçalho para ela, então nenhuma seta fica ativa e o botão Tempo fica
+  marcado. O cabeçalho **Dias** ordena pelos dias puros (o número da
+  coluna), que é outra ordem.
+- **Mesma chave `contatosOrdem` para painel e página:** a página grava
+  `campo-sentido`; o painel grava `urgencia`/`tempo`. O painel lê
+  `atraso-*` e `tempo` como Tempo e todo o resto como Urgência; a página
+  converte `urgencia`/`tempo` (valor antigo) em `urgencia-desc`/`atraso-desc`.
+- **Filtros de Contatos ficam na tabela:** valem só para ela. Busca e Status
+  na barra (`ferramentas`), Responsável e Grupo no funil, com vários valores.
+- **Adiados com vários responsáveis:** busca todos no servidor e filtra no
+  cliente pelos marcados, para a lista bater com o N, sem mudar a rota.
+- **Supervisão = tipo C** (só o visual) com a linha TOTAL pela prop
+  `linhaTotal` da `<Tabela>`.

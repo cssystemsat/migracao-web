@@ -216,14 +216,24 @@ contrário de Implantação/Migração, que olham só o processo específico).
       intervalo acha o atalho ou vira "Personalizado"). Atravessa a virada
       do ano (em janeiro, "Últimos 3 meses" = nov–jan). Padrão: Esse ano
       (até dezembro, para as saídas previstas aparecerem).
-    - **Cliente, Motivo, Tipo, CSM, vendedor e persona.** Motivo usa as
-      mesmas categorias do gráfico (os da lista, "Não informado" e "Sem
-      categoria"). As opções de Motivo, Tipo, CSM, vendedor e persona vêm
-      com a contagem no período ("Ana (12)") e só com quem tem
-      cancelamento nele; quem está selecionado continua na lista, com (0).
-      Campo vazio aparece como "Sem valor" e também é filtrável.
-    - **Tempo de casa** (faixas 0–3, 3–6, 6–12, 12–24, 24+ meses): filtro
-      sem select na barra; liga pelo gráfico e aparece nos filtros ativos.
+    - **Na barra (desde 11/12/2026, Etapa 2 da tabela padrão):** Cliente
+      (busca), Fase, Persona e **Pendência** (novo: sem motivo ou boleto da
+      Ficha, só sem motivo, só sem boleto, antigos da planilha — os mesmos
+      recortes dos links do aviso de pendências).
+    - **No funil da coluna da tabela:** **Motivo, CSM, Vendedor e Tempo de
+      casa** saíram da barra e ficam no ícone de funil do cabeçalho da
+      coluna. O painel tem busca, a lista de valores com a contagem no
+      período e "Limpar"; é escolha única: clicar num valor já aplica e
+      fecha. Esc, clique fora, rolar a página ou redimensionar fecham. O
+      funil fica preenchido quando a coluna está filtrada. O filtro do funil
+      vale para a tela inteira (KPIs, gráficos e tabela), como antes, e
+      aparece nos filtros ativos do topo.
+    - **Opções:** Motivo usa as mesmas categorias do gráfico (os da lista,
+      "Não informado" e "Sem motivo"). As opções vêm com a contagem no
+      período e só com quem tem cancelamento nele; quem está selecionado
+      continua na lista, com 0. Campo vazio aparece como "Sem valor" e
+      também é filtrável. Tempo de casa usa as faixas 0–3, 3–6, 6–12,
+      12–24, 24+ meses (também liga pelo gráfico).
     - **Filtros ativos:** linha com um chip removível por filtro diferente
       do padrão e "Limpar filtros" (volta para Esse ano, sem filtro).
     - **Na URL:** período e filtros ficam na query string
@@ -290,8 +300,12 @@ contrário de Implantação/Migração, que olham só o processo específico).
       informado" para os importados sem motivo e "Sem motivo" para os da
       Ficha ainda sem motivo da lista — o mesmo termo no gráfico, no filtro,
       nos chips, no selo da tabela, no aviso e na aba Churn da Ficha; link
-      antigo com `motivo=Sem categoria` é lido como "Sem motivo"), Tempo de casa, Tipo, Persona e
-      **Por responsável** (um cartão, alternando Comercial/CSM).
+      antigo com `motivo=Sem categoria` é lido como "Sem motivo"), Tempo de casa e **Fase** empilhados ao lado do
+      Motivo; embaixo, em linha, Persona, **Comercial** e **CSM**. Fase
+      mostra sempre Implantação, Onboarding e Ongoing, nessa ordem (o filtro
+      e o chip também se chamam "Fase"; na URL continua `tipo=`).
+      Implantação só aparece nos registros feitos pela Ficha: os antigos da
+      planilha só têm Onboarding/Ongoing.
     - **Clicar numa barra** liga o filtro dela na tela inteira (KPIs,
       tendência, tabela, outros gráficos); clicar de novo tira. Cada
       gráfico de barras ignora o próprio filtro (mostra todas as barras e
@@ -300,10 +314,10 @@ contrário de Implantação/Migração, que olham só o processo específico).
     - **Teclado:** cada gráfico é uma parada do Tab; setas, Home e End
       andam entre barras/meses; Enter ou Espaço escolhem. Abas da
       tendência com setas.
-    - A aba da tendência e a vista Comercial/CSM ficam na URL
-      (`?tendencia=taxa&responsavel=csm`), mas não contam como filtro.
+    - A aba da tendência fica na URL (`?tendencia=taxa`), mas não conta
+      como filtro.
   - **Tabela "Clientes cancelados":** contagem "N cancelamentos · M
-    previstas" acima. Colunas: Cliente (Tipo e Persona como etiquetas
+    previstas" acima. Colunas: Cliente (Fase e Persona como etiquetas
     embaixo do nome), Saída (selo "Prevista" se futura), Tempo de casa,
     Motivo, CSM, Vendedor e Boleto (R$ 0 aparece como "R$ 0,00").
     - **Selos de pendência:** "Sem motivo"/"Sem boleto" em âmbar nos
@@ -1670,15 +1684,38 @@ gravava a data do último contato na planilha (colunas K/L).
     quem registrou ou um admin edita a nota ou desfaz; os outros veem a nota;
   - "Últimos contatos": até 10 (data, quem, nota). Registro importado aparece como "Planilha antiga";
   - perfil Visualização só vê (não registra).
-- **Página CRM → Contatos:** lista de clientes ativos do mais atrasado ao
-  mais recente (Nunca primeiro, depois dias/prazo). Filtros: responsável
-  (padrão = usuário logado, se ele tem carteira), grupo, status ("Precisam de
-  contato" = amarelo, vermelho e vermelho escuro) e busca por nome/IdCentral.
-  Clicar no nome abre a Ficha.
+- **Página CRM → Contatos** (tabela padrão desde 11/12/2026, Etapa 3):
+  lista de clientes ativos (sem os adiados, que ficam em "Adiados (N)").
+  Clicar no nome abre a Ficha; o botão de contato e o Adiar de cada linha
+  funcionam sozinhos (a linha não é clicável).
+  - **Colunas:** Contato, Cliente (IdCentral embaixo; fatores da urgência
+    quando a ordem é Urgência), Urgência (badge com a nota; aparece sempre),
+    Responsáveis, Grupo, Último contato (quem/planilha embaixo), Dias, Prazo,
+    Última nota e Adiar.
+  - **Ordenação:** clicar no cabeçalho de Cliente, Urgência, Responsáveis,
+    Grupo, Último contato, Dias ou Prazo ordena (de novo inverte); vazios
+    ficam no fim. Dias ordena pelo número de dias (Nunca, sem dias, no fim).
+    O switch **Urgência | Tempo** continua (vale também para o painel do
+    Dashboard): Urgência = maior nota primeiro; Tempo = ordem por atraso
+    (dias ÷ prazo, Nunca primeiro, empate pelo nome), sem coluna — nenhum
+    cabeçalho fica marcado. Ordenando por outra coluna, nenhum botão do
+    switch fica marcado e o painel continua em Urgência. A ordem fica no
+    navegador (mesma chave de antes; a escolha antiga continua valendo).
+  - **Filtros (valem só para a tabela, ficam dentro dela):** Buscar
+    (nome/IdCentral) e Status ("Precisam de contato" = amarelo, vermelho e
+    vermelho escuro) na barra acima da tabela, com a contagem "X de Y
+    clientes ativos" e a linha de filtros ativos; **Responsável** e
+    **Grupo** no funil do cabeçalho da coluna, com vários valores (caixas
+    com a contagem, Limpar e Aplicar). Responsável padrão = usuário logado,
+    se ele tem carteira (o funil já abre marcado); "ver fila completa" do
+    painel e o clique na Supervisão chegam com os filtros aplicados.
+  - **Adiados (N):** conta os adiados com os filtros atuais. Com mais de um
+    responsável marcado, a lista do link traz só os desses responsáveis.
 - **Aba Supervisão** (na página Contatos; admin, cargo Supervisor/Gestor ou
   quem supervisiona alguma fase):
-  - uma tabela por grupo: Responsável | Carteira | % em dia | Contatados na
-    semana | % semana | % mês | Meta, com linha TOTAL;
+  - uma tabela por grupo (tabela padrão, só visual, sem ordenação):
+    Responsável | Carteira | % em dia | Contatados na semana | % semana |
+    % mês | Meta, com linha TOTAL;
   - cards de resumo por grupo e Geral; seletor das últimas 12 semanas;
   - clicar no responsável abre a lista dele naquele grupo;
   - TOTAL e Geral contam cliente distinto (cliente em implantação está em
@@ -1737,6 +1774,8 @@ gravava a data do último contato na planilha (colunas K/L).
 - **Ordenação Urgência | Tempo** (2026-12-08): controle segmentado no
   painel do Dashboard e na página Contatos; padrão Urgência; a escolha fica
   no navegador (vale para os dois). Tempo = Nunca → dias/prazo, decrescente.
+    Na página, desde 11/12/2026 o switch convive com a ordenação por coluna
+    (ver "Página CRM → Contatos").
   - **Nota de urgência (0–100)**, calculada no backend
     (`contatos_sql.urgencia_cliente`, em lote para a lista toda):
     `nota = Σ(peso × valor) / Σ(pesos dos fatores COM dado) × 100`.

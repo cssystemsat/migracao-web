@@ -150,7 +150,7 @@ describe("URL", () => {
       busca: "Alfa", csm: "Ana Souza", vendedor: "Caio", persona: "Frotista", tipo: "Onboarding", motivo: "Preço",
       tempo: "24+", pendencia: "ficha",
     };
-    const visao = { tendencia: "taxa", responsavel: "csm", ordem: { campo: "boleto", sentido: "asc" } } as const;
+    const visao = { tendencia: "taxa", ordem: { campo: "boleto", sentido: "asc" } } as const;
     for (const periodo of [periodoDoAtalho("ultimos6", HOJE), intervalo("2025-11", "2026-02"), PERIODO_TUDO]) {
       expect(filtrosDaUrl(filtrosParaUrl(periodo, filtros, visao), HOJE)).toEqual({ periodo, filtros, visao });
     }
@@ -164,7 +164,7 @@ describe("URL", () => {
     expect(filtrosDaUrl("?ordem=xpto-desc", HOJE).visao.ordem).toEqual(ORDEM_PADRAO);
     // Link antigo com o termo anterior cai no termo unificado.
     expect(filtrosDaUrl("?motivo=Sem+categoria", HOJE).filtros.motivo).toBe(SEM_MOTIVO);
-    expect(filtrosDaUrl("?tendencia=xpto&responsavel=chefe", HOJE).visao).toEqual(VISAO_PADRAO);
+    expect(filtrosDaUrl("?tendencia=xpto&responsavel=csm", HOJE).visao).toEqual(VISAO_PADRAO);
     // Visão não é filtro: não aparece nos filtros ativos.
     expect(filtrosAtivos(ano, SEM_FILTRO)).toEqual([]);
   });

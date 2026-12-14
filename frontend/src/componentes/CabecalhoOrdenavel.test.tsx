@@ -23,3 +23,13 @@ describe("CabecalhoOrdenavel", () => {
     expect(fn).toHaveBeenCalledWith("boleto", "asc");
   });
 });
+
+describe("CabecalhoOrdenavel: extra", () => {
+  it("renderiza o extra ao lado do botão, fora dele", () => {
+    render(<table><thead><tr>
+      <CabecalhoOrdenavel campo="x" rotulo="X" ativo={false} sentido="asc" aoOrdenar={vi.fn()} extra={<span>funil</span>} />
+    </tr></thead></table>);
+    expect(screen.getByRole("button", { name: /^X/ })).not.toHaveTextContent("funil");
+    expect(screen.getByText("funil").parentElement).toHaveClass("th-ordenavel-extra");
+  });
+});

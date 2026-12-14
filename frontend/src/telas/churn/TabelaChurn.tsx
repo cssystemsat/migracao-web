@@ -1,156 +1,141 @@
-import { Fragment, useState } from "react";
+import { useMemo } from "react";
 import { Botao } from "../../componentes/Botao";
-import { CabecalhoOrdenavel } from "../../componentes/CabecalhoOrdenavel";
+import { Tabela, type Coluna } from "../../componentes/Tabela";
+import type { OpcaoFiltro } from "../../componentes/tabela/filtros";
 import { podeOperar } from "../../tarefas/usuario";
 import {
-  categoriaMotivo, detalhesDoRegistro, faltaNoRegistro, formatarMoeda, importado, saidaFutura,
-  type CampoOrdem, type Ordem, type RegistroChurn,
+  categoriaMotivo, desempateChurn, detalhesDoRegistro, faltaNoRegistro, formatarMoeda, importado, saidaFutura,
+  defsFiltroChurn, valoresDeOrdem, type CampoOrdem, type ColunaFiltroChurn, type FiltrosCliente, type Ordem, type RegistroChurn,
 } from "./dados";
 
-// Tabela "Clientes cancelados" do CRM → Churn. Linha clicável abre a Ficha;
-// a seta (›/chevron) expande os detalhes sem sair da tela. Pendências viram
-// selos ("Sem motivo"/"Sem boleto"): âmbar nos registros da Ficha, cinza nos
-// importados da planilha. "Completar" aparece nas linhas da Ficha com
-// pendência, exceto para o perfil Visualização (que vê só a ›).
-
-const COLUNAS: { campo: CampoOrdem; rotulo: string; inicial: "asc" | "desc"; className?: string }[] = [
-  { campo: "cliente", rotulo: "Cliente", inicial: "asc" },
-  { campo: "saida", rotulo: "Saída", inicial: "desc" },
-  { campo: "tempo", rotulo: "Tempo de casa", inicial: "desc", className: "num" },
-  { campo: "motivo", rotulo: "Motivo", inicial: "asc" },
-  { campo: "csm", rotulo: "CSM", inicial: "asc" },
-  { campo: "vendedor", rotulo: "Vendedor", inicial: "asc" },
-  { campo: "boleto", rotulo: "Boleto", inicial: "desc", className: "num" },
-];
+// Tabela "Clientes cancelados" do CRM → Churn, sobre a <Tabela> padrão.
+// Linha clicável abre a Ficha; a seta expande os detalhes sem sair da tela.
+// Pendências viram selos ("Sem motivo"/"Sem boleto"): âmbar nos registros da
+// Ficha, cinza nos importados da planilha. "Completar" aparece nas linhas da
+// Ficha com pendência, exceto para o perfil Visualização (que vê só a ›).
+// A ordem fica na URL pelo fluxo da TelaChurn (filtrosParaUrl). Só a
+// contagem vai em `ferramentas`: os filtros da Churn valem para a tela
+// inteira (KPIs, gráficos e tabela) e ficam no topo da tela.
 
 const plural = (n: number, um: string, varios: string) => `${n.toLocaleString("pt-BR")} ${n === 1 ? um : varios}`;
 
 function Selo({ texto, historico }: { texto: string; historico: boolean }) {
-  return <span className={`selo-churn ${historico ? "selo-churn-historico" : "selo-churn-pendente"}`}>{texto}</span>;
+  return (
+    <span className={`selo ${historico ? "selo-neutro selo-churn-historico" : "selo-alerta selo-churn-pendente"}`}>{texto}</span>
+  );
 }
 
 export function TabelaChurn({
-  registros, motivos, hoje, ordem, aoOrdenar,
+  registros, motivos, hoje, ordem, aoOrdenar, filtros, aoMudarFiltro, opcoesFiltro,
 }: {
   registros: RegistroChurn[];
   motivos: string[];
   hoje: Date;
   ordem: Ordem;
   aoOrdenar: (o: Ordem) => void;
+  filtros: FiltrosCliente;
+  aoMudarFiltro: (chave: ColunaFiltroChurn, valor: string) => void;
+  opcoesFiltro: Record<ColunaFiltroChurn, OpcaoFiltro[]>;
 }) {
-  const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const operar = podeOperar();
   const previstas = registros.filter((r) => saidaFutura(r, hoje)).length;
   const efetivas = registros.length - previstas;
 
-  const alternar = (id: string) =>
-    setAbertos((s) => {
-      const novo = new Set(s);
-      if (novo.has(id)) novo.delete(id); else novo.add(id);
-      return novo;
-    });
+  const colunas = useMemo((): Coluna<RegistroChurn>[] => {
+    const v = valoresDeOrdem(motivos);
+    const defs = defsFiltroChurn(motivos);
+    const filtro = (chave: ColunaFiltroChurn) => ({ ...defs[chave], opcoes: opcoesFiltro[chave] });
+    return [
+      {
+        id: "cliente", rotulo: "Cliente", valor: v.cliente, sentidoInicial: "asc",
+        celula: (r) => (
+          <>
+            <div className="churn-cliente-nome">{r.nome}</div>
+            {(r.tipo || r.persona) && (
+              <div className="churn-etiquetas">
+                {r.tipo && <span className="churn-etiqueta">{r.tipo}</span>}
+                {r.persona && <span className="churn-etiqueta">{r.persona}</span>}
+              </div>
+            )}
+          </>
+        ),
+      },
+      {
+        id: "saida", rotulo: "Saída", valor: v.saida, sentidoInicial: "desc", className: "churn-col-data",
+        celula: (r) => (
+          <>
+            {r.data_saida || "—"}
+            {saidaFutura(r, hoje) && <> <span className="selo selo-info selo-churn-prevista">Prevista</span></>}
+          </>
+        ),
+      },
+      { id: "tempo", rotulo: "Tempo de casa", valor: v.tempo, sentidoInicial: "desc", num: true, filtro: filtro("tempo"),
+        celula: (r) => plural(r.meses_casa, "mês", "meses") },
+      {
+        id: "motivo", rotulo: "Motivo", valor: v.motivo, sentidoInicial: "asc", filtro: filtro("motivo"),
+        celula: (r) => {
+          const historico = importado(r);
+          const categoria = categoriaMotivo(r, motivos);
+          return faltaNoRegistro(r, motivos).includes("motivo")
+            ? <Selo texto={historico ? "Não informado" : categoria} historico={historico} />
+            : categoria;
+        },
+      },
+      { id: "csm", rotulo: "CSM", valor: v.csm, sentidoInicial: "asc", filtro: filtro("csm"), celula: (r) => r.csm || "—" },
+      { id: "vendedor", rotulo: "Vendedor", valor: v.vendedor, sentidoInicial: "asc", filtro: filtro("vendedor"),
+        celula: (r) => r.vendedor || "—" },
+      {
+        id: "boleto", rotulo: "Boleto", valor: v.boleto, sentidoInicial: "desc", num: true,
+        celula: (r) => (r.boleto_valor != null
+          ? formatarMoeda(r.boleto_valor)
+          : <Selo texto="Sem boleto" historico={importado(r)} />),
+      },
+    ] satisfies (Coluna<RegistroChurn> & { id: CampoOrdem })[];
+  }, [motivos, hoje, opcoesFiltro]);
 
   return (
-    <>
-      <p className="churn-tabela-contagem" aria-live="polite">
-        {plural(efetivas, "cancelamento", "cancelamentos")}
-        {previstas > 0 && ` · ${plural(previstas, "prevista", "previstas")}`}
-      </p>
-      <div className="churn-tabela-wrap">
-        <table className="tabela-saida churn-tabela">
-          <thead>
-            <tr>
-              <th className="churn-col-expandir"><span className="sr-only">Detalhes</span></th>
-              {COLUNAS.map((c) => (
-                <CabecalhoOrdenavel key={c.campo} campo={c.campo} rotulo={c.rotulo} className={c.className}
-                  ativo={ordem.campo === c.campo} sentido={ordem.sentido} sentidoInicial={c.inicial}
-                  aoOrdenar={(campo, sentido) => aoOrdenar({ campo, sentido })} />
-              ))}
-              <th className="churn-col-acao"><span className="sr-only">Ação</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {registros.map((r) => {
-              const id = String(r.id);
-              const aberto = abertos.has(id);
-              const historico = importado(r);
-              const falta = faltaNoRegistro(r, motivos);
-              const categoria = categoriaMotivo(r, motivos);
-              const detalhes = detalhesDoRegistro(r);
-              const idDetalhe = `churn-detalhe-${id}`;
-              const abrirFicha = () => window.irParaFicha?.(r.idcentral);
-              return (
-                <Fragment key={id}>
-                  <tr className={`linha-clicavel${aberto ? " aberta" : ""}`} tabIndex={0}
-                    title="Abrir a Ficha do cliente" onClick={abrirFicha}
-                    onKeyDown={(e) => { if (e.key === "Enter" && e.target === e.currentTarget) abrirFicha(); }}>
-                    <td className="churn-col-expandir">
-                      <button type="button" className="churn-expandir" aria-expanded={aberto} aria-controls={idDetalhe}
-                        aria-label={`${aberto ? "Recolher" : "Ver"} detalhes de ${r.nome}`}
-                        onClick={(e) => { e.stopPropagation(); alternar(id); }}
-                        onKeyDown={(e) => e.stopPropagation()}>
-                        <span aria-hidden="true">{aberto ? "▾" : "▸"}</span>
-                      </button>
-                    </td>
-                    <td>
-                      <div className="churn-cliente-nome">{r.nome}</div>
-                      {(r.tipo || r.persona) && (
-                        <div className="churn-etiquetas">
-                          {r.tipo && <span className="churn-etiqueta">{r.tipo}</span>}
-                          {r.persona && <span className="churn-etiqueta">{r.persona}</span>}
-                        </div>
-                      )}
-                    </td>
-                    <td className="churn-col-data">
-                      {r.data_saida || "—"}
-                      {saidaFutura(r, hoje) && <> <span className="selo-churn selo-churn-prevista">Prevista</span></>}
-                    </td>
-                    <td className="num">{plural(r.meses_casa, "mês", "meses")}</td>
-                    <td>
-                      {falta.includes("motivo")
-                        ? <Selo texto={historico ? "Não informado" : categoria} historico={historico} />
-                        : categoria}
-                    </td>
-                    <td>{r.csm || "—"}</td>
-                    <td>{r.vendedor || "—"}</td>
-                    <td className="num">
-                      {r.boleto_valor != null ? formatarMoeda(r.boleto_valor) : <Selo texto="Sem boleto" historico={historico} />}
-                    </td>
-                    <td className="churn-col-acao">
-                      {!historico && falta.length > 0 && operar ? (
-                        <Botao papel="secondary" tamanho="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            window.abrirCaminhoApp?.(`/cliente/${encodeURIComponent(r.idcentral)}/churn`);
-                          }}
-                          onKeyDown={(e) => e.stopPropagation()}>
-                          Completar
-                        </Botao>
-                      ) : <span className="churn-linha-seta" aria-hidden="true">›</span>}
-                    </td>
-                  </tr>
-                  {aberto && (
-                    <tr className="churn-detalhe" id={idDetalhe}>
-                      <td />
-                      <td colSpan={COLUNAS.length + 1}>
-                        <dl className="churn-detalhe-lista">
-                          <div><dt>Entrada</dt><dd>{r.data_entrada || "—"}</dd></div>
-                          <div><dt>Registrado por</dt><dd>{r.registrado_por || "—"}</dd></div>
-                          {detalhes.map((d) => <div key={d.rotulo}><dt>{d.rotulo}</dt><dd>{d.texto}</dd></div>)}
-                        </dl>
-                        {!detalhes.length && <p className="churn-detalhe-vazio">Sem detalhes registrados.</p>}
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
-        </table>
-        {!registros.length && (
-          <p className="placeholder">Nenhum cancelamento encontrado para os filtros atuais.</p>
-        )}
-      </div>
-    </>
+    <Tabela
+      linhas={registros}
+      colunas={colunas}
+      chave={(r) => String(r.id)}
+      ordem={ordem}
+      aoOrdenar={(o) => aoOrdenar(o as Ordem)}
+      desempate={desempateChurn}
+      aoClicarLinha={(r) => window.irParaFicha?.(r.idcentral)}
+      tituloLinha="Abrir a Ficha do cliente"
+      idBase="churn"
+      className="churn-tabela"
+      rotuloDetalhe={(r) => r.nome}
+      detalhe={(r) => {
+        const detalhes = detalhesDoRegistro(r);
+        return (
+          <>
+            <dl className="churn-detalhe-lista">
+              <div><dt>Entrada</dt><dd>{r.data_entrada || "—"}</dd></div>
+              <div><dt>Registrado por</dt><dd>{r.registrado_por || "—"}</dd></div>
+              {detalhes.map((d) => <div key={d.rotulo}><dt>{d.rotulo}</dt><dd>{d.texto}</dd></div>)}
+            </dl>
+            {!detalhes.length && <p className="churn-detalhe-vazio">Sem detalhes registrados.</p>}
+          </>
+        );
+      }}
+      acao={(r) => (!importado(r) && faltaNoRegistro(r, motivos).length > 0 && operar ? (
+        <Botao papel="secondary" tamanho="sm"
+          onClick={() => window.abrirCaminhoApp?.(`/cliente/${encodeURIComponent(r.idcentral)}/churn`)}>
+          Completar
+        </Botao>
+      ) : <span className="churn-linha-seta" aria-hidden="true">›</span>)}
+      filtros={{
+        valores: { motivo: [filtros.motivo], csm: [filtros.csm], vendedor: [filtros.vendedor], tempo: [filtros.tempo] },
+        aoMudar: (chave, valores) => aoMudarFiltro(chave as ColunaFiltroChurn, valores[0] ?? ""),
+      }}
+      ferramentas={
+        <p className="tabela-contagem" aria-live="polite">
+          {plural(efetivas, "cancelamento", "cancelamentos")}
+          {previstas > 0 && ` · ${plural(previstas, "prevista", "previstas")}`}
+        </p>
+      }
+      vazio="Nenhum cancelamento encontrado para os filtros atuais."
+    />
   );
 }

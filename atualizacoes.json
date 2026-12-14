@@ -2,6 +2,17 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-tabela-padrao-contatos-churn",
+      "data": "2026-12-14",
+      "titulo": "Contatos e Churn: tabelas com filtro por coluna",
+      "itens": [
+        "Contatos: a lista ganhou o visual novo de tabela, com ordenação clicando no cabeçalho de cada coluna. Responsável e Grupo agora são filtrados pelo funil no cabeçalho da coluna, e dá para marcar mais de um ao mesmo tempo.",
+        "Contatos: a coluna Urgência aparece sempre, nas duas ordens; os fatores embaixo do nome continuam só na ordem por Urgência.",
+        "Churn: Motivo, CSM, Vendedor e Tempo de casa passaram para o funil no cabeçalho da tabela e continuam filtrando a tela inteira. Novo filtro de Pendência na barra.",
+        "Flags: ao abrir uma nova flag, os acompanhantes sugeridos passam a incluir o CSM do cliente e, se o cliente estiver em implantação, o Implantador, além dos supervisores da fase."
+      ]
+    },
+    {
       "id": "2026-12-11-churn-redesenho",
       "data": "2026-12-11",
       "titulo": "CRM → Churn: filtros, gráficos, indicadores e tabela novos",

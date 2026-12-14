@@ -3,12 +3,17 @@ import { contaUrgencia, faixaUrgencia, type FatorUrgencia, type Ordem, type Urge
 // Peças da ordenação por urgência, usadas no painel do Dashboard e na página
 // Contatos.
 
-export function SwitchOrdem({ ordem, aoMudar }: { ordem: Ordem; aoMudar: (o: Ordem) => void }) {
+// marcado: qual botão aparece marcado (padrão: ordem); null = nenhum (a
+// página Contatos ordenada por outra coluna).
+export function SwitchOrdem({ ordem, aoMudar, marcado }: {
+  ordem: Ordem; aoMudar: (o: Ordem) => void; marcado?: Ordem | null;
+}) {
+  const ativo = marcado === undefined ? ordem : marcado;
   return (
     <div className="segmentado contatos-switch-ordem" role="group" aria-label="Ordenar por">
       {(["urgencia", "tempo"] as Ordem[]).map((o) => (
-        <button key={o} type="button" className={ordem === o ? "ativo" : undefined}
-          aria-pressed={ordem === o} onClick={() => aoMudar(o)}>
+        <button key={o} type="button" className={ativo === o ? "ativo" : undefined}
+          aria-pressed={ativo === o} onClick={() => aoMudar(o)}>
           {o === "urgencia" ? "Urgência" : "Tempo"}
         </button>
       ))}

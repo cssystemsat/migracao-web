@@ -1027,6 +1027,128 @@ mudar a escala, alterar só essa variável.
   React abrir telas por URL: `window.abrirCaminhoApp(caminho)`.
 - **Dados de exemplo (local):** `python -m scripts.dev.exemplos_meu_painel`.
 
+## Componente de tabela (2026-12-11)
+
+Padrão único de tabela do sistema. Começou pelo React; nesta etapa só a
+CRM → Churn usa. As telas antigas continuam com `table.tabela-saida` até
+migrarem.
+
+**Tipos de tabela** (definem o que a tela monta em volta da `<Tabela>`):
+
+- **A — Lista:** ordenação + filtros + contagem + filtros ativos. Ex.: Churn.
+- **B — Resultado/edição:** só ordenação; paginação e edição que a tela já
+  tem ficam como estão (conversores, credenciais).
+- **C — Resumo:** só o visual (tabela curta, sem ordenação nem filtros).
+
+Linha clicável, ação e detalhe expansível são **recursos opcionais** do
+componente, não tipos: qualquer tipo pode usar.
+
+**Onde fica cada filtro:** filtro que vale para a tela inteira fica no topo
+da tela (`BarraFiltros` + `FiltrosAtivos`, fora da tabela); filtro que vale
+só para a tabela fica em `ferramentas` ou no funil da coluna. Na Churn os
+filtros filtram KPIs, gráficos e tabela, então ficam no topo e só a contagem
+vai em `ferramentas`. Desde a Etapa 2, o funil das colunas da Churn grava no
+mesmo estado de filtros da tela (KPIs e gráficos acompanham) e o filtro
+aplicado aparece no `FiltrosAtivos` do topo.
+
+**Filtros da tabela — `src/componentes/tabela/filtros.ts` (2026-12-11):**
+
+- `DefFiltro<T>`: `chave` (também o parâmetro da URL), `rotulo`, `tipo`
+  (`"busca"` | `"select"`), `opcoes?` (lista `{valor, rotulo?, contagem?}`
+  ou função das linhas), `valorDaLinha?` (gera as opções com contagem e
+  `(vazio)` quando não há `opcoes`), `casa?(linha, valor)` (padrão: busca
+  procura em `valorDaLinha` sem acento e sem maiúscula; select compara),
+  `rotuloValor?` (chip de filtro ativo), `placeholder?` (busca da barra) e
+  `multiplo?` (select: padrão true).
+- Estado = `ValoresFiltro` (`Record<chave, string[]>`). Vários valores do
+  mesmo filtro = OU; filtros diferentes = E. `VALOR_VAZIO` = "(vazio)"
+  casa com campo vazio.
+- `useFiltrosTabela(defs, {url?})` → `valores`, `mudar(chave, valor|valores)`,
+  `limpar(chave?)`, `definir(valores)`, `ativos` (`ItemFiltroAtivo[]`, para o `FiltrosAtivos`)
+  e `filtrar(linhas)`. Com `url: true` lê a query ao montar e regrava com
+  `replaceState` só os parâmetros dos filtros, **um parâmetro por valor**
+  (`?csm=Ana&csm=Pedro`, lido com `getAll`). Funções puras exportadas:
+  `filtrarLinhas` (com `exceto`), `opcoesDoFiltro`, `filtrosAtivosDe`,
+  `valoresDaUrl`, `valoresParaUrl`.
+- `<BarraFiltrosTabela defs valores mudar linhas>` (em `Filtros.tsx`): monta
+  a barra com `CampoFiltro`/`SelectFiltro`; busca vira campo de texto;
+  select de vários valores acrescenta e mostra cada valor como chip.
+- **Funil por coluna:** `Coluna<T>.filtro` + prop `filtros={{valores,
+  aoMudar, linhas?}}` da `<Tabela>` (controlado, como a ordem; a tabela não
+  filtra as linhas, quem usa filtra). `FunilColuna` (`tabela/FunilColuna.tsx`)
+  vai no `extra` do cabeçalho: botão `aria-label="Filtrar <coluna>"` com
+  `aria-expanded`, preenchido em `--brand` quando filtrado. O painel
+  (`role="dialog"`) abre em **portal** no `body`, com `position: fixed`
+  ancorado no `<th>` (a moldura não corta), e tem busca, caixas com a
+  contagem, Limpar e Aplicar. Em escolha única são opções de rádio: clicar
+  aplica e fecha, sem Aplicar. Fecha com Esc e clique fora (o foco volta ao
+  funil), com a rolagem da página (rolar dentro do painel não fecha) e com
+  o redimensionamento. Contagens: `opcoes` da definição, ou contadas em
+  `filtros.linhas` (padrão: as linhas da tabela). CSS: `.tabela-funil`,
+  `.tabela-funil-painel` e afins em `base.css`.
+- **Churn:** `CAMPOS_FILTRO` cabe no tipo — `defsFiltroChurn(motivos)` deriva
+  as definições dele (escolha única) e `casaFiltroChurn(motivos)` tem a
+  regra de cada chave, a mesma que o `filtrarRegistros` usa. Estado, URL
+  (`filtrosParaUrl`), filtros ativos, taxa e gráficos continuam na
+  `TelaChurn` (sem `useFiltrosTabela`, para não haver dois escritores na
+  query). Motivo, CSM, Vendedor e Tempo de casa estão no funil, com as
+  contagens de `opcoesFunilChurn` (período, como os selects antigos);
+  Cliente, Fase, Persona e Pendência ficam na barra.
+- **Contatos (Etapa 3, 2026-12-11):** a Lista usa `useFiltrosTabela` (sem
+  URL): Busca e Status em `BarraFiltrosTabela` dentro de `ferramentas`
+  (junto com o `FiltrosAtivos`), Responsável e Grupo no funil com vários
+  valores (contagem cruzada: clientes ativos com os outros filtros). Valores
+  iniciais (usuário logado, `filtrosIniciais` do painel, clique na
+  Supervisão) entram por `definir`, que troca vários filtros de uma vez.
+  Ordem com `useOrdemLocal("contatosOrdem", …, ordemTabelaDoLegado)`.
+  `ordemDoPainel` (`telas/contatos/dados.ts`) faz o painel do Dashboard ler
+  os dois formatos da chave. "atraso" é uma ordem sem coluna: a `<Tabela>`
+  não acha a coluna e usa só o `desempate` (dias ÷ prazo, depois nome).
+  `SwitchOrdem` ganhou `marcado` (null = nenhum botão marcado) e
+  `LinkAdiados` ganhou `filtrarResponsaveis` (busca todos e filtra no
+  cliente). A Supervisão é tipo C, com `linhaTotal`.
+
+**React — `src/componentes/Tabela.tsx`** (genérico em `T`):
+
+- `Coluna<T>`: `id`, `rotulo`, `valor?` (ordena e, sem `celula`, exibe; vazio
+  vira "—"), `celula?`, `num?` (à direita), `className?`, `ordenavel?`
+  (padrão: tem `valor`), `sentidoInicial?` (datas e valores começam em `desc`).
+- Props: `linhas`, `colunas`, `chave`; `ordem` + `aoOrdenar` (controlado: quem
+  usa guarda a ordem; sem `aoOrdenar` o cabeçalho não ordena); `desempate`;
+  `aoClicarLinha` + `tituloLinha` (linha com `tabIndex=0`, Enter abre);
+  `detalhe` + `rotuloDetalhe` (coluna ▸/▾ com `aria-expanded`/`aria-controls`
+  e linha `tr.tabela-detalhe`); `acao` (última coluna; clique/teclas não
+  chegam à linha); `ferramentas` (bloco no topo da moldura: barra de filtros,
+  filtros ativos e contagem); `contagem` (`aria-live="polite"`); `vazio`;
+  `densa`; `className`; `idBase` (prefixo dos ids do detalhe); `linhaTotal`
+  (`tr.total` no fim, fora da ordenação, só com linhas).
+- Cabeçalho: `CabecalhoOrdenavel` (`th[aria-sort]` + botão). O conteúdo do
+  `th` é um flex: botão (`flex: 1`) + `extra?` à direita, reservado para o
+  funil de filtro por coluna (Etapa 2).
+- Ordenação: `src/componentes/tabela/ordenacao.ts` — `ordenarLinhas(linhas,
+  colunas, ordem, desempate)`: texto sem acento com `localeCompare` pt-BR,
+  número pela diferença, `null`/`""` no fim nos dois sentidos.
+  `ordemParaTexto`/`ordemDoTexto(texto, idsValidos, padrao)` no formato
+  `campo-sentido` (o sentido é o que vem depois do último hífen).
+- Onde guardar a ordem: `useOrdemNaUrl(param, padrao, idsValidos)` (link
+  compartilhado traz a mesma ordem; `replaceState`) ou
+  `useOrdemLocal(chave, padrao, idsValidos?, legado?)` (preferência pessoal;
+  `legado` converte um valor salvo no formato antigo). A Churn **não** usa o
+  hook: a ordem vai na URL pelo fluxo único da tela (`filtrosParaUrl`), para
+  não haver dois escritores na mesma query.
+
+**CSS — `static/css/base.css`, seção "Tabela padrão":** `.tabela-moldura`
+(sem overflow no desktop, para o cabeçalho sticky grudar no topo da página;
+rola na horizontal abaixo de 900px), `.tabela-ferramentas`, `table.tabela`
+(sem borda vertical, `thead th` sticky e discreto, `.num`, hover,
+`tr.linha-clicavel` com `:focus-visible`, `tr.tabela-detalhe`, `tr.total`),
+`.tabela-col-expandir`, `.tabela-col-acao`, `.tabela-expandir`,
+`th.th-ordenavel` + `.th-ordenavel-conteudo` + `.th-ordenavel-botao` (sem o
+estilo do navegador) + `.th-ordenavel-seta` + `.th-ordenavel-extra`,
+`.tabela-contagem`, `.tabela-vazio`, `.selo` com `.selo-info`/`-alerta`/
+`-neutro`, variante `.tabela-densa`. Tema escuro nas cores que não vêm só
+de variável (hover, selos).
+
 ## Telas React (frontend/) (2026-12-06)
 
 - **Estrutura:** `frontend/` com `package.json` próprio (Vite + React +
