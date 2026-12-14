@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
 import { Botao } from "../../componentes/Botao";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BarraFiltrosTabela, CampoFiltro, FiltrosAtivos } from "../../componentes/Filtros";
+import { Tabela, type Coluna } from "../../componentes/Tabela";
+import {
+  filtrarLinhas, useFiltrosTabela, VALOR_VAZIO, type DefFiltro, type OpcaoFiltro, type ValoresFiltro,
+} from "../../componentes/tabela/filtros";
+import { useOrdemLocal } from "../../componentes/tabela/useOrdem";
 import { BotaoAdiar, LinkAdiados } from "./Adiar";
 import { BotaoContato } from "./BotaoContato";
 import {
-  dataBr, filtrarItens, FILTROS_STATUS, gravarOrdem, GRUPOS, lerOrdem, ordenarItens, pct, ROTULO_GRUPO, rotuloSemana,
-  semanasRecentes, textoDias, type Cobertura, type Filtros, type Grupo, type ItemContato, type LinhaMetrica,
-  type Ordem,
+  CAMPOS_ORDEM_TABELA, CHAVE_ORDEM, dataBr, desempateContatos, FILTROS_STATUS, GRUPOS, modoDaOrdem, ORDEM_ATRASO,
+  ORDEM_URGENCIA, ordemTabelaDoLegado, pct, ROTULO_GRUPO, rotuloSemana, semanasRecentes, textoDias,
+  type Cobertura, type Filtros, type Grupo, type ItemContato, type LinhaMetrica, type OrdemTabelaContatos,
 } from "./dados";
 import { BadgeUrgencia, ChipsFatores, SwitchOrdem } from "./Urgencia";
 
 // Página CRM → Contatos (controle de contatos ativos, 2026-12-07).
-// Aba Lista: todos os clientes ativos, do mais atrasado ao mais recente, com o
-// botão de contato em cada linha. Aba Supervisão (supervisor/admin): métricas
-// por grupo e responsável (GET /api/contatos/cobertura).
+// Aba Lista: todos os clientes ativos na Tabela padrão (tipo A: ordenação,
+// filtros, contagem e filtros ativos), com o botão de contato e o Adiar em
+// cada linha. Os filtros valem só para a tabela: Busca e Status na barra
+// (ferramentas), Responsável e Grupo no funil das colunas. Aba Supervisão
+// (supervisor/admin): métricas por grupo e responsável (tipo C, com total).
 
 declare global {
   interface Window {
@@ -32,6 +39,35 @@ function mensagemDeErro(e: unknown) {
   return e instanceof ErroApi || e instanceof Error ? e.message : String(e);
 }
 
+const normalizar = (t: string) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+// Filtros da lista. Mesma regra do filtrarItens (dados.ts), agora com vários
+// valores em Responsável e Grupo.
+const DEF_BUSCA: DefFiltro<ItemContato> = {
+  chave: "busca", rotulo: "Buscar", tipo: "busca", placeholder: "Nome ou IdCentral…",
+  casa: (i, v) => normalizar(i.cliente).includes(normalizar(v)) || normalizar(i.idcentral).includes(normalizar(v)),
+};
+const DEF_STATUS: DefFiltro<ItemContato> = {
+  chave: "status", rotulo: "Status", tipo: "select", multiplo: false,
+  opcoes: FILTROS_STATUS.filter((s) => s.valor).map((s) => ({ valor: s.valor, rotulo: s.rotulo })),
+  casa: (i, v) => (FILTROS_STATUS.find((s) => s.valor === v)?.status ?? []).includes(i.status),
+  rotuloValor: (v) => FILTROS_STATUS.find((s) => s.valor === v)?.rotulo ?? v,
+};
+const DEF_RESPONSAVEL: DefFiltro<ItemContato> = {
+  chave: "responsavel", rotulo: "Responsável", tipo: "select",
+  casa: (i, v) => (v === VALOR_VAZIO ? !i.responsaveis.length : i.responsaveis.includes(v)),
+};
+const DEF_GRUPO: DefFiltro<ItemContato> = {
+  chave: "grupo", rotulo: "Grupo", tipo: "select",
+  casa: (i, v) => i.grupo === v, rotuloValor: (v) => ROTULO_GRUPO[v as Grupo] ?? v,
+};
+const DEFS = [DEF_BUSCA, DEF_STATUS, DEF_RESPONSAVEL, DEF_GRUPO];
+
+// Filtros do painel (filtrosIniciais) e do clique na Supervisão: um valor por chave.
+function valoresDe(f: Partial<Filtros>): ValoresFiltro {
+  return Object.fromEntries(Object.entries(f).map(([k, v]) => [k, v ? [v] : []]));
+}
+
 type Props = { filtrosIniciais?: Partial<Filtros> | null };
 
 export function TelaContatos({ filtrosIniciais }: Props) {
@@ -41,8 +77,9 @@ export function TelaContatos({ filtrosIniciais }: Props) {
   const [podeSupervisionar, setPodeSupervisionar] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [filtros, setFiltros] = useState<Filtros>({ responsavel: "", grupo: "", status: "", busca: "" });
-  const [ordem, setOrdem] = useState<Ordem>(lerOrdem);
+  const filtros = useFiltrosTabela(DEFS);
+  const [ordem, setOrdem] = useOrdemLocal<OrdemTabelaContatos["campo"]>(
+    CHAVE_ORDEM, ORDEM_URGENCIA, CAMPOS_ORDEM_TABELA, ordemTabelaDoLegado);
   const [hoje, setHoje] = useState("");
   const [tentativa, setTentativa] = useState(0);
   const [jaFiltrou, setJaFiltrou] = useState(false);
@@ -61,7 +98,7 @@ export function TelaContatos({ filtrosIniciais }: Props) {
         // recarregar depois de adiar mantém os filtros).
         if (!jaFiltrou) {
           const eu = r.eu && (r.responsaveis || []).includes(r.eu) ? r.eu : "";
-          setFiltros((f) => ({ ...f, responsavel: eu, ...(filtrosIniciais || {}) }));
+          filtros.definir(valoresDe({ responsavel: eu, ...(filtrosIniciais || {}) }));
           setJaFiltrou(true);
         }
       })
@@ -72,10 +109,9 @@ export function TelaContatos({ filtrosIniciais }: Props) {
   }, [filtrosIniciais, tentativa]);
 
   // Adiado sai da lista (volta sozinho na data); fica em "Adiados (N)".
-  const filtrados = useMemo(() => filtrarItens(itens, filtros), [itens, filtros]);
-  const visiveis = useMemo(() => ordenarItens(filtrados.filter((i) => !i.adiamento), ordem), [filtrados, ordem]);
-  const adiados = filtrados.filter((i) => i.adiamento).length;
-  const mudarOrdem = (o: Ordem) => { gravarOrdem(o); setOrdem(o); };
+  const filtrados = useMemo(() => filtros.filtrar(itens), [filtros, itens]);
+  const visiveis = useMemo(() => filtrados.filter((i) => !i.adiamento), [filtrados]);
+  const adiados = filtrados.length - visiveis.length;
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
 
   const atualizarItem = useCallback((novo: ItemContato) => {
@@ -83,7 +119,7 @@ export function TelaContatos({ filtrosIniciais }: Props) {
   }, []);
 
   const abrirListaDe = (responsavel: string, grupo: Grupo) => {
-    setFiltros({ responsavel, grupo, status: "", busca: "" });
+    filtros.definir(valoresDe({ responsavel, grupo }));
     setAba("lista");
   };
 
@@ -101,8 +137,8 @@ export function TelaContatos({ filtrosIniciais }: Props) {
         </div>
       )}
       {aba === "lista" ? (
-        <Lista itens={visiveis} total={itens.length} filtros={filtros} setFiltros={setFiltros}
-          responsaveis={responsaveis} aoMudar={atualizarItem} ordem={ordem} aoMudarOrdem={mudarOrdem}
+        <Lista itens={itens} visiveis={visiveis} filtros={filtros} responsaveis={responsaveis}
+          aoMudar={atualizarItem} ordem={ordem} aoMudarOrdem={setOrdem}
           adiados={adiados} hoje={hoje} recarregar={recarregar} />
       ) : (
         <Supervisao aoAbrirResponsavel={abrirListaDe} />
@@ -111,87 +147,104 @@ export function TelaContatos({ filtrosIniciais }: Props) {
   );
 }
 
-function Lista({ itens, total, filtros, setFiltros, responsaveis, aoMudar, ordem, aoMudarOrdem, adiados, hoje, recarregar }: {
-  itens: ItemContato[]; total: number; filtros: Filtros; setFiltros: (f: Filtros) => void;
-  responsaveis: string[]; aoMudar: (i: ItemContato) => void; ordem: Ordem; aoMudarOrdem: (o: Ordem) => void;
+function Lista({ itens, visiveis, filtros, responsaveis, aoMudar, ordem, aoMudarOrdem, adiados, hoje, recarregar }: {
+  itens: ItemContato[]; visiveis: ItemContato[]; filtros: ReturnType<typeof useFiltrosTabela<ItemContato>>;
+  responsaveis: string[]; aoMudar: (i: ItemContato) => void;
+  ordem: OrdemTabelaContatos; aoMudarOrdem: (o: OrdemTabelaContatos) => void;
   adiados: number; hoje: string; recarregar: () => void;
 }) {
-  const mudar = (campo: keyof Filtros) => (valor: string) => setFiltros({ ...filtros, [campo]: valor });
+  const { valores } = filtros;
+  const modo = modoDaOrdem(ordem);
+  const responsaveisMarcados = valores.responsavel ?? [];
+
+  // Contagem do funil: clientes ativos (sem adiados) com os outros filtros.
+  const opcoesFunil = useMemo(() => {
+    const base = itens.filter((i) => !i.adiamento);
+    const semResp = filtrarLinhas(base, DEFS, valores, "responsavel");
+    const semGrupo = filtrarLinhas(base, DEFS, valores, "grupo");
+    const resp: OpcaoFiltro[] = responsaveis.map((r) => ({
+      valor: r, contagem: semResp.filter((i) => i.responsaveis.includes(r)).length,
+    }));
+    const semNinguem = semResp.filter((i) => !i.responsaveis.length).length;
+    if (semNinguem) resp.push({ valor: VALOR_VAZIO, contagem: semNinguem });
+    const grupo: OpcaoFiltro[] = GRUPOS.map((g) => ({
+      valor: g, rotulo: ROTULO_GRUPO[g], contagem: semGrupo.filter((i) => i.grupo === g).length,
+    }));
+    return { resp, grupo };
+  }, [itens, valores, responsaveis]);
+
+  const colunas: Coluna<ItemContato>[] = [
+    { id: "contato", rotulo: "Contato", ordenavel: false, className: "contatos-col-contato",
+      celula: (i) => <BotaoContato item={i} aoMudar={aoMudar} /> },
+    {
+      id: "cliente", rotulo: "Cliente", valor: (i) => i.cliente,
+      celula: (i) => (
+        <>
+          <button type="button" className="contatos-link" onClick={() => window.irParaFicha?.(i.idcentral)}>
+            {i.cliente}
+          </button>
+          <span className="contatos-sub">{i.idcentral}</span>
+          {modo === "urgencia" && <ChipsFatores fatores={i.urgencia?.fatores || []} />}
+        </>
+      ),
+    },
+    { id: "urgencia", rotulo: "Urgência", num: true, sentidoInicial: "desc", valor: (i) => i.urgencia?.nota ?? 0,
+      celula: (i) => <BadgeUrgencia urgencia={i.urgencia} /> },
+    { id: "responsaveis", rotulo: "Responsáveis", valor: (i) => i.responsaveis.join(" · ") || null,
+      filtro: { ...DEF_RESPONSAVEL, opcoes: opcoesFunil.resp }, celula: (i) => i.responsaveis.join(" · ") },
+    { id: "grupo", rotulo: "Grupo", valor: (i) => ROTULO_GRUPO[i.grupo],
+      filtro: { ...DEF_GRUPO, opcoes: opcoesFunil.grupo } },
+    {
+      id: "ultimo", rotulo: "Último contato", sentidoInicial: "desc", valor: (i) => i.ultimo_contato,
+      celula: (i) => (
+        <>
+          {dataBr(i.ultimo_contato)}
+          {i.ultimo_contato && (
+            <span className="contatos-sub">
+              {i.ultima_origem === "importado_planilha" ? "Planilha antiga" : i.ultimo_por || "—"}
+            </span>
+          )}
+        </>
+      ),
+    },
+    { id: "dias", rotulo: "Dias", num: true, sentidoInicial: "desc", valor: (i) => i.dias,
+      className: undefined, celula: (i) => <span className={`contato-texto-${i.status}`}>{textoDias(i)}</span> },
+    { id: "prazo", rotulo: "Prazo", num: true, sentidoInicial: "desc", valor: (i) => i.prazo, celula: (i) => `${i.prazo} d` },
+    { id: "nota", rotulo: "Última nota", ordenavel: false, className: "contatos-nota",
+      celula: (i) => <span title={i.ultima_nota}>{i.ultima_nota}</span> },
+  ];
+
+  const descricao = modo === "urgencia" ? " · da maior para a menor urgência"
+    : modo === "tempo" ? " · do mais atrasado ao mais recente" : "";
+
   return (
     <>
-      <BarraFiltros>
-        <CampoFiltro rotulo="Buscar">
-          <input type="search" placeholder="Nome ou IdCentral…" value={filtros.busca}
-            onChange={(e) => mudar("busca")(e.target.value)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Responsável">
-          <SelectFiltro valor={filtros.responsavel} aoMudar={mudar("responsavel")} opcoes={responsaveis}
-            placeholder="Todos" rotuloAcessivel="Responsável" />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Grupo">
-          <select value={filtros.grupo} onChange={(e) => mudar("grupo")(e.target.value)} aria-label="Grupo">
-            <option value="">Todos</option>
-            {GRUPOS.map((g) => <option key={g} value={g}>{ROTULO_GRUPO[g]}</option>)}
-          </select>
-        </CampoFiltro>
-        <CampoFiltro rotulo="Status">
-          <select value={filtros.status} onChange={(e) => mudar("status")(e.target.value)} aria-label="Status">
-            {FILTROS_STATUS.map((s) => <option key={s.valor} value={s.valor}>{s.rotulo}</option>)}
-          </select>
-        </CampoFiltro>
-      </BarraFiltros>
       <div className="contatos-topo-lista">
-        <SwitchOrdem ordem={ordem} aoMudar={aoMudarOrdem} />
-        <p className="contatos-aviso">
-          {itens.length} de {total} clientes ativos · {ordem === "urgencia" ? "da maior para a menor urgência" : "do mais atrasado ao mais recente"}
-        </p>
-        <LinkAdiados quantos={adiados} responsavel={filtros.responsavel} aoMudar={recarregar} alinhar="esquerda" />
+        <SwitchOrdem ordem={modo ?? "urgencia"} marcado={modo}
+          aoMudar={(m) => aoMudarOrdem(m === "urgencia" ? ORDEM_URGENCIA : ORDEM_ATRASO)} />
+        <LinkAdiados quantos={adiados} alinhar="esquerda" aoMudar={recarregar}
+          responsavel={responsaveisMarcados.length === 1 ? responsaveisMarcados[0] : ""}
+          filtrarResponsaveis={responsaveisMarcados.length > 1 ? responsaveisMarcados : undefined} />
       </div>
-      <div className="contatos-tabela-wrap">
-        <table className="contatos-tabela">
-          <thead>
-            <tr>
-              <th aria-label="Contato"></th><th>Cliente</th>
-              {ordem === "urgencia" && <th className="num">Urgência</th>}
-              <th>Responsáveis</th><th>Grupo</th>
-              <th>Último contato</th><th className="num">Dias</th><th className="num">Prazo</th><th>Última nota</th>
-              <th aria-label="Adiar"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {itens.map((i) => (
-              <tr key={i.cliente_id}>
-                <td><BotaoContato item={i} aoMudar={aoMudar} /></td>
-                <td>
-                  <button type="button" className="contatos-link" onClick={() => window.irParaFicha?.(i.idcentral)}>
-                    {i.cliente}
-                  </button>
-                  <span className="contatos-sub">{i.idcentral}</span>
-                  {ordem === "urgencia" && <ChipsFatores fatores={i.urgencia?.fatores || []} />}
-                </td>
-                {ordem === "urgencia" && <td className="num"><BadgeUrgencia urgencia={i.urgencia} /></td>}
-                <td>{i.responsaveis.join(" · ")}</td>
-                <td>{ROTULO_GRUPO[i.grupo]}</td>
-                <td>
-                  {dataBr(i.ultimo_contato)}
-                  {i.ultimo_contato && (
-                    <span className="contatos-sub">
-                      {i.ultima_origem === "importado_planilha" ? "Planilha antiga" : i.ultimo_por || "—"}
-                    </span>
-                  )}
-                </td>
-                <td className={`num contato-texto-${i.status}`}>{textoDias(i)}</td>
-                <td className="num">{i.prazo} d</td>
-                <td className="contatos-nota" title={i.ultima_nota}>{i.ultima_nota}</td>
-                <td>{hoje && <BotaoAdiar item={i} hoje={hoje} aoAdiar={recarregar} />}</td>
-              </tr>
-            ))}
-            {!itens.length && (
-              <tr><td colSpan={ordem === "urgencia" ? 10 : 9} className="placeholder">Nenhum cliente com esses filtros.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <Tabela
+        linhas={visiveis}
+        colunas={colunas}
+        chave={(i) => String(i.cliente_id)}
+        ordem={ordem}
+        aoOrdenar={(o) => aoMudarOrdem(o as OrdemTabelaContatos)}
+        desempate={desempateContatos}
+        className="contatos-lista"
+        filtros={{ valores, aoMudar: (chave, vs) => filtros.mudar(chave, vs) }}
+        acao={(i) => (hoje ? <BotaoAdiar item={i} hoje={hoje} aoAdiar={recarregar} /> : null)}
+        ferramentas={
+          <>
+            <BarraFiltrosTabela defs={[DEF_BUSCA, DEF_STATUS]} valores={valores} mudar={filtros.mudar} linhas={visiveis} />
+            <FiltrosAtivos itens={filtros.ativos} aoRemover={(c) => filtros.limpar(c)} aoLimpar={() => filtros.limpar()} />
+          </>
+        }
+        contagem={`${visiveis.length} de ${itens.length} clientes ativos${descricao}`}
+        vazio="Nenhum cliente com esses filtros."
+      />
     </>
   );
 }
@@ -242,27 +295,8 @@ function Supervisao({ aoAbrirResponsavel }: { aoAbrirResponsavel: (r: string, g:
       {GRUPOS.map((g) => (
         <section key={g} className="contatos-grupo">
           <h3>{ROTULO_GRUPO[g]}</h3>
-          <div className="contatos-tabela-wrap">
-            <table className="contatos-tabela">
-              <thead>
-                <tr>
-                  <th>Responsável</th><th className="num">Carteira</th><th className="num">% em dia</th>
-                  <th className="num">Contatados na semana</th><th className="num">% semana</th>
-                  <th className="num">% mês</th><th>Meta</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dados.grupos[g].linhas.map((l) => (
-                  <LinhaSupervisao key={l.responsavel} linha={l} metas={metas}
-                    aoClicar={() => aoAbrirResponsavel(l.responsavel, g)} />
-                ))}
-                {!dados.grupos[g].linhas.length && (
-                  <tr><td colSpan={7} className="placeholder">Nenhum cliente neste grupo.</td></tr>
-                )}
-                {dados.grupos[g].linhas.length > 0 && <LinhaSupervisao linha={dados.grupos[g].total} metas={metas} total />}
-              </tbody>
-            </table>
-          </div>
+          <Tabela linhas={dados.grupos[g].linhas} colunas={colunasMetricas(metas, dados.grupos[g].total, (l) => aoAbrirResponsavel(l.responsavel, g))}
+            chave={(l) => l.responsavel} linhaTotal={dados.grupos[g].total} vazio="Nenhum cliente neste grupo." />
         </section>
       ))}
     </>
@@ -274,26 +308,28 @@ function classeMeta(valor: number | null, meta: number) {
   return valor >= meta ? "contatos-meta-ok" : "contatos-meta-abaixo";
 }
 
-function LinhaSupervisao({ linha, metas, aoClicar, total }: {
-  linha: LinhaMetrica; metas: Cobertura["metas"]; aoClicar?: () => void; total?: boolean;
-}) {
-  return (
-    <tr className={total ? "total" : undefined}>
-      <td>
-        {aoClicar && linha.responsavel !== "Sem responsável"
-          ? <button type="button" className="contatos-link" onClick={aoClicar}>{linha.responsavel}</button>
-          : linha.responsavel}
-      </td>
-      <td className="num">{linha.carteira}</td>
-      <td className={`num ${classeMeta(linha.pct_em_dia, metas.em_dia)}`}>{pct(linha.pct_em_dia)}</td>
-      <td className="num">{linha.contatados_semana}</td>
-      <td className={`num ${classeMeta(linha.pct_semana, metas.semana)}`}>{pct(linha.pct_semana)}</td>
-      <td className={`num ${classeMeta(linha.pct_mes, metas.mes)}`}>{pct(linha.pct_mes)}</td>
-      <td className={linha.meta_atingida ? "contatos-meta-ok" : "contatos-meta-abaixo"}>
-        {linha.meta_atingida === null ? "–" : linha.meta_atingida ? "Atingida" : "Abaixo"}
-      </td>
-    </tr>
-  );
+// Métricas por responsável: Tabela tipo C (só o visual), com a linha de total
+// do grupo. O nome abre a Lista filtrada (menos "Sem responsável" e o total).
+function colunasMetricas(
+  metas: Cobertura["metas"], total: LinhaMetrica, aoAbrir: (l: LinhaMetrica) => void,
+): Coluna<LinhaMetrica>[] {
+  const percentual = (campo: "pct_em_dia" | "pct_semana" | "pct_mes", meta: number) => (l: LinhaMetrica) =>
+    <span className={classeMeta(l[campo], meta)}>{pct(l[campo])}</span>;
+  return [
+    { id: "responsavel", rotulo: "Responsável", celula: (l) => (l !== total && l.responsavel !== "Sem responsável"
+      ? <button type="button" className="contatos-link" onClick={() => aoAbrir(l)}>{l.responsavel}</button>
+      : l.responsavel) },
+    { id: "carteira", rotulo: "Carteira", num: true, celula: (l) => l.carteira },
+    { id: "em_dia", rotulo: "% em dia", num: true, celula: percentual("pct_em_dia", metas.em_dia) },
+    { id: "semana", rotulo: "Contatados na semana", num: true, celula: (l) => l.contatados_semana },
+    { id: "pct_semana", rotulo: "% semana", num: true, celula: percentual("pct_semana", metas.semana) },
+    { id: "pct_mes", rotulo: "% mês", num: true, celula: percentual("pct_mes", metas.mes) },
+    { id: "meta", rotulo: "Meta", celula: (l) => (
+      <span className={l.meta_atingida ? "contatos-meta-ok" : "contatos-meta-abaixo"}>
+        {l.meta_atingida === null ? "–" : l.meta_atingida ? "Atingida" : "Abaixo"}
+      </span>
+    ) },
+  ];
 }
 
 function CartaoResumo({ titulo, linha, metas }: { titulo: string; linha: LinhaMetrica; metas: Cobertura["metas"] }) {

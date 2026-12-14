@@ -1,13 +1,21 @@
 """Controle de contatos ativos (2026-12-07).
 
-Registro diário e rápido de "falei com o cliente hoje", com histórico (uma
-linha por cliente por dia em `contatos_ativos`). Substitui o botão de telefone
+Registro rápido de contato com o cliente, com histórico (uma linha por
+pessoa por cliente por dia em `contatos_ativos`, desde 2026-12-14; antes era
+uma por cliente por dia). Cada registro tem canal (ligacao | whatsapp |
+email | reuniao) e resultado (falei | sem_resposta). Substitui o botão de telefone
 do sistema antigo (kanban_dashboard_dev), que só gravava a data do último
 contato na planilha.
 
 Regras (todas aqui, numa fonte só — rotas e telas só leem o resultado):
 - O contato é do CLIENTE: registrado por qualquer pessoa, conta para todas as
-  carteiras em que o cliente está. Guardamos quem registrou.
+  carteiras em que o cliente está. Guardamos quem registrou. Várias pessoas
+  podem registrar no mesmo dia (cada uma o seu); o cliente conta uma vez.
+- Só resultado "falei" conta para último contato, status, dias, urgência,
+  painel, cobertura e foto da semana, e só ele encerra adiamento. "Sem
+  resposta" fica no histórico como tentativa.
+- Data do registro: de hoje até JANELA_DIAS dias atrás (nunca futuro). Só
+  quem registrou ou admin edita/exclui, e só registros dentro da janela.
 - Só clientes ativos (sem churn).
 - Grupo do cliente: "implantacao" se a implantação não foi concluída (mesma
   regra de flags_sql.fases_supervisao_do_cliente); senão o estagio
@@ -16,7 +24,7 @@ Regras (todas aqui, numa fonte só — rotas e telas só leem o resultado):
   nos outros grupos, só na do CS. Responsável = nome (csm_nome /
   implantador_nome), como no resto do sistema (nem todo CS tem login).
 - Prazo = prazo do grupo (config), se preenchido; senão prazo_padrao_dias.
-- dias = hoje - último contato; sem registro = "Nunca".
+- dias = hoje - último contato "falei"; sem registro = "Nunca".
 - Status: hoje (cinza) | verde (dias < 70% do prazo) | amarelo (até o prazo) |
   vermelho (acima do prazo) | critico (acima de 3x o prazo ou Nunca).
   "Em dia" = dias <= prazo.
@@ -46,6 +54,10 @@ STATUS = ("hoje", "verde", "amarelo", "vermelho", "critico")
 NOTA_MAX = 280
 SEM_RESPONSAVEL = "Sem responsável"
 LIMITE_HISTORICO_MAX = 50
+CANAIS = ("ligacao", "whatsapp", "email", "reuniao")
+ROTULOS_CANAL = {"ligacao": "Ligação", "whatsapp": "WhatsApp", "email": "E-mail", "reuniao": "Reunião"}
+RESULTADOS = ("falei", "sem_resposta")
+JANELA_DIAS = 7  # registro/edição: de hoje até 7 dias atrás
 
 # Chave -> valor inicial (o mesmo da migração e3b7c1d9a5f2). None = vazio.
 CONFIG_PADRAO = {
@@ -195,16 +207,22 @@ def _pct(parte, total):
 
 # --- Leitura base ----------------------------------------------------------
 
+FALEI = ContatoAtivo.resultado == "falei"
+
+
 def _ultimos_contatos(sessao, ate=None):
-    """{cliente_id: ContatoAtivo} com o contato mais recente (até `ate`)."""
-    sub = select(ContatoAtivo.cliente_id, func.max(ContatoAtivo.data).label("ultima"))
+    """{cliente_id: ContatoAtivo} com o contato "falei" mais recente (até
+    `ate`), de qualquer pessoa. Com mais de um registro no mesmo dia (uma
+    linha por pessoa), vale o último gravado (maior id)."""
+    sub = select(ContatoAtivo.cliente_id, func.max(ContatoAtivo.data).label("ultima")).where(FALEI)
     if ate is not None:
         sub = sub.where(ContatoAtivo.data <= ate)
     sub = sub.group_by(ContatoAtivo.cliente_id).subquery()
     linhas = sessao.scalars(
-        select(ContatoAtivo).join(
-            sub, (ContatoAtivo.cliente_id == sub.c.cliente_id) & (ContatoAtivo.data == sub.c.ultima)))
-    return {c.cliente_id: c for c in linhas}
+        select(ContatoAtivo).where(FALEI).join(
+            sub, (ContatoAtivo.cliente_id == sub.c.cliente_id) & (ContatoAtivo.data == sub.c.ultima))
+        .order_by(ContatoAtivo.id))
+    return {c.cliente_id: c for c in linhas}  # maior id sobrescreve
 
 
 def _clientes_ativos(sessao):
@@ -212,8 +230,9 @@ def _clientes_ativos(sessao):
 
 
 def _contatados_entre(sessao, inicio, fim):
+    """Clientes DISTINTOS com contato "falei" no período."""
     return set(sessao.scalars(
-        select(ContatoAtivo.cliente_id).where(ContatoAtivo.data >= inicio, ContatoAtivo.data <= fim).distinct()))
+        select(ContatoAtivo.cliente_id).where(FALEI, ContatoAtivo.data >= inicio, ContatoAtivo.data <= fim).distinct()))
 
 
 def _montar_itens(sessao, cfg, hoje):
@@ -223,30 +242,36 @@ def _montar_itens(sessao, cfg, hoje):
     adiados = _adiamentos_ativos(sessao, hoje)
     itens = []
     for c in clientes:
-        grupo = grupo_do_cliente(c)
-        prazo = prazo_do_grupo(grupo, cfg)
-        ultimo = ultimos.get(c.id)
-        dias = (hoje - ultimo.data).days if ultimo else None
-        itens.append({
-            "cliente_id": c.id,
-            "idcentral": c.idcentral,
-            "cliente": c.cliente,
-            "csm": c.csm_nome or "",
-            "implantador": c.implantador_nome or "",
-            "responsaveis": responsaveis_do_cliente(c, grupo),
-            "grupo": grupo,
-            "ultimo_contato": ultimo.data.isoformat() if ultimo else None,
-            "ultimo_por": (ultimo.usuario_nome or "") if ultimo else "",
-            "ultima_nota": (ultimo.nota or "") if ultimo else "",
-            "ultima_origem": ultimo.origem if ultimo else None,
-            "dias": dias,
-            "prazo": prazo,
-            "status": status_do_contato(dias, prazo),
-            "em_dia": em_dia(dias, prazo),
-            "adiamento": adiados.get(c.id),
-        })
+        itens.append(item_contato(c, cfg, hoje, ultimos.get(c.id), adiados.get(c.id)))
         itens[-1]["urgencia"] = urgencia_cliente(itens[-1], ctx, cfg)
     return itens
+
+
+def item_contato(c, cfg, hoje, ultimo, adiamento):
+    """Item da lista de contatos de um cliente (sem a urgência). Usado também
+    pela carteira do Meu painel (meu_painel_sql.carteira)."""
+    grupo = grupo_do_cliente(c)
+    prazo = prazo_do_grupo(grupo, cfg)
+    dias = (hoje - ultimo.data).days if ultimo else None
+    return {
+        "cliente_id": c.id,
+        "idcentral": c.idcentral,
+        "cliente": c.cliente,
+        "csm": c.csm_nome or "",
+        "implantador": c.implantador_nome or "",
+        "responsaveis": responsaveis_do_cliente(c, grupo),
+        "grupo": grupo,
+        "ultimo_contato": ultimo.data.isoformat() if ultimo else None,
+        "ultimo_por": (ultimo.usuario_nome or "") if ultimo else "",
+        "ultima_nota": (ultimo.nota or "") if ultimo else "",
+        "ultima_origem": ultimo.origem if ultimo else None,
+        "ultimo_canal": ultimo.canal if ultimo else None,
+        "dias": dias,
+        "prazo": prazo,
+        "status": status_do_contato(dias, prazo),
+        "em_dia": em_dia(dias, prazo),
+        "adiamento": adiamento,
+    }
 
 
 def _ordem_atraso(item):
@@ -305,6 +330,7 @@ def _contato_para_dict(c):
         "id": c.id, "cliente_id": c.cliente_id, "data": c.data.isoformat(),
         "usuario_id": c.usuario_id, "usuario_nome": c.usuario_nome or "",
         "nota": c.nota or "", "origem": c.origem,
+        "canal": c.canal or "ligacao", "resultado": c.resultado or "falei",
     }
 
 
@@ -319,60 +345,118 @@ def _pode_mexer(contato, usuario_id, admin):
     return admin or (contato.usuario_id and contato.usuario_id == usuario_id)
 
 
-def registrar_hoje(cliente_id, usuario_id, usuario_nome, nota=None, admin=False, hoje=None):
-    """Upsert do contato de hoje. Já registrado hoje: `nota` (se vier) é
-    atualizada por quem registrou ou admin; por outra pessoa o registro fica
-    como está (o contato já conta pro cliente). -> (dict, criado: bool)."""
+def _validar(canal, resultado, data, hoje):
+    """-> (canal, resultado, date). Data: hoje − JANELA_DIAS ≤ data ≤ hoje."""
+    if canal not in CANAIS:
+        raise ContatoErro("Canal inválido.")
+    if resultado not in RESULTADOS:
+        raise ContatoErro("Resultado inválido.")
+    if data in (None, ""):
+        data = hoje
+    if isinstance(data, str):
+        try:
+            data = date.fromisoformat(data)
+        except ValueError:
+            raise ContatoErro("Data inválida.")
+    if not isinstance(data, date):
+        raise ContatoErro("Data inválida.")
+    if data > hoje:
+        raise ContatoErro("A data do contato não pode ser no futuro.")
+    if data < hoje - timedelta(days=JANELA_DIAS):
+        raise ContatoErro(f"Só dá para registrar contatos dos últimos {JANELA_DIAS} dias.")
+    return canal, resultado, data
+
+
+def _cliente_no_controle(s, cliente_id):
+    if s.get(Cliente, cliente_id) is None:
+        raise ContatoErro("Cliente não encontrado.", 404)
+    if s.get(ClienteChurn, cliente_id) is not None:
+        raise ContatoErro("Cliente cancelado (churn) não entra no controle de contatos.")
+
+
+def registrar(cliente_id, usuario_id, usuario_nome, canal="ligacao", resultado="falei", data=None, nota=None,
+              admin=False, hoje=None):
+    """Upsert pelo trio cliente/data/usuário: cada pessoa tem no máximo um
+    registro por cliente por dia; registrar de novo atualiza o dela.
+    Resultado "falei" encerra o adiamento. -> (dict, criado: bool)."""
     hoje = hoje or hoje_local()
-    nota_limpa = None if nota is None else _limpar_nota(nota)
+    canal, resultado, data = _validar(canal, resultado, data, hoje)
+    nota_limpa = _limpar_nota(nota)
     with obter_sessao() as s:
-        cliente = s.get(Cliente, cliente_id)
-        if cliente is None:
-            raise ContatoErro("Cliente não encontrado.", 404)
-        if s.get(ClienteChurn, cliente_id) is not None:
-            raise ContatoErro("Cliente cancelado (churn) não entra no controle de contatos.")
-        atual = s.scalar(select(ContatoAtivo).where(ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.data == hoje))
-        _encerrar_adiamentos(s, cliente_id)
-        if atual is None:
-            atual = ContatoAtivo(cliente_id=cliente_id, data=hoje, usuario_id=usuario_id or None,
-                                 usuario_nome=usuario_nome or "", nota=nota_limpa or "", origem="app")
+        _cliente_no_controle(s, cliente_id)
+        atual = None
+        if usuario_id:
+            atual = s.scalar(select(ContatoAtivo).where(
+                ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.data == data,
+                ContatoAtivo.usuario_id == usuario_id))
+        if resultado == "falei":
+            _encerrar_adiamentos(s, cliente_id)
+        criado = atual is None
+        if criado:
+            atual = ContatoAtivo(cliente_id=cliente_id, data=data, usuario_id=usuario_id or None,
+                                 usuario_nome=usuario_nome or "", origem="app")
             s.add(atual)
-            s.flush()
-            return _contato_para_dict(atual), True
-        if nota_limpa is not None and nota_limpa != (atual.nota or ""):
-            if not _pode_mexer(atual, usuario_id, admin):
-                raise ContatoErro(f"Contato de hoje registrado por {atual.usuario_nome or 'outra pessoa'}: "
-                                  "só quem registrou ou um admin edita a nota.", 403)
-            atual.nota = nota_limpa
-            s.flush()
-        return _contato_para_dict(atual), False
+        atual.canal, atual.resultado, atual.nota = canal, resultado, nota_limpa
+        s.flush()
+        return _contato_para_dict(atual), criado
 
 
-def desfazer_hoje(cliente_id, usuario_id, admin=False, hoje=None):
-    """Apaga o contato de hoje (só quem registrou ou admin). -> dict apagado."""
+def _contato_editavel(s, contato_id, usuario_id, admin, hoje):
+    atual = s.get(ContatoAtivo, contato_id)
+    if atual is None:
+        raise ContatoErro("Contato não encontrado.", 404)
+    if not _pode_mexer(atual, usuario_id, admin):
+        raise ContatoErro(f"Só quem registrou ({atual.usuario_nome or 'outra pessoa'}) ou um admin pode alterar.", 403)
+    if atual.data < hoje - timedelta(days=JANELA_DIAS):
+        raise ContatoErro(f"Só dá para alterar contatos dos últimos {JANELA_DIAS} dias.")
+    return atual
+
+
+def editar(contato_id, usuario_id, canal, resultado, data, nota, admin=False, hoje=None):
+    """Edita um registro (só quem registrou ou admin, dentro da janela).
+    -> dict."""
+    hoje = hoje or hoje_local()
+    canal, resultado, data = _validar(canal, resultado, data, hoje)
+    nota_limpa = _limpar_nota(nota)
+    with obter_sessao() as s:
+        atual = _contato_editavel(s, contato_id, usuario_id, admin, hoje)
+        _cliente_no_controle(s, atual.cliente_id)
+        if data != atual.data and atual.usuario_id and s.scalar(select(ContatoAtivo.id).where(
+                ContatoAtivo.cliente_id == atual.cliente_id, ContatoAtivo.data == data,
+                ContatoAtivo.usuario_id == atual.usuario_id, ContatoAtivo.id != atual.id)):
+            raise ContatoErro("Já existe um registro dessa pessoa para este cliente nessa data.")
+        if resultado == "falei":
+            _encerrar_adiamentos(s, atual.cliente_id)
+        atual.canal, atual.resultado, atual.data, atual.nota = canal, resultado, data, nota_limpa
+        s.flush()
+        return _contato_para_dict(atual)
+
+
+def excluir(contato_id, usuario_id, admin=False, hoje=None):
+    """Apaga um registro (só quem registrou ou admin, dentro da janela).
+    -> dict apagado."""
     hoje = hoje or hoje_local()
     with obter_sessao() as s:
-        atual = s.scalar(select(ContatoAtivo).where(ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.data == hoje))
-        if atual is None:
-            raise ContatoErro("Não há contato registrado hoje para este cliente.", 404)
-        if not _pode_mexer(atual, usuario_id, admin):
-            raise ContatoErro(f"Só quem registrou ({atual.usuario_nome or 'outra pessoa'}) ou um admin pode desfazer.", 403)
+        atual = _contato_editavel(s, contato_id, usuario_id, admin, hoje)
         dados = _contato_para_dict(atual)
         s.delete(atual)
         return dados
 
 
 def historico(cliente_id, limite=10):
+    """Últimos registros do cliente (inclui "sem resposta"), do mais recente."""
     limite = max(1, min(int(limite or 10), LIMITE_HISTORICO_MAX))
     with obter_sessao_leitura() as s:
         linhas = s.scalars(select(ContatoAtivo).where(ContatoAtivo.cliente_id == cliente_id)
-                           .order_by(ContatoAtivo.data.desc()).limit(limite))
+                           .order_by(ContatoAtivo.data.desc(), ContatoAtivo.id.desc()).limit(limite))
         return [_contato_para_dict(c) for c in linhas]
 
 
-def estado_do_cliente(cliente_id, hoje=None):
-    """Estado do botão de um cliente só (Ficha): mesmo formato de um item de
-    listar(), ou None se o cliente não está ativo."""
+def estado_do_cliente(cliente_id, hoje=None, usuario_id=None):
+    """Estado do botão de um cliente: mesmo formato de um item de listar()
+    (último contato "falei"), mais o que é do usuário logado:
+    `meu_contato_hoje` (o registro dele hoje ou None) e `outros_hoje`
+    (quem mais registrou hoje, com canal/resultado). None se não existe."""
     hoje = hoje or hoje_local()
     with obter_sessao_leitura() as s:
         cliente = s.get(Cliente, cliente_id)
@@ -381,16 +465,26 @@ def estado_do_cliente(cliente_id, hoje=None):
         cfg = ler_config(s)
         grupo = grupo_do_cliente(cliente)
         prazo = prazo_do_grupo(grupo, cfg)
-        ultimo = s.scalar(select(ContatoAtivo).where(ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.data <= hoje)
-                          .order_by(ContatoAtivo.data.desc()).limit(1))
+        ultimo = s.scalar(select(ContatoAtivo).where(
+            ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.data <= hoje, FALEI)
+            .order_by(ContatoAtivo.data.desc(), ContatoAtivo.id.desc()).limit(1))
+        de_hoje = s.scalars(select(ContatoAtivo).where(
+            ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.data == hoje).order_by(ContatoAtivo.id)).all()
         dias = (hoje - ultimo.data).days if ultimo else None
+        meu = next((c for c in de_hoje if usuario_id and c.usuario_id == usuario_id), None)
         return {
             "cliente_id": cliente.id, "idcentral": cliente.idcentral, "cliente": cliente.cliente, "grupo": grupo,
             "ultimo_contato": ultimo.data.isoformat() if ultimo else None,
             "ultimo_por": (ultimo.usuario_nome or "") if ultimo else "",
             "ultimo_por_id": ultimo.usuario_id if ultimo else None,
             "ultima_nota": (ultimo.nota or "") if ultimo else "",
+            "ultima_origem": ultimo.origem if ultimo else None,
+            "ultimo_canal": ultimo.canal if ultimo else None,
             "dias": dias, "prazo": prazo, "status": status_do_contato(dias, prazo), "em_dia": em_dia(dias, prazo),
+            "meu_contato_hoje": _contato_para_dict(meu) if meu else None,
+            "outros_hoje": [{"usuario_nome": c.usuario_nome or "", "canal": c.canal, "resultado": c.resultado}
+                            for c in de_hoje if c is not meu][:5],
+            "hoje": hoje.isoformat(),
         }
 
 
@@ -871,9 +965,11 @@ def pode_supervisionar(usuario_id, perfil):
 def importar_ultimos_contatos(pares, aplicar=True):
     """`pares` = [(nome_cliente, date)] da planilha antiga. Casa pelo nome
     (sem acento/maiúscula/espaços extras) com clientes ativos e cria UM
-    registro por cliente (origem='importado_planilha', sem usuário). Rodar de
-    novo não duplica: cliente que já tem registro importado é pulado, e a
-    data que já existe no cliente (UNIQUE) também.
+    registro por cliente (origem='importado_planilha', sem usuário, canal
+    'ligacao', resultado 'falei'). Rodar de novo não duplica: cliente que já
+    tem registro importado é pulado, e cliente que já tem qualquer registro
+    naquela data também. A checagem é feita aqui (não depende da UNIQUE:
+    com usuario_id NULL ela não barra duplicata).
     `aplicar=False` = prévia (conta, não grava).
     -> {"criados", "ja_existiam", "sem_data", "nao_casados": [nomes], "ambiguos": [nomes]}."""
     resumo = {"criados": 0, "ja_existiam": 0, "sem_data": 0, "nao_casados": [], "ambiguos": []}
@@ -907,7 +1003,7 @@ def importar_ultimos_contatos(pares, aplicar=True):
                 continue
             if aplicar:
                 s.add(ContatoAtivo(cliente_id=cid, data=dia, usuario_id=None, usuario_nome="",
-                                   nota="", origem="importado_planilha"))
+                                   nota="", origem="importado_planilha", canal="ligacao", resultado="falei"))
             resumo["criados"] += 1
     return resumo
 

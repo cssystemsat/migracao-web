@@ -95,17 +95,28 @@ def fases_supervisao_do_cliente(cliente):
 
 
 def sugerir_para_cliente(cliente_id, sessao=None):
-    """Supervisores da FASE ATUAL DO CLIENTE, menos o próprio CSM. Se o CSM
-    for o único supervisor da fase, ninguém (não cai pra outra fase)."""
+    """Acompanhantes automáticos (2026-12-11): supervisores da FASE ATUAL DO
+    CLIENTE + o CSM responsável + o implantador (só se o cliente estiver em
+    implantação). Sem repetição; usuários inativos ficam de fora."""
     def _consultar(s):
         cliente = s.get(Cliente, cliente_id)
         if not cliente:
             return []
-        for fase in fases_supervisao_do_cliente(cliente):
+        fases = fases_supervisao_do_cliente(cliente)
+        ids = []
+        for fase in fases:
             ids = sugerir_acompanhantes(fase, s)
             if ids:
-                return [i for i in ids if i != cliente.responsavel_usuario_id]
-        return []
+                break
+        extras = [cliente.responsavel_usuario_id]
+        if "implantacao" in fases:
+            extras.append(cliente.implantador_usuario_id)
+        extras = [e for e in extras if e]
+        if extras:
+            ativos = {uid for (uid,) in s.query(Usuario.id)
+                      .filter(Usuario.id.in_(extras), Usuario.ativo.is_(True))}
+            ids = list(ids) + [e for e in extras if e in ativos]
+        return list(dict.fromkeys(ids))
 
     if sessao is not None:
         return _consultar(sessao)

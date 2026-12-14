@@ -2,6 +2,9 @@
 // Ficam aqui (funções puras) para serem testadas sem montar a tela.
 // Regras da taxa: docs/PLANO_MIGRACAO_REACT.md, Fase 3.
 
+import type { DefFiltro, OpcaoFiltro } from "../../componentes/tabela/filtros";
+import { ordemDoTexto as ordemDoTextoGenerico, ordemParaTexto as ordemParaTextoGenerico, ordenarLinhas } from "../../componentes/tabela/ordenacao";
+
 export const MESES_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 export const REGISTRADO_PELA_IMPORTACAO = "Importação da aba CHURNS";
 export const NAO_INFORMADO = "Não informado";
@@ -161,7 +164,7 @@ export const CAMPOS_FILTRO: {
 }[] = [
   { chave: "busca", rotulo: "Cliente", tiraTaxa: true },
   { chave: "motivo", rotulo: "Motivo", tiraTaxa: false },
-  { chave: "tipo", rotulo: "Tipo", tiraTaxa: true },
+  { chave: "tipo", rotulo: "Fase", tiraTaxa: true },
   { chave: "tempo", rotulo: "Tempo de casa (meses)", tiraTaxa: true },
   { chave: "csm", rotulo: "CSM", tiraTaxa: true },
   { chave: "vendedor", rotulo: "Vendedor", tiraTaxa: true },
@@ -194,11 +197,9 @@ const MES_VALIDO = /^\d{4}-(0[1-9]|1[0-2])$/;
 // Estado de visualização (não é filtro: não entra nos filtros ativos nem na
 // regra da taxa), também guardado na URL.
 export type MedidaTendencia = "cancelamentos" | "receita" | "taxa";
-export type VistaResponsavel = "vendedor" | "csm";
-export type Visao = { tendencia: MedidaTendencia; responsavel: VistaResponsavel; ordem: Ordem };
-export const VISAO_PADRAO: Visao = { tendencia: "cancelamentos", responsavel: "vendedor", ordem: { campo: "saida", sentido: "desc" } }; // = ORDEM_PADRAO (declarado abaixo)
+export type Visao = { tendencia: MedidaTendencia; ordem: Ordem };
+export const VISAO_PADRAO: Visao = { tendencia: "cancelamentos", ordem: { campo: "saida", sentido: "desc" } }; // = ORDEM_PADRAO (declarado abaixo)
 const MEDIDAS: MedidaTendencia[] = ["cancelamentos", "receita", "taxa"];
-const VISTAS: VistaResponsavel[] = ["vendedor", "csm"];
 
 export function filtrosParaUrl(periodo: Periodo, filtros: FiltrosCliente, visao: Visao = VISAO_PADRAO) {
   const q = new URLSearchParams();
@@ -213,7 +214,6 @@ export function filtrosParaUrl(periodo: Periodo, filtros: FiltrosCliente, visao:
     if (valor) q.set(c.chave, valor);
   });
   if (visao.tendencia !== VISAO_PADRAO.tendencia) q.set("tendencia", visao.tendencia);
-  if (visao.responsavel !== VISAO_PADRAO.responsavel) q.set("responsavel", visao.responsavel);
   if (ordemParaTexto(visao.ordem) !== ordemParaTexto(ORDEM_PADRAO)) q.set("ordem", ordemParaTexto(visao.ordem));
   const texto = q.toString();
   return texto ? `?${texto}` : "";
@@ -238,29 +238,50 @@ export function filtrosDaUrl(search: string, hoje: Date): { periodo: Periodo; fi
     periodo = periodoDoAtalho(atalho.valor, hoje);
   }
   const tendencia = MEDIDAS.find((m) => m === q.get("tendencia")) ?? VISAO_PADRAO.tendencia;
-  const responsavel = VISTAS.find((v) => v === q.get("responsavel")) ?? VISAO_PADRAO.responsavel;
-  return { periodo, filtros, visao: { tendencia, responsavel, ordem: ordemDoTexto(q.get("ordem")) } };
+  return { periodo, filtros, visao: { tendencia, ordem: ordemDoTexto(q.get("ordem")) } };
+}
+
+// Como cada filtro casa com um registro (valor já preenchido). É a mesma
+// regra de sempre do filtrarRegistros, separada por chave para as
+// definições de filtro da tabela (defsFiltroChurn) usarem.
+export function casaFiltroChurn(motivos: string[]): Record<keyof FiltrosCliente, (r: RegistroChurn, valor: string) => boolean> {
+  return {
+    busca: (r, valor) => r.nome.toLowerCase().includes(valor.trim().toLowerCase()),
+    csm: (r, valor) => bate(r.csm, valor),
+    vendedor: (r, valor) => bate(r.vendedor, valor),
+    persona: (r, valor) => bate(r.persona, valor),
+    tipo: (r, valor) => bate(r.tipo, valor),
+    motivo: (r, valor) => categoriaMotivo(r, motivos) === valor,
+    tempo: (r, valor) => faixaDeTempo(r.meses_casa) === valor,
+    pendencia: (r, valor) => temPendencia(r, motivos, valor),
+  };
+}
+
+// CAMPOS_FILTRO no formato DefFiltro da tabela padrão. Escolha única
+// (multiplo: false): o estado da Churn é um valor por filtro, ligado aos
+// gráficos (selecionado), à taxa (tiraTaxa) e à URL (filtrosParaUrl).
+export function defsFiltroChurn(motivos: string[]): Record<keyof FiltrosCliente, DefFiltro<RegistroChurn>> {
+  const casa = casaFiltroChurn(motivos);
+  return Object.fromEntries(CAMPOS_FILTRO.map((c) => [c.chave, {
+    chave: c.chave, rotulo: c.rotulo, tipo: c.chave === "busca" ? "busca" : "select",
+    casa: casa[c.chave], rotuloValor: c.rotuloValor, multiplo: false,
+  } satisfies DefFiltro<RegistroChurn>])) as Record<keyof FiltrosCliente, DefFiltro<RegistroChurn>>;
 }
 
 export function filtrarRegistros(registros: RegistroChurn[], periodo: Periodo, filtros: FiltrosCliente, motivos: string[]) {
   const meses = mesesDoPeriodo(periodo);
   const noPeriodo = meses ? new Set(meses) : null;
-  const busca = filtros.busca.trim().toLowerCase();
+  const casa = casaFiltroChurn(motivos);
+  const ligados = CAMPOS_FILTRO.map((c) => c.chave)
+    .filter((chave) => (chave === "busca" ? filtros.busca.trim() : filtros[chave]));
   return registros
     .filter((r) => {
       if (!r.data_saida_iso) return false;
       if (noPeriodo && !noPeriodo.has(r.data_saida_iso.slice(0, 7))) return false;
-      if (busca && !r.nome.toLowerCase().includes(busca)) return false;
-      if (!bate(r.csm, filtros.csm) || !bate(r.vendedor, filtros.vendedor)) return false;
-      if (!bate(r.persona, filtros.persona) || !bate(r.tipo, filtros.tipo)) return false;
-      if (filtros.motivo && categoriaMotivo(r, motivos) !== filtros.motivo) return false;
-      if (filtros.tempo && faixaDeTempo(r.meses_casa) !== filtros.tempo) return false;
-      if (filtros.pendencia && !temPendencia(r, motivos, filtros.pendencia)) return false;
-      return true;
+      return ligados.every((chave) => casa[chave](r, filtros[chave]));
     })
     .sort((a, b) => b.data_saida_iso.localeCompare(a.data_saida_iso));
 }
-
 // Valor do campo bate com o filtro (filtro vazio = tudo; SEM_VALOR = campo vazio).
 function bate(valor: string, filtro: string) {
   if (!filtro) return true;
@@ -283,21 +304,37 @@ export function periodoDoMes(mes: string, hoje: Date): Periodo {
 
 export type OpcaoContada = { valor: string; rotulo: string };
 
-// Opções de um select com a contagem ao lado ("Ana (12)"), só de quem tem
-// cancelamento nos registros dados (o período); quem está selecionado entra
-// mesmo com zero, para o filtro não sumir sem aviso.
-export function opcoesContadas(registros: RegistroChurn[], campo: "csm" | "vendedor" | "tipo" | "persona", selecionado: string): OpcaoContada[] {
+function contarCampo(registros: RegistroChurn[], campo: "csm" | "vendedor" | "tipo" | "persona", selecionado: string) {
   const contagem = new Map<string, number>();
   registros.forEach((r) => {
     const chave = r[campo] || SEM_VALOR;
     contagem.set(chave, (contagem.get(chave) ?? 0) + 1);
   });
   if (selecionado && !contagem.has(selecionado)) contagem.set(selecionado, 0);
-  return [...contagem]
-    .sort((a, b) => a[0].localeCompare(b[0], "pt-BR"))
-    .map(([valor, n]) => ({ valor, rotulo: `${valor} (${n})` }));
+  return [...contagem].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
 }
 
+// Opções de um select com a contagem ao lado ("Ana (12)"), só de quem tem
+// cancelamento nos registros dados (o período); quem está selecionado entra
+// mesmo com zero, para o filtro não sumir sem aviso.
+export function opcoesContadas(registros: RegistroChurn[], campo: "csm" | "vendedor" | "tipo" | "persona", selecionado: string): OpcaoContada[] {
+  return contarCampo(registros, campo, selecionado).map(([valor, n]) => ({ valor, rotulo: `${valor} (${n})` }));
+}
+
+// Opções do funil das colunas da tabela (Motivo, CSM, Vendedor, Tempo de
+// casa): as mesmas listas e contagens dos selects, com a contagem à parte.
+export type ColunaFiltroChurn = "motivo" | "csm" | "vendedor" | "tempo";
+export function opcoesFunilChurn(registros: RegistroChurn[], motivos: string[], filtros: FiltrosCliente): Record<ColunaFiltroChurn, OpcaoFiltro[]> {
+  const motivo = porMotivo(registros, motivos);
+  if (filtros.motivo && !motivo.some((i) => i.nome === filtros.motivo)) motivo.push({ nome: filtros.motivo, valor: 0 });
+  const campo = (c: "csm" | "vendedor") => contarCampo(registros, c, filtros[c]).map(([valor, contagem]) => ({ valor, contagem }));
+  return {
+    motivo: motivo.map((i) => ({ valor: i.nome, contagem: i.valor })),
+    csm: campo("csm"),
+    vendedor: campo("vendedor"),
+    tempo: porTempoDeCasa(registros).map((i) => ({ valor: i.nome, contagem: i.valor })),
+  };
+}
 // Motivos: a lista inteira (mesmo com zero, como no gráfico) mais "Não
 // informado"/"Sem motivo" só se houver, e o selecionado.
 export function opcoesDeMotivo(registros: RegistroChurn[], motivos: string[], selecionado: string): OpcaoContada[] {
@@ -326,6 +363,17 @@ export function porTempoDeCasa(registros: RegistroChurn[]): Item[] {
   return FAIXAS_TEMPO.map(([nome, min, max]) => ({
     nome, valor: registros.filter((r) => r.meses_casa >= min && r.meses_casa < max).length,
   }));
+}
+
+// Fases na ordem do ciclo do cliente; as três aparecem sempre no gráfico
+// (Implantação só existe nos registros feitos pela Ficha — os antigos da
+// planilha só têm Onboarding/Ongoing).
+export const FASES = ["Implantação", "Onboarding", "Ongoing"];
+
+export function porFase(registros: RegistroChurn[]): Item[] {
+  const contagem = contarPor(registros, "tipo");
+  const fixas = FASES.map((nome) => ({ nome, valor: contagem.find((i) => i.nome === nome)?.valor ?? 0 }));
+  return [...fixas, ...contagem.filter((i) => !FASES.includes(i.nome))];
 }
 
 export function contarPor(registros: RegistroChurn[], campo: "tipo" | "persona" | "vendedor" | "csm"): Item[] {
@@ -667,45 +715,33 @@ export const ORDEM_PADRAO: Ordem = { campo: "saida", sentido: "desc" };
 const CAMPOS_ORDEM: CampoOrdem[] = ["cliente", "saida", "tempo", "motivo", "csm", "vendedor", "boleto"];
 
 export function ordemParaTexto(o: Ordem) {
-  return `${o.campo}-${o.sentido}`;
+  return ordemParaTextoGenerico(o);
 }
 
 export function ordemDoTexto(texto: string | null): Ordem {
-  const [campo, sentido] = (texto ?? "").split("-");
-  if (CAMPOS_ORDEM.includes(campo as CampoOrdem) && (sentido === "asc" || sentido === "desc")) {
-    return { campo: campo as CampoOrdem, sentido };
-  }
-  return ORDEM_PADRAO;
+  return ordemDoTextoGenerico(texto, CAMPOS_ORDEM, ORDEM_PADRAO);
 }
 
-const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-// Vazio / sem boleto / sem motivo da lista vão para o fim nos dois sentidos;
-// empate = saída mais recente primeiro.
-export function ordenarRegistros(registros: RegistroChurn[], ordem: Ordem, motivos: string[]) {
-  const valor = (r: RegistroChurn): string | number | null => {
-    switch (ordem.campo) {
-      case "cliente": return semAcento(r.nome);
-      case "saida": return r.data_saida_iso || null;
-      case "tempo": return r.meses_casa;
-      case "motivo": return motivos.includes(categoriaMotivo(r, motivos)) ? semAcento(categoriaMotivo(r, motivos)) : null;
-      case "csm": return r.csm ? semAcento(r.csm) : null;
-      case "vendedor": return r.vendedor ? semAcento(r.vendedor) : null;
-      case "boleto": return r.boleto_valor ?? null;
-    }
+// Valor de ordenação de cada coluna (usado aqui, no Excel, e na TabelaChurn).
+// Vazio / sem boleto / sem motivo da lista = null (fim nos dois sentidos).
+export function valoresDeOrdem(motivos: string[]): Record<CampoOrdem, (r: RegistroChurn) => string | number | null> {
+  return {
+    cliente: (r) => r.nome,
+    saida: (r) => r.data_saida_iso || null,
+    tempo: (r) => r.meses_casa,
+    motivo: (r) => (motivos.includes(categoriaMotivo(r, motivos)) ? categoriaMotivo(r, motivos) : null),
+    csm: (r) => r.csm || null,
+    vendedor: (r) => r.vendedor || null,
+    boleto: (r) => r.boleto_valor ?? null,
   };
-  const fator = ordem.sentido === "asc" ? 1 : -1;
-  return [...registros].sort((a, b) => {
-    const va = valor(a);
-    const vb = valor(b);
-    if (va === null || vb === null) {
-      if (va !== vb) return va === null ? 1 : -1;
-    } else if (va !== vb) {
-      const c = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb), "pt-BR");
-      if (c) return c * fator;
-    }
-    return b.data_saida_iso.localeCompare(a.data_saida_iso);
-  });
+}
+
+// Empate = saída mais recente primeiro.
+export const desempateChurn = (a: RegistroChurn, b: RegistroChurn) => b.data_saida_iso.localeCompare(a.data_saida_iso);
+
+export function ordenarRegistros(registros: RegistroChurn[], ordem: Ordem, motivos: string[]) {
+  const valores = valoresDeOrdem(motivos);
+  return ordenarLinhas(registros, CAMPOS_ORDEM.map((id) => ({ id, valor: valores[id] })), ordem, desempateChurn);
 }
 
 // Nome do Excel com o período (e "_filtrado" se há filtro além do período).

@@ -1,5 +1,5 @@
 import { mostrarAviso } from "./aviso";
-import { avisarTarefasMudou, buscarTarefa, concluirTarefa, excluirTarefa, marcarAndamento, reabrirTarefa } from "./api";
+import { avisarTarefasMudou, buscarTarefa, concluirTarefa, editarTarefa, excluirTarefa, marcarAndamento, reabrirTarefa } from "./api";
 import type { OpcoesCentral } from "./CentralTarefas";
 import { empilhar, fecharPedido, type OpcoesModalTarefa } from "./modais";
 import { estadoTarefa, type EstadoTarefa } from "./status";
@@ -122,6 +122,65 @@ export async function moverTarefa(tarefa: Tarefa, destino: EstadoTarefa, aoMudar
   }
   try {
     await marcarAndamento(tarefa.id, destino === "andamento");
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  depoisDeMudar(aoMudar);
+  return true;
+}
+
+// Concluir em um clique (checkbox do Meu painel, 2026-12-14): encerra como
+// "concluída" sem abrir o modal de desfecho e mostra "Desfazer" (reabre).
+// Cancelar continua pelo modal da tarefa, que pede o motivo.
+export async function concluirRapido(tarefa: Tarefa, opcoes: Pick<OpcoesFinalizar, "antesDeAvisar"> = {}) {
+  const fim: Finalizacao = { resultado: "concluida", descricao: "" };
+  try {
+    await concluirTarefa(tarefa.id, fim);
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  await opcoes.antesDeAvisar?.(fim);
+  depoisDeMudar();
+  mostrarAviso(`Tarefa concluída: ${tarefa.titulo}`, "info", {
+    rotulo: "Desfazer", aoClicar: () => { void reabrir(tarefa); },
+  });
+  return true;
+}
+
+// Mesmo prazo para várias tarefas ("Mover todas para…" das Atrasadas):
+// um PUT por tarefa e um único "tarefas:mudou" no fim. Devolve quantas mudaram.
+export async function mudarPrazoEmLote(tarefas: Tarefa[], dataLimite: string, aoMudar?: () => void) {
+  let ok = 0;
+  let falha = "";
+  for (const t of tarefas) {
+    if (t.data_limite === dataLimite) continue;
+    try {
+      await editarTarefa(t.id, {
+        titulo: t.titulo, descricao: t.descricao, data_limite: dataLimite,
+        responsavel_id: t.responsavel_id, cliente_id: t.cliente_id ?? "",
+      });
+      ok += 1;
+    } catch (e) {
+      falha = mensagem(e);
+    }
+  }
+  if (ok) depoisDeMudar(aoMudar);
+  if (falha) mostrarAviso(`${ok} de ${tarefas.length} movidas. Erro: ${falha}`, "erro");
+  return ok;
+}
+
+// Muda só o prazo (menu "Hoje / Amanhã / Escolher data" do Meu painel). Usa
+// o PUT normal da tarefa com os outros campos como estão (sem `publica`, que
+// fica como está).
+export async function mudarPrazo(tarefa: Tarefa, dataLimite: string, aoMudar?: () => void) {
+  if (!dataLimite || dataLimite === tarefa.data_limite) return false;
+  try {
+    await editarTarefa(tarefa.id, {
+      titulo: tarefa.titulo, descricao: tarefa.descricao, data_limite: dataLimite,
+      responsavel_id: tarefa.responsavel_id, cliente_id: tarefa.cliente_id ?? "",
+    });
   } catch (e) {
     mostrarAviso(mensagem(e), "erro");
     return false;

@@ -954,3 +954,120 @@ input:disabled, select:disabled, textarea:disabled, input.input-travado {
 .proj-selo-paralisado { background: #fffbeb; color: var(--amarelo-escuro); }
 .proj-selo-concluido { background: #ecfdf5; color: var(--verde-escuro); }
 .proj-selo-cancelado { background: var(--cinza-100); color: var(--cinza-500); border-color: var(--cinza-200); }
+
+/* ===================== Tabela padrão =====================
+   Componente único de tabela (React: frontend/src/componentes/Tabela.tsx;
+   ver "Componentes: Tabela" na DOCUMENTACAO_TECNICA). Visual vindo da
+   tabela da Churn e de Contatos: sem borda vertical, cabeçalho discreto e
+   fixo no topo da página ao rolar. A moldura não tem overflow no desktop
+   (senão o sticky prenderia nela); rola na horizontal só em telas estreitas.
+   table.tabela-saida (telas antigas) continua acima, sem mudança. */
+.tabela-moldura { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg, 8px); }
+@media (max-width: 900px) { .tabela-moldura { overflow-x: auto; } }
+.tabela-ferramentas {
+  display: flex; flex-direction: column; gap: var(--esp-2);
+  padding: var(--esp-3) var(--esp-4);
+  background: var(--cinza-100); border-bottom: 1px solid var(--cinza-200);
+  border-radius: var(--radius-lg, 8px) var(--radius-lg, 8px) 0 0;
+}
+.tabela-ferramentas > .filtros, .tabela-ferramentas > .filtros-ativos { margin: 0; }
+.tabela-contagem { margin: 0; color: var(--cinza-500); font-size: 13px; }
+.tabela-moldura > .tabela-contagem { padding: var(--esp-2) var(--esp-3) 0; }
+
+table.tabela { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
+table.tabela th, table.tabela td {
+  padding: var(--esp-2) var(--esp-3); text-align: left; vertical-align: top;
+  border-bottom: 1px solid var(--cinza-200);
+}
+table.tabela tbody tr:last-child > td { border-bottom: 0; }
+table.tabela thead th {
+  position: sticky; top: 0; z-index: 2; background: var(--painel);
+  color: var(--cinza-500); font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+table.tabela .num { text-align: right; white-space: nowrap; }
+table.tabela tbody tr:hover > td { background: var(--cinza-100); }
+table.tabela tr.linha-clicavel { cursor: pointer; }
+table.tabela tbody tr.linha-clicavel:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+table.tabela tr.tabela-detalhe > td, table.tabela tr.tabela-detalhe:hover > td { background: var(--cinza-100); }
+table.tabela tr.total > td { font-weight: 600; background: var(--cinza-100); }
+table.tabela .tabela-col-expandir { width: 32px; padding-right: 0; }
+table.tabela .tabela-col-acao { width: 1%; text-align: right; white-space: nowrap; }
+.tabela-expandir { border: 0; background: none; cursor: pointer; color: var(--cinza-500); padding: 2px 6px; border-radius: 4px; font-size: 14px; }
+.tabela-expandir:hover, .tabela-expandir:focus-visible { background: var(--cinza-200); color: var(--cinza-900); }
+
+/* Cabeçalho ordenável: flex com o botão (ocupa o espaço) e um extra opcional
+   à direita (reservado para o funil de filtro por coluna). */
+th.th-ordenavel { padding: 0; }
+.th-ordenavel-conteudo { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-2) var(--esp-3); }
+th.th-ordenavel.num .th-ordenavel-botao { justify-content: flex-end; }
+.th-ordenavel-botao {
+  flex: 1; display: inline-flex; align-items: center; gap: var(--esp-1);
+  margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-align: inherit; text-transform: inherit; letter-spacing: inherit;
+  width: auto; height: auto; box-shadow: none;
+}
+.th-ordenavel-botao:hover { color: var(--cinza-900); }
+.th-ordenavel-botao:focus { outline: none; }
+.th-ordenavel-botao:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
+.th-ordenavel-seta { font-size: 10px; color: var(--cinza-300, #cbd5e1); }
+.th-ordenavel-seta.ativo { color: var(--brand); }
+.th-ordenavel-extra { display: inline-flex; align-items: center; }
+
+.tabela-vazio { margin: 0; padding: var(--esp-4); color: var(--cinza-500); text-align: center; }
+
+/* Paginação da Tabela (componentes/tabela/Paginacao.tsx, 2026-12-14) */
+.tabela-paginacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--cinza-200); font-size: 13px; color: var(--cinza-700); }
+.tabela-paginacao-tamanho, .tabela-paginacao-paginas { display: inline-flex; align-items: center; gap: var(--esp-1); }
+.tabela-paginacao-opcao, .tabela-paginacao-botao { min-width: 28px; height: 28px; padding: 0 var(--esp-2); margin: 0;
+  border: 1px solid transparent; border-radius: var(--radius-md, 8px); background: none; color: var(--cinza-700);
+  font-size: 13px; cursor: pointer; }
+.tabela-paginacao-opcao:hover, .tabela-paginacao-botao:hover:not(:disabled) { background: var(--cinza-100, #f1f3f5); }
+.tabela-paginacao-opcao.ativo, .tabela-paginacao-botao.ativo { border-color: var(--cinza-300, #dee2e6); background: var(--painel, #fff);
+  color: var(--cinza-900); font-weight: 600; }
+.tabela-paginacao-botao:disabled { opacity: .4; cursor: default; }
+.tabela-paginacao-reticencias { padding: 0 var(--esp-1); color: var(--cinza-500); }
+
+/* Selos curtos dentro da tabela (pendência, status). */
+.selo { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+.selo-info { background: #e0e7ff; color: #3730a3; }
+.selo-alerta { background: #fef3c7; color: #92400e; }
+.selo-neutro { background: var(--cinza-100); color: var(--cinza-500); }
+
+/* Variante densa: listas longas, menos respiro. */
+table.tabela.tabela-densa { font-size: 12px; }
+table.tabela.tabela-densa td, table.tabela.tabela-densa .th-ordenavel-conteudo,
+table.tabela.tabela-densa th:not(.th-ordenavel) { padding: var(--esp-1) var(--esp-2); }
+
+:root[data-theme="dark"] table.tabela tbody tr:hover > td { background: #1e2a42; }
+:root[data-theme="dark"] .selo-info { background: rgba(129, 140, 248, 0.2); color: #c7d2fe; }
+:root[data-theme="dark"] .selo-alerta { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
+:root[data-theme="dark"] .selo-neutro { background: var(--cinza-200); color: var(--cinza-500); }
+
+/* Funil de filtro no cabeçalho (FunilColuna.tsx) e painel em portal. */
+th.th-com-funil { padding: 0; }
+.th-rotulo { flex: 1; }
+.tabela-funil {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 4px;
+  background: none; color: var(--cinza-500); cursor: pointer; box-shadow: none;
+}
+.tabela-funil:hover { background: var(--cinza-200); color: var(--cinza-900); }
+.tabela-funil:focus { outline: none; }
+.tabela-funil:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.tabela-funil.ativo { color: var(--brand); }
+.tabela-funil-painel {
+  position: fixed; z-index: 1000; display: flex; flex-direction: column; gap: var(--esp-2);
+  padding: var(--esp-3); background: var(--painel); color: var(--cinza-900);
+  border: 1px solid var(--cinza-200); border-radius: var(--radius-lg, 8px); box-shadow: var(--shadow-card);
+  font-size: 13px; font-weight: 400; text-align: left;
+}
+.tabela-funil-busca { width: 100%; margin: 0; }
+.tabela-funil-lista { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; }
+.tabela-funil-opcao { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-1) var(--esp-1); border-radius: 4px; cursor: pointer; }
+.tabela-funil-opcao:hover { background: var(--cinza-100); }
+.tabela-funil-opcao input { margin: 0; }
+.tabela-funil-rotulo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.tabela-funil-contagem { color: var(--cinza-500); font-variant-numeric: tabular-nums; }
+.tabela-funil-vazio { margin: 0; padding: var(--esp-2) 0; color: var(--cinza-500); }
+.tabela-funil-acoes { display: flex; justify-content: flex-end; gap: var(--esp-2); }

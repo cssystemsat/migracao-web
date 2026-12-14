@@ -2,12 +2,55 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
-      "id": "2026-12-11-nps-periodo-personalizado",
-      "data": "2026-12-11",
+      "id": "2026-12-14-nps-periodo-personalizado",
+      "data": "2026-12-14",
       "titulo": "NPS: período personalizado e todo o histórico",
       "itens": [
         "Na aba CRM → NPS, além de Último mês, Últimos 3 meses e Último ano, agora há \"Personalizado\": escolha as datas De e Até e clique em Aplicar. Os cartões comparam com o mesmo número de dias logo antes.",
         "\"Todo o histórico\" mostra todas as notas de NPS já registradas, com o NPS geral."
+      ]
+    },
+    {
+      "id": "2026-12-14-app-personalizado-timeline-na-hora",
+      "data": "2026-12-14",
+      "titulo": "App Personalizado: Timeline atualizada na hora",
+      "itens": [
+        "O que muda no kanban do App Personalizado (card criado, mudança de coluna, chave virada, publicado, recusado, ligado ou excluído) agora aparece na hora na Timeline da Ficha do cliente, sem precisar recarregar a página."
+      ]
+    },
+    {
+      "id": "2026-12-14-urgencia-tarefa-carteira-paginada",
+      "data": "2026-12-14",
+      "titulo": "Urgência nas tarefas, prazo com atalhos e Carteira em tabela única",
+      "itens": [
+        "Tarefas: novo campo Urgência com três níveis (Normal, Alta e Urgente). Só Alta e Urgente aparecem, como selo ao lado do título. Dá para mudar a urgência direto nos detalhes da tarefa, e a mudança fica no histórico do cliente.",
+        "Prazo: em toda janela de tarefa, atalhos Hoje, Amanhã, Sexta e Escolher data. A tarefa nova já vem com prazo para hoje.",
+        "Na tarefa rápida, o botão \"Urgente\" marca a tarefa como urgente. O \"+ Tarefa\" da linha do cliente na Carteira agora abre a janela completa, já com o cliente.",
+        "Carteira: uma tabela só com todos os seus clientes, na ordem de urgência. A coluna Urgência mostra a posição de cada cliente (1º, 2º…) e, ao passar o mouse, o que somou. Dá para ordenar por qualquer coluna e escolher quantos ver por página (10, 20, 40 ou 100). Tarefa urgente atrasada ou de hoje sobe o cliente na lista.",
+        "Semana: as tarefas urgentes aparecem primeiro dentro de cada dia. Novidades: \"Também pedem atenção\" (clientes com flag, contato vencido etc.), \"Mover todas para…\" nas atrasadas e concluir com um clique, com opção de desfazer."
+      ]
+    },
+    {
+      "id": "2026-12-14-meu-painel-carteira-semana-contato",
+      "data": "2026-12-14",
+      "titulo": "Meu painel novo (Semana e Carteira) e registro de contato completo",
+      "itens": [
+        "Meu painel: duas abas. Semana mostra suas tarefas abertas por dia (Hoje com as atrasadas primeiro, os próximos dias até domingo, Próximas e Sem prazo), agrupadas por cliente, com concluir, abrir e mudar o prazo (Hoje, Amanhã, Sexta ou outra data) direto na lista.",
+        "Carteira: uma linha por cliente seu (como CSM, ou como implantador durante a implantação), com último contato, Health, URs dos últimos 30 dias e selos do que precisa de atenção. Por padrão mostra só quem precisa de atenção; \"Carteira completa\" mostra todos. Clique na linha para ver as tarefas, a flag e o último contato do cliente.",
+        "No topo, uma faixa com Tarefas hoje, Flags abertas, Contato em dia, Health médio, Queda de URs e Pendências; clicar filtra a lista. Saíram do Meu painel a fila \"Fazer hoje\" e os painéis laterais (contatos e URs continuam no Dashboard).",
+        "Nova tarefa rápida: \"+ Tarefa\" na linha do cliente e no cabeçalho da Ficha cria a tarefa só com título e prazo, sem abrir a janela completa (\"mais opções\" abre a janela com o que já foi digitado).",
+        "Contato: o botão de contato abre uma janela para registrar o canal, o resultado (falei ou sem resposta), a data e uma nota. Dá para editar e excluir o registro, e CSM e implantador registram cada um o seu contato do dia. Tentativa sem resposta fica no histórico, mas não conta como contato feito."
+      ]
+    },
+    {
+      "id": "2026-12-14-tabela-padrao-contatos-churn",
+      "data": "2026-12-14",
+      "titulo": "Contatos e Churn: tabelas com filtro por coluna",
+      "itens": [
+        "Contatos: a lista ganhou o visual novo de tabela, com ordenação clicando no cabeçalho de cada coluna. Responsável e Grupo agora são filtrados pelo funil no cabeçalho da coluna, e dá para marcar mais de um ao mesmo tempo.",
+        "Contatos: a coluna Urgência aparece sempre, nas duas ordens; os fatores embaixo do nome continuam só na ordem por Urgência.",
+        "Churn: Motivo, CSM, Vendedor e Tempo de casa passaram para o funil no cabeçalho da tabela e continuam filtrando a tela inteira. Novo filtro de Pendência na barra.",
+        "Flags: ao abrir uma nova flag, os acompanhantes sugeridos passam a incluir o CSM do cliente e, se o cliente estiver em implantação, o Implantador, além dos supervisores da fase."
       ]
     },
     {

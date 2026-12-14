@@ -1,3 +1,4 @@
+import type { Urgencia } from "./urgencia";
 import type { OpcoesCentral } from "./CentralTarefas";
 import type { Finalizacao, ResultadoTarefa, Tarefa } from "./tipos";
 
@@ -12,6 +13,8 @@ export type OpcoesModalTarefa = {
   clienteNome?: string;
   // Responsável já escolhido na tarefa nova (ex.: Nova tarefa no perfil da Equipe).
   responsavelId?: string;
+  // Tarefa nova: o que já foi digitado no formulário curto ("mais opções").
+  rascunho?: { titulo?: string; data_limite?: string; urgencia?: Urgencia };
   aoSalvar?: () => void;
 };
 

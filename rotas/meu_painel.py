@@ -27,6 +27,17 @@ def fila_fazer_hoje():
                    hoje=meu_painel_sql.hoje_local().isoformat())
 
 
+@bp.route("/api/meu-painel/carteira", methods=["GET"])
+def minha_carteira():
+    """Minha carteira (2026-12-14): uma linha por cliente com os sinais já
+    calculados (meu_painel_sql.carteira). Dispara a rotina diária do Health
+    antes (como a rota de health da Ficha), para o score não ficar velho."""
+    health_sql.disparar_rotina_diaria_se_preciso(contar=_contador_de_chamados())
+    usuario = _usuario_logado()
+    nome = usuario["nome"] or session.get("app_usuario_nome", "")
+    return jsonify(ok=True, primeiro_nome=(nome.split() or [""])[0], **meu_painel_sql.carteira(usuario))
+
+
 @bp.route("/api/meu-painel/health", methods=["GET"])
 def health_da_carteira():
     """Painel "Health Score da sua carteira". Dispara a rotina diária (como a

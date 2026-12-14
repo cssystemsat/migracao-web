@@ -96,9 +96,13 @@ export function BotaoAdiar({ item, hoje, aoAdiar, compacto }: {
 
 // Link "Adiados (N)" que abre a lista (data de retorno, motivo, quem adiou)
 // com "Cancelar adiamento".
-export function LinkAdiados({ quantos, responsavel, aoMudar, alinhar = "direita" }: {
+// filtrarResponsaveis (página Contatos com mais de um responsável marcado):
+// busca todos no servidor e filtra aqui, para a lista bater com o N.
+export function LinkAdiados({ quantos, responsavel, aoMudar, alinhar = "direita", filtrarResponsaveis }: {
   quantos: number; responsavel: string; aoMudar: () => void; alinhar?: "direita" | "esquerda";
+  filtrarResponsaveis?: string[];
 }) {
+  const chaveFiltro = filtrarResponsaveis?.join("\n") ?? "";
   const [aberto, setAberto] = useState(false);
   const [itens, setItens] = useState<ItemContato[] | null>(null);
   const [erro, setErro] = useState("");
@@ -108,11 +112,14 @@ export function LinkAdiados({ quantos, responsavel, aoMudar, alinhar = "direita"
     let vivo = true;
     setItens(null);
     setErro("");
-    listarAdiados(responsavel)
-      .then((r) => vivo && setItens(r.adiados))
+    const marcados = chaveFiltro ? chaveFiltro.split("\n") : null;
+    listarAdiados(marcados ? "" : responsavel)
+      .then((r) => vivo && setItens(marcados
+        ? r.adiados.filter((i) => i.responsaveis.some((x) => marcados.includes(x)))
+        : r.adiados))
       .catch((e) => vivo && setErro(mensagem(e)));
     return () => { vivo = false; };
-  }, [aberto, responsavel]);
+  }, [aberto, responsavel, chaveFiltro]);
 
   const cancelar = async (i: ItemContato) => {
     try {

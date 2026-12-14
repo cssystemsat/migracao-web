@@ -1,6 +1,7 @@
 import type { DragEvent, MouseEvent, ReactNode } from "react";
 import { formatarData, hojeSP, statusTarefa } from "./status";
 import type { Tarefa } from "./tipos";
+import { SeloUrgencia } from "./urgencia";
 
 // Card único de tarefa (Visão Geral, Meu painel, Minha Conta, Equipe, Central
 // e Quadro). Classes em static/css/tarefas.css. A barra lateral e a pill usam
@@ -63,6 +64,7 @@ export function TarefaCard({
             <button type="button" className="tarefa-card-titulo" title={t.titulo}
               onClick={(e) => { e.stopPropagation(); onAbrir(t); }}>{t.titulo}</button>
           ) : <span className="tarefa-card-titulo" title={t.titulo}>{t.titulo}</span>}
+          <SeloUrgencia urgencia={t.urgencia} />
           <span className="tarefa-pill">{st.texto}</span>
         </div>
         {!compacto && t.descricao ? <p className="tarefa-card-descricao">{t.descricao}</p> : null}

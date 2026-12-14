@@ -567,6 +567,29 @@ def disparar_rotina_diaria_se_preciso(contar=None):
 
 # --- leitura para o Meu painel ------------------------------------------------
 
+def ultimos_scores(sessao, ids):
+    """{cliente_id: ClienteHealthRegistro} com o registro MAIS RECENTE de
+    origem "sistema" de cada cliente ("planilha" é só histórico antigo)."""
+    if not ids:
+        return {}
+    ultima_data = (select(ClienteHealthRegistro.cliente_id, func.max(ClienteHealthRegistro.data).label("data"))
+                   .where(ClienteHealthRegistro.origem == "sistema", ClienteHealthRegistro.cliente_id.in_(list(ids)))
+                   .group_by(ClienteHealthRegistro.cliente_id).subquery())
+    linhas = sessao.scalars(select(ClienteHealthRegistro).join(
+        ultima_data, (ClienteHealthRegistro.cliente_id == ultima_data.c.cliente_id)
+        & (ClienteHealthRegistro.data == ultima_data.c.data))
+        .where(ClienteHealthRegistro.origem == "sistema")).all()
+    return {r.cliente_id: r for r in linhas}
+
+
+def score_tem_dados(registro):
+    """O score parte de 100 e só desconta os fatores COM dado. O fator
+    "flags" sempre tem valor (zero flags em 12 meses também é um número), então
+    um cliente sem nenhuma outra medição sairia com 100 por falta de dado.
+    Conta como score só quando há pelo menos um fator além de flags."""
+    return any(not f.get("sem_dados") and f.get("chave") != "flags" for f in (registro.fatores or []))
+
+
 def health_da_carteira(usuario, limite=5):
     """Painel "Health Score da sua carteira" (Meu painel, 2026-12-09). Só
     leitura. Carteira = clientes ATIVOS em que o usuário é o CSM atual (mesma
@@ -578,18 +601,7 @@ def health_da_carteira(usuario, limite=5):
     with obter_sessao_leitura() as sessao:
         clientes = sessao.scalars(select(Cliente).where(
             meu_painel_sql._meus_clientes(usuario), filtros_sql.cliente_ativo())).all()
-        ids = [c.id for c in clientes]
-        ultimos = {}
-        if ids:
-            ultima_data = (select(ClienteHealthRegistro.cliente_id, func.max(ClienteHealthRegistro.data).label("data"))
-                           .where(ClienteHealthRegistro.origem == "sistema",
-                                  ClienteHealthRegistro.cliente_id.in_(ids))
-                           .group_by(ClienteHealthRegistro.cliente_id).subquery())
-            linhas = sessao.scalars(select(ClienteHealthRegistro).join(
-                ultima_data, (ClienteHealthRegistro.cliente_id == ultima_data.c.cliente_id)
-                & (ClienteHealthRegistro.data == ultima_data.c.data))
-                .where(ClienteHealthRegistro.origem == "sistema")).all()
-            ultimos = {r.cliente_id: r for r in linhas}
+        ultimos = ultimos_scores(sessao, [c.id for c in clientes])
         itens = []
         for c in clientes:
             r = ultimos.get(c.id)

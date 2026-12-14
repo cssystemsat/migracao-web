@@ -11,9 +11,9 @@ import {
   ATALHO_PADRAO, ATALHOS, calcularKpis, calcularTaxa, contarPor, evolucaoMensal, filtrarRegistros, filtroQueTiraTaxa,
   comparacoesDoPeriodo, filtrarExceto, filtrarPorDias, FILTROS_VAZIOS, filtrosAtivos,
   intervaloEfetivo, mediaMensalDoPeriodo, pendencias, rotuloIntervalo, variacao, type Kpis, type Pendencia, filtrosDaUrl, filtrosParaUrl, formatarMoeda, formatarPercentual, mesIso, MESES_LABELS,
-  mesPorExtenso, opcoesContadas, opcoesDeMotivo, PERIODO_TUDO, periodoDoAtalho, periodoDoIntervalo, porMotivo,
+  mesPorExtenso, opcoesContadas, opcoesFunilChurn, ROTULOS_PENDENCIA, PERIODO_TUDO, periodoDoAtalho, periodoDoIntervalo, porMotivo,
   periodoDoMes, porTempoDeCasa, rotuloPeriodo, saidaFutura, type Atalho, type BaseMensal, type FiltrosCliente, type Periodo,
-  type MedidaTendencia, type RegistroChurn, type VistaResponsavel,
+  type MedidaTendencia, type RegistroChurn, porFase,
   CAMPOS_FILTRO, nomeArquivoExcel, ordenarRegistros,
 } from "./dados";
 import { TabelaChurn } from "./TabelaChurn";
@@ -22,10 +22,6 @@ const MEDIDAS_TENDENCIA: OpcaoSegmentado<MedidaTendencia>[] = [
   { valor: "cancelamentos", rotulo: "Cancelamentos" },
   { valor: "receita", rotulo: "Receita perdida" },
   { valor: "taxa", rotulo: "Taxa" },
-];
-const VISTAS_RESPONSAVEL: OpcaoSegmentado<VistaResponsavel>[] = [
-  { valor: "vendedor", rotulo: "Comercial" },
-  { valor: "csm", rotulo: "CSM" },
 ];
 // Gráficos de dimensão: cada um ignora o próprio filtro (filtro cruzado).
 const DIMENSOES = ["motivo", "tempo", "tipo", "persona", "vendedor", "csm"] as const;
@@ -159,7 +155,6 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
   // Clique numa barra: liga o filtro; na barra já escolhida, tira.
   const alternarFiltro = (chave: keyof FiltrosCliente) => (valor: string) =>
     setFiltros((f) => ({ ...f, [chave]: f[chave] === valor ? "" : valor }));
-  const outraVista: VistaResponsavel = visao.responsavel === "csm" ? "vendedor" : "csm";
 
   // Clique num mês da tendência: período = só aquele mês; de novo no mesmo
   // mês, volta ao período de antes (ou ao padrão, se não houver).
@@ -251,7 +246,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
           + (taxa.parcial ? " · mês atual parcial, fora da média" : ""),
       };
     }
-    if (taxa.motivo === "filtro") return { valor: "—", sub: "Só sem os filtros de cliente, tipo, tempo de casa, CSM, vendedor e persona." };
+    if (taxa.motivo === "filtro") return { valor: "—", sub: "Só sem os filtros de cliente, fase, tempo de casa, CSM, vendedor e persona." };
     if (taxa.motivo === "antes-do-corte") return { valor: "—", sub: `Só a partir de ${corte}: antes, só a contagem.` };
     return { valor: "—", sub: "Sem base ativa no período." };
   })();
@@ -326,25 +321,17 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
           <input type="search" placeholder="Buscar cliente..." value={filtros.busca}
             onChange={(e) => mudarFiltro("busca")(e.target.value)} />
         </CampoFiltro>
-        <CampoFiltro rotulo="Motivo" className="churn-filtro-campo">
-          <SelectFiltro valor={filtros.motivo} aoMudar={mudarFiltro("motivo")} placeholder="Todos"
-            opcoes={opcoesDeMotivo(noPeriodo, motivos, filtros.motivo)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Tipo" className="churn-filtro-campo">
+        <CampoFiltro rotulo="Fase" className="churn-filtro-campo">
           <SelectFiltro valor={filtros.tipo} aoMudar={mudarFiltro("tipo")} placeholder="Todos"
             opcoes={opcoesContadas(noPeriodo, "tipo", filtros.tipo)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="CSM" className="churn-filtro-campo">
-          <SelectFiltro valor={filtros.csm} aoMudar={mudarFiltro("csm")} placeholder="Todos"
-            opcoes={opcoesContadas(noPeriodo, "csm", filtros.csm)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Vendedor" className="churn-filtro-campo">
-          <SelectFiltro valor={filtros.vendedor} aoMudar={mudarFiltro("vendedor")} placeholder="Todos"
-            opcoes={opcoesContadas(noPeriodo, "vendedor", filtros.vendedor)} />
         </CampoFiltro>
         <CampoFiltro rotulo="Persona" className="churn-filtro-campo">
           <SelectFiltro valor={filtros.persona} aoMudar={mudarFiltro("persona")} placeholder="Todas"
             opcoes={opcoesContadas(noPeriodo, "persona", filtros.persona)} />
+        </CampoFiltro>
+        <CampoFiltro rotulo="Pendência" className="churn-filtro-campo">
+          <SelectFiltro valor={filtros.pendencia} aoMudar={mudarFiltro("pendencia")} placeholder="Todas"
+            opcoes={(Object.keys(ROTULOS_PENDENCIA) as Pendencia[]).map((valor) => ({ valor, rotulo: ROTULOS_PENDENCIA[valor] }))} />
         </CampoFiltro>
       </BarraFiltros>
 
@@ -477,7 +464,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                       rotuloAcao="Ver só o mês" />
                   )}
                   {visao.tendencia === "taxa" && (filtroQueTiraTaxa(filtros)
-                    ? <p className="placeholder">A taxa usa a base inteira: tire os filtros de cliente, tipo, tempo de casa, CSM, vendedor e persona.</p>
+                    ? <p className="placeholder">A taxa usa a base inteira: tire os filtros de cliente, fase, tempo de casa, CSM, vendedor e persona.</p>
                     : <LinhaMensal dados={evolucao} chave="taxa" cor="var(--violeta)" nome="Taxa de churn"
                         formatar={(v) => `${v.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
                         selecionado={mesSelecionado} aoSelecionar={clicarMes} rotuloAcao="Ver só o mês" />)}
@@ -493,30 +480,28 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                   <BarrasHorizontais itens={porMotivo(semOProprio.motivo, motivos)} cor="var(--vermelho)" larguraRotulo={210}
                     selecionado={filtros.motivo} aoSelecionar={alternarFiltro("motivo")} rotuloAcao="Filtrar por motivo" />
                 </CartaoGrafico>
-                <CartaoGrafico titulo="Tempo de casa (meses)">
-                  <BarrasVerticais itens={porTempoDeCasa(semOProprio.tempo)} cor="var(--vermelho)"
-                    selecionado={filtros.tempo} aoSelecionar={alternarFiltro("tempo")}
-                    rotuloAcao="Filtrar por tempo de casa" />
-                </CartaoGrafico>
-                <CartaoGrafico titulo="Tipo">
-                  <BarrasHorizontais itens={contarPor(semOProprio.tipo, "tipo")} cor="var(--violeta)"
-                    selecionado={filtros.tipo} aoSelecionar={alternarFiltro("tipo")} rotuloAcao="Filtrar por tipo" />
-                </CartaoGrafico>
+                <div className="churn-perfil-pilha">
+                  <CartaoGrafico titulo="Tempo de casa (meses)">
+                    <BarrasVerticais itens={porTempoDeCasa(semOProprio.tempo)} cor="var(--vermelho)"
+                      selecionado={filtros.tempo} aoSelecionar={alternarFiltro("tempo")}
+                      rotuloAcao="Filtrar por tempo de casa" />
+                  </CartaoGrafico>
+                  <CartaoGrafico titulo="Fase" nota="Antigos da planilha só têm Onboarding/Ongoing; Implantação vem dos registros da Ficha.">
+                    <BarrasHorizontais itens={porFase(semOProprio.tipo)} cor="var(--violeta)"
+                      selecionado={filtros.tipo} aoSelecionar={alternarFiltro("tipo")} rotuloAcao="Filtrar por fase" />
+                  </CartaoGrafico>
+                </div>
                 <CartaoGrafico titulo="Persona">
                   <BarrasHorizontais itens={contarPor(semOProprio.persona, "persona")} cor="var(--turquesa)"
                     selecionado={filtros.persona} aoSelecionar={alternarFiltro("persona")} rotuloAcao="Filtrar por persona" />
                 </CartaoGrafico>
-                <CartaoGrafico
-                  titulo="Por responsável"
-                  acoes={<Segmentado rotulo="Responsável" opcoes={VISTAS_RESPONSAVEL} valor={visao.responsavel}
-                    aoMudar={(responsavel) => setVisao((v) => ({ ...v, responsavel }))} />}
-                  nota={filtros[outraVista] ? `Filtro ativo também em ${outraVista === "csm" ? "CSM" : "Comercial"}: ${filtros[outraVista]}.` : undefined}
-                >
-                  <BarrasHorizontais key={visao.responsavel}
-                    itens={contarPor(semOProprio[visao.responsavel], visao.responsavel)}
-                    cor={visao.responsavel === "csm" ? "var(--azul)" : "var(--laranja)"}
-                    selecionado={filtros[visao.responsavel]} aoSelecionar={alternarFiltro(visao.responsavel)}
-                    rotuloAcao={visao.responsavel === "csm" ? "Filtrar por CSM" : "Filtrar por vendedor"} />
+                <CartaoGrafico titulo="Comercial">
+                  <BarrasHorizontais itens={contarPor(semOProprio.vendedor, "vendedor")} cor="var(--laranja)"
+                    selecionado={filtros.vendedor} aoSelecionar={alternarFiltro("vendedor")} rotuloAcao="Filtrar por vendedor" />
+                </CartaoGrafico>
+                <CartaoGrafico titulo="CSM">
+                  <BarrasHorizontais itens={contarPor(semOProprio.csm, "csm")} cor="var(--azul)"
+                    selecionado={filtros.csm} aoSelecionar={alternarFiltro("csm")} rotuloAcao="Filtrar por CSM" />
                 </CartaoGrafico>
               </div>
             </section>
@@ -531,7 +516,9 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
               </div>
               {erroExportar && <p className="feed-erro" role="alert">{erroExportar}</p>}
               <TabelaChurn registros={ordenados} motivos={motivos} hoje={hoje} ordem={visao.ordem}
-                aoOrdenar={(ordem) => setVisao((v) => ({ ...v, ordem }))} />
+                aoOrdenar={(ordem) => setVisao((v) => ({ ...v, ordem }))}
+                filtros={filtros} aoMudarFiltro={(chave, valor) => mudarFiltro(chave)(valor)}
+                opcoesFiltro={opcoesFunilChurn(noPeriodo, motivos, filtros)} />
             </div>
           </>
         )}

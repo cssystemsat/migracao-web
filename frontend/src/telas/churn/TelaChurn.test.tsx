@@ -2,6 +2,11 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TelaChurn } from "./TelaChurn";
 
+// Cada teste renderiza a tela inteira (KPIs, sete gráficos Recharts e a
+// tabela). Sozinho leva menos de 2 s, mas com a suíte toda rodando em paralelo
+// o primeiro render passa dos 5 s padrão. Limite maior só neste arquivo.
+vi.setConfig({ testTimeout: 15000 });
+
 const HOJE = new Date(2026, 11, 6);
 
 function json(corpo: unknown, status = 200) {
@@ -67,6 +72,20 @@ function campo(rotulo: string) {
   return screen.getByText(rotulo, { selector: ".filtro-rotulo" }).parentElement!.querySelector("select")!;
 }
 
+// Funil das colunas Motivo/CSM/Vendedor/Tempo de casa (escolha única: clicar aplica).
+const funil = (coluna: string) => screen.getByRole("button", { name: `Filtrar ${coluna}` });
+function escolherNoFunil(coluna: string, valor: string) {
+  fireEvent.click(funil(coluna));
+  fireEvent.click(within(screen.getByRole("dialog", { name: `Filtrar ${coluna}` }))
+    .getByRole("radio", { name: new RegExp(`^${valor}\\b`) }));
+}
+function opcoesDoFunil(coluna: string) {
+  fireEvent.click(funil(coluna));
+  const nomes = within(screen.getByRole("dialog")).getAllByRole("radio").map((o) => o.closest("label")!.textContent);
+  fireEvent.keyDown(document, { key: "Escape" });
+  return nomes;
+}
+
 describe("TelaChurn", () => {
   afterEach(() => {
     window.history.replaceState(null, "", "/");
@@ -113,7 +132,7 @@ describe("TelaChurn", () => {
     simularApi();
     render(<TelaChurn hoje={HOJE} />);
     await screen.findByText("Cancelamentos · Esse ano");
-    fireEvent.change(campo("CSM"), { target: { value: "Bia" } });
+    escolherNoFunil("CSM", "Bia");
     expect(screen.getByText(/Só sem os filtros de cliente/)).toBeInTheDocument();
   });
 
@@ -121,23 +140,22 @@ describe("TelaChurn", () => {
     simularApi();
     render(<TelaChurn hoje={HOJE} />);
     await screen.findByText("Cancelamentos · Esse ano");
-    fireEvent.change(campo("Motivo"), { target: { value: "Falha interna" } });
+    escolherNoFunil("Motivo", "Falha interna");
     const kpiTaxa = kpi("Taxa de churn · só Falha interna");
     // Alfa (mar) é Falha interna; Beta (nov) é "Não informado".
     expect(within(kpiTaxa).getByText("1,0%")).toBeInTheDocument();
     expect(within(kpiTaxa).getByText(/Fatia da taxa total/)).toBeInTheDocument();
-    fireEvent.change(campo("Tipo"), { target: { value: "Ongoing" } });
-    expect(screen.getByText(/Só sem os filtros de cliente, tipo/)).toBeInTheDocument();
+    fireEvent.change(campo("Fase"), { target: { value: "Ongoing" } });
+    expect(screen.getByText(/Só sem os filtros de cliente, fase/)).toBeInTheDocument();
   });
 
   it("CSM e vendedor: só quem tem cancelamento no período, com a contagem", async () => {
     simularApi();
     render(<TelaChurn hoje={HOJE} />);
     await screen.findByText("Cancelamentos · Esse ano");
-    const opcoes = [...campo("CSM").options].map((o) => o.textContent);
     // Esse ano: Alfa, Beta e Futuro (Antigo é de 2024).
-    expect(opcoes).toEqual(["Todos", "Bia (3)"]);
-    expect([...campo("Vendedor").options].map((o) => o.textContent)).toEqual(["Todos", "Caio (3)"]);
+    expect(opcoesDoFunil("CSM")).toEqual(["Bia 3"]);
+    expect(opcoesDoFunil("Vendedor")).toEqual(["Caio 3"]);
   });
 
   it("em janeiro, últimos 3 meses mostram de nov até jan", async () => {
@@ -159,8 +177,8 @@ describe("TelaChurn", () => {
     simularApi();
     render(<TelaChurn hoje={HOJE} />);
     expect(await screen.findByText("Cancelamentos · Tudo")).toBeInTheDocument();
-    expect(campo("CSM")).toHaveValue("Bia");
-    expect(campo("Motivo")).toHaveValue("Falha interna");
+    expect(funil("CSM")).toHaveClass("ativo");
+    expect(funil("Motivo")).toHaveClass("ativo");
     expect(screen.getByText("Antigo")).toBeInTheDocument();
     expect(screen.queryByText("Beta")).not.toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("CSM: Bia");
@@ -173,7 +191,7 @@ describe("TelaChurn", () => {
     await screen.findByText("Cancelamentos · Esse ano");
     const entradas = window.history.length;
     fireEvent.change(screen.getByLabelText("Período"), { target: { value: "ultimos6" } });
-    fireEvent.change(campo("Motivo"), { target: { value: "Não informado" } });
+    escolherNoFunil("Motivo", "Não informado");
     await vi.waitFor(() => expect(window.location.search).toBe("?periodo=ultimos6&motivo=N%C3%A3o+informado"));
     expect(window.location.pathname).toBe("/crm/churn");
     expect(window.history.length).toBe(entradas);
@@ -185,10 +203,10 @@ describe("TelaChurn", () => {
     render(<TelaChurn hoje={HOJE} />);
     await screen.findByText("Cancelamentos · Tudo");
     fireEvent.click(screen.getByRole("button", { name: "Remover filtro CSM: Bia" }));
-    expect(campo("CSM")).toHaveValue("");
+    expect(funil("CSM")).not.toHaveClass("ativo");
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
     expect(screen.getByText("Cancelamentos · Esse ano")).toBeInTheDocument();
-    expect(campo("Tipo")).toHaveValue("");
+    expect(campo("Fase")).toHaveValue("");
     expect(screen.queryByRole("group", { name: "Filtros ativos" })).not.toBeInTheDocument();
     await vi.waitFor(() => expect(window.location.search).toBe(""));
   });
@@ -227,7 +245,7 @@ describe("TelaChurn", () => {
     render(<TelaChurn hoje={HOJE} />);
     const barra = await screen.findByRole("button", { name: /^Filtrar por motivo: Falha interna, cancelamentos: 1$/ });
     fireEvent.click(barra);
-    expect(campo("Motivo")).toHaveValue("Falha interna");
+    expect(funil("Motivo")).toHaveClass("ativo");
     expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Motivo: Falha interna");
     expect(screen.queryByText("Beta")).not.toBeInTheDocument();
     // Filtro cruzado: "Não informado" (Beta) continua no gráfico de motivo.
@@ -235,7 +253,7 @@ describe("TelaChurn", () => {
     expect(screen.getByRole("button", { name: /^Filtrar por motivo: Falha interna/ })).toHaveAttribute("aria-pressed", "true");
     await vi.waitFor(() => expect(window.location.search).toBe("?motivo=Falha+interna"));
     fireEvent.click(screen.getByRole("button", { name: /^Filtrar por motivo: Falha interna/ }));
-    expect(campo("Motivo")).toHaveValue("");
+    expect(funil("Motivo")).not.toHaveClass("ativo");
     expect(screen.getByRole("cell", { name: cliente("Beta") })).toBeInTheDocument();
   });
 
@@ -244,18 +262,38 @@ describe("TelaChurn", () => {
     render(<TelaChurn hoje={HOJE} />);
     fireEvent.click(await screen.findByRole("button", { name: /^Filtrar por tempo de casa: 12–24, / }));
     expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Tempo de casa (meses): 12–24");
-    expect(screen.getByText(/Só sem os filtros de cliente, tipo, tempo de casa/)).toBeInTheDocument();
+    expect(screen.getByText(/Só sem os filtros de cliente, fase, tempo de casa/)).toBeInTheDocument();
   });
 
-  it("Por responsável alterna Comercial/CSM e a barra filtra o campo certo", async () => {
+  it("Comercial e CSM lado a lado; cada barra filtra o próprio campo; Fase mostra Implantação", async () => {
     simularApi();
     render(<TelaChurn hoje={HOJE} />);
     expect(await screen.findByRole("button", { name: /^Filtrar por vendedor: Caio/ })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "CSM", pressed: false }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Filtrar por CSM: Bia/ }));
-    expect(campo("CSM")).toHaveValue("Bia");
-    expect(campo("Vendedor")).toHaveValue("");
-    await vi.waitFor(() => expect(window.location.search).toBe("?csm=Bia&responsavel=csm"));
+    expect(screen.getByRole("button", { name: /^Filtrar por fase: Implantação, cancelamentos: 0/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Filtrar por CSM: Bia/ }));
+    expect(funil("CSM")).toHaveClass("ativo");
+    expect(funil("Vendedor")).not.toHaveClass("ativo");
+    await vi.waitFor(() => expect(window.location.search).toBe("?csm=Bia"));
+  });
+
+  it("barra sem Motivo/CSM/Vendedor; funil de tempo de casa e Pendência na barra filtram a tela", async () => {
+    window.history.replaceState(null, "", "/crm/churn");
+    simularApi();
+    render(<TelaChurn hoje={HOJE} />);
+    await screen.findByText("Cancelamentos · Esse ano");
+    const rotulosBarra = [...document.querySelectorAll(".filtro-rotulo")].map((e) => e.textContent);
+    expect(rotulosBarra).not.toContain("Motivo");
+    expect(rotulosBarra).not.toContain("CSM");
+    expect(rotulosBarra).toContain("Pendência");
+    escolherNoFunil("Tempo de casa", "12–24");
+    expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Tempo de casa (meses): 12–24");
+    expect(screen.getByRole("button", { name: /^Filtrar por tempo de casa: 12–24/ })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Remover filtro Tempo de casa (meses): 12–24" }));
+    expect(funil("Tempo de casa")).not.toHaveClass("ativo");
+    fireEvent.change(campo("Pendência"), { target: { value: "planilha" } });
+    expect(screen.getByRole("group", { name: "Filtros ativos" }))
+      .toHaveTextContent("Pendência: sem motivo ou boleto (antigos da planilha)");
+    await vi.waitFor(() => expect(window.location.search).toBe("?pendencia=planilha"));
   });
 
   it("tendência: abas, uma medida por vez; setas trocam de aba", async () => {

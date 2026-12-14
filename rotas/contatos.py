@@ -1,6 +1,6 @@
 """Controle de contatos ativos (regras em contatos_sql.py).
 
-Registrar/desfazer não vai pra auditoria nem pro Histórico da Ficha (decisão
+Registrar/editar/excluir não vai pra auditoria nem pro Histórico da Ficha (decisão
 da usuária): a própria tabela contatos_ativos guarda quem e quando. Só a
 mudança de configuração (admin) é auditada.
 """
@@ -40,27 +40,50 @@ def _fechar_semana():
         logging.getLogger(__name__).exception("Falha ao gravar a foto da semana de contatos")
 
 
-@bp.route("/api/clientes/<int:cliente_id>/contato-hoje", methods=["POST"])
-def registrar_contato_hoje(cliente_id):
+def _estado(cliente_id):
+    return contatos_sql.estado_do_cliente(cliente_id, usuario_id=session.get("app_usuario_id"))
+
+
+@bp.route("/api/clientes/<int:cliente_id>/contatos", methods=["POST"])
+def registrar_contato(cliente_id):
+    """Corpo {canal, resultado, data, nota}. Upsert pelo trio
+    cliente/data/usuário logado."""
     if not _posso_operar():
         return jsonify(ok=False, error="Perfil de visualização não registra contato."), 403
     dados = request.get_json(silent=True) or {}
     try:
-        contato, criado = contatos_sql.registrar_hoje(
+        contato, criado = contatos_sql.registrar(
             cliente_id, session.get("app_usuario_id"), _usuario_atual_nome(),
+            canal=dados.get("canal"), resultado=dados.get("resultado"), data=dados.get("data"),
             nota=dados.get("nota"), admin=_sou_admin())
     except contatos_sql.ContatoErro as e:
         return _erro(e)
-    return jsonify(ok=True, contato=contato, criado=criado, estado=contatos_sql.estado_do_cliente(cliente_id))
+    return jsonify(ok=True, contato=contato, criado=criado, estado=_estado(cliente_id))
 
 
-@bp.route("/api/clientes/<int:cliente_id>/contato-hoje", methods=["DELETE"])
-def desfazer_contato_hoje(cliente_id):
+@bp.route("/api/contatos/<int:contato_id>", methods=["PUT"])
+def editar_contato(contato_id):
+    if not _posso_operar():
+        return jsonify(ok=False, error="Perfil de visualização não altera contato."), 403
+    dados = request.get_json(silent=True) or {}
     try:
-        contatos_sql.desfazer_hoje(cliente_id, session.get("app_usuario_id"), admin=_sou_admin())
+        contato = contatos_sql.editar(
+            contato_id, session.get("app_usuario_id"), dados.get("canal"), dados.get("resultado"),
+            dados.get("data"), dados.get("nota"), admin=_sou_admin())
     except contatos_sql.ContatoErro as e:
         return _erro(e)
-    return jsonify(ok=True, estado=contatos_sql.estado_do_cliente(cliente_id))
+    return jsonify(ok=True, contato=contato, estado=_estado(contato["cliente_id"]))
+
+
+@bp.route("/api/contatos/<int:contato_id>", methods=["DELETE"])
+def excluir_contato(contato_id):
+    if not _posso_operar():
+        return jsonify(ok=False, error="Perfil de visualização não altera contato."), 403
+    try:
+        contato = contatos_sql.excluir(contato_id, session.get("app_usuario_id"), admin=_sou_admin())
+    except contatos_sql.ContatoErro as e:
+        return _erro(e)
+    return jsonify(ok=True, contato=contato, estado=_estado(contato["cliente_id"]))
 
 
 @bp.route("/api/clientes/<int:cliente_id>/contatos", methods=["GET"])
@@ -69,7 +92,7 @@ def historico_contatos(cliente_id):
         limite = int(request.args.get("limite", 10))
     except ValueError:
         limite = 10
-    estado = contatos_sql.estado_do_cliente(cliente_id)
+    estado = _estado(cliente_id)
     if estado is None:
         return jsonify(ok=False, error="Cliente não encontrado."), 404
     return jsonify(ok=True, contatos=contatos_sql.historico(cliente_id, limite), estado=estado)

@@ -114,7 +114,7 @@ class ImportarFlagsTest(unittest.TestCase):
             self.assertTrue(aberta.data_aproximada)  # lote de carga do sistema antigo
             self.assertEqual((aberta.responsavel_usuario_id, aberta.aberta_por_id), ("u-luiz", "u-luiz"))
             self.assertEqual(s.get(Cliente, self.ids["100"]).flag, "Red Flag")
-            self.assertEqual([a.usuario_id for a in s.scalars(select(FlagAcompanhante))], ["u-sup"])
+            self.assertEqual([a.usuario_id for a in s.scalars(select(FlagAcompanhante))], ["u-sup", "u-bia"])  # supervisor + CSM (regra de 2026-12-11)
             tipos = [e.tipo for e in s.scalars(select(FlagEvento).where(FlagEvento.flag_id == aberta.id).order_by(FlagEvento.data))]
             self.assertEqual(tipos, ["abertura", "nota"])
 

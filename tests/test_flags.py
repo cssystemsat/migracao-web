@@ -74,7 +74,7 @@ class FlagsTest(_Base):
         self.assertEqual(f["status"], "nova")
         self.assertEqual(f["responsavel_usuario_id"], "csm")
         self.assertEqual(f["responsavel_nome"], "Bia")
-        self.assertEqual([a["id"] for a in f["acompanhantes"]], ["sup-on"])  # inativo fica fora
+        self.assertEqual(sorted(a["id"] for a in f["acompanhantes"]), ["csm", "sup-on"])  # inativo fica fora
         self.assertEqual(f["caminho"], "yellow")
         self.assertEqual(self._eventos(f["id"]), ["abertura"])
         g = flags_sql.abrir(self.c2, "red", "Reclamação", AUTOR)
@@ -93,17 +93,26 @@ class FlagsTest(_Base):
             s.flush()
             s.add(UsuarioSupervisaoFase(usuario_id="sup-impl", fase="implantacao"))
             s.commit()
-        # c1 em implantação: vai pro supervisor de Implantação, não do Onboarding.
-        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-impl"])
+            s.get(Cliente, self.c1).implantador_usuario_id = "u1"
+            s.commit()
+        # c1 em implantação: supervisor de Implantação + CSM + implantador.
+        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-impl", "csm", "u1"])
         with self.SessionLocal() as s:
             s.get(Cliente, self.c1).implantado = True
             s.commit()
-        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-on"])  # já implantado: Onboarding
-        # CSM é o único supervisor da fase: ninguém.
+        # Já implantado: Onboarding + CSM; implantador sai.
+        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-on", "csm"])
+        # CSM que também é supervisor: sem repetição.
         with self.SessionLocal() as s:
             s.get(Cliente, self.c1).responsavel_usuario_id = "sup-on"
             s.commit()
-        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), [])
+        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-on"])
+        # Ongoing: supervisor do Ongoing + CSM.
+        with self.SessionLocal() as s:
+            c = s.get(Cliente, self.c1)
+            c.estagio, c.responsavel_usuario_id = "ongoing", "csm"
+            s.commit()
+        self.assertEqual(flags_sql.sugerir_para_cliente(self.c1), ["sup-og", "csm"])
 
     def test_acompanhantes_manuais(self):
         f = flags_sql.abrir(self.c1, "red", "x", AUTOR, acompanhantes=["sup-og", "nao-existe"])
@@ -379,7 +388,7 @@ class FlagsApiTest(_Base):
         r = self.client.post("/api/flags", json={"cliente_id": self.c1, "nivel": "yellow", "problema": "Sem uso"})
         self.assertEqual(r.status_code, 200, r.get_json())
         f = r.get_json()["flag"]
-        self.assertEqual([a["id"] for a in f["acompanhantes"]], ["sup-on"])
+        self.assertEqual(sorted(a["id"] for a in f["acompanhantes"]), ["csm", "sup-on"])
         self.assertEqual(self._cliente(self.c1).flag, "Yellow Flag")
         fid = f["id"]
         self.assertEqual(self.client.put(f"/api/flags/{fid}/status", json={"status": "plano"}).status_code, 200)
@@ -470,7 +479,7 @@ class SupervisorFaseUsuarioTest(_Base):
         # Flag aberta num cliente de Onboarding nasce com os supervisores da
         # fase MENOS o próprio CSM (Bia é a CSM do c1) — regra de 2026-12-05.
         f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
-        self.assertEqual(sorted(a["id"] for a in f["acompanhantes"]), ["sup-on"])
+        self.assertEqual(sorted(a["id"] for a in f["acompanhantes"]), ["csm", "sup-on"])
         # Tirar a supervisão some da sugestão (a flag já aberta não muda).
         self.client.put("/api/app-usuarios/csm", json={"usuario": "bia", "supervisiona": []})
         self.assertNotIn("csm", flags_sql.sugerir_acompanhantes("onboarding"))

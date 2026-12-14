@@ -1,25 +1,30 @@
-import { useCallback, useEffect, useState } from "react";
-import { PainelContatos } from "../painel-contatos/PainelContatos";
-import { PainelHealth } from "../painel-health/PainelHealth";
-import { PainelUrsQueda } from "../painel-urs/PainelUrsQueda";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
-import { abrirDetalhesTarefa, abrirModalTarefa, finalizarTarefa } from "../../tarefas/acoes";
+import { Segmentado } from "../../componentes/Segmentado";
+import { abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
-import { TarefaCard } from "../../tarefas/TarefaCard";
 import type { Tarefa } from "../../tarefas/tipos";
 import { useTarefas } from "../../tarefas/useTarefas";
+import { useOrdemLocal } from "../../componentes/tabela/useOrdem";
 import {
-  BLOCOS, contagens, dataPorExtenso, doBloco, filtrar, FILTROS, LIMITE_FILA, ROTULO_NIVEL, saudacao, type Bloco, type Filtro,
-  type ItemFila,
+  atencaoForaDeTarefa, CHAVE_ORDEM, COLUNAS_CARTEIRA, dataPorExtenso, gravarPorPagina, lerPorPagina, normalizar,
+  ORDEM_CARTEIRA_PADRAO, ordemLegada, passaFiltro, rankingUrgencia, saudacao, type Carteira, type ColunaCarteira,
+  type Contadores, type Filtro,
 } from "./dados";
+import { AbaSemana } from "./AbaSemana";
+import { gravarAba, lerAba, type Aba } from "./semana";
+import { TabelaCarteira } from "./TabelaCarteira";
 
-// Meu painel (2026-12-08): tela inicial do usuário logado ("/"). Saudação +
-// fila "Fazer hoje" (GET /api/meu-painel/fila; regras em meu_painel_sql.py).
-// Tarefas (2026-12-10): a linha usa o TarefaCard do módulo de tarefas, com
-// os dados completos de /api/tarefas?apenas_minhas=1 (a fila só traz o
-// resumo). Concluir, abrir e criar usam os modais do módulo; a fila e as
-// tarefas recarregam com o evento "tarefas:mudou".
+// Meu painel (2026-12-08), unificado em 2026-12-14: saudação, 4 contadores
+// que filtram e a "Minha carteira" — uma linha por cliente com os sinais já
+// calculados (GET /api/meu-painel/carteira; regras em meu_painel_sql.carteira).
+// Substituiu a fila "Fazer hoje" e os painéis de contatos, URs, health e
+// "Meus clientes". Abas "Carteira | Semana" (Semana = minhas tarefas abertas
+// por dia, AbaSemana.tsx). As tarefas completas vêm de
+// /api/tarefas?apenas_minhas=1; tudo recarrega com o evento "tarefas:mudou".
+
+const TEMPO_RISCADO_MS = 700;
 
 declare global {
   interface Window {
@@ -28,11 +33,8 @@ declare global {
   }
 }
 
-type Resposta = { ok: boolean; error?: string; itens: ItemFila[]; primeiro_nome?: string };
-type Estado = { tipo: "carregando" } | { tipo: "erro"; mensagem: string } | { tipo: "ok"; itens: ItemFila[] };
-
-const chave = (i: ItemFila) => `${i.origem}-${i.ref_id}-${i.cliente_id}`;
-const TEMPO_RISCADO_MS = 700;
+type Resposta = Carteira & { ok: boolean; error?: string };
+type Estado = { tipo: "carregando" } | { tipo: "erro"; mensagem: string } | { tipo: "ok"; carteira: Carteira };
 
 export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const [estado, setEstado] = useState<Estado>({ tipo: "carregando" });
@@ -40,18 +42,25 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const [tentativa, setTentativa] = useState(0);
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
   const { estado: estadoTarefas } = useTarefas({ visao: "apenas_minhas" });
-  // Checkbox: Finalizar com Concluída marcada e foco no botão (um Enter
-  // conclui); depois de salvar a linha fica riscada um instante e só então
-  // a fila recarrega (o "tarefas:mudou" sai depois do riscado).
+  const [filtro, setFiltro] = useState<Filtro | null>(null);
+  const [busca, setBusca] = useState("");
+  // Tabela única paginada (2026-12-14): ordem pelo cabeçalho (padrão:
+  // Urgência), guardada no navegador; "Mostrar: 10 | 20 | 40 | 100" também.
+  const [ordem, setOrdem] = useOrdemLocal<ColunaCarteira>(CHAVE_ORDEM, ORDEM_CARTEIRA_PADRAO, COLUNAS_CARTEIRA, ordemLegada);
+  const [porPagina, setPorPagina] = useState(lerPorPagina);
+  const [pagina, setPagina] = useState(1);
+  const [aba, setAba] = useState<Aba>(lerAba);
+  const [destaque, setDestaque] = useState<number | null>(null);
+  const [focoHoje, setFocoHoje] = useState(0);
+  // Concluir na Semana: a tarefa fica riscada um instante antes de sair.
   const [riscando, setRiscando] = useState<Set<number>>(new Set());
-  const concluir = (t: Tarefa) => finalizarTarefa(t, "concluida", undefined, {
-    focarBotao: true,
+  // Um clique conclui (sem modal) e o aviso oferece "Desfazer".
+  const concluir = (t: Tarefa) => concluirRapido(t, {
     antesDeAvisar: async () => {
-      setRiscando((s) => new Set(s).add(t.id));
-      await new Promise((r) => setTimeout(r, TEMPO_RISCADO_MS));
+      setRiscando((r) => new Set(r).add(t.id));
+      await new Promise((ok) => setTimeout(ok, TEMPO_RISCADO_MS));
     },
-  }).finally(() => setRiscando((s) => { const n = new Set(s); n.delete(t.id); return n; }));
-  const tarefasPorId = new Map<number, Tarefa>(estadoTarefas.tipo === "ok" ? estadoTarefas.tarefas.map((t) => [t.id, t]) : []);
+  }).finally(() => setRiscando((r) => { const n = new Set(r); n.delete(t.id); return n; }));
 
   useEffect(() => {
     window.addEventListener(EVENTO_TAREFAS_MUDOU, recarregar);
@@ -60,27 +69,56 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
 
   useEffect(() => {
     let vivo = true;
-    api<Resposta>("/api/meu-painel/fila")
+    api<Resposta>("/api/meu-painel/carteira")
       .then((r) => {
         if (!vivo) return;
         if (!r.ok) throw new Error(r.error || "Falha ao carregar.");
         setNome(r.primeiro_nome || "");
-        setEstado({ tipo: "ok", itens: r.itens });
+        setEstado({ tipo: "ok", carteira: r });
       })
       .catch((e) => vivo && setEstado({ tipo: "erro", mensagem: e instanceof Error ? e.message : String(e) }));
     return () => { vivo = false; };
   }, [tentativa]);
 
-  const agir = (item: ItemFila) => {
-    if (item.origem === "flag" && item.ref_id && window.abrirOcorrenciaFlag) {
-      window.abrirOcorrenciaFlag(item.ref_id, { aoMudar: recarregar });
-      return;
-    }
-    window.abrirCaminhoApp?.(item.acao_url);
-  };
+  // Minhas tarefas abertas, por cliente (para a linha expandida).
+  const tarefas = useMemo(() => (estadoTarefas.tipo === "ok" ? estadoTarefas.tarefas.filter((t) => !t.concluida) : []),
+    [estadoTarefas]);
+  const porCliente = useMemo(() => {
+    const m = new Map<number, Tarefa[]>();
+    [...tarefas].sort((a, b) => (a.data_limite || "9999").localeCompare(b.data_limite || "9999"))
+      .forEach((t) => { if (t.cliente_id) m.set(t.cliente_id, [...(m.get(t.cliente_id) ?? []), t]); });
+    return m;
+  }, [tarefas]);
 
-  const itens = estado.tipo === "ok" ? estado.itens : [];
-  const responsavel = document.body.dataset.usuarioResponsavel || "";
+  const carteira = estado.tipo === "ok" ? estado.carteira : null;
+  const hoje = carteira?.hoje ?? "";
+  const termo = normalizar(busca.trim());
+  const total = carteira?.clientes.length ?? 0;
+  // Busca e filtro valem para a carteira inteira; a Tabela ordena e corta a página.
+  const filtrados = (carteira?.clientes ?? [])
+    .filter((l) => passaFiltro(l, filtro) && (!termo || normalizar(l.cliente).includes(termo)));
+  const ranking = useMemo(() => rankingUrgencia(carteira?.clientes ?? []), [carteira]);
+  // Filtro, busca ou ordem nova: volta para a página 1.
+  useEffect(() => { setPagina(1); }, [filtro, termo, ordem.campo, ordem.sentido]);
+  const urgencia = useMemo(() => new Map((carteira?.clientes ?? []).filter((l) => !l.cancelado)
+    .map((l) => [l.cliente_id, l.urgencia])), [carteira]);
+  const refCarteira = useRef<HTMLElement>(null);
+  const mudarAba = (a: Aba) => { setAba(a); gravarAba(a); if (a === "carteira") setDestaque(null); };
+  // "Tarefas hoje" abre a Semana em "Hoje"; os outros indicadores filtram a
+  // Carteira (vindo da Semana, já voltam com o filtro aplicado).
+  const aoIndicador = (f: Filtro) => {
+    if (f === "tarefas") { mudarAba("semana"); setDestaque(null); setFocoHoje((n) => n + 1); return; }
+    if (aba === "semana") { mudarAba("carteira"); setFiltro(f); return; }
+    setFiltro(filtro === f ? null : f);
+  };
+  // Selo de tarefa na Carteira: Semana com as tarefas daquele cliente em destaque.
+  const verNaSemana = (clienteId: number) => { mudarAba("semana"); setDestaque(clienteId); };
+  // "Também pedem atenção" da Semana: abre a Carteira na ordem de urgência
+  // (quem precisa de atenção no topo), sem filtro nem busca, na página 1.
+  const outrosAtencao = carteira ? carteira.clientes.filter(atencaoForaDeTarefa).length : 0;
+  const verAtencao = () => {
+    mudarAba("carteira"); setOrdem({ ...ORDEM_CARTEIRA_PADRAO }); setFiltro(null); setBusca(""); setPagina(1);
+  };
 
   return (
     <div className="meu-painel">
@@ -92,11 +130,6 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
         <Botao papel="primary" onClick={() => abrirModalTarefa()}>+ Nova tarefa</Botao>
       </header>
 
-      {/* Coluna lateral (2026-12-08): os mesmos painéis do Dashboard —
-          "Seus clientes sem contato" e "queda de URs" — e o "Health Score da
-          sua carteira" (2026-12-09), só para quem tem carteira. Sem painel visível, a coluna some (CSS :empty). */}
-      <div className="dashboard-colunas">
-      <div className="meu-painel-principal">
       {estado.tipo === "carregando" && <p className="placeholder">Carregando…</p>}
       {estado.tipo === "erro" && (
         <div className="fazer-hoje-erro">
@@ -104,95 +137,100 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
           <Botao papel="secondary" tamanho="sm" onClick={recarregar}>Tentar de novo</Botao>
         </div>
       )}
-      {estado.tipo === "ok" && BLOCOS.map((b) => (
-        <BlocoFila key={b.valor} bloco={b.valor} titulo={b.titulo} vazio={b.vazio} itens={doBloco(itens, b.valor)}
-          tarefasPorId={tarefasPorId} riscando={riscando} aoConcluir={concluir} aoAgir={agir} />
-      ))}
-      </div>
-      <aside className="dashboard-lateral" aria-label="Painéis">
-        {responsavel && <PainelContatos responsavel={responsavel} />}
-        {responsavel && <PainelUrsQueda responsavel={responsavel} />}
-        {responsavel && <PainelHealth />}
-      </aside>
-      </div>
+
+      {carteira && (
+        <>
+          <FaixaIndicadores contadores={carteira.contadores} filtro={aba === "carteira" ? filtro : null} aoFiltrar={aoIndicador} />
+
+          <Segmentado rotulo="Visão do painel" comoAbas idPainel="meu-painel-aba"
+            opcoes={[{ valor: "semana", rotulo: "Semana" }, { valor: "carteira", rotulo: "Carteira" }]}
+            valor={aba} aoMudar={mudarAba} />
+
+          <div id="meu-painel-aba" role="tabpanel" aria-label={aba === "carteira" ? "Carteira" : "Semana"}>
+          {aba === "semana" ? (
+            <AbaSemana tarefas={tarefas} urgencia={urgencia} hoje={hoje} riscando={riscando} aoConcluir={concluir}
+              destaque={destaque} focoHoje={focoHoje} outrosAtencao={outrosAtencao} aoVerAtencao={verAtencao} />
+          ) : (
+          <section className="meu-painel-card carteira" aria-labelledby="carteira-titulo" ref={refCarteira}>
+            <div className="fazer-hoje-topo">
+              <h3 id="carteira-titulo">Minha carteira <span className="carteira-total">· {total}</span></h3>
+              <div className="carteira-ferramentas">
+                <input type="search" className="carteira-busca" placeholder="Buscar cliente" aria-label="Buscar cliente"
+                  value={busca} onChange={(e) => setBusca(e.target.value)} />
+              </div>
+            </div>
+            {filtro && (
+              <p className="carteira-filtro-ativo">
+                Filtrando: {ROTULO_FILTRO[filtro]}
+                <button type="button" className="btn-ghost btn-sm" onClick={() => setFiltro(null)}>Limpar</button>
+              </p>
+            )}
+            {total === 0
+              ? <p className="placeholder">Nenhum cliente na sua carteira.</p>
+              : (
+                <TabelaCarteira linhas={filtrados} ranking={ranking} tarefasPorCliente={porCliente} hoje={hoje} ordem={ordem}
+                  aoOrdenar={(o) => setOrdem(o as typeof ordem)} aoMudar={recarregar} aoVerNaSemana={verNaSemana}
+                  paginacao={{
+                    pagina, porPagina, aoMudarPagina: setPagina, rotuloItens: "clientes",
+                    aoMudarPorPagina: (n) => { setPorPagina(n); gravarPorPagina(n); setPagina(1); },
+                  }} />
+              )}
+          </section>
+          )}
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-// Um cartão (Tarefas ou Avisos): filtros por nível, lista e "ver todos".
-function BlocoFila({ bloco, titulo, vazio, itens, tarefasPorId, riscando, aoConcluir, aoAgir }: {
-  bloco: Bloco; titulo: string; vazio: string; itens: ItemFila[]; tarefasPorId: Map<number, Tarefa>;
-  riscando: Set<number>; aoConcluir: (t: Tarefa) => void; aoAgir: (i: ItemFila) => void;
-}) {
-  const [filtro, setFiltro] = useState<Filtro>("todos");
-  const [verTodos, setVerTodos] = useState(false);
-  const cont = contagens(itens);
-  const visiveis = filtrar(itens, filtro);
-  const mostrados = verTodos ? visiveis : visiveis.slice(0, LIMITE_FILA);
-  const nadaUrgente = cont.urgente + cont.prioridade === 0;
-  const idTitulo = `fazer-hoje-${bloco}-titulo`;
+// Faixa fina de indicadores (uma linha, com divisórias), nas duas abas. Só
+// contam. "Tarefas hoje" abre a Semana; os outros filtram a Carteira.
+const ROTULO_FILTRO: Record<Filtro, string> = {
+  tarefas: "Tarefas hoje", flags: "Flags abertas", contato: "Contato vencido", health: "Health vermelho",
+  urs: "Queda de URs", pendencias: "Pendências",
+};
 
+// Barra verde/âmbar/vermelho: proporção de clientes em cada faixa de Health.
+function BarraHealth({ faixas }: { faixas?: Contadores["health_faixas"] }) {
+  const total = faixas ? faixas.verde + faixas.ambar + faixas.vermelho : 0;
+  if (!faixas || !total) return null;
   return (
-    <section className="meu-painel-card" aria-labelledby={idTitulo}>
-      <div className="fazer-hoje-topo">
-        <h3 id={idTitulo}>{titulo}</h3>
-        <div className="fazer-hoje-filtros" role="group" aria-label={`Filtrar ${titulo.toLowerCase()}`}>
-          {FILTROS.map((f) => (
-            <button key={f.valor} type="button" className={`fazer-hoje-pilula${filtro === f.valor ? " ativo" : ""}`}
-              aria-pressed={filtro === f.valor} onClick={() => { setFiltro(f.valor); setVerTodos(false); }}>
-              {f.rotulo} <span className="fazer-hoje-pilula-qtd">{cont[f.valor]}</span>
-            </button>
-          ))}
-        </div>
-      </div>
+    <span className="carteira-health-barra" aria-hidden="true"
+      title={`${faixas.verde} verde, ${faixas.ambar} âmbar, ${faixas.vermelho} vermelho`}>
+      {(["verde", "ambar", "vermelho"] as const).map((cor) => faixas[cor]
+        ? <span key={cor} className={`barra-${cor}`} style={{ flexGrow: faixas[cor] }} /> : null)}
+    </span>
+  );
+}
 
-      {nadaUrgente && filtro === "todos" && <p className="fazer-hoje-vazio">{vazio}</p>}
-
-      {mostrados.length > 0 && (
-        <ul className="fazer-hoje-lista">
-          {mostrados.map((i) => {
-            const k = chave(i);
-            const tarefa = i.tipo === "tarefa" && i.ref_id ? tarefasPorId.get(i.ref_id) : undefined;
-            if (tarefa) {
-              // Tarefa: nível + card padrão (checkbox, status, cliente, prazo).
-              return (
-                <li key={k} className={`fazer-hoje-item fazer-hoje-item-tarefa${riscando.has(tarefa.id) ? " concluindo" : ""}`} data-item={i.texto}>
-                  <span className={`fazer-hoje-nivel nivel-${i.nivel}`}>{ROTULO_NIVEL[i.nivel]}</span>
-                  <TarefaCard tarefa={tarefa} compacto mostrarCliente mostrarCheckbox
-                    onAlternar={aoConcluir} onAbrir={(t) => abrirDetalhesTarefa(t)} />
-                </li>
-              );
-            }
-            return (
-              <li key={k} className="fazer-hoje-item" data-item={i.texto}>
-                <span className="fazer-hoje-check" />
-                <span className={`fazer-hoje-nivel nivel-${i.nivel}`}>{ROTULO_NIVEL[i.nivel]}</span>
-                <span className="fazer-hoje-corpo">
-                  {i.cliente_nome && (
-                    i.idcentral
-                      ? <button type="button" className="fazer-hoje-cliente"
-                          onClick={() => window.abrirCaminhoApp?.(`/cliente/${i.idcentral}`)}>{i.cliente_nome}</button>
-                      : <span className="fazer-hoje-cliente">{i.cliente_nome}</span>
-                  )}
-                  <span className="fazer-hoje-texto" title={i.texto}>{i.texto}</span>
-                </span>
-                <span className={`fazer-hoje-tempo nivel-${i.nivel}`}>{i.rotulo_tempo}</span>
-                {i.acao_label
-                  ? <Botao papel="secondary" tamanho="sm" onClick={() => aoAgir(i)}>{i.acao_label}</Botao>
-                  : <span />}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {!visiveis.length && !(nadaUrgente && filtro === "todos") && <p className="placeholder">Nada neste filtro.</p>}
-      {visiveis.length > LIMITE_FILA && (
-        <div className="fazer-hoje-rodape">
-          <Botao papel="ghost" tamanho="sm" onClick={() => setVerTodos((v) => !v)}>
-            {verTodos ? "Ver menos" : `Ver todos (${visiveis.length})`}
-          </Botao>
-        </div>
-      )}
-    </section>
+function FaixaIndicadores({ contadores: c, filtro, aoFiltrar }: {
+  contadores: Contadores; filtro: Filtro | null; aoFiltrar: (f: Filtro) => void;
+}) {
+  const itens: { f: Filtro; valor: string; rotulo: string; extra?: string; classeValor?: string; titulo: string; barra?: boolean }[] = [
+    { f: "tarefas", valor: String(c.tarefas_hoje), rotulo: "Tarefas hoje",
+      extra: c.tarefas_atrasadas ? `${c.tarefas_atrasadas} atrasada${c.tarefas_atrasadas === 1 ? "" : "s"}` : undefined,
+      titulo: "Abrir a Semana em Hoje" },
+    { f: "flags", valor: String(c.flags), rotulo: "Flags abertas", titulo: "Filtrar: clientes com flag aberta" },
+    { f: "contato", valor: c.contato_em_dia_pct === null ? "—" : `${String(c.contato_em_dia_pct).replace(".", ",")}%`,
+      rotulo: "Contato em dia", titulo: "Filtrar: clientes com contato vencido" },
+    { f: "health", valor: c.health_medio ? String(c.health_medio.score) : "—", rotulo: "Health médio",
+      barra: true, titulo: "Filtrar: clientes com Health na faixa vermelha" },
+    { f: "urs", valor: String(c.queda_urs), rotulo: "Queda de URs", titulo: "Filtrar: clientes com queda de URs de 5% ou mais" },
+    { f: "pendencias", valor: String(c.pendencias), rotulo: "Pendências", titulo: "Filtrar: churn sem motivo ou boleto" },
+  ];
+  return (
+    <div className="carteira-faixa" role="group" aria-label="Resumo">
+      {itens.map((i) => (
+        <button key={i.f} type="button" className={`carteira-faixa-item${filtro === i.f ? " ativo" : ""}`}
+          aria-pressed={filtro === i.f} title={i.titulo} onClick={() => aoFiltrar(i.f)}
+          aria-label={`${i.rotulo}: ${i.valor}${i.extra ? `, ${i.extra}` : ""}`}>
+          <span className={`carteira-faixa-valor${i.classeValor ? ` ${i.classeValor}` : ""}`}>{i.valor}</span>
+          <span className="carteira-faixa-rotulo">{i.rotulo}</span>
+          {i.extra && <span className="carteira-faixa-extra">{i.extra}</span>}
+          {i.barra && <BarraHealth faixas={c.health_faixas} />}
+        </button>
+      ))}
+    </div>
   );
 }

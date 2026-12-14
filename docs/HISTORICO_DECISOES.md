@@ -6,6 +6,92 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Urgência da tarefa em 3 níveis (2026-12-14)
+
+Decisão da usuária: **urgência em 3 níveis (normal/alta/urgente) em vez de
+escala 1–10**, porque escala numérica é usada de forma inconsistente entre
+pessoas e o padrão no meio faz tudo virar médio.
+
+- Padrão "normal"; só "alta" e "urgente" aparecem (selo no card).
+- Na Carteira, tarefa urgente atrasada ou de hoje soma +10 à nota do
+  cliente, além dos pontos da tarefa atrasada (a regra da Black Flag não
+  muda: tarefa atrasada continua somando).
+- Mapeamento para importar a nota da Minha rotina do kanban: **1–6 →
+  normal, 7–8 → alta, 9–10 → urgente**.
+- Quadro e listas de tarefas não ganharam ordenação por urgência: não têm
+  escolha de ordenação (ordem fixa), e a ordem padrão não deveria mudar.
+
+## Meu painel unificado em uma lista por cliente (2026-12-14)
+
+Decisão da usuária: **Meu Painel unificado em uma lista por cliente (Minha
+carteira) + aba Semana; os painéis separados de contatos, URs, health e a
+fila Fazer hoje saem do Meu Painel; a Minha rotina do kanban não será
+migrada.**
+
+Motivo: o mesmo cliente aparecia em vários lugares (fila "Fazer hoje",
+"Meus clientes", contatos, URs, Health) com informação repetida, e a tela
+ficou confusa. A tela passa a ser separada **por pergunta**: "quem da minha
+carteira precisa de atenção?" (Minha carteira) e "quando vencem minhas
+tarefas?" (aba Semana, etapa seguinte). A "Minha rotina" do kanban antigo
+(grade cliente × dia para criar tarefas rápidas) fica coberta pelo "+
+Tarefa" da linha da carteira e da Ficha (formulário curto) + a aba Semana.
+
+- **Primeira tentativa descartada:** um painel "Meus clientes" separado
+  (com contagem de tarefas) no Meu painel, criado e removido no mesmo dia —
+  duplicava a fila "Fazer hoje".
+- **Carteira:** CSM atual **ou** implantador na fase de implantação (a
+  mesma regra de responsável por fase do contato ativo), pelo id do usuário
+  com o nome como alternativa. Os cancelados com churn incompleto entram só
+  para o selo de pendência (a fila antiga os mostrava; sem isso a pendência
+  sumiria).
+- **Health e URs não são selos, são colunas fixas** na linha; os selos ficam
+  só para acontecimentos (tarefa, flag, contato, churn). Queda de URs (a
+  partir de 5%, a 1ª faixa do Health) e Health vermelho continuam somando na
+  urgência.
+- **Pesos da urgência:** tarefa atrasada 20; flag amarela 10, vermelha 25,
+  preta 25; contato vencido até 25; queda de URs até 15; Health vermelho 15;
+  churn pendente 10 (soma limitada a 100). É uma nota própria do Meu painel:
+  a nota da tela de contatos não mudou.
+- **Regra da Black Flag:** enquanto o cliente tem Black Flag aberta, contato
+  vencido, queda de URs e Health baixo **não somam** na urgência — a flag já
+  representa esse problema; soma só a flag preta e a tarefa atrasada.
+  Selos e colunas continuam aparecendo; só a nota muda. Objetivo: o cliente
+  "sumido" com Black Flag não fica sempre no topo, na frente de clientes
+  mais urgentes.
+- **Tarefas sem cliente ou de cliente fora da carteira** (a fila mostrava;
+  na carteira não têm linha) ficaram primeiro num cartão "Outras tarefas" da
+  Carteira; com a aba Semana, **"Outras tarefas" migrou para a Semana** (grupo
+  "Sem cliente / outros clientes" de cada dia) e o cartão saiu.
+- **Aba Semana** (Etapa B): duas colunas, Hoje e Próximos dias, agrupadas
+  por cliente e ordenadas pela nota de urgência da Carteira; sem requisição
+  nova (tarefas e notas que a tela já tem). **"Tarefas hoje" abre a Semana**
+  em vez de filtrar a Carteira; os outros indicadores, clicados na Semana,
+  voltam para a Carteira com o filtro. O selo de tarefa da Carteira abre a
+  Semana destacando o cliente. Arrastar entre dias ficou de fora (opcional).
+- **Atalho "Sexta"** do formulário curto: numa sexta-feira aponta para a
+  sexta seguinte (não repete o "Hoje").
+- Sem mudança de schema. Rota nova só de leitura `GET /api/meu-painel/carteira`
+  (uma requisição para a lista toda, sinais calculados no servidor
+  reaproveitando contatos_sql, health_sql e as fontes de meu_painel_sql). A
+  rota `/api/meu-painel/clientes` da primeira tentativa foi removida.
+- **Ajuste depois do 1º teste (mesmo dia):** a carteira inteira poluía.
+  Padrão passou a ser **"Precisa de atenção"** (só quem tem exceção, até 10)
+  com "Ver carteira completa"; virou **tabela** (Cliente | Último contato |
+  Health | URs 30d | Atenção); **contato deixou de ser selo** (virou
+  coluna); os 4 cards de contadores viraram uma **faixa fina** de 6
+  indicadores; ações só no hover.
+- **Health "100" por falta de dado:** o score parte de 100 e só desconta
+  fatores com dado; o fator flags sempre tem valor (zero também conta). Na
+  carteira, Health só aparece quando há pelo menos um fator além de flags;
+  senão "—" (e não soma na urgência). A Ficha e o painel antigo de Health
+  não mudaram — avaliar depois se a mesma regra vale lá.
+- **Pendência registrada:** a tela de contatos ainda compara a carteira só
+  pelo nome (csm_nome/implantador_nome) e deve passar a usar o mesmo
+  critério (id do usuário, nome como alternativa).
+- **A apagar depois:** o componente PainelHealth e a rota
+  `/api/meu-painel/health` ficaram sem uso; a rota `/api/meu-painel/fila`
+  também não é mais chamada pelo Meu painel.
+
 ## Flags: novas colunas e Resolvida por 7 dias (2026-12-10)
 
 Decisão do usuário: o quadro de Flags passa a ter Nova Flag, Plano de ação
@@ -1445,6 +1531,10 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   cai pra outra fase). Vale na abertura da flag e na rota de sugestão. O
   Notificar ainda não tem tela (fase futura das Flags) — vai pré-selecionar
   os acompanhantes, então segue a mesma regra.
+- **Acompanhantes automáticos ampliados (2026-12-11):** além dos supervisores
+  da fase (regra acima), entram o CSM responsável e, se o cliente estiver em
+  implantação, o implantador. Sem repetição, só usuários ativos. Substitui o
+  "menos o próprio CSM" da fase 5.
 - **Supervisão só pro cargo Supervisor (2026-12-05, pedido da usuária):**
   muda a decisão de "cargo só informativo" — agora o cargo `Supervisor` (e
   área CS) é condição pra supervisionar fases; analista não vê a seção. A
@@ -2328,7 +2418,8 @@ localizava o cliente pelo nome e não guardava histórico. Regras em
 - **Tabela própria (`contatos_ativos`), fora da Timeline/Histórico** (pedido
   da usuária): é registro diário e rápido; misturar com os acontecimentos
   encheria a Ficha. UNIQUE (cliente_id, data): um por cliente por dia, e
-  clicar de novo no mesmo dia só mexe na nota.
+  clicar de novo no mesmo dia só mexe na nota. (Substituído em 14/12/2026:
+  um por pessoa por dia — ver "Botão de contato com modal".)
 - **Registrar/desfazer não vai para a auditoria.** A própria tabela guarda
   quem e quando; seriam dezenas de registros por dia sem valor de auditoria.
   Só a mudança de configuração é auditada.
@@ -3029,3 +3120,148 @@ parágrafo acima dos KPIs era longo.
 - **Termo único "Sem motivo"** (antes "Sem categoria" no gráfico/filtro e na
   aba Churn da Ficha, "sem motivo" no aviso). Links antigos com
   `motivo=Sem categoria` continuam funcionando.
+
+## 2026-12-11 — Tabela padrão do sistema
+
+- **Um componente só** (`<Tabela>` + seção "Tabela padrão" no `base.css`),
+  no visual da tabela da Churn/Contatos: sem borda vertical, cabeçalho
+  discreto e fixo. Começa pelo React e só a Churn usa nesta etapa, sem
+  mudança para o usuário; as telas antigas seguem em `tabela-saida` até
+  migrarem.
+- **Tipos A/B/C pelo propósito da tela:** A = Lista (ordenação, filtros,
+  contagem, filtros ativos), B = Resultado/edição (só ordenação; paginação e
+  edição existentes ficam), C = Resumo (só o visual). Linha clicável, ação e
+  detalhe expansível são recursos opcionais, não tipos.
+- **Filtros fazem parte da tabela** em dois lugares: barra no topo (busca
+  geral e filtros que não são coluna, prop `ferramentas`) e funil no
+  cabeçalho da coluna (Etapa 2; o `th` já tem o espaço `extra`).
+- **Ordenação controlada por quem usa:** a tela decide onde guardar
+  (URL com `useOrdemNaUrl`, localStorage com `useOrdemLocal`). Vazio vai
+  para o fim nos dois sentidos, como já era na Churn.
+- **Churn sem `useOrdemNaUrl`:** a URL da tela já é regravada em bloco pelo
+  `filtrosParaUrl`; um segundo escritor na mesma query criaria corrida.
+- **Filtro da tela no topo, filtro da tabela na tabela:** filtro que vale
+  para a tela inteira (KPIs, gráficos e tabela) fica no topo da tela
+  (`BarraFiltros` + `FiltrosAtivos`); filtro que vale só para a tabela fica
+  em `ferramentas` ou no funil da coluna. Por isso, na Churn, só a contagem
+  foi para `ferramentas`.
+- **Funil na Churn grava no estado da tela (Etapa 2):** Motivo, CSM,
+  Vendedor e Tempo de casa passaram para o funil da coluna, mas continuam
+  filtrando a tela inteira e aparecem no `FiltrosAtivos` do topo. Cliente,
+  Fase, Persona e o novo Pendência ficam na barra.
+- **Escolha única no funil da Churn:** o estado da Churn é um valor por
+  filtro, ligado ao destaque dos gráficos, à regra da taxa e à URL. Aceitar
+  vários valores mudaria essa lógica. O componente aceita vários (padrão);
+  a Churn usa `multiplo: false` (clicar aplica e fecha).
+- **Vários valores na URL = parâmetro repetido** (`?csm=Ana&csm=Pedro`), não
+  lista com vírgula: valor com vírgula não quebra.
+- **Painel do funil em portal**, fechando ao rolar a página e ao
+  redimensionar, para não ser cortado pela moldura nem ficar solto longe do
+  cabeçalho.
+
+## 2026-12-11 — Churn: Fase com Implantação; Comercial e CSM lado a lado
+
+Pedido da usuária ao ver a tela publicada:
+
+- **"Tipo" passou a se chamar "Fase"** no gráfico, no filtro e no chip, e o
+  gráfico mostra sempre Implantação → Onboarding → Ongoing (com zero se
+  não houver). O registro pela Ficha já grava "Implantação"
+  (`fase_atual_do_cliente`); a planilha antiga não tinha essa fase, e isso
+  está numa nota do cartão. O parâmetro da URL continua `tipo=` (links
+  antigos seguem valendo).
+- **Tempo de casa e Fase empilhados ao lado do Motivo**; embaixo, em linha,
+  Persona, **Comercial e CSM em dois
+  cartões lado a lado**, no lugar do cartão único com alternância. Sai o
+  `responsavel=` da URL (link antigo com ele é simplesmente ignorado).
+
+## 2026-12-11 — Contatos na tabela padrão (Etapa 3)
+
+- **Coluna Urgência aparece sempre** (ajuste da decisão de 08/12, "linha
+  igual nas duas ordens"): para ter cabeçalho ordenável, a badge da nota
+  fica visível nos dois modos. Os chips de fatores embaixo do nome continuam
+  só quando a ordem é Urgência.
+- **Ordem "atraso" sem coluna:** o switch Tempo põe a ordem `atraso-desc`
+  (dias ÷ prazo, Nunca primeiro, empate pelo nome, igual ao backend). Não
+  há cabeçalho para ela, então nenhuma seta fica ativa e o botão Tempo fica
+  marcado. O cabeçalho **Dias** ordena pelos dias puros (o número da
+  coluna), que é outra ordem.
+- **Mesma chave `contatosOrdem` para painel e página:** a página grava
+  `campo-sentido`; o painel grava `urgencia`/`tempo`. O painel lê
+  `atraso-*` e `tempo` como Tempo e todo o resto como Urgência; a página
+  converte `urgencia`/`tempo` (valor antigo) em `urgencia-desc`/`atraso-desc`.
+- **Filtros de Contatos ficam na tabela:** valem só para ela. Busca e Status
+  na barra (`ferramentas`), Responsável e Grupo no funil, com vários valores.
+- **Adiados com vários responsáveis:** busca todos no servidor e filtra no
+  cliente pelos marcados, para a lista bater com o N, sem mudar a rota.
+- **Supervisão = tipo C** (só o visual) com a linha TOTAL pela prop
+  `linhaTotal` da `<Tabela>`.
+
+## 2026-12-14 — Botão de contato com modal (canal, resultado, data)
+
+Pedido da usuária: o clique registrava direto, sem dizer como foi o contato
+nem se o cliente atendeu. Regras em `DOCUMENTACAO_FUNCIONAL.md` ("Controle
+de contatos ativos").
+
+- **Clique abre modal centralizado** (não mais o popover ancorado), com
+  canal, resultado, data e nota. Continua um componente só
+  (`criarBotaoContato` em `static/js/contatos.js`), montado com as classes
+  do modal padrão. Foco no Registrar para o caso comum ser clique + Enter.
+- **Um registro por pessoa por dia** (UNIQUE cliente+data+usuário, migração
+  c4e8a2d6f1b3), em vez de um por cliente por dia (decisão de 07/12): na
+  implantação CSM e implantador registram cada um o seu. O cliente continua
+  contando uma vez nas métricas.
+- **"Sem resposta" só no histórico:** não zera prazo, não muda último
+  contato/urgência, não conta na cobertura nem na foto, não encerra
+  adiamento. Implementado com o filtro `resultado = 'falei'` nas três
+  consultas-base (`_ultimos_contatos`, `_contatados_entre`,
+  `estado_do_cliente`).
+- **Data retroativa até 7 dias**, nunca futura; editar/excluir só dono ou
+  admin e só dentro da mesma janela.
+- **✓ verde em todos os lugares** (antes só no painel do Dashboard, opção
+  `marcarHoje`, que saiu). Fora isso o ícone é o canal do último contato.
+  Na Ficha o texto ficou "Contato hoje" (sem o "✓" no texto), porque o
+  ícone já é o ✓ — evitar "✓ ✓ Contato hoje".
+- **Histórico só por clique:** saiu o popover por hover (600 ms) da versão
+  compacta, que atrapalhava na tabela; agora é um link "Ver últimos
+  contatos" dentro do modal. Na Ficha continua o chevron.
+- **Erro sem alert():** o modal fecha na hora (otimista); se o servidor
+  recusar, o botão volta como estava e o modal reabre com os dados
+  digitados e a mensagem. O app não tem toast.
+- **Estado do usuário no modal:** os itens das listas não sabem quem é o
+  usuário logado, então o modal abre na hora com o que tem e busca
+  `meu_contato_hoje`/`outros_hoje` em segundo plano; se o formulário ainda
+  não foi mexido, troca para o modo edição. Enviar antes disso não duplica
+  (o POST é upsert pelo trio).
+- **Último canal no localStorage por usuário** (`contatoUltimoCanal:<id>`),
+  para navegador compartilhado não misturar.
+- **WhatsApp é o primeiro canal e o padrão** (sem canal salvo), a pedido da
+  usuária: é a forma de contato mais comum. O banco continua com
+  server_default 'ligacao' (registros antigos e importados da planilha
+  eram ligação). Cliente sem contato mostra o telefone no botão.
+- **Importação da planilha** continua idempotente sem depender da UNIQUE
+  (com usuario_id NULL ela não barraria duplicata): o código já pulava
+  cliente com registro importado e cliente com registro na mesma data.
+- **Perfil Visualização:** continua sem registrar; como o histórico da
+  versão compacta agora fica dentro do modal, esse perfil vê só o tooltip
+  nas listas (na Ficha o chevron continua abrindo o histórico).
+
+## 2026-12-14 — Carteira: tabela única paginada com posição de urgência, no lugar de top 10 + carteira completa e do switch Urgência/Tempo
+
+- **Pedido da usuária:** a visão "Precisa de atenção" (top 10) com "Ver
+  carteira completa" e o switch Urgência | Tempo eram duas formas de mexer
+  na mesma lista. Virou uma tabela só, paginada (10 | 20 | 40 | 100) e
+  ordenável pelo cabeçalho, vindo por padrão na ordem de urgência.
+- **Coluna "Urgência" = posição no ranking, não a nota.** A nota continua
+  escondida (só no tooltip, com os fatores). A posição é calculada sobre a
+  carteira inteira antes de filtro/busca/ordem, para o número não mudar ao
+  reordenar — assim "ordenar por Health" ainda mostra quem é o 1º.
+- **Nota 0 sem posição ("—")**: cliente sem exceção não entra no ranking.
+- **"Tempo" virou ordenar por Último contato.** Valor salvo "tempo" no
+  navegador é convertido para essa ordem (mesma chave `meuPainel.ordem`).
+- **Fatores no backend** (`fatores_urgencia`): o tooltip lê a lista pronta
+  em vez de repetir os pesos no frontend; `urgencia_carteira` passou a ser
+  a soma dela (mesmas notas de antes, testes mantidos).
+- **Paginação como opção da <Tabela>** (desligada por padrão,
+  `componentes/tabela/Paginacao.tsx`), controlada por quem usa. Contatos e
+  Churn não usam por enquanto.
+

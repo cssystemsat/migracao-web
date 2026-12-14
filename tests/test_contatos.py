@@ -1,6 +1,7 @@
 """Controle de contatos ativos (contatos_sql.py): status/cores, carteira
-dupla na implantação, upsert do dia, desfazer, métricas, foto da semana e
-importação idempotente da planilha antiga."""
+dupla na implantação, registro por pessoa por dia (canal/resultado/data),
+"sem resposta", editar/excluir, métricas, foto da semana e importação
+idempotente da planilha antiga."""
 import unittest
 from datetime import date, timedelta
 from unittest.mock import patch
@@ -168,33 +169,98 @@ class BancoTest(unittest.TestCase):
         # volta sozinho no dia `ate`
         self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE + timedelta(days=3)), [])
         # registrar contato encerra
-        cs.registrar_hoje(cid, "u1", "Ana", hoje=HOJE)
+        cs.registrar(cid, "u1", "Ana", hoje=HOJE)
         self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
         cs.adiar(cid, "u1", "Ana", HOJE + timedelta(days=7), "férias", hoje=HOJE)
         self.assertTrue(cs.cancelar_adiamento(cid))
         self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
 
-    def test_registrar_upsert_nota_e_desfazer(self):
+    def test_registrar_upsert_editar_excluir(self):
         cid = self.ids["o1"]
-        _, criado = cs.registrar_hoje(cid, "u1", "Ana", nota="ligou", hoje=HOJE)
+        c, criado = cs.registrar(cid, "u1", "Ana", canal="whatsapp", nota="ligou", hoje=HOJE)
         self.assertTrue(criado)
-        c, criado = cs.registrar_hoje(cid, "u1", "Ana", nota="ligou de novo", hoje=HOJE)
+        self.assertEqual((c["canal"], c["resultado"], c["data"]), ("whatsapp", "falei", HOJE.isoformat()))
+        c2, criado = cs.registrar(cid, "u1", "Ana", canal="email", nota="de novo", hoje=HOJE)
         self.assertFalse(criado)
-        self.assertEqual(c["nota"], "ligou de novo")
-        # outra pessoa: registro fica, mas não edita nota nem desfaz
-        c, _ = cs.registrar_hoje(cid, "u2", "Beto", hoje=HOJE)
-        self.assertEqual(c["usuario_nome"], "Ana")
+        self.assertEqual((c2["id"], c2["canal"], c2["nota"]), (c["id"], "email", "de novo"))
+        estado = cs.estado_do_cliente(cid, hoje=HOJE, usuario_id="u1")
+        self.assertEqual((estado["status"], estado["ultimo_canal"]), ("hoje", "email"))
+        self.assertEqual(estado["meu_contato_hoje"]["id"], c["id"])
+        self.assertEqual(estado["outros_hoje"], [])
+        outro = cs.estado_do_cliente(cid, hoje=HOJE, usuario_id="u2")
+        self.assertIsNone(outro["meu_contato_hoje"])
+        self.assertEqual(outro["outros_hoje"], [{"usuario_nome": "Ana", "canal": "email", "resultado": "falei"}])
+        # editar/excluir: só dono ou admin
+        with self.assertRaises(cs.ContatoErro) as e:
+            cs.editar(c["id"], "u2", "ligacao", "falei", HOJE, "x", hoje=HOJE)
+        self.assertEqual(e.exception.status, 403)
         with self.assertRaises(cs.ContatoErro):
-            cs.registrar_hoje(cid, "u2", "Beto", nota="outra", hoje=HOJE)
-        with self.assertRaises(cs.ContatoErro):
-            cs.desfazer_hoje(cid, "u2", hoje=HOJE)
-        self.assertEqual(cs.estado_do_cliente(cid, hoje=HOJE)["status"], "hoje")
-        cs.desfazer_hoje(cid, "u2", admin=True, hoje=HOJE)
+            cs.excluir(c["id"], "u2", hoje=HOJE)
+        e1 = cs.editar(c["id"], "u1", "reuniao", "falei", HOJE - timedelta(days=1), "ontem", hoje=HOJE)
+        self.assertEqual((e1["canal"], e1["data"]), ("reuniao", (HOJE - timedelta(days=1)).isoformat()))
+        cs.editar(c["id"], "u2", "reuniao", "falei", HOJE, "admin", admin=True, hoje=HOJE)
+        cs.excluir(c["id"], "u2", admin=True, hoje=HOJE)
         self.assertIsNone(cs.estado_do_cliente(cid, hoje=HOJE)["ultimo_contato"])
+        # fora da janela não edita/exclui (nem o dono)
+        self._add("o1", HOJE - timedelta(days=8), usuario_id="u1", usuario_nome="Ana")
+        antigo = cs.historico(cid)[0]
         with self.assertRaises(cs.ContatoErro):
-            cs.registrar_hoje(cid, "u1", "Ana", nota="x" * 281, hoje=HOJE)
+            cs.excluir(antigo["id"], "u1", hoje=HOJE)
         with self.assertRaises(cs.ContatoErro):
-            cs.registrar_hoje(self.ids["x1"], "u1", "Ana", hoje=HOJE)
+            cs.registrar(cid, "u1", "Ana", nota="x" * 281, hoje=HOJE)
+        with self.assertRaises(cs.ContatoErro):
+            cs.registrar(self.ids["x1"], "u1", "Ana", hoje=HOJE)
+
+    def test_um_registro_por_pessoa_por_dia(self):
+        cid = self.ids["i1"]  # implantação: carteira de Ana e de Beto
+        cs.registrar(cid, "u1", "Ana", canal="ligacao", nota="CS", hoje=HOJE)
+        cs.registrar(cid, "u2", "Beto", canal="whatsapp", nota="implantação", hoje=HOJE)
+        hist = cs.historico(cid)
+        self.assertEqual(len(hist), 2)
+        self.assertEqual({h["usuario_nome"]: h["nota"] for h in hist}, {"Ana": "CS", "Beto": "implantação"})
+        m = cs.cobertura(hoje=HOJE)
+        self.assertEqual(m["grupos"]["implantacao"]["total"]["contatados_semana"], 1)
+        self.assertEqual(m["geral"]["contatados_semana"], 1)
+        nomes = {l["responsavel"]: l for l in m["grupos"]["implantacao"]["linhas"]}
+        self.assertEqual((nomes["Ana"]["contatados_semana"], nomes["Beto"]["contatados_semana"]), (1, 1))
+        self.assertEqual(cs.painel_do_responsavel("Ana", hoje=HOJE)["contatados_hoje"], 1)
+        item = next(i for i in cs.listar(hoje=HOJE) if i["cliente_id"] == cid)
+        self.assertEqual((item["ultimo_por"], item["ultimo_canal"]), ("Beto", "whatsapp"))  # o mais recente
+
+    def test_sem_resposta_so_no_historico(self):
+        cid = self.ids["o1"]
+        self._add("o1", HOJE - timedelta(days=12))
+        cs.adiar(cid, "u1", "Ana", HOJE + timedelta(days=3), "viajando", hoje=HOJE)
+        c, _ = cs.registrar(cid, "u1", "Ana", resultado="sem_resposta", canal="whatsapp", hoje=HOJE)
+        estado = cs.estado_do_cliente(cid, hoje=HOJE, usuario_id="u1")
+        self.assertEqual((estado["dias"], estado["status"]), (12, "vermelho"))  # prazo não zerou
+        self.assertEqual(estado["meu_contato_hoje"]["resultado"], "sem_resposta")
+        self.assertEqual(cs.cobertura(hoje=HOJE)["geral"]["contatados_semana"], 0)
+        self.assertEqual(cs.painel_do_responsavel("Ana", hoje=HOJE)["contatados_hoje"], 0)
+        self.assertEqual([i["idcentral"] for i in cs.listar_adiados("Ana", hoje=HOJE)], ["o1"])  # segue adiado
+        self.assertEqual(cs.historico(cid)[0]["resultado"], "sem_resposta")
+        # virar "falei" conta e encerra o adiamento
+        cs.editar(c["id"], "u1", "whatsapp", "falei", HOJE, "", hoje=HOJE)
+        self.assertEqual(cs.estado_do_cliente(cid, hoje=HOJE)["status"], "hoje")
+        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
+
+    def test_data_retroativa_e_validacoes(self):
+        cid = self.ids["g1"]
+        c, _ = cs.registrar(cid, "u1", "Ana", data=(HOJE - timedelta(days=7)).isoformat(), hoje=HOJE)
+        self.assertEqual(cs.estado_do_cliente(cid, hoje=HOJE)["dias"], 7)
+        for data in (HOJE - timedelta(days=8), HOJE + timedelta(days=1), "31/12/2026"):
+            with self.assertRaises(cs.ContatoErro):
+                cs.registrar(cid, "u1", "Ana", data=data, hoje=HOJE)
+        with self.assertRaises(cs.ContatoErro):
+            cs.registrar(cid, "u1", "Ana", canal="telegrama", hoje=HOJE)
+        with self.assertRaises(cs.ContatoErro):
+            cs.registrar(cid, "u1", "Ana", resultado="talvez", hoje=HOJE)
+        with self.assertRaises(cs.ContatoErro):
+            cs.editar(c["id"], "u1", "ligacao", "falei", HOJE + timedelta(days=1), "", hoje=HOJE)
+        # mover para uma data em que a pessoa já registrou é recusado
+        cs.registrar(cid, "u1", "Ana", hoje=HOJE)
+        with self.assertRaises(cs.ContatoErro):
+            cs.editar(c["id"], "u1", "ligacao", "falei", HOJE, "", hoje=HOJE)
 
     def test_cobertura_conta_cliente_distinto_no_total(self):
         self._add("i1", HOJE - timedelta(days=1), usuario_nome="Beto")  # terça, mesma semana
@@ -232,7 +298,14 @@ class BancoTest(unittest.TestCase):
         with self.S() as s:
             c = s.scalar(select(ContatoAtivo))
             self.assertEqual((c.data, c.origem, c.usuario_id), (date(2026, 11, 20), "importado_planilha", None))
+            self.assertEqual((c.canal, c.resultado), ("ligacao", "falei"))
             self.assertEqual(s.scalar(select(func.count()).select_from(ContatoAtivo)), 1)
+        # Cliente com registro de outra pessoa na mesma data: não duplica
+        # (a UNIQUE com usuario_id NULL não barraria; a checagem é no código).
+        self._add("o1", date(2026, 11, 5), usuario_id="u1", usuario_nome="Ana")
+        r3 = cs.importar_ultimos_contatos([("Onboard SA", date(2026, 11, 5))])
+        self.assertEqual((r3["criados"], r3["ja_existiam"]), (0, 1))
+        self.assertEqual(cs.importar_ultimos_contatos(pares)["criados"], 0)
 
     def test_config(self):
         cfg = cs.salvar_config({"prazo_ongoing_dias": "30", "meta_em_dia": 80, "prazo_onboarding_dias": ""})

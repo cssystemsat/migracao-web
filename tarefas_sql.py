@@ -27,6 +27,10 @@ MOMENTOS_HISTORICO_TAREFA = {
 }
 
 
+# Urgência da tarefa (2026-12-14), da menor para a maior.
+URGENCIAS = ("normal", "alta", "urgente")
+
+
 def _tarefa_para_dict(t):
     return {
         "id": t.id,
@@ -48,6 +52,7 @@ def _tarefa_para_dict(t):
         "finalizada_por_nome": t.finalizada_por_nome,
         "publica": bool(t.publica),
         "em_andamento": bool(t.em_andamento),
+        "urgencia": t.urgencia or "normal",
     }
 
 

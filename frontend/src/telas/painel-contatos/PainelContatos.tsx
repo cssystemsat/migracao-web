@@ -236,7 +236,7 @@ function Linha({ c, ordem, hoje, feito, aoContato, aoAdiar }: {
         <span className="contatos-painel-chip">{ROTULO_GRUPO[c.grupo] || c.grupo}</span>
         <span className="contatos-painel-sub" title={ultimo}>{ultimo}</span>
         <BotaoAdiar item={c} hoje={hoje} aoAdiar={aoAdiar} compacto />
-        <BotaoContato item={c} aoMudar={aoContato} marcarHoje />
+        <BotaoContato item={c} aoMudar={aoContato} />
       </div>
       {urgencia && !!c.urgencia?.fatores.some((f) => f.contribuicao > 0) && (
         <div className="contatos-painel-linha3">

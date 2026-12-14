@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filtrarItens, ordenarPorAtraso, rotuloSemana, semanasRecentes, textoDias, type ItemContato } from "./dados";
+import { modoDaOrdem, ordemDoPainel, ordemTabelaDoLegado, filtrarItens, ordenarPorAtraso, rotuloSemana, semanasRecentes, textoDias, type ItemContato } from "./dados";
 
 function item(p: Partial<ItemContato>): ItemContato {
   return {
@@ -35,5 +35,20 @@ describe("contatos/dados", () => {
     expect(textoDias({ dias: 0, ultimo_contato: "2026-12-07" })).toBe("Hoje");
     expect(semanasRecentes("2026-12-07", 3)).toEqual(["2026-12-07", "2026-11-30", "2026-11-23"]);
     expect(rotuloSemana("2026-11-30", "2026-12-07")).toBe("30/11 a 06/12");
+  });
+
+  it("ordem compartilhada: o painel lê os dois formatos; a página converte o antigo", () => {
+    expect(ordemDoPainel(null)).toBe("urgencia");
+    expect(ordemDoPainel("urgencia")).toBe("urgencia");
+    expect(ordemDoPainel("urgencia-desc")).toBe("urgencia");
+    expect(ordemDoPainel("tempo")).toBe("tempo");
+    expect(ordemDoPainel("atraso-desc")).toBe("tempo");
+    expect(ordemDoPainel("dias-desc")).toBe("urgencia");
+    expect(ordemDoPainel("cliente-asc")).toBe("urgencia");
+    expect(ordemTabelaDoLegado("tempo")).toEqual({ campo: "atraso", sentido: "desc" });
+    expect(ordemTabelaDoLegado("urgencia")).toEqual({ campo: "urgencia", sentido: "desc" });
+    expect(ordemTabelaDoLegado("dias-desc")).toBeNull();
+    expect(modoDaOrdem({ campo: "atraso", sentido: "desc" })).toBe("tempo");
+    expect(modoDaOrdem({ campo: "dias", sentido: "desc" })).toBeNull();
   });
 });

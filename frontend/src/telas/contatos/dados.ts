@@ -2,6 +2,14 @@
 // contatos_sql.py; aqui só filtro, texto e semanas do seletor).
 
 export type Status = "hoje" | "verde" | "amarelo" | "vermelho" | "critico";
+export type Canal = "ligacao" | "whatsapp" | "email" | "reuniao";
+export type Resultado = "falei" | "sem_resposta";
+
+// Um registro de contato (contatos_sql._contato_para_dict).
+export type RegistroContato = {
+  id: number; cliente_id: number; data: string; usuario_id: string | null; usuario_nome: string;
+  nota: string; origem: string; canal: Canal; resultado: Resultado;
+};
 export type Grupo = "implantacao" | "onboarding" | "ongoing";
 
 export type ItemContato = {
@@ -16,12 +24,17 @@ export type ItemContato = {
   ultimo_por: string;
   ultima_nota: string;
   ultima_origem: string | null;
+  // Canal do último contato "falei" (o ícone do botão).
+  ultimo_canal?: Canal | null;
   dias: number | null;
   prazo: number;
   status: Status;
   em_dia: boolean;
   urgencia?: Urgencia;
   adiamento?: Adiamento | null;
+  // Só no estado de um cliente (rotas do cliente): o que é do usuário logado.
+  meu_contato_hoje?: RegistroContato | null;
+  outros_hoje?: { usuario_nome: string; canal: Canal; resultado: Resultado }[];
 };
 
 // Nota de urgência (contatos_sql.urgencia_cliente): fatores só os com dado,
@@ -142,14 +155,41 @@ export function contaUrgencia(u: Urgencia | undefined) {
   return u.fatores.map((f) => `${f.rotulo} ${f.peso}% × ${String(f.valor)}`).join(" · ");
 }
 
-// Escolha Urgência | Tempo, compartilhada por painel e página.
-const CHAVE_ORDEM = "contatosOrdem";
+// Escolha Urgência | Tempo, compartilhada por painel e página. A página grava
+// a ordem da tabela ("campo-sentido", useOrdemLocal) na mesma chave; o painel
+// grava "urgencia"/"tempo". Leitura do painel: urgencia/urgencia-* = Urgência;
+// tempo/atraso-* = Tempo; outra coluna da página = Urgência (padrão).
+export const CHAVE_ORDEM = "contatosOrdem";
+export function ordemDoPainel(salvo: string | null): Ordem {
+  if (!salvo) return "urgencia";
+  return salvo === "tempo" || salvo.startsWith("atraso-") ? "tempo" : "urgencia";
+}
 export function lerOrdem(): Ordem {
-  try { return localStorage.getItem(CHAVE_ORDEM) === "tempo" ? "tempo" : "urgencia"; } catch { return "urgencia"; }
+  try { return ordemDoPainel(localStorage.getItem(CHAVE_ORDEM)); } catch { return "urgencia"; }
 }
 export function gravarOrdem(ordem: Ordem) {
   try { localStorage.setItem(CHAVE_ORDEM, ordem); } catch { /* sem storage */ }
 }
+
+// Ordem da tabela da página. "atraso" (switch Tempo) é uma ordem sem coluna:
+// dias ÷ prazo, Nunca primeiro, desempate por nome — a mesma do backend.
+export type CampoOrdemTabela = "cliente" | "urgencia" | "responsaveis" | "grupo" | "ultimo" | "dias" | "prazo" | "atraso";
+export const CAMPOS_ORDEM_TABELA: CampoOrdemTabela[] = ["cliente", "urgencia", "responsaveis", "grupo", "ultimo", "dias", "prazo", "atraso"];
+export type OrdemTabelaContatos = { campo: CampoOrdemTabela; sentido: "asc" | "desc" };
+export const ORDEM_URGENCIA: OrdemTabelaContatos = { campo: "urgencia", sentido: "desc" };
+export const ORDEM_ATRASO: OrdemTabelaContatos = { campo: "atraso", sentido: "desc" };
+export function ordemTabelaDoLegado(salvo: string): OrdemTabelaContatos | null {
+  if (salvo === "urgencia") return ORDEM_URGENCIA;
+  if (salvo === "tempo") return ORDEM_ATRASO;
+  return null;
+}
+// Switch da página: Urgência/Tempo marcado conforme a ordem (outra coluna = nenhum).
+export function modoDaOrdem(o: OrdemTabelaContatos): Ordem | null {
+  return o.campo === "urgencia" ? "urgencia" : o.campo === "atraso" ? "tempo" : null;
+}
+// Sem coluna "atraso", a Tabela não acha o valor e usa só o desempate:
+// o próprio critério do atraso (dias ÷ prazo, depois nome).
+export const desempateContatos = (a: ItemContato, b: ItemContato) => compararTempo(a, b);
 
 // Data local + n dias, AAAA-MM-DD (sem fuso: hojeIso vem do servidor).
 export function somarDias(hojeIso: string, n: number) {

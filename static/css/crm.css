@@ -183,6 +183,9 @@ td.churn-falta { white-space: nowrap; }
 .churn-grafico-topo h3 { margin: 0; }
 .churn-perfil-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-3); }
 .churn-grafico-destaque { grid-column: span 2; }
+/* Tempo de casa e Fase empilhados ao lado do Motivo. */
+.churn-perfil-pilha { display: flex; flex-direction: column; gap: var(--esp-3); min-width: 0; }
+.churn-perfil-pilha > * { flex: 1 1 auto; }
 .churn-grafico-destaque h3 { font-size: 1rem; }
 @media (max-width: 1100px) {
   .churn-perfil-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -196,32 +199,16 @@ td.churn-falta { white-space: nowrap; }
 /* Recharts: sem contorno de foco no SVG ao clicar. */
 #churn-raiz .recharts-wrapper svg { outline: none; }
 
-/* Tabela de cancelamentos (TabelaChurn.tsx). Cabeçalho fixo ao rolar a
-   página; rolagem horizontal só em telas estreitas. */
-.churn-tabela-contagem { margin: 0 0 var(--esp-2); color: var(--cinza-500); font-size: 13px; }
-.churn-tabela-wrap { overflow: visible; }
-@media (max-width: 900px) { .churn-tabela-wrap { overflow-x: auto; } }
-table.churn-tabela { width: 100%; }
-table.churn-tabela th, table.churn-tabela td { white-space: normal; vertical-align: top; }
-table.churn-tabela thead th { position: sticky; top: 0; z-index: 2; background: var(--painel); }
-table.churn-tabela .num { text-align: right; white-space: nowrap; }
+/* Tabela de cancelamentos (TabelaChurn.tsx): usa a Tabela padrão
+   (base.css, "Tabela padrão"); aqui só o que é da Churn. As classes
+   selo-churn-* ficam nos selos só como marcadores (testes); o visual vem
+   de .selo-info/-alerta/-neutro. */
+table.churn-tabela td { white-space: normal; }
 table.churn-tabela .churn-col-data { white-space: nowrap; }
-table.churn-tabela .churn-col-expandir { width: 32px; padding-right: 0; }
-table.churn-tabela .churn-col-acao { width: 1%; text-align: right; white-space: nowrap; }
-table.churn-tabela tbody tr.linha-clicavel:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
-.churn-expandir { border: 0; background: none; cursor: pointer; color: var(--cinza-500); padding: 2px 6px; border-radius: 4px; font-size: 14px; }
-.churn-expandir:hover, .churn-expandir:focus-visible { background: var(--cinza-100); color: var(--cinza-900); }
 .churn-cliente-nome { font-weight: 600; }
 .churn-etiquetas { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-top: var(--esp-1); }
 .churn-etiqueta { font-size: 11px; color: var(--cinza-500); background: var(--cinza-100); border-radius: 999px; padding: 1px 8px; }
 .churn-linha-seta { color: var(--cinza-300); font-size: 18px; padding: 0 var(--esp-1); }
-.selo-churn { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
-.selo-churn-prevista { background: #e0e7ff; color: #3730a3; }
-.selo-churn-pendente { background: #fef3c7; color: #92400e; }
-.selo-churn-historico { background: var(--cinza-100); color: var(--cinza-500); }
-:root[data-theme="dark"] .selo-churn-prevista { background: rgba(129, 140, 248, 0.2); color: #c7d2fe; }
-:root[data-theme="dark"] .selo-churn-pendente { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
-table.churn-tabela tr.churn-detalhe td { background: var(--cinza-100); border-top: 0; }
 .churn-detalhe-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--esp-2) var(--esp-4); margin: 0; }
 .churn-detalhe-lista dt { font-size: 12px; color: var(--cinza-500); }
 .churn-detalhe-lista dd { margin: 0; white-space: pre-wrap; }
@@ -466,3 +453,5 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 /* Filtros + "Novo projeto" numa linha só em 1366px com a lateral aberta. */
 #tela-projetos-crm .filtro-busca > input { width: 220px; }
 #tela-projetos-crm .filtro select { width: 140px; }
+/* A tabela da Churn já fica dentro de um cartão: a moldura não repete a borda. */
+.churn-grafico-card > .tabela-moldura { border: 0; border-radius: 0; background: none; }

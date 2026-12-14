@@ -98,7 +98,7 @@ def listar_flags_cliente(cliente_id):
 
 @bp.route("/api/clientes/<int:cliente_id>/flags/sugestao-acompanhantes", methods=["GET"])
 def sugerir_acompanhantes_flag(cliente_id):
-    """Supervisor(es) da fase atual do cliente, menos o CSM — pra pré-preencher
+    """Supervisor(es) da fase + CSM + implantador (se em implantação) — pra pré-preencher
     "Nova flag" (regra em flags_sql.sugerir_para_cliente)."""
     cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not cliente:
