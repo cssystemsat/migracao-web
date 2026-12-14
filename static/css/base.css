@@ -148,8 +148,17 @@ textarea {
 input, select, textarea { font-family: inherit; }
 input::placeholder, textarea::placeholder { color: var(--cinza-500); }
 
-/* Ícones da sidebar (Google Material Symbols, carregado no <head> do
-   index.html) — mesma fonte/ícones do mockup, usada via ligadura de texto
+/* Material Symbols self-hosted (2026-12-14): antes vinha do CDN do Google e,
+   em redes que bloqueiam fonts.googleapis.com, os ícones apareciam como texto. */
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("../fonts/material-symbols-outlined.woff2") format("woff2");
+}
+
+/* Ícones da sidebar (Google Material Symbols, @font-face acima) — mesma fonte/ícones do mockup, usada via ligadura de texto
    (ex.: <span class="material-symbols-outlined">grid_view</span>) em vez de
    SVG desenhado à mão. Receita padrão do Google pros "variable axes". */
 .material-symbols-outlined {

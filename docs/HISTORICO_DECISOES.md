@@ -3346,3 +3346,12 @@ Decisões tomadas durante a implementação (confirmadas com a usuária):
   existe mais. Nada é apagado — o rastro (criação, exclusão etc.) continua
   no `log_auditoria`. Substitui a regra de 2026-12-10 que mostrava
   "(tarefa excluída)".
+
+## Ícones (Material Symbols) self-hosted (2026-12-14)
+
+- Em alguns computadores os ícones apareciam como texto ("expand_more",
+  "dark_mode"), parecendo "fonte grande". Causa: a rede bloqueia
+  `fonts.googleapis.com`. A fonte passou a ser servida de
+  `static/fonts/material-symbols-outlined.woff2` (fonte variável oficial,
+  baixada de github.com/google/material-design-icons, ~4 MB, com
+  `preload` no `index.html`). Nenhuma fonte do app depende mais do CDN do Google.
