@@ -78,6 +78,7 @@
 /api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>  [PUT]  migracao.editar_migracao_cliente
 /api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/cancelar  [POST]  migracao.cancelar_migracao_cliente
 /api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/criar-planilha  [POST]  migracao.criar_planilha_migracao_cliente
+/api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/etapa  [POST]  migracao.mover_etapa_migracao
 /api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/finalizar  [POST]  migracao.finalizar_migracao_cliente
 /api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/importar-planilha  [POST]  migracao.importar_veiculos_planilha_cliente
 /api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/modelos  [GET]  migracao.listar_modelos_comando_cliente

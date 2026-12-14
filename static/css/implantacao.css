@@ -60,7 +60,7 @@
 
 .timeline-setor[data-setor="Implantação"] .timeline-setor-nome { color: var(--amarelo-escuro); }
 .timeline-setor[data-setor="CS"] .timeline-setor-nome { color: var(--violeta); }
-.timeline-setor[data-setor="Migração"] .timeline-setor-nome { color: var(--violeta); }
+.timeline-setor[data-setor="Migração"] .timeline-setor-nome { color: #65a30d; } /* verde-limão (2026-12-14) */
 .timeline-setor[data-setor="Suporte"] .timeline-setor-nome { color: var(--turquesa); }
 .timeline-setor[data-setor="Comercial"] .timeline-setor-nome { color: var(--azul); }
 

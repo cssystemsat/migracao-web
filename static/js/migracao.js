@@ -19,15 +19,22 @@ const btnLiberarLinkPlanilha = el("btn-liberar-link-planilha");
 const inputMigracaoQtdClientes = el("migracao-qtd-clientes");
 const inputMigracaoQtdPlacas = el("migracao-qtd-placas");
 const inputMigracaoPercentual = el("migracao-percentual");
-// Precisa bater com as opções do <select id="migracao-etapa"> e com MIGRACAO_ETAPAS no
-// app.py — são as colunas oficiais do Kanban de Migração.
+// Colunas do Kanban de Migração (2026-12-14) — precisa bater com
+// migracao_etapas.py e com o <select id="migracao-etapa">. A etapa muda só
+// arrastando o card (POST .../etapa); "Paralisada" pede o motivo. Os rótulos
+// antigos ficam no mapa só pra exibir migração encerrada no Histórico.
 const MIGRACAO_ETAPA_LABELS = {
   analise: "Análise / Coleta de Dados",
+  aguardando_comandos: "Aguardando envio de Comandos",
+  comando_enviado: "Comando enviado",
+  conferencia: "Conferência e Reenvio",
+  paralisada: "Paralisada",
   importacao: "Importação",
   comandos: "Envio de Comandos",
   concluido: "Validação / Concluído",
 };
-const MIGRACAO_ETAPAS_ORDEM = ["analise", "importacao", "comandos", "concluido"];
+const MIGRACAO_ETAPAS_ORDEM = ["analise", "aguardando_comandos", "comando_enviado", "conferencia", "paralisada"];
+const MIGRACAO_ETAPA_PARALISADA = "paralisada";
 // Status de uma tentativa de migração (clientes/<id>/migracoes/<id>) — precisa
 // bater com STATUS_MIGRACAO_VALIDOS no app.py.
 const MIGRACAO_STATUS_LABELS = {
@@ -155,15 +162,37 @@ function construirTabelaMigracao(clientes) {
 // .kmarcos-board da Implantação — pra encolher direitinho em telas menores
 // (ex.: sidebar aberta) em vez de manter uma largura mínima grande e forçar
 // scroll horizontal à toa.
-function construirKanban(clientes, etapasOrdem, etapaLabels, campoEtapa, montarConteudoCard, aoClicarCard) {
+// `aoMoverCard(c, etapaDestino)` (opcional): liga o arrastar-e-soltar — o
+// card vira arrastável e cada coluna aceita soltar. Clicar (sem arrastar)
+// continua chamando aoClicarCard.
+function construirKanban(clientes, etapasOrdem, etapaLabels, campoEtapa, montarConteudoCard, aoClicarCard, aoMoverCard) {
   const board = document.createElement("div");
   board.className = "kanban-board";
   board.style.gridTemplateColumns = `repeat(${etapasOrdem.length}, minmax(200px, 1fr))`;
+  let arrastando = null;
   etapasOrdem.forEach((etapaId) => {
     const doColuna = clientes.filter((c) => (c[campoEtapa] || etapasOrdem[0]) === etapaId);
 
     const coluna = document.createElement("div");
     coluna.className = "kanban-coluna";
+    coluna.dataset.etapa = etapaId;
+    if (aoMoverCard) {
+      coluna.addEventListener("dragover", (e) => {
+        if (!arrastando) return;
+        e.preventDefault();
+        coluna.classList.add("kanban-coluna-alvo");
+      });
+      coluna.addEventListener("dragleave", (e) => {
+        if (!coluna.contains(e.relatedTarget)) coluna.classList.remove("kanban-coluna-alvo");
+      });
+      coluna.addEventListener("drop", (e) => {
+        e.preventDefault();
+        coluna.classList.remove("kanban-coluna-alvo");
+        const c = arrastando;
+        arrastando = null;
+        if (c && (c[campoEtapa] || etapasOrdem[0]) !== etapaId) aoMoverCard(c, etapaId);
+      });
+    }
 
     const cabecalho = document.createElement("div");
     cabecalho.className = "kanban-coluna-cabecalho";
@@ -190,6 +219,20 @@ function construirKanban(clientes, etapasOrdem, etapaLabels, campoEtapa, montarC
       const card = document.createElement("div");
       card.className = "kanban-card";
       card.addEventListener("click", () => aoClicarCard(c));
+      if (aoMoverCard) {
+        card.draggable = true;
+        card.addEventListener("dragstart", (e) => {
+          arrastando = c;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(c.migracao_id || c.id));
+          card.classList.add("kanban-card-arrastando");
+        });
+        card.addEventListener("dragend", () => {
+          arrastando = null;
+          card.classList.remove("kanban-card-arrastando");
+          board.querySelectorAll(".kanban-coluna-alvo").forEach((col) => col.classList.remove("kanban-coluna-alvo"));
+        });
+      }
       const conteudo = montarConteudoCard(c);
       // .risco-borda é marcado no conteúdo (só quem conhece as regras de
       // negócio de cada tipo de card sabe se aplica) mas a borda em si
@@ -227,45 +270,125 @@ function montarConteudoCardMigracao(c) {
   nome.textContent = c.nome;
   wrap.appendChild(nome);
 
-  // Mesmo ícone/linha do card de Implantação (linhaCardMarcos, já definida
-  // mais acima) — ícone de pessoa pro responsável.
-  wrap.appendChild(linhaCardMarcos("pessoa", c.cs || "Sem responsável"));
+  // Card (2026-12-14): nome, CSM, tempo na etapa, barra de placas migradas
+  // (migradas/total, contando como a aba Migração da Ficha) e plataforma de
+  // origem ("-" quando não cadastrada). Paralisada mostra também o motivo.
+  wrap.appendChild(linhaCardMarcos("pessoa", c.cs || "Sem CSM"));
 
-  if (c.plataforma_origem) {
-    wrap.appendChild(criarMetaKanbanMigracao("Origem: ", c.plataforma_origem));
-  }
-
-  // Data + "(Xd)" no mesmo formato da data de entrada do card de Implantação
-  // (ícone de calendário, data em negrito, dias apagado entre parênteses).
-  // Coleção legada (ver GET /api/migracao/clientes) não tem data_inicio —
-  // sem ela não dá pra montar essa linha.
-  const dataInicioBR = formatarDataBRSimples(c.data_inicio);
-  if (dataInicioBR) {
+  const dias = migracaoDiasNaEtapa(c.etapa_desde);
+  if (dias !== null) {
     const frag = document.createElement("span");
+    frag.appendChild(document.createTextNode("Na etapa há "));
     const forte = document.createElement("strong");
-    forte.textContent = dataInicioBR;
+    forte.textContent = dias === 0 ? "menos de 1 dia" : `${dias} dia${dias === 1 ? "" : "s"}`;
     frag.appendChild(forte);
-    const dias = c.data_fim ? diasEntre(c.data_inicio, c.data_fim) : diasDesdeEntrada(c.data_inicio);
-    if (dias !== null) {
-      const d = document.createElement("span");
-      d.className = "kmarcos-card-apagado";
-      d.textContent = ` (${dias}d)`;
-      frag.appendChild(d);
-    }
     wrap.appendChild(linhaCardMarcos("calendario", frag));
   }
 
+  wrap.appendChild(criarMetaKanbanMigracao("Origem: ", c.plataforma_origem || "-"));
+
+  const migradas = Number(c.placas_migradas) || 0;
+  const total = Number(c.placas_total) || 0;
+  const progresso = document.createElement("div");
+  progresso.className = "migracao-card-progresso";
   const barraBg = document.createElement("div");
   barraBg.className = "progresso-bar-bg";
   const barra = document.createElement("div");
   barra.className = "progresso-bar";
-  const pct = Math.max(0, Math.min(100, Math.round(Number(c.percentual_migracao) || 0)));
+  const pct = total ? Math.round((100 * migradas) / total) : 0;
   barra.style.width = `${pct}%`;
   barraBg.appendChild(barra);
-  wrap.appendChild(barraBg);
+  const legenda = document.createElement("span");
+  legenda.className = "migracao-card-placas";
+  legenda.textContent = total ? `${migradas}/${total} placas migradas (${pct}%)` : "Nenhuma placa importada";
+  progresso.append(barraBg, legenda);
+  wrap.appendChild(progresso);
+
+  if (c.etapa === MIGRACAO_ETAPA_PARALISADA && c.motivo_paralisacao) {
+    const motivo = document.createElement("div");
+    motivo.className = "migracao-card-motivo";
+    motivo.textContent = c.motivo_paralisacao;
+    motivo.title = `Por que está paralisada: ${c.motivo_paralisacao}`;
+    wrap.appendChild(motivo);
+  }
 
   return wrap;
 }
+
+// Dias corridos desde que entrou na etapa. `etapa_desde` vem como data-hora
+// ISO (UTC) ou, nas migrações de antes da coluna, como "AAAA-MM-DD" (início).
+function migracaoDiasNaEtapa(valor) {
+  if (!valor) return null;
+  if (!String(valor).includes("T")) return diasDesdeEntrada(valor);
+  const d = new Date(valor);
+  if (Number.isNaN(d.getTime())) return null;
+  const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return diasDesdeEntrada(local);
+}
+
+// Arrastou o card pra outra coluna: "Paralisada" pede o motivo antes; o resto
+// grava direto. Cada mudança vira acontecimento na Timeline (servidor).
+function moverCardMigracao(c, etapa) {
+  if (etapa === MIGRACAO_ETAPA_PARALISADA) {
+    abrirModalParalisarMigracao(c);
+    return;
+  }
+  enviarEtapaMigracao(c, etapa, "");
+}
+
+async function enviarEtapaMigracao(c, etapa, motivo) {
+  try {
+    const r = await fetch(`/api/clientes/${c.cliente_id}/migracoes/${c.migracao_id}/etapa`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ etapa, motivo }),
+    });
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "Falha ao mover a migração.");
+    await carregarClientesMigracao();
+    return true;
+  } catch (err) {
+    alert(err.message || String(err));
+    return false;
+  }
+}
+
+const overlayParalisarMigracao = el("overlay-paralisar-migracao");
+const formParalisarMigracao = el("form-paralisar-migracao");
+let migracaoParalisarAlvo = null;
+
+function abrirModalParalisarMigracao(c) {
+  migracaoParalisarAlvo = c;
+  el("paralisar-migracao-cliente").textContent = c.nome || "";
+  el("paralisar-migracao-motivo").value = "";
+  el("paralisar-migracao-erro").classList.add("hidden");
+  overlayParalisarMigracao.classList.remove("hidden");
+  el("paralisar-migracao-motivo").focus();
+}
+
+function fecharModalParalisarMigracao() {
+  overlayParalisarMigracao.classList.add("hidden");
+  migracaoParalisarAlvo = null;
+}
+
+el("paralisar-migracao-fechar").addEventListener("click", fecharModalParalisarMigracao);
+el("paralisar-migracao-cancelar").addEventListener("click", fecharModalParalisarMigracao);
+formParalisarMigracao.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const motivo = el("paralisar-migracao-motivo").value.trim();
+  const erro = el("paralisar-migracao-erro");
+  if (!motivo) {
+    erro.textContent = "Informe por que a migração está paralisada.";
+    erro.classList.remove("hidden");
+    return;
+  }
+  if (!migracaoParalisarAlvo) return;
+  const botao = el("paralisar-migracao-salvar");
+  botao.disabled = true;
+  const ok = await enviarEtapaMigracao(migracaoParalisarAlvo, MIGRACAO_ETAPA_PARALISADA, motivo);
+  botao.disabled = false;
+  if (ok) fecharModalParalisarMigracao();
+});
 
 // Barra de estatísticas acima do Kanban — mesmo padrão visual da barra de
 // Implantação (construirBarraStatsMarcos), só que com métricas que existem
@@ -288,11 +411,14 @@ function construirBarraStatsMigracao(clientes) {
     barra.appendChild(b);
   }
 
-  const concluidos = clientes.filter((c) => c.etapa === "concluido").length;
+  const paralisadas = clientes.filter((c) => c.etapa === MIGRACAO_ETAPA_PARALISADA).length;
+  const migradas = clientes.reduce((s, c) => s + (Number(c.placas_migradas) || 0), 0);
+  const total = clientes.reduce((s, c) => s + (Number(c.placas_total) || 0), 0);
   bloco("Total", clientes.length, "kmarcos-stat-total");
-  bloco("Concluídos", concluidos, "kmarcos-stat-ok");
-  bloco("Em andamento", clientes.length - concluidos, "kmarcos-stat-total");
-  bloco("Sem responsável", clientes.filter((c) => !c.cs).length, "kmarcos-stat-parado");
+  bloco("Em andamento", clientes.length - paralisadas, "kmarcos-stat-ok");
+  bloco("Paralisadas", paralisadas, "kmarcos-stat-parado");
+  bloco("Placas migradas", total ? `${migradas}/${total}` : "0", "kmarcos-stat-total");
+  bloco("Sem CSM", clientes.filter((c) => !c.cs).length, "kmarcos-stat-parado");
   return barra;
 }
 
@@ -368,7 +494,7 @@ async function mostrarTabelaMigracao() {
       wrapKanban.className = "kmarcos-wrap";
       wrapKanban.appendChild(construirBarraStatsMigracao(filtrados));
       wrapKanban.appendChild(
-        construirKanban(filtrados, MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, "etapa", montarConteudoCardMigracao, (c) => abrirClienteOuFicha(c, abrirVeiculosMigracao, "migracao"))
+        construirKanban(filtrados, MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, "etapa", montarConteudoCardMigracao, (c) => abrirClienteOuFicha(c, abrirVeiculosMigracao, "migracao"), moverCardMigracao)
       );
       conteudoContainer.appendChild(wrapKanban);
     } else {
@@ -576,7 +702,7 @@ formMigracao.addEventListener("submit", async (e) => {
   const payload = {
     idcentral: inputMigracaoIdcentral.value.trim(),
     cs: inputMigracaoCs.value.trim(),
-    etapa: inputMigracaoEtapa.value,
+    // (etapa não vai: muda só arrastando o card no Kanban — 2026-12-14)
     plataforma_origem: inputMigracaoPlataforma.value.trim(),
     link_acesso_origem: inputMigracaoLinkAcessoOrigem.value.trim(),
     login_acesso_origem: inputMigracaoLoginAcessoOrigem.value.trim(),

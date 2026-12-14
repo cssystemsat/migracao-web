@@ -1742,7 +1742,8 @@ const IMPLANTACAO_SETORES = ["Implantação", "CS", "Migração", "Suporte", "Co
 // tag de evento manual).
 const EVENTO_TAGS = [
   ["Operação", "#2563EB"],
-  ["Migração", "#16A34A"],
+  // Verde-limão desde 2026-12-14 (tudo de Migração na Timeline).
+  ["Migração", "#84CC16"],
   ["Fricção", "#EAB308"],
   ["Sugestão de desenvolvimento", "#D1D5DB"],
   ["Travamento", "#FCA5A5"],
@@ -1794,7 +1795,7 @@ const IMPLANTACAO_SETOR_COR = {
 // com o texto da mensagem.
 const EVENTO_TAG_CHIP = {
   "Operação": { bg: "#DBEAFE", fg: "#1D4ED8" },
-  "Migração": { bg: "#DCFCE7", fg: "#15803D" },
+  "Migração": { bg: "#ECFCCB", fg: "#4D7C0F" },
   "Fricção": { bg: "#FEF9C3", fg: "#A16207" },
   "Sugestão de desenvolvimento": { bg: "#F3F4F6", fg: "#4B5563" },
   "Travamento": { bg: "#FEE2E2", fg: "#B91C1C" },
