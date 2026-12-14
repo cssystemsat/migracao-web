@@ -3323,3 +3323,26 @@ Decisões tomadas durante a implementação (confirmadas com a usuária):
   "Ver e comentar" abrindo o modal da ocorrência pra registrar atualização.
   Ficam fora da Timeline e de "Acontecimentos", como chamados e NPS: são
   registros de outro sistema, não acontecimentos do CS.
+
+## 2026-12-14 — Tarefas no Detalhado: uma linha por tarefa
+
+- **Problema:** cada momento de tarefa (criada, concluída, reaberta,
+  cancelada, vinculada...) virava um item no Histórico > Detalhado; o
+  vai-e-volta (concluir/reabrir, trocar desfecho, arrastar no quadro)
+  poluía a Ficha.
+- **Decisão da usuária (opção "mais agressiva"):** o Detalhado mostra **uma
+  linha por tarefa**: "Criada em X · <último momento> em Y por Z", na data
+  do último momento (motivo de cancelamento continua na descrição). O
+  agrupamento é feito na leitura (`construirEventosSinteticosTarefas` em
+  `static/js/ficha-historico.js`): **nada deixa de ser gravado** e o
+  histórico antigo também fica resumido, sem migração.
+- **Histórico completo vai para o detalhe da tarefa:** seção recolhível
+  "Histórico da tarefa" no modal (`TarefaHistorico.tsx`), lida de
+  `GET /api/tarefas/<id>/historico` (todo o `log_auditoria` da tarefa,
+  com as edições campo a campo; comentários ficam de fora porque já têm
+  seção própria). Mesma regra de acesso dos comentários.
+- **Tarefa excluída some do histórico do cliente** (decisão da usuária,
+  mesmo dia): `listar_historico_cliente` ignora linhas de tarefa que não
+  existe mais. Nada é apagado — o rastro (criação, exclusão etc.) continua
+  no `log_auditoria`. Substitui a regra de 2026-12-10 que mostrava
+  "(tarefa excluída)".

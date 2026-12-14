@@ -5,6 +5,7 @@ import { Segmentado } from "../componentes/Segmentado";
 import { abrirModalTarefa, depoisDeMudar, excluir, finalizarTarefa, reabrir } from "./acoes";
 import { editarTarefa } from "./api";
 import { TarefaComentarios } from "./TarefaComentarios";
+import { TarefaHistorico } from "./TarefaHistorico";
 import { formatarData, resultadoTarefa, statusTarefa } from "./status";
 import type { Tarefa } from "./tipos";
 import { OPCOES_URGENCIA, SeloUrgencia, type Urgencia } from "./urgencia";
@@ -84,6 +85,7 @@ export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: 
             <p>{t.resultado_descricao || "Sem descrição."}</p>
           </div>
         ) : null}
+        <TarefaHistorico tarefa={t} />
         <TarefaComentarios tarefa={t} />
       </div>
     </Modal>

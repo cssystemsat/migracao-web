@@ -1062,6 +1062,15 @@ cliente, com histórico permanente.
   data — "Sexta" desde a aba Semana) nas tarefas da Carteira e da Semana;
   usa a edição normal da tarefa, sem mexer na visibilidade.
 
+### Histórico da tarefa (2026-12-14)
+
+- Seção recolhível **"Histórico da tarefa"** nos detalhes, acima dos
+  comentários: cada passo do log (criou, editou com "campo: de → para",
+  em andamento/pendente, concluiu, cancelou, reabriu, vinculou/desvinculou),
+  com autor, data e hora. Comentários não entram (têm bloco próprio).
+- No Histórico → Detalhado da Ficha cada tarefa aparece em **uma linha só**
+  ("Criada em X · <último momento> em Y por Z"); o passo a passo fica aqui.
+
 ### Comentários (2026-12-10)
 
 - Bloco **"Comentários"** no fim dos detalhes da tarefa: lista do mais
