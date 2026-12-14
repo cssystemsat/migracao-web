@@ -2,6 +2,15 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-ordenacao-implantacao-data-entrada-crm",
+      "data": "2026-12-14",
+      "titulo": "Ordenar todas as colunas da Implantação e Data de entrada no CRM",
+      "itens": [
+        "Implantação (modo Lista): agora dá para ordenar por qualquer coluna clicando no título. 1º clique ordena crescente, 2º decrescente e 3º volta à ordem padrão (última ação).",
+        "CRM → Clientes: nova coluna \"Data de entrada\", que também pode ser ordenada pelo título."
+      ]
+    },
+    {
       "id": "2026-12-14-radar-treinamento-historico-tarefa",
       "data": "2026-12-14",
       "titulo": "Radar do Treinamento na Ficha e histórico completo da tarefa",
