@@ -1015,6 +1015,19 @@ th.th-ordenavel.num .th-ordenavel-botao { justify-content: flex-end; }
 
 .tabela-vazio { margin: 0; padding: var(--esp-4); color: var(--cinza-500); text-align: center; }
 
+/* Paginação da Tabela (componentes/tabela/Paginacao.tsx, 2026-12-14) */
+.tabela-paginacao { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3);
+  padding: var(--esp-3) var(--esp-4); border-top: 1px solid var(--cinza-200); font-size: 13px; color: var(--cinza-700); }
+.tabela-paginacao-tamanho, .tabela-paginacao-paginas { display: inline-flex; align-items: center; gap: var(--esp-1); }
+.tabela-paginacao-opcao, .tabela-paginacao-botao { min-width: 28px; height: 28px; padding: 0 var(--esp-2); margin: 0;
+  border: 1px solid transparent; border-radius: var(--radius-md, 8px); background: none; color: var(--cinza-700);
+  font-size: 13px; cursor: pointer; }
+.tabela-paginacao-opcao:hover, .tabela-paginacao-botao:hover:not(:disabled) { background: var(--cinza-100, #f1f3f5); }
+.tabela-paginacao-opcao.ativo, .tabela-paginacao-botao.ativo { border-color: var(--cinza-300, #dee2e6); background: var(--painel, #fff);
+  color: var(--cinza-900); font-weight: 600; }
+.tabela-paginacao-botao:disabled { opacity: .4; cursor: default; }
+.tabela-paginacao-reticencias { padding: 0 var(--esp-1); color: var(--cinza-500); }
+
 /* Selos curtos dentro da tabela (pendência, status). */
 .selo { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
 .selo-info { background: #e0e7ff; color: #3730a3; }

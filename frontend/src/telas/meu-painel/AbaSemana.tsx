@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { abrirDetalhesTarefa } from "../../tarefas/acoes";
+import { abrirDetalhesTarefa, mudarPrazoEmLote } from "../../tarefas/acoes";
+import { somarDias } from "../../tarefas/datas";
 import { MenuPrazo } from "../../tarefas/MenuPrazo";
 import { TarefaCard } from "../../tarefas/TarefaCard";
 import type { Tarefa } from "../../tarefas/tipos";
@@ -11,6 +12,9 @@ import { atrasoDias, montarSemana, type Dia, type GrupoCliente } from "./semana"
 // só os dias com tarefa; "Próximas" e "Sem prazo" recolhidos). Em cada dia,
 // as tarefas agrupadas por cliente (link para a Ficha); sem cliente ou de
 // cliente fora da carteira em "Sem cliente / outros clientes".
+// Ajustes CS (2026-12-14): "Também pedem atenção: N clientes →" no topo de
+// Hoje; "Mover todas para…" nas Atrasadas; cabeçalho de cliente só com 2+
+// tarefas na seção (com 1, o nome vai no card); checkbox conclui num clique.
 
 export type PropsSemana = {
   tarefas: Tarefa[];
@@ -22,9 +26,12 @@ export type PropsSemana = {
   destaque: number | null;
   // Pedido de rolar até "Hoje" (muda a cada clique em "Tarefas hoje").
   focoHoje: number;
+  // Clientes da carteira com motivo de atenção que não é tarefa (0 = some).
+  outrosAtencao?: number;
+  aoVerAtencao?: () => void;
 };
 
-export function AbaSemana({ tarefas, urgencia, hoje, riscando, aoConcluir, destaque, focoHoje }: PropsSemana) {
+export function AbaSemana({ tarefas, urgencia, hoje, riscando, aoConcluir, destaque, focoHoje, outrosAtencao = 0, aoVerAtencao }: PropsSemana) {
   const semana = montarSemana(tarefas, urgencia, hoje);
   const refHoje = useRef<HTMLElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
@@ -49,15 +56,23 @@ export function AbaSemana({ tarefas, urgencia, hoje, riscando, aoConcluir, desta
             {semana.atrasadas > 0 && <span className="semana-atrasadas"> · {semana.atrasadas} atrasada{semana.atrasadas === 1 ? "" : "s"}</span>}
           </h3>
         </div>
+        {outrosAtencao > 0 && aoVerAtencao && (
+          <button type="button" className="semana-outros-atencao" onClick={aoVerAtencao}>
+            Também pedem atenção: {outrosAtencao} cliente{outrosAtencao === 1 ? "" : "s"} →
+          </button>
+        )}
         {semana.atrasadasGrupos.length > 0 && (
           <div className="semana-dia semana-bloco-atrasadas">
-            <h4 className="semana-dia-titulo">Atrasadas <span className="semana-dia-qtd">{semana.atrasadas}</span></h4>
+            <div className="semana-dia-cabeca">
+              <h4 className="semana-dia-titulo">Atrasadas <span className="semana-dia-qtd">{semana.atrasadas}</span></h4>
+              <MoverTodas tarefas={semana.atrasadasGrupos.flatMap((g) => g.tarefas)} hoje={hoje} />
+            </div>
             <Grupos grupos={semana.atrasadasGrupos} {...comum} />
           </div>
         )}
         {semana.venceHoje.length > 0 && (
           <div className="semana-dia">
-            <h4 className="semana-dia-titulo">Vencem hoje <span className="semana-dia-qtd">
+            <h4 className="semana-dia-titulo">Vence hoje <span className="semana-dia-qtd">
               {semana.venceHoje.reduce((n, g) => n + g.tarefas.length, 0)}</span></h4>
             <Grupos grupos={semana.venceHoje} {...comum} />
           </div>
@@ -120,10 +135,13 @@ function Recolhivel({ titulo, total, abrirSe, children }: { titulo: string; tota
 function Grupos({ grupos, hoje, riscando, aoConcluir, destaque }: { grupos: GrupoCliente[] } & Comum) {
   return (
     <>
-      {grupos.map((g) => (
-        <div key={g.chave} className={`semana-grupo${destaque !== null && g.clienteId === destaque ? " destacado" : ""}`}
+      {grupos.map((g) => {
+        // Cabeçalho do cliente só quando ele tem 2+ tarefas na seção.
+        const solo = g.tarefas.length < 2;
+        return (
+        <div key={g.chave} className={`semana-grupo${solo ? " semana-grupo-solo" : ""}${destaque !== null && g.clienteId === destaque ? " destacado" : ""}`}
           data-cliente-grupo={g.clienteId ?? "outros"}>
-          {g.clienteId !== null && g.idcentral
+          {solo ? null : g.clienteId !== null && g.idcentral
             ? <button type="button" className="semana-grupo-cliente" onClick={() => window.abrirCaminhoApp?.(`/cliente/${g.idcentral}`)}>{g.nome}</button>
             : <span className="semana-grupo-cliente semana-grupo-outros">{g.nome}</span>}
           <ul className="semana-tarefas">
@@ -131,7 +149,7 @@ function Grupos({ grupos, hoje, riscando, aoConcluir, destaque }: { grupos: Grup
               const atraso = atrasoDias(t, hoje);
               return (
                 <li key={t.id} className={`semana-tarefa${riscando.has(t.id) ? " concluindo" : ""}${atraso ? " atrasada" : ""}`}>
-                  <TarefaCard tarefa={t} compacto mostrarCheckbox mostrarCliente={g.clienteId === null} hoje={hoje}
+                  <TarefaCard tarefa={t} compacto mostrarCheckbox mostrarCliente={solo || g.clienteId === null} hoje={hoje}
                     onAlternar={aoConcluir} onAbrir={(x) => abrirDetalhesTarefa(x)} />
                   <span className="semana-tarefa-acoes">
                     <button type="button" className="btn-ghost btn-sm" aria-label={`Abrir tarefa: ${t.titulo}`}
@@ -143,7 +161,40 @@ function Grupos({ grupos, hoje, riscando, aoConcluir, destaque }: { grupos: Grup
             })}
           </ul>
         </div>
-      ))}
+        );
+      })}
     </>
+  );
+}
+
+// "Mover todas para…" das Atrasadas: Hoje ou Amanhã, com confirmação.
+function MoverTodas({ tarefas, hoje }: { tarefas: Tarefa[]; hoje: string }) {
+  const [aberto, setAberto] = useState(false);
+  const [movendo, setMovendo] = useState(false);
+  const raiz = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    const fora = (e: MouseEvent) => { if (raiz.current && !raiz.current.contains(e.target as Node)) setAberto(false); };
+    document.addEventListener("mousedown", fora);
+    return () => document.removeEventListener("mousedown", fora);
+  }, [aberto]);
+  const mover = async (data: string, rotulo: string) => {
+    setAberto(false);
+    const n = tarefas.length;
+    if (!window.confirm(`Mover ${n} tarefa${n === 1 ? "" : "s"} para ${rotulo}?`)) return;
+    setMovendo(true);
+    try { await mudarPrazoEmLote(tarefas, data); } finally { setMovendo(false); }
+  };
+  return (
+    <span ref={raiz} className="menu-prazo" onKeyDown={(e) => { if (e.key === "Escape" && aberto) { e.stopPropagation(); setAberto(false); } }}>
+      <button type="button" className="btn-ghost btn-sm" aria-haspopup="menu" aria-expanded={aberto} disabled={movendo}
+        onClick={() => setAberto((v) => !v)}>{movendo ? "Movendo…" : "Mover todas para…"}</button>
+      {aberto && (
+        <div className="app-menu-dropdown menu-prazo-lista" role="menu">
+          <button type="button" role="menuitem" className="app-menu-item" onClick={() => mover(hoje, "hoje")}>Hoje</button>
+          <button type="button" role="menuitem" className="app-menu-item" onClick={() => mover(somarDias(hoje, 1), "amanhã")}>Amanhã</button>
+        </div>
+      )}
+    </span>
   );
 }

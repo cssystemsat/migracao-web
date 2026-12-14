@@ -6,6 +6,21 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Urgência da tarefa em 3 níveis (2026-12-14)
+
+Decisão da usuária: **urgência em 3 níveis (normal/alta/urgente) em vez de
+escala 1–10**, porque escala numérica é usada de forma inconsistente entre
+pessoas e o padrão no meio faz tudo virar médio.
+
+- Padrão "normal"; só "alta" e "urgente" aparecem (selo no card).
+- Na Carteira, tarefa urgente atrasada ou de hoje soma +10 à nota do
+  cliente, além dos pontos da tarefa atrasada (a regra da Black Flag não
+  muda: tarefa atrasada continua somando).
+- Mapeamento para importar a nota da Minha rotina do kanban: **1–6 →
+  normal, 7–8 → alta, 9–10 → urgente**.
+- Quadro e listas de tarefas não ganharam ordenação por urgência: não têm
+  escolha de ordenação (ordem fixa), e a ordem padrão não deveria mudar.
+
 ## Meu painel unificado em uma lista por cliente (2026-12-14)
 
 Decisão da usuária: **Meu Painel unificado em uma lista por cliente (Minha
@@ -3229,3 +3244,24 @@ de contatos ativos").
 - **Perfil Visualização:** continua sem registrar; como o histórico da
   versão compacta agora fica dentro do modal, esse perfil vê só o tooltip
   nas listas (na Ficha o chevron continua abrindo o histórico).
+
+## 2026-12-14 — Carteira: tabela única paginada com posição de urgência, no lugar de top 10 + carteira completa e do switch Urgência/Tempo
+
+- **Pedido da usuária:** a visão "Precisa de atenção" (top 10) com "Ver
+  carteira completa" e o switch Urgência | Tempo eram duas formas de mexer
+  na mesma lista. Virou uma tabela só, paginada (10 | 20 | 40 | 100) e
+  ordenável pelo cabeçalho, vindo por padrão na ordem de urgência.
+- **Coluna "Urgência" = posição no ranking, não a nota.** A nota continua
+  escondida (só no tooltip, com os fatores). A posição é calculada sobre a
+  carteira inteira antes de filtro/busca/ordem, para o número não mudar ao
+  reordenar — assim "ordenar por Health" ainda mostra quem é o 1º.
+- **Nota 0 sem posição ("—")**: cliente sem exceção não entra no ranking.
+- **"Tempo" virou ordenar por Último contato.** Valor salvo "tempo" no
+  navegador é convertido para essa ordem (mesma chave `meuPainel.ordem`).
+- **Fatores no backend** (`fatores_urgencia`): o tooltip lê a lista pronta
+  em vez de repetir os pesos no frontend; `urgencia_carteira` passou a ser
+  a soma dela (mesmas notas de antes, testes mantidos).
+- **Paginação como opção da <Tabela>** (desligada por padrão,
+  `componentes/tabela/Paginacao.tsx`), controlada por quem usa. Contatos e
+  Churn não usam por enquanto.
+

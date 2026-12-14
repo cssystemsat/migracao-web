@@ -1,15 +1,20 @@
 import { useState } from "react";
 import { Botao } from "../componentes/Botao";
 import { Modal } from "../componentes/Modal";
-import { abrirModalTarefa, excluir, finalizarTarefa, reabrir } from "./acoes";
+import { Segmentado } from "../componentes/Segmentado";
+import { abrirModalTarefa, depoisDeMudar, excluir, finalizarTarefa, reabrir } from "./acoes";
+import { editarTarefa } from "./api";
 import { TarefaComentarios } from "./TarefaComentarios";
 import { formatarData, resultadoTarefa, statusTarefa } from "./status";
 import type { Tarefa } from "./tipos";
+import { OPCOES_URGENCIA, SeloUrgencia, type Urgencia } from "./urgencia";
 import { podeOperar } from "./usuario";
 
 // Dados da tarefa + desfecho + Editar / Finalizar ou Reabrir / Excluir.
 export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: Tarefa; aoMudar?: () => void; aoFechar: () => void }) {
   const [ocupado, setOcupado] = useState(false);
+  const [urgencia, setUrgencia] = useState<Urgencia>(t.urgencia ?? "normal");
+  const [erroUrgencia, setErroUrgencia] = useState("");
   const st = statusTarefa(t);
   const operar = podeOperar();
 
@@ -18,6 +23,24 @@ export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: 
     const ok = await acao();
     setOcupado(false);
     if (ok) aoFechar();
+  };
+
+  // Muda a urgência sem abrir o Editar (PUT com os mesmos dados; publica
+  // omitida = mantém). Histórico registra como as outras edições.
+  const mudarUrgencia = async (nova: Urgencia) => {
+    const antes = urgencia;
+    setUrgencia(nova);
+    setErroUrgencia("");
+    try {
+      await editarTarefa(t.id, {
+        titulo: t.titulo, descricao: t.descricao, data_limite: t.data_limite, responsavel_id: t.responsavel_id,
+        cliente_id: t.cliente_id ?? "", urgencia: nova,
+      });
+      depoisDeMudar(aoMudar);
+    } catch (e) {
+      setUrgencia(antes);
+      setErroUrgencia(e instanceof Error ? e.message : String(e));
+    }
   };
 
   const cancelada = resultadoTarefa(t) === "cancelada";
@@ -38,6 +61,12 @@ export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: 
         <p className="tarefa-detalhes-descricao">{t.descricao || "Sem descrição."}</p>
         <dl className="tarefa-detalhes-dados">
           <div><dt>Status</dt><dd><span className="tarefa-pill">{st.texto}</span></dd></div>
+          <div><dt>Urgência</dt><dd>
+            {operar && !t.concluida
+              ? <Segmentado opcoes={OPCOES_URGENCIA} valor={urgencia} aoMudar={(v) => v !== urgencia && void mudarUrgencia(v)} rotulo="Urgência" />
+              : urgencia === "normal" ? "Normal" : <SeloUrgencia urgencia={urgencia} />}
+            {erroUrgencia ? <span className="tarefa-form-erro" role="alert">{erroUrgencia}</span> : null}
+          </dd></div>
           <div><dt>Prazo</dt><dd>{formatarData(t.data_limite) || "—"}</dd></div>
           <div><dt>Cliente</dt><dd>
             {t.cliente_nome && t.idcentral && window.irParaFicha

@@ -2,6 +2,18 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-urgencia-tarefa-carteira-paginada",
+      "data": "2026-12-14",
+      "titulo": "Urgência nas tarefas, prazo com atalhos e Carteira em tabela única",
+      "itens": [
+        "Tarefas: novo campo Urgência com três níveis (Normal, Alta e Urgente). Só Alta e Urgente aparecem, como selo ao lado do título. Dá para mudar a urgência direto nos detalhes da tarefa, e a mudança fica no histórico do cliente.",
+        "Prazo: em toda janela de tarefa, atalhos Hoje, Amanhã, Sexta e Escolher data. A tarefa nova já vem com prazo para hoje.",
+        "Na tarefa rápida, o botão \"Urgente\" marca a tarefa como urgente. O \"+ Tarefa\" da linha do cliente na Carteira agora abre a janela completa, já com o cliente.",
+        "Carteira: uma tabela só com todos os seus clientes, na ordem de urgência. A coluna Urgência mostra a posição de cada cliente (1º, 2º…) e, ao passar o mouse, o que somou. Dá para ordenar por qualquer coluna e escolher quantos ver por página (10, 20, 40 ou 100). Tarefa urgente atrasada ou de hoje sobe o cliente na lista.",
+        "Semana: as tarefas urgentes aparecem primeiro dentro de cada dia. Novidades: \"Também pedem atenção\" (clientes com flag, contato vencido etc.), \"Mover todas para…\" nas atrasadas e concluir com um clique, com opção de desfazer."
+      ]
+    },
+    {
       "id": "2026-12-14-meu-painel-carteira-semana-contato",
       "data": "2026-12-14",
       "titulo": "Meu painel novo (Semana e Carteira) e registro de contato completo",

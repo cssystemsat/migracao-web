@@ -35,3 +35,4 @@ debug_*.png
 # "cd frontend && npm run build".
 frontend/node_modules/
 static/dist/
+frontend/tsconfig.tsbuildinfo

@@ -1057,6 +1057,13 @@ migrarem.
   tem ficam como estão (conversores, credenciais).
 - **C — Resumo:** só o visual (tabela curta, sem ordenação nem filtros).
 
+**Paginação** (2026-12-14, `componentes/tabela/Paginacao.tsx`): prop
+`paginacao` da `<Tabela>`, **desligada por padrão**. Controlada: quem usa
+guarda `pagina` e `porPagina` e volta para a página 1 quando muda filtro,
+busca ou ordem. A Tabela ordena todas as linhas e só então corta a página;
+rodapé com "Mostrar: 10 | 20 | 40 | 100", "1–10 de N <rotuloItens>" e
+anterior / números / próxima. Primeiro uso: Minha carteira (Meu painel).
+
 Linha clicável, ação e detalhe expansível são **recursos opcionais** do
 componente, não tipos: qualquer tipo pode usar.
 

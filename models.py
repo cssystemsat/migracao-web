@@ -997,6 +997,10 @@ class Tarefa(Base):
     # reabrir zera o campo.
     em_andamento: Mapped[bool] = mapped_column(default=False)
 
+    # Urgência em 3 níveis (2026-12-14): normal | alta | urgente. Ver
+    # tarefas_sql.URGENCIAS e HISTORICO_DECISOES (por que não escala 1–10).
+    urgencia: Mapped[str] = mapped_column(default="normal", server_default="normal", index=True)
+
 
 class TarefaComentario(Base):
     """Comentário numa tarefa (2026-12-10). Comenta quem vê a tarefa, mesmo

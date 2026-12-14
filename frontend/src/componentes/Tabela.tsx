@@ -1,6 +1,7 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { CabecalhoOrdenavel } from "./CabecalhoOrdenavel";
 import { FunilColuna } from "./tabela/FunilColuna";
+import { Paginacao, recortarPagina, type OpcoesPaginacao } from "./tabela/Paginacao";
 import { ehMultiplo, opcoesDoFiltro, type DefFiltro, type ValoresFiltro } from "./tabela/filtros";
 import { ordenarLinhas, type OrdemTabela, type SentidoOrdem, type ValorOrdenavel } from "./tabela/ordenacao";
 
@@ -9,7 +10,8 @@ import { ordenarLinhas, type OrdemTabela, type SentidoOrdem, type ValorOrdenavel
 // quem usa guarda a `ordem` (URL, localStorage, estado) e a recebe de volta
 // por `aoOrdenar`; o componente só ordena as linhas para exibir. Recursos
 // opcionais: linha clicável, detalhe expansível, ação na última coluna,
-// ferramentas (filtros + contagem) no topo da moldura, contagem e vazio.
+// ferramentas (filtros + contagem) no topo da moldura, contagem, vazio e
+// paginação (controlada, desligada por padrão; tabela/Paginacao.tsx).
 
 export type Coluna<T> = {
   id: string;
@@ -54,16 +56,18 @@ export type TabelaProps<T> = {
   densa?: boolean;
   className?: string;
   idBase?: string; // prefixo dos ids das linhas de detalhe
+  paginacao?: OpcoesPaginacao; // corta as linhas já ordenadas e mostra o rodapé de páginas
 };
 
 const juntar = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
 
 export function Tabela<T>({
   linhas, colunas, chave, ordem, aoOrdenar, desempate, aoClicarLinha, tituloLinha, detalhe, rotuloDetalhe,
-  expandirAoClicar, classeLinha, acao, ferramentas, filtros, linhaTotal, contagem, vazio = "Nenhum registro encontrado.", densa, className, idBase = "tabela",
+  expandirAoClicar, classeLinha, acao, ferramentas, filtros, linhaTotal, contagem, vazio = "Nenhum registro encontrado.", densa, className, idBase = "tabela", paginacao,
 }: TabelaProps<T>) {
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
-  const exibidas = useMemo(() => ordenarLinhas(linhas, colunas, ordem, desempate), [linhas, colunas, ordem, desempate]);
+  const ordenadas = useMemo(() => ordenarLinhas(linhas, colunas, ordem, desempate), [linhas, colunas, ordem, desempate]);
+  const exibidas = paginacao ? recortarPagina(ordenadas, paginacao.pagina, paginacao.porPagina) : ordenadas;
   const totalColunas = colunas.length + (detalhe ? 1 : 0) + (acao ? 1 : 0);
 
   const alternar = (id: string) =>
@@ -172,6 +176,7 @@ export function Tabela<T>({
         </tbody>
       </table>
       {!linhas.length && <p className="tabela-vazio">{vazio}</p>}
+      {paginacao && linhas.length > 0 && <Paginacao {...paginacao} total={linhas.length} />}
     </div>
   );
 }

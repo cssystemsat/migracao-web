@@ -1,19 +1,21 @@
-import { useState, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
+import type { OpcoesPaginacao } from "../../componentes/tabela/Paginacao";
 import { BotaoContato } from "../contatos/BotaoContato";
-import { abrirDetalhesTarefa, finalizarTarefa } from "../../tarefas/acoes";
+import { abrirDetalhesTarefa, abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { MenuPrazo } from "../../tarefas/MenuPrazo";
 import { TarefaCard } from "../../tarefas/TarefaCard";
-import { TarefaRapida } from "../../tarefas/TarefaRapida";
 import type { Tarefa } from "../../tarefas/tipos";
 import {
-  colunaContato, colunaUrs, faseEPapel, selos, valorContato, type LinhaCarteira,
+  colunaContato, colunaUrs, compararTempo, faseEPapel, selos, textoUrgencia, valorContato, type LinhaCarteira,
 } from "./dados";
 
 // Tabela da Minha carteira (2026-12-14), na Tabela padrão do sistema:
-// Cliente | Último contato | Health | URs 30d | Atenção. Health, URs e
-// Último contato ordenam ao clicar no cabeçalho. Clicar na linha expande
+// Urgência | Cliente | Último contato | Health | URs 30d | Atenção. Todas
+// menos Atenção ordenam ao clicar no cabeçalho (2026-12-14: tabela única
+// paginada; Urgência = posição fixa no ranking da carteira inteira, "—" para
+// nota 0; empate e os "—" pelo Tempo). Clicar na linha expande
 // (minhas tarefas do cliente, flag, último contato, Ficha). As ações
 // ("+ Tarefa" e contato) ficam à direita da coluna Atenção e aparecem no
 // hover, no foco do teclado e no toque (CSS).
@@ -21,13 +23,14 @@ import {
 const NIVEL_FLAG: Record<string, string> = { yellow: "Amarela", red: "Vermelha", black: "Preta" };
 const parar = (e: MouseEvent) => e.stopPropagation();
 
-export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrdenar, desempate, aoMudar, aoVerNaSemana, rodape }: {
+export function TabelaCarteira({ linhas, ranking, tarefasPorCliente, hoje, ordem, aoOrdenar, aoMudar, aoVerNaSemana, paginacao, rodape }: {
   linhas: LinhaCarteira[];
+  ranking: Map<number, number>; // cliente_id -> posição de urgência (sem = "—")
   tarefasPorCliente: Map<number, Tarefa[]>;
   hoje: string;
   ordem: OrdemTabela | null;
   aoOrdenar: (o: OrdemTabela) => void;
-  desempate: (a: LinhaCarteira, b: LinhaCarteira) => number;
+  paginacao?: OpcoesPaginacao;
   aoMudar: () => void;
   // Selo "tarefa atrasada / tarefa hoje": abre a Semana com o cliente em destaque.
   aoVerNaSemana?: (clienteId: number) => void;
@@ -35,7 +38,14 @@ export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrden
 }) {
   const colunas: Coluna<LinhaCarteira>[] = [
     {
-      id: "cliente", rotulo: "Cliente", ordenavel: false, className: "carteira-col-cliente",
+      id: "urgencia", rotulo: "Urgência", className: "carteira-col-urgencia", valor: (l) => ranking.get(l.cliente_id) ?? null,
+      celula: (l) => {
+        const pos = ranking.get(l.cliente_id);
+        return pos ? <span className="carteira-posicao" title={textoUrgencia(l)}>{pos}º</span> : <span className="tom-cinza">—</span>;
+      },
+    },
+    {
+      id: "cliente", rotulo: "Cliente", className: "carteira-col-cliente", valor: (l) => l.cliente,
       celula: (l) => (
         <>
           <button type="button" className="fazer-hoje-cliente carteira-nome" onClick={(e) => { parar(e); window.abrirCaminhoApp?.(`/cliente/${l.idcentral}`); }}>
@@ -59,14 +69,14 @@ export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrden
     },
     {
       id: "atencao", rotulo: "Atenção", ordenavel: false, className: "carteira-col-atencao",
-      celula: (l) => <CelulaAtencao linha={l} hoje={hoje} aoMudar={aoMudar} aoVerNaSemana={aoVerNaSemana} />,
+      celula: (l) => <CelulaAtencao linha={l} aoMudar={aoMudar} aoVerNaSemana={aoVerNaSemana} />,
     },
   ];
 
   return (
     <>
       <Tabela linhas={linhas} colunas={colunas} chave={(l) => String(l.cliente_id)} ordem={ordem} aoOrdenar={aoOrdenar}
-        desempate={desempate} detalhe={(l) => <Detalhe linha={l} tarefas={tarefasPorCliente.get(l.cliente_id) ?? []} hoje={hoje} aoMudar={aoMudar} />}
+        desempate={compararTempo} paginacao={paginacao} detalhe={(l) => <Detalhe linha={l} tarefas={tarefasPorCliente.get(l.cliente_id) ?? []} hoje={hoje} aoMudar={aoMudar} />}
         rotuloDetalhe={(l) => l.cliente} expandirAoClicar idBase="carteira" className="carteira-tabela"
         classeLinha={(l) => (l.atencao ? undefined : "carteira-sem-excecao")} vazio="Nenhum cliente neste filtro." />
       {rodape}
@@ -75,15 +85,14 @@ export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrden
 }
 
 // Selos das exceções + ações (à direita) + formulário curto na própria célula.
-const SELOS_DE_TAREFA = new Set(["atrasada", "hoje"]);
+const SELOS_DE_TAREFA = new Set(["atrasada", "hoje", "urgente"]);
 
-function CelulaAtencao({ linha: l, hoje, aoMudar, aoVerNaSemana }: {
-  linha: LinhaCarteira; hoje: string; aoMudar: () => void; aoVerNaSemana?: (clienteId: number) => void;
+function CelulaAtencao({ linha: l, aoMudar, aoVerNaSemana }: {
+  linha: LinhaCarteira; aoMudar: () => void; aoVerNaSemana?: (clienteId: number) => void;
 }) {
-  const [criando, setCriando] = useState(false);
   const lista = selos(l);
   return (
-    <div className="carteira-atencao" onClick={criando ? parar : undefined}>
+    <div className="carteira-atencao">
       <div className="carteira-atencao-topo">
         <span className="carteira-selos">
           {lista.length
@@ -93,20 +102,17 @@ function CelulaAtencao({ linha: l, hoje, aoMudar, aoVerNaSemana }: {
               : <span key={s.chave} className={`carteira-selo selo-${s.gravidade}`}>{s.texto}</span>))
             : !l.atencao && <span className="carteira-em-dia">em dia</span>}
         </span>
-        <span className={`carteira-acoes${criando ? " fixas" : ""}`} onClick={parar}>
+        <span className="carteira-acoes" onClick={parar}>
+          {/* Modal completo (Nova tarefa) com o cliente fixo, a pedido da
+              usuária (2026-12-14) — não o formulário curto na linha. */}
           {!l.cancelado && (
-            <button type="button" className="btn-secondary btn-sm" aria-expanded={criando}
-              aria-label={`Nova tarefa para ${l.cliente}`} onClick={() => setCriando((v) => !v)}>+ Tarefa</button>
+            <button type="button" className="btn-secondary btn-sm" aria-haspopup="dialog"
+              aria-label={`Nova tarefa para ${l.cliente}`}
+              onClick={() => abrirModalTarefa({ clienteId: l.cliente_id, clienteNome: l.cliente, aoSalvar: aoMudar })}>+ Tarefa</button>
           )}
           {l.contato && <BotaoContato item={l.contato} aoMudar={aoMudar} />}
         </span>
       </div>
-      {criando && (
-        <div className="carteira-form" onClick={parar} onKeyDown={(e) => e.stopPropagation()}>
-          <TarefaRapida clienteId={l.cliente_id} clienteNome={l.cliente} hoje={hoje}
-            aoCancelar={() => setCriando(false)} aoSalvar={() => setCriando(false)} />
-        </div>
-      )}
     </div>
   );
 }
@@ -120,7 +126,7 @@ function Detalhe({ linha: l, tarefas, hoje, aoMudar }: { linha: LinhaCarteira; t
           {tarefas.map((t) => (
             <li key={t.id} className="carteira-tarefa">
               <TarefaCard tarefa={t} compacto mostrarCheckbox hoje={hoje}
-                onAlternar={(x) => finalizarTarefa(x, "concluida", undefined, { focarBotao: true })}
+                onAlternar={(x) => { void concluirRapido(x); }}
                 onAbrir={(x) => abrirDetalhesTarefa(x)} />
               <MenuPrazo tarefa={t} hoje={hoje} />
             </li>

@@ -2,10 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
 import { limparPilha } from "../../tarefas/modais";
+import { ModaisTarefas } from "../../tarefas/ModaisTarefas";
 import { tarefaFalsa } from "../../testes/tarefa";
 import type { ItemContato } from "../contatos/dados";
 import {
-  colunaContato, colunaUrs, dataPorExtenso, ordenarCarteira, saudacao, selos, type Carteira, type Contadores,
+  colunaContato, colunaUrs, dataPorExtenso, rankingUrgencia, saudacao, textoUrgencia, selos, type Carteira, type Contadores,
   type LinhaCarteira,
 } from "./dados";
 import { TelaMeuPainel } from "./TelaMeuPainel";
@@ -90,14 +91,20 @@ describe("dados do Meu painel", () => {
     expect(colunaUrs(null)).toEqual({ texto: "sem medição", tom: "cinza" });
   });
 
-  it("ordem: urgência (empate pelo tempo) ou tempo; sem exceção no fim", () => {
-    const semExcecao = linha("Em dia", { atencao: false });
+  it("ranking de urgência: maior nota primeiro, empate pelo tempo, nota 0 sem posição", () => {
     const a = linha("A", { urgencia: 30, contato: contato(20), contato_vencido: true });
     const b = linha("B", { urgencia: 60, contato: contato(16), contato_vencido: true });
-    const nunca = linha("Nunca", { urgencia: 25, contato: contato(null), contato_vencido: true });
-    const nomes = (o: "urgencia" | "tempo") => ordenarCarteira([semExcecao, a, b, nunca], o).map((l) => l.cliente);
-    expect(nomes("urgencia")).toEqual(["B", "A", "Nunca", "Em dia"]);
-    expect(nomes("tempo")).toEqual(["Nunca", "A", "B", "Em dia"]);
+    const nunca = linha("Nunca", { urgencia: 30, contato: contato(null), contato_vencido: true });
+    const zero = linha("Zero", { urgencia: 0, atencao: false });
+    const r = rankingUrgencia([zero, a, b, nunca]);
+    // Empate A x Nunca (30): nunca contatado vem antes.
+    expect([b, nunca, a, zero].map((l) => r.get(l.cliente_id) ?? "—")).toEqual([1, 2, 3, "—"]);
+  });
+
+  it("tooltip da urgência: nota, fatores e aviso da Black Flag", () => {
+    const l = linha("A", { urgencia: 45, urgencia_fatores: [{ texto: "tarefa atrasada", pontos: 20 }, { texto: "flag preta", pontos: 25 }],
+      flag: { id: 1, nivel: "black", dias: 3 } });
+    expect(textoUrgencia(l)).toBe("Nota 45: tarefa atrasada +20 · flag preta +25 (Black Flag: pesa só a flag)");
   });
 });
 
@@ -116,51 +123,63 @@ describe("TelaMeuPainel", () => {
     expect(screen.getByRole("heading", { name: /^Hoje/ })).toBeInTheDocument();
   });
 
-  it("padrão: Precisa de atenção, tabela com cabeçalho e rodapé para a carteira completa", async () => {
+  it("padrão: Minha carteira numa tabela só, na ordem de urgência, com posição fixa", async () => {
     simular(carteira([
       linha("Alfa", { urgencia: 45, tarefas: { ...SEM_TAREFA, abertas: 2, atrasadas: 1, atraso_dias: 3 },
         urs_pct: -7.5, health: { score: 32, cor: "vermelho" }, contato: contato(20), contato_vencido: true }),
-      linha("Beta", { atencao: false }),
+      linha("Beta", { atencao: false, health: { score: 90, cor: "verde" } }),
+      linha("Gama", { urgencia: 60, health: { score: 50, cor: "ambar" } }),
     ]));
     render(<TelaMeuPainel agora={MANHA} />);
     expect(await screen.findByText("Bom dia, Ana")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Precisa de atenção · 1 de 2 clientes" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Minha carteira · 3" })).toBeInTheDocument();
     const cab = screen.getAllByRole("columnheader").map((th) => th.textContent?.replace(/[▲▼↕]/g, "").trim());
-    expect(cab).toEqual(["Detalhes", "Cliente", "Último contato", "Health", "URs 30d", "Atenção"]);
+    expect(cab).toEqual(["Detalhes", "Urgência", "Cliente", "Último contato", "Health", "URs 30d", "Atenção"]);
+    expect(nomesNaTabela()).toEqual(["Gama", "Alfa", "Beta"]);
     const alfa = screen.getByRole("button", { name: "Alfa" }).closest("tr")!;
+    expect(within(alfa).getByText("2º")).toBeInTheDocument();
     expect(within(alfa).getByText("Onboarding · CSM")).toBeInTheDocument();
     expect(within(alfa).getByText("há 20d")).toHaveClass("tom-vermelho");
     expect(within(alfa).getByText("32")).toHaveClass("cor-vermelho");
     expect(within(alfa).getByText("−7,5%")).toHaveClass("tom-ambar");
     expect(within(alfa).getByText("tarefa atrasada 3d")).toHaveClass("selo-vermelho");
-    // Rótulos só no cabeçalho
-    expect(within(alfa).queryByText(/URs|Health/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Beta" })).toBeNull();
-    expect(screen.getByText("1 cliente sem exceção")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "Ver carteira completa (2)" }));
-    expect(screen.getByRole("heading", { name: "Minha carteira · 2 clientes" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Beta" }).closest("tr")).toHaveClass("carteira-sem-excecao");
-    expect(nomesNaTabela()).toEqual(["Alfa", "Beta"]);
-    expect(localStorage.getItem("meuPainel.visao")).toBe("completa");
-    // A troca também fica no cabeçalho (sem rolar até o fim para fechar)...
-    const mostrar = screen.getByRole("group", { name: "Mostrar" });
-    expect(within(mostrar).getByRole("button", { name: "Carteira completa (2)" })).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(within(mostrar).getByRole("button", { name: "Precisa de atenção (1)" }));
-    expect(screen.queryByRole("button", { name: "Beta" })).toBeNull();
-    // ...e o "Recolher" do fim da lista completa volta para a visão curta.
-    fireEvent.click(within(mostrar).getByRole("button", { name: "Carteira completa (2)" }));
-    fireEvent.click(screen.getByRole("button", { name: "Recolher ↑" }));
-    expect(screen.getByRole("heading", { name: "Precisa de atenção · 1 de 2 clientes" })).toBeInTheDocument();
+    const beta = screen.getByRole("button", { name: "Beta" }).closest("tr")!;
+    expect(beta).toHaveClass("carteira-sem-excecao");
+    expect(within(beta).getAllByText("—")[0].closest("td")).toHaveClass("carteira-col-urgencia");
+    // Sem switch, sem "Ver carteira completa"
+    expect(screen.queryByRole("button", { name: "Tempo" })).toBeNull();
+    expect(screen.queryByText(/Ver carteira completa/)).toBeNull();
+    // Ordenar por Health não muda a posição de urgência.
+    fireEvent.click(screen.getByTitle("Ordenar por health"));
+    expect(nomesNaTabela()).toEqual(["Alfa", "Gama", "Beta"]);
+    expect(within(screen.getByRole("button", { name: "Alfa" }).closest("tr")!).getByText("2º")).toBeInTheDocument();
+    expect(localStorage.getItem("meuPainel.ordem")).toBe("health-asc");
   });
 
-  it("no máximo 10 em Precisa de atenção, os mais urgentes", async () => {
-    simular(carteira(Array.from({ length: 12 }, (_, n) => linha(`Cliente ${n}`, { urgencia: n }))));
+  it("paginação: 10 por padrão, troca de tamanho guardada, filtro volta para a página 1", async () => {
+    simular(carteira([
+      ...Array.from({ length: 23 }, (_, n) => linha(`Cliente ${String(n).padStart(2, "0")}`, { urgencia: 100 - n })),
+      linha("Com flag", { urgencia: 1, flag: { id: 3, nivel: "red", dias: 1 } }),
+    ], { contadores: { ...CONTADORES, flags: 1 } }));
     render(<TelaMeuPainel agora={MANHA} />);
-    await screen.findByRole("button", { name: "Cliente 11" });
+    await screen.findByRole("button", { name: "Cliente 00" });
     expect(nomesNaTabela()).toHaveLength(10);
-    expect(screen.queryByRole("button", { name: "Cliente 0" })).toBeNull();
-    expect(screen.getByText(/Mostrando 10 de 12/)).toBeInTheDocument();
+    expect(screen.getByText("1–10 de 24 clientes")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Página 3" }));
+    expect(screen.getByText("21–24 de 24 clientes")).toBeInTheDocument();
+    expect(nomesNaTabela()).toContain("Com flag");
+    // Filtro vale para a carteira inteira e volta para a página 1.
+    fireEvent.click(within(screen.getByRole("group", { name: "Resumo" })).getByRole("button", { name: "Flags abertas: 1" }));
+    expect(nomesNaTabela()).toEqual(["Com flag"]);
+    expect(screen.getByText("1–1 de 1 clientes")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Resumo" })).getByRole("button", { name: "Flags abertas: 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
+    expect(screen.getByText("11–20 de 24 clientes")).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar cliente" }), { target: { value: "cliente" } });
+    expect(screen.getByText("1–10 de 23 clientes")).toBeInTheDocument();
+    fireEvent.click(within(screen.getByRole("group", { name: "Itens por página" })).getByRole("button", { name: "40" }));
+    expect(nomesNaTabela()).toHaveLength(23);
+    expect(localStorage.getItem("meuPainel.porPagina")).toBe("40");
   });
 
   it("faixa de indicadores filtra a tabela; clicar de novo limpa; busca ignora acento", async () => {
@@ -183,22 +202,18 @@ describe("TelaMeuPainel", () => {
     expect(screen.queryByRole("button", { name: "Outro" })).toBeNull();
   });
 
-  it("switch Urgência/Tempo e ordenação pelo cabeçalho Health", async () => {
+  it("ordem salva pelo switch antigo ('tempo') vira ordenar por Último contato", async () => {
+    localStorage.setItem("meuPainel.ordem", "tempo");
     simular(carteira([
-      linha("Urgente", { urgencia: 70, contato: contato(16), contato_vencido: true, health: { score: 80, cor: "verde" } }),
-      linha("Antigo", { urgencia: 30, contato: contato(40), contato_vencido: true, health: { score: 20, cor: "vermelho" } }),
+      linha("Urgente", { urgencia: 70, contato: contato(16), contato_vencido: true }),
+      linha("Antigo", { urgencia: 30, contato: contato(40), contato_vencido: true }),
     ]));
     render(<TelaMeuPainel agora={MANHA} />);
     await screen.findByRole("button", { name: "Urgente" });
+    expect(nomesNaTabela()).toEqual(["Antigo", "Urgente"]);
+    fireEvent.click(screen.getByTitle("Ordenar por urgência"));
     expect(nomesNaTabela()).toEqual(["Urgente", "Antigo"]);
-    fireEvent.click(screen.getByRole("button", { name: "Tempo" }));
-    expect(nomesNaTabela()).toEqual(["Antigo", "Urgente"]);
-    expect(localStorage.getItem("meuPainel.ordem")).toBe("tempo");
-    fireEvent.click(screen.getByRole("button", { name: "Urgência" }));
-    fireEvent.click(screen.getByTitle("Ordenar por health"));
-    expect(nomesNaTabela()).toEqual(["Antigo", "Urgente"]);
   });
-
   it("clicar na linha expande: minhas tarefas do cliente e menu de prazo", async () => {
     const l = linha("Alfa", { tarefas: { ...SEM_TAREFA, abertas: 1, vencem_hoje: 1, proxima: HOJE } });
     const t = tarefaFalsa({ id: 7, titulo: "Enviar proposta", cliente_id: l.cliente_id, data_limite: HOJE });
@@ -215,31 +230,33 @@ describe("TelaMeuPainel", () => {
     expect(JSON.parse(String(corpo))).not.toHaveProperty("publica");
   });
 
-  it("+ Tarefa abre o formulário curto na coluna Atenção, sem expandir a linha", async () => {
+  it("+ Tarefa abre o modal Nova tarefa com o cliente fixo, sem formulário na linha nem expandir", async () => {
     simular(carteira([linha("Alfa")]));
-    render(<TelaMeuPainel agora={MANHA} />);
+    render(<><TelaMeuPainel agora={MANHA} /><ModaisTarefas /></>);
     fireEvent.click(await screen.findByRole("button", { name: "Nova tarefa para Alfa" }));
-    const form = screen.getByRole("form", { name: "Nova tarefa para Alfa" });
-    expect(form.closest("td")).toHaveClass("carteira-col-atencao");
-    expect(within(form).getByRole("textbox", { name: "Título" })).toHaveFocus();
-    fireEvent.click(within(form).getByRole("textbox", { name: "Título" }));
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("Nova tarefa")).toBeInTheDocument();
+    expect(within(modal).getByText("Alfa")).toHaveClass("tarefa-form-tag");
+    expect(screen.queryByRole("form", { name: "Nova tarefa para Alfa" })).toBeNull();
     expect(screen.queryByText("Nenhuma tarefa aberta sua neste cliente.")).toBeNull();
+    limparPilha();
   });
 
   it("switch Carteira | Semana fica guardado; a faixa e o + Nova tarefa ficam nas duas abas", async () => {
     simular(carteira([linha("Alfa")]), [tarefaFalsa({ id: 5, titulo: "Ligar", cliente_id: null, data_limite: HOJE })]);
     render(<TelaMeuPainel agora={MANHA} />);
-    await screen.findByRole("heading", { name: /Precisa de atenção/ });
+    await screen.findByRole("heading", { name: /Minha carteira/ });
     fireEvent.click(screen.getByRole("tab", { name: "Semana" }));
     expect(screen.getByRole("tab", { name: "Semana" })).toHaveAttribute("aria-selected", "true");
     expect(localStorage.getItem("meuPainel.aba")).toBe("semana");
     expect(screen.getByRole("heading", { name: /^Hoje/ })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: /Precisa de atenção/ })).toBeNull();
+    expect(screen.queryByRole("heading", { name: /Minha carteira/ })).toBeNull();
     expect(screen.getByRole("group", { name: "Resumo" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "+ Nova tarefa" })).toBeInTheDocument();
     // "Outras tarefas" saiu da Carteira: tarefa sem cliente vive na Semana.
     expect(await screen.findByText("Ligar")).toBeInTheDocument();
-    expect(screen.getByText("Sem cliente / outros clientes")).toBeInTheDocument();
+    // Uma tarefa só na seção: sem o cabeçalho "Sem cliente / outros clientes".
+    expect(screen.queryByText("Sem cliente / outros clientes")).toBeNull();
   });
 
   it("Tarefas hoje abre a Semana; os outros indicadores voltam para a Carteira com o filtro", async () => {
@@ -293,9 +310,11 @@ describe("TelaMeuPainel", () => {
     const hoje = titulo.closest("section")!;
     // Atrasadas primeiro (mesmo sem cliente), depois as que vencem hoje.
     const blocos = [...hoje.querySelectorAll(".semana-dia-titulo")].map((h) => h.textContent);
-    expect(blocos).toEqual(["Atrasadas 1", "Vencem hoje 1"]);
-    const grupos = [...hoje.querySelectorAll(".semana-grupo-cliente")].map((g) => g.textContent);
-    expect(grupos).toEqual(["Sem cliente / outros clientes", "Alfa"]);
+    expect(blocos).toEqual(["Atrasadas 1", "Vence hoje 1"]);
+    // Uma tarefa por cliente: sem cabeçalho de grupo, o nome vai no card.
+    expect(hoje.querySelectorAll(".semana-grupo-cliente")).toHaveLength(0);
+    expect(within(hoje).getByText("Vence hoje", { selector: ".tarefa-card-titulo" }).closest("article"))
+      .toHaveTextContent("Alfa");
     expect(within(hoje).getByText("Atrasada").closest("li")).toHaveClass("atrasada");
     const proximos = screen.getByRole("heading", { name: "Próximos dias" }).closest("section")!;
     const dias = [...proximos.querySelectorAll(".semana-dia-titulo")].map((h) => h.textContent);
@@ -328,11 +347,70 @@ describe("TelaMeuPainel", () => {
     const corpo = fetch.mock.calls.find((c) => String(c[0]) === "/api/tarefas/9")?.[1]?.body;
     expect(JSON.parse(String(corpo)).data_limite).toBe("2026-12-11");
 
+    // Um clique conclui (sem modal) e o aviso oferece "Desfazer" (reabre).
     fireEvent.click(screen.getByRole("checkbox", { name: "Concluir tarefa: Enviar proposta" }));
-    const dialogo = await screen.findByRole("dialog", { name: "Finalizar tarefa" });
-    const botao = within(dialogo).getByRole("button", { name: "Finalizar" });
-    fireEvent.submit(botao.closest("form") ?? document.getElementById(botao.getAttribute("form")!)!);
     await waitFor(() => expect(screen.getByText("Enviar proposta").closest("li")).toHaveClass("concluindo"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const desfazer = await screen.findByRole("button", { name: "Desfazer" }, { timeout: 2000 });
+    expect(fetch.mock.calls.find((c) => String(c[0]) === "/api/tarefas/9/concluir")?.[1]?.body).toContain('"concluida"');
+    fireEvent.click(desfazer);
+    await waitFor(() => expect(fetch.mock.calls.some((c) => String(c[0]) === "/api/tarefas/9/reabrir")).toBe(true));
+  });
+
+  it("Semana: cabeçalho de cliente só com 2+ tarefas na seção", async () => {
+    const alfa = linha("Alfa");
+    const doAlfa = { cliente_id: alfa.cliente_id, cliente_nome: "Alfa", idcentral: alfa.idcentral };
+    simular(carteira([alfa]), [
+      tarefaFalsa({ id: 1, titulo: "Uma", data_limite: HOJE, ...doAlfa }),
+      tarefaFalsa({ id: 2, titulo: "Duas", data_limite: HOJE, ...doAlfa }),
+    ]);
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    await screen.findByText("Uma");
+    const hoje = screen.getByRole("heading", { name: /^Hoje/ }).closest("section")!;
+    expect([...hoje.querySelectorAll(".semana-grupo-cliente")].map((g) => g.textContent)).toEqual(["Alfa"]);
+  });
+
+  it("Semana: 'Também pedem atenção' conta só motivos que não são tarefa e abre a Carteira na ordem de urgência", async () => {
+    simular(carteira([
+      linha("Com flag", { flag: { id: 1, nivel: "red", dias: 2 } }),
+      linha("Sem contato", { contato_vencido: true }),
+      linha("Só tarefa", { tarefas: { ...SEM_TAREFA, atrasadas: 1, atraso_dias: 2 } }),
+    ]));
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Também pedem atenção: 2 clientes →" }));
+    expect(screen.getByRole("tab", { name: "Carteira" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: /Minha carteira/ })).toBeInTheDocument();
+    expect(localStorage.getItem("meuPainel.ordem")).toBe("urgencia-asc");
+  });
+
+  it("Semana: sem cliente pedindo atenção fora de tarefa, a linha não aparece", async () => {
+    simular(carteira([linha("Só tarefa", { tarefas: { ...SEM_TAREFA, vencem_hoje: 1 } })]));
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    await screen.findByRole("heading", { name: /^Hoje/ });
+    expect(screen.queryByRole("button", { name: /Também pedem atenção/ })).toBeNull();
+  });
+
+  it("Semana: 'Mover todas para…' pede confirmação e move as atrasadas", async () => {
+    const fetch = simular(carteira([linha("Alfa")]), [
+      tarefaFalsa({ id: 1, titulo: "Velha 1", data_limite: "2026-12-01" }),
+      tarefaFalsa({ id: 2, titulo: "Velha 2", data_limite: "2026-12-05" }),
+    ]);
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    await screen.findByText("Velha 1");
+    fireEvent.click(screen.getByRole("button", { name: "Mover todas para…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Amanhã" }));
+    expect(confirmar).toHaveBeenCalledWith("Mover 2 tarefas para amanhã?");
+    await waitFor(() => {
+      const puts = fetch.mock.calls.filter((c) => c[1]?.method === "PUT");
+      expect(puts.map((c) => [String(c[0]), JSON.parse(String(c[1]!.body)).data_limite])).toEqual([
+        ["/api/tarefas/1", "2026-12-09"], ["/api/tarefas/2", "2026-12-09"],
+      ]);
+    });
   });
 
   it("recarrega a carteira com o evento tarefas:mudou", async () => {

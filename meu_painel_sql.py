@@ -167,6 +167,7 @@ def fila_fazer_hoje(usuario, hoje=None):
 
 # Pesos da nota de urgência (0–100, soma limitada a 100). Decisão da usuária.
 PESO_TAREFA_ATRASADA = 20
+PESO_TAREFA_URGENTE = 10      # tarefa urgente atrasada ou que vence hoje (soma ao atraso)
 PESO_FLAG = {"yellow": 10, "red": 25, "black": 25}
 PESO_CONTATO_VENCIDO = 25      # proporcional a dias/prazo, cheio com 2× o prazo
 PESO_QUEDA_URS = 15            # cheio com queda de QUEDA_URS_SATURA % ou mais
@@ -206,31 +207,47 @@ def _papeis(cliente, usuario):
     return papeis
 
 
-def urgencia_carteira(linha):
-    """Nota 0–100 do cliente. Regra da Black Flag (decisão da usuária,
-    2026-12-14): com flag preta aberta, contato vencido, queda de URs e health
-    baixo NÃO somam (a flag já representa o problema) — só a flag e a tarefa
-    atrasada. Selos e colunas continuam aparecendo."""
-    nota = 0.0
+NIVEL_FLAG_TXT = {"yellow": "amarela", "red": "vermelha", "black": "preta"}
+
+
+def fatores_urgencia(linha):
+    """Fatores que somam na nota de urgência do cliente: [{"texto", "pontos"}].
+    Regra da Black Flag (decisão da usuária, 2026-12-14): com flag preta
+    aberta, contato vencido, queda de URs e health baixo NÃO somam (a flag já
+    representa o problema) — só a flag e a tarefa atrasada. Selos e colunas
+    continuam aparecendo. O tooltip da coluna Urgência da Carteira mostra esta
+    lista (2026-12-14)."""
+    fatores = []
     t = linha["tarefas"]
     if t["atrasadas"]:
-        nota += PESO_TAREFA_ATRASADA
+        fatores.append({"texto": "tarefa atrasada", "pontos": PESO_TAREFA_ATRASADA})
+    # Tarefa urgente atrasada ou que vence hoje: soma além do atraso (2026-12-14),
+    # também com Black Flag.
+    if t.get("urgentes"):
+        fatores.append({"texto": "tarefa urgente", "pontos": PESO_TAREFA_URGENTE})
     flag = linha["flag"]
     if flag:
-        nota += PESO_FLAG.get(flag["nivel"], 0)
+        fatores.append({"texto": f"flag {NIVEL_FLAG_TXT.get(flag['nivel'], '')}".strip(),
+                        "pontos": PESO_FLAG.get(flag["nivel"], 0)})
     if linha["churn_pendente"]:
-        nota += PESO_CHURN_PENDENTE
+        fatores.append({"texto": "churn pendente", "pontos": PESO_CHURN_PENDENTE})
     if not (flag and flag["nivel"] == "black"):
         c = linha["contato"]
         if c and linha["contato_vencido"]:
             razao = 2 if c["dias"] is None else min(c["dias"] / c["prazo"], 2)
-            nota += PESO_CONTATO_VENCIDO * razao / 2
+            fatores.append({"texto": "contato vencido", "pontos": PESO_CONTATO_VENCIDO * razao / 2})
         urs = linha["urs_pct"]
         if urs is not None and -urs >= QUEDA_URS_MINIMA:
-            nota += PESO_QUEDA_URS * min(-urs / contatos_sql.QUEDA_URS_SATURA, 1)
+            fatores.append({"texto": "queda de URs",
+                            "pontos": PESO_QUEDA_URS * min(-urs / contatos_sql.QUEDA_URS_SATURA, 1)})
         if linha["health"] and linha["health"]["cor"] == "vermelho":
-            nota += PESO_HEALTH_VERMELHO
-    return min(100, round(nota))
+            fatores.append({"texto": "health vermelho", "pontos": PESO_HEALTH_VERMELHO})
+    return fatores
+
+
+def urgencia_carteira(linha):
+    """Nota 0–100 do cliente: soma de fatores_urgencia (teto 100)."""
+    return min(100, round(sum(f["pontos"] for f in fatores_urgencia(linha))))
 
 
 def precisa_atencao(linha):
@@ -248,6 +265,8 @@ def precisa_atencao(linha):
 
 
 def _resumo_tarefas(tarefas, hoje):
+    urgentes = sum(1 for t in tarefas if (t.urgencia or "normal") == "urgente"
+                   and (p := _data(t.data_limite)) is not None and p <= hoje)
     prazos = sorted(p for p in (_data(t.data_limite) for t in tarefas) if p)
     atrasadas = [p for p in prazos if p < hoje]
     futuras = [p for p in prazos if p >= hoje]
@@ -256,6 +275,7 @@ def _resumo_tarefas(tarefas, hoje):
         "atrasadas": len(atrasadas),
         "atraso_dias": (hoje - atrasadas[0]).days if atrasadas else 0,
         "vencem_hoje": sum(1 for p in prazos if p == hoje),
+        "urgentes": urgentes,  # urgentes atrasadas ou que vencem hoje
         "proxima": futuras[0].isoformat() if futuras else None,
     }
 
@@ -324,6 +344,8 @@ def carteira(usuario, hoje=None):
                        if reg and health_sql.score_tem_dados(reg) else None),
         }
         linha["urgencia"] = urgencia_carteira(linha)
+        linha["urgencia_fatores"] = [{"texto": f["texto"], "pontos": round(f["pontos"])}
+                                     for f in fatores_urgencia(linha)]
         linha["atencao"] = precisa_atencao(linha)
         linhas.append(linha)
     linhas.sort(key=lambda l: l["cliente"].lower())
@@ -343,6 +365,9 @@ def carteira(usuario, hoje=None):
             # mesma métrica "em dia" da tela de Contatos (dias <= prazo), em % da carteira ativa
             "contato_em_dia_pct": contatos_sql._pct(sum(1 for l in ativas if l["contato"]["em_dia"]), len(ativas)),
             "health_medio": {"score": media, "cor": health_sql.faixa_de_cor(media, hcfg)} if media is not None else None,
+            # quantos clientes em cada faixa (barra do indicador Health médio)
+            "health_faixas": {cor: sum(1 for l in ativas if l["health"] and l["health"]["cor"] == cor)
+                              for cor in ("verde", "ambar", "vermelho")},
             "health_vermelho": sum(1 for l in ativas if l["health"] and l["health"]["cor"] == "vermelho"),
             "queda_urs": sum(1 for l in ativas if l["urs_pct"] is not None and -l["urs_pct"] >= QUEDA_URS_MINIMA),
         },

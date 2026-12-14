@@ -34,9 +34,17 @@ afterEach(() => {
 });
 
 describe("TarefaFormModal", () => {
-  it("valida título e prazo inline e não envia", async () => {
+  it("valida título e prazo inline e não envia; prazo nasce em hoje com atalhos", async () => {
     act(() => abrirModalTarefa());
-    fireEvent.click(await screen.findByRole("button", { name: "Salvar" }));
+    expect(await screen.findByRole("button", { name: "Hoje", pressed: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Amanhã" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sexta" })).toBeTruthy();
+    expect(screen.queryByLabelText("Prazo")).toBeNull(); // data só em "Escolher data"
+    fireEvent.click(screen.getByRole("button", { name: "Escolher data" }));
+    const prazo = screen.getByLabelText("Prazo") as HTMLInputElement;
+    expect(prazo.value).not.toBe("");
+    fireEvent.change(prazo, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByText("Informe o título.")).toBeTruthy();
     expect(screen.getByText("Informe o prazo.")).toBeTruthy();
     expect(chamadas.some((c) => c.chave === "POST /api/tarefas")).toBe(false);
@@ -58,13 +66,14 @@ describe("TarefaFormModal", () => {
     fireEvent.change(cliente, { target: { value: "agil" } });
     fireEvent.mouseDown(await screen.findByRole("option", { name: "Ágil Frotas" }));
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Treinar equipe" } });
+    fireEvent.click(screen.getByRole("button", { name: "Escolher data" }));
     fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "2026-12-20" } });
     expect(screen.getByRole("switch", { name: /Pública/ })).not.toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
 
     await waitFor(() => expect(aoSalvar).toHaveBeenCalledOnce());
     expect(chamadas.find((c) => c.chave === "POST /api/tarefas")?.corpo).toEqual({
-      titulo: "Treinar equipe", descricao: "", data_limite: "2026-12-20", responsavel_id: "u1", cliente_id: 6, publica: false,
+      titulo: "Treinar equipe", descricao: "", data_limite: "2026-12-20", responsavel_id: "u1", cliente_id: 6, publica: false, urgencia: "normal",
     });
     expect(evento).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -78,6 +87,7 @@ describe("TarefaFormModal", () => {
     expect(screen.queryByRole("combobox", { name: /Cliente/ })).toBeNull();
     expect(screen.getByRole("switch", { name: /Pública/ })).toHaveAccessibleName(/Aparece no Quadro da Equipe\./);
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "Solta" } });
+    fireEvent.click(screen.getByRole("button", { name: "Escolher data" }));
     fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "2026-12-20" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     await waitFor(() => expect(chamadas.find((c) => c.chave === "POST /api/tarefas")?.corpo).toMatchObject({ cliente_id: "" }));
@@ -87,6 +97,7 @@ describe("TarefaFormModal", () => {
     act(() => abrirModalTarefa());
     fireEvent.click(await screen.findByRole("switch", { name: /Vincular a um cliente/ }));
     fireEvent.change(screen.getByLabelText("Título"), { target: { value: "X" } });
+    fireEvent.click(screen.getByRole("button", { name: "Escolher data" }));
     fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "2026-12-20" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByText("Escolha o cliente ou desligue o vínculo")).toBeTruthy();
@@ -112,6 +123,17 @@ describe("TarefaFormModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Responsável não encontrado.");
     expect(chamadas.find((c) => c.chave === "PUT /api/tarefas/9")?.corpo).toMatchObject({ cliente_id: 5, publica: false });
+  });
+
+  it("urgência: segmentado em Normal na criação; na edição mostra o atual e envia o escolhido", async () => {
+    rotas["PUT /api/tarefas/9"] = () => ({ ok: true, tarefa: tarefaFalsa({ id: 9 }) });
+    act(() => abrirModalTarefa({ tarefa: tarefaFalsa({ id: 9, urgencia: "alta" }) }));
+    const grupo = await screen.findByRole("group", { name: "Urgência" });
+    expect(screen.getByRole("button", { name: "Alta", pressed: true })).toBeTruthy();
+    expect(grupo).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Urgente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(chamadas.find((c) => c.chave === "PUT /api/tarefas/9")?.corpo).toMatchObject({ urgencia: "urgente" }));
   });
 
   it("editando: desligar o vínculo avisa e o PUT desvincula (cliente_id vazio)", async () => {
@@ -180,6 +202,17 @@ describe("TarefaDetalhesModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reabrir tarefa" }));
     await waitFor(() => expect(aoMudar).toHaveBeenCalledOnce());
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("mostra a urgência e permite mudar sem abrir o Editar", async () => {
+    rotas["PUT /api/tarefas/4"] = () => ({ ok: true, tarefa: tarefaFalsa({ id: 4, urgencia: "urgente" }) });
+    const aoMudar = vi.fn();
+    await act(() => abrirDetalhesTarefa(tarefaFalsa({ id: 4 }), aoMudar));
+    expect(screen.getByRole("button", { name: "Normal", pressed: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Urgente" }));
+    await waitFor(() => expect(aoMudar).toHaveBeenCalledOnce());
+    expect(chamadas.find((c) => c.chave === "PUT /api/tarefas/4")?.corpo).toMatchObject({ urgencia: "urgente", titulo: "Ligar para o cliente" });
+    expect(screen.getByRole("button", { name: "Urgente", pressed: true })).toBeTruthy();
   });
 
   it("Finalizar abre por cima e Esc fecha só o de cima", async () => {

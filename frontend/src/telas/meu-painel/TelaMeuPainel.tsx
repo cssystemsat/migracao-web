@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
-import { SwitchOrdem } from "../contatos/Urgencia";
-import type { Ordem } from "../contatos/dados";
 import { Segmentado } from "../../componentes/Segmentado";
-import { abrirModalTarefa, finalizarTarefa } from "../../tarefas/acoes";
+import { abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
 import type { Tarefa } from "../../tarefas/tipos";
 import { useTarefas } from "../../tarefas/useTarefas";
-import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
+import { useOrdemLocal } from "../../componentes/tabela/useOrdem";
 import {
-  compararCarteira, dataPorExtenso, gravarOrdem, gravarVisao, LIMITE_ATENCAO, lerOrdem, lerVisao, normalizar,
-  passaFiltro, saudacao, type Carteira, type Contadores, type Filtro, type Visao,
+  atencaoForaDeTarefa, CHAVE_ORDEM, COLUNAS_CARTEIRA, dataPorExtenso, gravarPorPagina, lerPorPagina, normalizar,
+  ORDEM_CARTEIRA_PADRAO, ordemLegada, passaFiltro, rankingUrgencia, saudacao, type Carteira, type ColunaCarteira,
+  type Contadores, type Filtro,
 } from "./dados";
 import { AbaSemana } from "./AbaSemana";
 import { gravarAba, lerAba, type Aba } from "./semana";
@@ -45,17 +44,18 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const { estado: estadoTarefas } = useTarefas({ visao: "apenas_minhas" });
   const [filtro, setFiltro] = useState<Filtro | null>(null);
   const [busca, setBusca] = useState("");
-  const [ordem, setOrdem] = useState<Ordem>(lerOrdem);
-  // Clique num cabeçalho (Health, URs, Último contato) sobrepõe o switch.
-  const [ordemColuna, setOrdemColuna] = useState<OrdemTabela | null>(null);
-  const [visao, setVisao] = useState<Visao>(lerVisao);
+  // Tabela única paginada (2026-12-14): ordem pelo cabeçalho (padrão:
+  // Urgência), guardada no navegador; "Mostrar: 10 | 20 | 40 | 100" também.
+  const [ordem, setOrdem] = useOrdemLocal<ColunaCarteira>(CHAVE_ORDEM, ORDEM_CARTEIRA_PADRAO, COLUNAS_CARTEIRA, ordemLegada);
+  const [porPagina, setPorPagina] = useState(lerPorPagina);
+  const [pagina, setPagina] = useState(1);
   const [aba, setAba] = useState<Aba>(lerAba);
   const [destaque, setDestaque] = useState<number | null>(null);
   const [focoHoje, setFocoHoje] = useState(0);
   // Concluir na Semana: a tarefa fica riscada um instante antes de sair.
   const [riscando, setRiscando] = useState<Set<number>>(new Set());
-  const concluir = (t: Tarefa) => finalizarTarefa(t, "concluida", undefined, {
-    focarBotao: true,
+  // Um clique conclui (sem modal) e o aviso oferece "Desfazer".
+  const concluir = (t: Tarefa) => concluirRapido(t, {
     antesDeAvisar: async () => {
       setRiscando((r) => new Set(r).add(t.id));
       await new Promise((ok) => setTimeout(ok, TEMPO_RISCADO_MS));
@@ -94,24 +94,15 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const hoje = carteira?.hoje ?? "";
   const termo = normalizar(busca.trim());
   const total = carteira?.clientes.length ?? 0;
-  const comExcecao = carteira ? carteira.clientes.filter((l) => l.atencao) : [];
-  const desempate = useMemo(() => compararCarteira(ordem), [ordem]);
-  // Busca e filtro valem nas duas visões. "Precisa de atenção": só quem tem
-  // exceção, no máximo 10 (ordenados antes de cortar). Completa: todos, os
-  // sem exceção no fim e discretos.
-  const filtrados = (visao === "atencao" ? comExcecao : carteira?.clientes ?? [])
+  // Busca e filtro valem para a carteira inteira; a Tabela ordena e corta a página.
+  const filtrados = (carteira?.clientes ?? [])
     .filter((l) => passaFiltro(l, filtro) && (!termo || normalizar(l.cliente).includes(termo)));
-  const visiveis = visao === "atencao" ? [...filtrados].sort(desempate).slice(0, LIMITE_ATENCAO) : filtrados;
+  const ranking = useMemo(() => rankingUrgencia(carteira?.clientes ?? []), [carteira]);
+  // Filtro, busca ou ordem nova: volta para a página 1.
+  useEffect(() => { setPagina(1); }, [filtro, termo, ordem.campo, ordem.sentido]);
   const urgencia = useMemo(() => new Map((carteira?.clientes ?? []).filter((l) => !l.cancelado)
     .map((l) => [l.cliente_id, l.urgencia])), [carteira]);
-  const mudarOrdem = (o: Ordem) => { setOrdem(o); gravarOrdem(o); setOrdemColuna(null); };
   const refCarteira = useRef<HTMLElement>(null);
-  // A troca fica no cabeçalho do cartão (sempre à mão); o "Recolher" do fim
-  // da lista completa volta para a visão curta e rola até o topo do cartão.
-  const mudarVisao = (v: Visao, rolar = false) => {
-    setVisao(v); gravarVisao(v);
-    if (rolar) refCarteira.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-  };
   const mudarAba = (a: Aba) => { setAba(a); gravarAba(a); if (a === "carteira") setDestaque(null); };
   // "Tarefas hoje" abre a Semana em "Hoje"; os outros indicadores filtram a
   // Carteira (vindo da Semana, já voltam com o filtro aplicado).
@@ -122,6 +113,12 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   };
   // Selo de tarefa na Carteira: Semana com as tarefas daquele cliente em destaque.
   const verNaSemana = (clienteId: number) => { mudarAba("semana"); setDestaque(clienteId); };
+  // "Também pedem atenção" da Semana: abre a Carteira na ordem de urgência
+  // (quem precisa de atenção no topo), sem filtro nem busca, na página 1.
+  const outrosAtencao = carteira ? carteira.clientes.filter(atencaoForaDeTarefa).length : 0;
+  const verAtencao = () => {
+    mudarAba("carteira"); setOrdem({ ...ORDEM_CARTEIRA_PADRAO }); setFiltro(null); setBusca(""); setPagina(1);
+  };
 
   return (
     <div className="meu-painel">
@@ -152,25 +149,14 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
           <div id="meu-painel-aba" role="tabpanel" aria-label={aba === "carteira" ? "Carteira" : "Semana"}>
           {aba === "semana" ? (
             <AbaSemana tarefas={tarefas} urgencia={urgencia} hoje={hoje} riscando={riscando} aoConcluir={concluir}
-              destaque={destaque} focoHoje={focoHoje} />
+              destaque={destaque} focoHoje={focoHoje} outrosAtencao={outrosAtencao} aoVerAtencao={verAtencao} />
           ) : (
           <section className="meu-painel-card carteira" aria-labelledby="carteira-titulo" ref={refCarteira}>
             <div className="fazer-hoje-topo">
-              <h3 id="carteira-titulo">
-                {visao === "atencao"
-                  ? <>Precisa de atenção <span className="carteira-total">· {comExcecao.length} de {total} clientes</span></>
-                  : <>Minha carteira <span className="carteira-total">· {total} clientes</span></>}
-              </h3>
+              <h3 id="carteira-titulo">Minha carteira <span className="carteira-total">· {total}</span></h3>
               <div className="carteira-ferramentas">
-                {total > 0 && (
-                  <Segmentado rotulo="Mostrar" valor={visao} aoMudar={(v) => mudarVisao(v)} opcoes={[
-                    { valor: "atencao", rotulo: `Precisa de atenção (${comExcecao.length})` },
-                    { valor: "completa", rotulo: `Carteira completa (${total})` },
-                  ]} />
-                )}
                 <input type="search" className="carteira-busca" placeholder="Buscar cliente" aria-label="Buscar cliente"
                   value={busca} onChange={(e) => setBusca(e.target.value)} />
-                <SwitchOrdem ordem={ordem} aoMudar={mudarOrdem} marcado={ordemColuna ? null : ordem} />
               </div>
             </div>
             {filtro && (
@@ -181,34 +167,14 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
             )}
             {total === 0
               ? <p className="placeholder">Nenhum cliente na sua carteira.</p>
-              : visao === "atencao" && !comExcecao.length && !filtro && !termo
-                ? <p className="fazer-hoje-vazio">Nenhum cliente precisa de atenção agora 🎉</p>
-                : (
-                  <TabelaCarteira linhas={visiveis} tarefasPorCliente={porCliente} hoje={hoje} ordem={ordemColuna}
-                    aoOrdenar={setOrdemColuna} desempate={desempate} aoMudar={recarregar} aoVerNaSemana={verNaSemana} />
-                )}
-            {total > 0 && (
-              <div className="carteira-rodape">
-                {visao === "atencao" ? (
-                  <>
-                    <span>
-                      {filtrados.length > LIMITE_ATENCAO && `Mostrando ${LIMITE_ATENCAO} de ${filtrados.length} · `}
-                      {total - comExcecao.length} cliente{total - comExcecao.length === 1 ? "" : "s"} sem exceção
-                    </span>
-                    <button type="button" className="btn-ghost btn-sm" onClick={() => mudarVisao("completa")}>
-                      Ver carteira completa ({total})
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span>{total} clientes</span>
-                    <button type="button" className="btn-ghost btn-sm" onClick={() => mudarVisao("atencao", true)}>
-                      Recolher ↑
-                    </button>
-                  </>
-                )}
-              </div>
-            )}
+              : (
+                <TabelaCarteira linhas={filtrados} ranking={ranking} tarefasPorCliente={porCliente} hoje={hoje} ordem={ordem}
+                  aoOrdenar={(o) => setOrdem(o as typeof ordem)} aoMudar={recarregar} aoVerNaSemana={verNaSemana}
+                  paginacao={{
+                    pagina, porPagina, aoMudarPagina: setPagina, rotuloItens: "clientes",
+                    aoMudarPorPagina: (n) => { setPorPagina(n); gravarPorPagina(n); setPagina(1); },
+                  }} />
+              )}
           </section>
           )}
           </div>
@@ -225,10 +191,23 @@ const ROTULO_FILTRO: Record<Filtro, string> = {
   urs: "Queda de URs", pendencias: "Pendências",
 };
 
+// Barra verde/âmbar/vermelho: proporção de clientes em cada faixa de Health.
+function BarraHealth({ faixas }: { faixas?: Contadores["health_faixas"] }) {
+  const total = faixas ? faixas.verde + faixas.ambar + faixas.vermelho : 0;
+  if (!faixas || !total) return null;
+  return (
+    <span className="carteira-health-barra" aria-hidden="true"
+      title={`${faixas.verde} verde, ${faixas.ambar} âmbar, ${faixas.vermelho} vermelho`}>
+      {(["verde", "ambar", "vermelho"] as const).map((cor) => faixas[cor]
+        ? <span key={cor} className={`barra-${cor}`} style={{ flexGrow: faixas[cor] }} /> : null)}
+    </span>
+  );
+}
+
 function FaixaIndicadores({ contadores: c, filtro, aoFiltrar }: {
   contadores: Contadores; filtro: Filtro | null; aoFiltrar: (f: Filtro) => void;
 }) {
-  const itens: { f: Filtro; valor: string; rotulo: string; extra?: string; classeValor?: string; titulo: string }[] = [
+  const itens: { f: Filtro; valor: string; rotulo: string; extra?: string; classeValor?: string; titulo: string; barra?: boolean }[] = [
     { f: "tarefas", valor: String(c.tarefas_hoje), rotulo: "Tarefas hoje",
       extra: c.tarefas_atrasadas ? `${c.tarefas_atrasadas} atrasada${c.tarefas_atrasadas === 1 ? "" : "s"}` : undefined,
       titulo: "Abrir a Semana em Hoje" },
@@ -236,7 +215,7 @@ function FaixaIndicadores({ contadores: c, filtro, aoFiltrar }: {
     { f: "contato", valor: c.contato_em_dia_pct === null ? "—" : `${String(c.contato_em_dia_pct).replace(".", ",")}%`,
       rotulo: "Contato em dia", titulo: "Filtrar: clientes com contato vencido" },
     { f: "health", valor: c.health_medio ? String(c.health_medio.score) : "—", rotulo: "Health médio",
-      classeValor: c.health_medio ? `cor-${c.health_medio.cor}` : undefined, titulo: "Filtrar: clientes com Health na faixa vermelha" },
+      barra: true, titulo: "Filtrar: clientes com Health na faixa vermelha" },
     { f: "urs", valor: String(c.queda_urs), rotulo: "Queda de URs", titulo: "Filtrar: clientes com queda de URs de 5% ou mais" },
     { f: "pendencias", valor: String(c.pendencias), rotulo: "Pendências", titulo: "Filtrar: churn sem motivo ou boleto" },
   ];
@@ -249,6 +228,7 @@ function FaixaIndicadores({ contadores: c, filtro, aoFiltrar }: {
           <span className={`carteira-faixa-valor${i.classeValor ? ` ${i.classeValor}` : ""}`}>{i.valor}</span>
           <span className="carteira-faixa-rotulo">{i.rotulo}</span>
           {i.extra && <span className="carteira-faixa-extra">{i.extra}</span>}
+          {i.barra && <BarraHealth faixas={c.health_faixas} />}
         </button>
       ))}
     </div>
