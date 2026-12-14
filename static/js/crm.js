@@ -1136,6 +1136,7 @@ function crmBoletoNumero(c) {
 const CRM_ORDEM_VALOR = {
   cliente: (c) => c.cliente || "",
   idcentral: (c) => c.idcentral || "",
+  data_entrada: (c) => c.data_entrada || "", // ISO AAAA-MM-DD: ordena certo como texto
   responsavel: (c) => responsavelExibido(c),
   vendedor: (c) => c.vendedor || "",
   etapa: (c) => CRM_ORDEM_ETAPA[chaveFaseExibida(c)],
@@ -1250,6 +1251,8 @@ function renderClientesCrmTabela() {
     tdCliente.textContent = c.cliente || "—";
     const tdIdcentral = document.createElement("td");
     tdIdcentral.textContent = c.idcentral || "—";
+    const tdEntrada = document.createElement("td");
+    tdEntrada.textContent = c.data_entrada ? formatarDataBRSimples(c.data_entrada) : "—";
     const tdCsm = document.createElement("td");
     tdCsm.textContent = responsavelExibido(c) || "—";
     const tdVendedor = document.createElement("td");
@@ -1268,7 +1271,7 @@ function renderClientesCrmTabela() {
     const boleto = ((c.dados_planilha || {})["6 - Ultimo boleto"] || "").trim();
     tdBoleto.textContent = boleto && boleto !== "-" ? boleto : "—";
 
-    tr.append(tdCliente, tdIdcentral, tdCsm, tdVendedor, tdEtapa, tdEstado, tdBoleto);
+    tr.append(tdCliente, tdIdcentral, tdEntrada, tdCsm, tdVendedor, tdEtapa, tdEstado, tdBoleto);
     if (selecao) selecao.linha(tr, c);
     corpo.appendChild(tr);
   });
