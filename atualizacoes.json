@@ -2,6 +2,18 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-radar-treinamento-historico-tarefa",
+      "data": "2026-12-14",
+      "titulo": "Radar do Treinamento na Ficha e histórico completo da tarefa",
+      "itens": [
+        "Avisos do Treinamento (Radar): quando o Treinamento marca um cliente como suspenso na trilha de treinamento, com risco de churn, ou retira esses alertas, isso entra no Histórico da Ficha (setor Treinamento) e você recebe uma notificação no sininho, se for o CSM do cliente (ou o implantador, enquanto ele não foi implantado). Esses avisos não contam como última ação do cliente.",
+        "No cabeçalho da Ficha aparecem as tags \"Suspenso no treinamento\" e \"Risco de churn (Treinamento)\" enquanto valerem; somem sozinhas quando o Treinamento encerrar.",
+        "Ocorrências do Treinamento: novo card \"Ocorrências do Radar\" na Visão Geral, e cada ocorrência também aparece no Histórico → Detalhado. Em \"Ver todas\" ou \"Ver e comentar\" você vê as atualizações e pode registrar uma atualização, que vai direto para o Radar.",
+        "Para aparecer, o cliente precisa ter o Código IdCentral preenchido no cadastro.",
+        "Tarefas: no Histórico → Detalhado da Ficha, cada tarefa agora ocupa uma linha só (quando foi criada e o último passo). O passo a passo completo (quem criou, editou, concluiu, reabriu…) fica na nova seção \"Histórico da tarefa\", nos detalhes da tarefa."
+      ]
+    },
+    {
       "id": "2026-12-14-icones-sem-depender-do-google",
       "data": "2026-12-14",
       "titulo": "Ícones aparecem em qualquer rede",

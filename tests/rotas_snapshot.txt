@@ -330,6 +330,7 @@
 /api/tarefas/<int:tarefa_id>/comentarios  [GET]  equipe.listar_comentarios_tarefa
 /api/tarefas/<int:tarefa_id>/comentarios  [POST]  equipe.criar_comentario_tarefa
 /api/tarefas/<int:tarefa_id>/concluir  [POST]  equipe.concluir_tarefa
+/api/tarefas/<int:tarefa_id>/historico  [GET]  equipe.historico_tarefa
 /api/tarefas/<int:tarefa_id>/reabrir  [POST]  equipe.reabrir_tarefa
 /api/tarefas/comentarios/<int:comentario_id>  [DELETE]  equipe.remover_comentario_tarefa
 /api/tarefas/comentarios/<int:comentario_id>  [PUT]  equipe.editar_comentario_tarefa
