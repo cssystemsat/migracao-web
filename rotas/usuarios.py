@@ -200,6 +200,8 @@ def criar_app_usuario():
         return jsonify(ok=False, error="A senha deve ter pelo menos 4 caracteres."), 400
     if usuarios_sql.buscar_usuario(usuario):
         return jsonify(ok=False, error="Já existe um usuário com esse nome."), 400
+    if usuarios_sql.nome_exibicao_em_uso(nome_responsavel):
+        return jsonify(ok=False, error="Já existe um usuário com esse nome de exibição."), 400
     try:
         atribuicoes = _ler_atribuicoes(data, area, cargo)
     except usuarios_sql.AtribuicaoInvalida as e:
@@ -260,8 +262,11 @@ def criar_app_usuarios_lote():
     except usuarios_sql.AtribuicaoInvalida as e:
         return jsonify(ok=False, error=str(e)), 400
 
-    criados = []
+    criados, ignorados = [], []
     for nome in nomes:
+        if usuarios_sql.nome_exibicao_em_uso(nome):
+            ignorados.append(nome)
+            continue
         base = _slug_usuario(nome)
         candidato = base
         sufixo = 2
@@ -273,7 +278,7 @@ def criar_app_usuarios_lote():
             cargo=cargo, nome_responsavel=nome, senha_provisoria=True, atribuicoes=atribuicoes,
         )
         criados.append({"usuario": novo["usuario"], "nome_responsavel": nome})
-    return jsonify(ok=True, criados=criados)
+    return jsonify(ok=True, criados=criados, ignorados=ignorados)
 
 
 @bp.route("/api/app-usuarios/<usuario_id>", methods=["PUT"])
@@ -316,6 +321,8 @@ def editar_app_usuario(usuario_id):
     outro = usuarios_sql.buscar_usuario(novo_nome)
     if outro and outro["id"] != usuario_id:
         return jsonify(ok=False, error="Já existe um usuário com esse nome."), 400
+    if usuarios_sql.nome_exibicao_em_uso(novo_responsavel, excluir_id=usuario_id):
+        return jsonify(ok=False, error="Já existe um usuário com esse nome de exibição."), 400
 
     # Não deixa remover o último administrador (senão ninguém mais gerencia usuários).
     if perfil_atual == "adm" and novo_perfil != "adm":

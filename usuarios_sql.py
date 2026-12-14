@@ -326,8 +326,46 @@ def atualizar_usuario(usuario_id, atribuicoes=None, **campos):
             setattr(alvo, campo, valor)
         if atribuicoes is not None:
             _gravar_atribuicoes(sessao, alvo, atribuicoes)
+        if "nome_responsavel" in campos or "usuario" in campos:
+            sincronizar_nome_nos_clientes(sessao, alvo)
         foto = sessao.get(UsuarioFoto, usuario_id)
         return _dict_com_atribuicoes(sessao, alvo, foto.foto if foto else None)
+
+
+# Responsável por código (2026-12-14): o vínculo cliente <-> usuário é o
+# *_usuario_id; o *_nome do cliente é só o nome mostrado. Ao trocar o nome de
+# exibição, regrava esse nome nos clientes ligados pelo código — assim filtros,
+# Minha carteira e telas que comparam texto continuam batendo.
+_PAPEIS_CLIENTE = (
+    (Cliente.responsavel_usuario_id, "csm_nome"),
+    (Cliente.implantador_usuario_id, "implantador_nome"),
+    (Cliente.vendedor_usuario_id, "vendedor_nome"),
+)
+
+
+def sincronizar_nome_nos_clientes(sessao, usuario):
+    nome = usuario.nome_responsavel or usuario.usuario or ""
+    for col_id, col_nome in _PAPEIS_CLIENTE:
+        sessao.query(Cliente).filter(col_id == usuario.id).update(
+            {col_nome: nome}, synchronize_session=False)
+
+
+def nome_exibicao_em_uso(nome, excluir_id=None):
+    """Nome de exibição repetido (sem acento/maiúscula) faria dois usuários
+    casarem com o mesmo nome na importação da planilha e nos filtros."""
+    alvo = _normalizar_nome(nome)
+    if not alvo:
+        return False
+    with obter_sessao_leitura() as sessao:
+        for u in sessao.query(Usuario).filter(Usuario.nome_responsavel != "").all():
+            if u.id != excluir_id and _normalizar_nome(u.nome_responsavel) == alvo:
+                return True
+    return False
+
+
+def _normalizar_nome(t):
+    import unicodedata
+    return unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().strip().lower()
 
 
 def excluir_usuario(usuario_id):

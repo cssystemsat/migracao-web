@@ -1032,7 +1032,9 @@ btnUsuariosLoteCriar.addEventListener("click", async () => {
     const data = await parseJsonResponse(r);
     if (!data.ok) return mostrarResultadoUsuariosLote(data.error || "Falha ao criar usuários.", true);
     const lista = data.criados.map((c) => `${c.nome_responsavel} → login "${c.usuario}"`).join("\n");
-    mostrarResultadoUsuariosLote(`${data.criados.length} usuário(s) criado(s):\n${lista}`, false);
+    const ignorados = (data.ignorados || []).length
+      ? `\n\nNão criados (nome de exibição já existe): ${data.ignorados.join(", ")}` : "";
+    mostrarResultadoUsuariosLote(`${data.criados.length} usuário(s) criado(s):\n${lista}${ignorados}`, false);
     usuariosLoteNomes.value = "";
     await carregarAppUsuarios();
   } catch (err) {

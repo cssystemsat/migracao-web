@@ -1,13 +1,13 @@
 """Etapa 1 do "responsável por código" (2026-12-14): preenche o código do
 usuário (responsavel/implantador/vendedor_usuario_id) nos clientes que só
 têm o nome em texto, para a ligação cliente <-> usuário deixar de depender
-do nome. Não apaga nada nem mexe no nome gravado.
+do nome. Não apaga nada; regrava o nome mostrado com o nome atual do usuário.
 
 Relatório:
   PREENCHER  nome casa com um usuário (nome de exibição ou login, sem acento/maiúscula)
   SEM_USUARIO nome não casa com nenhum usuário — revisar à mão
   DIVERGENTE já tem código, mas o nome gravado difere do nome de exibição atual
-             (só informativo: o código é que vale)
+             (com --aplicar, regrava o nome atual do usuário — o código é que vale)
 
 Uso (DATABASE_URL apontando pro banco certo; faça backup antes em produção):
     python -m scripts.migracoes_unicas.preencher_codigo_responsavel            # só lista
@@ -53,6 +53,8 @@ def main(aplicar):
                     if nome and _n(nome) != _n(atual):
                         contagem["DIVERGENTE"] += 1
                         print(f"DIVERGENTE  | {papel:11} | {c.idcentral} | {c.cliente} | gravado: {nome} | usuário: {atual}")
+                        if aplicar:
+                            setattr(c, col_nome, atual)
                     continue
                 if not nome:
                     continue
@@ -62,6 +64,7 @@ def main(aplicar):
                     print(f"PREENCHER   | {papel:11} | {c.idcentral} | {c.cliente} | {nome} -> {u.usuario}")
                     if aplicar:
                         setattr(c, col_id, u.id)
+                        setattr(c, col_nome, u.nome_responsavel or u.usuario)
                 else:
                     contagem["SEM_USUARIO"] += 1
                     print(f"SEM_USUARIO | {papel:11} | {c.idcentral} | {c.cliente} | {nome}")

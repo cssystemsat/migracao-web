@@ -3274,3 +3274,21 @@ de contatos ativos").
   `static/fonts/material-symbols-outlined.woff2` (fonte variável oficial,
   baixada de github.com/google/material-design-icons, ~4 MB, com
   `preload` no `index.html`). Nenhuma fonte do app depende mais do CDN do Google.
+
+
+## Responsável do cliente ligado pelo código do usuário (2026-12-14)
+
+- O vínculo cliente <-> usuário (CS, Implantador, Comercial) é o
+  `*_usuario_id`; `csm_nome`/`implantador_nome`/`vendedor_nome` são só o
+  nome mostrado. Ao trocar o nome de exibição (`nome_responsavel`) ou o login
+  de alguém, `usuarios_sql.sincronizar_nome_nos_clientes` regrava esse nome
+  nos clientes ligados pelo código — filtros e telas que comparam texto
+  seguem batendo sem reescrever cada um.
+- Nome de exibição não pode repetir (sem acento/maiúscula): a importação da
+  planilha resolve o código pelo nome. No cadastro em lote, nomes repetidos
+  são ignorados e listados.
+- Clientes antigos só com nome: `scripts/migracoes_unicas/preencher_codigo_responsavel.py`
+  (lista; `--aplicar` grava código e alinha o nome). Rodar em produção com
+  backup antes.
+- Topbar mostra Nome + Sobrenome (Minha conta); o nome de exibição segue
+  editável só pelo admin.
