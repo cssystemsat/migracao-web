@@ -9,6 +9,7 @@ export type ResumoTarefas = {
   atrasadas: number;
   atraso_dias: number;
   vencem_hoje: number;
+  urgentes?: number; // urgentes atrasadas ou que vencem hoje
   proxima: string | null;
 };
 
@@ -61,11 +62,15 @@ const GRAVIDADE_FLAG: Record<string, Gravidade> = { yellow: "amarelo", red: "ver
 export function selos(l: LinhaCarteira): Selo[] {
   const s: Selo[] = [];
   const t = l.tarefas;
-  if (t.atrasadas) {
+  // Tarefa urgente atrasada ou de hoje: um selo "tarefa urgente" no lugar
+  // de "tarefa atrasada/hoje" (2026-12-14).
+  if (t.urgentes) {
+    s.push({ chave: "urgente", gravidade: "vermelho", texto: t.urgentes > 1 ? `${t.urgentes} tarefas urgentes` : "tarefa urgente" });
+  } else if (t.atrasadas) {
     s.push({ chave: "atrasada", gravidade: "vermelho",
       texto: t.atrasadas > 1 ? `${t.atrasadas} tarefas atrasadas · ${t.atraso_dias}d` : `tarefa atrasada ${t.atraso_dias}d` });
   }
-  if (t.vencem_hoje) s.push({ chave: "hoje", gravidade: "amarelo", texto: t.vencem_hoje > 1 ? `${t.vencem_hoje} tarefas hoje` : "tarefa hoje" });
+  if (t.vencem_hoje && !t.urgentes) s.push({ chave: "hoje", gravidade: "amarelo", texto: t.vencem_hoje > 1 ? `${t.vencem_hoje} tarefas hoje` : "tarefa hoje" });
   if (l.flag) s.push({ chave: "flag", gravidade: GRAVIDADE_FLAG[l.flag.nivel] ?? "vermelho", texto: `flag ${NIVEL_FLAG[l.flag.nivel] ?? ""} ${l.flag.dias}d` });
   if (l.churn_pendente) s.push({ chave: "churn", gravidade: "amarelo", texto: `churn sem ${l.churn_pendente.replace(" e ", "/")}` });
   return s;

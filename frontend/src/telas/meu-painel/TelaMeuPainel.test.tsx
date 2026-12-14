@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
 import { limparPilha } from "../../tarefas/modais";
+import { ModaisTarefas } from "../../tarefas/ModaisTarefas";
 import { tarefaFalsa } from "../../testes/tarefa";
 import type { ItemContato } from "../contatos/dados";
 import {
@@ -215,14 +216,14 @@ describe("TelaMeuPainel", () => {
     expect(JSON.parse(String(corpo))).not.toHaveProperty("publica");
   });
 
-  it("+ Tarefa abre o formulário curto na coluna Atenção, sem expandir a linha", async () => {
+  it("+ Tarefa abre o modal Nova tarefa com o cliente fixo, sem formulário na linha nem expandir", async () => {
     simular(carteira([linha("Alfa")]));
-    render(<TelaMeuPainel agora={MANHA} />);
+    render(<><TelaMeuPainel agora={MANHA} /><ModaisTarefas /></>);
     fireEvent.click(await screen.findByRole("button", { name: "Nova tarefa para Alfa" }));
-    const form = screen.getByRole("form", { name: "Nova tarefa para Alfa" });
-    expect(form.closest("td")).toHaveClass("carteira-col-atencao");
-    expect(within(form).getByRole("textbox", { name: "Título" })).toHaveFocus();
-    fireEvent.click(within(form).getByRole("textbox", { name: "Título" }));
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("Nova tarefa")).toBeInTheDocument();
+    expect(within(modal).getByText("Alfa")).toHaveClass("tarefa-form-tag");
+    expect(screen.queryByRole("form", { name: "Nova tarefa para Alfa" })).toBeNull();
     expect(screen.queryByText("Nenhuma tarefa aberta sua neste cliente.")).toBeNull();
   });
 

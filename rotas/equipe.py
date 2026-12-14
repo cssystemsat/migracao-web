@@ -95,7 +95,20 @@ ROTULOS_TAREFA = {
     "responsavel_nome": "Responsável",
     "cliente_nome": "Cliente vinculado",
     "publica": "Pública",
+    "urgencia": "Urgência",
 }
+
+
+def _urgencia_ou_erro(data, dados):
+    """Valida e copia "urgencia" do payload para dados. Ausente = não mexe
+    (na criação, fica "normal"). -> resposta de erro 400 ou None."""
+    if "urgencia" not in data:
+        return None
+    valor = str(data.get("urgencia") or "").strip().lower()
+    if valor not in tarefas_sql.URGENCIAS:
+        return jsonify(ok=False, error="Urgência inválida: use normal, alta ou urgente."), 400
+    dados["urgencia"] = valor
+    return None
 
 
 @bp.route("/api/tarefas", methods=["GET"])
@@ -135,6 +148,9 @@ def criar_tarefa():
     dados = _dados_tarefa(data)
     if dados is None:
         return jsonify(ok=False, error="Informe o título e uma data limite válida."), 400
+    erro = _urgencia_ou_erro(data, dados)
+    if erro:
+        return erro
 
     # Cliente é opcional — sem ele, a tarefa só aparece em Minha Conta de quem
     # for o responsável (nunca cai em nenhuma Ficha, já que lá a lista vem
@@ -195,6 +211,9 @@ def editar_tarefa(tarefa_id):
     # Edição sem o campo não mexe na visibilidade (não vira pública sozinha).
     if "publica" not in data:
         dados.pop("publica", None)
+    erro = _urgencia_ou_erro(data, dados)
+    if erro:
+        return erro
 
     responsavel_id = str(data.get("responsavel_id", "")).strip()
     if responsavel_id:

@@ -1,11 +1,10 @@
-import { useState, type MouseEvent } from "react";
+import type { MouseEvent } from "react";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { BotaoContato } from "../contatos/BotaoContato";
-import { abrirDetalhesTarefa, finalizarTarefa } from "../../tarefas/acoes";
+import { abrirDetalhesTarefa, abrirModalTarefa, finalizarTarefa } from "../../tarefas/acoes";
 import { MenuPrazo } from "../../tarefas/MenuPrazo";
 import { TarefaCard } from "../../tarefas/TarefaCard";
-import { TarefaRapida } from "../../tarefas/TarefaRapida";
 import type { Tarefa } from "../../tarefas/tipos";
 import {
   colunaContato, colunaUrs, faseEPapel, selos, valorContato, type LinhaCarteira,
@@ -59,7 +58,7 @@ export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrden
     },
     {
       id: "atencao", rotulo: "Atenção", ordenavel: false, className: "carteira-col-atencao",
-      celula: (l) => <CelulaAtencao linha={l} hoje={hoje} aoMudar={aoMudar} aoVerNaSemana={aoVerNaSemana} />,
+      celula: (l) => <CelulaAtencao linha={l} aoMudar={aoMudar} aoVerNaSemana={aoVerNaSemana} />,
     },
   ];
 
@@ -75,15 +74,14 @@ export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrden
 }
 
 // Selos das exceções + ações (à direita) + formulário curto na própria célula.
-const SELOS_DE_TAREFA = new Set(["atrasada", "hoje"]);
+const SELOS_DE_TAREFA = new Set(["atrasada", "hoje", "urgente"]);
 
-function CelulaAtencao({ linha: l, hoje, aoMudar, aoVerNaSemana }: {
-  linha: LinhaCarteira; hoje: string; aoMudar: () => void; aoVerNaSemana?: (clienteId: number) => void;
+function CelulaAtencao({ linha: l, aoMudar, aoVerNaSemana }: {
+  linha: LinhaCarteira; aoMudar: () => void; aoVerNaSemana?: (clienteId: number) => void;
 }) {
-  const [criando, setCriando] = useState(false);
   const lista = selos(l);
   return (
-    <div className="carteira-atencao" onClick={criando ? parar : undefined}>
+    <div className="carteira-atencao">
       <div className="carteira-atencao-topo">
         <span className="carteira-selos">
           {lista.length
@@ -93,20 +91,17 @@ function CelulaAtencao({ linha: l, hoje, aoMudar, aoVerNaSemana }: {
               : <span key={s.chave} className={`carteira-selo selo-${s.gravidade}`}>{s.texto}</span>))
             : !l.atencao && <span className="carteira-em-dia">em dia</span>}
         </span>
-        <span className={`carteira-acoes${criando ? " fixas" : ""}`} onClick={parar}>
+        <span className="carteira-acoes" onClick={parar}>
+          {/* Modal completo (Nova tarefa) com o cliente fixo, a pedido da
+              usuária (2026-12-14) — não o formulário curto na linha. */}
           {!l.cancelado && (
-            <button type="button" className="btn-secondary btn-sm" aria-expanded={criando}
-              aria-label={`Nova tarefa para ${l.cliente}`} onClick={() => setCriando((v) => !v)}>+ Tarefa</button>
+            <button type="button" className="btn-secondary btn-sm" aria-haspopup="dialog"
+              aria-label={`Nova tarefa para ${l.cliente}`}
+              onClick={() => abrirModalTarefa({ clienteId: l.cliente_id, clienteNome: l.cliente, aoSalvar: aoMudar })}>+ Tarefa</button>
           )}
           {l.contato && <BotaoContato item={l.contato} aoMudar={aoMudar} />}
         </span>
       </div>
-      {criando && (
-        <div className="carteira-form" onClick={parar} onKeyDown={(e) => e.stopPropagation()}>
-          <TarefaRapida clienteId={l.cliente_id} clienteNome={l.cliente} hoje={hoje}
-            aoCancelar={() => setCriando(false)} aoSalvar={() => setCriando(false)} />
-        </div>
-      )}
     </div>
   );
 }

@@ -3,8 +3,9 @@ import { Botao } from "../componentes/Botao";
 import { abrirModalTarefa, depoisDeMudar } from "./acoes";
 import { criarTarefa } from "./api";
 import { mostrarAviso } from "./aviso";
-import { atalhosPrazo } from "./datas";
+import { CampoPrazo } from "./CampoPrazo";
 import { hojeSP } from "./status";
+import type { Urgencia } from "./urgencia";
 import { usuarioAtualId } from "./usuario";
 
 // Adicionar tarefa rápida (2026-12-14): título + prazo, com cliente e
@@ -27,6 +28,7 @@ export function TarefaRapida({ clienteId, clienteNome, aoCancelar, aoSalvar, hoj
   const id = useId();
   const [titulo, setTitulo] = useState("");
   const [prazo, setPrazo] = useState(hoje);
+  const [urgente, setUrgente] = useState(false);
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -38,7 +40,7 @@ export function TarefaRapida({ clienteId, clienteNome, aoCancelar, aoSalvar, hoj
     try {
       await criarTarefa({
         titulo: titulo.trim(), descricao: "", data_limite: prazo, responsavel_id: usuarioAtualId(),
-        cliente_id: clienteId, publica: false,
+        cliente_id: clienteId, publica: false, urgencia: urgente ? "urgente" : "normal",
       });
     } catch (e) {
       setErro(e instanceof Error ? e.message : String(e));
@@ -50,7 +52,7 @@ export function TarefaRapida({ clienteId, clienteNome, aoCancelar, aoSalvar, hoj
   };
 
   const maisOpcoes = () => {
-    abrirModalTarefa({ clienteId, clienteNome, rascunho: { titulo, data_limite: prazo }, aoSalvar });
+    abrirModalTarefa({ clienteId, clienteNome, rascunho: { titulo, data_limite: prazo, urgencia: (urgente ? "urgente" : "normal") as Urgencia }, aoSalvar });
     aoCancelar();
   };
 
@@ -67,13 +69,12 @@ export function TarefaRapida({ clienteId, clienteNome, aoCancelar, aoSalvar, hoj
       <input type="text" className="tarefa-rapida-titulo" placeholder="O que precisa ser feito?" maxLength={200}
         aria-label="Título" autoFocus value={titulo} aria-invalid={erro && !titulo.trim() ? true : undefined}
         onChange={(e) => { setTitulo(e.target.value); setErro(""); }} />
-      <div className="tarefa-rapida-prazo" role="group" aria-label="Prazo">
-        {atalhosPrazo(hoje).map((a) => (
-          <button key={a.rotulo} type="button" className={`fazer-hoje-pilula${prazo === a.valor ? " ativo" : ""}`}
-            aria-pressed={prazo === a.valor} onClick={() => setPrazo(a.valor)}>{a.rotulo}</button>
-        ))}
-        <input type="date" id={`${id}-prazo`} aria-label="Data do prazo" value={prazo}
-          onChange={(e) => { setPrazo(e.target.value); setErro(""); }} />
+      <div className="tarefa-rapida-prazo">
+        <CampoPrazo id={`${id}-prazo`} valor={prazo} hoje={hoje} aoMudar={(v) => { setPrazo(v); setErro(""); }} />
+        <button type="button" className={`campo-prazo-atalho tarefa-rapida-urgente${urgente ? " ativo" : ""}`} aria-pressed={urgente}
+          title="Marcar como urgente" onClick={() => setUrgente((v) => !v)}>
+          <span aria-hidden="true">!</span> Urgente
+        </button>
       </div>
       {erro && <p className="tarefa-form-erro" role="alert">{erro}</p>}
       <div className="tarefa-rapida-rodape">

@@ -28,4 +28,21 @@ describe("regras da Semana", () => {
     ], new Map([[1, 10], [2, 80], [3, 0]]), "2026-12-08");
     expect(g.map((x) => x.nome)).toEqual(["Atrasado", "Crítico", "Calmo", ROTULO_OUTROS]);
   });
+
+  it("urgência da tarefa: atrasadas primeiro, depois urgente > alta > normal, depois a nota do cliente", () => {
+    const g = agruparPorCliente([
+      tarefaFalsa({ id: 1, cliente_id: 1, cliente_nome: "Nota alta", data_limite: "2026-12-08" }),
+      tarefaFalsa({ id: 2, cliente_id: 2, cliente_nome: "Alta", data_limite: "2026-12-08", urgencia: "alta" }),
+      tarefaFalsa({ id: 3, cliente_id: 3, cliente_nome: "Urgente", data_limite: "2026-12-08", urgencia: "urgente" }),
+      tarefaFalsa({ id: 4, cliente_id: 4, cliente_nome: "Atrasada normal", data_limite: "2026-12-07" }),
+    ], new Map([[1, 90], [2, 0], [3, 0], [4, 0]]), "2026-12-08");
+    expect(g.map((x) => x.nome)).toEqual(["Atrasada normal", "Urgente", "Alta", "Nota alta"]);
+
+    const [grupo] = agruparPorCliente([
+      tarefaFalsa({ id: 1, cliente_id: 1, data_limite: "2026-12-08" }),
+      tarefaFalsa({ id: 2, cliente_id: 1, data_limite: "2026-12-08", urgencia: "urgente" }),
+      tarefaFalsa({ id: 3, cliente_id: 1, data_limite: "2026-12-05" }),
+    ], new Map([[1, 0]]), "2026-12-08");
+    expect(grupo.tarefas.map((t) => t.id)).toEqual([3, 2, 1]);
+  });
 });

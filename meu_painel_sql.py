@@ -167,6 +167,7 @@ def fila_fazer_hoje(usuario, hoje=None):
 
 # Pesos da nota de urgência (0–100, soma limitada a 100). Decisão da usuária.
 PESO_TAREFA_ATRASADA = 20
+PESO_TAREFA_URGENTE = 10      # tarefa urgente atrasada ou que vence hoje (soma ao atraso)
 PESO_FLAG = {"yellow": 10, "red": 25, "black": 25}
 PESO_CONTATO_VENCIDO = 25      # proporcional a dias/prazo, cheio com 2× o prazo
 PESO_QUEDA_URS = 15            # cheio com queda de QUEDA_URS_SATURA % ou mais
@@ -210,11 +211,15 @@ def urgencia_carteira(linha):
     """Nota 0–100 do cliente. Regra da Black Flag (decisão da usuária,
     2026-12-14): com flag preta aberta, contato vencido, queda de URs e health
     baixo NÃO somam (a flag já representa o problema) — só a flag e a tarefa
-    atrasada. Selos e colunas continuam aparecendo."""
+    atrasada. Selos e colunas continuam aparecendo. Tarefa urgente atrasada
+    ou que vence hoje soma PESO_TAREFA_URGENTE além do atraso (2026-12-14),
+    também com Black Flag."""
     nota = 0.0
     t = linha["tarefas"]
     if t["atrasadas"]:
         nota += PESO_TAREFA_ATRASADA
+    if t.get("urgentes"):
+        nota += PESO_TAREFA_URGENTE
     flag = linha["flag"]
     if flag:
         nota += PESO_FLAG.get(flag["nivel"], 0)
@@ -248,6 +253,8 @@ def precisa_atencao(linha):
 
 
 def _resumo_tarefas(tarefas, hoje):
+    urgentes = sum(1 for t in tarefas if (t.urgencia or "normal") == "urgente"
+                   and (p := _data(t.data_limite)) is not None and p <= hoje)
     prazos = sorted(p for p in (_data(t.data_limite) for t in tarefas) if p)
     atrasadas = [p for p in prazos if p < hoje]
     futuras = [p for p in prazos if p >= hoje]
@@ -256,6 +263,7 @@ def _resumo_tarefas(tarefas, hoje):
         "atrasadas": len(atrasadas),
         "atraso_dias": (hoje - atrasadas[0]).days if atrasadas else 0,
         "vencem_hoje": sum(1 for p in prazos if p == hoje),
+        "urgentes": urgentes,  # urgentes atrasadas ou que vencem hoje
         "proxima": futuras[0].isoformat() if futuras else None,
     }
 

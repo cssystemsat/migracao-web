@@ -6,6 +6,21 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Urgência da tarefa em 3 níveis (2026-12-14)
+
+Decisão da usuária: **urgência em 3 níveis (normal/alta/urgente) em vez de
+escala 1–10**, porque escala numérica é usada de forma inconsistente entre
+pessoas e o padrão no meio faz tudo virar médio.
+
+- Padrão "normal"; só "alta" e "urgente" aparecem (selo no card).
+- Na Carteira, tarefa urgente atrasada ou de hoje soma +10 à nota do
+  cliente, além dos pontos da tarefa atrasada (a regra da Black Flag não
+  muda: tarefa atrasada continua somando).
+- Mapeamento para importar a nota da Minha rotina do kanban: **1–6 →
+  normal, 7–8 → alta, 9–10 → urgente**.
+- Quadro e listas de tarefas não ganharam ordenação por urgência: não têm
+  escolha de ordenação (ordem fixa), e a ordem padrão não deveria mudar.
+
 ## Meu painel unificado em uma lista por cliente (2026-12-14)
 
 Decisão da usuária: **Meu Painel unificado em uma lista por cliente (Minha

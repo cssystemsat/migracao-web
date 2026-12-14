@@ -121,7 +121,7 @@ class FilaTest(unittest.TestCase):
         self._flag("b", 3)
         r = mp.carteira(EU, hoje=HOJE)
         a = next(l for l in r["clientes"] if l["idcentral"] == "a")
-        self.assertEqual(a["tarefas"], {"abertas": 3, "atrasadas": 1, "atraso_dias": 4, "vencem_hoje": 0,
+        self.assertEqual(a["tarefas"], {"abertas": 3, "atrasadas": 1, "atraso_dias": 4, "vencem_hoje": 0, "urgentes": 0,
                                         "proxima": (HOJE + timedelta(days=40)).isoformat()})
         b = next(l for l in r["clientes"] if l["idcentral"] == "b")
         self.assertEqual((b["flag"]["nivel"], b["flag"]["dias"]), ("red", 3))

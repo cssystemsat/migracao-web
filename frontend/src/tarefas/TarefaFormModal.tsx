@@ -2,11 +2,15 @@ import { useEffect, useId, useState } from "react";
 import { Botao } from "../componentes/Botao";
 import { Combobox } from "../componentes/Combobox";
 import { Modal } from "../componentes/Modal";
+import { Segmentado } from "../componentes/Segmentado";
 import { Switch } from "../componentes/Switch";
 import { depoisDeMudar } from "./acoes";
 import { criarTarefa, editarTarefa, listarClientes, listarResponsaveis, type OpcaoCliente, type OpcaoUsuario } from "./api";
+import { CampoPrazo } from "./CampoPrazo";
 import type { OpcoesModalTarefa } from "./modais";
+import { hojeSP } from "./status";
 import type { DadosTarefa } from "./tipos";
+import { OPCOES_URGENCIA, type Urgencia } from "./urgencia";
 import { usuarioAtualId } from "./usuario";
 
 // Nova / Editar tarefa. Switch "Vincular a um cliente": desligado, sem
@@ -30,8 +34,11 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
 
   const [titulo, setTitulo] = useState(t?.titulo ?? opcoes.rascunho?.titulo ?? "");
   const [descricao, setDescricao] = useState(t?.descricao ?? "");
-  const [prazo, setPrazo] = useState(t?.data_limite ?? opcoes.rascunho?.data_limite ?? "");
+  // Tarefa nova já nasce com prazo hoje (como o adicionar rápido).
+  const hoje = hojeSP();
+  const [prazo, setPrazo] = useState(t?.data_limite ?? opcoes.rascunho?.data_limite ?? hoje);
   const [responsavel, setResponsavel] = useState(t?.responsavel_id ?? opcoes.responsavelId ?? usuarioAtualId());
+  const [urgencia, setUrgencia] = useState<Urgencia>(t?.urgencia ?? opcoes.rascunho?.urgencia ?? "normal");
   const [publica, setPublica] = useState(t ? t.publica : false);
   const [vincular, setVincular] = useState(!!clienteFixoId);
   const [clienteId, setClienteId] = useState("");
@@ -67,7 +74,7 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
 
     const dados: DadosTarefa = {
       titulo: titulo.trim(), descricao: descricao.trim(), data_limite: prazo, responsavel_id: responsavel,
-      cliente_id: !vincular ? "" : clienteFixoId ?? Number(clienteId), publica,
+      cliente_id: !vincular ? "" : clienteFixoId ?? Number(clienteId), publica, urgencia,
     };
     setSalvando(true);
     try {
@@ -122,13 +129,18 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
           <span>Descrição</span>
           <textarea rows={3} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </label>
+        <div className="campo-migracao">
+          <span id={`${id}-urgencia`}>Urgência</span>
+          <Segmentado opcoes={OPCOES_URGENCIA} valor={urgencia} aoMudar={setUrgencia} rotulo="Urgência" />
+        </div>
+        <div className="campo-migracao">
+          <label htmlFor={`${id}-data_limite`}>Prazo</label>
+          <CampoPrazo id={`${id}-data_limite`} valor={prazo} hoje={hoje} invalido={!!erros.data_limite}
+            descritoPor={erros.data_limite ? `${id}-data_limite-erro` : undefined}
+            aoMudar={(v) => { setPrazo(v); limpar("data_limite"); }} />
+          {erro("data_limite")}
+        </div>
         <div className="tarefa-form-linha">
-          <label className="campo-migracao">
-            <span>Prazo</span>
-            <input type="date" value={prazo} {...campo("data_limite")}
-              onChange={(e) => { setPrazo(e.target.value); limpar("data_limite"); }} />
-            {erro("data_limite")}
-          </label>
           <label className="campo-migracao">
             <span>Responsável</span>
             <select value={responsavel} {...campo("responsavel")} onChange={(e) => { setResponsavel(e.target.value); limpar("responsavel"); }}>

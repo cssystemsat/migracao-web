@@ -5,6 +5,7 @@
 import { diaDaSemana, somarDias } from "../../tarefas/datas";
 import { diasAtePrazo } from "../../tarefas/status";
 import type { Tarefa } from "../../tarefas/tipos";
+import { pesoUrgencia } from "../../tarefas/urgencia";
 
 export type GrupoCliente = {
   chave: string;            // "c<id>" ou "outros"
@@ -44,9 +45,11 @@ export function atrasoDias(t: Tarefa, hoje: string) {
   return d !== null && d < 0 ? -d : 0;
 }
 
-// Agrupa por cliente. Ordem dos grupos: quem tem a atrasada mais antiga
-// primeiro; depois a nota de urgência da Carteira (maior primeiro); depois o
-// nome; "Sem cliente / outros clientes" no fim. Dentro do grupo, por prazo.
+// Agrupa por cliente. Ordem dos grupos (2026-12-14): quem tem tarefa
+// atrasada primeiro; depois a tarefa mais urgente do grupo (urgente > alta >
+// normal); depois o maior atraso; depois a nota de urgência da Carteira
+// (maior primeiro); depois o nome; "Sem cliente / outros clientes" no fim.
+// Dentro do grupo: atrasadas, depois urgência, depois prazo.
 export function agruparPorCliente(tarefas: Tarefa[], carteira: Map<number, number>, hoje: string): GrupoCliente[] {
   const grupos = new Map<string, GrupoCliente>();
   for (const t of tarefas) {
@@ -59,13 +62,19 @@ export function agruparPorCliente(tarefas: Tarefa[], carteira: Map<number, numbe
     }
     grupos.get(chave)!.tarefas.push(t);
   }
-  const porPrazo = (a: Tarefa, b: Tarefa) => (a.data_limite || "9999").localeCompare(b.data_limite || "9999") || a.id - b.id;
+  const atrasada = (t: Tarefa) => (atrasoDias(t, hoje) > 0 ? 0 : 1);
+  const porPrazo = (a: Tarefa, b: Tarefa) => atrasada(a) - atrasada(b)
+    || pesoUrgencia(a.urgencia) - pesoUrgencia(b.urgencia)
+    || (a.data_limite || "9999").localeCompare(b.data_limite || "9999") || a.id - b.id;
   const lista = [...grupos.values()];
   lista.forEach((g) => g.tarefas.sort(porPrazo));
   const maiorAtraso = (g: GrupoCliente) => Math.max(0, ...g.tarefas.map((t) => atrasoDias(t, hoje)));
+  const maisUrgente = (g: GrupoCliente) => Math.min(...g.tarefas.map((t) => pesoUrgencia(t.urgencia)));
   return lista.sort((a, b) => {
     if ((a.clienteId === null) !== (b.clienteId === null)) return a.clienteId === null ? 1 : -1;
-    return maiorAtraso(b) - maiorAtraso(a)
+    return Number(maiorAtraso(b) > 0) - Number(maiorAtraso(a) > 0)
+      || maisUrgente(a) - maisUrgente(b)
+      || maiorAtraso(b) - maiorAtraso(a)
       || (carteira.get(b.clienteId ?? -1) ?? 0) - (carteira.get(a.clienteId ?? -1) ?? 0)
       || a.nome.localeCompare(b.nome, "pt-BR");
   });

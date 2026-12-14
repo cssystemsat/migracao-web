@@ -203,8 +203,30 @@ span.tarefa-card-cliente { color: inherit; cursor: default; }
 .tarefa-rapida { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-2) 0; }
 .tarefa-rapida-titulo { width: 100%; }
 .tarefa-rapida-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
-.tarefa-rapida-prazo input[type="date"] { width: auto; height: 28px; }
+
+/* Campo de prazo padrão (CampoPrazo.tsx): atalhos Hoje/Amanhã/Sexta + data.
+   Fica aqui (não em meu-painel.css) para valer em toda tela com tarefa. */
+.campo-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.campo-prazo input[type="date"] { width: auto; height: 28px; }
+.campo-prazo-atalho {
+  display: inline-flex; align-items: center; gap: var(--esp-1); height: 28px; padding: 0 var(--esp-3);
+  border: 1px solid var(--cinza-200); border-radius: 9999px; background: var(--painel); color: var(--cinza-700);
+  font-size: 13px; cursor: pointer;
+}
+.campo-prazo-atalho:hover:not(:disabled) { background: var(--cinza-100); }
+.campo-prazo-atalho.ativo { background: var(--cinza-900); border-color: var(--cinza-900); color: var(--painel); }
 .tarefa-rapida-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
 .tarefa-rapida-botoes { display: flex; gap: var(--esp-2); }
 .tarefa-rapida-mais { background: none; border: 0; padding: 0; color: var(--azul, var(--cinza-700)); font-size: 13px; cursor: pointer; text-decoration: underline; }
 .tarefa-rapida-popover { width: 340px; padding: var(--esp-3); white-space: normal; z-index: 30; right: 0; left: auto; }
+
+/* Urgência da tarefa (2026-12-14): selo só quando não é normal, ao lado do
+   título (TarefaCard, Semana, Detalhes). Alta = âmbar, Urgente = vermelho. */
+.tarefa-urgencia {
+  flex: none; display: inline-flex; align-items: center; height: 20px; padding: 0 var(--esp-2);
+  border-radius: 9999px; font-size: 12px; font-weight: 600; line-height: 1;
+}
+.tarefa-urgencia-alta { background: color-mix(in srgb, var(--amarelo) 18%, transparent); color: var(--cinza-900); }
+.tarefa-urgencia-urgente { background: color-mix(in srgb, var(--vermelho) 14%, transparent); color: var(--vermelho); }
+/* Botão "Urgente" do adicionar rápido (base .fazer-hoje-pilula). */
+.campo-prazo-atalho.tarefa-rapida-urgente.ativo { background: var(--vermelho); border-color: var(--vermelho); color: var(--painel); }

@@ -2,6 +2,8 @@
 // (o que /api/tarefas e as rotas de criar/editar/andamento devolvem).
 // Datas são texto "AAAA-MM-DD" (data_limite, concluida_em, criado_em).
 
+import type { Urgencia } from "./urgencia";
+
 export type ResultadoTarefa = "concluida" | "cancelada";
 
 export type Tarefa = {
@@ -26,6 +28,7 @@ export type Tarefa = {
   finalizada_por_nome: string;
   publica: boolean;
   em_andamento: boolean;
+  urgencia: Urgencia;
   // Só nas listas (GET /api/tarefas, contagem agregada): comentários não
   // removidos. Ausente nas respostas de criar/editar.
   comentarios_qtd?: number;
@@ -57,6 +60,8 @@ export type DadosTarefa = {
   responsavel_id: string;
   cliente_id: number | "";
   publica?: boolean;
+  // Omitido no PUT = mantém a urgência atual; no POST = "normal".
+  urgencia?: Urgencia;
 };
 
 // Corpo de POST /api/tarefas/<id>/concluir. Cancelada exige descrição.

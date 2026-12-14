@@ -22,6 +22,7 @@ export function tarefaFalsa(campos: Partial<Tarefa> = {}): Tarefa {
     finalizada_por_nome: "",
     publica: true,
     em_andamento: false,
+    urgencia: "normal",
     ...campos,
   };
 }

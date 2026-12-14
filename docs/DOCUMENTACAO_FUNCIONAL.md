@@ -162,8 +162,9 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
     tarefas atrasadas · Nd", vermelho), "tarefa hoje" (âmbar), "flag <nível>
     Nd" (cor pela gravidade: amarela, vermelha, preta) e "churn sem
     motivo/boleto" (âmbar). Contato, Health e URs não são selos (são as
-    colunas). À direita, as ações **"+ Tarefa"** (formulário curto na
-    própria célula, ver Tarefas > Adicionar rápido) e **contato** (o mesmo
+    colunas). À direita, as ações **"+ Tarefa"** (abre o modal **Nova
+    tarefa** com o cliente fixo — desde 2026-12-14, a pedido da usuária, no
+    lugar do formulário curto na célula) e **contato** (o mesmo
     botão da tela de Contatos, com nota e desfazer; sem o ponto de status,
     que a coluna já mostra) — aparecem no hover da linha e ficam sempre
     visíveis no foco do teclado e em tela de toque.
@@ -180,6 +181,9 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
   com flag preta aberta, contato vencido, queda de URs e Health baixo **não
   somam** (a flag já representa o problema) — só a flag e a tarefa
   atrasada; selos e colunas continuam aparecendo. Empate pelo tempo.
+  **Tarefa urgente** (2026-12-14) atrasada ou que vence hoje soma **+10**
+  além dos 20 da tarefa atrasada (também com Black Flag); o selo vira
+  **"tarefa urgente"** no lugar de "tarefa atrasada"/"tarefa hoje".
 - **Ordem Tempo:** a mesma da tela de contatos (nunca contatado primeiro,
   depois maior dias/prazo). Nos dois modos, quem não tem exceção fica no fim
   (só aparece na carteira completa).
@@ -200,9 +204,11 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
     subtítulo (abre a Ficha). Tarefas sem cliente ou de cliente fora da
     minha carteira ficam em **"Sem cliente / outros clientes"**, no fim do
     dia.
-  - **Ordem dos grupos:** quem tem a atrasada mais antiga primeiro; depois a
-    nota de urgência da Carteira (mais crítico sobe); depois o nome. Dentro
-    do grupo, por prazo.
+  - **Ordem dos grupos** (2026-12-14): quem tem tarefa atrasada primeiro;
+    depois a urgência da tarefa mais urgente do grupo (urgente > alta >
+    normal); depois o maior atraso; depois a nota de urgência da Carteira
+    (mais crítico sobe); depois o nome. Dentro do grupo: atrasadas, depois
+    urgência, depois prazo.
   - **Ações** (no hover; visíveis no foco do teclado e no toque): concluir
     (checkbox → Finalizar com Concluída marcada; a tarefa fica riscada um
     instante antes de sair), **Abrir** (detalhes) e **Prazo** (Hoje /
@@ -993,12 +999,41 @@ cliente, com histórico permanente.
 - Toda criação/edição/conclusão gera entrada na linha do tempo do cliente
   vinculado (quando houver) e no log de auditoria.
 
+### Urgência (2026-12-14)
+
+- **Três níveis:** Normal (padrão), Alta e Urgente — não é escala numérica
+  (ver HISTORICO_DECISOES). Coluna `tarefas.urgencia`; tarefas antigas
+  ficaram Normal. A API (`POST`/`PUT /api/tarefas`) aceita só `normal`,
+  `alta` ou `urgente` (outro valor = erro 400); no PUT, omitir o campo
+  mantém a urgência atual.
+- **Formulário completo:** campo "Urgência" (controle segmentado Normal |
+  Alta | Urgente, já em Normal) entre a Descrição e o Prazo; na edição
+  mostra o valor atual.
+- **Prazo padrão (componente CampoPrazo, 2026-12-14):** todo formulário de
+  tarefa (modal completo e adicionar rápido) usa o mesmo campo de prazo,
+  sempre com os atalhos **Hoje / Amanhã / Sexta** + data. Tarefa nova já
+  nasce com prazo **hoje**; na edição, mostra o prazo atual.
+- **Adicionar rápido:** só um botão "Urgente" (liga/desliga) ao lado dos
+  atalhos de prazo; desligado = Normal. "mais opções" leva o valor para o
+  modal.
+- **Exibição só quando não é Normal:** selo **"Alta"** (âmbar) ou
+  **"Urgente"** (vermelho) ao lado do título no card (todas as listas,
+  inclusive a Semana). Os **detalhes** da tarefa mostram a urgência e
+  permitem mudar ali mesmo (tarefa aberta, quem pode operar). A mudança
+  entra no Histórico da Ficha/auditoria como as outras edições ("Urgência").
+- **Ordem:** a Semana e a Carteira usam a urgência (ver Meu painel). Quadro
+  e listas de tarefas não têm escolha de ordenação (ordem fixa por prazo),
+  então continuam como estavam.
+- **Importação da Minha rotina do kanban** (se um dia for feita): nota
+  1–6 → Normal, 7–8 → Alta, 9–10 → Urgente.
+
 ### Adicionar rápido (2026-12-14)
 
 - **Formulário curto** para criar tarefa de um cliente sem abrir o modal:
-  no "+ Tarefa" da linha da Minha carteira (Meu painel) e no botão
-  **"+ Tarefa"** do cabeçalho da Ficha (num popover pequeno; só para quem
-  pode operar, como o "Adicionar").
+  no botão **"+ Tarefa"** do cabeçalho da Ficha (num popover pequeno; só
+  para quem pode operar, como o "Adicionar"). O "+ Tarefa" da linha da
+  Minha carteira usava este formulário na própria linha; desde 2026-12-14
+  abre o modal completo.
 - Campos: **Título** (foco automático) e **Prazo** (já com hoje; atalhos
   Hoje, Amanhã e Sexta, mais o campo de data). "Sexta" = a sexta desta
   semana; numa sexta, a da semana seguinte (não repete o "Hoje"); no sábado
