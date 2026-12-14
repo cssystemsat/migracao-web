@@ -2,6 +2,14 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-icones-sem-depender-do-google",
+      "data": "2026-12-14",
+      "titulo": "Ícones aparecem em qualquer rede",
+      "itens": [
+        "Em alguns computadores, os ícones do menu e do cabeçalho apareciam como palavras em letra grande (\"expand_more\", \"dark_mode\"). Isso não acontece mais: os ícones agora vêm do próprio sistema, e não de um servidor externo que algumas redes bloqueiam."
+      ]
+    },
+    {
       "id": "2026-12-14-app-personalizado-timeline-na-hora",
       "data": "2026-12-14",
       "titulo": "App Personalizado: Timeline atualizada na hora",
