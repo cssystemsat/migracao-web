@@ -570,6 +570,20 @@ function iniciarResizeObjetivo(e, th, tds) {
 // nunca é recriado a cada tecla digitada (senão perde o foco/cursor).
 // ordemClienteDir/onClickOrdenarCliente controlam a ordenação A-Z da coluna Cliente
 // (a ordem padrão da lista continua sendo por Última ação, vinda do backend).
+// Valor usado pra ordenar cada coluna da Lista (datas em ISO, valor numérico,
+// Etapa pela ordem dos marcos, Última ação pela data do evento).
+const CHAVES_ORDENACAO_IMPLANTACAO = {
+  IdCentral: (c) => c.idcentral,
+  Cliente: (c) => c.cliente,
+  "Implantação": (c) => (c.implantado ? "Implantado" : "Em andamento"),
+  "Data de entrada": (c) => c.data_entrada,
+  Objetivo: (c) => c.objetivo,
+  "Valor de contrato": (c) => (c.valor_contrato === null || c.valor_contrato === undefined ? null : Number(c.valor_contrato)),
+  "Última ação": (c) => c.ultima_acao_data,
+  Etapa: (c) => Object.keys(IMPLANTACAO_ETAPA_LABELS).indexOf(c.etapa || "marco-1"),
+  Implantador: (c) => c.implantador,
+};
+
 function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, onClickOrdenarCliente) {
   // Coluna "Implantador" (2026-12-09): sempre o implantador do cliente, mesmo
   // depois de implantado — não cai para o CS atual (responsavelExibido).
@@ -585,15 +599,21 @@ function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, on
   headers.forEach((h) => {
     const th = document.createElement("th");
     th.textContent = h;
-    if (h === "Cliente") {
+    // Todas as colunas com título são ordenáveis (2026-12-14).
+    // ordemClienteDir aqui = { col, dir } | null.
+    if (h) {
       th.className = "th-ordenavel";
-      if (ordemClienteDir) {
+      th.title = "Clique para ordenar";
+      if (ordemClienteDir && ordemClienteDir.col === h) {
         const seta = document.createElement("span");
         seta.className = "seta-ordenacao";
-        seta.textContent = ordemClienteDir === 1 ? " ▲" : " ▼";
+        seta.textContent = ordemClienteDir.dir === 1 ? " ▲" : " ▼";
         th.appendChild(seta);
       }
-      th.addEventListener("click", onClickOrdenarCliente);
+      th.addEventListener("click", (e) => {
+        if (e.target.classList.contains("col-resize-handle")) return;
+        onClickOrdenarCliente(h);
+      });
     }
     if (h === "Objetivo") {
       th.classList.add("th-redimensionavel");
@@ -743,7 +763,7 @@ async function mostrarTabelaImplantacaoClientes() {
   tabelaContainer.className = "saida-view-corpo";
   wrapper.appendChild(tabelaContainer);
 
-  let ordemClienteDir = null; // null = ordem padrão (Última ação); 1 = A-Z; -1 = Z-A
+  let ordemClienteDir = null; // null = ordem padrão (Última ação); senão { col, dir: 1 | -1 }
 
   function clientesFiltrados() {
     const filtro = normalizarBusca(implantacaoFiltroTexto);
@@ -784,16 +804,27 @@ async function mostrarTabelaImplantacaoClientes() {
     } else {
       let filtrados = clientesFiltrados();
       if (ordemClienteDir) {
-        filtrados = filtrados
-          .slice()
-          .sort((a, b) => (a.cliente || "").localeCompare(b.cliente || "", "pt-BR") * ordemClienteDir);
+        const chave = CHAVES_ORDENACAO_IMPLANTACAO[ordemClienteDir.col];
+        const { dir } = ordemClienteDir;
+        filtrados = filtrados.slice().sort((a, b) => {
+          const va = chave(a);
+          const vb = chave(b);
+          const vazioA = va === null || va === undefined || va === "";
+          const vazioB = vb === null || vb === undefined || vb === "";
+          if (vazioA || vazioB) return vazioA === vazioB ? 0 : vazioA ? 1 : -1; // vazios sempre no fim
+          if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
+          return String(va).localeCompare(String(vb), "pt-BR", { numeric: true }) * dir;
+        });
       }
       const mensagemVazia = implantacaoClientesCache.length === 0
         ? "Nenhum cliente em implantação ainda."
         : "Nenhum cliente encontrado com esse filtro.";
       tabelaContainer.appendChild(
-        construirTabelaImplantacao(filtrados, mensagemVazia, ordemClienteDir, () => {
-          ordemClienteDir = ordemClienteDir === 1 ? -1 : 1;
+        construirTabelaImplantacao(filtrados, mensagemVazia, ordemClienteDir, (col) => {
+          // 1º clique: crescente; 2º: decrescente; 3º: volta à ordem padrão (Última ação).
+          if (!ordemClienteDir || ordemClienteDir.col !== col) ordemClienteDir = { col, dir: 1 };
+          else if (ordemClienteDir.dir === 1) ordemClienteDir = { col, dir: -1 };
+          else ordemClienteDir = null;
           atualizarConteudo();
         })
       );

@@ -371,7 +371,13 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
   }
   const tags = construirFichaTagsResumo(implantacao);
   if (tags) linhaBadges.appendChild(tags);
-  if (linhaBadges.children.length) header.appendChild(linhaBadges);
+  // Tags do Radar (Treinamento): ilha React (telas/radar/TagsRadar.tsx).
+  // Sem tag, o span fica vazio e a linha some pelo CSS (ficha.css).
+  const tagsRadar = document.createElement("span");
+  tagsRadar.className = "ficha-tags-resumo ficha-tags-radar";
+  quandoIlhasReactProntas(() => window.montarTagsRadar?.(tagsRadar, implantacao.id));
+  linhaBadges.appendChild(tagsRadar);
+  header.appendChild(linhaBadges);
 
   return header;
 }

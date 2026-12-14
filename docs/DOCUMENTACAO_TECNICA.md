@@ -428,6 +428,89 @@
   `frontend/src/telas/feed/dados.ts`, desde 2026-12-10) — a menção não
   é gravada no banco, então nome renomeado/excluído volta a ser texto comum. Não é parse de texto livre por `@nome` de
   propósito (ambiguidade/erro de digitação não notificaria ninguém).
+- **Radar — sistema do Treinamento** (`radar_api.py` + `radar_sql.py` +
+  `rotas/radar.py`, 2026-12-14). API de integrações em
+  `https://radar.systemsat.com.br/api/integracoes/v1` (documentação em JSON
+  num `GET` nessa URL, sem chave). Decisões em HISTORICO_DECISOES
+  ("Integração com o Radar").
+  - **Configuração:** `RADAR_API_URL` (padrão acima), `RADAR_API_CHAVE`
+    (permissões `ocorrencias:ler` e `ocorrencias:atualizar`) e
+    `RADAR_WEBHOOK_SEGREDO`. Sem chave = integração desligada (a Ficha não
+    chama o Radar; card some se não houver ocorrências copiadas). Sem
+    segredo = webhook responde 503. Lidas a cada chamada (não no import).
+  - **Cliente HTTP** (`radar_api.py`): timeout 10 s, `Authorization:
+    Bearer`, nunca loga a chave. Erro `{"erro": {"codigo", "mensagem"}}`
+    vira `RadarErro(status, codigo)`. 429: espera o `Retry-After` uma vez
+    (teto 30 s) e desiste; 503: uma nova tentativa. Limite do Radar: 300
+    req/min por chave.
+  - **Vínculo:** o `idCentral` do Radar é numérico e corresponde ao
+    `Cliente.codigo_idcentral`; `clientes_sql.buscar_cliente_por_codigo_central`
+    tenta `codigo_idcentral` e depois `idcentral` (a Wootric usa a mesma
+    função). Nunca cria cliente: sem correspondência = "sem vínculo". Pra
+    consultar o Radar a partir de um cliente, só o Código IdCentral (o
+    `idcentral` é o nome SSX_, que o Radar não conhece) — vazio, não chama.
+  - **Webhook** `POST /api/integracoes/radar/webhook`, liberado do login em
+    `app.exigir_login_app` só por esse caminho exato
+    (`rotas.radar.WEBHOOK_PATH`). Lê o corpo bruto (`request.get_data()`)
+    antes de qualquer parse e confere `X-Radar-Assinatura: t=<s>,v1=<hex>`
+    (HMAC-SHA256 de `"<t>.<corpo>"`, `hmac.compare_digest`, recusa
+    `|agora − t| > 300 s`) → 401 sem gravar nada. Responde rápido: só
+    gravações no banco, nada de chamar o Radar ou outra API.
+  - **Processamento** (`radar_sql.processar_evento`, o mesmo pro webhook e
+    pra recuperação): log em `radar_eventos` (número do `evt_<n>` único =
+    deduplicação; status `processado | ignorado | sem_vinculo | erro`);
+    atualiza `radar_clientes` (última situação, só sobrescreve se o
+    `atualizadoEm` for mais novo — eventos chegam fora de ordem); nos 4
+    tipos de aviso cria um `ClienteEvento` (setor "Treinamento",
+    `origem_tipo="radar_evento"`, `origem_id=<número>`, tag "Treinamento" ou
+    "Risco de cancelamento", `data` = dia do `criadoEm` em Brasília) e as
+    notificações (`radar_suspenso`, `radar_suspensao_encerrada`,
+    `radar_risco_churn`, `radar_risco_churn_encerrado`, entidade "cliente")
+    na mesma transação. O cliente vinculado é buscado ANTES de abrir a
+    sessão de escrita (sessão aninhada na mesma conexão quebra no SQLite).
+    Falha = evento gravado com "erro" e resposta 500 (o Radar reenvia); no
+    reenvio o que está com "erro" é reprocessado. Entrega repetida responde
+    200 com `status: "duplicado"`. `recalcular_ultima_acao` ignora
+    `origem_tipo="radar_evento"`.
+  - **Recuperação** (`recuperar_eventos`): `GET /eventos?depois=<maior
+    número gravado>` em laço pelo cursor `proximo`, cada evento pelo mesmo
+    processamento (origem "recuperacao"). O Radar guarda 30 dias. Comando
+    `flask radar-recuperar-eventos`; disparo automático em thread
+    (`disparar_recuperacao_em_segundo_plano`, no máximo a cada 15 min por
+    processo) ao abrir a Ficha (`/radar`) e o Meu painel (`/fila`); manual
+    pelo painel de Integrações (job `radar_recuperar_eventos`, `jobs_sql`).
+  - **Ocorrências:** cópia local em `radar_ocorrencias` (JSON completo, com
+    as atualizações). A Ficha lê só do banco (`GET /api/clientes/<id>/radar`,
+    mesmo princípio da Wootric); a rota dispara em segundo plano
+    `sincronizar_ocorrencias_cliente` (throttle de 5 min por cliente e por
+    processo): `/centrais/{id}` + `/centrais/{id}/ocorrencias?desde=<maior
+    atualizada_em_radar guardada>` com `limite=500` em páginas. Dados novos
+    aparecem na próxima abertura da Ficha.
+  - **Registrar atualização** (`POST /api/clientes/<id>/radar/ocorrencias/
+    <oid>/atualizacoes`, `{descricao}` até 2000 ou `{id_externo}` pra tentar
+    de novo): mesma permissão de quem opera (`_posso_operar`, perfil
+    visualização não). Grava `radar_atualizacoes_enviadas` com
+    `id_externo = crc-<uuid>` e faz commit ANTES de enviar; o Radar devolve
+    201 (criada) ou 200 (`criada: false`, id já existia — nada muda).
+    Sucesso: marca `enviada_em` e guarda a ocorrência devolvida. Falha: guarda
+    `erro` e responde 502 (fica pendente, "Tentar de novo" reusa o mesmo
+    `id_externo`). Vai pra auditoria (`registrar_acao`, acao
+    `radar_atualizacao`).
+  - **Painel** (`GET /api/admin/radar`, área `config-integracoes`): chave e
+    segredo configurados?, URL do webhook, último evento, contagem por
+    status em 14 dias e IdCentral sem vínculo (de `radar_clientes` sem
+    `cliente_id`, conferindo de novo contra o cadastro).
+  - **Frontend:** `frontend/src/telas/radar/` — `CardRadar` (Visão Geral),
+    `ModalOcorrencias`, `TagsRadar` (cabeçalho da Ficha, ponte
+    `window.montarTagsRadar(container, clienteId)`) e `PainelRadar`
+    (ponte `window.montarPainelRadar(container)`). No Histórico → Detalhado
+    (`ficha-historico.js`, `construirEventosSinteticosRadar`) as ocorrências
+    viram itens de leitura `sintetico-radar-<id>` (externos: fora de
+    "Acontecimentos" e da Timeline); "Ver e comentar" chama
+    `window.abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar)`
+    (`telas/radar/ponte.tsx`), que abre o modal só dessa ocorrência e avisa
+    o Detalhado pra recarregar. Card e tags dividem a
+    mesma busca (`carregarRadar`, uma por cliente de cada vez).
 - **Google Sheets/Drive API** (`planilha_migracao.py`) — geração/leitura da
   planilha de migração por cliente. Reusa a mesma credencial de service
   account do Firebase (`FIREBASE_CREDENTIALS_JSON`), só com escopo próprio.
@@ -789,6 +872,9 @@ aplicação.
   continuam valendo ao lado das criadas na aba Chaves. Quando todos os
   sistemas estiverem com chave da tela, apagar a variável no Render. Sem
   chave ativa em nenhuma das duas origens, a API externa responde 503.
+- `RADAR_API_URL`/`RADAR_API_CHAVE`/`RADAR_WEBHOOK_SEGREDO` (2026-12-14)
+  são opcionais: sem chave a integração com o Radar fica desligada; sem
+  segredo o webhook responde 503. Ver "Radar — sistema do Treinamento".
 - `WOOTRIC_CLIENT_ID`/`WOOTRIC_CLIENT_SECRET` são opcionais, mesmo padrão:
   sem elas, o bloco "Avaliações NPS" da Ficha mostra "não foi possível
   carregar" (ver `wootric_api.py`) — não derruba o resto do app.
@@ -982,6 +1068,9 @@ mudar a escala, alterar só essa variável.
   cancela. Só a leitura do Alembic (`current`, `history`, `heads`, `show`,
   `check`) roda sem a pergunta.
   - **Migração em produção:** `... em_producao alembic upgrade head`.
+    Antes da pergunta, `upgrade`/`downgrade`/`stamp` conferem se as
+    migrações locais são exatamente as da `origin/main`
+    (`scripts/dev/checar_migracoes.py`) e cancelam se não forem.
   - **Qual migração está lá:** `... em_producao alembic current`.
   - **App gravando em produção** (http://127.0.0.1:5000):
     `... em_producao scripts.dev.run_local` (sem o atalho o `run_local` se
@@ -1348,6 +1437,11 @@ de variável (hover, selos).
     tarefa também usam.
   - Ficaram no `equipe.js`: `feedIniciais` (Equipe) e `feedFormatarData`
     (Usuários).
+- **Pontes do Radar (2026-12-14):** `window.montarTagsRadar(container,
+  clienteId)` (cabeçalho da Ficha, `ficha.js`) e
+  `window.montarPainelRadar(container)` (Configurações → Integrações →
+  Radar, `config-integracoes.js`) e `window.abrirOcorrenciaRadar(clienteId,
+  ocorrenciaId, aoMudar)` (Histórico → Detalhado, `ficha-historico.js`).
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
   linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio, csm, vendedor })`
   (`crm.js`; cliques do Dashboard CRM: abre CRM → Clientes filtrada; tudo

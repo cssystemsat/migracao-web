@@ -11,7 +11,7 @@ Ordem: aplicar ANTES do código novo subir. O código antigo ignora as
 colunas; o novo sem elas quebra toda leitura de migração.
 
 Revision ID: b7e3c9a1d5f2
-Revises: a9d3f5b7c2e1
+Revises: b8e4c2a6f3d9
 Create Date: 2026-12-14 00:00:00.000000
 
 """
@@ -22,7 +22,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'b7e3c9a1d5f2'
-down_revision: Union[str, Sequence[str], None] = 'a9d3f5b7c2e1'
+down_revision: Union[str, Sequence[str], None] = 'b8e4c2a6f3d9'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

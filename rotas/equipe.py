@@ -469,6 +469,16 @@ def listar_comentarios_tarefa(tarefa_id):
     return jsonify(ok=True, comentarios=[_comentario_com_permissoes(c) for c in tarefa_comentarios_sql.listar(tarefa_id)])
 
 
+@bp.route("/api/tarefas/<int:tarefa_id>/historico", methods=["GET"])
+def historico_tarefa(tarefa_id):
+    """Histórico completo da tarefa (seção do modal de detalhes, 2026-12-14);
+    o Detalhado da Ficha mostra só um resumo por tarefa."""
+    _, erro = _tarefa_visivel_ou_erro(tarefa_id)
+    if erro:
+        return erro
+    return jsonify(ok=True, itens=tarefas_sql.listar_historico_tarefa(tarefa_id))
+
+
 @bp.route("/api/tarefas/<int:tarefa_id>/comentarios", methods=["POST"])
 @requer_operador
 def criar_comentario_tarefa(tarefa_id):

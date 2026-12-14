@@ -13,6 +13,27 @@
       ]
     },
     {
+      "id": "2026-12-14-ordenacao-implantacao-data-entrada-crm",
+      "data": "2026-12-14",
+      "titulo": "Ordenar todas as colunas da Implantação e Data de entrada no CRM",
+      "itens": [
+        "Implantação (modo Lista): agora dá para ordenar por qualquer coluna clicando no título. 1º clique ordena crescente, 2º decrescente e 3º volta à ordem padrão (última ação).",
+        "CRM → Clientes: nova coluna \"Data de entrada\", que também pode ser ordenada pelo título."
+      ]
+    },
+    {
+      "id": "2026-12-14-radar-treinamento-historico-tarefa",
+      "data": "2026-12-14",
+      "titulo": "Radar do Treinamento na Ficha e histórico completo da tarefa",
+      "itens": [
+        "Avisos do Treinamento (Radar): quando o Treinamento marca um cliente como suspenso na trilha de treinamento, com risco de churn, ou retira esses alertas, isso entra no Histórico da Ficha (setor Treinamento) e você recebe uma notificação no sininho, se for o CSM do cliente (ou o implantador, enquanto ele não foi implantado). Esses avisos não contam como última ação do cliente.",
+        "No cabeçalho da Ficha aparecem as tags \"Suspenso no treinamento\" e \"Risco de churn (Treinamento)\" enquanto valerem; somem sozinhas quando o Treinamento encerrar.",
+        "Ocorrências do Treinamento: novo card \"Ocorrências do Radar\" na Visão Geral, e cada ocorrência também aparece no Histórico → Detalhado. Em \"Ver todas\" ou \"Ver e comentar\" você vê as atualizações e pode registrar uma atualização, que vai direto para o Radar.",
+        "Para aparecer, o cliente precisa ter o Código IdCentral preenchido no cadastro.",
+        "Tarefas: no Histórico → Detalhado da Ficha, cada tarefa agora ocupa uma linha só (quando foi criada e o último passo). O passo a passo completo (quem criou, editou, concluiu, reabriu…) fica na nova seção \"Histórico da tarefa\", nos detalhes da tarefa."
+      ]
+    },
+    {
       "id": "2026-12-14-icones-sem-depender-do-google",
       "data": "2026-12-14",
       "titulo": "Ícones aparecem em qualquer rede",

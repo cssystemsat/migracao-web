@@ -489,6 +489,17 @@ def listar_chamados_cliente(cliente_id):
     return jsonify(ok=True, abertos=[resumir(c) for c in abertos], concluidos=[resumir(c) for c in concluidos])
 
 
+@bp.route("/api/clientes/<int:cliente_id>/identificacao", methods=["GET"])
+def identificacao_cliente(cliente_id):
+    """IdCentral + nome a partir do id — usado pelo clique de notificação
+    com entidade "cliente" (NPS, avisos do Radar) pra abrir a Ficha, que é
+    aberta por IdCentral."""
+    cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
+    if not cliente:
+        return jsonify(ok=False, error="Cliente não encontrado."), 404
+    return jsonify(ok=True, id=cliente["id"], idcentral=cliente["idcentral"], cliente=cliente.get("cliente", ""))
+
+
 @bp.route("/api/clientes/<int:cliente_id>/wootric", methods=["GET"])
 def listar_avaliacoes_wootric_cliente(cliente_id):
     """Avaliações de NPS (Wootric) do cliente — bloco "Avaliações NPS" da
