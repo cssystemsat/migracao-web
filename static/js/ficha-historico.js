@@ -2276,7 +2276,7 @@ function construirFichaDetalhadoChat(implantacao, barra) {
 
   card._fichaImplantacao = implantacao;
   if (fichaTimelineClienteIdCache === implantacao.id && fichaComentariosClienteId === implantacao.id
-      && fichaTarefasHistClienteId === implantacao.id) {
+      && fichaTarefasHistClienteId === implantacao.id && fichaRadarClienteId === implantacao.id) {
     renderFichaDetalhado(card, implantacao);
   } else {
     carregarFichaDetalhadoChat(implantacao, false, card);
