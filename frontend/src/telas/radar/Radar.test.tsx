@@ -100,3 +100,23 @@ describe("TagsRadar", () => {
     expect(screen.queryByText("Risco de churn (Treinamento)")).toBeNull();
   });
 });
+
+describe("abrirOcorrenciaRadar (Histórico → Detalhado)", () => {
+  it("abre só a ocorrência pedida e avisa quando registra atualização", async () => {
+    const outra = { ...OCORRENCIA, id: "o2", numero: 7, tipo: "Dúvida técnica", atualizacoes: [] };
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+      if (init?.method === "POST") return json(dados({ ocorrencias: [OCORRENCIA, outra] }));
+      return json(dados({ ocorrencias: [OCORRENCIA, outra] }));
+    });
+    const { abrirOcorrenciaRadar } = await import("./ponte");
+    const aoMudar = vi.fn();
+    abrirOcorrenciaRadar(11, "o2", aoMudar);
+    expect(await screen.findByText("Ocorrência do Radar #7")).toBeInTheDocument();
+    expect(screen.queryByText("Falta em aula")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Registrar atualização"), { target: { value: "Ok" } });
+    fireEvent.click(screen.getByText("Enviar ao Radar"));
+    await waitFor(() => expect(aoMudar).toHaveBeenCalled());
+    fireEvent.click(screen.getByLabelText("Fechar"));
+    await waitFor(() => expect(screen.queryByText("Ocorrência do Radar #7")).toBeNull());
+  });
+});

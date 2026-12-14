@@ -503,7 +503,13 @@
   - **Frontend:** `frontend/src/telas/radar/` — `CardRadar` (Visão Geral),
     `ModalOcorrencias`, `TagsRadar` (cabeçalho da Ficha, ponte
     `window.montarTagsRadar(container, clienteId)`) e `PainelRadar`
-    (ponte `window.montarPainelRadar(container)`). Card e tags dividem a
+    (ponte `window.montarPainelRadar(container)`). No Histórico → Detalhado
+    (`ficha-historico.js`, `construirEventosSinteticosRadar`) as ocorrências
+    viram itens de leitura `sintetico-radar-<id>` (externos: fora de
+    "Acontecimentos" e da Timeline); "Ver e comentar" chama
+    `window.abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar)`
+    (`telas/radar/ponte.tsx`), que abre o modal só dessa ocorrência e avisa
+    o Detalhado pra recarregar. Card e tags dividem a
     mesma busca (`carregarRadar`, uma por cliente de cada vez).
 - **Google Sheets/Drive API** (`planilha_migracao.py`) — geração/leitura da
   planilha de migração por cliente. Reusa a mesma credencial de service
@@ -1431,7 +1437,8 @@ de variável (hover, selos).
 - **Pontes do Radar (2026-12-14):** `window.montarTagsRadar(container,
   clienteId)` (cabeçalho da Ficha, `ficha.js`) e
   `window.montarPainelRadar(container)` (Configurações → Integrações →
-  Radar, `config-integracoes.js`).
+  Radar, `config-integracoes.js`) e `window.abrirOcorrenciaRadar(clienteId,
+  ocorrenciaId, aoMudar)` (Histórico → Detalhado, `ficha-historico.js`).
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
   linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio, csm, vendedor })`
   (`crm.js`; cliques do Dashboard CRM: abre CRM → Clientes filtrada; tudo

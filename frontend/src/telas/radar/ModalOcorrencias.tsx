@@ -8,17 +8,23 @@ import type { DadosRadar, EnvioPendente, Ocorrencia } from "./tipos";
 // nova na Ficha). Cada ocorrência: dados, atualizações em linha do tempo e
 // "Registrar atualização" (vai pro Radar). Falha no envio deixa a
 // atualização pendente, com "Tentar de novo" (mesmo id_externo: não duplica).
-export function ModalOcorrenciasRadar({ clienteId, dados, aoMudar, aoFechar }: {
+// `somenteId`: só essa ocorrência (aberta pelo Histórico → Detalhado).
+export function ModalOcorrenciasRadar({ clienteId, dados, aoMudar, aoFechar, somenteId }: {
   clienteId: number;
   dados: DadosRadar;
   aoMudar: (d: DadosRadar) => void;
   aoFechar: () => void;
+  somenteId?: string;
 }) {
+  const lista = somenteId ? dados.ocorrencias.filter((o) => o.id === somenteId) : dados.ocorrencias;
+  const titulo = somenteId
+    ? `Ocorrência do Radar${lista[0]?.numero ? ` #${lista[0].numero}` : ""}`
+    : `Ocorrências do Radar (${dados.ocorrencias.length})`;
   return (
-    <Modal titulo={`Ocorrências do Radar (${dados.ocorrencias.length})`} aoFechar={aoFechar} className="radar-modal"
-      focarCampo={false}>
+    <Modal titulo={titulo} aoFechar={aoFechar} className="radar-modal" focarCampo={!!somenteId}>
       <div className="radar-lista">
-        {dados.ocorrencias.map((o) => (
+        {!lista.length ? <p className="radar-vazio">Essa ocorrência não está mais disponível.</p> : null}
+        {lista.map((o) => (
           <OcorrenciaRadar key={o.id} clienteId={clienteId} ocorrencia={o} dados={dados} aoMudar={aoMudar}
             pendentes={dados.pendentes.filter((p) => p.ocorrencia_id === o.id)} />
         ))}

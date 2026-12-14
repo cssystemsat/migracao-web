@@ -3318,3 +3318,8 @@ Decisões tomadas durante a implementação (confirmadas com a usuária):
 - **Testes em unittest** (padrão do projeto, não pytest) e o teste do chip
   "Treinamento" roda no Vitest carregando as funções reais de filtro do
   `ficha-historico.js`.
+- **Ocorrências do Radar no Histórico → Detalhado** (pedido da usuária,
+  mesmo dia): todas entram como itens de leitura do setor Treinamento, com
+  "Ver e comentar" abrindo o modal da ocorrência pra registrar atualização.
+  Ficam fora da Timeline e de "Acontecimentos", como chamados e NPS: são
+  registros de outro sistema, não acontecimentos do CS.

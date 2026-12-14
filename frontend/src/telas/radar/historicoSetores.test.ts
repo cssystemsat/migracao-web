@@ -30,18 +30,20 @@ function carregar() {
     "let fichaSuporteFiltroCategoria = '';",
     "const FICHA_TIMELINE_SEM_TAG = '__sem_tag__';",
     "function categoriaSuporteDoEvento() { return 'registrado'; }",
-    "function eventoHistoricoExterno() { return false; }",
+    trecho("function eventoHistoricoExterno("),
     trecho("const FICHA_HISTORICO_SETORES = ["),
     trecho("function chaveSetorHistorico("),
     trecho("function setorHistoricoExcluido("),
     trecho("function filtrarFichaDetalhado("),
+    trecho("function construirEventosSinteticosRadar("),
     // Mesmo filtro de setor da Timeline (renderFichaTimelineCaminho).
     "function filtrarTimeline(eventos, excluidos) { return eventos.filter((ev) => !setorHistoricoExcluido(ev.setor, excluidos)); }",
-    "return { excluidos: fichaTimelineSetoresExcluidos, filtrarFichaDetalhado, filtrarTimeline, FICHA_HISTORICO_SETORES };",
+    "return { excluidos: fichaTimelineSetoresExcluidos, filtrarFichaDetalhado, filtrarTimeline, FICHA_HISTORICO_SETORES, construirEventosSinteticosRadar };",
   ].join("\n");
   return new Function(codigo)() as {
     excluidos: Set<string>;
-    filtrarFichaDetalhado: (eventos: Ev[], notas: unknown[]) => { acontecimentos: { eventos: Ev[] } };
+    filtrarFichaDetalhado: (eventos: Ev[], notas: unknown[]) => { tudo: { eventos: Ev[] }; acontecimentos: { eventos: Ev[] } };
+    construirEventosSinteticosRadar: (ocorrencias: unknown[], clienteId: number) => (Ev & { radar: unknown })[];
     filtrarTimeline: (eventos: Ev[], excluidos: Set<string>) => Ev[];
     FICHA_HISTORICO_SETORES: [string, string, string[]][];
   };
@@ -74,5 +76,22 @@ describe("chip Treinamento do Histórico", () => {
     f.excluidos.add("treinamento");
     expect(f.filtrarTimeline(EVENTOS, f.excluidos).map((e) => e.titulo)).toEqual(["Ligação"]);
     expect(f.filtrarFichaDetalhado(EVENTOS, []).acontecimentos.eventos.map((e) => e.titulo)).toEqual(["Ligação"]);
+  });
+
+  it("ocorrências do Radar entram em Tudo e no chip Treinamento, não em Acontecimentos", () => {
+    const f = carregar();
+    const ocorrencias = f.construirEventosSinteticosRadar([
+      { id: "o1", numero: 42, tipo: "Falta em aula", descricao: "Faltou", dataOcorrencia: "2026-12-10",
+        responsavel: "Treinador", atualizacoes: [{ descricao: "x" }] },
+    ], 7);
+    expect(ocorrencias[0]).toMatchObject({
+      setor: "Treinamento", titulo: "Ocorrência do Radar #42: Falta em aula", data: "2026-12-10",
+      descricao: "Faltou — 1 atualização", radar: { clienteId: 7, ocorrenciaId: "o1" },
+    });
+    const todos = EVENTOS.concat(ocorrencias);
+    expect(f.filtrarFichaDetalhado(todos, []).tudo.eventos).toHaveLength(4);
+    expect(f.filtrarFichaDetalhado(todos, []).acontecimentos.eventos).toHaveLength(3);
+    f.excluidos.add("treinamento");
+    expect(f.filtrarFichaDetalhado(todos, []).tudo.eventos.map((e) => e.titulo)).toEqual(["Ligação"]);
   });
 });

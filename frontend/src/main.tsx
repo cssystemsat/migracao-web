@@ -41,6 +41,7 @@ declare global {
     montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
     montarTagsRadar?: (container: Element, clienteId: number) => Promise<void>;
     montarPainelRadar?: MontarTela;
+    abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
   }
 }
 
@@ -134,6 +135,12 @@ window.montarTagsRadar = async (container, clienteId) => {
 window.montarPainelRadar = async (container) => {
   const { montarPainelRadar } = await import("./telas/radar/PainelRadar.montar");
   montarPainelRadar(container);
+};
+
+// Histórico → Detalhado da Ficha: "Ver e comentar" numa ocorrência do Radar.
+window.abrirOcorrenciaRadar = async (clienteId, ocorrenciaId, aoMudar) => {
+  const { abrirOcorrenciaRadar } = await import("./telas/radar/ponte");
+  abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar);
 };
 
 window.ilhasReactProntas = true;

@@ -1739,6 +1739,11 @@ flag nem registra churn — quem decide é o CSM.
   atualização fica guardada como "Não chegou ao Radar", com **"Tentar de
   novo"** (não duplica lá). As ocorrências novas aparecem ao abrir a Ficha
   de novo (a busca no Radar roda em segundo plano).
+- **Ocorrências no Histórico → Detalhado:** toda ocorrência do Radar entra
+  no Detalhado (em "Tudo" e no chip Treinamento; não na Timeline nem em
+  "Acontecimentos"), na data da ocorrência, com tipo, descrição e quantas
+  atualizações tem. "Ver e comentar" abre o modal só daquela ocorrência,
+  com as atualizações e o "Registrar atualização" (mesma regra do card).
 - **Nunca cria cliente:** IdCentral do Radar sem cliente com esse Código
   IdCentral fica "sem vínculo" (lista em Configurações → Integrações →
   Radar). Preenchido o Código IdCentral, os próximos avisos já vinculam.

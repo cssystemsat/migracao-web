@@ -1179,6 +1179,63 @@ window.addEventListener("tarefas:mudou", () => {
   }
 });
 
+// --- Ocorrências do Radar (Treinamento) no Detalhado (2026-12-14) ---
+// Lidas de /api/clientes/<id>/radar (cópia local no nosso banco; a busca no
+// Radar roda em segundo plano no servidor). Itens de leitura, setor
+// Treinamento: entram em "Tudo" e no chip Treinamento, não na Timeline nem
+// em "Acontecimentos". "Ver e comentar" abre o modal React da ocorrência
+// (window.abrirOcorrenciaRadar), onde se registra atualização que vai pro Radar.
+let fichaRadarClienteId = null;
+let fichaRadarOcorrencias = [];
+let fichaRadarErro = false;
+
+async function obterFichaRadarOcorrencias(clienteId, forcarRecarga) {
+  if (!forcarRecarga && fichaRadarClienteId === clienteId) return fichaRadarOcorrencias;
+  try {
+    const data = await parseJsonResponse(await fetch(`/api/clientes/${encodeURIComponent(clienteId)}/radar`));
+    if (!data.ok) throw new Error(data.error || "");
+    fichaRadarOcorrencias = data.ocorrencias || [];
+    fichaRadarErro = false;
+  } catch (_) {
+    fichaRadarOcorrencias = [];
+    fichaRadarErro = true;
+  }
+  fichaRadarClienteId = clienteId;
+  return fichaRadarOcorrencias;
+}
+
+function construirEventosSinteticosRadar(ocorrencias, clienteId) {
+  return (ocorrencias || []).map((o) => {
+    const qtd = (o.atualizacoes || []).length;
+    return {
+      id: `sintetico-radar-${o.id}`,
+      setor: "Treinamento",
+      tag: "Treinamento",
+      titulo: `Ocorrência do Radar${o.numero ? ` #${o.numero}` : ""}: ${o.tipo || "sem tipo"}`,
+      descricao: [o.descricao, qtd ? `${qtd} atualizaç${qtd === 1 ? "ão" : "ões"}` : ""].filter(Boolean).join(" — "),
+      data: String(o.dataOcorrencia || o.criadaEm || "").slice(0, 10),
+      responsavel: o.responsavel || "",
+      sintetico: true,
+      sinteticoRotulo: "importada do Radar",
+      radar: { clienteId, ocorrenciaId: o.id },
+    };
+  });
+}
+
+function abrirOcorrenciaRadarDoHistorico(clienteId, ocorrenciaId) {
+  quandoIlhasReactProntas(() => window.abrirOcorrenciaRadar?.(clienteId, ocorrenciaId, () => {
+    // Registrou atualização: recarrega as ocorrências do Detalhado aberto.
+    fichaRadarClienteId = null;
+    const card = document.querySelector(".ficha-detalhado-card");
+    if (card && card.isConnected && card._fichaImplantacao) {
+      const impl = card._fichaImplantacao;
+      obterFichaRadarOcorrencias(impl.id, true).then(() => {
+        if (card.isConnected) renderFichaDetalhado(card, impl);
+      });
+    }
+  }));
+}
+
 function fichaFlagsAtuais(implantacao) {
   return (implantacao && implantacao.flags) || [];
 }
@@ -1259,6 +1316,19 @@ function construirFichaChatMensagem(ev) {
     }
     alvo.title = alvo.title || nome;
     linha1.appendChild(alvo);
+  }
+  if (ev.radar) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ficha-chat-mensagem-tarefa-link";
+    btn.textContent = "Ver e comentar";
+    btn.title = "Abrir a ocorrência do Radar (atualizações e registrar atualização)";
+    const { clienteId, ocorrenciaId } = ev.radar;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      abrirOcorrenciaRadarDoHistorico(clienteId, ocorrenciaId);
+    });
+    linha1.appendChild(btn);
   }
   if (ev.editado_em) {
     const ed = document.createElement("span");
@@ -1688,11 +1758,11 @@ function podeOperarFicha() {
   return document.body.dataset.usuarioPerfil !== "visualizacao";
 }
 
-// Chamado/atendimento do SSXDesk e avaliação da Wootric: entram em "Tudo" e
+// Chamado/atendimento do SSXDesk, avaliação da Wootric e ocorrência do Radar: entram em "Tudo" e
 // nos chips, nunca em "Acontecimentos".
 function eventoHistoricoExterno(ev) {
   const id = String(ev.id || "");
-  return id.startsWith("sintetico-chamado-") || id.startsWith("sintetico-wootric-");
+  return id.startsWith("sintetico-chamado-") || id.startsWith("sintetico-wootric-") || id.startsWith("sintetico-radar-");
 }
 
 function categoriaSuporteDoEvento(ev) {
@@ -1740,6 +1810,10 @@ function avisosFichaDetalhado(implantacao) {
       && fichaTarefasHistClienteId === implantacao.id && fichaTarefasHistErro) {
     avisos.push("Não foi possível carregar as tarefas do cliente. Clique em Atualizar para tentar de novo.");
   }
+  if (fichaDetalhadoFiltro === "tudo" && !fichaTimelineSetoresExcluidos.has("treinamento")
+      && fichaRadarClienteId === implantacao.id && fichaRadarErro) {
+    avisos.push("Não foi possível carregar as ocorrências do Radar. Clique em Atualizar para tentar de novo.");
+  }
   if (mostraWootric && fichaWootricClienteId === implantacao.id && fichaWootricAtual === "erro") {
     avisos.push("Não foi possível carregar as avaliações da Wootric. Os acontecimentos NPS registrados continuam disponíveis.");
   }
@@ -1752,7 +1826,8 @@ function renderFichaDetalhado(card, implantacao) {
     fichaTimelineClienteIdCache === implantacao.id ? fichaTimelineEventosCache : [], migracoes,
     fichaChamadosConcluidosAtuais(implantacao.id), fichaWootricAtuaisValidas(implantacao.id),
     fichaFlagsAtuais(implantacao)
-  ).concat(construirEventosSinteticosTarefas(fichaTarefasHistClienteId === implantacao.id ? fichaTarefasHistCache : [], implantacao.id));
+  ).concat(construirEventosSinteticosTarefas(fichaTarefasHistClienteId === implantacao.id ? fichaTarefasHistCache : [], implantacao.id))
+    .concat(construirEventosSinteticosRadar(fichaRadarClienteId === implantacao.id ? fichaRadarOcorrencias : [], implantacao.id));
   const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
   const porTipo = filtrarFichaDetalhado(eventos, notas);
 
@@ -1794,6 +1869,7 @@ async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
       obterFichaTimelineEventos(implantacao.id, forcarRecarga),
       obterFichaComentarios(implantacao.id, forcarRecarga),
       obterFichaTarefasHistorico(implantacao.id, forcarRecarga),
+      obterFichaRadarOcorrencias(implantacao.id, forcarRecarga),
     ]);
     renderFichaDetalhado(card, implantacao);
   } catch (err) {
