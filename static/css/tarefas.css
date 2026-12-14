@@ -206,7 +206,7 @@ span.tarefa-card-cliente { color: inherit; cursor: default; }
 
 /* Campo de prazo padrão (CampoPrazo.tsx): atalhos Hoje/Amanhã/Sexta + data.
    Fica aqui (não em meu-painel.css) para valer em toda tela com tarefa. */
-.campo-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.campo-prazo, .campo-prazo-atalhos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .campo-prazo input[type="date"] { width: auto; height: 28px; }
 .campo-prazo-atalho {
   display: inline-flex; align-items: center; gap: var(--esp-1); height: 28px; padding: 0 var(--esp-3);

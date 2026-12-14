@@ -130,6 +130,47 @@ export async function moverTarefa(tarefa: Tarefa, destino: EstadoTarefa, aoMudar
   return true;
 }
 
+// Concluir em um clique (checkbox do Meu painel, 2026-12-14): encerra como
+// "concluída" sem abrir o modal de desfecho e mostra "Desfazer" (reabre).
+// Cancelar continua pelo modal da tarefa, que pede o motivo.
+export async function concluirRapido(tarefa: Tarefa, opcoes: Pick<OpcoesFinalizar, "antesDeAvisar"> = {}) {
+  const fim: Finalizacao = { resultado: "concluida", descricao: "" };
+  try {
+    await concluirTarefa(tarefa.id, fim);
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  await opcoes.antesDeAvisar?.(fim);
+  depoisDeMudar();
+  mostrarAviso(`Tarefa concluída: ${tarefa.titulo}`, "info", {
+    rotulo: "Desfazer", aoClicar: () => { void reabrir(tarefa); },
+  });
+  return true;
+}
+
+// Mesmo prazo para várias tarefas ("Mover todas para…" das Atrasadas):
+// um PUT por tarefa e um único "tarefas:mudou" no fim. Devolve quantas mudaram.
+export async function mudarPrazoEmLote(tarefas: Tarefa[], dataLimite: string, aoMudar?: () => void) {
+  let ok = 0;
+  let falha = "";
+  for (const t of tarefas) {
+    if (t.data_limite === dataLimite) continue;
+    try {
+      await editarTarefa(t.id, {
+        titulo: t.titulo, descricao: t.descricao, data_limite: dataLimite,
+        responsavel_id: t.responsavel_id, cliente_id: t.cliente_id ?? "",
+      });
+      ok += 1;
+    } catch (e) {
+      falha = mensagem(e);
+    }
+  }
+  if (ok) depoisDeMudar(aoMudar);
+  if (falha) mostrarAviso(`${ok} de ${tarefas.length} movidas. Erro: ${falha}`, "erro");
+  return ok;
+}
+
 // Muda só o prazo (menu "Hoje / Amanhã / Escolher data" do Meu painel). Usa
 // o PUT normal da tarefa com os outros campos como estão (sem `publica`, que
 // fica como está).

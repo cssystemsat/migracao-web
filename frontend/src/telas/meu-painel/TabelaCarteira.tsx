@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { BotaoContato } from "../contatos/BotaoContato";
-import { abrirDetalhesTarefa, abrirModalTarefa, finalizarTarefa } from "../../tarefas/acoes";
+import { abrirDetalhesTarefa, abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { MenuPrazo } from "../../tarefas/MenuPrazo";
 import { TarefaCard } from "../../tarefas/TarefaCard";
 import type { Tarefa } from "../../tarefas/tipos";
@@ -115,7 +115,7 @@ function Detalhe({ linha: l, tarefas, hoje, aoMudar }: { linha: LinhaCarteira; t
           {tarefas.map((t) => (
             <li key={t.id} className="carteira-tarefa">
               <TarefaCard tarefa={t} compacto mostrarCheckbox hoje={hoje}
-                onAlternar={(x) => finalizarTarefa(x, "concluida", undefined, { focarBotao: true })}
+                onAlternar={(x) => { void concluirRapido(x); }}
                 onAbrir={(x) => abrirDetalhesTarefa(x)} />
               <MenuPrazo tarefa={t} hoje={hoje} />
             </li>

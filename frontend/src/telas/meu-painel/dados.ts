@@ -41,6 +41,7 @@ export type Contadores = {
   contato_em_dia_pct: number | null;
   health_medio: { score: number; cor: "verde" | "ambar" | "vermelho" } | null;
   health_vermelho: number;
+  health_faixas?: { verde: number; ambar: number; vermelho: number };
   queda_urs: number;
 };
 
@@ -129,7 +130,15 @@ export function passaFiltro(l: LinhaCarteira, f: Filtro | null) {
   return !!l.churn_pendente;
 }
 
-export const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+// Pede atenção por algo que não é tarefa (contato vencido, flag, health,
+// URs, pendência de churn): as mesmas regras dos filtros da faixa, sem o de
+// tarefas. Usado no "Também pedem atenção" da Semana (2026-12-14).
+const FILTROS_SEM_TAREFA: Filtro[] = ["flags", "contato", "health", "urs", "pendencias"];
+export function atencaoForaDeTarefa(l: LinhaCarteira) {
+  return l.atencao && FILTROS_SEM_TAREFA.some((f) => passaFiltro(l, f));
+}
+
+export const normalizar =(s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // "Precisa de atenção" (padrão, no máximo 10) ou a carteira completa.
 export type Visao = "atencao" | "completa";

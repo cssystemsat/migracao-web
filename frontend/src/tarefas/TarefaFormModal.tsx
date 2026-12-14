@@ -134,7 +134,7 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
           <Segmentado opcoes={OPCOES_URGENCIA} valor={urgencia} aoMudar={setUrgencia} rotulo="Urgência" />
         </div>
         <div className="campo-migracao">
-          <label htmlFor={`${id}-data_limite`}>Prazo</label>
+          <span>Prazo</span>
           <CampoPrazo id={`${id}-data_limite`} valor={prazo} hoje={hoje} invalido={!!erros.data_limite}
             descritoPor={erros.data_limite ? `${id}-data_limite-erro` : undefined}
             aoMudar={(v) => { setPrazo(v); limpar("data_limite"); }} />
