@@ -25,6 +25,17 @@ type Janela =
   | { tipo: "adicionar" | "pendencias" | "relatorio" };
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
+
+declare global {
+  interface Window { invalidarCacheFichaTimeline?: (clienteId: unknown) => void }
+}
+
+// A Ficha (ficha-historico.js) guarda em memória a Timeline do último cliente
+// aberto. Toda ação do kanban pode gerar acontecimento lá: limpa esse cache
+// pra Ficha buscar de novo e mostrar o evento na hora.
+function limparTimelineDaFicha(...ids: (number | null | undefined)[]) {
+  for (const id of ids) if (id != null) window.invalidarCacheFichaTimeline?.(id);
+}
 const MARGEM_INFERIOR = 16;
 
 // O kanban (ou a lista) ocupa a altura livre até o fim da janela. A página
@@ -87,6 +98,7 @@ export function TelaAppPersonalizado() {
     });
     if (!r.ok) throw new Error(r.error || "Falha ao salvar.");
     trocarGrupo(r.cards || []);
+    limparTimelineDaFicha(card.cliente_id, mudancas.cliente_id as number | undefined);
   }, [trocarGrupo]);
 
   const mover = useCallback(async (card: Card, stage: string) => {
@@ -95,6 +107,7 @@ export function TelaAppPersonalizado() {
       method: "POST", headers: JSON_HEADERS, body: JSON.stringify({ stage }),
     });
     aplicarLista(r);
+    limparTimelineDaFicha(card.cliente_id);
   }, [aplicarLista]);
 
   const acoes: AcoesCard = useMemo(() => ({
@@ -118,7 +131,8 @@ export function TelaAppPersonalizado() {
     excluir: (card) => {
       const quais = card.plataforma ? `o card ${rotuloPlataforma(card.plataforma)} de ${card.empresa}` : `o card de ${card.empresa}`;
       if (!window.confirm(`Excluir ${quais}? Isso não pode ser desfeito.`)) return;
-      api<Lista>(`/api/app-personalizado/cards/${card.id}`, { method: "DELETE" }).then(aplicarLista).catch(mostrarErro);
+      api<Lista>(`/api/app-personalizado/cards/${card.id}`, { method: "DELETE" })
+        .then((r) => { aplicarLista(r); limparTimelineDaFicha(card.cliente_id); }).catch(mostrarErro);
     },
   }), [salvar, aplicarLista]);
 
@@ -246,6 +260,7 @@ export function TelaAppPersonalizado() {
       {janela?.tipo === "adicionar" && (
         <ModalAdicionar aoFechar={fechar} aoCriar={(card) => {
           setLista((l) => l && { ...l, cards: [...l.cards, card] });
+          limparTimelineDaFicha(card.cliente_id);
           api<Lista>("/api/app-personalizado").then(aplicarLista).catch(mostrarErro);
           fechar();
         }} />

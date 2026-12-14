@@ -2,6 +2,14 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-app-personalizado-timeline-na-hora",
+      "data": "2026-12-14",
+      "titulo": "App Personalizado: Timeline atualizada na hora",
+      "itens": [
+        "O que muda no kanban do App Personalizado (card criado, mudança de coluna, chave virada, publicado, recusado, ligado ou excluído) agora aparece na hora na Timeline da Ficha do cliente, sem precisar recarregar a página."
+      ]
+    },
+    {
       "id": "2026-12-14-urgencia-tarefa-carteira-paginada",
       "data": "2026-12-14",
       "titulo": "Urgência nas tarefas, prazo com atalhos e Carteira em tabela única",
