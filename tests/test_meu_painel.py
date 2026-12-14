@@ -92,6 +92,84 @@ class FilaTest(unittest.TestCase):
         self.assertEqual(mp.fila_fazer_hoje({**EU, "perfil": "adm"}, hoje=HOJE), [])
 
 
+    def test_carteira_quem_entra(self):
+        with self.S() as s:
+            s.add_all([
+                Cliente(idcentral="e", cliente="Implanto", responsavel_usuario_id="u2", implantador_usuario_id="u1"),
+                Cliente(idcentral="f", cliente="Já implantado", responsavel_usuario_id="u2",
+                        implantador_usuario_id="u1", implantado=True),
+                ClienteChurn(cliente_id=self.ids["d"], data_saida=HOJE.isoformat()),
+            ])
+            s.commit()
+        r = mp.carteira(EU, hoje=HOJE)
+        por_nome = {l["cliente"]: l for l in r["clientes"]}
+        self.assertEqual(sorted(por_nome), ["Cancelado meu", "Implanto", "Meu por id", "Meu por nome"])
+        self.assertEqual(por_nome["Implanto"]["papeis"], ["implantador"])
+        # cancelado só pela pendência de churn, sem contato
+        self.assertTrue(por_nome["Cancelado meu"]["cancelado"])
+        self.assertEqual(por_nome["Cancelado meu"]["churn_pendente"], "motivo e boleto")
+        self.assertIsNone(por_nome["Cancelado meu"]["contato"])
+        self.assertEqual(r["contadores"]["pendencias"], 1)
+
+    def test_carteira_tarefas_flag_contato(self):
+        self._tarefa("Atrasada", HOJE - timedelta(days=4), cliente="a")
+        self._tarefa("Longe", HOJE + timedelta(days=40), cliente="a")
+        self._tarefa("Sem prazo", None, cliente="a")
+        self._tarefa("Sem cliente", HOJE)
+        self._tarefa("Cliente do Beto", HOJE + timedelta(days=1), cliente="c")
+        self._tarefa("De outro", HOJE, resp="u2", cliente="a")
+        self._flag("b", 3)
+        r = mp.carteira(EU, hoje=HOJE)
+        a = next(l for l in r["clientes"] if l["idcentral"] == "a")
+        self.assertEqual(a["tarefas"], {"abertas": 3, "atrasadas": 1, "atraso_dias": 4, "vencem_hoje": 0,
+                                        "proxima": (HOJE + timedelta(days=40)).isoformat()})
+        b = next(l for l in r["clientes"] if l["idcentral"] == "b")
+        self.assertEqual((b["flag"]["nivel"], b["flag"]["dias"]), ("red", 3))
+        self.assertTrue(a["contato_vencido"])  # nunca contatado
+        self.assertLessEqual({"tarefas_hoje": 2, "tarefas_atrasadas": 1, "flags": 1, "sem_contato": 3,
+                              "pendencias": 0, "contato_em_dia_pct": 0.0, "health_medio": None,
+                              "queda_urs": 0}.items(), r["contadores"].items())
+        self.assertTrue(a["atencao"] and b["atencao"])
+        # tarefa atrasada 20 + contato nunca 25; flag vermelha 25 + contato 25
+        self.assertEqual((a["urgencia"], b["urgencia"]), (45, 50))
+
+    def test_health_so_com_fator_alem_de_flags(self):
+        with self.S() as s:
+            s.add_all([
+                ClienteHealthRegistro(cliente_id=self.ids["a"], data=HOJE, origem="sistema", score=100, fase="onboarding",
+                                      fatores=[{"chave": "flags", "sem_dados": False, "desconto": 0},
+                                               {"chave": "consumo", "sem_dados": True, "desconto": 0}]),
+                ClienteHealthRegistro(cliente_id=self.ids["b"], data=HOJE, origem="sistema", score=30, fase="onboarding",
+                                      fatores=[{"chave": "flags", "sem_dados": False, "desconto": 0},
+                                               {"chave": "consumo", "sem_dados": False, "desconto": 70}]),
+            ])
+            s.commit()
+        r = mp.carteira(EU, hoje=HOJE)
+        por = {l["idcentral"]: l for l in r["clientes"]}
+        self.assertIsNone(por["a"]["health"])  # 100 por falta de dado -> sem score
+        self.assertEqual(por["b"]["health"], {"score": 30, "cor": "vermelho"})
+        self.assertEqual(r["contadores"]["health_medio"]["score"], 30)
+        self.assertEqual(r["contadores"]["health_vermelho"], 1)
+
+    def test_precisa_atencao(self):
+        sem = {"tarefas": {"atrasadas": 0, "vencem_hoje": 0}, "flag": None, "churn_pendente": "",
+               "health": {"score": 80, "cor": "verde"}, "urs_pct": -4.9, "contato_vencido": False}
+        self.assertFalse(mp.precisa_atencao(sem))
+        self.assertTrue(mp.precisa_atencao({**sem, "urs_pct": -5.0}))
+        self.assertTrue(mp.precisa_atencao({**sem, "tarefas": {"atrasadas": 0, "vencem_hoje": 1}}))
+        self.assertTrue(mp.precisa_atencao({**sem, "health": {"score": 20, "cor": "vermelho"}}))
+        self.assertTrue(mp.precisa_atencao({**sem, "contato_vencido": True}))
+
+    def test_urgencia_black_flag_nao_soma_contato_urs_health(self):
+        base = {"tarefas": {"atrasadas": 1}, "churn_pendente": "", "contato": {"dias": None, "prazo": 10},
+                "contato_vencido": True, "urs_pct": -30.0, "health": {"score": 20, "cor": "vermelho"}}
+        self.assertEqual(mp.urgencia_carteira({**base, "flag": None}), 75)
+        self.assertEqual(mp.urgencia_carteira({**base, "flag": {"nivel": "black"}}), 45)
+        self.assertEqual(mp.urgencia_carteira({**base, "flag": {"nivel": "red"}}), 100)
+        # queda abaixo de 5% não conta
+        self.assertEqual(mp.urgencia_carteira({**base, "flag": None, "urs_pct": -4.0, "health": None}), 45)
+
+
 class HealthCarteiraTest(unittest.TestCase):
     def setUp(self):
         self.engine = create_engine("sqlite:///:memory:", future=True)

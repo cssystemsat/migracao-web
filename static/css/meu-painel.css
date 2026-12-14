@@ -93,3 +93,126 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
 .health-painel-selo.verde { color: var(--verde); background: color-mix(in srgb, var(--verde) 14%, transparent); }
 .health-painel-selo.ambar { color: var(--amarelo); background: color-mix(in srgb, var(--amarelo) 14%, transparent); }
 .health-painel-selo.vermelho { color: var(--vermelho); background: color-mix(in srgb, var(--vermelho) 14%, transparent); }
+
+/* Minha carteira (2026-12-14, TelaMeuPainel.tsx / TabelaCarteira.tsx), na
+   Tabela padrão (.tabela de base.css). Padrão "Precisa de atenção" (até 10);
+   "Ver carteira completa" mostra todos, os sem exceção discretos no fim.
+   Colunas de dados com largura fixa; Cliente e Atenção dividem o resto. */
+
+/* Faixa fina de indicadores: uma linha, com divisórias. */
+.carteira-faixa {
+  display: flex; align-items: stretch; background: var(--painel); border: 1px solid var(--cinza-200);
+  border-radius: var(--radius-lg); overflow-x: auto;
+}
+.carteira-faixa-item {
+  flex: 1 1 0; min-width: 130px; display: flex; align-items: baseline; gap: var(--esp-2); flex-wrap: wrap;
+  padding: var(--esp-2) var(--esp-4); background: none; border: 0; border-left: 1px solid var(--cinza-200);
+  cursor: pointer; text-align: left; color: var(--cinza-900);
+}
+.carteira-faixa-item:first-child { border-left: 0; }
+.carteira-faixa-item:hover { background: var(--cinza-50, var(--cinza-100)); }
+.carteira-faixa-item.ativo { background: var(--cinza-100); box-shadow: inset 0 -2px 0 var(--azul); }
+.carteira-faixa-valor { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.carteira-faixa-rotulo { font-size: 12px; color: var(--cinza-500); white-space: nowrap; }
+.carteira-faixa-extra { font-size: 11px; font-weight: 600; padding: 0 var(--esp-2); border-radius: 10px;
+  background: var(--nivel-urgente-bg); color: var(--nivel-urgente-tx); white-space: nowrap; }
+.carteira-faixa-valor.cor-vermelho { color: var(--nivel-urgente-tx); }
+.carteira-faixa-valor.cor-ambar { color: var(--nivel-prioridade-tx); }
+.carteira-faixa-valor.cor-verde { color: #157347; }
+
+.carteira-total { font-weight: 400; color: var(--cinza-500); }
+.carteira-ferramentas { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
+.carteira-busca { width: 240px; max-width: 100%; }
+.carteira-filtro-ativo { display: flex; align-items: center; gap: var(--esp-2); margin: 0 0 var(--esp-2); font-size: 13px; color: var(--cinza-500); }
+.carteira-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3);
+  margin-top: var(--esp-3); font-size: 13px; color: var(--cinza-500); }
+
+/* Tabela */
+.carteira-tabela { table-layout: fixed; width: 100%; }
+.carteira-tabela .tabela-col-expandir { width: 32px; }
+.carteira-tabela .carteira-col-contato { width: 128px; }
+.carteira-tabela .carteira-col-health { width: 84px; }
+.carteira-tabela .carteira-col-urs { width: 112px; }
+.carteira-tabela .carteira-col-cliente, .carteira-tabela .carteira-col-atencao { width: auto; }
+.carteira-tabela td { vertical-align: top; }
+.carteira-nome { display: block; max-width: none; white-space: normal; text-align: left; font-weight: 500; overflow-wrap: anywhere; }
+.carteira-tabela thead th { vertical-align: middle; }
+.carteira-fase { display: block; font-size: 11px; color: var(--cinza-500); margin-top: 2px; }
+.carteira-tom { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tom-vermelho { color: var(--nivel-urgente-tx); font-weight: 600; }
+.tom-ambar { color: var(--nivel-prioridade-tx); font-weight: 600; }
+.tom-verde { color: #157347; }
+.tom-neutro { color: var(--cinza-700); }
+.tom-cinza { color: var(--cinza-500); }
+.carteira-health-selo { display: inline-block; min-width: 32px; padding: 0 var(--esp-2); border-radius: 10px; text-align: center;
+  font-size: 12px; font-weight: 600; line-height: 20px; font-variant-numeric: tabular-nums; }
+.carteira-health-selo.cor-vermelho { background: var(--nivel-urgente-bg); color: var(--nivel-urgente-tx); }
+.carteira-health-selo.cor-ambar { background: var(--nivel-prioridade-bg); color: var(--nivel-prioridade-tx); }
+.carteira-health-selo.cor-verde { background: rgba(21, 115, 71, 0.12); color: #157347; }
+
+/* Atenção: selos à esquerda, ações à direita (hover / foco / toque). */
+.carteira-atencao-topo { display: flex; align-items: flex-start; gap: var(--esp-2); }
+.carteira-selos { flex: 1; display: flex; flex-wrap: wrap; gap: var(--esp-1); min-width: 0; }
+.carteira-selo { font-size: 12px; line-height: 20px; padding: 0 var(--esp-2); border-radius: 10px; white-space: nowrap; }
+.carteira-selo.selo-vermelho { background: var(--nivel-urgente-bg); color: var(--nivel-urgente-tx); }
+.carteira-selo.selo-amarelo { background: var(--nivel-prioridade-bg); color: var(--nivel-prioridade-tx); }
+.carteira-selo.selo-preto { background: var(--cinza-900); color: var(--painel); }
+.carteira-selo.selo-neutro { background: var(--nivel-pendencia-bg); color: var(--nivel-pendencia-tx); }
+.carteira-em-dia { font-size: 12px; color: var(--cinza-500); }
+.carteira-acoes { display: flex; align-items: center; gap: var(--esp-2); flex-shrink: 0; visibility: hidden; }
+.carteira-tabela tr:hover .carteira-acoes, .carteira-tabela tr:focus-within .carteira-acoes, .carteira-acoes.fixas { visibility: visible; }
+@media (hover: none) { .carteira-acoes { visibility: visible; } }
+/* A cor da coluna Último contato já mostra o status: sem o ponto no ícone. */
+.carteira-tabela .contato-ponto { display: none; }
+.carteira-form { margin-top: var(--esp-2); max-width: 560px; }
+
+/* Sem exceção (carteira completa): tom discreto. */
+.carteira-tabela tr.carteira-sem-excecao td { color: var(--cinza-500); }
+.carteira-tabela tr.carteira-sem-excecao .carteira-nome { font-weight: 400; color: var(--cinza-700); }
+
+/* Linha expandida */
+.carteira-detalhe { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-1) 0 var(--esp-2); }
+.carteira-tarefas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.carteira-tarefa { display: flex; align-items: center; gap: var(--esp-2); }
+.carteira-tarefa > .tarefa-card { flex: 1; min-width: 0; }
+.carteira-vazio { margin: 0; font-size: 13px; color: var(--cinza-500); }
+.carteira-detalhe-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3); font-size: 13px; color: var(--cinza-700); }
+
+/* Menu de prazo (MenuPrazo.tsx) */
+.menu-prazo { position: relative; }
+.menu-prazo-lista { right: 0; left: auto; min-width: 160px; padding: var(--esp-1); z-index: 30; }
+.menu-prazo-lista input[type="date"] { width: 100%; }
+
+/* Aba Semana (2026-12-14, AbaSemana.tsx): duas colunas — "Hoje" (mais
+   larga) e "Próximos dias"; empilham em tela estreita (Hoje primeiro).
+   Ações da tarefa (Abrir, Prazo) no hover; visíveis no foco e no toque. */
+.semana { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--esp-4); align-items: start; }
+@media (max-width: 1000px) { .semana { grid-template-columns: minmax(0, 1fr); } }
+.semana-hoje { scroll-margin-top: var(--esp-6); }
+.semana-atrasadas { font-weight: 600; color: var(--nivel-urgente-tx); }
+.semana-bloco-atrasadas > .semana-dia-titulo { color: var(--nivel-urgente-tx); }
+.semana-dia + .semana-dia, .semana-recolhivel { margin-top: var(--esp-4); }
+.semana-dia-titulo { margin: 0 0 var(--esp-2); font-size: 13px; font-weight: 600; color: var(--cinza-900); }
+.semana-dia-qtd { font-weight: 400; color: var(--cinza-500); margin-left: var(--esp-1); }
+.semana-recolhivel-botao { display: flex; align-items: center; gap: var(--esp-1); padding: 0; margin-bottom: var(--esp-2);
+  background: none; border: 0; font-size: 13px; font-weight: 600; color: var(--cinza-900); cursor: pointer; }
+.semana-recolhivel-botao .material-symbols-outlined { font-size: 18px; }
+.semana-grupo { padding: var(--esp-1) var(--esp-2); border-radius: var(--radius-md, 8px); scroll-margin: var(--esp-6); }
+.semana-grupo + .semana-grupo { margin-top: var(--esp-2); }
+.semana-grupo.destacado { background: var(--nivel-prioridade-bg); box-shadow: inset 3px 0 0 var(--nivel-prioridade-tx); }
+.semana-grupo-cliente { display: block; margin-bottom: var(--esp-1); padding: 0; background: none; border: 0;
+  font-size: 12px; font-weight: 600; color: var(--cinza-500); text-align: left; cursor: pointer; }
+button.semana-grupo-cliente:hover { color: var(--cinza-900); text-decoration: underline; }
+.semana-grupo-outros { cursor: default; font-weight: 400; }
+.semana-tarefas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-2); }
+.semana-tarefa { display: flex; align-items: center; gap: var(--esp-2); }
+.semana-tarefa > .tarefa-card { flex: 1; min-width: 0; }
+.semana-tarefa.concluindo { opacity: 0.55; transition: opacity 0.3s ease; }
+.semana-tarefa.concluindo .tarefa-card-titulo { text-decoration: line-through; }
+.semana-tarefa-acoes { display: flex; gap: var(--esp-1); flex-shrink: 0; visibility: hidden; }
+.semana-tarefa:hover .semana-tarefa-acoes, .semana-tarefa:focus-within .semana-tarefa-acoes { visibility: visible; }
+@media (hover: none) { .semana-tarefa-acoes { visibility: visible; } }
+
+/* Selo de tarefa da Carteira que abre a Semana */
+.carteira-selo-link { border: 0; cursor: pointer; font: inherit; font-size: 12px; }
+.carteira-selo-link:hover { text-decoration: underline; }

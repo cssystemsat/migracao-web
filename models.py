@@ -1222,13 +1222,17 @@ class UrBase(Base):
 # Timeline nem no Histórico da Ficha.
 
 class ContatoAtivo(Base):
-    """Um "falei com o cliente hoje": no máximo um por cliente por dia (dia
-    local America/Sao_Paulo). Registrar de novo no mesmo dia só atualiza a
-    nota/quem registrou."""
+    """Um contato registrado com o cliente: no máximo um por PESSOA por
+    cliente por dia (dia local America/Sao_Paulo) — desde 2026-12-14; antes
+    era um por cliente por dia. Registrar de novo no mesmo dia, pela mesma
+    pessoa, atualiza o registro dela. `resultado` = 'falei' | 'sem_resposta':
+    só 'falei' conta para último contato, status, urgência e cobertura;
+    'sem_resposta' fica só no histórico (tentativa). Importados da planilha
+    (usuario_id NULL) são 'falei'/'ligacao'."""
 
     __tablename__ = "contatos_ativos"
     __table_args__ = (
-        UniqueConstraint("cliente_id", "data", name="uq_contatos_ativos_cliente_data"),
+        UniqueConstraint("cliente_id", "data", "usuario_id", name="uq_contatos_ativos_cliente_data_usuario"),
         Index("ix_contatos_ativos_cliente_data", "cliente_id", text("data DESC")),
         Index("ix_contatos_ativos_data", "data"),
     )
@@ -1242,6 +1246,8 @@ class ContatoAtivo(Base):
     usuario_nome: Mapped[str] = mapped_column(default="", server_default="")
     nota: Mapped[str] = mapped_column(Text, default="", server_default="")
     origem: Mapped[str] = mapped_column(default="app", server_default="app")  # 'app' | 'importado_planilha'
+    canal: Mapped[str] = mapped_column(default="ligacao", server_default="ligacao")  # ligacao | whatsapp | email | reuniao
+    resultado: Mapped[str] = mapped_column(default="falei", server_default="falei")  # falei | sem_resposta
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)
 

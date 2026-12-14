@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, or_, select
 
+import contatos_sql
 import filtros_sql
 from db_sql import obter_sessao_leitura
 from models import Cliente, ClienteChurn, Flag, Tarefa
@@ -157,3 +158,193 @@ def fila_fazer_hoje(usuario, hoje=None):
     with obter_sessao_leitura() as s:
         itens = [item for fonte in FONTES.values() for item in fonte(s, usuario, hoje)]
     return ordenar(itens)
+
+
+# --- Minha carteira (2026-12-14) ---------------------------------------------
+# Lista única do Meu painel: uma linha por cliente da carteira, com os sinais
+# já calculados aqui (o navegador só ordena, filtra e desenha). Substitui a
+# fila "Fazer hoje" e os painéis de contatos, URs e health no Meu painel.
+
+# Pesos da nota de urgência (0–100, soma limitada a 100). Decisão da usuária.
+PESO_TAREFA_ATRASADA = 20
+PESO_FLAG = {"yellow": 10, "red": 25, "black": 25}
+PESO_CONTATO_VENCIDO = 25      # proporcional a dias/prazo, cheio com 2× o prazo
+PESO_QUEDA_URS = 15            # cheio com queda de QUEDA_URS_SATURA % ou mais
+PESO_HEALTH_VERMELHO = 15
+PESO_CHURN_PENDENTE = 10
+QUEDA_URS_MINIMA = 5.0         # % de queda a partir da qual conta (1ª faixa do Health)
+
+
+def _implantador_sou_eu(usuario):
+    uid, nome = usuario["id"], (usuario.get("nome") or "").strip()
+    cond = Cliente.implantador_usuario_id == uid
+    if nome:
+        cond = or_(cond, and_(Cliente.implantador_usuario_id.is_(None), Cliente.implantador_nome == nome))
+    return cond
+
+
+def _sou_csm(cliente, usuario):
+    if cliente.responsavel_usuario_id:
+        return cliente.responsavel_usuario_id == usuario["id"]
+    nome = (usuario.get("nome") or "").strip()
+    return bool(nome) and (cliente.csm_nome or "") == nome
+
+
+def _papeis(cliente, usuario):
+    """Papéis do usuário no cliente: CSM atual sempre; implantador só na fase
+    em que ele é responsável (implantação), a mesma regra do contato ativo
+    (contatos_sql.responsaveis_do_cliente)."""
+    papeis = []
+    if _sou_csm(cliente, usuario):
+        papeis.append("csm")
+    if contatos_sql.grupo_do_cliente(cliente) == "implantacao":
+        uid, nome = usuario["id"], (usuario.get("nome") or "").strip()
+        sou = (cliente.implantador_usuario_id == uid if cliente.implantador_usuario_id
+               else bool(nome) and (cliente.implantador_nome or "") == nome)
+        if sou:
+            papeis.append("implantador")
+    return papeis
+
+
+def urgencia_carteira(linha):
+    """Nota 0–100 do cliente. Regra da Black Flag (decisão da usuária,
+    2026-12-14): com flag preta aberta, contato vencido, queda de URs e health
+    baixo NÃO somam (a flag já representa o problema) — só a flag e a tarefa
+    atrasada. Selos e colunas continuam aparecendo."""
+    nota = 0.0
+    t = linha["tarefas"]
+    if t["atrasadas"]:
+        nota += PESO_TAREFA_ATRASADA
+    flag = linha["flag"]
+    if flag:
+        nota += PESO_FLAG.get(flag["nivel"], 0)
+    if linha["churn_pendente"]:
+        nota += PESO_CHURN_PENDENTE
+    if not (flag and flag["nivel"] == "black"):
+        c = linha["contato"]
+        if c and linha["contato_vencido"]:
+            razao = 2 if c["dias"] is None else min(c["dias"] / c["prazo"], 2)
+            nota += PESO_CONTATO_VENCIDO * razao / 2
+        urs = linha["urs_pct"]
+        if urs is not None and -urs >= QUEDA_URS_MINIMA:
+            nota += PESO_QUEDA_URS * min(-urs / contatos_sql.QUEDA_URS_SATURA, 1)
+        if linha["health"] and linha["health"]["cor"] == "vermelho":
+            nota += PESO_HEALTH_VERMELHO
+    return min(100, round(nota))
+
+
+def precisa_atencao(linha):
+    """"Precisa de atenção" (padrão do Meu painel, 2026-12-14): pelo menos
+    uma exceção — tarefa atrasada ou que vence hoje, flag aberta, churn
+    pendente, Health na faixa vermelha, queda de URs >= QUEDA_URS_MINIMA % ou
+    contato vencido (não adiado)."""
+    t = linha["tarefas"]
+    urs = linha["urs_pct"]
+    return bool(
+        t["atrasadas"] or t["vencem_hoje"] or linha["flag"] or linha["churn_pendente"]
+        or (linha["health"] and linha["health"]["cor"] == "vermelho")
+        or (urs is not None and -urs >= QUEDA_URS_MINIMA)
+        or linha["contato_vencido"])
+
+
+def _resumo_tarefas(tarefas, hoje):
+    prazos = sorted(p for p in (_data(t.data_limite) for t in tarefas) if p)
+    atrasadas = [p for p in prazos if p < hoje]
+    futuras = [p for p in prazos if p >= hoje]
+    return {
+        "abertas": len(tarefas),
+        "atrasadas": len(atrasadas),
+        "atraso_dias": (hoje - atrasadas[0]).days if atrasadas else 0,
+        "vencem_hoje": sum(1 for p in prazos if p == hoje),
+        "proxima": futuras[0].isoformat() if futuras else None,
+    }
+
+
+def carteira(usuario, hoje=None):
+    """-> {clientes: [linha], contadores, hoje}.
+
+    Carteira = clientes ATIVOS em que sou o CSM atual ou o implantador na
+    fase de implantação (pelo id; sem vínculo, pelo nome), mais os meus
+    cancelados com churn incompleto (só para o selo de pendência). Uma
+    leitura por fonte para a lista toda (sem consulta por cliente).
+    Tarefas: TODAS as minhas abertas do cliente (qualquer prazo)."""
+    import health_sql  # health_sql importa este módulo
+    hoje = hoje or hoje_local()
+    hcfg = health_sql.ler_config()
+    with obter_sessao_leitura() as s:
+        candidatos = s.scalars(select(Cliente).where(or_(_meus_clientes(usuario), _implantador_sou_eu(usuario)))).all()
+        churns = {c.cliente_id: c for c in s.scalars(
+            select(ClienteChurn).where(ClienteChurn.cliente_id.in_([c.id for c in candidatos])))} if candidatos else {}
+        clientes = []
+        for c in candidatos:
+            papeis = _papeis(c, usuario)
+            if not papeis:
+                continue
+            churn = churns.get(c.id)
+            faltam = []
+            if churn is not None:
+                faltam = [n for n, f in (("motivo", not churn.motivo_cancelamento),
+                                         ("boleto", churn.boleto_valor is None)) if f]
+                if not faltam or "csm" not in papeis:
+                    continue  # cancelado só entra pela pendência de churn (do CSM)
+            clientes.append((c, papeis, faltam, churn is not None))
+        ids = [c.id for c, *_ in clientes]
+        ativos = [c.id for c, _, _, cancelado in clientes if not cancelado]
+
+        minhas = s.scalars(select(Tarefa).where(Tarefa.responsavel_id == usuario["id"], Tarefa.concluida.is_(False))).all()
+        flags = {}
+        if ids:
+            for f in s.scalars(select(Flag).where(Flag.encerrada_em.is_(None), Flag.cliente_id.in_(ids))):
+                aberta = f.aberta_em.astimezone(FUSO_BR).date() if f.aberta_em.tzinfo else f.aberta_em.date()
+                flags[f.cliente_id] = {"id": f.id, "nivel": f.nivel, "dias": max(0, (hoje - aberta).days)}
+        ccfg = contatos_sql.ler_config(s)
+        ultimos = contatos_sql._ultimos_contatos(s, ate=hoje)
+        adiados = contatos_sql._adiamentos_ativos(s, hoje)
+        urs = contatos_sql._medicoes_urs_por_cliente(s, ativos, hoje)
+        scores = health_sql.ultimos_scores(s, ativos)
+
+    por_cliente = {}
+    for t in minhas:
+        if t.cliente_id:
+            por_cliente.setdefault(t.cliente_id, []).append(t)
+    linhas = []
+    for c, papeis, faltam, cancelado in clientes:
+        contato = None if cancelado else contatos_sql.item_contato(c, ccfg, hoje, ultimos.get(c.id), adiados.get(c.id))
+        vencido = bool(contato) and not contato["adiamento"] and (contato["dias"] is None or contato["dias"] > contato["prazo"])
+        reg = scores.get(c.id)
+        linha = {
+            "cliente_id": c.id, "cliente": c.cliente or "", "idcentral": c.idcentral or "",
+            "grupo": contatos_sql.grupo_do_cliente(c), "papeis": papeis, "cancelado": cancelado,
+            "tarefas": _resumo_tarefas(por_cliente.get(c.id, []), hoje),
+            "flag": flags.get(c.id),
+            "contato": contato, "contato_vencido": vencido,
+            "churn_pendente": " e ".join(faltam),
+            "urs_pct": urs[c.id]["pct"] if c.id in urs else None,
+            "health": ({"score": reg.score, "cor": health_sql.faixa_de_cor(reg.score, hcfg)}
+                       if reg and health_sql.score_tem_dados(reg) else None),
+        }
+        linha["urgencia"] = urgencia_carteira(linha)
+        linha["atencao"] = precisa_atencao(linha)
+        linhas.append(linha)
+    linhas.sort(key=lambda l: l["cliente"].lower())
+
+    ativas = [l for l in linhas if not l["cancelado"]]
+    scores_ok = [l["health"]["score"] for l in ativas if l["health"]]
+    media = int(sum(scores_ok) / len(scores_ok) + 0.5) if scores_ok else None
+    prazos = [_data(t.data_limite) for t in minhas]
+    return {
+        "clientes": linhas,
+        "contadores": {
+            "tarefas_hoje": sum(1 for p in prazos if p and p <= hoje),
+            "tarefas_atrasadas": sum(1 for p in prazos if p and p < hoje),
+            "flags": sum(1 for l in linhas if l["flag"]),
+            "sem_contato": sum(1 for l in linhas if l["contato_vencido"]),
+            "pendencias": sum(1 for l in linhas if l["churn_pendente"]),
+            # mesma métrica "em dia" da tela de Contatos (dias <= prazo), em % da carteira ativa
+            "contato_em_dia_pct": contatos_sql._pct(sum(1 for l in ativas if l["contato"]["em_dia"]), len(ativas)),
+            "health_medio": {"score": media, "cor": health_sql.faixa_de_cor(media, hcfg)} if media is not None else None,
+            "health_vermelho": sum(1 for l in ativas if l["health"] and l["health"]["cor"] == "vermelho"),
+            "queda_urs": sum(1 for l in ativas if l["urs_pct"] is not None and -l["urs_pct"] >= QUEDA_URS_MINIMA),
+        },
+        "hoje": hoje.isoformat(),
+    }

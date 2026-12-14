@@ -2,6 +2,14 @@
 // contatos_sql.py; aqui só filtro, texto e semanas do seletor).
 
 export type Status = "hoje" | "verde" | "amarelo" | "vermelho" | "critico";
+export type Canal = "ligacao" | "whatsapp" | "email" | "reuniao";
+export type Resultado = "falei" | "sem_resposta";
+
+// Um registro de contato (contatos_sql._contato_para_dict).
+export type RegistroContato = {
+  id: number; cliente_id: number; data: string; usuario_id: string | null; usuario_nome: string;
+  nota: string; origem: string; canal: Canal; resultado: Resultado;
+};
 export type Grupo = "implantacao" | "onboarding" | "ongoing";
 
 export type ItemContato = {
@@ -16,12 +24,17 @@ export type ItemContato = {
   ultimo_por: string;
   ultima_nota: string;
   ultima_origem: string | null;
+  // Canal do último contato "falei" (o ícone do botão).
+  ultimo_canal?: Canal | null;
   dias: number | null;
   prazo: number;
   status: Status;
   em_dia: boolean;
   urgencia?: Urgencia;
   adiamento?: Adiamento | null;
+  // Só no estado de um cliente (rotas do cliente): o que é do usuário logado.
+  meu_contato_hoje?: RegistroContato | null;
+  outros_hoje?: { usuario_nome: string; canal: Canal; resultado: Resultado }[];
 };
 
 // Nota de urgência (contatos_sql.urgencia_cliente): fatores só os com dado,

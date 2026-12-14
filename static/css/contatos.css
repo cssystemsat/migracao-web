@@ -35,7 +35,10 @@
 .contato-texto-vermelho { color: var(--vermelho); }
 .contato-texto-critico { color: var(--vermelho); font-weight: 600; }
 
-/* Popover (nota / últimos contatos) */
+/* Contato "falei" hoje: ícone ✓ verde no lugar do canal, sem o ponto. */
+.contato-feito .contato-icone { font-weight: 600; }
+
+/* Popover "Últimos contatos" (chevron da variante completa) */
 .contato-popover {
   position: fixed; z-index: 1200;
   width: 300px; max-width: calc(100vw - 16px);
@@ -47,15 +50,70 @@
 }
 .contato-popover-titulo { font-weight: 600; margin-bottom: var(--esp-2); }
 .contato-popover-texto { margin: 0; color: var(--cinza-700); white-space: pre-wrap; }
-.contato-popover-aviso { margin: var(--esp-2) 0 0; color: var(--cinza-500); font-size: 12px; }
+/* Campo/ações do popover "Adiar" (frontend/src/telas/contatos/Adiar.tsx). */
 .contato-nota-input { width: 100%; box-sizing: border-box; }
 .contato-nota-acoes { display: flex; justify-content: flex-end; gap: var(--esp-2); margin-top: var(--esp-2); }
 .contato-historico-lista { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow-y: auto; }
 .contato-historico-lista li { padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200); }
 .contato-historico-lista li:first-child { border-top: none; padding-top: 0; }
-.contato-historico-topo { display: flex; justify-content: space-between; gap: var(--esp-2); }
-.contato-historico-topo span { color: var(--cinza-500); }
+.contato-historico-topo { display: flex; align-items: center; gap: var(--esp-2); }
+.contato-historico-canal { font-size: 16px; color: var(--cinza-500); }
+.contato-historico-quem { margin-left: auto; color: var(--cinza-500); text-align: right; }
 .contato-historico-nota { margin-top: var(--esp-1); color: var(--cinza-700); white-space: pre-wrap; overflow-wrap: anywhere; }
+.contato-tag-sem-resposta {
+  padding: 0 var(--esp-2); font-size: 11px; line-height: 18px; white-space: nowrap;
+  color: #854d0e; background: #fef3c7; border-radius: 9999px;
+}
+:root[data-theme="dark"] .contato-tag-sem-resposta { color: #fcd34d; background: rgba(251, 191, 36, 0.18); }
+
+/* Modal "Registrar contato" (sobre o .overlay/.modal padrão do base.css).
+   z-index acima do popover e dos painéis. */
+.contato-overlay { z-index: 1300; }
+.contato-modal { width: 420px; max-width: calc(100vw - 32px); }
+.contato-modal-corpo { display: flex; flex-direction: column; gap: var(--esp-4); font-size: 13px; }
+.contato-modal-corpo > * { margin: 0; }
+.contato-campo { display: flex; flex-direction: column; gap: var(--esp-2); margin: 0; padding: 0; border: none; }
+.contato-campo-rotulo { font-weight: 600; color: var(--cinza-900); }
+.contato-opcional { font-weight: 400; color: var(--cinza-500); }
+.contato-modal-info {
+  padding: var(--esp-2) var(--esp-3); color: var(--cinza-700);
+  background: var(--cinza-100); border-radius: 8px;
+}
+.contato-modal-erro { color: var(--vermelho); }
+
+/* Canal: segmentado (4 botões iguais, um marcado). */
+.contato-canais { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--cinza-200); border-radius: 8px; overflow: hidden; }
+.contato-canal {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  width: auto; min-height: 0; margin: 0; padding: var(--esp-2) var(--esp-1);
+  font-size: 12px; color: var(--cinza-700); background: var(--painel);
+  border: none; border-left: 1px solid var(--cinza-200); border-radius: 0; cursor: pointer;
+}
+.contato-canal:first-child { border-left: none; }
+.contato-canal .material-symbols-outlined { font-size: 20px; }
+.contato-canal:hover { background: var(--cinza-100); }
+.contato-canal.ativo { color: var(--brand); background: color-mix(in srgb, var(--brand) 12%, var(--painel)); font-weight: 600; }
+.contato-canal:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: -2px; }
+
+.contato-resultados { display: flex; flex-wrap: wrap; gap: var(--esp-4); }
+.contato-resultados label { display: inline-flex; align-items: center; gap: var(--esp-1); cursor: pointer; }
+.contato-resultados input { margin: 0; }
+
+.contato-datas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.contato-datas button { width: auto; margin: 0; }
+.contato-datas button.ativo { border-color: var(--brand); color: var(--brand); font-weight: 600; }
+.contato-data-input { flex: 1; min-width: 140px; margin: 0; }
+
+.contato-nota-texto { width: 100%; box-sizing: border-box; margin: 0; resize: vertical; font: inherit; }
+.contato-contador { align-self: flex-end; color: var(--cinza-500); font-size: 11px; }
+
+.contato-link-historico {
+  align-self: flex-start; width: auto; min-height: 0; padding: 0; border: none; background: none;
+  color: var(--cinza-500); font-size: 12px; text-decoration: underline; cursor: pointer;
+}
+.contato-link-historico:hover { color: var(--cinza-900); }
+.contato-modal-historico { padding-top: var(--esp-3); border-top: 1px solid var(--cinza-200); }
+.contato-modal-historico .contato-historico-lista { max-height: 220px; }
 
 /* Painel do Dashboard "Seus clientes sem contato" (coluna lateral, 420px) */
 .contatos-painel .painel-lateral-corpo { display: flex; flex-direction: column; gap: var(--esp-3); }

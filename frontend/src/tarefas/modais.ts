@@ -12,6 +12,8 @@ export type OpcoesModalTarefa = {
   clienteNome?: string;
   // Responsável já escolhido na tarefa nova (ex.: Nova tarefa no perfil da Equipe).
   responsavelId?: string;
+  // Tarefa nova: o que já foi digitado no formulário curto ("mais opções").
+  rascunho?: { titulo?: string; data_limite?: string };
   aoSalvar?: () => void;
 };
 

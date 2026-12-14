@@ -28,9 +28,9 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
   const t = opcoes.tarefa ?? null;
   const clienteFixoId = Number(opcoes.clienteId || t?.cliente_id || 0) || null;
 
-  const [titulo, setTitulo] = useState(t?.titulo ?? "");
+  const [titulo, setTitulo] = useState(t?.titulo ?? opcoes.rascunho?.titulo ?? "");
   const [descricao, setDescricao] = useState(t?.descricao ?? "");
-  const [prazo, setPrazo] = useState(t?.data_limite ?? "");
+  const [prazo, setPrazo] = useState(t?.data_limite ?? opcoes.rascunho?.data_limite ?? "");
   const [responsavel, setResponsavel] = useState(t?.responsavel_id ?? opcoes.responsavelId ?? usuarioAtualId());
   const [publica, setPublica] = useState(t ? t.publica : false);
   const [vincular, setVincular] = useState(!!clienteFixoId);

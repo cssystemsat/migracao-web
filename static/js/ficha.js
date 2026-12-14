@@ -252,6 +252,20 @@ function construirFichaNovaTarefaDropdown(implantacao, migracaoAtiva) {
   return wrap;
 }
 
+// "+ Tarefa" do cabeçalho da Ficha (2026-12-14): formulário curto (título +
+// prazo, responsável = eu) num popover — ilha React (BotaoTarefaRapida.tsx).
+// O "Adicionar > Nova tarefa" continua abrindo o modal completo.
+function construirFichaTarefaRapida(implantacao) {
+  const span = document.createElement("span");
+  span.className = "ficha-tarefa-rapida-ilha";
+  quandoIlhasReactProntas(() => window.montarTarefaRapidaFicha?.(span, {
+    clienteId: implantacao.id,
+    clienteNome: implantacao.cliente || "",
+    aoSalvar: () => mostrarFichaAba(fichaAbaAtual),
+  }));
+  return span;
+}
+
 // "⋯" (mais ações) do cabeçalho da Ficha, ao lado do lápis (2026-12-04).
 // Ações de uso comum; "Registrar cancelamento" é o último item (vermelho,
 // depois de um divisor), só pra quem opera e só pra cliente ativo — o
@@ -338,6 +352,7 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
     if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral, implantacao));
     // "Adicionar" cria coisas — não aparece pro perfil Visualização.
     if (implantacao && podeOperarFicha()) {
+      acoes.appendChild(construirFichaTarefaRapida(implantacao));
       acoes.appendChild(construirFichaNovaTarefaDropdown(implantacao, migracao));
     }
     topo.appendChild(acoes);

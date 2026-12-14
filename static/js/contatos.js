@@ -1,16 +1,21 @@
-// Controle de contatos ativos (2026-12-07). Regras no backend
-// (contatos_sql.py); aqui só a interface.
+// Controle de contatos ativos (2026-12-07; modal em 2026-12-14). Regras no
+// backend (contatos_sql.py); aqui só a interface.
 //
 // Componente único "botão de contato": criarBotaoContato(estado, opcoes).
-// Usado na Ficha (cabeçalho), no painel do Dashboard e na página Contatos
-// (os dois em React, via window.criarBotaoContato). Fica em JS comum, e não em React,
-// porque precisa morar nas telas antigas também — uma implementação só.
+// Usado na Ficha (cabeçalho), no painel do Dashboard, na página Contatos e
+// na carteira do Meu painel (os React via window.criarBotaoContato). Fica em
+// JS comum, e não em React, porque precisa morar nas telas antigas também —
+// uma implementação só.
 //
-// - Clique: registra o contato de hoje (otimista: fica cinza na hora) e abre
-//   um campo curto de nota (Enter salva, Esc fecha).
-// - Já registrado hoje: o clique abre a nota para editar e "Desfazer".
-// - Ícone pequeno ao lado: popover "Últimos contatos" (até 10). Nada disso
-//   vai para o Histórico/Timeline da Ficha.
+// - Clique: abre o modal "Registrar contato" (canal, resultado, data, nota).
+//   O caso comum (hoje, falei, último canal) é abrir e dar Enter.
+// - Já tenho registro hoje para o cliente: o modal abre preenchido, com
+//   Salvar e Desfazer. Registro de outra pessoa hoje vira uma linha
+//   informativa (cada pessoa tem o seu registro do dia).
+// - Ícone: ✓ verde com contato "falei" hoje; senão o canal do último
+//   contato, com o ponto de status.
+// - "Últimos contatos": chevron (completo) ou link dentro do modal
+//   (compacto). Nada disso vai para o Histórico/Timeline da Ficha.
 
 const CONTATO_STATUS_ROTULO = {
   hoje: "Contato feito hoje",
@@ -20,6 +25,40 @@ const CONTATO_STATUS_ROTULO = {
   critico: "Muito atrasado",
 };
 const CONTATO_NOTA_MAX = 280;
+const CONTATO_JANELA_DIAS = 7;
+// [valor, rótulo, ícone Material Symbols]. WhatsApp primeiro: é o canal
+// mais comum (pedido da usuária, 2026-12-14).
+const CONTATO_CANAIS = [
+  ["whatsapp", "WhatsApp", "chat"],
+  ["ligacao", "Ligação", "call"],
+  ["email", "E-mail", "mail"],
+  ["reuniao", "Reunião", "groups"],
+];
+
+function contatoCanal(valor) {
+  return CONTATO_CANAIS.find((c) => c[0] === valor) || CONTATO_CANAIS[0];
+}
+
+// Último canal que ESTE usuário usou (chave por usuário: navegador
+// compartilhado não mistura). Sem nada salvo, WhatsApp.
+function contatoChaveCanal() { return `contatoUltimoCanal:${USUARIO_ID_ATUAL || ""}`; }
+function contatoUltimoCanalUsado() {
+  try {
+    const v = localStorage.getItem(contatoChaveCanal());
+    if (CONTATO_CANAIS.some((c) => c[0] === v)) return v;
+  } catch (_) { /* localStorage indisponível */ }
+  return "whatsapp";
+}
+function contatoGuardarCanal(valor) {
+  try { localStorage.setItem(contatoChaveCanal(), valor); } catch (_) { /* ignora */ }
+}
+
+// Soma dias a uma data ISO (AAAA-MM-DD) sem passar por fuso.
+function contatoSomarDias(iso, dias) {
+  const [a, m, d] = iso.split("-").map(Number);
+  const dt = new Date(a, m - 1, d + dias);
+  return dataLocalIsoDe(dt);
+}
 
 function contatoDiasTexto(estado) {
   if (!estado || !estado.ultimo_contato) return "Nunca";
@@ -35,12 +74,24 @@ function contatoHaDias(estado) {
 }
 
 function contatoTitulo(estado) {
-  if (!estado || !estado.status) return "Registrar contato de hoje";
+  if (!estado || !estado.status) return "Registrar contato";
+  const canal = estado.ultimo_canal ? ` · ${contatoCanal(estado.ultimo_canal)[1]}` : "";
   const base = estado.ultimo_contato
-    ? `Último contato: ${formatarDataBRSimples(estado.ultimo_contato)}${estado.ultimo_por ? ` por ${estado.ultimo_por}` : ""} (${contatoDiasTexto(estado)})`
+    ? `Último contato: ${formatarDataBRSimples(estado.ultimo_contato)}${estado.ultimo_por ? ` por ${estado.ultimo_por}` : ""}${canal} (${contatoDiasTexto(estado)})`
     : "Nunca contatado";
-  const acao = estado.status === "hoje" ? "Clique para editar a nota ou desfazer" : "Clique para registrar o contato de hoje";
-  return `${CONTATO_STATUS_ROTULO[estado.status] || ""} · ${base} · prazo ${estado.prazo} dias\n${acao}`;
+  return `${CONTATO_STATUS_ROTULO[estado.status] || ""} · ${base} · prazo ${estado.prazo} dias`;
+}
+
+// "Beto já registrou contato hoje (WhatsApp)"; vários: "Beto (WhatsApp) e
+// Carla (Ligação) já registraram contato hoje".
+function contatoTextoOutrosHoje(outros) {
+  if (!outros || !outros.length) return "";
+  const parte = (o) => `${contatoCanal(o.canal)[1]}${o.resultado === "sem_resposta" ? " · sem resposta" : ""}`;
+  if (outros.length === 1) {
+    return `${outros[0].usuario_nome || "Outra pessoa"} já registrou contato hoje (${parte(outros[0])})`;
+  }
+  const nomes = outros.map((o) => `${o.usuario_nome || "Outra pessoa"} (${parte(o)})`);
+  return `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]} já registraram contato hoje`;
 }
 
 async function contatoRequisicao(url, metodo, corpo) {
@@ -54,7 +105,57 @@ async function contatoRequisicao(url, metodo, corpo) {
   return data;
 }
 
-// --- Popover flutuante (um por vez) ---------------------------------------
+// --- "Últimos contatos" ----------------------------------------------------
+
+// Preenche `box` com a lista (data, canal, quem, "Sem resposta", nota).
+function contatoRenderHistorico(box, contatos) {
+  box.replaceChildren();
+  if (!contatos.length) {
+    const p = document.createElement("p");
+    p.className = "contato-popover-texto";
+    p.textContent = "Nenhum contato registrado.";
+    box.appendChild(p);
+    return;
+  }
+  const lista = document.createElement("ul");
+  lista.className = "contato-historico-lista";
+  contatos.forEach((c) => {
+    const li = document.createElement("li");
+    const topo = document.createElement("div");
+    topo.className = "contato-historico-topo";
+    const [, rotulo, icone] = contatoCanal(c.canal);
+    topo.innerHTML = '<span class="material-symbols-outlined contato-historico-canal" aria-hidden="true"></span>'
+      + '<strong></strong><span class="contato-historico-quem"></span>';
+    topo.children[0].textContent = icone;
+    topo.children[0].title = rotulo;
+    topo.children[1].textContent = formatarDataBRSimples(c.data);
+    topo.children[2].textContent = c.origem === "importado_planilha" ? "Planilha antiga" : (c.usuario_nome || "—");
+    if (c.resultado === "sem_resposta") {
+      const tag = document.createElement("span");
+      tag.className = "contato-tag-sem-resposta";
+      tag.textContent = "Sem resposta";
+      topo.insertBefore(tag, topo.children[2]);
+    }
+    li.appendChild(topo);
+    if (c.nota) {
+      const nota = document.createElement("div");
+      nota.className = "contato-historico-nota";
+      nota.textContent = c.nota;
+      li.appendChild(nota);
+    }
+    lista.appendChild(li);
+  });
+  box.appendChild(lista);
+}
+
+async function contatoBuscarHistorico(clienteId, limite) {
+  const r = await fetch(`/api/clientes/${clienteId}/contatos?limite=${limite || 10}`);
+  const data = await parseJsonResponse(r);
+  if (!data.ok) throw new Error(data.error || "Falha ao carregar.");
+  return data;
+}
+
+// --- Popover flutuante (só "Últimos contatos" da variante completa) --------
 let contatoPopoverAtual = null;
 
 function fecharPopoverContato() {
@@ -93,15 +194,272 @@ function abrirPopoverContato(ancora, conteudo) {
   return pop;
 }
 
+// --- Modal "Registrar contato" (um por vez) --------------------------------
+// Mesmo visual dos outros modais (.overlay/.modal/.modal-header/.modal-body/
+// .modal-rodape, static/css/base.css — as classes do componentes/Modal.tsx).
+let contatoModalAtual = null;
+let contatoModalSeq = 0;
+
+function fecharModalContato() {
+  if (!contatoModalAtual) return;
+  const { overlay, anterior } = contatoModalAtual;
+  contatoModalAtual = null;
+  overlay.remove();
+  if (anterior && anterior.isConnected) anterior.focus();
+}
+
+// cfg: { titulo, hoje, valores: {canal, resultado, data, nota}, editando
+// (bool), outros (lista de outros_hoje), erro, comHistorico (link "Ver
+// últimos contatos"), clienteId, aoEnviar(valores), aoDesfazer() }.
+// Devolve { atualizar(cfg parcial), mostrarErro(msg), ocupado(bool), tocado() }.
+function abrirModalContato(cfg) {
+  fecharPopoverContato();
+  fecharModalContato();
+  const id = `contato-modal-${++contatoModalSeq}`;
+  const hoje = cfg.hoje;
+  const minimo = contatoSomarDias(hoje, -CONTATO_JANELA_DIAS);
+  const ontem = contatoSomarDias(hoje, -1);
+  let tocado = false;
+
+  const overlay = document.createElement("div");
+  overlay.className = "overlay contato-overlay";
+  overlay.innerHTML = `
+    <div class="modal contato-modal" role="dialog" aria-modal="true" aria-labelledby="${id}-titulo" tabindex="-1">
+      <div class="modal-header">
+        <h3 id="${id}-titulo"></h3>
+        <button type="button" class="btn-ghost btn-sm modal-fechar" aria-label="Fechar" data-enter-proprio>
+          <span class="material-symbols-outlined" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="modal-body contato-modal-corpo">
+        <p class="contato-modal-info hidden"></p>
+        <div class="contato-campo">
+          <span class="contato-campo-rotulo" id="${id}-canal">Canal</span>
+          <div class="contato-canais" role="radiogroup" aria-labelledby="${id}-canal"></div>
+        </div>
+        <div class="contato-campo" role="radiogroup" aria-labelledby="${id}-resultado">
+          <span class="contato-campo-rotulo" id="${id}-resultado">Resultado</span>
+          <div class="contato-resultados">
+            <label><input type="radio" name="${id}-res" value="falei"> Falei com o cliente</label>
+            <label><input type="radio" name="${id}-res" value="sem_resposta"> Sem resposta</label>
+          </div>
+        </div>
+        <div class="contato-campo">
+          <span class="contato-campo-rotulo">Data</span>
+          <div class="contato-datas">
+            <button type="button" class="btn-secondary btn-sm" data-atalho="hoje">Hoje</button>
+            <button type="button" class="btn-secondary btn-sm" data-atalho="ontem">Ontem</button>
+            <button type="button" class="btn-secondary btn-sm" data-atalho="escolher">Escolher</button>
+            <input type="date" class="contato-data-input hidden" aria-label="Data do contato">
+          </div>
+        </div>
+        <label class="contato-campo">
+          <span class="contato-campo-rotulo">Nota <span class="contato-opcional">(opcional)</span></span>
+          <textarea class="contato-nota-texto" rows="3" maxlength="${CONTATO_NOTA_MAX}"></textarea>
+          <small class="contato-contador"></small>
+        </label>
+        <p class="contato-modal-erro hidden" role="alert"></p>
+        <button type="button" class="contato-link-historico hidden" data-enter-proprio>Ver últimos contatos</button>
+        <div class="contato-modal-historico hidden"></div>
+      </div>
+      <div class="modal-rodape">
+        <button type="button" class="btn-ghost modal-acao-esquerda contato-desfazer hidden" data-enter-proprio>Desfazer</button>
+        <button type="button" class="btn-secondary contato-cancelar" data-enter-proprio>Cancelar</button>
+        <button type="button" class="btn-primary contato-enviar">Registrar</button>
+      </div>
+    </div>`;
+  const q = (sel) => overlay.querySelector(sel);
+  const caixa = q(".contato-modal");
+  const canais = q(".contato-canais");
+  const dataInput = q(".contato-data-input");
+  const nota = q(".contato-nota-texto");
+  const contador = q(".contato-contador");
+  const erro = q(".contato-modal-erro");
+  const enviar = q(".contato-enviar");
+  const desfazer = q(".contato-desfazer");
+  const info = q(".contato-modal-info");
+  const linkHist = q(".contato-link-historico");
+  const boxHist = q(".contato-modal-historico");
+  q(`#${id}-titulo`).textContent = cfg.titulo;
+  dataInput.min = minimo;
+  dataInput.max = hoje;
+
+  let canal = "whatsapp";
+  CONTATO_CANAIS.forEach(([valor, rotulo, icone]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "contato-canal";
+    b.dataset.canal = valor;
+    b.setAttribute("role", "radio");
+    b.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true"></span><span></span>';
+    b.firstChild.textContent = icone;
+    b.lastChild.textContent = rotulo;
+    b.addEventListener("click", () => { tocado = true; marcarCanal(valor); });
+    canais.appendChild(b);
+  });
+  function marcarCanal(valor) {
+    canal = valor;
+    canais.querySelectorAll(".contato-canal").forEach((b) => {
+      const ativo = b.dataset.canal === valor;
+      b.classList.toggle("ativo", ativo);
+      b.setAttribute("aria-checked", String(ativo));
+      b.tabIndex = ativo ? 0 : -1;
+    });
+  }
+  // Setas trocam o canal (padrão de radiogroup).
+  canais.addEventListener("keydown", (e) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const i = CONTATO_CANAIS.findIndex((c) => c[0] === canal);
+    const passo = e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1;
+    const novo = CONTATO_CANAIS[(i + passo + CONTATO_CANAIS.length) % CONTATO_CANAIS.length][0];
+    tocado = true;
+    marcarCanal(novo);
+    canais.querySelector(`[data-canal="${novo}"]`).focus();
+  });
+
+  function marcarData(iso, escolher) {
+    dataInput.value = iso;
+    const atalho = escolher ? "escolher" : iso === hoje ? "hoje" : iso === ontem ? "ontem" : "escolher";
+    overlay.querySelectorAll("[data-atalho]").forEach((b) => b.classList.toggle("ativo", b.dataset.atalho === atalho));
+    dataInput.classList.toggle("hidden", atalho !== "escolher");
+  }
+  overlay.querySelectorAll("[data-atalho]").forEach((b) => b.addEventListener("click", () => {
+    tocado = true;
+    const a = b.dataset.atalho;
+    if (a === "escolher") { marcarData(dataInput.value || hoje, true); dataInput.focus(); }
+    else marcarData(a === "hoje" ? hoje : ontem);
+  }));
+  dataInput.addEventListener("change", () => { tocado = true; });
+  overlay.querySelectorAll('input[type="radio"]').forEach((r) => r.addEventListener("change", () => { tocado = true; }));
+
+  function contar() { contador.textContent = `${nota.value.length}/${CONTATO_NOTA_MAX}`; }
+  nota.addEventListener("input", () => { tocado = true; contar(); });
+
+  function mostrarErro(msg) {
+    erro.textContent = msg || "";
+    erro.classList.toggle("hidden", !msg);
+  }
+
+  function preencher(c) {
+    if (c.titulo) q(`#${id}-titulo`).textContent = c.titulo;
+    if (c.valores) {
+      const v = c.valores;
+      marcarCanal(v.canal || "whatsapp");
+      overlay.querySelector(`input[value="${v.resultado === "sem_resposta" ? "sem_resposta" : "falei"}"]`).checked = true;
+      marcarData(v.data || hoje);
+      nota.value = v.nota || "";
+      contar();
+    }
+    if ("editando" in c) {
+      enviar.textContent = c.editando ? "Salvar" : "Registrar";
+      desfazer.classList.toggle("hidden", !c.editando);
+    }
+    if ("outros" in c) {
+      const texto = contatoTextoOutrosHoje(c.outros);
+      info.textContent = texto;
+      info.classList.toggle("hidden", !texto);
+    }
+    if ("erro" in c) mostrarErro(c.erro);
+  }
+  preencher(cfg);
+  linkHist.classList.toggle("hidden", !cfg.comHistorico);
+
+  function valores() {
+    return {
+      canal,
+      resultado: overlay.querySelector('input[type="radio"]:checked').value,
+      data: dataInput.value || hoje,
+      nota: nota.value.trim(),
+    };
+  }
+
+  function ocupado(sim) {
+    enviar.disabled = sim;
+    desfazer.disabled = sim;
+  }
+
+  function validarLocal(v) {
+    if (v.data > hoje) return "A data do contato não pode ser no futuro.";
+    if (v.data < minimo) return `Só dá para registrar contatos dos últimos ${CONTATO_JANELA_DIAS} dias.`;
+    return "";
+  }
+
+  function submeter() {
+    if (enviar.disabled) return;
+    const v = valores();
+    const problema = validarLocal(v);
+    if (problema) return mostrarErro(problema);
+    mostrarErro("");
+    cfg.aoEnviar(v);
+  }
+
+  enviar.addEventListener("click", submeter);
+  desfazer.addEventListener("click", () => { if (!desfazer.disabled) cfg.aoDesfazer(); });
+  q(".contato-cancelar").addEventListener("click", fecharModalContato);
+  q(".modal-fechar").addEventListener("click", fecharModalContato);
+  linkHist.addEventListener("click", async () => {
+    linkHist.classList.add("hidden");
+    boxHist.classList.remove("hidden");
+    boxHist.innerHTML = '<div class="contato-popover-titulo">Últimos contatos</div><div class="contato-historico-corpo"><p class="contato-popover-texto">Carregando…</p></div>';
+    const alvo = boxHist.lastChild;
+    try {
+      const data = await contatoBuscarHistorico(cfg.clienteId, 10);
+      contatoRenderHistorico(alvo, data.contatos);
+    } catch (err) {
+      alvo.textContent = err.message;
+    }
+  });
+
+  // Enter (fora da textarea) registra; Ctrl+Enter na textarea registra; Esc
+  // fecha. Botões marcados com data-enter-proprio (Cancelar, Desfazer, X,
+  // link do histórico) mantêm o Enter deles.
+  overlay.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fecharModalContato(); return; }
+    if (e.key !== "Enter" || e.isComposing) return;
+    const alvo = e.target;
+    if (alvo.tagName === "TEXTAREA") {
+      if (!(e.ctrlKey || e.metaKey)) return;
+    } else if (alvo.closest && alvo.closest("[data-enter-proprio]")) {
+      return;
+    }
+    e.preventDefault();
+    submeter();
+  });
+  // Foco não sai do modal (Tab cicla).
+  overlay.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    const focaveis = [...caixa.querySelectorAll("button, input, textarea, [tabindex]")]
+      .filter((x) => !x.disabled && x.tabIndex >= 0 && x.offsetParent !== null);
+    if (!focaveis.length) return;
+    const primeiro = focaveis[0];
+    const ultimo = focaveis[focaveis.length - 1];
+    if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+    else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+  });
+
+  document.body.appendChild(overlay);
+  contatoModalAtual = { overlay, anterior: document.activeElement };
+  // Foco no botão principal: o caso comum é clique + Enter.
+  enviar.focus();
+  return {
+    atualizar: preencher,
+    mostrarErro,
+    ocupado,
+    tocado: () => tocado,
+    aberto: () => contatoModalAtual && contatoModalAtual.overlay === overlay,
+  };
+}
+
 // --- Componente -----------------------------------------------------------
 
 // estado: item de /api/contatos ou o "estado" das rotas do cliente (precisa
 // de cliente_id; sem status ele busca sozinho). opcoes.aoMudar(estado) é
-// chamado depois de registrar/desfazer (listas recalculam contagens).
+// chamado depois de registrar/editar/desfazer (listas recalculam contagens).
 // opcoes.variante: "completo" (cabeçalho da Ficha: botão dividido com texto
 // "Contato · há X dias" + chevron que abre os últimos contatos) ou
-// "compacto" (padrão; listas e card: só o ícone com o ponto de status, e os
-// últimos contatos abrem ao parar o mouse em cima). A cor do status aparece
+// "compacto" (padrão; listas e painéis: só o ícone com o ponto de status; os
+// últimos contatos ficam num link dentro do modal). A cor do status aparece
 // só no ponto, nunca no fundo.
 function criarBotaoContato(estado, opcoes) {
   opcoes = opcoes || {};
@@ -115,11 +473,11 @@ function criarBotaoContato(estado, opcoes) {
     + '<span class="material-symbols-outlined contato-icone" aria-hidden="true">call</span>'
     + (completo ? '<span class="contato-texto"></span>' : "");
   const texto = btn.querySelector(".contato-texto");
+  const icone = btn.querySelector(".contato-icone");
+  const ponto = btn.querySelector(".contato-ponto");
   wrap.appendChild(btn);
 
-  // Completo: segmento com chevron. Compacto: o próprio botão é a âncora e o
-  // histórico abre no hover.
-  let hist = btn;
+  let hist = null;
   if (completo) {
     hist = document.createElement("button");
     hist.type = "button";
@@ -132,31 +490,27 @@ function criarBotaoContato(estado, opcoes) {
   }
   const podeOperar = USUARIO_PERFIL_ATUAL !== "visualizacao";
   let atual = { ...estado };
-  let salvando = false;
+
+  function hojeIso() { return atual.hoje || dataLocalIsoDe(new Date()); }
 
   function pintar() {
     const status = atual.status || "carregando";
+    const feito = status === "hoje";
     btn.className = completo
       ? `btn-secondary contato-split-principal contato-status-${status}`
       : `btn-secondary contato-compacto contato-status-${status}`;
+    btn.classList.toggle("contato-feito", feito);
+    // ✓ verde com contato "falei" hoje; senão o canal do último contato.
+    icone.textContent = feito ? "check" : atual.ultimo_canal ? contatoCanal(atual.ultimo_canal)[2] : "call";
+    icone.classList.toggle("text-success", feito);
+    ponto.classList.toggle("hidden", feito);
     if (texto) {
-      texto.textContent = !atual.status ? "Contato"
-        : atual.status === "hoje" ? "✓ Contato hoje"
-        : `Contato · ${contatoHaDias(atual)}`;
-      texto.classList.toggle("text-success", atual.status === "hoje");
+      texto.textContent = !atual.status ? "Contato" : feito ? "Contato hoje" : `Contato · ${contatoHaDias(atual)}`;
+      texto.classList.toggle("text-success", feito);
     }
-    // Painel do Dashboard: depois do contato, o ícone vira ✓ verde.
-    if (!completo && opcoes.marcarHoje) {
-      const feito = atual.status === "hoje";
-      const icone = btn.querySelector(".contato-icone");
-      icone.textContent = feito ? "check" : "call";
-      icone.classList.toggle("text-success", feito);
-      btn.querySelector(".contato-ponto").classList.toggle("hidden", feito);
-    }
-    btn.title = !atual.status || atual.status !== "hoje" && opcoes.marcarHoje
-      ? (podeOperar ? "Registrar contato de hoje" : contatoTitulo(atual).split("\n")[0])
-      : podeOperar ? contatoTitulo(atual) : contatoTitulo(atual).split("\n")[0];
-    btn.setAttribute("aria-label", btn.title.split("\n")[0]);
+    const titulo = contatoTitulo(atual);
+    btn.title = podeOperar && atual.status ? `${titulo}\nClique para registrar um contato` : titulo;
+    btn.setAttribute("aria-label", podeOperar ? "Registrar contato" : titulo);
     btn.setAttribute("aria-disabled", String(!podeOperar || !atual.status));
   }
 
@@ -166,172 +520,115 @@ function criarBotaoContato(estado, opcoes) {
     if (opcoes.aoMudar) opcoes.aoMudar(atual);
   }
 
-  async function registrar() {
+  function tituloModal() {
+    return `Registrar contato · ${atual.cliente || atual.idcentral || "cliente"}`;
+  }
+
+  function valoresIniciais() {
+    const meu = atual.meu_contato_hoje;
+    if (meu) return { canal: meu.canal, resultado: meu.resultado, data: meu.data, nota: meu.nota };
+    return { canal: contatoUltimoCanalUsado(), resultado: "falei", data: hojeIso(), nota: "" };
+  }
+
+  // Envia o registro (POST, ou PUT quando já tenho o meu de hoje). Otimista:
+  // o modal fecha na hora e, se for "falei" hoje, o botão já vira ✓. Se o
+  // servidor recusar, o estado volta e o modal reabre com o erro.
+  async function enviar(valores) {
+    contatoGuardarCanal(valores.canal);
     const anterior = { ...atual };
-    // Otimista: cinza na hora; volta se o servidor recusar.
-    aplicar({ status: "hoje", dias: 0, ultimo_contato: anterior.hoje || dataLocalIsoDe(new Date()), ultimo_por: "você", ultimo_por_id: USUARIO_ID_ATUAL, ultima_nota: "", em_dia: true });
-    abrirNota(true);
-    salvando = true;
+    const meu = atual.meu_contato_hoje;
+    fecharModalContato();
+    const provisorio = { ...(meu || {}), ...valores, usuario_nome: "você" };
+    if (valores.resultado === "falei" && valores.data === hojeIso()) {
+      aplicar({ status: "hoje", dias: 0, em_dia: true, ultimo_contato: hojeIso(), ultimo_por: "você",
+        ultimo_por_id: USUARIO_ID_ATUAL, ultimo_canal: valores.canal, ultima_nota: valores.nota,
+        meu_contato_hoje: valores.data === hojeIso() ? provisorio : meu });
+    }
     try {
-      const data = await contatoRequisicao(`/api/clientes/${atual.cliente_id}/contato-hoje`, "POST", {});
+      const data = meu
+        ? await contatoRequisicao(`/api/contatos/${meu.id}`, "PUT", valores)
+        : await contatoRequisicao(`/api/clientes/${atual.cliente_id}/contatos`, "POST", valores);
       aplicar(data.estado);
     } catch (err) {
-      fecharPopoverContato();
       aplicar(anterior);
-      alert(err.message);
-    } finally {
-      salvando = false;
+      abrirModal({ valores, erro: err.message });
     }
   }
 
-  function abrirNota(recemRegistrado) {
-    const meu = atual.ultimo_por_id === USUARIO_ID_ATUAL || USUARIO_PERFIL_ATUAL === "adm";
-    const box = document.createElement("div");
-    box.className = "contato-nota";
-    const titulo = document.createElement("div");
-    titulo.className = "contato-popover-titulo";
-    titulo.textContent = recemRegistrado ? "Contato de hoje registrado" : `Contato de hoje${atual.ultimo_por ? ` · ${atual.ultimo_por}` : ""}`;
-    box.appendChild(titulo);
-
-    if (!recemRegistrado && !meu) {
-      const p = document.createElement("p");
-      p.className = "contato-popover-texto";
-      p.textContent = atual.ultima_nota || "Sem nota.";
-      box.appendChild(p);
-      const aviso = document.createElement("p");
-      aviso.className = "contato-popover-aviso";
-      aviso.textContent = "Só quem registrou ou um admin edita ou desfaz.";
-      box.appendChild(aviso);
-      abrirPopoverContato(btn, box);
-      return;
+  async function excluirMeu(modal) {
+    const meu = atual.meu_contato_hoje;
+    if (!meu) return;
+    modal.ocupado(true);
+    try {
+      const data = await contatoRequisicao(`/api/contatos/${meu.id}`, "DELETE");
+      fecharModalContato();
+      aplicar(data.estado);
+    } catch (err) {
+      modal.ocupado(false);
+      modal.mostrarErro(err.message);
     }
+  }
 
-    const input = document.createElement("input");
-    input.type = "text";
-    input.className = "contato-nota-input";
-    input.maxLength = CONTATO_NOTA_MAX;
-    input.placeholder = "Nota (opcional) — Enter salva, Esc fecha";
-    input.value = atual.ultima_nota || "";
-    box.appendChild(input);
-
-    const acoes = document.createElement("div");
-    acoes.className = "contato-nota-acoes";
-    const desfazer = document.createElement("button");
-    desfazer.type = "button";
-    desfazer.className = "btn-ghost btn-sm";
-    desfazer.textContent = "Desfazer";
-    const salvar = document.createElement("button");
-    salvar.type = "button";
-    salvar.className = "btn-primary btn-sm";
-    salvar.textContent = "Salvar nota";
-    acoes.append(desfazer, salvar);
-    box.appendChild(acoes);
-
-    async function salvarNota() {
-      const nota = input.value.trim();
-      if (nota === (atual.ultima_nota || "")) return fecharPopoverContato();
-      salvar.disabled = true;
-      try {
-        // Se o registro otimista ainda está indo, espera ele antes.
-        while (salvando) await new Promise((ok) => setTimeout(ok, 100));
-        const data = await contatoRequisicao(`/api/clientes/${atual.cliente_id}/contato-hoje`, "POST", { nota });
-        aplicar(data.estado);
-        fecharPopoverContato();
-      } catch (err) {
-        salvar.disabled = false;
-        alert(err.message);
-      }
-    }
-    async function desfazerContato() {
-      desfazer.disabled = true;
-      try {
-        while (salvando) await new Promise((ok) => setTimeout(ok, 100));
-        const data = await contatoRequisicao(`/api/clientes/${atual.cliente_id}/contato-hoje`, "DELETE");
-        aplicar(data.estado);
-        fecharPopoverContato();
-      } catch (err) {
-        desfazer.disabled = false;
-        alert(err.message);
-      }
-    }
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); salvarNota(); }
+  // Abre na hora com o que já se sabe; busca o estado atualizado do usuário
+  // (meu registro de hoje / outros de hoje) e, se o formulário ainda não foi
+  // mexido, ajusta (modo edição, linha informativa).
+  function abrirModal(extra) {
+    extra = extra || {};
+    const modal = abrirModalContato({
+      titulo: tituloModal(),
+      hoje: hojeIso(),
+      valores: extra.valores || valoresIniciais(),
+      editando: !!atual.meu_contato_hoje,
+      outros: atual.outros_hoje || [],
+      erro: extra.erro || "",
+      comHistorico: !completo,
+      clienteId: atual.cliente_id,
+      aoEnviar: enviar,
+      aoDesfazer: () => excluirMeu(modal),
     });
-    salvar.addEventListener("click", salvarNota);
-    desfazer.addEventListener("click", desfazerContato);
-    abrirPopoverContato(btn, box);
-    input.focus();
+    if (extra.erro) return;
+    contatoBuscarHistorico(atual.cliente_id, 1).then((data) => {
+      if (!data.estado) return;
+      const tinhaMeu = !!atual.meu_contato_hoje;
+      atual = { ...atual, ...data.estado };
+      pintar();
+      if (!modal.aberto()) return;
+      const mudanca = { titulo: tituloModal(), outros: atual.outros_hoje || [] };
+      if (!modal.tocado() && tinhaMeu !== !!atual.meu_contato_hoje) {
+        Object.assign(mudanca, { valores: valoresIniciais(), editando: !!atual.meu_contato_hoje });
+      }
+      modal.atualizar(mudanca);
+    }).catch(() => {});
   }
 
   async function abrirHistorico() {
     const box = document.createElement("div");
     box.className = "contato-historico";
-    box.innerHTML = '<div class="contato-popover-titulo">Últimos contatos</div><p class="contato-popover-texto">Carregando…</p>';
+    box.innerHTML = '<div class="contato-popover-titulo">Últimos contatos</div><div class="contato-historico-corpo"><p class="contato-popover-texto">Carregando…</p></div>';
     abrirPopoverContato(hist, box);
     try {
-      const r = await fetch(`/api/clientes/${atual.cliente_id}/contatos?limite=10`);
-      const data = await parseJsonResponse(r);
-      if (!data.ok) throw new Error(data.error || "Falha ao carregar.");
-      box.querySelector(".contato-popover-texto").remove();
-      if (!data.contatos.length) {
-        const p = document.createElement("p");
-        p.className = "contato-popover-texto";
-        p.textContent = "Nenhum contato registrado.";
-        box.appendChild(p);
-        return;
-      }
-      const lista = document.createElement("ul");
-      lista.className = "contato-historico-lista";
-      data.contatos.forEach((c) => {
-        const li = document.createElement("li");
-        const topo = document.createElement("div");
-        topo.className = "contato-historico-topo";
-        const quem = c.origem === "importado_planilha" ? "Planilha antiga" : (c.usuario_nome || "—");
-        topo.innerHTML = `<strong></strong><span></span>`;
-        topo.firstChild.textContent = formatarDataBRSimples(c.data);
-        topo.lastChild.textContent = quem;
-        li.appendChild(topo);
-        if (c.nota) {
-          const nota = document.createElement("div");
-          nota.className = "contato-historico-nota";
-          nota.textContent = c.nota;
-          li.appendChild(nota);
-        }
-        lista.appendChild(li);
-      });
-      box.appendChild(lista);
+      const data = await contatoBuscarHistorico(atual.cliente_id, 10);
+      contatoRenderHistorico(box.lastChild, data.contatos);
     } catch (err) {
-      const p = box.querySelector(".contato-popover-texto");
-      if (p) p.textContent = err.message;
+      box.lastChild.textContent = err.message;
     }
   }
 
   btn.addEventListener("click", () => {
-    clearTimeout(timerHover);
     if (!atual.status || !podeOperar) return;
-    if (atual.status === "hoje") abrirNota(false);
-    else registrar();
+    abrirModal();
   });
-  let timerHover = null;
-  if (completo) {
+  if (hist) {
     hist.addEventListener("click", () => {
       if (contatoPopoverAtual && contatoPopoverAtual._ancora === hist) fecharPopoverContato();
       else abrirHistorico();
     });
-  } else {
-    // Compacto: últimos contatos ao parar o mouse (não atrapalha o clique,
-    // e não troca um popover de nota aberto).
-    btn.addEventListener("mouseenter", () => {
-      timerHover = setTimeout(() => { if (!contatoPopoverAtual) abrirHistorico(); }, 600);
-    });
-    btn.addEventListener("mouseleave", () => clearTimeout(timerHover));
   }
 
   pintar();
   if (!atual.status && atual.cliente_id) {
-    fetch(`/api/clientes/${atual.cliente_id}/contatos?limite=1`)
-      .then(parseJsonResponse)
-      .then((data) => { if (data.ok && data.estado) { atual = { ...atual, ...data.estado }; pintar(); } })
+    contatoBuscarHistorico(atual.cliente_id, 1)
+      .then((data) => { if (data.estado) { atual = { ...atual, ...data.estado }; pintar(); } })
       .catch(() => {});
   }
   return wrap;

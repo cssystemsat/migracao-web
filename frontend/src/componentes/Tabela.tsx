@@ -43,6 +43,8 @@ export type TabelaProps<T> = {
   tituloLinha?: string | ((linha: T) => string);
   detalhe?: (linha: T) => ReactNode;
   rotuloDetalhe?: (linha: T) => string; // nome no aria-label da seta ("Ver detalhes de X")
+  expandirAoClicar?: boolean; // com `detalhe`: clicar na linha abre/fecha o detalhe (sem aoClicarLinha)
+  classeLinha?: (linha: T) => string | undefined; // classe extra do <tr> (ex.: linha discreta)
   acao?: (linha: T) => ReactNode;
   ferramentas?: ReactNode;
   filtros?: FiltrosColunas<T>;
@@ -58,7 +60,7 @@ const juntar = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(
 
 export function Tabela<T>({
   linhas, colunas, chave, ordem, aoOrdenar, desempate, aoClicarLinha, tituloLinha, detalhe, rotuloDetalhe,
-  acao, ferramentas, filtros, linhaTotal, contagem, vazio = "Nenhum registro encontrado.", densa, className, idBase = "tabela",
+  expandirAoClicar, classeLinha, acao, ferramentas, filtros, linhaTotal, contagem, vazio = "Nenhum registro encontrado.", densa, className, idBase = "tabela",
 }: TabelaProps<T>) {
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const exibidas = useMemo(() => ordenarLinhas(linhas, colunas, ordem, desempate), [linhas, colunas, ordem, desempate]);
@@ -118,11 +120,12 @@ export function Tabela<T>({
             const id = chave(linha);
             const aberto = abertos.has(id);
             const idDetalhe = `${idBase}-detalhe-${id}`;
-            const clicar = aoClicarLinha ? () => aoClicarLinha(linha) : undefined;
+            const clicar = aoClicarLinha ? () => aoClicarLinha(linha)
+              : expandirAoClicar && detalhe ? () => alternar(id) : undefined;
             const titulo = typeof tituloLinha === "function" ? tituloLinha(linha) : tituloLinha;
             return (
               <Fragment key={id}>
-                <tr className={juntar(clicar && "linha-clicavel", aberto && "aberta") || undefined}
+                <tr className={juntar(clicar && "linha-clicavel", aberto && "aberta", classeLinha?.(linha)) || undefined}
                   tabIndex={clicar ? 0 : undefined} title={titulo} onClick={clicar}
                   onKeyDown={clicar && ((e) => { if (e.key === "Enter" && e.target === e.currentTarget) clicar(); })}>
                   {detalhe && (
