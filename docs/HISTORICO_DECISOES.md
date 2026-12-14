@@ -3265,3 +3265,12 @@ de contatos ativos").
   `componentes/tabela/Paginacao.tsx`), controlada por quem usa. Contatos e
   Churn não usam por enquanto.
 
+
+## Ícones (Material Symbols) self-hosted (2026-12-14)
+
+- Em alguns computadores os ícones apareciam como texto ("expand_more",
+  "dark_mode"), parecendo "fonte grande". Causa: a rede bloqueia
+  `fonts.googleapis.com`. A fonte passou a ser servida de
+  `static/fonts/material-symbols-outlined.woff2` (fonte variável oficial,
+  baixada de github.com/google/material-design-icons, ~4 MB, com
+  `preload` no `index.html`). Nenhuma fonte do app depende mais do CDN do Google.

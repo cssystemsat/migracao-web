@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Migração {{ app_version }} — Web</title>
   <link rel="icon" href="{{ url_for('static', filename='favicon.svg', v='2') }}" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Inter agora é self-hosted (ver @font-face em static/css/base.css) — não depende
-       mais do CDN do Google, só os ícones (Material Symbols) ainda vêm de lá. -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap">
+  <!-- Fontes self-hosted (Inter e Material Symbols, ver @font-face em static/css/base.css):
+       algumas redes bloqueiam o CDN do Google e os ícones viravam texto ("expand_more"). -->
+  <link rel="preload" href="{{ url_for('static', filename='fonts/material-symbols-outlined.woff2') }}" as="font" type="font/woff2" crossorigin>
   <script>
     // Aplica o tema salvo antes da página desenhar, pra não piscar claro e depois escurecer.
     try {
