@@ -2,11 +2,18 @@
 ClienteComentario (comentários do Histórico → Detalhado)."""
 from datetime import timezone
 
+from sqlalchemy import or_
+
 from db_sql import obter_sessao
 from models import Cliente, ClienteComentario, ClienteEvento, Usuario
 
 
+# origem_tipo dos acontecimentos criados pelos avisos do Radar (radar_sql.py).
+ORIGEM_RADAR = "radar_evento"
+
+
 # --- Comentários (Histórico → Detalhado; não entram na Timeline) ---
+
 
 def _comentario_para_dict(c, autor_area=None):
     """`autor_area`: área ATUAL de quem escreveu (usuarios.area) — é o setor
@@ -227,9 +234,13 @@ def recalcular_ultima_acao(cliente_id):
         cliente = sessao.get(Cliente, cliente_id)
         if not cliente:
             return
+        # Avisos automáticos do Radar (Treinamento) não são ação do CS: não
+        # contam como última ação nem tiram o cliente de "parado"
+        # (decisão 2026-12-14, HISTORICO_DECISOES).
         ultimo = (
             sessao.query(ClienteEvento)
             .filter(ClienteEvento.cliente_id == cliente_id)
+            .filter(or_(ClienteEvento.origem_tipo.is_(None), ClienteEvento.origem_tipo != ORIGEM_RADAR))
             .order_by(ClienteEvento.data.desc())
             .first()
         )

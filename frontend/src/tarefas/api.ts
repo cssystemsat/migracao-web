@@ -114,3 +114,16 @@ export async function listarEquipe(): Promise<PessoaEquipe[]> {
   const r = await chamar<{ usuarios: PessoaEquipe[] }>("/api/equipe");
   return r.usuarios ?? [];
 }
+
+export type ItemHistoricoTarefa = {
+  id: number;
+  acao: string;
+  autor_nome: string;
+  criado_em: string;
+  mudancas: { rotulo: string; valor_de: string; valor_para: string }[];
+};
+
+export async function listarHistoricoTarefa(tarefaId: number): Promise<ItemHistoricoTarefa[]> {
+  const r = await chamar<{ itens: ItemHistoricoTarefa[] }>(`/api/tarefas/${tarefaId}/historico`, undefined, "Falha ao carregar o histórico.");
+  return r.itens ?? [];
+}

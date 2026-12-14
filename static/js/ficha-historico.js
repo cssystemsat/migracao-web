@@ -1129,26 +1129,50 @@ async function obterFichaTarefasHistorico(clienteId, forcarRecarga) {
   return fichaTarefasHistCache;
 }
 
+// Uma linha por tarefa (2026-12-14): o vai-e-volta (concluir/reabrir,
+// trocar desfecho) poluía o Detalhado. A linha resume "Criada em X ·
+// <último momento> em Y por Z" e fica na data do último momento; cada passo
+// continua no "Histórico da tarefa" do modal de detalhes.
 function construirEventosSinteticosTarefas(itens, clienteId) {
-  return (itens || []).map((h) => ({
-    id: `sintetico-tarefa-${h.id}`,
-    setor: "",
-    tag: "",
-    cor: FICHA_TAREFA_COR,
-    titulo: FICHA_TAREFA_MOMENTO_ROTULO[h.momento] || "Tarefa",
-    descricao: h.descricao ? (h.momento === "cancelada" ? `Motivo: ${h.descricao}` : h.descricao) : "",
-    data: dataLocalIsoDe(h.criado_em),
-    criado_em: h.criado_em,
-    responsavel: h.autor_nome || "",
-    sintetico: true,
-    tarefa: {
-      id: h.tarefa_id,
-      titulo: h.titulo_tarefa || "",
-      existe: !!h.tarefa_existe,
-      podeAbrir: !!h.pode_abrir,
-      clienteId,
-    },
-  }));
+  const grupos = new Map();
+  (itens || []).forEach((h) => {
+    const chave = h.tarefa_id != null ? `t${h.tarefa_id}` : `h${h.id}`;
+    if (!grupos.has(chave)) grupos.set(chave, []);
+    grupos.get(chave).push(h); // backend já manda do mais antigo ao mais recente
+  });
+  const dataCurta = (iso) => formatarDataBRSimples(dataLocalIsoDe(iso)) || "";
+  return [...grupos.values()].map((lista) => {
+    const ultimo = lista[lista.length - 1];
+    const criada = lista.find((h) => h.momento === "criada");
+    const partes = [];
+    if (criada) partes.push(`Criada em ${dataCurta(criada.criado_em)}`);
+    if (ultimo !== criada && ultimo.momento !== "criada") {
+      const rotulo = FICHA_TAREFA_MOMENTO_ROTULO[ultimo.momento] || "Atualizada";
+      partes.push(`${rotulo} em ${dataCurta(ultimo.criado_em)}${ultimo.autor_nome ? ` por ${ultimo.autor_nome}` : ""}`);
+    }
+    const descricao = ultimo.descricao
+      ? (ultimo.momento === "cancelada" ? `Motivo: ${ultimo.descricao}` : ultimo.descricao)
+      : "";
+    return {
+      id: `sintetico-tarefa-${ultimo.id}`,
+      setor: "",
+      tag: "",
+      cor: FICHA_TAREFA_COR,
+      titulo: partes.join(" · ") || "Tarefa",
+      descricao,
+      data: dataLocalIsoDe(ultimo.criado_em),
+      criado_em: ultimo.criado_em,
+      responsavel: (criada || ultimo).autor_nome || "",
+      sintetico: true,
+      tarefa: {
+        id: ultimo.tarefa_id,
+        titulo: ultimo.titulo_tarefa || "",
+        existe: !!ultimo.tarefa_existe,
+        podeAbrir: !!ultimo.pode_abrir,
+        clienteId,
+      },
+    };
+  });
 }
 
 // Só é chamado com pode_abrir. Procura a tarefa onde a pessoa a vê: na
@@ -1178,6 +1202,63 @@ window.addEventListener("tarefas:mudou", () => {
     });
   }
 });
+
+// --- Ocorrências do Radar (Treinamento) no Detalhado (2026-12-14) ---
+// Lidas de /api/clientes/<id>/radar (cópia local no nosso banco; a busca no
+// Radar roda em segundo plano no servidor). Itens de leitura, setor
+// Treinamento: entram em "Tudo" e no chip Treinamento, não na Timeline nem
+// em "Acontecimentos". "Ver e comentar" abre o modal React da ocorrência
+// (window.abrirOcorrenciaRadar), onde se registra atualização que vai pro Radar.
+let fichaRadarClienteId = null;
+let fichaRadarOcorrencias = [];
+let fichaRadarErro = false;
+
+async function obterFichaRadarOcorrencias(clienteId, forcarRecarga) {
+  if (!forcarRecarga && fichaRadarClienteId === clienteId) return fichaRadarOcorrencias;
+  try {
+    const data = await parseJsonResponse(await fetch(`/api/clientes/${encodeURIComponent(clienteId)}/radar`));
+    if (!data.ok) throw new Error(data.error || "");
+    fichaRadarOcorrencias = data.ocorrencias || [];
+    fichaRadarErro = false;
+  } catch (_) {
+    fichaRadarOcorrencias = [];
+    fichaRadarErro = true;
+  }
+  fichaRadarClienteId = clienteId;
+  return fichaRadarOcorrencias;
+}
+
+function construirEventosSinteticosRadar(ocorrencias, clienteId) {
+  return (ocorrencias || []).map((o) => {
+    const qtd = (o.atualizacoes || []).length;
+    return {
+      id: `sintetico-radar-${o.id}`,
+      setor: "Treinamento",
+      tag: "Treinamento",
+      titulo: `Ocorrência do Radar${o.numero ? ` #${o.numero}` : ""}: ${o.tipo || "sem tipo"}`,
+      descricao: [o.descricao, qtd ? `${qtd} atualizaç${qtd === 1 ? "ão" : "ões"}` : ""].filter(Boolean).join(" — "),
+      data: String(o.dataOcorrencia || o.criadaEm || "").slice(0, 10),
+      responsavel: o.responsavel || "",
+      sintetico: true,
+      sinteticoRotulo: "importada do Radar",
+      radar: { clienteId, ocorrenciaId: o.id },
+    };
+  });
+}
+
+function abrirOcorrenciaRadarDoHistorico(clienteId, ocorrenciaId) {
+  quandoIlhasReactProntas(() => window.abrirOcorrenciaRadar?.(clienteId, ocorrenciaId, () => {
+    // Registrou atualização: recarrega as ocorrências do Detalhado aberto.
+    fichaRadarClienteId = null;
+    const card = document.querySelector(".ficha-detalhado-card");
+    if (card && card.isConnected && card._fichaImplantacao) {
+      const impl = card._fichaImplantacao;
+      obterFichaRadarOcorrencias(impl.id, true).then(() => {
+        if (card.isConnected) renderFichaDetalhado(card, impl);
+      });
+    }
+  }));
+}
 
 function fichaFlagsAtuais(implantacao) {
   return (implantacao && implantacao.flags) || [];
@@ -1258,7 +1339,24 @@ function construirFichaChatMensagem(ev) {
       alvo.textContent = `${nome} ${ev.tarefa.existe ? "(sem acesso)" : "(tarefa excluída)"}`;
     }
     alvo.title = alvo.title || nome;
-    linha1.appendChild(alvo);
+    // Hierarquia (2026-12-14): o nome da tarefa vem primeiro e em destaque;
+    // o resumo de datas ("Criada em X · ...") fica depois, secundário.
+    alvo.classList.add("ficha-chat-mensagem-tarefa-nome");
+    titulo.classList.add("ficha-chat-mensagem-tarefa-resumo");
+    linha1.insertBefore(alvo, titulo);
+  }
+  if (ev.radar) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ficha-chat-mensagem-tarefa-link";
+    btn.textContent = "Ver e comentar";
+    btn.title = "Abrir a ocorrência do Radar (atualizações e registrar atualização)";
+    const { clienteId, ocorrenciaId } = ev.radar;
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      abrirOcorrenciaRadarDoHistorico(clienteId, ocorrenciaId);
+    });
+    linha1.appendChild(btn);
   }
   if (ev.editado_em) {
     const ed = document.createElement("span");
@@ -1688,11 +1786,11 @@ function podeOperarFicha() {
   return document.body.dataset.usuarioPerfil !== "visualizacao";
 }
 
-// Chamado/atendimento do SSXDesk e avaliação da Wootric: entram em "Tudo" e
+// Chamado/atendimento do SSXDesk, avaliação da Wootric e ocorrência do Radar: entram em "Tudo" e
 // nos chips, nunca em "Acontecimentos".
 function eventoHistoricoExterno(ev) {
   const id = String(ev.id || "");
-  return id.startsWith("sintetico-chamado-") || id.startsWith("sintetico-wootric-");
+  return id.startsWith("sintetico-chamado-") || id.startsWith("sintetico-wootric-") || id.startsWith("sintetico-radar-");
 }
 
 function categoriaSuporteDoEvento(ev) {
@@ -1740,6 +1838,10 @@ function avisosFichaDetalhado(implantacao) {
       && fichaTarefasHistClienteId === implantacao.id && fichaTarefasHistErro) {
     avisos.push("Não foi possível carregar as tarefas do cliente. Clique em Atualizar para tentar de novo.");
   }
+  if (fichaDetalhadoFiltro === "tudo" && !fichaTimelineSetoresExcluidos.has("treinamento")
+      && fichaRadarClienteId === implantacao.id && fichaRadarErro) {
+    avisos.push("Não foi possível carregar as ocorrências do Radar. Clique em Atualizar para tentar de novo.");
+  }
   if (mostraWootric && fichaWootricClienteId === implantacao.id && fichaWootricAtual === "erro") {
     avisos.push("Não foi possível carregar as avaliações da Wootric. Os acontecimentos NPS registrados continuam disponíveis.");
   }
@@ -1752,7 +1854,8 @@ function renderFichaDetalhado(card, implantacao) {
     fichaTimelineClienteIdCache === implantacao.id ? fichaTimelineEventosCache : [], migracoes,
     fichaChamadosConcluidosAtuais(implantacao.id), fichaWootricAtuaisValidas(implantacao.id),
     fichaFlagsAtuais(implantacao)
-  ).concat(construirEventosSinteticosTarefas(fichaTarefasHistClienteId === implantacao.id ? fichaTarefasHistCache : [], implantacao.id));
+  ).concat(construirEventosSinteticosTarefas(fichaTarefasHistClienteId === implantacao.id ? fichaTarefasHistCache : [], implantacao.id))
+    .concat(construirEventosSinteticosRadar(fichaRadarClienteId === implantacao.id ? fichaRadarOcorrencias : [], implantacao.id));
   const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
   const porTipo = filtrarFichaDetalhado(eventos, notas);
 
@@ -1794,6 +1897,7 @@ async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
       obterFichaTimelineEventos(implantacao.id, forcarRecarga),
       obterFichaComentarios(implantacao.id, forcarRecarga),
       obterFichaTarefasHistorico(implantacao.id, forcarRecarga),
+      obterFichaRadarOcorrencias(implantacao.id, forcarRecarga),
     ]);
     renderFichaDetalhado(card, implantacao);
   } catch (err) {
@@ -2200,7 +2304,7 @@ function construirFichaDetalhadoChat(implantacao, barra) {
 
   card._fichaImplantacao = implantacao;
   if (fichaTimelineClienteIdCache === implantacao.id && fichaComentariosClienteId === implantacao.id
-      && fichaTarefasHistClienteId === implantacao.id) {
+      && fichaTarefasHistClienteId === implantacao.id && fichaRadarClienteId === implantacao.id) {
     renderFichaDetalhado(card, implantacao);
   } else {
     carregarFichaDetalhadoChat(implantacao, false, card);

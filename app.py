@@ -22,7 +22,7 @@ from rotas.comum import (
 from rotas.comum import db  # noqa: F401
 from rotas import (
     api_externa, app_personalizado, atualizacoes, clientes, contatos, conversores, crm, dashboard, equipe, evolucao, ferramentas,
-    implantacao, meu_painel, migracao, paginas, perfis_acesso, urs, usuarios,
+    implantacao, meu_painel, migracao, paginas, perfis_acesso, radar, urs, usuarios,
 )
 
 app = Flask(__name__)
@@ -80,6 +80,10 @@ def exigir_login_app():
     # API externa: sem sessão — autentica por chave no próprio blueprint
     # (rotas/api_externa.py).
     if request.path.startswith(api_externa.PREFIXO):
+        return
+    # Webhook do Radar: sem sessão — autentica pela assinatura HMAC na
+    # própria rota (rotas/radar.py). Só esse caminho exato, nada mais.
+    if request.path == radar.WEBHOOK_PATH:
         return
     if not session.get("app_ok"):
         return redirect(url_for("login_app"))
@@ -300,6 +304,7 @@ app.register_blueprint(atualizacoes.bp)
 app.register_blueprint(perfis_acesso.bp)
 app.register_blueprint(api_externa.bp)
 app.register_blueprint(api_externa.bp_painel)
+app.register_blueprint(radar.bp)
 
 
 @app.cli.command("importar-saude-planilha")
@@ -339,6 +344,16 @@ def comando_importar_urs(completo):
                    "(linhas gravadas com cliente_id vazio):")
         for item in resumo["sem_cliente"]:
             click.echo(f"  {item['base_ssx']}: {item['linhas']} linha(s)")
+
+
+@app.cli.command("radar-recuperar-eventos")
+def comando_radar_recuperar_eventos():
+    """Busca no Radar (GET /eventos) os eventos depois do último gravado
+    e processa cada um como se tivesse chegado pelo webhook. O Radar só
+    guarda 30 dias."""
+    import radar_sql
+    resumo = radar_sql.recuperar_eventos()
+    click.echo("Radar: " + ", ".join(f"{chave}={valor}" for chave, valor in resumo.items()))
 
 
 if __name__ == "__main__":

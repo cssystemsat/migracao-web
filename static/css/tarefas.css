@@ -230,3 +230,9 @@ span.tarefa-card-cliente { color: inherit; cursor: default; }
 .tarefa-urgencia-urgente { background: color-mix(in srgb, var(--vermelho) 14%, transparent); color: var(--vermelho); }
 /* Botão "Urgente" do adicionar rápido (base .fazer-hoje-pilula). */
 .campo-prazo-atalho.tarefa-rapida-urgente.ativo { background: var(--vermelho); border-color: var(--vermelho); color: var(--painel); }
+
+/* Histórico completo da tarefa no modal de detalhes (2026-12-14). */
+.tarefa-historico { padding-top: var(--esp-4); border-top: 1px solid var(--cinza-200); }
+.tarefa-historico > summary { cursor: pointer; }
+.tarefa-historico-lista { display: flex; flex-direction: column; gap: var(--esp-2); margin: var(--esp-2) 0 0; padding: 0; list-style: none; font-size: 0.85rem; }
+.tarefa-historico-mudancas { margin: var(--esp-1) 0 0; padding-left: var(--esp-4); color: var(--cinza-500); }

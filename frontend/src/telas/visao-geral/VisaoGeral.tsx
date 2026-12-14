@@ -1,12 +1,13 @@
 import { SecaoEvolucao } from "../evolucao-ficha/SecaoEvolucao";
 import { CardChamados, CardDadosCadastrais, CardHealth, CardNps, CardOperacional, CardUrs } from "./CardsDados";
 import { PainelTarefas } from "../../tarefas/PainelTarefas";
+import { CardRadar } from "../radar/CardRadar";
 import { CardContatos, CardFlag, CardProgresso } from "./CardsTopo";
 import type { PropsVisaoGeral } from "./tipos";
 
 // Visão Geral da Ficha (2026-12-08): todos os cards no componente Card
 // (componentes/Card.tsx). Ordem: flag · contatos · progresso · duas colunas
-// (Tarefas, Chamados, NPS | Health, URs, Dados cadastrais, Operacional) ·
+// (Tarefas, Chamados, NPS, Radar | Health, URs, Dados cadastrais, Operacional) ·
 // Evolução. O card Tarefas usa o módulo de tarefas React (frontend/src/tarefas/).
 export function VisaoGeral(p: PropsVisaoGeral) {
   return (
@@ -19,6 +20,7 @@ export function VisaoGeral(p: PropsVisaoGeral) {
           <PainelTarefas modo="ficha" clienteId={p.clienteId} clienteNome={p.clienteNome} />
           <CardChamados estado={p.chamados} />
           <CardNps estado={p.wootric} />
+          <CardRadar clienteId={p.clienteId} />
         </div>
         <div className="vg-coluna">
           {p.health !== undefined ? <CardHealth estado={p.health} /> : null}
