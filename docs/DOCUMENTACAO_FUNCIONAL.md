@@ -887,7 +887,13 @@ conclusão de objetivo.
   pra criar pela Ficha ("Iniciar migração", quando não há ativa). O campo
   "Possui Migração?" saiu do formulário do cliente.
 - **Controle de Migração (Kanban/lista):** só migrações **ativas**. "Excluir"
-  no Controle = cancelar a migração (nunca apaga o cliente).
+  no Controle = cancelar a migração (nunca apaga o cliente). Clicar no card
+  (ou na linha da lista) abre a Ficha do cliente **direto na aba Migração**
+  (`/cliente/<IdCentral>/migracao`, 2026-12-14).
+- **Planilha externa (Google Sheets) é só leitura** para o painel (decisão de
+  2026-12-14, por enquanto): o painel lê dela (importar veículos, % do
+  Kanban) e não grava conteúdo nela. As únicas ações no Drive continuam sendo
+  criar a cópia do modelo e, ao finalizar, renomear/mover para Finalizadas.
 - **Aba Migração da Ficha — sub-abas Ativa | Histórico.** Só aparece pra
   cliente que tem ou já teve migração (quem nunca teve começa pelo
   "+ Adicionar migração" do Controle):

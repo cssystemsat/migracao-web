@@ -179,9 +179,10 @@ const IMPLANTACAO_ETAPAS_ORDEM = ["marco-1", "marco-2", "marco-3", "marco-4", "m
 // Ficha do Cliente (Fase 3a) quando o cliente já tem IdCentral preenchido —
 // senão cai no modal de sempre (linha do tempo / veículos), já que a Ficha
 // não existe sem esse campo pra ligar os dois lados.
-function abrirClienteOuFicha(cliente, abrirModalFn) {
+// `aba` (opcional): aba da Ficha a abrir — a Migração pede "migracao".
+function abrirClienteOuFicha(cliente, abrirModalFn, aba) {
   if (cliente.idcentral) {
-    irParaFicha(cliente.idcentral);
+    irParaFicha(cliente.idcentral, aba);
   } else {
     abrirModalFn(cliente);
   }

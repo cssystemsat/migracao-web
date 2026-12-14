@@ -815,7 +815,9 @@ function irParaTela(tela, opcoes) {
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
 }
 
-function irParaFicha(idcentral) {
+// `aba` (opcional, uma de FICHA_ABAS): abre a Ficha direto nela — ex.: o
+// Controle de Migração abre na aba Migração (2026-12-14).
+function irParaFicha(idcentral, aba = FICHA_ABA_PADRAO) {
   if (!idcentral) return;
   if (telaNavAtual === "ficha" && fichaClienteAtual?.idcentral !== String(idcentral) && !podeSairDaAbaFicha()) return;
   // Origem = a tela de onde veio (qualquer uma da lateral, ou Minha conta);
@@ -824,7 +826,7 @@ function irParaFicha(idcentral) {
     : (NAV_BOTOES[telaNavAtual] || telaNavAtual === "minha-conta") ? telaNavAtual
     : FICHA_ORIGEM_PADRAO;
   const origemBusca = telaNavAtual === "ficha" ? fichaOrigemBusca : window.location.search;
-  irParaTela("ficha", { idcentral, origem, origemBusca, sub: FICHA_ABA_PADRAO });
+  irParaTela("ficha", { idcentral, origem, origemBusca, sub: FICHA_ABAS.includes(aba) ? aba : FICHA_ABA_PADRAO });
 }
 
 // "Voltar" discreto do sidebar: só aparece em telas "filhas" — sub-tela de

@@ -106,8 +106,8 @@ function construirTabelaMigracao(clientes) {
   clientes.forEach((c) => {
     const tr = document.createElement("tr");
     tr.className = "linha-clicavel";
-    tr.title = "Clique para ver os veículos importados";
-    tr.addEventListener("click", () => abrirClienteOuFicha(c, abrirVeiculosMigracao));
+    tr.title = "Abrir a Ficha do cliente na aba Migração";
+    tr.addEventListener("click", () => abrirClienteOuFicha(c, abrirVeiculosMigracao, "migracao"));
     const etapaLabelMig = MIGRACAO_ETAPA_LABELS[c.etapa] || MIGRACAO_ETAPA_LABELS.analise;
     [c.nome, c.cs, etapaLabelMig, c.plataforma_origem, c.qtd_clientes, c.qtd_placas, `${c.percentual_migracao}%`].forEach((v) => {
       const td = document.createElement("td");
@@ -368,7 +368,7 @@ async function mostrarTabelaMigracao() {
       wrapKanban.className = "kmarcos-wrap";
       wrapKanban.appendChild(construirBarraStatsMigracao(filtrados));
       wrapKanban.appendChild(
-        construirKanban(filtrados, MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, "etapa", montarConteudoCardMigracao, (c) => abrirClienteOuFicha(c, abrirVeiculosMigracao))
+        construirKanban(filtrados, MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, "etapa", montarConteudoCardMigracao, (c) => abrirClienteOuFicha(c, abrirVeiculosMigracao, "migracao"))
       );
       conteudoContainer.appendChild(wrapKanban);
     } else {
