@@ -1,5 +1,5 @@
 import { mostrarAviso } from "./aviso";
-import { avisarTarefasMudou, buscarTarefa, concluirTarefa, excluirTarefa, marcarAndamento, reabrirTarefa } from "./api";
+import { avisarTarefasMudou, buscarTarefa, concluirTarefa, editarTarefa, excluirTarefa, marcarAndamento, reabrirTarefa } from "./api";
 import type { OpcoesCentral } from "./CentralTarefas";
 import { empilhar, fecharPedido, type OpcoesModalTarefa } from "./modais";
 import { estadoTarefa, type EstadoTarefa } from "./status";
@@ -122,6 +122,24 @@ export async function moverTarefa(tarefa: Tarefa, destino: EstadoTarefa, aoMudar
   }
   try {
     await marcarAndamento(tarefa.id, destino === "andamento");
+  } catch (e) {
+    mostrarAviso(mensagem(e), "erro");
+    return false;
+  }
+  depoisDeMudar(aoMudar);
+  return true;
+}
+
+// Muda só o prazo (menu "Hoje / Amanhã / Escolher data" do Meu painel). Usa
+// o PUT normal da tarefa com os outros campos como estão (sem `publica`, que
+// fica como está).
+export async function mudarPrazo(tarefa: Tarefa, dataLimite: string, aoMudar?: () => void) {
+  if (!dataLimite || dataLimite === tarefa.data_limite) return false;
+  try {
+    await editarTarefa(tarefa.id, {
+      titulo: tarefa.titulo, descricao: tarefa.descricao, data_limite: dataLimite,
+      responsavel_id: tarefa.responsavel_id, cliente_id: tarefa.cliente_id ?? "",
+    });
   } catch (e) {
     mostrarAviso(mensagem(e), "erro");
     return false;

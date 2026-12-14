@@ -88,68 +88,136 @@
   Histórico (ver "Controle de Migração"). Migração **nunca cria cliente**: é
   sempre adicionada a um cliente já cadastrado.
 
-## Meu painel (2026-12-08) — tela inicial
+## Meu painel (2026-12-08; unificado em 2026-12-14) — tela inicial
 
 Tela inicial depois do login (`/`), primeiro item do menu lateral; o logo e
 o "Central CRC" do topo levam a ela. Personalizada para o usuário logado.
-Primeira etapa: saudação + fila "Fazer hoje" (clientes sem contato, atenção
-e carteira ficam para depois).
+
+**Desde 2026-12-14 (decisão da usuária): separado por pergunta, não por
+tipo de informação.** "Quem da minha carteira precisa de atenção?" → a lista
+única **Minha carteira**, uma linha por cliente. "Quando vencem minhas
+tarefas?" → aba **Semana**. Saíram do Meu painel:
+a fila "Fazer hoje" (cartões Tarefas e Avisos), o painel "Meus clientes" da
+Etapa 1 e os painéis laterais de contatos, queda de URs e Health Score
+(contatos e URs continuam no Dashboard; o de Health ficou sem uso no código,
+a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
 
 - **Saudação:** "Bom dia" (até 11h59) / "Boa tarde" (até 17h59) / "Boa
   noite" + primeiro nome, pela hora de São Paulo; abaixo, a data por extenso
   ("Terça-feira, 8 de dezembro"). Botão "+ Nova tarefa" abre o modal de
-  tarefa que já existe (prazo obrigatório; responsável vem como o usuário
-  logado).
-- **Coluna lateral (2026-12-08):** os mesmos painéis do Dashboard ("Seus
-  clientes sem contato" e queda de URs), à direita dos cartões; só para quem
-  tem carteira. O Dashboard continua com eles também.
-- **Painel "Health Score da sua carteira" (2026-12-09):** na coluna
-  lateral, depois do de queda de URs; só para quem tem carteira e só no Meu
-  painel (não no Dashboard). Recolhível (resumo recolhido "média X").
-  - **Média** em destaque, colorida pelas faixas de Configurações > Health
-    Score, com "média de N clientes". Conta o **último score de origem
-    "sistema"** de cada cliente **ativo** da carteira (CSM atual, mesma regra
-    da fila); score "planilha" (histórico antigo) não entra.
-  - Switch **Piores | Melhores** (padrão Piores): os 5 de menor / maior
-    score (empate por nome), com nome (abre a Ficha), fase atual e o score
-    num selo colorido.
-  - Rodapé "N sem score" para clientes da carteira sem nenhum registro
-    "sistema". Sem nenhum score: "Ainda sem Health Score calculado para seus
-    clientes".
-  - Rota `GET /api/meu-painel/health` (`health_sql.health_da_carteira`), só
-    leitura; antes de ler, dispara a rotina diária do Health se ela ainda não
-    rodou hoje (igual à Ficha).
-- **Dois cartões separados (2026-12-08, pedido da usuária): Tarefas e
-  Avisos** (flags e pendências de churn). Cada um tem seus filtros, seu
-  "Ver todos" e sua mensagem de vazio. Itens do usuário logado:
-  - **Tarefas abertas em que sou responsável:** prazo vencido = Urgente
-    ("atrasada há X dias"); vence hoje = Prioridade ("vence hoje"); vence
-    nos próximos 7 dias = Pendência ("vence amanhã" / "vence em X dias", a
-    mais próxima primeiro — desde 2026-12-10); prazo mais distante não
-    entra.
-  - **Flags abertas dos meus clientes** (ativos): aberta há 7 dias ou mais =
-    Urgente, menos = Prioridade; "Flag aberta há X dias, ainda sem
-    desfecho", ação "Abrir flag".
-  - **Pendências:** churn registrado sem motivo ou sem boleto ("Completar
-    churn", abre a aba Churn da Ficha). Cliente sem Código IdCentral ficou
-    fora desta etapa (decisão da usuária).
-  - "Meus clientes" = clientes em que sou o **CSM atual** (pelo id do
-    usuário; sem vínculo, pelo nome) — não a cópia do CSM gravada na flag.
-  - Ordem: Urgente → Prioridade → Pendência; dentro do nível, mais dias
-    primeiro.
-- **Linha:** checkbox (só tarefa) · etiqueta do nível · cliente (abre a Ficha) · motivo · tempo · ação. Marcar o checkbox abre o
-  **Finalizar** com **Concluída** já marcada e o foco no botão: um Enter
-  conclui (rota normal de concluir: avisa quem criou e, com cliente, entra
-  no histórico da Ficha). Trocar para Cancelada continua pedindo o motivo.
-  Depois de salvar, a linha fica riscada por um instante e some da fila;
-  desistir do modal não muda nada (2026-12-10).
-- **Filtros** em pílulas com contagem, em cada cartão: Todos · Urgentes ·
-  Prioridades · Pendências. Máximo de 10 itens por cartão + "Ver todos".
-- **Vazio:** "Nenhuma tarefa para hoje 🎉" / "Nenhum aviso urgente hoje 🎉"
-  quando o cartão não tem Urgente nem Prioridade (pendências continuam
-  listadas).
-- Etiquetas: Urgente #FCE8E6/#A32018, Prioridade #FFF1D6/#7A4A00, Pendência
-  #EEF0F3/#434A57 (tema claro).
+  tarefa (prazo obrigatório; responsável = o usuário logado).
+- **Faixa de indicadores** (uma linha fina, com divisórias; só contam):
+  **Tarefas hoje** (as minhas abertas que vencem hoje + as atrasadas, com ou
+  sem cliente; "N atrasadas" em destaque) · **Flags abertas** · **Contato em
+  dia** (% da carteira ativa com contato dentro do prazo — a mesma métrica
+  "em dia" da tela de Contatos) · **Health médio** (dos clientes com score,
+  na cor da faixa) · **Queda de URs** (clientes com queda de 5% ou mais) ·
+  **Pendências** (churn sem motivo/boleto). Fica nas duas abas, como o "+
+  Nova tarefa". **"Tarefas hoje" abre a aba Semana** rolando até "Hoje". Os
+  outros **filtram a Carteira** (Contato em dia = contato vencido; Health
+  médio = Health vermelho); clicar de novo limpa; se eu estiver na Semana,
+  o clique volta para a Carteira já com o filtro aplicado.
+- **Abas "Semana | Carteira"** logo abaixo da faixa. **Semana vem primeiro e
+  é a que abre por padrão** (pedido da usuária); a escolha fica guardada no
+  navegador.
+- **Carteira:** clientes **ativos** em que sou o **CSM atual** ou o
+  **implantador enquanto o cliente está em implantação** (na implantação
+  conta para os dois, a mesma regra do contato ativo). Pelo id do usuário;
+  cliente sem vínculo de id, pelo nome. Entram também os **meus cancelados
+  com churn incompleto** (só pela pendência; sem contato/URs/Health e sem
+  "+ Tarefa").
+- **Padrão "Precisa de atenção · N de M clientes"** (2026-12-14, pedido da
+  usuária: a carteira inteira poluía): só clientes com pelo menos uma
+  **exceção** — tarefa atrasada ou que vence hoje, flag aberta, churn
+  pendente, Health na faixa vermelha, queda de URs de 5% ou mais, ou
+  contato vencido (não adiado). No máximo **10**, pela ordem escolhida.
+  Rodapé: "N clientes sem exceção" + **"Ver carteira completa (M)"** — a
+  lista inteira na mesma tabela, os sem exceção no fim em tom discreto
+  ("em dia"). A escolha fica guardada no navegador. A troca também fica no
+  **cabeçalho do cartão** ("Precisa de atenção (N) | Carteira completa (M)",
+  sempre à vista) e, no fim da lista completa, **"Recolher ↑"** volta para
+  a visão curta e rola até o topo do cartão — não é preciso rolar até o
+  fim para fechar. Busca por nome (ignora
+  acento e maiúscula) e switch **Urgência | Tempo** valem nas duas visões.
+  A lista rola com a página.
+- **Tabela** (Tabela padrão do sistema): **Cliente | Último contato | Health
+  | URs 30d | Atenção**. As colunas de dados têm largura fixa; Cliente e
+  Atenção dividem o resto. Health, URs 30d e Último contato **ordenam** ao
+  clicar no cabeçalho (sobrepõe o switch até escolher Urgência/Tempo de
+  novo). Os rótulos ficam só no cabeçalho.
+  - **Cliente:** nome completo (quebra a linha, abre a Ficha) e, embaixo,
+    "Fase · meu papel" (CSM, implantador ou os dois).
+  - **Último contato:** "há Nd" / "hoje" / "nunca". Vermelho se passou do
+    prazo do grupo; âmbar se faltam 2 dias ou menos ou se nunca houve
+    contato; neutro em dia; adiado = "adiado até dd/mm" em cinza.
+  - **Health:** selo com o número, na cor da faixa (Configurações > Health
+    Score). **Sem score = "—"**: o score parte de 100 e só desconta os
+    fatores com dado, e o fator flags sempre tem valor; por isso conta como
+    score só quando há pelo menos um fator além de flags (antes, cliente sem
+    medição aparecia com 100).
+  - **URs 30d:** variação das URs atualizadas em 30 dias. Queda de 20% ou
+    mais vermelho, queda menor âmbar, estável neutro, alta verde; sem
+    medição = "sem medição".
+  - **Atenção:** selos **só das exceções** — "tarefa atrasada Nd" (ou "N
+    tarefas atrasadas · Nd", vermelho), "tarefa hoje" (âmbar), "flag <nível>
+    Nd" (cor pela gravidade: amarela, vermelha, preta) e "churn sem
+    motivo/boleto" (âmbar). Contato, Health e URs não são selos (são as
+    colunas). À direita, as ações **"+ Tarefa"** (formulário curto na
+    própria célula, ver Tarefas > Adicionar rápido) e **contato** (o mesmo
+    botão da tela de Contatos, com nota e desfazer; sem o ponto de status,
+    que a coluna já mostra) — aparecem no hover da linha e ficam sempre
+    visíveis no foco do teclado e em tela de toque.
+  - **Expandir** (clique na linha): minhas tarefas abertas do cliente (por
+    prazo), cada uma com concluir (checkbox → Finalizar com Concluída
+    marcada), abrir e o menu **Prazo** (Hoje / Amanhã / Escolher data); a
+    flag aberta (abre a tratativa); o último contato (quem e nota);
+    "Completar churn" quando houver; "Abrir Ficha".
+- **Ordem Urgência** (padrão): nota de 0 a 100 (soma limitada a 100):
+  tarefa atrasada 20 · flag amarela 10, vermelha 25, preta 25 · contato
+  vencido até 25 (proporcional a dias/prazo, cheio com 2× o prazo; nunca
+  contatado = 25) · queda de URs até 15 (a partir de 5%; cheio com 20%) ·
+  Health na faixa vermelha 15 · churn pendente 10. **Regra da Black Flag:**
+  com flag preta aberta, contato vencido, queda de URs e Health baixo **não
+  somam** (a flag já representa o problema) — só a flag e a tarefa
+  atrasada; selos e colunas continuam aparecendo. Empate pelo tempo.
+- **Ordem Tempo:** a mesma da tela de contatos (nunca contatado primeiro,
+  depois maior dias/prazo). Nos dois modos, quem não tem exceção fica no fim
+  (só aparece na carteira completa).
+- **Aba Semana** (2026-12-14): só as **minhas tarefas abertas**
+  (responsável = eu), sem colunas de Health, URs ou contato. Usa as tarefas
+  que a tela já carrega e a nota de urgência da carteira (sem requisição
+  nova).
+  - **Duas colunas:** à esquerda (mais larga) **"Hoje"** — bloco
+    **"Atrasadas"** primeiro (todas, inclusive sem cliente; em vermelho,
+    "Atrasada há N dias"), depois **"Vencem hoje"**; o título mostra "· N
+    atrasadas". À direita **"Próximos dias"** —
+    Amanhã, depois um bloco por dia até domingo (só os dias com tarefa),
+    **"Próximas"** (depois de domingo, por dia, recolhido) e **"Sem prazo"**
+    (recolhido). Num domingo, "Amanhã" (segunda) entra nos próximos dias e
+    o resto vai para Próximas. Em tela estreita as colunas empilham (Hoje
+    primeiro).
+  - **Por cliente** dentro de cada dia: nome do cliente pequeno como
+    subtítulo (abre a Ficha). Tarefas sem cliente ou de cliente fora da
+    minha carteira ficam em **"Sem cliente / outros clientes"**, no fim do
+    dia.
+  - **Ordem dos grupos:** quem tem a atrasada mais antiga primeiro; depois a
+    nota de urgência da Carteira (mais crítico sobe); depois o nome. Dentro
+    do grupo, por prazo.
+  - **Ações** (no hover; visíveis no foco do teclado e no toque): concluir
+    (checkbox → Finalizar com Concluída marcada; a tarefa fica riscada um
+    instante antes de sair), **Abrir** (detalhes) e **Prazo** (Hoje /
+    Amanhã / Sexta / Escolher data). Mudou o prazo, a tarefa vai para o dia
+    novo e os indicadores atualizam, sem recarregar a página. Sem arrastar
+    entre dias (opcional, não feito).
+  - **Selo "tarefa atrasada" / "tarefa hoje" da Carteira** é clicável: abre
+    a Semana com os grupos daquele cliente destacados e rolados à vista
+    (abre "Próximas"/"Sem prazo" se as tarefas dele estiverem lá).
+- Rota `GET /api/meu-painel/carteira` (`meu_painel_sql.carteira`), só
+  leitura, uma requisição para a lista toda; dispara antes a rotina diária
+  do Health, como a Ficha.
+- **Pendência:** a tela de contatos ainda monta a carteira **só pelo nome**
+  (csm_nome/implantador_nome); deve passar a usar o mesmo critério da
+  carteira (id do usuário, nome como alternativa).
 
 ## Dashboard
 
@@ -925,6 +993,25 @@ cliente, com histórico permanente.
 - Toda criação/edição/conclusão gera entrada na linha do tempo do cliente
   vinculado (quando houver) e no log de auditoria.
 
+### Adicionar rápido (2026-12-14)
+
+- **Formulário curto** para criar tarefa de um cliente sem abrir o modal:
+  no "+ Tarefa" da linha da Minha carteira (Meu painel) e no botão
+  **"+ Tarefa"** do cabeçalho da Ficha (num popover pequeno; só para quem
+  pode operar, como o "Adicionar").
+- Campos: **Título** (foco automático) e **Prazo** (já com hoje; atalhos
+  Hoje, Amanhã e Sexta, mais o campo de data). "Sexta" = a sexta desta
+  semana; numa sexta, a da semana seguinte (não repete o "Hoje"); no sábado
+  e no domingo, também a da semana seguinte.
+- Cliente e responsável (quem está logado) já vêm definidos. **Enter
+  salva, Esc cancela.** "mais opções" abre o modal completo (Nova tarefa)
+  com o título e o prazo já digitados.
+- Mesmas regras do modal: mesma rota (`POST /api/tarefas`), **privada** por
+  padrão, aparece na Ficha e no Histórico do cliente igual às outras.
+- **Mudar só o prazo** (2026-12-14): menu "Prazo" (Hoje / Amanhã / Escolher
+  data — "Sexta" desde a aba Semana) nas tarefas da Carteira e da Semana;
+  usa a edição normal da tarefa, sem mexer na visibilidade.
+
 ### Comentários (2026-12-10)
 
 - Bloco **"Comentários"** no fim dos detalhes da tarefa: lista do mais
@@ -1649,7 +1736,20 @@ gravava a data do último contato na planilha (colunas K/L).
 
 - **O contato é do cliente, não da pessoa:** registrado por qualquer pessoa
   da equipe, conta para todas as carteiras em que o cliente está. Guarda quem
-  registrou. No máximo um registro por cliente por dia (dia de Brasília).
+  registrou. **Um registro por pessoa por cliente por dia** (dia de Brasília;
+  desde 14/12/2026 — antes era um por cliente por dia): na implantação, CSM
+  e implantador registram cada um o seu, com a própria nota. Para status,
+  último contato e cobertura o cliente conta uma vez (vale o contato "falei"
+  mais recente de qualquer pessoa).
+- **Canal e resultado** (14/12/2026): cada registro tem canal (Ligação,
+  WhatsApp, E-mail, Reunião) e resultado ("Falei com o cliente" ou "Sem
+  resposta"). **"Sem resposta"** fica no histórico como tentativa, mas não
+  zera o prazo, não muda o último contato (status/urgência), não conta na
+  cobertura semanal/mensal nem na foto da semana e não encerra adiamento.
+  Só "Falei com o cliente" faz essas coisas. Registros importados da
+  planilha antiga contam como Ligação / Falei.
+- **Data do registro:** de hoje até 7 dias atrás; nunca futura (validado
+  também no servidor).
 - **Fora da Timeline e do Histórico da Ficha.** Não usa a tag "Contato
   ativo" dos acontecimentos. Na Ficha, aparece só o botão e o popover
   "Últimos contatos".
@@ -1661,7 +1761,7 @@ gravava a data do último contato na planilha (colunas K/L).
   "Sem responsável".
 - **Prazo:** prazo do grupo (Configurações), se preenchido; senão o prazo
   padrão (10 dias). Prazo por porte: ainda não.
-- **Dias** = hoje − último contato; sem registro = "Nunca".
+- **Dias** = hoje − último contato "falei"; sem registro = "Nunca".
 - **Status / cor do botão:**
   - cinza = contato feito hoje;
   - verde = dias abaixo de 70% do prazo;
@@ -1669,21 +1769,41 @@ gravava a data do último contato na planilha (colunas K/L).
   - vermelho = acima do prazo;
   - vermelho escuro = acima de 3× o prazo, ou "Nunca".
   - "Em dia" = dias ≤ prazo (cinza, verde e amarelo).
-- **Botão de contato** (o mesmo componente em todas as telas):
-  - visual (2026-12-07): a cor do status fica só num ponto de 8px, nunca no
-    fundo. Na Ficha, botão dividido no padrão do "Notas" (ordem no
-    cabeçalho: lápis, Contato, Notas, "⋯", Adicionar): ponto + telefone +
-    "Contato · há X dias" ("Contato · nunca"; depois do registro,
-    "✓ Contato hoje" em verde) e, à direita, um chevron que abre "Últimos
-    contatos". Na página Contatos e no card do Dashboard, versão compacta
-    (quadrado só com o ícone e o ponto; "Últimos contatos" abre ao parar o
-    mouse em cima). O tooltip mostra dias e prazo;
-  - clique registra o contato de hoje e fica cinza na hora, abrindo um campo
-    curto de nota opcional (até 280 caracteres; Enter salva, Esc fecha);
-  - no mesmo dia, clicar de novo abre a nota para editar ou "Desfazer". Só
-    quem registrou ou um admin edita a nota ou desfaz; os outros veem a nota;
-  - "Últimos contatos": até 10 (data, quem, nota). Registro importado aparece como "Planilha antiga";
-  - perfil Visualização só vê (não registra).
+- **Botão de contato** (o mesmo componente em todas as telas: cabeçalho da
+  Ficha, painel do Dashboard, página Contatos e carteira do Meu painel;
+  modal desde 14/12/2026):
+  - visual: a cor do status fica só num ponto de 8px, nunca no fundo. O
+    ícone mostra o canal do último contato (telefone, balão, envelope,
+    grupo); com contato "falei" hoje vira **✓ verde** (sem o ponto), em
+    todas as telas. Na Ficha, botão dividido no padrão do "Notas" (ordem no
+    cabeçalho: lápis, Contato, Notas, "⋯", Adicionar): ponto + ícone +
+    "Contato · há X dias" ("Contato · nunca"; com contato hoje, ✓ + "Contato
+    hoje" em verde) e, à direita, um chevron que abre "Últimos contatos". Nas
+    listas e painéis, versão compacta (quadrado só com o ícone e o ponto). O
+    tooltip mostra dias, prazo e o canal do último contato;
+  - **o clique não registra direto: abre o modal "Registrar contato ·
+    <cliente>"**, centralizado, com: Canal (botões com ícone, WhatsApp
+    primeiro; já vem o último canal que o usuário usou neste navegador, ou
+    WhatsApp), Resultado
+    ("Falei com o cliente", padrão, ou "Sem resposta"), Data (Hoje, padrão;
+    Ontem; Escolher, até 7 dias atrás) e Nota opcional (até 280 caracteres,
+    com contador). O foco já vem em **Registrar**: o caso comum é clique +
+    Enter. Enter (fora da nota) registra, Ctrl+Enter na nota registra, Esc
+    fecha;
+  - o modal fecha na hora e o botão já se atualiza; se o servidor recusar,
+    o botão volta como estava e o modal reabre com os dados e a mensagem de
+    erro;
+  - **já registrei hoje:** o modal abre preenchido com o meu registro, com
+    **Salvar** e **Desfazer** (exclui). Só quem registrou ou um admin edita
+    ou exclui, e só registros dos últimos 7 dias;
+  - **outra pessoa registrou hoje e eu não:** o modal abre normal, com a
+    linha "Beto já registrou contato hoje (WhatsApp)" no topo;
+  - "Últimos contatos" (até 10, inclusive os "Sem resposta"): data, ícone do
+    canal, quem registrou, tag "Sem resposta" e a nota. Registro importado
+    aparece como "Planilha antiga". Abre só por clique: na Ficha pelo
+    chevron; na versão compacta pelo link "Ver últimos contatos" dentro do
+    modal (o popover por hover saiu porque atrapalhava na tabela);
+  - perfil Visualização só vê o tooltip (botão desabilitado).
 - **Página CRM → Contatos** (tabela padrão desde 11/12/2026, Etapa 3):
   lista de clientes ativos (sem os adiados, que ficam em "Adiados (N)").
   Clicar no nome abre a Ficha; o botão de contato e o Adiar de cada linha
@@ -1724,8 +1844,8 @@ gravava a data do último contato na planilha (colunas K/L).
     percentual também fica verde/vermelho contra a sua meta.
 - **Métricas:**
   - % em dia (hoje) = clientes dentro do prazo / carteira;
-  - cobertura semanal (segunda a domingo) = clientes distintos com contato na
-    semana / carteira; cobertura mensal, idem no mês;
+  - cobertura semanal (segunda a domingo) = clientes distintos com contato
+    "falei" na semana / carteira; cobertura mensal, idem no mês;
   - metas iniciais: em dia 90%, semana 25%, mês 90%.
 - **Semana fechada (foto):** o app não tem agendador, então a foto da semana
   anterior (carteira, contatados e % em dia por responsável e grupo) é
@@ -1749,7 +1869,7 @@ gravava a data do último contato na planilha (colunas K/L).
   - até 5 clientes da fila, nesta ordem: Nunca → Atrasados (dias > prazo)
     → Vencendo em até 3 dias; cada linha com nome (abre a Ficha), dias
     ("Nunca", "151 dias", "8 / 10 dias"), chip da fase, "Quem · nota" do
-    último contato e o botão de contato compacto (vira ✓ verde, linha
+    último contato e o botão de contato compacto (✓ verde, linha
     esmaecida, contador sobe na hora; ao recarregar a linha sai da fila);
   - "Tudo em dia" + próximo vencimento quando a fila está vazia;
   - "Ver fila completa (Y)" abre Contatos filtrada no usuário, status

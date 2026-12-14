@@ -52,9 +52,8 @@
 /api/clientes/<int:cliente_id>/comentarios  [GET]  clientes.listar_comentarios_cliente
 /api/clientes/<int:cliente_id>/comentarios  [POST]  clientes.criar_comentario_cliente
 /api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>  [DELETE]  clientes.excluir_comentario_cliente
-/api/clientes/<int:cliente_id>/contato-hoje  [DELETE]  contatos.desfazer_contato_hoje
-/api/clientes/<int:cliente_id>/contato-hoje  [POST]  contatos.registrar_contato_hoje
 /api/clientes/<int:cliente_id>/contatos  [GET]  contatos.historico_contatos
+/api/clientes/<int:cliente_id>/contatos  [POST]  contatos.registrar_contato
 /api/clientes/<int:cliente_id>/descricao-implantacao  [PUT]  implantacao.salvar_descricao_implantacao_cliente
 /api/clientes/<int:cliente_id>/diagnostico-prontidao  [GET,PUT]  implantacao.api_diagnostico_prontidao
 /api/clientes/<int:cliente_id>/documentos/<tipo>  [DELETE]  clientes.excluir_documento_cliente
@@ -124,6 +123,8 @@
 /api/comando/saldo  [GET]  ferramentas.comando_saldo
 /api/comando/upload-massa  [POST]  ferramentas.comando_upload_massa
 /api/contatos  [GET]  contatos.listar_contatos
+/api/contatos/<int:contato_id>  [DELETE]  contatos.excluir_contato
+/api/contatos/<int:contato_id>  [PUT]  contatos.editar_contato
 /api/contatos/adiados  [GET]  contatos.listar_adiados
 /api/contatos/cobertura  [GET]  contatos.cobertura_contatos
 /api/contatos/config  [GET]  contatos.ler_config_contatos
@@ -284,6 +285,7 @@
 /api/login  [POST]  ferramentas.login
 /api/logout  [POST]  ferramentas.logout
 /api/logout-avulso  [POST]  ferramentas.logout_avulso
+/api/meu-painel/carteira  [GET]  meu_painel.minha_carteira
 /api/meu-painel/fila  [GET]  meu_painel.fila_fazer_hoje
 /api/meu-painel/health  [GET]  meu_painel.health_da_carteira
 /api/migracao/clientes  [GET]  migracao.listar_clientes_migracao

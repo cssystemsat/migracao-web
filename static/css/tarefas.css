@@ -196,3 +196,15 @@ span.tarefa-card-cliente { color: inherit; cursor: default; }
 /* O campo fica no fim da área que rola do modal: o dropdown do @ abre para
    cima, senão o rodapé do modal corta (o JS do Feed põe `top` inline). */
 .tarefa-comentarios .mention-dropdown { top: auto !important; bottom: calc(100% + var(--esp-1)); }
+
+/* Formulário curto de tarefa (2026-12-14, TarefaRapida.tsx): card "Meus
+   clientes" do Meu painel e "+ Tarefa" do cabeçalho da Ficha. Atalhos de
+   prazo usam .fazer-hoje-pilula (meu-painel.css). */
+.tarefa-rapida { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-2) 0; }
+.tarefa-rapida-titulo { width: 100%; }
+.tarefa-rapida-prazo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
+.tarefa-rapida-prazo input[type="date"] { width: auto; height: 28px; }
+.tarefa-rapida-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
+.tarefa-rapida-botoes { display: flex; gap: var(--esp-2); }
+.tarefa-rapida-mais { background: none; border: 0; padding: 0; color: var(--azul, var(--cinza-700)); font-size: 13px; cursor: pointer; text-decoration: underline; }
+.tarefa-rapida-popover { width: 340px; padding: var(--esp-3); white-space: normal; z-index: 30; right: 0; left: auto; }

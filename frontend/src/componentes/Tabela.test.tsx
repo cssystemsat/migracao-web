@@ -106,4 +106,15 @@ describe("Tabela", () => {
     render(<Tabela linhas={PESSOAS} colunas={COLUNAS} chave={(p) => p.id} densa />);
     expect(screen.getByRole("table")).toHaveClass("tabela", "tabela-densa");
   });
+
+  it("expandirAoClicar abre o detalhe pela linha; classeLinha marca o <tr>", () => {
+    render(<Tabela linhas={PESSOAS} colunas={COLUNAS} chave={(p) => p.id} expandirAoClicar
+      detalhe={(p) => <p>Detalhe de {p.nome}</p>} classeLinha={(p) => (p.id === PESSOAS[0].id ? "discreta" : undefined)} />);
+    const primeira = screen.getAllByRole("row")[1] as HTMLTableRowElement;
+    expect(primeira).toHaveClass("discreta", "linha-clicavel");
+    fireEvent.click(primeira.cells[1]);
+    expect(screen.getByText(`Detalhe de ${PESSOAS[0].nome}`)).toBeInTheDocument();
+    fireEvent.click(primeira.cells[1]);
+    expect(screen.queryByText(`Detalhe de ${PESSOAS[0].nome}`)).toBeNull();
+  });
 });

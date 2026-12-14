@@ -2,6 +2,18 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-meu-painel-carteira-semana-contato",
+      "data": "2026-12-14",
+      "titulo": "Meu painel novo (Semana e Carteira) e registro de contato completo",
+      "itens": [
+        "Meu painel: duas abas. Semana mostra suas tarefas abertas por dia (Hoje com as atrasadas primeiro, os próximos dias até domingo, Próximas e Sem prazo), agrupadas por cliente, com concluir, abrir e mudar o prazo (Hoje, Amanhã, Sexta ou outra data) direto na lista.",
+        "Carteira: uma linha por cliente seu (como CSM, ou como implantador durante a implantação), com último contato, Health, URs dos últimos 30 dias e selos do que precisa de atenção. Por padrão mostra só quem precisa de atenção; \"Carteira completa\" mostra todos. Clique na linha para ver as tarefas, a flag e o último contato do cliente.",
+        "No topo, uma faixa com Tarefas hoje, Flags abertas, Contato em dia, Health médio, Queda de URs e Pendências; clicar filtra a lista. Saíram do Meu painel a fila \"Fazer hoje\" e os painéis laterais (contatos e URs continuam no Dashboard).",
+        "Nova tarefa rápida: \"+ Tarefa\" na linha do cliente e no cabeçalho da Ficha cria a tarefa só com título e prazo, sem abrir a janela completa (\"mais opções\" abre a janela com o que já foi digitado).",
+        "Contato: o botão de contato abre uma janela para registrar o canal, o resultado (falei ou sem resposta), a data e uma nota. Dá para editar e excluir o registro, e CSM e implantador registram cada um o seu contato do dia. Tentativa sem resposta fica no histórico, mas não conta como contato feito."
+      ]
+    },
+    {
       "id": "2026-12-14-tabela-padrao-contatos-churn",
       "data": "2026-12-14",
       "titulo": "Contatos e Churn: tabelas com filtro por coluna",

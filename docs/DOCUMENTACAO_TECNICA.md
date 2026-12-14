@@ -1022,6 +1022,23 @@ mudar a escala, alterar só essa variável.
   acao_label, acao_url, ref_id`.
 - **Sem tabela nova:** usa `tarefas` (prazo = `data_limite`), `flags`,
   `cliente_churn` e `clientes`. Concluir usa `POST /api/tarefas/<id>/concluir`.
+- **Minha carteira (2026-12-14):** `GET /api/meu-painel/carteira` →
+  `{clientes: [linha], outras_tarefas: [ids], contadores, hoje, primeiro_nome}`
+  (`meu_painel_sql.carteira`). Uma leitura por fonte para a lista toda:
+  reaproveita `contatos_sql.item_contato` (mesmo item da tela de contatos,
+  usado pelo `BotaoContato`), `_ultimos_contatos`, `_adiamentos_ativos`,
+  `_medicoes_urs_por_cliente`, e `health_sql.ultimos_scores` /
+  `faixa_de_cor`. Pesos da urgência em constantes `PESO_*` no topo da seção
+  (`urgencia_carteira`, com a regra da Black Flag). Front: `TelaMeuPainel.tsx`
+  (contadores, busca, ordem), `LinhaCarteira.tsx`, regras puras em
+  `dados.ts`; ordem guardada em `localStorage["meuPainel.ordem"]`.
+- **Adicionar rápido:** formulário curto `frontend/src/tarefas/TarefaRapida.tsx`
+  (cria por `criarTarefa`, `publica: false`). Na Ficha, `BotaoTarefaRapida`
+  é montado pelo ficha.js via `window.montarTarefaRapidaFicha(container,
+  {clienteId, clienteNome, aoSalvar})`. "mais opções" passa
+  `rascunho: {titulo, data_limite}` para o `TarefaFormModal`. Datas do
+  prazo em `frontend/src/tarefas/datas.ts`; mudar só o prazo:
+  `acoes.mudarPrazo` + `MenuPrazo.tsx` (PUT sem `publica`).
 - **Rotas de tela:** `/` = Meu painel (`TELA_INICIAL` em navegacao.js);
   Dashboard em `/dashboard` (rota nova em rotas/paginas.py). Ponte para o
   React abrir telas por URL: `window.abrirCaminhoApp(caminho)`.
@@ -1525,17 +1542,31 @@ de variável (hover, selos).
   por fonte para a lista toda: flags abertas, URs da janela) +
   `urgencia_cliente`; cada item de `_montar_itens` leva `urgencia` e
   `adiamento`. Ordem: `contatos_sql.ordenar(itens, "tempo"|"urgencia")`.
-- **Ponte antigo → React:** `window.criarBotaoContato(estado, { aoMudar, marcarHoje })`
+- **Ponte antigo → React:** `window.criarBotaoContato(estado, { aoMudar, variante })`
   devolve o elemento do botão; o React o monta por `ref`
-  (`BotaoContato.tsx`).
-- **Tabelas:** `contatos_ativos` (UNIQUE cliente_id+data; índices
+  (`BotaoContato.tsx`). O modal "Registrar contato" é montado pelo próprio
+  `contatos.js` com as classes do modal padrão (`.overlay/.modal/...
+  .modal-rodape`); ao abrir, busca `GET /api/clientes/<id>/contatos?limite=1`
+  para saber `meu_contato_hoje`/`outros_hoje` do usuário logado (os itens
+  da lista não trazem isso). Último canal usado: localStorage
+  `contatoUltimoCanal:<usuario_id>`.
+- **Só "falei" conta:** `contatos_sql.FALEI` entra em `_ultimos_contatos`
+  (último por cliente; com várias linhas no mesmo dia vale o maior id),
+  `_contatados_entre` (clientes distintos) e `estado_do_cliente`; tudo o
+  mais (status, urgência, painel, cobertura, foto da semana, carteira do
+  Meu painel) sai dessas três.
+- **Tabelas:** `contatos_ativos` (UNIQUE cliente_id+data+usuario_id desde a
+  migração c4e8a2d6f1b3; colunas `canal` e `resultado` com server_default
+  'ligacao'/'falei'; índices
   (cliente_id, data desc) e (data)), `contato_config` (chave → valor),
   `contato_cobertura_semanal` (UNIQUE semana_inicio+responsavel+grupo; linha
   "TOTAL" por grupo), `contatos_adiamentos` (ativo = cancelado_em NULL e
   ate > hoje; índice cliente_id+cancelado_em). Dia local por `ZoneInfo("America/Sao_Paulo")`.
-- **Rotas:** `POST`/`DELETE /api/clientes/<id>/contato-hoje`,
+- **Rotas:** `POST /api/clientes/<id>/contatos` (`{canal, resultado, data,
+  nota}`, upsert pelo trio cliente/data/usuário), `PUT`/`DELETE
+  /api/contatos/<contato_id>` (todas devolvem `{ok, contato, estado}`),
   `GET /api/clientes/<id>/contatos?limite=` (também devolve o `estado` do
-  botão), `GET /api/contatos?responsavel=&grupo=&status=a,b&busca=&limite=&metricas=1`
+  botão, com `meu_contato_hoje`, `outros_hoje` e `ultimo_canal`), `GET /api/contatos?responsavel=&grupo=&status=a,b&busca=&limite=&metricas=1`
   (devolve também `eu`, `responsaveis`, `pode_supervisionar`),
   `GET /api/contatos/cobertura?semana=AAAA-MM-DD` (supervisor/admin),
   `GET`/`PUT /api/contatos/config` (admin), `GET /api/contatos/painel?responsavel=&ordem=`,
