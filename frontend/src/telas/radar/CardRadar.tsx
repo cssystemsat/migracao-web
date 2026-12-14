@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, EstadoCard, ItemLista, LinkCard } from "../../componentes/Card";
 import { ModalOcorrenciasRadar } from "./ModalOcorrencias";
-import { carregarRadar, cardVisivel, dataDaOcorrencia } from "./dados";
+import { carregarRadar, dataDaOcorrencia } from "./dados";
 import type { DadosRadar } from "./tipos";
 
 // Card compacto "Ocorrências do Radar" da Visão Geral (2026-12-14): número
@@ -19,13 +19,21 @@ export function CardRadar({ clienteId }: { clienteId: number }) {
     return () => { vivo = false; };
   }, [clienteId]);
 
-  // Enquanto carrega ou se falhar, não ocupa espaço: o card é secundário.
-  if (dados === null || dados === "erro" || !cardVisivel(dados)) return null;
+  // Sempre aparece (mesmo sem ocorrência), 2026-12-14.
+  if (dados === null || dados === "erro") {
+    return (
+      <Card titulo="Ocorrências do Radar" className="vg-radar">
+        {dados === null ? <EstadoCard tipo="carregando" />
+          : <EstadoCard tipo="erro" texto="Não foi possível carregar as ocorrências do Radar agora." />}
+      </Card>
+    );
+  }
 
   const total = dados.ocorrencias.length;
   const recente = dados.ocorrencias[0];
   let aviso: string | null = null;
-  if (!dados.configurado) aviso = "Integração com o Radar não configurada — mostrando as ocorrências já copiadas.";
+  if (!dados.configurado) aviso = total ? "Integração com o Radar não configurada — mostrando as ocorrências já copiadas."
+    : "Integração com o Radar não configurada.";
   else if (!dados.tem_codigo) aviso = "Sem Código IdCentral — não dá pra consultar o Radar.";
 
   return (

@@ -65,8 +65,3 @@ export function atualizacoesEmOrdem(o: Ocorrencia) {
   return [...(o.atualizacoes || [])].sort((a, b) => String(a.em || "").localeCompare(String(b.em || "")));
 }
 
-// O card só aparece com ocorrências, ou com a integração configurada e o
-// Código IdCentral preenchido (decisão do pedido, 2026-12-14).
-export function cardVisivel(d: DadosRadar): boolean {
-  return d.ocorrencias.length > 0 || (d.configurado && d.tem_codigo);
-}

@@ -3309,9 +3309,9 @@ Decisões tomadas durante a implementação (confirmadas com a usuária):
   API. Na volta (evento → cliente) vale o fallback `codigo_idcentral` →
   `idcentral` (`buscar_cliente_por_codigo_central`, que a Wootric também
   passou a usar).
-- **Card só aparece** com ocorrências copiadas ou com a integração
-  configurada e o cliente com Código IdCentral — pra não mostrar um card
-  vazio em toda Ficha.
+- **Card aparece sempre**, mesmo sem ocorrência (pedido da usuária, mesmo
+  dia; a primeira versão escondia o card vazio). Sem Código IdCentral ou
+  sem integração configurada, o próprio card avisa.
 - **Clique em notificação de cliente abre a Ficha.** Antes, notificação com
   entidade "cliente" (NPS) não levava a lugar nenhum; agora busca o
   IdCentral (`/api/clientes/<id>/identificacao`) e abre a Ficha.

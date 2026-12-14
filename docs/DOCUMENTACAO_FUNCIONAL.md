@@ -1727,10 +1727,11 @@ flag nem registra churn — quem decide é o CSM.
   churn (Treinamento)" enquanto o Radar disser que é assim; somem sozinhas
   quando o Radar encerrar.
 - **Card "Ocorrências do Radar"** (Visão Geral, coluna da esquerda, abaixo
-  do NPS): número de ocorrências e a mais recente. Só aparece se o cliente
-  tiver ocorrências já copiadas, ou se a integração estiver configurada e o
-  cliente tiver **Código IdCentral** (é por ele que o Radar é consultado —
-  sem ele a Ficha não consulta o Radar). "Ver todas" abre um modal com a
+  do NPS): número de ocorrências e a mais recente. Aparece **sempre**, mesmo
+  sem ocorrência ("Nenhuma ocorrência do Treinamento."); sem Código
+  IdCentral avisa "Sem Código IdCentral — não dá pra consultar o Radar" (é
+  por ele que o Radar é consultado) e, sem a integração configurada,
+  "Integração com o Radar não configurada". "Ver todas" abre um modal com a
   lista (número, tipo, departamento, data, responsável, descrição) e, em
   cada ocorrência, as atualizações em linha do tempo e o campo
   **"Registrar atualização"** (até 2000 caracteres, com contador), que

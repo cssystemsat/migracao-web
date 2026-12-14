@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { CardRadar } from "./CardRadar";
-import { cardVisivel, dataBr, tagsDaSituacao } from "./dados";
+import { dataBr, tagsDaSituacao } from "./dados";
 import { TagsRadar } from "./TagsRadar";
 import type { DadosRadar } from "./tipos";
 
@@ -27,13 +27,6 @@ describe("dados do Radar", () => {
     expect(tagsDaSituacao([{ situacao: { suspenso: false, riscoChurn: false } }])).toEqual([]);
     expect(tagsDaSituacao([{ situacao: { suspenso: true } }, { situacao: { riscoChurn: true } }]).map((t) => t.texto))
       .toEqual(["Suspenso no treinamento", "Risco de churn (Treinamento)"]);
-  });
-
-  it("card aparece com ocorrências ou configurado com Código IdCentral", () => {
-    expect(cardVisivel(dados({ ocorrencias: [], configurado: false }))).toBe(false);
-    expect(cardVisivel(dados({ ocorrencias: [], tem_codigo: false }))).toBe(false);
-    expect(cardVisivel(dados({ ocorrencias: [] }))).toBe(true);
-    expect(cardVisivel(dados({ configurado: false }))).toBe(true);
   });
 
   it("data sem horário fica como veio (Brasília)", () => {
@@ -81,11 +74,17 @@ describe("CardRadar", () => {
     expect(await screen.findByText("Tentar de novo")).toBeInTheDocument();
   });
 
-  it("sem ocorrências e sem integração, não aparece", async () => {
-    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(json(dados({ ocorrencias: [], configurado: false })));
-    const { container } = render(<CardRadar clienteId={9} />);
-    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+  it("aparece mesmo sem ocorrência", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json(dados({ ocorrencias: [] })));
+    render(<CardRadar clienteId={9} />);
+    expect(await screen.findByText("Nenhuma ocorrência do Treinamento.")).toBeInTheDocument();
+    expect(screen.getByText("Ocorrências do Radar")).toBeInTheDocument();
+  });
+
+  it("sem Código IdCentral avisa no card", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(json(dados({ ocorrencias: [], tem_codigo: false })));
+    render(<CardRadar clienteId={12} />);
+    expect(await screen.findByText("Sem Código IdCentral — não dá pra consultar o Radar.")).toBeInTheDocument();
   });
 });
 
