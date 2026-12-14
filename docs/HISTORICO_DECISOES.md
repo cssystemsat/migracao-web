@@ -3265,3 +3265,56 @@ de contatos ativos").
   `componentes/tabela/Paginacao.tsx`), controlada por quem usa. Contatos e
   Churn não usam por enquanto.
 
+
+## 2026-12-14 — Integração com o Radar (Treinamento): avisos, ocorrências e webhook
+
+O Radar é o sistema do Treinamento e expõe uma API de integrações + webhooks.
+A Documentação Central (seção 7) já previa uma integração futura com a
+plataforma de treinamento; ela entra só como **aviso** pra quem cuida do
+cliente, sem tirar o foco operacional deste sistema.
+
+1. **Só quatro eventos viram aviso:** `cliente.suspenso`,
+   `cliente.suspensao_encerrada`, `cliente.risco_churn` e
+   `cliente.risco_churn_encerrado`. Suspensão é da trilha de treinamento.
+2. **`cliente.cancelado` não entra:** o cancelamento é o CS que avisa o
+   Treinamento (eles anotam lá); não registra churn nem cria acontecimento.
+   `ongoing`, `ongoing_encerrado` e `esteira_concluida` também ficam de
+   fora por enquanto. Esses tipos são respondidos com 200 e ficam só no log
+   (`radar_eventos`, status "ignorado").
+3. **Nada é automático além do aviso:** o Radar não abre flag nem registra
+   churn. Quem decide é o CSM.
+4. **Como o aviso aparece:** acontecimento no Histórico com setor
+   "Treinamento" (setor que já existia), tag "Treinamento" (suspensão) ou
+   "Risco de cancelamento" (risco de churn) — tags que já existiam em
+   `EVENTO_TAGS` — + notificação pro CSM (`responsavel_usuario_id`) e,
+   enquanto `implantado` for falso, também pro implantador.
+5. **Ocorrências do Radar** aparecem na Ficha (card na Visão Geral + modal,
+   sem aba nova) e o usuário registra atualização que vai pro Radar.
+6. **Nunca criar cliente a partir do Radar:** IdCentral sem cliente fica
+   "sem vínculo" (mesmo princípio das bases de URs).
+
+Decisões tomadas durante a implementação (confirmadas com a usuária):
+
+- **Aviso do Radar não conta como "última ação".** `recalcular_ultima_acao`
+  ignora `origem_tipo="radar_evento"`: `ultima_acao_data` define
+  "implantação parada", e um aviso automático do Treinamento faria o cliente
+  parecer com movimento sem o CS ter feito nada.
+- **Frontend todo em React**, inclusive as tags do cabeçalho da Ficha
+  (ilha `TagsRadar` dentro da linha de badges que continua no `ficha.js`),
+  antecipando um pedaço pequeno da migração do cabeçalho. O painel de
+  Configurações → Integrações → Radar também é React (tela nova nasce em
+  React, PLANO_MIGRACAO_REACT).
+- **Consulta ao Radar só pelo Código IdCentral.** O `idcentral` é o nome
+  SSX_ e o Radar não o conhece; sem Código IdCentral a Ficha não chama a
+  API. Na volta (evento → cliente) vale o fallback `codigo_idcentral` →
+  `idcentral` (`buscar_cliente_por_codigo_central`, que a Wootric também
+  passou a usar).
+- **Card só aparece** com ocorrências copiadas ou com a integração
+  configurada e o cliente com Código IdCentral — pra não mostrar um card
+  vazio em toda Ficha.
+- **Clique em notificação de cliente abre a Ficha.** Antes, notificação com
+  entidade "cliente" (NPS) não levava a lugar nenhum; agora busca o
+  IdCentral (`/api/clientes/<id>/identificacao`) e abre a Ficha.
+- **Testes em unittest** (padrão do projeto, não pytest) e o teste do chip
+  "Treinamento" roda no Vitest carregando as funções reais de filtro do
+  `ficha-historico.js`.

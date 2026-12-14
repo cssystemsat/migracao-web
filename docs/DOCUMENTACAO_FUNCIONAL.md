@@ -1396,6 +1396,11 @@ como lidas", no painel e na página). Gera notificação quando:
 - Alguém comenta numa tarefa que você criou ou da qual é responsável, ou te
   marca com `@` num comentário de tarefa — o texto traz o título da tarefa.
 - Alguém comenta ou curte uma publicação sua no Feed.
+- O Radar (Treinamento) avisa que um cliente seu foi suspenso na trilha de
+  treinamento, saiu da suspensão, entrou em risco de churn ou saiu dele
+  (2026-12-14). Recebem o CSM do cliente e, enquanto o cliente não foi
+  implantado, também o implantador. Clicar abre a Ficha do cliente (vale
+  também pra notificação de NPS).
 
 Quem gera o evento nunca recebe notificação do próprio evento (ex.: criar
 tarefa pra si mesmo, curtir o próprio post).
@@ -1517,12 +1522,13 @@ cliente. Ligado, aparece também no Quadro da Equipe. As tarefas criadas antes d
   Objetivos de implantação (`/configuracoes/templates/objetivos`) e Perfis
   de acesso (`/configuracoes/templates/perfis-acesso`). "Voltar" de uma área
   retorna à escolha.
-  Integrações (2026-12-09) segue o mesmo padrão: escolha com três cards
+  Integrações (2026-12-09) segue o mesmo padrão: escolha com quatro cards
   (`/configuracoes/integracoes`), cada um com sua área: URs
   (`/configuracoes/integracoes/urs`, botão "Importar URs"), Bases SSX sem
   cliente (`/configuracoes/integracoes/bases-sem-cliente`, vincular base a
   cliente) e API (`/configuracoes/integracoes/api`, com as abas
-  Documentação e Chaves). Endereço de área inexistente volta para a escolha;
+  Documentação e Chaves) e Radar (`/configuracoes/integracoes/radar`,
+  2026-12-14). Endereço de área inexistente volta para a escolha;
   "Voltar" de uma área retorna à escolha.
 - **Configurações → Integrações → API** (só admin), duas abas com endereço
   próprio; abrir `/configuracoes/integracoes/api` cai em Documentação:
@@ -1697,6 +1703,52 @@ guardado, e a última medição de cada base vale até chegar uma nova.
     pode ser veículo parado ou rastreador com defeito).
   - Ainda sem alerta/flag automático: `urs_sql.calcular_crescimento` fica
     isolada para alimentar o alerta depois.
+
+## Integração com o Radar — Treinamento (2026-12-14)
+
+O Radar é o sistema do Treinamento. A integração traz pra Ficha o que o
+Treinamento registra lá; nada além do aviso é automático: o Radar não abre
+flag nem registra churn — quem decide é o CSM.
+
+- **Avisos no Histórico:** quando o Radar avisa que o cliente foi
+  **suspenso na trilha de treinamento**, **saiu da suspensão**, entrou em
+  **risco de churn** ou **saiu do risco**, entra um acontecimento no
+  Histórico (Timeline e Detalhado) com setor **Treinamento** e tag
+  "Treinamento" (suspensão) ou "Risco de cancelamento" (risco de churn),
+  com a pendência informada pelo Treinamento quando houver. O chip
+  "Treinamento" do filtro de setor mostra/esconde esses acontecimentos nas
+  duas visões. Esses avisos **não contam como "última ação"** do cliente
+  (não tiram o cliente de "parado"), porque não são ação do CS. Junto vai
+  a notificação no sininho (ver Notificações).
+- **Não entram:** cancelamento (é o CS que avisa o Treinamento), entrada e
+  saída de Ongoing e esteira concluída ficam só registrados no log da
+  integração, sem efeito.
+- **Tags no cabeçalho da Ficha:** "Suspenso no treinamento" e "Risco de
+  churn (Treinamento)" enquanto o Radar disser que é assim; somem sozinhas
+  quando o Radar encerrar.
+- **Card "Ocorrências do Radar"** (Visão Geral, coluna da esquerda, abaixo
+  do NPS): número de ocorrências e a mais recente. Só aparece se o cliente
+  tiver ocorrências já copiadas, ou se a integração estiver configurada e o
+  cliente tiver **Código IdCentral** (é por ele que o Radar é consultado —
+  sem ele a Ficha não consulta o Radar). "Ver todas" abre um modal com a
+  lista (número, tipo, departamento, data, responsável, descrição) e, em
+  cada ocorrência, as atualizações em linha do tempo e o campo
+  **"Registrar atualização"** (até 2000 caracteres, com contador), que
+  manda o texto pro Radar com o nome de quem escreveu. Quem não pode
+  operar (perfil visualização) só lê. Se o Radar não receber, a
+  atualização fica guardada como "Não chegou ao Radar", com **"Tentar de
+  novo"** (não duplica lá). As ocorrências novas aparecem ao abrir a Ficha
+  de novo (a busca no Radar roda em segundo plano).
+- **Nunca cria cliente:** IdCentral do Radar sem cliente com esse Código
+  IdCentral fica "sem vínculo" (lista em Configurações → Integrações →
+  Radar). Preenchido o Código IdCentral, os próximos avisos já vinculam.
+- **Configurações → Integrações → Radar** (só admin): se a chave da API e
+  o segredo do webhook estão configurados, a URL do webhook pra cadastrar
+  no Radar (com Copiar), o último evento recebido, a contagem dos últimos
+  14 dias (processados, ignorados, sem vínculo, com erro), a lista de
+  IdCentral sem vínculo e o botão **"Buscar eventos perdidos"** (o Radar
+  guarda 30 dias; repetir não duplica). A mesma busca roda sozinha, no
+  máximo a cada 15 minutos, quando alguém abre uma Ficha ou o Meu painel.
 
 ## Ficha → Visão Geral, seção "Evolução" (2026-12-08)
 
