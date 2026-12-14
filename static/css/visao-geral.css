@@ -137,3 +137,35 @@
 .vg-info dt { font-size: 0.75rem; color: var(--cinza-500); }
 .vg-info dd { margin: 0; font-weight: 500; color: var(--cinza-900); overflow-wrap: anywhere; }
 .vg-info dd.vazio { font-weight: 400; color: var(--cinza-500); }
+
+/* Ocorrências do Radar (Treinamento), 2026-12-14: card + modal da lista. */
+.radar-aviso-pendente { margin: var(--esp-2) 0 0; font-size: 0.8rem; color: #b45309; }
+.radar-modal { width: min(760px, 94vw); }
+.radar-lista { display: flex; flex-direction: column; gap: var(--esp-4); }
+.radar-ocorrencia { display: flex; flex-direction: column; gap: var(--esp-2); padding-bottom: var(--esp-4); border-bottom: 1px solid var(--cinza-200); }
+.radar-ocorrencia:last-child { border-bottom: none; padding-bottom: 0; }
+.radar-ocorrencia-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--esp-2); }
+.radar-ocorrencia-meta, .radar-ocorrencia-resp, .radar-timeline-meta, .radar-contador, .radar-vazio { font-size: 0.78rem; color: var(--cinza-500); }
+.radar-ocorrencia-resp, .radar-vazio { margin: 0; }
+.radar-ocorrencia-descricao { margin: 0; font-size: 0.875rem; color: var(--cinza-700); white-space: pre-wrap; }
+.radar-timeline { list-style: none; margin: 0; padding: 0 0 0 var(--esp-3); border-left: 2px solid var(--cinza-200); display: flex; flex-direction: column; gap: var(--esp-2); }
+.radar-timeline li { display: flex; flex-direction: column; gap: 2px; }
+.radar-timeline-texto { font-size: 0.85rem; color: var(--cinza-900); white-space: pre-wrap; }
+.radar-pendente { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); padding: var(--esp-2) var(--esp-3); border-radius: 8px; background: #fffbeb; color: #92400e; font-size: 0.82rem; }
+.radar-pendente-erro { color: #b45309; }
+.radar-registrar { display: flex; flex-direction: column; gap: var(--esp-1); }
+.radar-registrar-rotulo { font-size: 0.78rem; font-weight: 600; color: var(--cinza-700); }
+.radar-registrar textarea { width: 100%; resize: vertical; }
+.radar-registrar-rodape { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
+.radar-erro { margin: 0; font-size: 0.8rem; color: #b91c1c; }
+
+/* Configurações → Integrações → Radar (PainelRadar.tsx). */
+.radar-painel { display: flex; flex-direction: column; gap: var(--esp-4); }
+.radar-painel-status { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-1); font-size: 0.875rem; }
+.radar-painel-status .ok { color: var(--verde); }
+.radar-painel-status .falta { color: #b45309; }
+.radar-painel-url { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin-top: var(--esp-3); font-size: 0.875rem; }
+.radar-painel-url code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.82rem; padding: 2px var(--esp-2); border-radius: 6px; background: var(--cinza-100); overflow-wrap: anywhere; }
+.radar-painel-ultimo, .radar-painel-mensagem { margin: var(--esp-3) 0 0; font-size: 0.85rem; color: var(--cinza-700); }
+.radar-painel-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-3); margin-top: var(--esp-4); }
+.radar-painel-dica { margin: 0 0 var(--esp-2); font-size: 0.8rem; color: var(--cinza-500); }

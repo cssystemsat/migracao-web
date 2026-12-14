@@ -37,6 +37,9 @@
 /* Linha de badges/tags abaixo do título (Migração + tags de diagnóstico). */
 .ficha-header-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; row-gap: 8px; }
 .ficha-header-badges .ficha-tags-resumo { margin: 0; }
+/* Tags do Radar (ilha React): vazias = nada; linha sem nada visível some. */
+.ficha-tags-radar:empty { display: none; }
+.ficha-header-badges:not(:has(> :not(:empty))) { display: none; }
 
 .ficha-header-acoes { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .ficha-engrenagem {
@@ -116,6 +119,9 @@
    neutro — mesmo destaque do mockup pra "Sumido" etc. */
 .tag-momento-critico { background: #fffbeb; color: #b45309; border-color: transparent; }
 .tag-persona { background: #f1f5f9; color: #475569; border-color: transparent; }
+/* Radar (Treinamento), 2026-12-14: discretas, mesmas cores fixas das outras. */
+.tag-radar-suspenso { background: #fffbeb; color: #b45309; border-color: transparent; }
+.tag-radar-risco { background: #fef2f2; color: #b91c1c; border-color: transparent; }
 .tag-flag-yellow { background: #fffbeb; color: #b45309; border-color: transparent; }
 .tag-flag-red { background: #fef2f2; color: #b91c1c; border-color: transparent; }
 .tag-flag-black { background: #18181b; color: #ffffff; border-color: transparent; }

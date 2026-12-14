@@ -39,6 +39,8 @@ declare global {
     montarPainelUrsQueda?: MontarTela;
     montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
     montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
+    montarTagsRadar?: (container: Element, clienteId: number) => Promise<void>;
+    montarPainelRadar?: MontarTela;
   }
 }
 
@@ -120,6 +122,18 @@ window.montarQuadroTarefas = async (container) => {
 window.montarTarefaRapidaFicha = async (container, opcoes) => {
   const { montarTarefaRapidaFicha } = await import("./tarefas/BotaoTarefaRapida.montar");
   montarTarefaRapidaFicha(container, opcoes);
+};
+
+// Tags do Radar (Treinamento) no cabeçalho da Ficha (static/js/ficha.js).
+window.montarTagsRadar = async (container, clienteId) => {
+  const { montarTagsRadar } = await import("./telas/radar/TagsRadar.montar");
+  montarTagsRadar(container, clienteId);
+};
+
+// Configurações → Integrações → Radar (static/js/config-integracoes.js).
+window.montarPainelRadar = async (container) => {
+  const { montarPainelRadar } = await import("./telas/radar/PainelRadar.montar");
+  montarPainelRadar(container);
 };
 
 window.ilhasReactProntas = true;
