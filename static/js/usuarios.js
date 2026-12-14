@@ -1824,6 +1824,14 @@ function aplicarFotoNaTelaConta(foto) {
   minhaContaAvatarHubPlaceholder.classList.toggle("hidden", temFoto);
 }
 
+// Topbar mostra o nome de exibição (Nome + Sobrenome) — atualiza na hora ao
+// salvar Minha conta, sem esperar o F5.
+function aplicarNomeNoTopbar(p) {
+  const nome = `${p.nome || ""} ${p.sobrenome || ""}`.trim();
+  if (!nome) return;
+  document.querySelectorAll(".topbar-usuario-nome, .app-usuario-nome").forEach((n) => { n.textContent = nome; });
+}
+
 function atualizarTituloMinhaConta(p) {
   const nomeCompleto = `${p.nome || ""} ${p.sobrenome || ""}`.trim();
   minhaContaTitulo.textContent = nomeCompleto || p.usuario || "";
@@ -2058,6 +2066,7 @@ formMinhaConta.addEventListener("submit", async (e) => {
     minhaContaMsg.textContent = "Dados salvos com sucesso.";
     aplicarFotoNoTopbar(fotoMinhaContaAtual);
     atualizarTituloMinhaConta(data.perfil);
+    aplicarNomeNoTopbar(data.perfil);
   } catch (err) {
     minhaContaMsg.textContent = String(err);
     minhaContaMsg.style.color = "#b91c1c";

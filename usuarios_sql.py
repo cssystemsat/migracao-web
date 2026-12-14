@@ -470,6 +470,16 @@ def _nome_exibicao(u):
     return completo or u.nome_responsavel or u.usuario or ""
 
 
+def nome_exibicao_por_id(usuario_id):
+    """Nome mostrado no topbar: Nome + Sobrenome (editáveis pela própria
+    pessoa em Minha conta), senão nome_responsavel, senão login."""
+    if not usuario_id:
+        return ""
+    with obter_sessao_leitura() as sessao:
+        u = sessao.get(Usuario, usuario_id)
+        return _nome_exibicao(u) if u else ""
+
+
 def listar_equipe():
     """Lista da tela Equipe (todos os logados veem). Só dados de contato/
     identificação — nunca senha_hash, perfil de acesso ou foto (só o flag)."""

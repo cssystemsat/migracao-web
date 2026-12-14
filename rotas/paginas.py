@@ -36,7 +36,8 @@ def _renderizar_shell(ficha_abas_iniciais=None):
     return render_template(
         "index.html",
         app_version=APP_VERSION,
-        app_usuario=session.get("app_usuario_nome"),
+        app_usuario=usuarios_sql.nome_exibicao_por_id(session.get("app_usuario_id"))
+        or session.get("app_usuario_nome"),
         app_usuario_id=session.get("app_usuario_id", ""),
         app_usuario_perfil=session.get("app_usuario_perfil", "adm"),
         app_usuario_responsavel=session.get("app_usuario_responsavel", ""),
