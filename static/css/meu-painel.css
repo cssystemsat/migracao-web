@@ -138,6 +138,8 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
 .carteira-tabela .tabela-col-expandir { width: 32px; }
 .carteira-tabela .carteira-col-contato { width: 128px; }
 .carteira-tabela .carteira-col-health { width: 84px; }
+.carteira-tabela .carteira-col-urgencia { width: 104px; white-space: nowrap; }
+.carteira-posicao { font-weight: 600; color: var(--cinza-900); cursor: help; }
 .carteira-tabela .carteira-col-urs { width: 112px; }
 .carteira-tabela .carteira-col-cliente, .carteira-tabela .carteira-col-atencao { width: auto; }
 .carteira-tabela td { vertical-align: top; }

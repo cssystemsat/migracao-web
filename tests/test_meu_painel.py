@@ -132,6 +132,8 @@ class FilaTest(unittest.TestCase):
         self.assertTrue(a["atencao"] and b["atencao"])
         # tarefa atrasada 20 + contato nunca 25; flag vermelha 25 + contato 25
         self.assertEqual((a["urgencia"], b["urgencia"]), (45, 50))
+        self.assertEqual(a["urgencia_fatores"], [{"texto": "tarefa atrasada", "pontos": 20},
+                                                 {"texto": "contato vencido", "pontos": 25}])
 
     def test_health_so_com_fator_alem_de_flags(self):
         with self.S() as s:
@@ -168,6 +170,16 @@ class FilaTest(unittest.TestCase):
         self.assertEqual(mp.urgencia_carteira({**base, "flag": {"nivel": "red"}}), 100)
         # queda abaixo de 5% não conta
         self.assertEqual(mp.urgencia_carteira({**base, "flag": None, "urs_pct": -4.0, "health": None}), 45)
+
+    def test_fatores_urgencia_somam_a_nota(self):
+        base = {"tarefas": {"atrasadas": 1}, "churn_pendente": "", "contato": {"dias": None, "prazo": 10},
+                "contato_vencido": True, "urs_pct": -30.0, "health": {"score": 20, "cor": "vermelho"}}
+        livre = mp.fatores_urgencia({**base, "flag": None})
+        self.assertEqual([f["texto"] for f in livre],
+                         ["tarefa atrasada", "contato vencido", "queda de URs", "health vermelho"])
+        self.assertEqual(round(sum(f["pontos"] for f in livre)), 75)
+        preta = mp.fatores_urgencia({**base, "flag": {"nivel": "black"}})
+        self.assertEqual([(f["texto"], f["pontos"]) for f in preta], [("tarefa atrasada", 20), ("flag preta", 25)])
 
 
 class HealthCarteiraTest(unittest.TestCase):

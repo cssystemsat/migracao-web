@@ -1,18 +1,21 @@
 import type { MouseEvent } from "react";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
+import type { OpcoesPaginacao } from "../../componentes/tabela/Paginacao";
 import { BotaoContato } from "../contatos/BotaoContato";
 import { abrirDetalhesTarefa, abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { MenuPrazo } from "../../tarefas/MenuPrazo";
 import { TarefaCard } from "../../tarefas/TarefaCard";
 import type { Tarefa } from "../../tarefas/tipos";
 import {
-  colunaContato, colunaUrs, faseEPapel, selos, valorContato, type LinhaCarteira,
+  colunaContato, colunaUrs, compararTempo, faseEPapel, selos, textoUrgencia, valorContato, type LinhaCarteira,
 } from "./dados";
 
 // Tabela da Minha carteira (2026-12-14), na Tabela padrão do sistema:
-// Cliente | Último contato | Health | URs 30d | Atenção. Health, URs e
-// Último contato ordenam ao clicar no cabeçalho. Clicar na linha expande
+// Urgência | Cliente | Último contato | Health | URs 30d | Atenção. Todas
+// menos Atenção ordenam ao clicar no cabeçalho (2026-12-14: tabela única
+// paginada; Urgência = posição fixa no ranking da carteira inteira, "—" para
+// nota 0; empate e os "—" pelo Tempo). Clicar na linha expande
 // (minhas tarefas do cliente, flag, último contato, Ficha). As ações
 // ("+ Tarefa" e contato) ficam à direita da coluna Atenção e aparecem no
 // hover, no foco do teclado e no toque (CSS).
@@ -20,13 +23,14 @@ import {
 const NIVEL_FLAG: Record<string, string> = { yellow: "Amarela", red: "Vermelha", black: "Preta" };
 const parar = (e: MouseEvent) => e.stopPropagation();
 
-export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrdenar, desempate, aoMudar, aoVerNaSemana, rodape }: {
+export function TabelaCarteira({ linhas, ranking, tarefasPorCliente, hoje, ordem, aoOrdenar, aoMudar, aoVerNaSemana, paginacao, rodape }: {
   linhas: LinhaCarteira[];
+  ranking: Map<number, number>; // cliente_id -> posição de urgência (sem = "—")
   tarefasPorCliente: Map<number, Tarefa[]>;
   hoje: string;
   ordem: OrdemTabela | null;
   aoOrdenar: (o: OrdemTabela) => void;
-  desempate: (a: LinhaCarteira, b: LinhaCarteira) => number;
+  paginacao?: OpcoesPaginacao;
   aoMudar: () => void;
   // Selo "tarefa atrasada / tarefa hoje": abre a Semana com o cliente em destaque.
   aoVerNaSemana?: (clienteId: number) => void;
@@ -34,7 +38,14 @@ export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrden
 }) {
   const colunas: Coluna<LinhaCarteira>[] = [
     {
-      id: "cliente", rotulo: "Cliente", ordenavel: false, className: "carteira-col-cliente",
+      id: "urgencia", rotulo: "Urgência", className: "carteira-col-urgencia", valor: (l) => ranking.get(l.cliente_id) ?? null,
+      celula: (l) => {
+        const pos = ranking.get(l.cliente_id);
+        return pos ? <span className="carteira-posicao" title={textoUrgencia(l)}>{pos}º</span> : <span className="tom-cinza">—</span>;
+      },
+    },
+    {
+      id: "cliente", rotulo: "Cliente", className: "carteira-col-cliente", valor: (l) => l.cliente,
       celula: (l) => (
         <>
           <button type="button" className="fazer-hoje-cliente carteira-nome" onClick={(e) => { parar(e); window.abrirCaminhoApp?.(`/cliente/${l.idcentral}`); }}>
@@ -65,7 +76,7 @@ export function TabelaCarteira({ linhas, tarefasPorCliente, hoje, ordem, aoOrden
   return (
     <>
       <Tabela linhas={linhas} colunas={colunas} chave={(l) => String(l.cliente_id)} ordem={ordem} aoOrdenar={aoOrdenar}
-        desempate={desempate} detalhe={(l) => <Detalhe linha={l} tarefas={tarefasPorCliente.get(l.cliente_id) ?? []} hoje={hoje} aoMudar={aoMudar} />}
+        desempate={compararTempo} paginacao={paginacao} detalhe={(l) => <Detalhe linha={l} tarefas={tarefasPorCliente.get(l.cliente_id) ?? []} hoje={hoje} aoMudar={aoMudar} />}
         rotuloDetalhe={(l) => l.cliente} expandirAoClicar idBase="carteira" className="carteira-tabela"
         classeLinha={(l) => (l.atencao ? undefined : "carteira-sem-excecao")} vazio="Nenhum cliente neste filtro." />
       {rodape}

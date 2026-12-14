@@ -2,7 +2,7 @@
 // (GET /api/meu-painel/carteira, meu_painel_sql.carteira); aqui só saudação,
 // data, selos, filtros, busca e ordem.
 
-import type { ItemContato, Ordem } from "../contatos/dados";
+import type { ItemContato } from "../contatos/dados";
 
 export type ResumoTarefas = {
   abertas: number;
@@ -28,6 +28,8 @@ export type LinhaCarteira = {
   urs_pct: number | null;
   health: { score: number; cor: "verde" | "ambar" | "vermelho" } | null;
   urgencia: number;
+  // O que somou na nota (meu_painel_sql.fatores_urgencia), para o tooltip.
+  urgencia_fatores?: { texto: string; pontos: number }[];
   // Pelo menos uma exceção (meu_painel_sql.precisa_atencao).
   atencao: boolean;
 };
@@ -140,48 +142,59 @@ export function atencaoForaDeTarefa(l: LinhaCarteira) {
 
 export const normalizar =(s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-// "Precisa de atenção" (padrão, no máximo 10) ou a carteira completa.
-export type Visao = "atencao" | "completa";
-export const LIMITE_ATENCAO = 10;
-export const CHAVE_VISAO = "meuPainel.visao";
-export function lerVisao(): Visao {
-  try { return localStorage.getItem(CHAVE_VISAO) === "completa" ? "completa" : "atencao"; } catch { return "atencao"; }
-}
-export function gravarVisao(v: Visao) {
-  try { localStorage.setItem(CHAVE_VISAO, v); } catch { /* sem storage */ }
-}
+// --- Ordem e ranking de urgência (2026-12-14) -------------------------------
+// Tabela única e paginada: a ordem é a da <Tabela> padrão (cabeçalho), guardada
+// no localStorage. Padrão: coluna Urgência (1º primeiro; os "—" no fim).
+// "Tempo" (o antigo switch) = ordenar por Último contato.
 
-// --- Ordem ------------------------------------------------------------------
-// Tempo = mesma ordem dos contatos (nunca contatado primeiro, depois maior
-// dias/prazo). Urgência = maior nota; empate pelo tempo. Nos dois, quem não
-// precisa de atenção fica no fim (só aparece na carteira completa).
+// Tempo = mesma ordem dos contatos: nunca contatado primeiro, depois maior
+// razão dias/prazo; empate pelo nome.
 function razao(l: LinhaCarteira) {
   if (!l.contato) return -1;
   return l.contato.dias === null ? Infinity : l.contato.dias / l.contato.prazo;
 }
-function compararTempo(a: LinhaCarteira, b: LinhaCarteira) {
+export function compararTempo(a: LinhaCarteira, b: LinhaCarteira) {
   const ra = razao(a), rb = razao(b);
   const r = ra === rb ? 0 : rb > ra ? 1 : -1;
   return r || a.cliente.localeCompare(b.cliente, "pt-BR");
 }
-export function compararCarteira(ordem: Ordem) {
-  return (a: LinhaCarteira, b: LinhaCarteira) => {
-    const fim = Number(!a.atencao) - Number(!b.atencao);
-    if (fim) return fim;
-    if (ordem === "urgencia" && b.urgencia !== a.urgencia) return b.urgencia - a.urgencia;
-    return compararTempo(a, b);
-  };
-}
-export function ordenarCarteira(linhas: LinhaCarteira[], ordem: Ordem) {
-  return [...linhas].sort(compararCarteira(ordem));
+
+// Posição de cada cliente no ranking de urgência da carteira inteira (1, 2,
+// 3…): maior nota primeiro, empate pelo Tempo. Nota 0 não tem posição ("—").
+// Calculada sobre todos os clientes, antes de filtro, busca e ordem: a
+// posição não muda quando a tabela é reordenada ou filtrada.
+export function rankingUrgencia(linhas: readonly LinhaCarteira[]): Map<number, number> {
+  const comNota = linhas.filter((l) => l.urgencia > 0).sort((a, b) => b.urgencia - a.urgencia || compararTempo(a, b));
+  return new Map(comNota.map((l, i) => [l.cliente_id, i + 1]));
 }
 
-export const CHAVE_ORDEM = "meuPainel.ordem";
-export function lerOrdem(): Ordem {
-  try { return localStorage.getItem(CHAVE_ORDEM) === "tempo" ? "tempo" : "urgencia"; } catch { return "urgencia"; }
+// Tooltip da posição: "Nota 45: tarefa atrasada +20 · contato vencido +25".
+export function textoUrgencia(l: LinhaCarteira) {
+  const fatores = (l.urgencia_fatores ?? []).map((f) => `${f.texto} +${f.pontos}`).join(" · ");
+  const preta = l.flag?.nivel === "black" ? " (Black Flag: pesa só a flag)" : "";
+  return `Nota ${l.urgencia}${fatores ? `: ${fatores}` : ""}${preta}`;
 }
-export function gravarOrdem(o: Ordem) {
-  try { localStorage.setItem(CHAVE_ORDEM, o); } catch { /* sem storage */ }
+
+export const ORDEM_CARTEIRA_PADRAO = { campo: "urgencia", sentido: "asc" } as const;
+export const COLUNAS_CARTEIRA = ["urgencia", "cliente", "contato", "health", "urs"] as const;
+export type ColunaCarteira = (typeof COLUNAS_CARTEIRA)[number];
+export const CHAVE_ORDEM = "meuPainel.ordem";
+// Valor salvo pelo switch antigo ("urgencia" / "tempo").
+export function ordemLegada(salvo: string) {
+  if (salvo === "urgencia") return { ...ORDEM_CARTEIRA_PADRAO };
+  if (salvo === "tempo") return { campo: "contato" as const, sentido: "desc" as const };
+  return null;
+}
+
+export const CHAVE_POR_PAGINA = "meuPainel.porPagina";
+export function lerPorPagina() {
+  try {
+    const n = Number(localStorage.getItem(CHAVE_POR_PAGINA));
+    return [10, 20, 40, 100].includes(n) ? n : 10;
+  } catch { return 10; }
+}
+export function gravarPorPagina(n: number) {
+  try { localStorage.setItem(CHAVE_POR_PAGINA, String(n)); } catch { /* sem storage */ }
 }
 
 // --- Saudação e data (fuso de São Paulo) -----------------------------------
