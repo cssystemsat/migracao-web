@@ -3,6 +3,9 @@
 /api/admin/api-externa/chaves  [GET]  api_externa_painel.listar_chaves_api
 /api/admin/api-externa/chaves  [POST]  api_externa_painel.criar_chave_api
 /api/admin/api-externa/chaves/<int:chave_id>/revogar  [POST]  api_externa_painel.revogar_chave_api
+/api/admin/radar  [GET]  radar.painel_radar
+/api/admin/radar/recuperar  [POST]  radar.recuperar_eventos_radar
+/api/admin/radar/recuperar/<job_id>  [GET]  radar.status_recuperacao_radar
 /api/admin/urs/importar  [POST]  urs.importar_urs
 /api/admin/urs/importar/<job_id>  [GET]  urs.status_importacao_urs
 /api/admin/urs/sem-cliente  [GET]  urs.bases_sem_cliente
@@ -70,6 +73,7 @@
 /api/clientes/<int:cliente_id>/flags/sugestao-acompanhantes  [GET]  crm.sugerir_acompanhantes_flag
 /api/clientes/<int:cliente_id>/health  [GET]  evolucao.health_cliente
 /api/clientes/<int:cliente_id>/historico-tarefas  [GET]  clientes.listar_historico_tarefas_cliente
+/api/clientes/<int:cliente_id>/identificacao  [GET]  clientes.identificacao_cliente
 /api/clientes/<int:cliente_id>/implantado  [PUT]  implantacao.salvar_implantado_cliente
 /api/clientes/<int:cliente_id>/marcos  [PUT]  implantacao.salvar_marcos_cliente
 /api/clientes/<int:cliente_id>/migracoes  [GET]  migracao.listar_migracoes_cliente
@@ -105,6 +109,8 @@
 /api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/etapas/<int:etapa_id>  [PUT]  migracao.editar_etapa_projeto
 /api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/historico  [GET]  migracao.historico_projeto_cliente
 /api/clientes/<int:cliente_id>/projetos/<int:projeto_id>/reabrir  [POST]  migracao.reabrir_projeto_cliente
+/api/clientes/<int:cliente_id>/radar  [GET]  radar.radar_do_cliente
+/api/clientes/<int:cliente_id>/radar/ocorrencias/<ocorrencia_id>/atualizacoes  [POST]  radar.registrar_atualizacao_radar
 /api/clientes/<int:cliente_id>/urs  [GET]  urs.urs_cliente
 /api/clientes/<int:cliente_id>/urs/crescimento  [GET]  urs.crescimento_urs_cliente
 /api/clientes/<int:cliente_id>/urs/historico  [GET]  urs.historico_urs_cliente
@@ -278,6 +284,7 @@
 /api/import/run  [POST]  ferramentas.import_run
 /api/import/run/status/<job_id>  [GET]  ferramentas.import_run_status
 /api/import/upload  [POST]  ferramentas.import_upload
+/api/integracoes/radar/webhook  [POST]  radar.webhook_radar
 /api/list/<tipo>  [GET]  ferramentas.listar
 /api/localidades/estados  [GET]  clientes.listar_estados_brasil
 /api/localidades/municipios/<uf>  [GET]  clientes.listar_municipios_ibge

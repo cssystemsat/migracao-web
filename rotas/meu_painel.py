@@ -4,6 +4,7 @@ from flask import Blueprint, jsonify, session
 
 import health_sql
 import meu_painel_sql
+import radar_sql
 from rotas.comum import _usuario_atual_nome
 from rotas.evolucao import _contador_de_chamados
 
@@ -22,6 +23,9 @@ def _usuario_logado():
 def fila_fazer_hoje():
     usuario = _usuario_logado()
     nome = usuario["nome"] or session.get("app_usuario_nome", "")
+    # Avisos do Radar perdidos pelo webhook: recupera em segundo plano
+    # (no máximo a cada 15 min, ver radar_sql).
+    radar_sql.disparar_recuperacao_em_segundo_plano()
     return jsonify(ok=True, itens=meu_painel_sql.fila_fazer_hoje(usuario),
                    primeiro_nome=(nome.split() or [""])[0],
                    hoje=meu_painel_sql.hoje_local().isoformat())
