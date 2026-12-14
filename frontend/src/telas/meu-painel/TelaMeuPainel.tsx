@@ -4,13 +4,13 @@ import { Botao } from "../../componentes/Botao";
 import { SwitchOrdem } from "../contatos/Urgencia";
 import type { Ordem } from "../contatos/dados";
 import { Segmentado } from "../../componentes/Segmentado";
-import { abrirModalTarefa, finalizarTarefa } from "../../tarefas/acoes";
+import { abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
 import type { Tarefa } from "../../tarefas/tipos";
 import { useTarefas } from "../../tarefas/useTarefas";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import {
-  compararCarteira, dataPorExtenso, gravarOrdem, gravarVisao, LIMITE_ATENCAO, lerOrdem, lerVisao, normalizar,
+  atencaoForaDeTarefa, compararCarteira, dataPorExtenso, gravarOrdem, gravarVisao, LIMITE_ATENCAO, lerOrdem, lerVisao, normalizar,
   passaFiltro, saudacao, type Carteira, type Contadores, type Filtro, type Visao,
 } from "./dados";
 import { AbaSemana } from "./AbaSemana";
@@ -54,8 +54,8 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   const [focoHoje, setFocoHoje] = useState(0);
   // Concluir na Semana: a tarefa fica riscada um instante antes de sair.
   const [riscando, setRiscando] = useState<Set<number>>(new Set());
-  const concluir = (t: Tarefa) => finalizarTarefa(t, "concluida", undefined, {
-    focarBotao: true,
+  // Um clique conclui (sem modal) e o aviso oferece "Desfazer".
+  const concluir = (t: Tarefa) => concluirRapido(t, {
     antesDeAvisar: async () => {
       setRiscando((r) => new Set(r).add(t.id));
       await new Promise((ok) => setTimeout(ok, TEMPO_RISCADO_MS));
@@ -122,6 +122,9 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
   };
   // Selo de tarefa na Carteira: Semana com as tarefas daquele cliente em destaque.
   const verNaSemana = (clienteId: number) => { mudarAba("semana"); setDestaque(clienteId); };
+  // "Também pedem atenção" da Semana: abre a Carteira em "Precisa de atenção", sem filtro.
+  const outrosAtencao = carteira ? carteira.clientes.filter(atencaoForaDeTarefa).length : 0;
+  const verAtencao = () => { mudarAba("carteira"); mudarVisao("atencao"); setFiltro(null); setBusca(""); };
 
   return (
     <div className="meu-painel">
@@ -152,7 +155,7 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
           <div id="meu-painel-aba" role="tabpanel" aria-label={aba === "carteira" ? "Carteira" : "Semana"}>
           {aba === "semana" ? (
             <AbaSemana tarefas={tarefas} urgencia={urgencia} hoje={hoje} riscando={riscando} aoConcluir={concluir}
-              destaque={destaque} focoHoje={focoHoje} />
+              destaque={destaque} focoHoje={focoHoje} outrosAtencao={outrosAtencao} aoVerAtencao={verAtencao} />
           ) : (
           <section className="meu-painel-card carteira" aria-labelledby="carteira-titulo" ref={refCarteira}>
             <div className="fazer-hoje-topo">
@@ -225,10 +228,23 @@ const ROTULO_FILTRO: Record<Filtro, string> = {
   urs: "Queda de URs", pendencias: "Pendências",
 };
 
+// Barra verde/âmbar/vermelho: proporção de clientes em cada faixa de Health.
+function BarraHealth({ faixas }: { faixas?: Contadores["health_faixas"] }) {
+  const total = faixas ? faixas.verde + faixas.ambar + faixas.vermelho : 0;
+  if (!faixas || !total) return null;
+  return (
+    <span className="carteira-health-barra" aria-hidden="true"
+      title={`${faixas.verde} verde, ${faixas.ambar} âmbar, ${faixas.vermelho} vermelho`}>
+      {(["verde", "ambar", "vermelho"] as const).map((cor) => faixas[cor]
+        ? <span key={cor} className={`barra-${cor}`} style={{ flexGrow: faixas[cor] }} /> : null)}
+    </span>
+  );
+}
+
 function FaixaIndicadores({ contadores: c, filtro, aoFiltrar }: {
   contadores: Contadores; filtro: Filtro | null; aoFiltrar: (f: Filtro) => void;
 }) {
-  const itens: { f: Filtro; valor: string; rotulo: string; extra?: string; classeValor?: string; titulo: string }[] = [
+  const itens: { f: Filtro; valor: string; rotulo: string; extra?: string; classeValor?: string; titulo: string; barra?: boolean }[] = [
     { f: "tarefas", valor: String(c.tarefas_hoje), rotulo: "Tarefas hoje",
       extra: c.tarefas_atrasadas ? `${c.tarefas_atrasadas} atrasada${c.tarefas_atrasadas === 1 ? "" : "s"}` : undefined,
       titulo: "Abrir a Semana em Hoje" },
@@ -236,7 +252,7 @@ function FaixaIndicadores({ contadores: c, filtro, aoFiltrar }: {
     { f: "contato", valor: c.contato_em_dia_pct === null ? "—" : `${String(c.contato_em_dia_pct).replace(".", ",")}%`,
       rotulo: "Contato em dia", titulo: "Filtrar: clientes com contato vencido" },
     { f: "health", valor: c.health_medio ? String(c.health_medio.score) : "—", rotulo: "Health médio",
-      classeValor: c.health_medio ? `cor-${c.health_medio.cor}` : undefined, titulo: "Filtrar: clientes com Health na faixa vermelha" },
+      barra: true, titulo: "Filtrar: clientes com Health na faixa vermelha" },
     { f: "urs", valor: String(c.queda_urs), rotulo: "Queda de URs", titulo: "Filtrar: clientes com queda de URs de 5% ou mais" },
     { f: "pendencias", valor: String(c.pendencias), rotulo: "Pendências", titulo: "Filtrar: churn sem motivo ou boleto" },
   ];
@@ -249,6 +265,7 @@ function FaixaIndicadores({ contadores: c, filtro, aoFiltrar }: {
           <span className={`carteira-faixa-valor${i.classeValor ? ` ${i.classeValor}` : ""}`}>{i.valor}</span>
           <span className="carteira-faixa-rotulo">{i.rotulo}</span>
           {i.extra && <span className="carteira-faixa-extra">{i.extra}</span>}
+          {i.barra && <BarraHealth faixas={c.health_faixas} />}
         </button>
       ))}
     </div>

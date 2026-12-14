@@ -120,6 +120,12 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
 .carteira-faixa-valor.cor-ambar { color: var(--nivel-prioridade-tx); }
 .carteira-faixa-valor.cor-verde { color: #157347; }
 
+.carteira-health-barra { flex-basis: 100%; display: flex; gap: 2px; height: 5px; border-radius: 3px; overflow: hidden; }
+.carteira-health-barra > span { flex-basis: 0; }
+.carteira-health-barra .barra-verde { background: var(--verde); }
+.carteira-health-barra .barra-ambar { background: var(--amarelo); }
+.carteira-health-barra .barra-vermelho { background: var(--vermelho); }
+
 .carteira-total { font-weight: 400; color: var(--cinza-500); }
 .carteira-ferramentas { display: flex; align-items: center; gap: var(--esp-3); flex-wrap: wrap; }
 .carteira-busca { width: 240px; max-width: 100%; }
@@ -216,3 +222,15 @@ button.semana-grupo-cliente:hover { color: var(--cinza-900); text-decoration: un
 /* Selo de tarefa da Carteira que abre a Semana */
 .carteira-selo-link { border: 0; cursor: pointer; font: inherit; font-size: 12px; }
 .carteira-selo-link:hover { text-decoration: underline; }
+
+/* Ajustes CS (2026-12-14): "Também pedem atenção" no topo de Hoje, cabeçalho
+   das Atrasadas com "Mover todas para…" e grupo de uma tarefa só (sem cabeçalho). */
+.semana-outros-atencao { display: block; width: 100%; margin: 0 0 var(--esp-3); padding: var(--esp-2) var(--esp-3);
+  border: 1px solid var(--cinza-200); border-radius: var(--radius-md, 8px); background: var(--cinza-50, #f8f9fa);
+  font-size: 13px; color: var(--cinza-900); text-align: left; cursor: pointer; }
+.semana-outros-atencao:hover { background: var(--cinza-100, #f1f3f5); }
+.semana-dia-cabeca { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); margin-bottom: var(--esp-2); }
+.semana-dia-cabeca .semana-dia-titulo { margin: 0; }
+.semana-bloco-atrasadas .semana-dia-titulo { color: var(--nivel-urgente-tx); }
+.tarefa-aviso { display: flex; align-items: center; gap: var(--esp-3); }
+.tarefa-aviso-acao { padding: 0; background: none; border: 0; color: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }

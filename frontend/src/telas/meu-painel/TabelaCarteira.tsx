@@ -1,11 +1,10 @@
-import { useState, type MouseEvent } from "react";
+import { type MouseEvent } from "react";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { BotaoContato } from "../contatos/BotaoContato";
-import { abrirDetalhesTarefa, finalizarTarefa } from "../../tarefas/acoes";
+import { abrirDetalhesTarefa, abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { MenuPrazo } from "../../tarefas/MenuPrazo";
 import { TarefaCard } from "../../tarefas/TarefaCard";
-import { TarefaRapida } from "../../tarefas/TarefaRapida";
 import type { Tarefa } from "../../tarefas/tipos";
 import {
   colunaContato, colunaUrs, faseEPapel, selos, valorContato, type LinhaCarteira,
@@ -80,10 +79,9 @@ const SELOS_DE_TAREFA = new Set(["atrasada", "hoje"]);
 function CelulaAtencao({ linha: l, hoje, aoMudar, aoVerNaSemana }: {
   linha: LinhaCarteira; hoje: string; aoMudar: () => void; aoVerNaSemana?: (clienteId: number) => void;
 }) {
-  const [criando, setCriando] = useState(false);
   const lista = selos(l);
   return (
-    <div className="carteira-atencao" onClick={criando ? parar : undefined}>
+    <div className="carteira-atencao">
       <div className="carteira-atencao-topo">
         <span className="carteira-selos">
           {lista.length
@@ -93,20 +91,15 @@ function CelulaAtencao({ linha: l, hoje, aoMudar, aoVerNaSemana }: {
               : <span key={s.chave} className={`carteira-selo selo-${s.gravidade}`}>{s.texto}</span>))
             : !l.atencao && <span className="carteira-em-dia">em dia</span>}
         </span>
-        <span className={`carteira-acoes${criando ? " fixas" : ""}`} onClick={parar}>
+        <span className="carteira-acoes" onClick={parar}>
           {!l.cancelado && (
-            <button type="button" className="btn-secondary btn-sm" aria-expanded={criando}
-              aria-label={`Nova tarefa para ${l.cliente}`} onClick={() => setCriando((v) => !v)}>+ Tarefa</button>
+            <button type="button" className="btn-secondary btn-sm" 
+              aria-label={`Nova tarefa para ${l.cliente}`}
+              onClick={() => abrirModalTarefa({ clienteId: l.cliente_id, clienteNome: l.cliente, rascunho: { data_limite: hoje } })}>+ Tarefa</button>
           )}
           {l.contato && <BotaoContato item={l.contato} aoMudar={aoMudar} />}
         </span>
       </div>
-      {criando && (
-        <div className="carteira-form" onClick={parar} onKeyDown={(e) => e.stopPropagation()}>
-          <TarefaRapida clienteId={l.cliente_id} clienteNome={l.cliente} hoje={hoje}
-            aoCancelar={() => setCriando(false)} aoSalvar={() => setCriando(false)} />
-        </div>
-      )}
     </div>
   );
 }
@@ -120,7 +113,7 @@ function Detalhe({ linha: l, tarefas, hoje, aoMudar }: { linha: LinhaCarteira; t
           {tarefas.map((t) => (
             <li key={t.id} className="carteira-tarefa">
               <TarefaCard tarefa={t} compacto mostrarCheckbox hoje={hoje}
-                onAlternar={(x) => finalizarTarefa(x, "concluida", undefined, { focarBotao: true })}
+                onAlternar={(x) => { void concluirRapido(x); }}
                 onAbrir={(x) => abrirDetalhesTarefa(x)} />
               <MenuPrazo tarefa={t} hoje={hoje} />
             </li>

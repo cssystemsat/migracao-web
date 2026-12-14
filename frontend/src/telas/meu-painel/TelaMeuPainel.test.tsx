@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
-import { limparPilha } from "../../tarefas/modais";
+import { lerPilha, limparPilha } from "../../tarefas/modais";
 import { tarefaFalsa } from "../../testes/tarefa";
 import type { ItemContato } from "../contatos/dados";
 import {
@@ -215,15 +215,14 @@ describe("TelaMeuPainel", () => {
     expect(JSON.parse(String(corpo))).not.toHaveProperty("publica");
   });
 
-  it("+ Tarefa abre o formulário curto na coluna Atenção, sem expandir a linha", async () => {
+  it("+ Tarefa abre o modal com o cliente vinculado e prazo hoje, sem expandir a linha", async () => {
     simular(carteira([linha("Alfa")]));
     render(<TelaMeuPainel agora={MANHA} />);
     fireEvent.click(await screen.findByRole("button", { name: "Nova tarefa para Alfa" }));
-    const form = screen.getByRole("form", { name: "Nova tarefa para Alfa" });
-    expect(form.closest("td")).toHaveClass("carteira-col-atencao");
-    expect(within(form).getByRole("textbox", { name: "Título" })).toHaveFocus();
-    fireEvent.click(within(form).getByRole("textbox", { name: "Título" }));
+    const pedido = lerPilha().at(-1);
+    expect(pedido).toMatchObject({ tipo: "form", opcoes: { clienteNome: "Alfa", rascunho: { data_limite: HOJE } } });
     expect(screen.queryByText("Nenhuma tarefa aberta sua neste cliente.")).toBeNull();
+    limparPilha();
   });
 
   it("switch Carteira | Semana fica guardado; a faixa e o + Nova tarefa ficam nas duas abas", async () => {
@@ -239,7 +238,8 @@ describe("TelaMeuPainel", () => {
     expect(screen.getByRole("button", { name: "+ Nova tarefa" })).toBeInTheDocument();
     // "Outras tarefas" saiu da Carteira: tarefa sem cliente vive na Semana.
     expect(await screen.findByText("Ligar")).toBeInTheDocument();
-    expect(screen.getByText("Sem cliente / outros clientes")).toBeInTheDocument();
+    // Uma tarefa só na seção: sem o cabeçalho "Sem cliente / outros clientes".
+    expect(screen.queryByText("Sem cliente / outros clientes")).toBeNull();
   });
 
   it("Tarefas hoje abre a Semana; os outros indicadores voltam para a Carteira com o filtro", async () => {
@@ -293,9 +293,11 @@ describe("TelaMeuPainel", () => {
     const hoje = titulo.closest("section")!;
     // Atrasadas primeiro (mesmo sem cliente), depois as que vencem hoje.
     const blocos = [...hoje.querySelectorAll(".semana-dia-titulo")].map((h) => h.textContent);
-    expect(blocos).toEqual(["Atrasadas 1", "Vencem hoje 1"]);
-    const grupos = [...hoje.querySelectorAll(".semana-grupo-cliente")].map((g) => g.textContent);
-    expect(grupos).toEqual(["Sem cliente / outros clientes", "Alfa"]);
+    expect(blocos).toEqual(["Atrasadas 1", "Vence hoje 1"]);
+    // Uma tarefa por cliente: sem cabeçalho de grupo, o nome vai no card.
+    expect(hoje.querySelectorAll(".semana-grupo-cliente")).toHaveLength(0);
+    expect(within(hoje).getByText("Vence hoje", { selector: ".tarefa-card-titulo" }).closest("article"))
+      .toHaveTextContent("Alfa");
     expect(within(hoje).getByText("Atrasada").closest("li")).toHaveClass("atrasada");
     const proximos = screen.getByRole("heading", { name: "Próximos dias" }).closest("section")!;
     const dias = [...proximos.querySelectorAll(".semana-dia-titulo")].map((h) => h.textContent);
@@ -328,11 +330,69 @@ describe("TelaMeuPainel", () => {
     const corpo = fetch.mock.calls.find((c) => String(c[0]) === "/api/tarefas/9")?.[1]?.body;
     expect(JSON.parse(String(corpo)).data_limite).toBe("2026-12-11");
 
+    // Um clique conclui (sem modal) e o aviso oferece "Desfazer" (reabre).
     fireEvent.click(screen.getByRole("checkbox", { name: "Concluir tarefa: Enviar proposta" }));
-    const dialogo = await screen.findByRole("dialog", { name: "Finalizar tarefa" });
-    const botao = within(dialogo).getByRole("button", { name: "Finalizar" });
-    fireEvent.submit(botao.closest("form") ?? document.getElementById(botao.getAttribute("form")!)!);
     await waitFor(() => expect(screen.getByText("Enviar proposta").closest("li")).toHaveClass("concluindo"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const desfazer = await screen.findByRole("button", { name: "Desfazer" }, { timeout: 2000 });
+    expect(fetch.mock.calls.find((c) => String(c[0]) === "/api/tarefas/9/concluir")?.[1]?.body).toContain('"concluida"');
+    fireEvent.click(desfazer);
+    await waitFor(() => expect(fetch.mock.calls.some((c) => String(c[0]) === "/api/tarefas/9/reabrir")).toBe(true));
+  });
+
+  it("Semana: cabeçalho de cliente só com 2+ tarefas na seção", async () => {
+    const alfa = linha("Alfa");
+    const doAlfa = { cliente_id: alfa.cliente_id, cliente_nome: "Alfa", idcentral: alfa.idcentral };
+    simular(carteira([alfa]), [
+      tarefaFalsa({ id: 1, titulo: "Uma", data_limite: HOJE, ...doAlfa }),
+      tarefaFalsa({ id: 2, titulo: "Duas", data_limite: HOJE, ...doAlfa }),
+    ]);
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    await screen.findByText("Uma");
+    const hoje = screen.getByRole("heading", { name: /^Hoje/ }).closest("section")!;
+    expect([...hoje.querySelectorAll(".semana-grupo-cliente")].map((g) => g.textContent)).toEqual(["Alfa"]);
+  });
+
+  it("Semana: 'Também pedem atenção' conta só motivos que não são tarefa e abre a Carteira", async () => {
+    simular(carteira([
+      linha("Com flag", { flag: { id: 1, nivel: "red", dias: 2 } }),
+      linha("Sem contato", { contato_vencido: true }),
+      linha("Só tarefa", { tarefas: { ...SEM_TAREFA, atrasadas: 1, atraso_dias: 2 } }),
+    ]));
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Também pedem atenção: 2 clientes →" }));
+    expect(screen.getByRole("tab", { name: "Carteira" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: /Precisa de atenção/ })).toBeInTheDocument();
+  });
+
+  it("Semana: sem cliente pedindo atenção fora de tarefa, a linha não aparece", async () => {
+    simular(carteira([linha("Só tarefa", { tarefas: { ...SEM_TAREFA, vencem_hoje: 1 } })]));
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    await screen.findByRole("heading", { name: /^Hoje/ });
+    expect(screen.queryByRole("button", { name: /Também pedem atenção/ })).toBeNull();
+  });
+
+  it("Semana: 'Mover todas para…' pede confirmação e move as atrasadas", async () => {
+    const fetch = simular(carteira([linha("Alfa")]), [
+      tarefaFalsa({ id: 1, titulo: "Velha 1", data_limite: "2026-12-01" }),
+      tarefaFalsa({ id: 2, titulo: "Velha 2", data_limite: "2026-12-05" }),
+    ]);
+    const confirmar = vi.spyOn(window, "confirm").mockReturnValue(true);
+    localStorage.setItem("meuPainel.aba", "semana");
+    render(<TelaMeuPainel agora={MANHA} />);
+    await screen.findByText("Velha 1");
+    fireEvent.click(screen.getByRole("button", { name: "Mover todas para…" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Amanhã" }));
+    expect(confirmar).toHaveBeenCalledWith("Mover 2 tarefas para amanhã?");
+    await waitFor(() => {
+      const puts = fetch.mock.calls.filter((c) => c[1]?.method === "PUT");
+      expect(puts.map((c) => [String(c[0]), JSON.parse(String(c[1]!.body)).data_limite])).toEqual([
+        ["/api/tarefas/1", "2026-12-09"], ["/api/tarefas/2", "2026-12-09"],
+      ]);
+    });
   });
 
   it("recarrega a carteira com o evento tarefas:mudou", async () => {

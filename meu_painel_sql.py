@@ -343,6 +343,9 @@ def carteira(usuario, hoje=None):
             # mesma métrica "em dia" da tela de Contatos (dias <= prazo), em % da carteira ativa
             "contato_em_dia_pct": contatos_sql._pct(sum(1 for l in ativas if l["contato"]["em_dia"]), len(ativas)),
             "health_medio": {"score": media, "cor": health_sql.faixa_de_cor(media, hcfg)} if media is not None else None,
+            # quantos clientes em cada faixa (barra do indicador Health médio)
+            "health_faixas": {cor: sum(1 for l in ativas if l["health"] and l["health"]["cor"] == cor)
+                              for cor in ("verde", "ambar", "vermelho")},
             "health_vermelho": sum(1 for l in ativas if l["health"] and l["health"]["cor"] == "vermelho"),
             "queda_urs": sum(1 for l in ativas if l["urs_pct"] is not None and -l["urs_pct"] >= QUEDA_URS_MINIMA),
         },

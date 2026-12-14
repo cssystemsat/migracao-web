@@ -4,6 +4,8 @@ import { Combobox } from "../componentes/Combobox";
 import { Modal } from "../componentes/Modal";
 import { Switch } from "../componentes/Switch";
 import { depoisDeMudar } from "./acoes";
+import { atalhosPrazo } from "./datas";
+import { hojeSP } from "./status";
 import { criarTarefa, editarTarefa, listarClientes, listarResponsaveis, type OpcaoCliente, type OpcaoUsuario } from "./api";
 import type { OpcoesModalTarefa } from "./modais";
 import type { DadosTarefa } from "./tipos";
@@ -31,6 +33,10 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
   const [titulo, setTitulo] = useState(t?.titulo ?? opcoes.rascunho?.titulo ?? "");
   const [descricao, setDescricao] = useState(t?.descricao ?? "");
   const [prazo, setPrazo] = useState(t?.data_limite ?? opcoes.rascunho?.data_limite ?? "");
+  // Tarefa nova: atalhos Hoje / Amanhã / Sexta / Escolher data (a data só aparece no Escolher).
+  const hoje = hojeSP();
+  const atalhos = atalhosPrazo(hoje);
+  const [escolher, setEscolher] = useState(() => !!t || (!!prazo && !atalhos.some((a) => a.valor === prazo)));
   const [responsavel, setResponsavel] = useState(t?.responsavel_id ?? opcoes.responsavelId ?? usuarioAtualId());
   const [publica, setPublica] = useState(t ? t.publica : false);
   const [vincular, setVincular] = useState(!!clienteFixoId);
@@ -123,12 +129,27 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
           <textarea rows={3} value={descricao} onChange={(e) => setDescricao(e.target.value)} />
         </label>
         <div className="tarefa-form-linha">
-          <label className="campo-migracao">
+          <div className="campo-migracao">
             <span>Prazo</span>
-            <input type="date" value={prazo} {...campo("data_limite")}
-              onChange={(e) => { setPrazo(e.target.value); limpar("data_limite"); }} />
+            {!t && (
+              <span className="tarefa-rapida-prazo" role="group" aria-label="Atalhos de prazo">
+                {atalhos.map(({ rotulo: r, valor: v }) => ({ r, v })).map((a) => {
+                  const ativo = !escolher && prazo === a.v;
+                  return (
+                    <button key={a.r} type="button" className={`fazer-hoje-pilula${ativo ? " ativo" : ""}`} aria-pressed={ativo}
+                      onClick={() => { setEscolher(false); setPrazo(a.v); limpar("data_limite"); }}>{a.r}</button>
+                  );
+                })}
+                <button type="button" className={`fazer-hoje-pilula${escolher ? " ativo" : ""}`} aria-pressed={escolher}
+                  onClick={() => setEscolher(true)}>Escolher data</button>
+              </span>
+            )}
+            {escolher && (
+              <input type="date" aria-label="Prazo" value={prazo} {...campo("data_limite")}
+                onChange={(e) => { setPrazo(e.target.value); limpar("data_limite"); }} />
+            )}
             {erro("data_limite")}
-          </label>
+          </div>
           <label className="campo-migracao">
             <span>Responsável</span>
             <select value={responsavel} {...campo("responsavel")} onChange={(e) => { setResponsavel(e.target.value); limpar("responsavel"); }}>
