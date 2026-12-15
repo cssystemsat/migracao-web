@@ -932,7 +932,10 @@ class Migracao(Base):
     __tablename__ = "migracoes"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    cliente_id: Mapped[int] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True)
+    # Nulo = empresa FORA DO CRM (histórico importado em 2026-12-15): a
+    # migração fica só no controle de Migração, com o nome em nome_empresa.
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True, nullable=True)
+    nome_empresa: Mapped[str] = mapped_column(default="", server_default="")
 
     plataforma_origem: Mapped[str] = mapped_column(default="")
     link_planilha: Mapped[str] = mapped_column(default="")

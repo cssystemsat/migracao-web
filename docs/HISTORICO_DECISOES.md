@@ -6,6 +6,21 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Histórico de migrações importado; empresas fora do CRM (2026-12-15)
+
+Decisão da usuária: **importar o histórico de migrações de uma planilha
+externa e manter as empresas que não estão mais no CRM só no controle de
+Migração**, com aviso — em vez de criar cliente para elas.
+
+- `migracoes.cliente_id` passou a aceitar nulo (empresa fora do CRM) e
+  ganhou `nome_empresa`. Criar um cliente "fantasma" sujaria CRM, carteira
+  e indicadores.
+- Vínculo: número do IdCentral (`codigo_idcentral`, não o `idcentral` da
+  base SSX); sem IdCentral, pelo nome — inclusive clientes de churn.
+- O painel passou a ter só o que está na planilha, mais a migração da DPS
+  Control: as migrações cadastradas antes (ex.: Tremix) foram apagadas e a
+  versão da planilha vale.
+
 ## Urgência da tarefa em 3 níveis (2026-12-14)
 
 Decisão da usuária: **urgência em 3 níveis (normal/alta/urgente) em vez de
