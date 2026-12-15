@@ -92,29 +92,41 @@ def _contar_commits():
     return int(valor) if valor.isdigit() else None
 
 
-_cache = {"valor": None, "quando": 0.0}
+_cache = {"valor": None, "quando": 0.0, "contando": False}
 _cache_lock = threading.Lock()
 
 
-def versao_atual():
-    """Calculada uma vez por processo (o código só muda num deploy novo).
-    Vazio se não der pra contar — melhor não mostrar do que mostrar errado;
-    nesse caso tenta de novo depois de _TENTAR_DE_NOVO_SEG."""
+def _calcular():
+    total = _contar_commits()
     with _cache_lock:
-        valor, quando = _cache["valor"], _cache["quando"]
-        if valor or (valor == "" and time.monotonic() - quando < _TENTAR_DE_NOVO_SEG):
-            return valor
-        total = _contar_commits()
         _cache["valor"] = montar_versao(total) if total is not None else ""
         _cache["quando"] = time.monotonic()
-        return _cache["valor"]
+        _cache["contando"] = False
+
+
+def versao_atual():
+    """NUNCA espera a contagem (incidente 2026-12-15: no Render a contagem
+    travava e o login ficou sem responder). Devolve o que já está calculado;
+    se ainda não há valor (ou o último falhou há mais de
+    _TENTAR_DE_NOVO_SEG), dispara a contagem em segundo plano e devolve ""
+    — a versão aparece nas páginas seguintes."""
+    with _cache_lock:
+        valor, quando = _cache["valor"], _cache["quando"]
+        if valor:
+            return valor
+        if valor == "" and time.monotonic() - quando < _TENTAR_DE_NOVO_SEG:
+            return ""
+        if not _cache["contando"]:
+            _cache["contando"] = True
+            threading.Thread(target=_calcular, name="versao-sistema", daemon=True).start()
+        return ""
 
 
 def limpar_cache():
     with _cache_lock:
-        _cache["valor"], _cache["quando"] = None, 0.0
+        _cache["valor"], _cache["quando"], _cache["contando"] = None, 0.0, False
 
 
 def aquecer_em_segundo_plano():
     """Conta já na subida do app, pra primeira página não esperar o GitHub."""
-    threading.Thread(target=versao_atual, name="versao-sistema", daemon=True).start()
+    versao_atual()
