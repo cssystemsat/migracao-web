@@ -114,7 +114,7 @@ describe("TelaChurn", () => {
     expect(abrirDica("Sobre cancelamentos"))
       .toHaveTextContent('1 cancelamento com saída futura ("cancelamento anunciado") aparece na tabela como "prevista", mas só conta quando a data chegar.');
     expect(within(linhaDe("Futuro")).getByText("Prevista")).toBeInTheDocument();
-    expect(screen.getByText("2 cancelamentos · 1 prevista")).toBeInTheDocument();
+    expect(screen.queryByText(/cancelamentos · /)).not.toBeInTheDocument();
     expect(screen.queryByText("Antigo")).not.toBeInTheDocument();
   });
 

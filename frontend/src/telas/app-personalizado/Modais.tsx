@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
+import { Tabela } from "../../componentes/Tabela";
+import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import {
   CHECKLIST, dataBr, dataHoraBr, pendencias as calcularPendencias, relatorio as calcularRelatorio,
   rotuloPlataforma, textoPendencias, tituloCard,
@@ -487,40 +489,37 @@ export function ModalPendencias({ cards, dados, etapas, aoFechar }: {
 
 export function ModalRelatorio({ cards, etapas, aoFechar }: { cards: Card[]; etapas: Etapa[]; aoFechar: () => void }) {
   const r = useMemo(() => calcularRelatorio(cards, etapas), [cards, etapas]);
+  const [ordemEtapas, setOrdemEtapas] = useState<OrdemTabela | null>(null);
+  const [ordemPublicados, setOrdemPublicados] = useState<OrdemTabela | null>(null);
+  type LinhaEtapa = { etapa: Etapa; apps: number; clientes: number };
   return (
     <Modal titulo="Relatório de apps personalizados" largura="larga" aoFechar={aoFechar}
       subtitulo={`Gerado em ${new Date().toLocaleString("pt-BR")} · ${r.totalApps} apps de ${r.totalClientes} clientes`}>
       <div className="app-relatorio">
         <section>
           <h4>Apps por etapa</h4>
-          <table className="app-tabela">
-            <thead><tr><th>Etapa</th><th className="num">Clientes</th><th className="num">Apps</th></tr></thead>
-            <tbody>
-              {r.porEtapa.map((l) => (
-                <tr key={l.etapa.codigo}>
-                  <td>{l.etapa.rotulo}</td><td className="num">{l.clientes}</td><td className="num">{l.apps}</td>
-                </tr>
-              ))}
-              <tr className="total"><td>Total</td><td className="num">{r.totalClientes}</td><td className="num">{r.totalApps}</td></tr>
-            </tbody>
-          </table>
+          <Tabela<LinhaEtapa> linhas={r.porEtapa} chave={(l) => l.etapa.codigo}
+            ordem={ordemEtapas} aoOrdenar={setOrdemEtapas}
+            colunas={[
+              { id: "etapa", rotulo: "Etapa", valor: (l) => etapas.indexOf(l.etapa), celula: (l) => l.etapa.rotulo },
+              { id: "clientes", rotulo: "Clientes", num: true, valor: (l) => l.clientes, sentidoInicial: "desc" },
+              { id: "apps", rotulo: "Apps", num: true, valor: (l) => l.apps, sentidoInicial: "desc" },
+            ]}
+            linhaTotal={{ etapa: { ...r.porEtapa[0]?.etapa, rotulo: "Total" } as Etapa, clientes: r.totalClientes, apps: r.totalApps }} />
         </section>
         <section>
           <h4>Últimos 5 publicados</h4>
           {r.ultimosPublicados.length ? (
-            <table className="app-tabela">
-              <thead><tr><th>App</th><th>Publicado em</th><th>Link</th></tr></thead>
-              <tbody>
-                {r.ultimosPublicados.map((c) => (
-                  <tr key={c.id}>
-                    <td>{tituloCard(c)}</td><td>{dataHoraBr(c.publicado_em)}</td>
-                    <td>{c.url_loja
-                      ? <a href={c.url_loja.split(/\s+/)[0]} target="_blank" rel="noreferrer">{c.url_loja.split(/\s+/)[0]}</a>
-                      : "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Tabela linhas={r.ultimosPublicados} chave={(c) => String(c.id)}
+              ordem={ordemPublicados} aoOrdenar={setOrdemPublicados}
+              colunas={[
+                { id: "app", rotulo: "App", valor: (c) => tituloCard(c) },
+                { id: "publicado", rotulo: "Publicado em", valor: (c) => c.publicado_em || null,
+                  celula: (c) => dataHoraBr(c.publicado_em), sentidoInicial: "desc" },
+                { id: "link", rotulo: "Link", valor: (c) => c.url_loja?.split(/\s+/)[0] || null, celula: (c) => (c.url_loja
+                  ? <a href={c.url_loja.split(/\s+/)[0]} target="_blank" rel="noreferrer">{c.url_loja.split(/\s+/)[0]}</a>
+                  : "—") },
+              ]} />
           ) : <p className="placeholder">Nenhum app com data de publicação registrada.</p>}
         </section>
         <section>

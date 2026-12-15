@@ -7,6 +7,7 @@ import {
   filtrarLinhas, useFiltrosTabela, VALOR_VAZIO, type DefFiltro, type OpcaoFiltro, type ValoresFiltro,
 } from "../../componentes/tabela/filtros";
 import { useOrdemLocal } from "../../componentes/tabela/useOrdem";
+import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { BotaoAdiar, LinkAdiados } from "./Adiar";
 import { BotaoContato } from "./BotaoContato";
 import {
@@ -253,6 +254,7 @@ function Supervisao({ aoAbrirResponsavel }: { aoAbrirResponsavel: (r: string, g:
   const [semana, setSemana] = useState("");
   const [dados, setDados] = useState<Cobertura | null>(null);
   const [erro, setErro] = useState("");
+  const [ordemMetricas, setOrdemMetricas] = useState<OrdemTabela | null>(null); // vale para os grupos
 
   useEffect(() => {
     let vivo = true;
@@ -296,7 +298,8 @@ function Supervisao({ aoAbrirResponsavel }: { aoAbrirResponsavel: (r: string, g:
         <section key={g} className="contatos-grupo">
           <h3>{ROTULO_GRUPO[g]}</h3>
           <Tabela linhas={dados.grupos[g].linhas} colunas={colunasMetricas(metas, dados.grupos[g].total, (l) => aoAbrirResponsavel(l.responsavel, g))}
-            chave={(l) => l.responsavel} linhaTotal={dados.grupos[g].total} vazio="Nenhum cliente neste grupo." />
+            chave={(l) => l.responsavel} linhaTotal={dados.grupos[g].total}
+            ordem={ordemMetricas} aoOrdenar={setOrdemMetricas} vazio="Nenhum cliente neste grupo." />
         </section>
       ))}
     </>
@@ -316,15 +319,15 @@ function colunasMetricas(
   const percentual = (campo: "pct_em_dia" | "pct_semana" | "pct_mes", meta: number) => (l: LinhaMetrica) =>
     <span className={classeMeta(l[campo], meta)}>{pct(l[campo])}</span>;
   return [
-    { id: "responsavel", rotulo: "Responsável", celula: (l) => (l !== total && l.responsavel !== "Sem responsável"
+    { id: "responsavel", rotulo: "Responsável", valor: (l) => l.responsavel, celula: (l) => (l !== total && l.responsavel !== "Sem responsável"
       ? <button type="button" className="contatos-link" onClick={() => aoAbrir(l)}>{l.responsavel}</button>
       : l.responsavel) },
-    { id: "carteira", rotulo: "Carteira", num: true, celula: (l) => l.carteira },
-    { id: "em_dia", rotulo: "% em dia", num: true, celula: percentual("pct_em_dia", metas.em_dia) },
-    { id: "semana", rotulo: "Contatados na semana", num: true, celula: (l) => l.contatados_semana },
-    { id: "pct_semana", rotulo: "% semana", num: true, celula: percentual("pct_semana", metas.semana) },
-    { id: "pct_mes", rotulo: "% mês", num: true, celula: percentual("pct_mes", metas.mes) },
-    { id: "meta", rotulo: "Meta", celula: (l) => (
+    { id: "carteira", rotulo: "Carteira", num: true, valor: (l) => l.carteira, sentidoInicial: "desc", celula: (l) => l.carteira },
+    { id: "em_dia", rotulo: "% em dia", num: true, valor: (l) => l.pct_em_dia, sentidoInicial: "desc", celula: percentual("pct_em_dia", metas.em_dia) },
+    { id: "semana", rotulo: "Contatados na semana", num: true, valor: (l) => l.contatados_semana, sentidoInicial: "desc", celula: (l) => l.contatados_semana },
+    { id: "pct_semana", rotulo: "% semana", num: true, valor: (l) => l.pct_semana, sentidoInicial: "desc", celula: percentual("pct_semana", metas.semana) },
+    { id: "pct_mes", rotulo: "% mês", num: true, valor: (l) => l.pct_mes, sentidoInicial: "desc", celula: percentual("pct_mes", metas.mes) },
+    { id: "meta", rotulo: "Meta", valor: (l) => (l.meta_atingida === null ? null : l.meta_atingida ? 1 : 0), sentidoInicial: "desc", celula: (l) => (
       <span className={l.meta_atingida ? "contatos-meta-ok" : "contatos-meta-abaixo"}>
         {l.meta_atingida === null ? "–" : l.meta_atingida ? "Atingida" : "Abaixo"}
       </span>

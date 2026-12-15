@@ -1180,25 +1180,32 @@ anterior / números / próxima. Primeiro uso: Minha carteira (Meu painel).
 Linha clicável, ação e detalhe expansível são **recursos opcionais** do
 componente, não tipos: qualquer tipo pode usar.
 
-**Visual do cabeçalho (Figma, 2026-12-15):** cores em tokens no `:root`
-de `static/css/base.css`, com variante em `:root[data-theme="dark"]`:
-`--tabela-cab-fundo`, `--tabela-cab-borda`, `--tabela-cab-texto`,
-`--tabela-cab-icone` e `--tabela-cab-ativo` (coluna ordenada, seta ativa,
-`accent-color` do checkbox). O fundo é **opaco** (`#fbfcfd` = o
-`rgba(248,250,252,0.6)` do Figma aplicado sobre branco) porque o cabeçalho
-é sticky: com transparência, as linhas apareceriam por trás ao rolar. Na
-`table.tabela`: linha de 40px, Inter 600 11px/14px com letter-spacing
-0.55px, padding lateral de 16px em `th` **e** `td` (título alinhado com o
-conteúdo), seta de 14px, coluna ordenada (`aria-sort`) em
-`--tabela-cab-ativo`, coluna de ação com o texto visível "Ações" em caixa
-alta à direita, checkbox do `thead` 16x16. Em `th.th-ordenavel` e
-`th.th-com-funil` o padding do `th` é zero e o respiro fica no
-`.th-ordenavel-conteudo` (senão duplica e desalinha); nas colunas com funil
-(botão de 22px) os 40px vêm do `min-height`, sem padding vertical. A
-`.tabela-densa` mantém o padding menor. As **tabelas antigas**
-(`tabela-saida`, `tabela-credenciais`, `.app-tabela`, Migração de veículos,
-resultado dos conversores) usam só as cores, o fundo, a borda e a fonte dos
-tokens, **sem mudar o padding**, para manter a densidade delas.
+**Visual do cabeçalho (2026-12-15, ajustado com a usuária):** cores em
+tokens no `:root` de `static/css/base.css`, com variante em
+`:root[data-theme="dark"]`: `--tabela-cab-fundo`, `--tabela-cab-borda`,
+`--tabela-cab-texto`, `--tabela-cab-icone`, `--tabela-cab-ativo` (coluna
+ordenada e seta ativa) e `--tabela-col-divisao` (divisão leve entre
+colunas). Fundo **opaco** porque o cabeçalho é sticky. Cabeçalho de 44px,
+Inter 600 13px, padding lateral de 16px em `th` e `td`. Moldura com borda e
+cantos de 8px nas duas famílias (`.tabela-moldura` na `<Tabela>`;
+`border-collapse: separate` + radius na `table.tabela-saida`). Em
+`th.th-ordenavel`/`th.th-com-funil` o respiro fica no
+`.th-ordenavel-conteudo`; o botão do título não estica, então o funil fica
+logo depois da seta.
+
+**Regra: toda tabela tem ordenação (2026-12-15).**
+- React: usar a `<Tabela>` com `ordem`/`aoOrdenar` e `valor` em cada coluna
+  (nada de `<table>` solta em tela React). A seta vem do
+  `CabecalhoOrdenavel` (SVG: ⌃⌄ parada, ↑/↓ na ordenada).
+- Tabelas antigas (JS puro): a seta é sempre a de `aplicarSetaOrdenacao(th,
+  direcao)` (`static/js/nucleo.js`), igual à do React. Tabela antiga sem
+  ordenação própria é ordenada **automaticamente** pelo `nucleo.js`
+  (`prepararOrdenacaoAutomatica`): um MutationObserver marca os títulos,
+  ordena o `tbody` pelo texto (número, moeda, data dd/mm/aaaa; vazio no
+  fim; linha de detalhe com colspan anda junto) e reaplica a ordem quando
+  a tela redesenha. Ficam de fora tabelas dentro de ilha React
+  (`[data-ilha-react]`, marcado em `frontend/src/ilhas.tsx`) e as com
+  `data-sem-ordem`.
 
 **Onde fica cada filtro:** filtro que vale para a tela inteira fica no topo
 da tela (`BarraFiltros` + `FiltrosAtivos`, fora da tabela); filtro que vale

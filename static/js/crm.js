@@ -1166,13 +1166,7 @@ document.querySelectorAll("[data-crm-ordem]").forEach((th) => {
 });
 function atualizarSetasCrmClientes() {
   document.querySelectorAll("[data-crm-ordem]").forEach((th) => {
-    th.querySelector(".seta-ordenacao")?.remove();
-    if (th.dataset.crmOrdem === crmClientesOrdem.coluna) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = crmClientesOrdem.dir === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, th.dataset.crmOrdem === crmClientesOrdem.coluna ? crmClientesOrdem.dir : null);
   });
 }
 
