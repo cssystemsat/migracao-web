@@ -3,6 +3,8 @@ comunicação SSX.
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """
+import logging
+import queue
 import re
 import threading
 import time
@@ -680,9 +682,21 @@ def _para_float(valor):
         return 0.0
 
 
+PERCENTUAL_AUTOMATICO_LIGADO = False
 _PERCENTUAL_TTL_SEGUNDOS = 300
 _PERCENTUAL_EM_ATUALIZACAO = set()
+# Última TENTATIVA por migração (deu certo ou não): planilha sem a aba
+# "Migração", sem acesso etc. não é relida a cada abertura do Kanban.
+_PERCENTUAL_TENTATIVA = {}
 _PERCENTUAL_LOCK = threading.Lock()
+# UMA planilha por vez, numa fila com um único trabalhador (2026-12-15).
+# Antes era uma thread por migração, todas ao mesmo tempo: com o histórico
+# importado (dezenas de migrações ativas com link), dezenas de clientes do
+# Google em paralelo estouravam a memória do Render e o processo era morto
+# a cada abertura do Controle de Migração.
+_PERCENTUAL_FILA = queue.Queue()
+_PERCENTUAL_TRABALHADOR = None
+_log = logging.getLogger(__name__)
 
 
 def _atualizar_percentual_migracao(cliente_id, migracao_id, link_planilha):
@@ -691,28 +705,46 @@ def _atualizar_percentual_migracao(cliente_id, migracao_id, link_planilha):
         if valor is not None:
             migracoes_sql.atualizar_percentual(migracao_id, valor, time.time())
     except Exception:
-        current_app.logger.exception("Falha ao atualizar progresso da migração %s pela planilha", migracao_id)
+        # Thread fora do request: current_app não existe aqui.
+        _log.exception("Falha ao atualizar progresso da migração %s pela planilha", migracao_id)
     finally:
         with _PERCENTUAL_LOCK:
             _PERCENTUAL_EM_ATUALIZACAO.discard(migracao_id)
+            _PERCENTUAL_TENTATIVA[migracao_id] = time.time()
+
+
+def _trabalhador_percentual():
+    while True:
+        args = _PERCENTUAL_FILA.get()
+        try:
+            _atualizar_percentual_migracao(*args)
+        finally:
+            _PERCENTUAL_FILA.task_done()
 
 
 def _percentual_migracao_para_lista(cliente_id, migracao_id, link_planilha, guardado, atualizado_em):
-    """Devolve o % guardado na hora e, se estiver velho, dispara a atualização
-    pela planilha em segundo plano — o Kanban nunca espera a planilha."""
-    if not link_planilha:
+    """Devolve o % guardado na hora e, se estiver velho, põe a atualização
+    pela planilha na fila (segundo plano, uma por vez) — o Kanban nunca
+    espera a planilha."""
+    global _PERCENTUAL_TRABALHADOR
+    # DESLIGADO (2026-12-15, incidente de memória no Render): o Kanban não lê
+    # mais a planilha sozinho. O % atualiza pelo "Importar da planilha" da
+    # Ficha. Religar só depois de medir a memória em produção.
+    if not PERCENTUAL_AUTOMATICO_LIGADO or not link_planilha:
         return guardado
-    if atualizado_em and time.time() - atualizado_em < _PERCENTUAL_TTL_SEGUNDOS:
+    agora = time.time()
+    if atualizado_em and agora - atualizado_em < _PERCENTUAL_TTL_SEGUNDOS:
         return guardado
     with _PERCENTUAL_LOCK:
         if migracao_id in _PERCENTUAL_EM_ATUALIZACAO:
             return guardado
+        if agora - _PERCENTUAL_TENTATIVA.get(migracao_id, 0) < _PERCENTUAL_TTL_SEGUNDOS:
+            return guardado
         _PERCENTUAL_EM_ATUALIZACAO.add(migracao_id)
-    threading.Thread(
-        target=_atualizar_percentual_migracao,
-        args=(cliente_id, migracao_id, link_planilha),
-        daemon=True,
-    ).start()
+        if _PERCENTUAL_TRABALHADOR is None or not _PERCENTUAL_TRABALHADOR.is_alive():
+            _PERCENTUAL_TRABALHADOR = threading.Thread(target=_trabalhador_percentual, daemon=True)
+            _PERCENTUAL_TRABALHADOR.start()
+    _PERCENTUAL_FILA.put((cliente_id, migracao_id, link_planilha))
     return guardado
 
 
