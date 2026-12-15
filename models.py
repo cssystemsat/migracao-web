@@ -584,6 +584,9 @@ class ClienteEvento(Base):
     # marcado quando e por quem.
     editado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     editado_por: Mapped[str] = mapped_column(default="")
+    # Quando foi registrado (2026-12-15): ordena dentro do dia junto das
+    # notas. Nulo nos antigos.
+    registrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=_agora)
 
     __table_args__ = (
         Index("ix_cliente_eventos_timeline", "cliente_id", "data"),
@@ -605,6 +608,17 @@ class ClienteComentario(Base):
     autor_id: Mapped[str] = mapped_column(default="")
     autor_nome: Mapped[str] = mapped_column(default="")
     criado_em: Mapped[datetime] = mapped_column(default=_agora)
+    # Nota transformada em acontecimento (2026-12-15): continua aqui, ligada
+    # ao evento, e some da lista de notas. Excluir o evento solta o vínculo
+    # (a nota reaparece); "Voltar a ser nota" também.
+    evento_id: Mapped[int | None] = mapped_column(
+        ForeignKey("cliente_eventos.id", ondelete="SET NULL", name="fk_cliente_comentarios_evento_id"),
+        nullable=True,
+    )
+    editado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    editado_por: Mapped[str] = mapped_column(default="")
+
+    __table_args__ = (UniqueConstraint("evento_id", name="uq_cliente_comentarios_evento_id"),)
 
 
 class WootricAvaliacao(Base):

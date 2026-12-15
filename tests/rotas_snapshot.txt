@@ -55,6 +55,8 @@
 /api/clientes/<int:cliente_id>/comentarios  [GET]  clientes.listar_comentarios_cliente
 /api/clientes/<int:cliente_id>/comentarios  [POST]  clientes.criar_comentario_cliente
 /api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>  [DELETE]  clientes.excluir_comentario_cliente
+/api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>  [PUT]  clientes.editar_comentario_cliente
+/api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>/transformar  [POST]  clientes.transformar_comentario_cliente
 /api/clientes/<int:cliente_id>/contatos  [GET]  contatos.historico_contatos
 /api/clientes/<int:cliente_id>/contatos  [POST]  contatos.registrar_contato
 /api/clientes/<int:cliente_id>/descricao-implantacao  [PUT]  implantacao.salvar_descricao_implantacao_cliente
@@ -66,6 +68,7 @@
 /api/clientes/<int:cliente_id>/eventos  [POST]  clientes.criar_evento_cliente
 /api/clientes/<int:cliente_id>/eventos/<int:evento_id>  [DELETE]  clientes.excluir_evento_cliente
 /api/clientes/<int:cliente_id>/eventos/<int:evento_id>  [PUT]  clientes.editar_evento_cliente
+/api/clientes/<int:cliente_id>/eventos/<int:evento_id>/voltar-nota  [POST]  clientes.voltar_evento_a_nota_cliente
 /api/clientes/<int:cliente_id>/evolucao/financeiro  [GET]  evolucao.evolucao_financeiro
 /api/clientes/<int:cliente_id>/evolucao/health  [GET]  evolucao.evolucao_health
 /api/clientes/<int:cliente_id>/evolucao/urs  [GET]  evolucao.evolucao_urs

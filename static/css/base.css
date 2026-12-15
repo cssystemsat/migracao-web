@@ -119,7 +119,7 @@
    precisa de algo diferente (ex.: .filtro-lista input tira a borda porque o
    wrapper já desenha uma; .churn-filtro-campo ajusta o rótulo em cima) — isso
    aqui só preenche o que não tinha padrão nenhum antes. */
-input[type="text"], input[type="search"], input[type="date"], input[type="tel"],
+input[type="text"], input[type="search"], input[type="date"], input[type="time"], input[type="tel"],
 input[type="number"], input[type="email"], input[type="password"], select {
   height: 32px;
   border: 1px solid var(--cinza-200);

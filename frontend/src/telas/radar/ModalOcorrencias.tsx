@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Botao } from "../../componentes/Botao";
 import { Modal } from "../../componentes/Modal";
-import { atualizacoesEmOrdem, carregarRadar, dataDaOcorrencia, dataHoraBr, enviarAtualizacao } from "./dados";
+import { atualizacoesEmOrdem, carregarRadar, dataDaOcorrencia, dataHoraBr, enviarAtualizacao, numeroComHash } from "./dados";
 import type { DadosRadar, EnvioPendente, Ocorrencia } from "./tipos";
 
 // Lista completa das ocorrências do Radar (modal no centro da tela, sem aba
@@ -18,7 +18,7 @@ export function ModalOcorrenciasRadar({ clienteId, dados, aoMudar, aoFechar, som
 }) {
   const lista = somenteId ? dados.ocorrencias.filter((o) => o.id === somenteId) : dados.ocorrencias;
   const titulo = somenteId
-    ? `Ocorrência do Radar${lista[0]?.numero ? ` #${lista[0].numero}` : ""}`
+    ? `Ocorrência do Radar${numeroComHash(lista[0]?.numero) ? ` ${numeroComHash(lista[0]?.numero)}` : ""}`
     : `Ocorrências do Radar (${dados.ocorrencias.length})`;
   return (
     <Modal titulo={titulo} aoFechar={aoFechar} className="radar-modal" focarCampo={!!somenteId}>
@@ -71,7 +71,7 @@ function OcorrenciaRadar({ clienteId, ocorrencia: o, dados, pendentes, aoMudar }
     }
   }
 
-  const cabecalho = [o.numero ? `#${o.numero}` : null, o.departamento, dataDaOcorrencia(o)].filter(Boolean).join(" · ");
+  const cabecalho = [numeroComHash(o.numero), o.departamento, dataDaOcorrencia(o)].filter(Boolean).join(" · ");
   return (
     <article className="radar-ocorrencia">
       <header className="radar-ocorrencia-topo">

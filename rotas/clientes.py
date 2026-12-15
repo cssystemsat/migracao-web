@@ -75,7 +75,7 @@ def _dados_implantacao_evento(data):
     tag = str(data.get("tag", "")).strip()
     if tag not in EVENTO_TAGS:
         tag = ""
-    return {
+    dados = {
         "setor": setor,
         "titulo": titulo,
         "descricao": str(data.get("descricao", "")).strip(),
@@ -83,6 +83,24 @@ def _dados_implantacao_evento(data):
         "responsavel": str(data.get("responsavel", "")).strip(),
         "tag": tag,
     }
+    # Hora opcional (2026-12-15): instante ISO montado no navegador com a
+    # data + hora do modal. null/"" = sem hora. Ausente = não mexe (criação
+    # usa a hora atual; edição mantém a que tinha).
+    if "registrado_em" in data:
+        dados["registrado_em"] = _instante_iso(data.get("registrado_em"))
+    return dados
+
+
+def _instante_iso(valor):
+    from datetime import datetime, timezone
+    texto = str(valor or "").strip()
+    if not texto:
+        return None
+    try:
+        instante = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return instante if instante.tzinfo else instante.replace(tzinfo=timezone.utc)
 
 
 # Rótulos amigáveis dos campos editáveis de cliente, usados só pro diff que
@@ -362,6 +380,7 @@ def listar_historico_tarefas_cliente(cliente_id):
 
 
 @bp.route("/api/clientes/<int:cliente_id>/eventos", methods=["POST"])
+@requer_operador
 def criar_evento_cliente(cliente_id):
     if not cliente_eventos_sql.cliente_existe(cliente_id):
         return jsonify(ok=False, error="Cliente não encontrado."), 404
@@ -375,6 +394,7 @@ def criar_evento_cliente(cliente_id):
 
 
 @bp.route("/api/clientes/<int:cliente_id>/eventos/<int:evento_id>", methods=["PUT"])
+@requer_operador
 def editar_evento_cliente(cliente_id, evento_id):
     data = request.get_json(force=True) or {}
     dados = _dados_implantacao_evento(data)
@@ -390,6 +410,7 @@ def editar_evento_cliente(cliente_id, evento_id):
 
 
 @bp.route("/api/clientes/<int:cliente_id>/eventos/<int:evento_id>", methods=["DELETE"])
+@requer_operador
 def excluir_evento_cliente(cliente_id, evento_id):
     if not cliente_eventos_sql.excluir_evento(cliente_id, evento_id):
         return jsonify(ok=False, error="Acontecimento não encontrado."), 404
@@ -444,6 +465,54 @@ def excluir_comentario_cliente(cliente_id, comentario_id):
         return jsonify(ok=False, error="Só quem comentou (ou um admin) pode excluir."), 403
     cliente_eventos_sql.excluir_comentario(cliente_id, comentario_id)
     return jsonify(ok=True)
+
+
+@bp.route("/api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>", methods=["PUT"])
+@requer_operador
+def editar_comentario_cliente(cliente_id, comentario_id):
+    comentario = cliente_eventos_sql.buscar_comentario(cliente_id, comentario_id)
+    if not comentario:
+        return jsonify(ok=False, error="Nota não encontrada."), 404
+    if not _comentario_cliente_pode_excluir(comentario["autor_id"]):
+        return jsonify(ok=False, error="Só quem escreveu (ou um admin) pode editar."), 403
+    data = request.get_json(force=True) or {}
+    texto = str(data.get("texto", "")).strip()
+    if not texto or len(texto) > COMENTARIO_CLIENTE_MAX:
+        return jsonify(ok=False, error=f"Escreva a nota (até {COMENTARIO_CLIENTE_MAX} caracteres)."), 400
+    editado = cliente_eventos_sql.editar_comentario(
+        cliente_id, comentario_id, texto, session.get("app_usuario_nome", "") or "Usuário",
+    )
+    editado["pode_excluir"] = True
+    return jsonify(ok=True, comentario=editado)
+
+
+@bp.route("/api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>/transformar", methods=["POST"])
+@requer_operador
+def transformar_comentario_cliente(cliente_id, comentario_id):
+    """Nota -> acontecimento sem duplicar: o evento é criado e a nota fica
+    ligada a ele (some da lista de notas), na mesma transação."""
+    data = request.get_json(force=True) or {}
+    dados = _dados_implantacao_evento(data)
+    if dados is None:
+        return jsonify(ok=False, error="Informe o setor e o título."), 400
+    try:
+        evento = cliente_eventos_sql.transformar_comentario(cliente_id, comentario_id, dados)
+    except cliente_eventos_sql.NotaJaTransformada:
+        return jsonify(ok=False, error="Esta nota já virou acontecimento."), 409
+    if evento is None:
+        return jsonify(ok=False, error="Nota não encontrada."), 404
+    cliente_eventos_sql.recalcular_ultima_acao(cliente_id)
+    return jsonify(ok=True, evento=evento)
+
+
+@bp.route("/api/clientes/<int:cliente_id>/eventos/<int:evento_id>/voltar-nota", methods=["POST"])
+@requer_operador
+def voltar_evento_a_nota_cliente(cliente_id, evento_id):
+    nota = cliente_eventos_sql.voltar_evento_a_nota(cliente_id, evento_id)
+    if nota is None:
+        return jsonify(ok=False, error="Acontecimento não encontrado ou não veio de uma nota."), 404
+    nota["pode_excluir"] = _comentario_cliente_pode_excluir(nota["autor_id"])
+    return jsonify(ok=True, comentario=nota)
 
 
 _CAMPOS_CHAMADO_RESUMO = (

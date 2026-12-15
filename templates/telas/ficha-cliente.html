@@ -1,17 +1,19 @@
       <section id="tela-ficha-cliente" class="panel hidden">
         <div id="ficha-cliente-cabecalho"></div>
-      <!-- Painel lateral "Notas" (2026-12-04): drawer POR CIMA do conteúdo
-           (position: fixed), não empurra nem redimensiona a página. Lê e
-           grava as mesmas notas do Histórico → Detalhado. Montado por
-           abrirPainelNotas (static/js/ficha-historico.js). -->
+      <!-- Painel lateral "Anotações" (2026-12-04; nome e conteúdo de
+           2026-12-15): drawer POR CIMA do conteúdo (position: fixed), não
+           empurra nem redimensiona a página. Notas + acontecimentos de hoje
+           ou dos últimos 7 dias. Montado por abrirPainelNotas
+           (static/js/ficha-historico.js). -->
       <div id="painel-notas-fundo" class="painel-notas-fundo hidden"></div>
       <aside id="painel-notas" class="painel-notas hidden" role="dialog" aria-modal="true" aria-labelledby="painel-notas-titulo">
         <div class="painel-notas-topo">
-          <h3 id="painel-notas-titulo">Notas <span id="painel-notas-contador" class="painel-notas-contador"></span></h3>
-          <button type="button" id="painel-notas-fechar" class="painel-notas-fechar" title="Fechar (Esc)" aria-label="Fechar notas">
+          <h3 id="painel-notas-titulo">Anotações <span id="painel-notas-contador" class="painel-notas-contador"></span></h3>
+          <button type="button" id="painel-notas-fechar" class="painel-notas-fechar" title="Fechar (Esc)" aria-label="Fechar anotações">
             <span class="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
+        <div id="painel-notas-barra" class="painel-notas-barra"></div>
         <div id="painel-notas-lista" class="painel-notas-lista"></div>
         <div id="painel-notas-rodape" class="painel-notas-rodape"></div>
       </aside>
