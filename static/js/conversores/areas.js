@@ -274,12 +274,7 @@ function renderConvareTabelaCabecalho() {
     th.className = "th-ordenavel";
     th.style.width = `${larguraPadrao}px`;
     th.textContent = texto;
-    if (convareOrdenacao && convareOrdenacao.chave === chave) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = convareOrdenacao.direcao === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, convareOrdenacao && convareOrdenacao.chave === chave ? convareOrdenacao.direcao : null);
     th.addEventListener("click", () => {
       const direcao = convareOrdenacao && convareOrdenacao.chave === chave ? -convareOrdenacao.direcao : 1;
       convareOrdenacao = { chave, direcao };

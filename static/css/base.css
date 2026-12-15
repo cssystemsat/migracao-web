@@ -75,6 +75,15 @@
   --radius-lg: 8px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
+  /* Cabeçalho de tabela (Figma, 2026-12-15). Fundo OPACO: o cabeçalho é
+     sticky e, com transparência, as linhas apareceriam por trás ao rolar
+     (#fbfcfd = rgba(248,250,252,0.6) sobre branco). */
+  --tabela-cab-fundo: #f7f9fc;
+  --tabela-cab-borda: #e3e8ef;
+  --tabela-cab-texto: #2b2f36;
+  --tabela-cab-icone: #5c626b;
+  --tabela-cab-ativo: #006496;
+  --tabela-col-divisao: #eef1f5;
 }
 
 /* Tema escuro — troca as cores de superfície/texto; --branco continua fixo
@@ -105,6 +114,12 @@
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.25);
   color-scheme: dark;
+  --tabela-cab-fundo: #1b2233;
+  --tabela-cab-borda: #2b3650;
+  --tabela-cab-texto: #dde3f0;
+  --tabela-cab-icone: #a3adc6;
+  --tabela-cab-ativo: #5cb8e6;
+  --tabela-col-divisao: #243049;
 }
 :root[data-theme="dark"] .saida-corpo { background: #10151f; }
 :root[data-theme="dark"] table.tabela-saida tr:hover td { background: #1e2a42; }
@@ -119,7 +134,7 @@
    precisa de algo diferente (ex.: .filtro-lista input tira a borda porque o
    wrapper já desenha uma; .churn-filtro-campo ajusta o rótulo em cima) — isso
    aqui só preenche o que não tinha padrão nenhum antes. */
-input[type="text"], input[type="search"], input[type="date"], input[type="tel"],
+input[type="text"], input[type="search"], input[type="date"], input[type="time"], input[type="tel"],
 input[type="number"], input[type="email"], input[type="password"], select {
   height: 32px;
   border: 1px solid var(--cinza-200);
@@ -450,11 +465,44 @@ table.tabela-saida th, table.tabela-saida td {
   white-space: nowrap;
 }
 table.tabela-saida th:last-child, table.tabela-saida td:last-child { border-right: none; }
-table.tabela-saida th { background: var(--cinza-100); position: sticky; top: 0; }
+table.tabela-saida th {
+  background: var(--tabela-cab-fundo); position: sticky; top: 0;
+  border-bottom-color: var(--tabela-cab-borda); color: var(--tabela-cab-texto);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.2px;
+}
 table.tabela-saida th.th-ordenavel { cursor: pointer; user-select: none; }
-table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-200); }
-table.tabela-saida .seta-ordenacao { color: var(--azul); }
+table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
 table.tabela-saida tr:hover td { background: #f0f7ff; }
+/* Cabeçalho das tabelas antigas no mesmo visual do componente Tabela:
+   56px, sem divisória vertical, setinhas nas colunas ordenáveis
+   (aplicarSetaOrdenacao, nucleo.js) e coluna ordenada em azul. */
+table.tabela-saida thead th {
+  height: 44px; box-sizing: border-box; vertical-align: middle;
+  padding: var(--esp-2) var(--esp-4);
+}
+/* Moldura igual à da Tabela (React): borda e cantos arredondados. separate
+   no lugar de collapse para o radius valer; as bordas das células ficam só
+   embaixo/à direita, então não dobram. */
+table.tabela-saida {
+  border-collapse: separate; border-spacing: 0;
+  border: 1px solid var(--cinza-200); border-radius: var(--radius-lg, 8px);
+}
+/* Divisão leve entre colunas (as duas tabelas). */
+table.tabela-saida th, table.tabela-saida td,
+table.tabela th, table.tabela td { border-right: 1px solid var(--tabela-col-divisao); }
+table.tabela-saida tr > :last-child { border-right: none; }
+table.tabela tr > :last-child { border-right: none; }
+table.tabela-saida tbody tr:last-child > td { border-bottom: none; }
+table.tabela-saida thead tr:first-child > th:first-child { border-top-left-radius: var(--radius-lg, 8px); }
+table.tabela-saida thead tr:first-child > th:last-child { border-top-right-radius: var(--radius-lg, 8px); }
+table.tabela-saida tbody tr:last-child > td:first-child { border-bottom-left-radius: var(--radius-lg, 8px); }
+table.tabela-saida tbody tr:last-child > td:last-child { border-bottom-right-radius: var(--radius-lg, 8px); }
+table.tabela-saida th.th-ordenado, table.tabela-credenciais th.th-ordenado { color: var(--tabela-cab-ativo); }
+th .seta-ordenacao {
+  display: inline-flex; vertical-align: -2px; margin-left: var(--esp-2);
+  color: var(--tabela-cab-icone);
+}
+th .seta-ordenacao.ativo { color: var(--tabela-cab-ativo); }
 
 .dashboard-tiles {
   display: grid;
@@ -602,7 +650,10 @@ table.tabela-credenciais th, table.tabela-credenciais td {
   padding: 6px 8px;
   border-bottom: 1px solid var(--cinza-200);
 }
-table.tabela-credenciais th { background: var(--cinza-100); }
+table.tabela-credenciais th {
+  background: var(--tabela-cab-fundo); border-bottom-color: var(--tabela-cab-borda); color: var(--tabela-cab-texto);
+  font-size: 13px; font-weight: 600; letter-spacing: 0.2px;
+}
 
 .acoes-credencial { display: flex; gap: 5px; white-space: nowrap; }
 .acoes-credencial button { padding: 4px 8px; font-size: 0.8rem; }
@@ -725,7 +776,7 @@ table.tabela-saida tr.linha-clicavel:hover td { background: #ede9fe; }
 .combobox-item-vazio:hover { background: none; }
 
 table.tabela-saida th.th-ordenavel { cursor: pointer; user-select: none; }
-table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-200, #e5e7eb); }
+table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
 
 .veiculo-cliente-ssx { color: var(--texto-secundario, #6b7280); font-size: 0.85rem; }
 
@@ -843,8 +894,7 @@ table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-200, #e5e7eb)
   color: var(--cinza-500);
 }
 table.tabela-credenciais th.th-ordenavel { cursor: pointer; user-select: none; }
-table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-200); }
-table.tabela-credenciais .seta-ordenacao { color: var(--azul); }
+table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-100); }
 
 .segmentado { display: inline-flex; background: var(--cinza-100); border-radius: var(--radius); padding: 2px; gap: 2px; }
 .segmentado button {
@@ -985,13 +1035,28 @@ input:disabled, select:disabled, textarea:disabled, input.input-travado {
 
 table.tabela { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 table.tabela th, table.tabela td {
-  padding: var(--esp-2) var(--esp-3); text-align: left; vertical-align: top;
+  padding: var(--esp-2) var(--esp-4); text-align: left; vertical-align: top;
   border-bottom: 1px solid var(--cinza-200);
 }
 table.tabela tbody tr:last-child > td { border-bottom: 0; }
+/* O fundo opaco do cabeçalho cobria o canto arredondado da .tabela-moldura. */
+.tabela-moldura > table.tabela:first-child thead tr:first-child > th:first-child { border-top-left-radius: var(--radius-lg, 8px); }
+.tabela-moldura > table.tabela:first-child thead tr:first-child > th:last-child { border-top-right-radius: var(--radius-lg, 8px); }
+/* Cabeçalho (Figma, 2026-12-15): 40px, tokens --tabela-cab-*. */
 table.tabela thead th {
-  position: sticky; top: 0; z-index: 2; background: var(--painel);
-  color: var(--cinza-500); font-size: 12px; font-weight: 600; white-space: nowrap;
+  position: sticky; top: 0; z-index: 2; height: 44px; box-sizing: border-box;
+  padding-top: var(--esp-2); padding-bottom: var(--esp-2); vertical-align: middle;
+  background: var(--tabela-cab-fundo); border-bottom: 1px solid var(--tabela-cab-borda);
+  color: var(--tabela-cab-texto); font-family: "Inter", sans-serif;
+  font-size: 13px; font-weight: 600; line-height: 18px; letter-spacing: 0.2px; white-space: nowrap;
+}
+table.tabela thead th[aria-sort="ascending"], table.tabela thead th[aria-sort="descending"],
+table.tabela thead th[aria-sort="ascending"] .th-ordenavel-botao:hover,
+table.tabela thead th[aria-sort="descending"] .th-ordenavel-botao:hover { color: var(--tabela-cab-ativo); }
+table.tabela thead th.tabela-col-acao { text-transform: uppercase; text-align: right; }
+table.tabela thead input[type="checkbox"] {
+  width: 16px; height: 16px; margin: 0; border: 1px solid #c4c6ce; border-radius: 4px;
+  background: #fff; accent-color: var(--tabela-cab-ativo); vertical-align: middle;
 }
 table.tabela .num { text-align: right; white-space: nowrap; }
 table.tabela tbody tr:hover > td { background: var(--cinza-100); }
@@ -1007,10 +1072,21 @@ table.tabela .tabela-col-acao { width: 1%; text-align: right; white-space: nowra
 /* Cabeçalho ordenável: flex com o botão (ocupa o espaço) e um extra opcional
    à direita (reservado para o funil de filtro por coluna). */
 th.th-ordenavel { padding: 0; }
-.th-ordenavel-conteudo { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-2) var(--esp-3); }
+/* O respiro do th ordenável/com funil fica no .th-ordenavel-conteudo:
+   o padding do th precisa ser zero (especificidade acima da regra de
+   table.tabela thead th), senão duplica e o título desalinha do conteúdo. */
+table.tabela thead th.th-ordenavel, table.tabela thead th.th-com-funil { padding: 0; }
+/* 13px + 14px de texto + 13px = 40px; min-height garante os 40px também
+   nas colunas com funil (botão de 22px), que não cabem com 13px. */
+.th-ordenavel-conteudo { display: flex; align-items: center; gap: var(--esp-1); padding: var(--esp-2) var(--esp-4); min-height: 44px; box-sizing: border-box; }
+table.tabela thead th.th-com-funil .th-ordenavel-conteudo,
+table.tabela thead th.th-ordenavel:has(.tabela-funil) .th-ordenavel-conteudo { padding-top: 0; padding-bottom: 0; }
 th.th-ordenavel.num .th-ordenavel-botao { justify-content: flex-end; }
+/* Funil logo depois da seta (não na ponta da coluna); em coluna numérica
+   o bloco todo encosta à direita. */
+th.th-ordenavel.num .th-ordenavel-conteudo, th.th-com-funil.num .th-ordenavel-conteudo { justify-content: flex-end; }
 .th-ordenavel-botao {
-  flex: 1; display: inline-flex; align-items: center; gap: var(--esp-1);
+  flex: 0 1 auto; display: inline-flex; align-items: center; justify-content: flex-start; gap: var(--esp-2);
   margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
   font: inherit; color: inherit; text-align: inherit; text-transform: inherit; letter-spacing: inherit;
   width: auto; height: auto; box-shadow: none;
@@ -1018,8 +1094,8 @@ th.th-ordenavel.num .th-ordenavel-botao { justify-content: flex-end; }
 .th-ordenavel-botao:hover { color: var(--cinza-900); }
 .th-ordenavel-botao:focus { outline: none; }
 .th-ordenavel-botao:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 2px; }
-.th-ordenavel-seta { font-size: 10px; color: var(--cinza-300, #cbd5e1); }
-.th-ordenavel-seta.ativo { color: var(--brand); }
+.th-ordenavel-seta { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; color: var(--tabela-cab-icone); }
+.th-ordenavel-seta.ativo { color: var(--tabela-cab-ativo); }
 .th-ordenavel-extra { display: inline-flex; align-items: center; }
 
 .tabela-vazio { margin: 0; padding: var(--esp-4); color: var(--cinza-500); text-align: center; }
@@ -1046,7 +1122,9 @@ th.th-ordenavel.num .th-ordenavel-botao { justify-content: flex-end; }
 /* Variante densa: listas longas, menos respiro. */
 table.tabela.tabela-densa { font-size: 12px; }
 table.tabela.tabela-densa td, table.tabela.tabela-densa .th-ordenavel-conteudo,
-table.tabela.tabela-densa th:not(.th-ordenavel) { padding: var(--esp-1) var(--esp-2); }
+table.tabela.tabela-densa thead th:not(.th-ordenavel):not(.th-com-funil) { padding: var(--esp-1) var(--esp-2); }
+table.tabela.tabela-densa thead th { height: auto; }
+table.tabela.tabela-densa .th-ordenavel-conteudo { min-height: 0; }
 
 :root[data-theme="dark"] table.tabela tbody tr:hover > td { background: #1e2a42; }
 :root[data-theme="dark"] .selo-info { background: rgba(129, 140, 248, 0.2); color: #c7d2fe; }

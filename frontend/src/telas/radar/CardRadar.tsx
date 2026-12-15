@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, EstadoCard, ItemLista, LinkCard } from "../../componentes/Card";
 import { ModalOcorrenciasRadar } from "./ModalOcorrencias";
-import { carregarRadar, dataDaOcorrencia } from "./dados";
+import { carregarRadar, dataDaOcorrencia, numeroComHash } from "./dados";
 import type { DadosRadar } from "./tipos";
 
 // Card compacto "Ocorrências do Radar" da Visão Geral (2026-12-14): número
@@ -45,7 +45,7 @@ export function CardRadar({ clienteId }: { clienteId: number }) {
         {recente ? (
           <div className="vg-lista">
             <ItemLista titulo={recente.tipo || "Ocorrência"}
-              sub={[recente.numero ? `#${recente.numero}` : null, recente.departamento, dataDaOcorrencia(recente)]
+              sub={[numeroComHash(recente.numero), recente.departamento, dataDaOcorrencia(recente)]
                 .filter(Boolean).join(" · ")}
               aoClicar={() => setModalAberto(true)} />
           </div>

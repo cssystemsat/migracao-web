@@ -282,12 +282,7 @@ function renderConvveiTabelaCabecalho() {
     th.className = "th-ordenavel";
     th.style.width = `${larguraPadrao}px`;
     th.textContent = texto;
-    if (convveiOrdenacao && convveiOrdenacao.chave === chave) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = convveiOrdenacao.direcao === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, convveiOrdenacao && convveiOrdenacao.chave === chave ? convveiOrdenacao.direcao : null);
     th.addEventListener("click", () => {
       const direcao = convveiOrdenacao && convveiOrdenacao.chave === chave ? -convveiOrdenacao.direcao : 1;
       convveiOrdenacao = { chave, direcao };

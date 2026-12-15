@@ -532,13 +532,41 @@ contrário de Implantação/Migração, que olham só o processo específico).
     lista rola. Caixa de escrita fixa no rodapé (1 linha, cresce até ~5):
     [Registrar acontecimento] (abre o modal com o texto digitado na
     descrição) e [Salvar nota] (Ctrl+Enter). Filtros numa linha só, junto
-    do [Timeline | Detalhado]: tipo (Tudo / Acontecimentos / Notas /
-    Tarefas — "Acontecimentos" = registrados + automáticos; chamados e NPS
-    só em "Tudo" e no setor), setor em lista suspensa (Todos, CS =
+    do [Timeline | Detalhado] (2026-12-15): tipo com contador — Tudo ·
+    Equipe · Acontecimentos · Notas · Tarefas · Outras áreas. "Equipe" =
+    acontecimentos + notas; "Acontecimentos" = registrados + automáticos;
+    "Outras áreas" = chamados e atendimentos do SSXDesk, ocorrências do
+    Radar e NPS; Tudo = Equipe + Tarefas + Outras áreas (os números fecham).
+    Select "Suporte: todos / Chamado / Atendimento / Acontecimento
+    registrado" só em Tudo ou Outras áreas **e** quando o cliente tem
+    registro do Suporte (escondido, não filtra). Setor (Todos, CS =
     CS+Implantação+Migração, Treinamento, Suporte, Comercial, Financeiro,
-    NPS; com Suporte aparece Chamado / Atendimento / Registrado), Tags
-    (mesmo filtro da Timeline), Atualizar e ⓘ (legenda acontecimento ×
-    nota). O cabeçalho do cliente é igual em todas as abas.
+    NPS), Tags (mesmo filtro da Timeline), **Período** (todo o período,
+    30 dias, 90 dias, este ano — só no Detalhado), Atualizar e ⓘ. Os
+    filtros ficam guardados enquanto a Ficha for do mesmo cliente e voltam
+    ao padrão ao trocar de cliente. O cabeçalho do cliente é igual em todas
+    as abas.
+  - *Lista* (2026-12-15): acontecimento e nota mantêm cartão e balão; a
+    descrição do acontecimento mostra até 2 linhas (clique abre inteira).
+    A data sai do cartão (o divisor do dia já mostra; o de hoje diz
+    "Hoje, dd/mm/aaaa"); onde há hora (notas, tarefas) a hora fica.
+    Acontecimento tem hora (`registrado_em`, 2026-12-15) e entra nessa
+    ordem junto das notas. No modal, "Data e hora": a hora é opcional e
+    vem com a hora atual ao criar (ao transformar uma nota, a hora da
+    nota); dá para mudar ou apagar, também ao editar. Sem hora (apagada ou
+    acontecimento antigo), fica no topo do dia; se veio de nota e não tem
+    hora, vale a da nota.
+    Tarefas e Outras áreas viram **uma linha compacta**, sem borda:
+    etiqueta da área, resumo, responsável e a ação de sempre (abrir
+    tarefa, "Ver e comentar"); chamados, atendimentos e NPS abrem a
+    descrição ao clicar. Dois ou mais atendimentos de chat do mesmo dia
+    viram "N atendimentos de chat" (abre ao clicar); chamados não agrupam
+    e o contador soma cada atendimento. Ocorrência do Radar mostra só
+    etiqueta, participantes e nota (lidos do texto: depois de
+    "Participantes:" e de "NOTA:" até "Relatório"; nota vazia = "Sem
+    nota"; fora desse formato, tipo + começo da descrição); o número fica
+    no `title` da linha e no modal, com um "#" só; o relatório completo
+    continua em "Ver e comentar".
   - *Tarefa* (2026-12-10): momentos das tarefas **vinculadas ao cliente**
     — Criada, Concluída (com a descrição opcional), Cancelada (com
     "Motivo: …"), Reaberta, Vinculada ao cliente e Desvinculada do cliente.
@@ -558,16 +586,26 @@ contrário de Implantação/Migração, que olham só o processo específico).
     tag. Atualiza sozinho quando uma tarefa muda (`tarefas:mudou`).
   - *Nota* (no banco, "comentário") entra no chip da **área atual de quem
     escreveu** (cadastro do usuário); autor sem área só aparece em "Todos".
-    Com filtro de tag ou do Suporte, notas somem (não têm tag/categoria).
-  - **Painel "Notas (N)"** (botão ao lado do lápis, em qualquer aba):
+    No filtro de Tags a nota se comporta como "(Sem tag)": só some se
+    "(Sem tag)" for desmarcado (antes desmarcar qualquer tag escondia todas).
+  - **Painel "Anotações (N)"** (botão ao lado do lápis, em qualquer aba;
+    era "Notas" até 2026-12-15 — N continua sendo o total de notas):
     gaveta por cima do conteúdo (~380px; tela inteira no celular), fundo
     escurecido; fecha com X, Esc ou clique fora (Esc num modal aberto por
-    cima fecha só o modal). Mesmas notas do Detalhado, em formato chat
-    (antiga em cima, recente embaixo, abre rolado até o fim) com a caixa
-    de escrita no rodapé — o mesmo componente da caixa do Detalhado.
-    Nota = balão azul-claro igual nos dois lugares; ações "Registrar como
-    acontecimento" e excluir aparecem como ícones no canto do balão ao
-    passar o mouse (no celular, menu "⋯" da nota). Rascunho fica guardado enquanto estiver na mesma ficha.
+    cima fecha só o modal). Painel do dia: **notas e acontecimentos**
+    juntos, em ordem de data e hora (sem chamados, NPS, Radar nem tarefas),
+    com seletor **Hoje | 7 dias** (abre em Hoje; 7 dias = hoje e os 6
+    anteriores, data local, divisor por dia). Sem nada no período: "Nada
+    anotado hoje" + data do último registro + atalhos "Ver 7 dias" / "Ver
+    histórico completo". Caixa de escrita no rodapé, já com o cursor:
+    [Acontecimento] (abre o modal com o texto; ao registrar, limpa o campo)
+    e [Salvar nota] (Ctrl+Enter). "Ver histórico completo" fecha o painel e
+    abre Histórico > Detalhado. Nota = balão azul-claro igual nos dois
+    lugares; ações (editar, transformar em acontecimento, excluir) como
+    ícones no canto do balão ao passar o mouse (no celular, menu "⋯").
+    Acontecimento tem lápis, **lixeira** (excluir, com confirmação) e, se
+    veio de nota, "Voltar a ser nota" — o mesmo no Detalhado.
+    Rascunho fica guardado enquanto estiver na mesma ficha.
     Visualização só lê. Abrir/fechar não muda o layout da aba. Desligável
     com `NOTAS_PAINEL_ATIVO=0` (o botão some).
 
@@ -693,9 +731,27 @@ não significa implantado; a passagem pra Ongoing é manual).
   - *Acontecimento* (modal com Título, Setor, Tag, Data, Responsável e
     Descrição): entra na Timeline e atualiza a "última ação" do cliente.
   - *Nota* (antes chamada "comentário" na tela): anotação interna, **não
-    vira acontecimento** — aparece só no Detalhado, com autor, dia e hora, e
-    não mexe na Timeline nem na "última ação". Só quem escreveu ou um admin
-    exclui; perfil visualização não vê a caixa de escrita.
+    vira acontecimento** — aparece só no Detalhado e no painel de
+    Anotações, com autor, dia e hora, e não mexe na Timeline nem na "última
+    ação". Só quem escreveu ou um admin **edita** (lápis no balão; marca
+    "(editado)" com quem/quando, igual ao acontecimento) e exclui; perfil
+    visualização só lê.
+  - *Transformar em acontecimento* (2026-12-15): troca a nota pelo
+    acontecimento, **sem duplicar**. O modal abre com título = primeira
+    frase da nota (até 80 caracteres, editável), descrição = texto, data =
+    **dia da nota**, responsável = **autor da nota**, setor = área do autor
+    (se for um setor da lista). A nota não é apagada: fica ligada ao
+    acontecimento (`cliente_comentarios.evento_id`) e deixa de aparecer
+    como nota; o acontecimento mostra "veio de uma nota" (autor e hora no
+    `title`) e fica, no mesmo dia, na hora da nota. Clique duplo não cria
+    dois (o servidor responde 409). **Voltar a ser nota** (com
+    confirmação): título, setor e tag são descartados; a descrição (ou, se
+    vazia, o texto original) volta como nota, e a "última ação" é
+    recalculada. Excluir um acontecimento (lixeira no cartão, no Detalhado
+    e nas Anotações, ou na linha do tempo antiga) pede confirmação; se veio
+    de nota, avisa e a nota reaparece. Tudo atualiza na hora em painel, contador, Detalhado
+    e Timeline. Duplicados antigos (nota e acontecimento com o mesmo
+    texto): `scripts/migracoes_unicas/ligar_notas_duplicadas.py`.
 - Motivo de atraso: campo explícito quando a implantação não está andando.
 - Objetivos de Implantação com sub-atividades: administradores gerenciam
   modelos em Configurações → Templates → Objetivos de implantação; analistas e
@@ -1095,11 +1151,13 @@ cliente, com histórico permanente.
 
 ### Adicionar rápido (2026-12-14)
 
-- **Formulário curto** para criar tarefa de um cliente sem abrir o modal:
-  no botão **"+ Tarefa"** do cabeçalho da Ficha (num popover pequeno; só
-  para quem pode operar, como o "Adicionar"). O "+ Tarefa" da linha da
-  Minha carteira usava este formulário na própria linha; desde 2026-12-14
-  abre o modal completo.
+- **Formulário curto** para criar tarefa de um cliente sem abrir o modal.
+  Ficava no botão **"+ Tarefa"** do cabeçalho da Ficha, que **saiu em
+  2026-12-15** (repetia o "Adicionar > Nova tarefa", que abre o modal
+  completo). O "+ Tarefa" da linha da Minha carteira usava este formulário
+  na própria linha; desde 2026-12-14 abre o modal completo. Hoje o
+  formulário curto não aparece em nenhuma tela (o componente continua no
+  código).
 - Campos: **Título** (foco automático) e **Prazo** (já com hoje; atalhos
   Hoje, Amanhã e Sexta, mais o campo de data). "Sexta" = a sexta desta
   semana; numa sexta, a da semana seguinte (não repete o "Hoje"); no sábado

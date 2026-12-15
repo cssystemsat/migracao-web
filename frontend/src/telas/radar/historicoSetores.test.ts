@@ -2,10 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// O chip "Treinamento" do Histórico (Timeline e Detalhado) é JS antigo
-// (static/js/ficha-historico.js). Este teste carrega de lá as funções reais
-// de filtro por setor e confere que os acontecimentos do Radar (setor
-// Treinamento) entram e saem com o chip nas duas visões.
+// O chip "Treinamento" do Histórico (Timeline e Detalhado) é JS antigo.
+// Este teste carrega as funções reais de filtro por setor
+// (static/js/ficha-historico-dados.js, puras desde 2026-12-15) e a de
+// eventos sintéticos do Radar (static/js/ficha-historico.js), e confere que
+// os acontecimentos do Radar (setor Treinamento) entram e saem com o chip
+// nas duas visões.
+const DADOS = readFileSync(resolve(__dirname, "../../../../static/js/ficha-historico-dados.js"), "utf8");
 const FONTE = readFileSync(resolve(__dirname, "../../../../static/js/ficha-historico.js"), "utf8");
 
 function trecho(inicio: string): string {
@@ -25,24 +28,20 @@ type Ev = { setor: string; tag?: string; titulo: string };
 
 function carregar() {
   const codigo = [
+    DADOS,
     "let fichaTimelineSetoresExcluidos = new Set();",
-    "let fichaTimelineTagsExcluidas = new Set();",
-    "let fichaSuporteFiltroCategoria = '';",
-    "const FICHA_TIMELINE_SEM_TAG = '__sem_tag__';",
-    "function categoriaSuporteDoEvento() { return 'registrado'; }",
-    trecho("function eventoHistoricoExterno("),
-    trecho("const FICHA_HISTORICO_SETORES = ["),
-    trecho("function chaveSetorHistorico("),
     trecho("function setorHistoricoExcluido("),
-    trecho("function filtrarFichaDetalhado("),
     trecho("function construirEventosSinteticosRadar("),
     // Mesmo filtro de setor da Timeline (renderFichaTimelineCaminho).
     "function filtrarTimeline(eventos, excluidos) { return eventos.filter((ev) => !setorHistoricoExcluido(ev.setor, excluidos)); }",
-    "return { excluidos: fichaTimelineSetoresExcluidos, filtrarFichaDetalhado, filtrarTimeline, FICHA_HISTORICO_SETORES, construirEventosSinteticosRadar };",
+    "const filtrar = (eventos, notas) => filtrarFichaDetalhado(eventos, notas, { setoresExcluidos: fichaTimelineSetoresExcluidos });",
+    "return { excluidos: fichaTimelineSetoresExcluidos, filtrarFichaDetalhado: filtrar, filtrarTimeline, FICHA_HISTORICO_SETORES, construirEventosSinteticosRadar };",
   ].join("\n");
   return new Function(codigo)() as {
     excluidos: Set<string>;
-    filtrarFichaDetalhado: (eventos: Ev[], notas: unknown[]) => { tudo: { eventos: Ev[] }; acontecimentos: { eventos: Ev[] } };
+    filtrarFichaDetalhado: (eventos: Ev[], notas: unknown[]) => {
+      tudo: { eventos: Ev[] }; acontecimentos: { eventos: Ev[] }; outras: { eventos: Ev[] };
+    };
     construirEventosSinteticosRadar: (ocorrencias: unknown[], clienteId: number) => (Ev & { radar: unknown })[];
     filtrarTimeline: (eventos: Ev[], excluidos: Set<string>) => Ev[];
     FICHA_HISTORICO_SETORES: [string, string, string[]][];
@@ -91,7 +90,18 @@ describe("chip Treinamento do Histórico", () => {
     const todos = EVENTOS.concat(ocorrencias);
     expect(f.filtrarFichaDetalhado(todos, []).tudo.eventos).toHaveLength(4);
     expect(f.filtrarFichaDetalhado(todos, []).acontecimentos.eventos).toHaveLength(3);
+    expect(f.filtrarFichaDetalhado(todos, []).outras.eventos).toHaveLength(1);
     f.excluidos.add("treinamento");
     expect(f.filtrarFichaDetalhado(todos, []).tudo.eventos.map((e) => e.titulo)).toEqual(["Ligação"]);
+  });
+
+  it("número da ocorrência com um \"#\" só, venha a API com ou sem", () => {
+    const f = carregar();
+    const [comHash, semHash] = f.construirEventosSinteticosRadar([
+      { id: "a", numero: "#17508", tipo: "Treinamento", descricao: "" },
+      { id: "b", numero: 17509, tipo: "Treinamento", descricao: "" },
+    ], 7);
+    expect(comHash.titulo).toBe("Ocorrência do Radar #17508: Treinamento");
+    expect(semHash.titulo).toBe("Ocorrência do Radar #17509: Treinamento");
   });
 });

@@ -139,6 +139,23 @@ function ordenarLinhas(rows, coluna, direcao) {
   });
 }
 
+// Seta de ordenação das tabelas antigas (th.th-ordenavel), igual à do
+// componente React CabecalhoOrdenavel: ⌃⌄ nas colunas paradas, ↑/↓ azul na
+// ordenada. direcao: 1 = crescente, -1 = decrescente, null = não ordenada.
+// Põe a seta no th (trocando a anterior) e marca o th ordenado.
+function aplicarSetaOrdenacao(th, direcao) {
+  th.querySelector(".seta-ordenacao")?.remove();
+  const ativo = direcao === 1 || direcao === -1;
+  th.classList.toggle("th-ordenado", ativo);
+  const caminho = !ativo ? "m7 15 5 5 5-5M7 9l5-5 5 5"
+    : direcao === 1 ? "M12 19V5M5 12l7-7 7 7" : "M12 5v14M19 12l-7 7-7-7";
+  const seta = document.createElement("span");
+  seta.className = "seta-ordenacao" + (ativo ? " ativo" : "");
+  seta.setAttribute("aria-hidden", "true");
+  seta.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${caminho}"/></svg>`;
+  th.appendChild(seta);
+}
+
 function mostrarTabela(headers, rows, tipoExport, sortState) {
   const table = document.createElement("table");
   table.className = "tabela-saida";
@@ -148,12 +165,7 @@ function mostrarTabela(headers, rows, tipoExport, sortState) {
     const th = document.createElement("th");
     th.className = "th-ordenavel";
     th.textContent = h;
-    if (sortState && sortState.coluna === i) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = sortState.direcao === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, sortState && sortState.coluna === i ? sortState.direcao : null);
     th.addEventListener("click", () => {
       const direcao = sortState && sortState.coluna === i ? -sortState.direcao : 1;
       mostrarTabela(headers, ordenarLinhas(rows, i, direcao), tipoExport, { coluna: i, direcao });
@@ -570,3 +582,96 @@ const CORES_SSX = [
   { codigo: 13, hex: "#F6F6F6" },
 ];
 const elConteudoPrincipal = document.querySelector("main.conteudo");
+
+// --- Ordenação automática das tabelas antigas (2026-12-15) ---
+// Regra: TODA tabela tem ordenação. As que já têm a sua (th.th-ordenavel)
+// ficam como estão; as outras ganham aqui, sem código na tela: clique no
+// título ordena as linhas do tbody pelo texto da célula (número, data
+// dd/mm/aaaa e moeda entendidos; vazio/"—" sempre no fim). A ordem escolhida
+// é reaplicada quando a tela redesenha o tbody. Fora daqui: tabelas dentro
+// de ilha React ([data-ilha-react], o React ordena as suas) e tabelas com
+// data-sem-ordem (opt-out explícito).
+function valorOrdenavelCelula(td) {
+  const texto = (td?.textContent || "").trim();
+  if (!texto || texto === "—" || texto === "-") return null;
+  const data = texto.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/);
+  if (data) return Number(`${data[3]}${data[2]}${data[1]}${data[4] || "00"}${data[5] || "00"}`);
+  const numTexto = texto.replace(/^R\$\s*/, "").replace(/%$/, "").trim();
+  if (/^-?[\d.]+(,\d+)?$/.test(numTexto) && /\d/.test(numTexto)) {
+    return Number(numTexto.replace(/\./g, "").replace(",", "."));
+  }
+  return texto.toLocaleLowerCase("pt-BR");
+}
+
+function ordenarTbodyAutomatico(tabela) {
+  const ordem = tabela._ordemAuto;
+  const tbody = tabela.tBodies[0];
+  if (!ordem || !tbody) return;
+  // Linha de detalhe (uma célula com colspan) anda junto com a linha de cima.
+  const grupos = [];
+  Array.from(tbody.rows).forEach((tr) => {
+    const detalhe = tr.cells.length === 1 && tr.cells[0].colSpan > 1;
+    if (detalhe && grupos.length) grupos[grupos.length - 1].push(tr);
+    else grupos.push([tr]);
+  });
+  const chave = (g) => valorOrdenavelCelula(g[0].cells[ordem.indice]);
+  grupos.sort((a, b) => {
+    const va = chave(a), vb = chave(b);
+    if (va === null || vb === null) return (va === null) - (vb === null);
+    if (typeof va === "number" && typeof vb === "number") return ordem.dir * (va - vb);
+    return ordem.dir * String(va).localeCompare(String(vb), "pt-BR", { numeric: true });
+  });
+  grupos.forEach((g) => g.forEach((tr) => tbody.appendChild(tr)));
+}
+
+function prepararOrdenacaoAutomatica(tabela) {
+  if (tabela.hasAttribute("data-sem-ordem") || tabela.closest("[data-ilha-react]")) return;
+  const thead = tabela.tHead;
+  if (!thead || !thead.rows.length) return;
+  if (thead.querySelector("th.th-ordenavel:not(.th-auto-ordem)")) return; // tem ordenação própria
+  const linha = thead.rows[thead.rows.length - 1];
+  Array.from(linha.cells).forEach((th, indice) => {
+    if (th.classList.contains("th-auto-ordem")) return;
+    if (!th.textContent.trim() || th.querySelector("input, button, select")) return;
+    th.classList.add("th-ordenavel", "th-auto-ordem");
+    th.title = "Clique para ordenar";
+    th.addEventListener("click", (e) => {
+      if (e.target.classList.contains("col-resize-handle")) return;
+      const atual = tabela._ordemAuto;
+      tabela._ordemAuto = { indice, dir: atual && atual.indice === indice ? -atual.dir : 1 };
+      linha.querySelectorAll("th.th-auto-ordem").forEach((outro) => {
+        aplicarSetaOrdenacao(outro, outro === th ? tabela._ordemAuto.dir : null);
+      });
+      ordenarTbodyAutomatico(tabela);
+      observadorOrdenacaoAutomatica.takeRecords();
+    });
+    const ordem = tabela._ordemAuto;
+    aplicarSetaOrdenacao(th, ordem && ordem.indice === indice ? ordem.dir : null);
+  });
+}
+
+const observadorOrdenacaoAutomatica = new MutationObserver((registros) => {
+  const tabelas = new Set();
+  registros.forEach((r) => {
+    const alvo = r.target.nodeType === 1 ? r.target : r.target.parentElement;
+    const tabela = alvo?.closest?.("table");
+    if (tabela) tabelas.add(tabela);
+    r.addedNodes.forEach((n) => {
+      if (n.nodeType !== 1) return;
+      if (n.tagName === "TABLE") tabelas.add(n);
+      else n.querySelectorAll?.("table").forEach((t) => tabelas.add(t));
+    });
+  });
+  tabelas.forEach((t) => {
+    prepararOrdenacaoAutomatica(t);
+    if (t._ordemAuto) ordenarTbodyAutomatico(t);
+  });
+  observadorOrdenacaoAutomatica.takeRecords();
+});
+
+function iniciarOrdenacaoAutomatica() {
+  document.querySelectorAll("table").forEach(prepararOrdenacaoAutomatica);
+  observadorOrdenacaoAutomatica.observe(document.body, { childList: true, subtree: true });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciarOrdenacaoAutomatica);
+else iniciarOrdenacaoAutomatica();

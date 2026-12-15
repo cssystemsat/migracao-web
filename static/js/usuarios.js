@@ -619,12 +619,7 @@ function renderListaUsuarios() {
     th.textContent = col.rotulo;
     th.className = "th-ordenavel";
     th.title = "Clique para ordenar";
-    if (usuariosOrdem.coluna === col.chave) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = usuariosOrdem.dir === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, usuariosOrdem.coluna === col.chave ? usuariosOrdem.dir : null);
     th.addEventListener("click", () => {
       usuariosOrdem = usuariosOrdem.coluna === col.chave
         ? { coluna: col.chave, dir: -usuariosOrdem.dir }

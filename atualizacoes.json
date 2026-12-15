@@ -20,6 +20,31 @@
       ]
     },
     {
+      "id": "2026-12-15-tabelas-ordenacao",
+      "data": "2026-12-15",
+      "titulo": "Tabelas com visual novo e ordenação em todas",
+      "itens": [
+        "Todas as tabelas ganharam o mesmo cabeçalho, com bordas arredondadas e uma divisão leve entre as colunas.",
+        "Agora toda tabela ordena: clique no título da coluna. A coluna ordenada fica azul, com a seta mostrando o sentido.",
+        "Ongoing e App Personalizado passaram a ter ordenação, e as linhas do App Personalizado ficaram mais altas.",
+        "Na Churn, o filtro da coluna fica logo ao lado da seta de ordenação."
+      ]
+    },
+    {
+      "id": "2026-12-15-anotacoes-e-historico",
+      "data": "2026-12-15",
+      "titulo": "Ficha: Anotações do dia e Histórico mais fácil de ler",
+      "itens": [
+        "O botão Notas virou Anotações: mostra as notas e os acontecimentos de Hoje ou dos últimos 7 dias, com a caixa de escrita embaixo (Salvar nota ou Acontecimento).",
+        "\"Transformar em acontecimento\" agora troca a nota pelo acontecimento, sem deixar os dois. O acontecimento já vem com a data, o autor e a área da nota. Se mudar de ideia, use \"Voltar a ser nota\".",
+        "Quem escreveu a nota (ou um admin) pode editá-la pelo lápis; ela fica marcada como (editado).",
+        "No Histórico > Detalhado: novos filtros Equipe (acontecimentos + notas), Outras áreas (SSXDesk, Radar e NPS) e Período. Os números de cada filtro agora fecham com o total.",
+        "Chamados, atendimentos, ocorrências do Radar, NPS e tarefas aparecem em uma linha só, mais limpa. Vários atendimentos de chat do mesmo dia viram uma linha (clique para ver).",
+        "Ao trocar de cliente, os filtros do Histórico voltam ao padrão.",
+        "Acontecimento agora tem hora (opcional, padrão = agora) e aparece na ordem certa junto das notas. Também dá para excluir um acontecimento pelo próprio cartão."
+      ]
+    },
+    {
       "id": "2026-12-15-meu-painel-urgencia-todos",
       "data": "2026-12-15",
       "titulo": "Meu painel: todos os clientes com posição de urgência",

@@ -116,7 +116,7 @@ export function Tabela<T>({
                 </th>
               ) : <th key={c.id} className={classe || undefined}>{c.rotulo}</th>;
             })}
-            {acao && <th className="tabela-col-acao"><span className="sr-only">Ação</span></th>}
+            {acao && <th className="tabela-col-acao">Ações</th>}
           </tr>
         </thead>
         <tbody>

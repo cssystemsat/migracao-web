@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
+import { Tabela, type Coluna } from "../../componentes/Tabela";
+import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { abrirCliente, CardApp, type AcoesCard } from "./CardApp";
 import {
   clientesEmDesenvolvimento, dataBr, diasDesde, ETAPA_ENTREGUE, filtrar, porEtapa, rotuloPlataforma,
@@ -297,59 +299,58 @@ function VisaoLista({ cards, etapas, dados, podeEditar, acoes, areaRef }: {
   cards: Card[]; etapas: Etapa[]; dados: Record<string, Dados>; podeEditar: boolean; acoes: AcoesCard;
   areaRef: RefObject<HTMLDivElement | null>;
 }) {
-  const ordem = Object.fromEntries(etapas.map((e, i) => [e.codigo, i]));
-  const rotulo = Object.fromEntries(etapas.map((e) => [e.codigo, e.rotulo]));
-  const ordenados = [...cards].sort((a, b) =>
-    ordem[a.stage] - ordem[b.stage] || a.empresa.localeCompare(b.empresa, "pt-BR")
-    || (a.plataforma || "").localeCompare(b.plataforma || "") * -1);
+  // Tabela padrão (<Tabela>): toda coluna ordena. Sem ordem escolhida, vale a
+  // ordem de antes (etapa do kanban → empresa → plataforma), que também
+  // desempata.
+  const [ordemTabela, setOrdemTabela] = useState<OrdemTabela | null>(null);
+  const posicao = useMemo(() => Object.fromEntries(etapas.map((e, i) => [e.codigo, i])), [etapas]);
+  const rotulo = useMemo(() => Object.fromEntries(etapas.map((e) => [e.codigo, e.rotulo])), [etapas]);
+  const desempate = useCallback((a: Card, b: Card) =>
+    posicao[a.stage] - posicao[b.stage] || a.empresa.localeCompare(b.empresa, "pt-BR")
+    || (a.plataforma || "").localeCompare(b.plataforma || "") * -1, [posicao]);
+  const colunas = useMemo((): Coluna<Card>[] => [
+    { id: "empresa", rotulo: "Empresa", valor: (c) => c.empresa, celula: (c) => (
+      <>
+        {c.idcentral
+          ? <button type="button" className="app-card-nome" onClick={(e) => { e.stopPropagation(); abrirCliente(c, acoes, podeEditar); }}
+            title="Abrir a ficha do cliente">{c.empresa}</button>
+          : c.empresa}
+        {c.idcentral
+          ? <span className="app-sub">{c.idcentral}</span>
+          : podeEditar && (
+            <button type="button" className="app-vincular-link" onClick={() => acoes.vincular(c)}>
+              Ligar empresa do cadastro
+            </button>
+          )}
+      </>
+    ) },
+    { id: "plataforma", rotulo: "Plataforma", valor: (c) => rotuloPlataforma(c.plataforma) || null,
+      celula: (c) => rotuloPlataforma(c.plataforma) || "—" },
+    { id: "etapa", rotulo: "Etapa", valor: (c) => posicao[c.stage] ?? null, celula: (c) => rotulo[c.stage] || c.stage },
+    { id: "csm", rotulo: "CSM", valor: (c) => c.csm || null, celula: (c) => c.csm || "—" },
+    { id: "comercial", rotulo: "Comercial", valor: (c) => c.comercial || null, celula: (c) => c.comercial || "—" },
+    { id: "inicio", rotulo: "Início", valor: (c) => c.start_date || null, celula: (c) => dataBr(c.start_date),
+      sentidoInicial: "desc" },
+    { id: "dias_inicio", rotulo: "Dias desde o início", num: true, valor: (c) => diasDesde(c.start_date) ?? null,
+      celula: (c) => diasDesde(c.start_date) ?? "—", sentidoInicial: "desc" },
+    { id: "dias_etapa", rotulo: "Dias na etapa", num: true, valor: (c) => diasDesde(c.etapa_desde) ?? null,
+      celula: (c) => diasDesde(c.etapa_desde) ?? "—", sentidoInicial: "desc" },
+    { id: "dados", rotulo: "Dados", valor: (c) => { const d = dados[String(c.grupo_id)]; return d && d.total ? d.concluidos / d.total : null; },
+      celula: (c) => { const d = dados[String(c.grupo_id)]; return d ? `${d.concluidos}/${d.total}` : "—"; } },
+    { id: "situacao", rotulo: "Situação", className: "app-situacao", valor: (c) => situacao(c) },
+  ], [acoes, podeEditar, posicao, rotulo, dados]);
   return (
-    <div className="app-tabela-wrap app-tabela-rolavel" ref={areaRef}>
-      <table className="app-tabela">
-        <thead>
-          <tr>
-            <th>Empresa</th><th>Plataforma</th><th>Etapa</th><th>CSM</th><th>Comercial</th><th>Início</th>
-            <th className="num">Dias desde o início</th><th className="num">Dias na etapa</th><th>Dados</th><th>Situação</th>
-            <th aria-label="Ações"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {ordenados.map((c) => {
-            const d = dados[String(c.grupo_id)];
-            return (
-              <tr key={c.id}>
-                <td>
-                  {c.idcentral
-                    ? <button type="button" className="app-card-nome" onClick={() => abrirCliente(c, acoes, podeEditar)}
-                      title="Abrir a ficha do cliente">{c.empresa}</button>
-                    : c.empresa}
-                  {c.idcentral
-                    ? <span className="app-sub">{c.idcentral}</span>
-                    : podeEditar && (
-                      <button type="button" className="app-vincular-link" onClick={() => acoes.vincular(c)}>
-                        Ligar empresa do cadastro
-                      </button>
-                    )}
-                </td>
-                <td>{rotuloPlataforma(c.plataforma) || "—"}</td>
-                <td>{rotulo[c.stage] || c.stage}</td>
-                <td>{c.csm || "—"}</td>
-                <td>{c.comercial || "—"}</td>
-                <td>{dataBr(c.start_date)}</td>
-                <td className="num">{diasDesde(c.start_date) ?? "—"}</td>
-                <td className="num">{diasDesde(c.etapa_desde) ?? "—"}</td>
-                <td>{d ? `${d.concluidos}/${d.total}` : "—"}</td>
-                <td className="app-situacao">{situacao(c)}</td>
-                <td className="app-tabela-acoes">
-                  <button type="button" className="btn-ghost btn-sm" disabled={!podeEditar} onClick={() => acoes.editar(c)}>Editar</button>
-                  <button type="button" className="btn-ghost btn-sm" onClick={() => acoes.info(c)}>Info</button>
-                  <button type="button" className="btn-ghost btn-sm" onClick={() => acoes.dados(c)}>Dados</button>
-                </td>
-              </tr>
-            );
-          })}
-          {!ordenados.length && <tr><td colSpan={11} className="placeholder">Nenhum card com esses filtros.</td></tr>}
-        </tbody>
-      </table>
+    <div className="app-tabela-rolavel" ref={areaRef}>
+      <Tabela linhas={cards} colunas={colunas} chave={(c) => String(c.id)}
+        ordem={ordemTabela} aoOrdenar={setOrdemTabela} desempate={desempate}
+        acao={(c) => (
+          <span className="app-tabela-acoes">
+            <button type="button" className="btn-ghost btn-sm" disabled={!podeEditar} onClick={() => acoes.editar(c)}>Editar</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => acoes.info(c)}>Info</button>
+            <button type="button" className="btn-ghost btn-sm" onClick={() => acoes.dados(c)}>Dados</button>
+          </span>
+        )}
+        className="app-lista-tabela" vazio="Nenhum card com esses filtros." />
     </div>
   );
 }

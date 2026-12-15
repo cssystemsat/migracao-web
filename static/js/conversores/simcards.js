@@ -270,12 +270,7 @@ function renderConvsimTabelaCabecalho() {
     th.className = "th-ordenavel";
     th.style.width = `${larguraPadrao}px`;
     th.textContent = texto;
-    if (convsimOrdenacao && convsimOrdenacao.chave === chave) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = convsimOrdenacao.direcao === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, convsimOrdenacao && convsimOrdenacao.chave === chave ? convsimOrdenacao.direcao : null);
     th.addEventListener("click", () => {
       const direcao = convsimOrdenacao && convsimOrdenacao.chave === chave ? -convsimOrdenacao.direcao : 1;
       convsimOrdenacao = { chave, direcao };

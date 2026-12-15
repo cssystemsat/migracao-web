@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
 import { Card, EstadoCard, Metrica, Metricas } from "../../componentes/Card";
+import { Tabela } from "../../componentes/Tabela";
+import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { dataHoraBr } from "./dados";
 
 // Configurações → Integrações → Radar (2026-12-14). Só quem tem a área
@@ -27,6 +29,7 @@ export function PainelRadar() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [mensagem, setMensagem] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [ordemSemVinculo, setOrdemSemVinculo] = useState<OrdemTabela | null>(null);
 
   const carregar = useCallback(async () => {
     try {
@@ -125,12 +128,12 @@ export function PainelRadar() {
               O Radar mandou esses IdCentral, mas nenhum cliente nosso tem esse Código IdCentral. Nada é criado
               automaticamente: preencha o Código IdCentral no cadastro do cliente certo.
             </p>
-            <table className="tabela-saida">
-              <thead><tr><th>IdCentral</th><th>Nome no Radar</th></tr></thead>
-              <tbody>
-                {painel.sem_vinculo.map((c) => <tr key={c.radar_id}><td>{c.idcentral}</td><td>{c.nome}</td></tr>)}
-              </tbody>
-            </table>
+            <Tabela linhas={painel.sem_vinculo} chave={(c) => String(c.radar_id)}
+              ordem={ordemSemVinculo} aoOrdenar={setOrdemSemVinculo}
+              colunas={[
+                { id: "idcentral", rotulo: "IdCentral", valor: (c) => c.idcentral },
+                { id: "nome", rotulo: "Nome no Radar", valor: (c) => c.nome },
+              ]} />
           </>
         ) : <EstadoCard tipo="vazio" texto="Todos os IdCentral recebidos têm cliente." />}
       </Card>

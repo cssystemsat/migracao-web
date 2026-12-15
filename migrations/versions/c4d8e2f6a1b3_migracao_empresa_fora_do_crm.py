@@ -8,7 +8,7 @@ dela. Só afrouxa uma restrição e adiciona coluna — nada é apagado.
 Ordem: aplicar ANTES do código novo subir (o código novo lê nome_empresa).
 
 Revision ID: c4d8e2f6a1b3
-Revises: b7e3c9a1d5f2
+Revises: d5b9f2a7c3e1
 Create Date: 2026-12-15 00:00:00.000000
 
 """
@@ -19,7 +19,7 @@ import sqlalchemy as sa
 
 
 revision: str = 'c4d8e2f6a1b3'
-down_revision: Union[str, Sequence[str], None] = 'b7e3c9a1d5f2'
+down_revision: Union[str, Sequence[str], None] = 'd5b9f2a7c3e1'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

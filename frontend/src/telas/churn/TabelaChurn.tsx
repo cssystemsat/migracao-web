@@ -38,8 +38,6 @@ export function TabelaChurn({
   opcoesFiltro: Record<ColunaFiltroChurn, OpcaoFiltro[]>;
 }) {
   const operar = podeOperar();
-  const previstas = registros.filter((r) => saidaFutura(r, hoje)).length;
-  const efetivas = registros.length - previstas;
 
   const colunas = useMemo((): Coluna<RegistroChurn>[] => {
     const v = valoresDeOrdem(motivos);
@@ -129,12 +127,6 @@ export function TabelaChurn({
         valores: { motivo: [filtros.motivo], csm: [filtros.csm], vendedor: [filtros.vendedor], tempo: [filtros.tempo] },
         aoMudar: (chave, valores) => aoMudarFiltro(chave as ColunaFiltroChurn, valores[0] ?? ""),
       }}
-      ferramentas={
-        <p className="tabela-contagem" aria-live="polite">
-          {plural(efetivas, "cancelamento", "cancelamentos")}
-          {previstas > 0 && ` · ${plural(previstas, "prevista", "previstas")}`}
-        </p>
-      }
       vazio="Nenhum cancelamento encontrado para os filtros atuais."
     />
   );

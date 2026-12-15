@@ -152,10 +152,11 @@
 /* Lista */
 .app-tabela-wrap { overflow-x: auto; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); }
 .app-tabela-rolavel { overflow-y: auto; min-height: 320px; }
-.app-tabela-rolavel thead th { position: sticky; top: 0; background: var(--painel); z-index: 1; }
+/* Lista do App: linha mais alta que o padrão da <Tabela> (12px em vez de 8px). */
+table.tabela.app-lista-tabela tbody td { padding-top: var(--esp-3); padding-bottom: var(--esp-3); vertical-align: middle; }
 .app-tabela { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .app-tabela th, .app-tabela td { padding: 7px 10px; border-bottom: 1px solid var(--cinza-200); text-align: left; vertical-align: top; }
-.app-tabela th { font-size: 0.72rem; font-weight: 700; color: var(--cinza-500); white-space: nowrap; }
+.app-tabela th { font-size: 11px; font-weight: 600; letter-spacing: 0.55px; color: var(--tabela-cab-texto); background: var(--tabela-cab-fundo); border-bottom-color: var(--tabela-cab-borda); white-space: nowrap; }
 .app-tabela .num { text-align: right; }
 .app-tabela tr.total td { font-weight: 700; }
 .app-sub { display: block; font-size: 0.7rem; color: var(--cinza-500); }

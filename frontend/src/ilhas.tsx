@@ -9,6 +9,9 @@ export function montarIlha(container: Element, conteudo: ReactNode) {
   let raiz = raizes.get(container);
   if (!raiz) {
     container.replaceChildren();
+    // Marca para a ordenação automática das tabelas antigas (nucleo.js) não
+    // mexer nas linhas que o React controla.
+    container.setAttribute("data-ilha-react", "");
     raiz = createRoot(container);
     raizes.set(container, raiz);
   }

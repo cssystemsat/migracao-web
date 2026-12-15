@@ -63,10 +63,13 @@
           </fieldset>
 
           <div class="acontecimento-linha">
-            <label class="acontecimento-campo">
-              <span class="acontecimento-rotulo">Data</span>
-              <input type="date" id="ficha-chat-evento-data">
-            </label>
+            <div class="acontecimento-campo">
+              <span class="acontecimento-rotulo">Data e hora <span class="acontecimento-opcional">hora opcional</span></span>
+              <div class="acontecimento-data-hora">
+                <input type="date" id="ficha-chat-evento-data" aria-label="Data">
+                <input type="time" id="ficha-chat-evento-hora" aria-label="Hora (opcional)">
+              </div>
+            </div>
             <label class="acontecimento-campo">
               <span class="acontecimento-rotulo">Responsável</span>
               <input type="text" id="ficha-chat-evento-responsavel" placeholder="Quem conduziu">

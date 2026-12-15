@@ -1432,7 +1432,8 @@ function renderTabelaVeiculosMigracao(clienteId, veiculosDaPagina) {
     if (campo) {
       th.classList.add("th-ordenavel");
       const ativo = veiculosMigracaoOrdemCampo === campo;
-      th.textContent = h + (ativo ? (veiculosMigracaoOrdemAsc ? " ▲" : " ▼") : "");
+      th.textContent = h;
+      aplicarSetaOrdenacao(th, ativo ? (veiculosMigracaoOrdemAsc ? 1 : -1) : null);
       th.addEventListener("click", async () => {
         if (veiculosMigracaoOrdemCampo === campo) {
           veiculosMigracaoOrdemAsc = !veiculosMigracaoOrdemAsc;
