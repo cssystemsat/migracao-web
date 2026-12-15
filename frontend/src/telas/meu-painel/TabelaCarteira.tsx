@@ -14,8 +14,8 @@ import {
 // Tabela da Minha carteira (2026-12-14), na Tabela padrão do sistema:
 // Urgência | Cliente | Último contato | Health | URs 30d | Atenção. Todas
 // menos Atenção ordenam ao clicar no cabeçalho (2026-12-14: tabela única
-// paginada; Urgência = posição fixa no ranking da carteira inteira, "—" para
-// nota 0; empate e os "—" pelo Tempo). Clicar na linha expande
+// paginada; Urgência = posição fixa no ranking da carteira inteira, todos
+// com posição, inclusive nota 0; empate pelo Tempo). Clicar na linha expande
 // (minhas tarefas do cliente, flag, último contato, Ficha). As ações
 // ("+ Tarefa" e contato) ficam à direita da coluna Atenção e aparecem no
 // hover, no foco do teclado e no toque (CSS).
@@ -25,7 +25,7 @@ const parar = (e: MouseEvent) => e.stopPropagation();
 
 export function TabelaCarteira({ linhas, ranking, tarefasPorCliente, hoje, ordem, aoOrdenar, aoMudar, aoVerNaSemana, paginacao, rodape }: {
   linhas: LinhaCarteira[];
-  ranking: Map<number, number>; // cliente_id -> posição de urgência (sem = "—")
+  ranking: Map<number, number>; // cliente_id -> posição de urgência
   tarefasPorCliente: Map<number, Tarefa[]>;
   hoje: string;
   ordem: OrdemTabela | null;

@@ -3255,7 +3255,9 @@ de contatos ativos").
   escondida (só no tooltip, com os fatores). A posição é calculada sobre a
   carteira inteira antes de filtro/busca/ordem, para o número não mudar ao
   reordenar — assim "ordenar por Health" ainda mostra quem é o 1º.
-- **Nota 0 sem posição ("—")**: cliente sem exceção não entra no ranking.
+- ~~Nota 0 sem posição ("—")~~ — mudou em 2026-12-15: todo cliente tem
+  posição (nota 0 no fim, desempatado pelo tempo de contato), para dar para
+  ordenar ao contrário e ver quem está bem.
 - **"Tempo" virou ordenar por Último contato.** Valor salvo "tempo" no
   navegador é convertido para essa ordem (mesma chave `meuPainel.ordem`).
 - **Fatores no backend** (`fatores_urgencia`): o tooltip lê a lista pronta

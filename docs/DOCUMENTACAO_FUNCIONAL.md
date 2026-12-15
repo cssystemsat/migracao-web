@@ -146,10 +146,10 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
   ordem). Os rótulos ficam só no cabeçalho.
   - **Urgência:** posição do cliente no **ranking da carteira inteira**
     (1º, 2º, 3º…) pela nota (ver "Nota de urgência" abaixo); empate pelo
-    tempo (nunca contatado primeiro, depois maior dias/prazo). **Nota 0 =
-    "—"** (sem posição). A posição é **fixa**: ordenar por outra coluna,
-    filtrar ou buscar não muda o número. Na ordem padrão os "—" vão para o
-    fim, ordenados pelo tempo. **Tooltip:** a nota e os fatores que somaram
+    tempo (nunca contatado primeiro, depois maior dias/prazo). **Todo cliente
+    tem posição, inclusive nota 0** (2026-12-15): ordenar a coluna ao
+    contrário mostra primeiro quem está melhor. A posição é **fixa**: ordenar
+    por outra coluna, filtrar ou buscar não muda o número. **Tooltip:** a nota e os fatores que somaram
     ("Nota 45: tarefa atrasada +20 · contato vencido +25"), com "(Black
     Flag: pesa só a flag)" quando houver flag preta. Os fatores vêm do
     backend (`meu_painel_sql.fatores_urgencia`, campo `urgencia_fatores`).

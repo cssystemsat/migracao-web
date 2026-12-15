@@ -144,7 +144,7 @@ export const normalizar =(s: string) => s.normalize("NFD").replace(/[\u0300-\u03
 
 // --- Ordem e ranking de urgência (2026-12-14) -------------------------------
 // Tabela única e paginada: a ordem é a da <Tabela> padrão (cabeçalho), guardada
-// no localStorage. Padrão: coluna Urgência (1º primeiro; os "—" no fim).
+// no localStorage. Padrão: coluna Urgência (1º primeiro; o último é quem está melhor).
 // "Tempo" (o antigo switch) = ordenar por Último contato.
 
 // Tempo = mesma ordem dos contatos: nunca contatado primeiro, depois maior
@@ -160,12 +160,13 @@ export function compararTempo(a: LinhaCarteira, b: LinhaCarteira) {
 }
 
 // Posição de cada cliente no ranking de urgência da carteira inteira (1, 2,
-// 3…): maior nota primeiro, empate pelo Tempo. Nota 0 não tem posição ("—").
+// 3…): maior nota primeiro, empate pelo Tempo. Todo cliente tem posição,
+// inclusive nota 0 (2026-12-15): ordenar ao contrário mostra quem está bem.
 // Calculada sobre todos os clientes, antes de filtro, busca e ordem: a
 // posição não muda quando a tabela é reordenada ou filtrada.
 export function rankingUrgencia(linhas: readonly LinhaCarteira[]): Map<number, number> {
-  const comNota = linhas.filter((l) => l.urgencia > 0).sort((a, b) => b.urgencia - a.urgencia || compararTempo(a, b));
-  return new Map(comNota.map((l, i) => [l.cliente_id, i + 1]));
+  const ordenadas = [...linhas].sort((a, b) => b.urgencia - a.urgencia || compararTempo(a, b));
+  return new Map(ordenadas.map((l, i) => [l.cliente_id, i + 1]));
 }
 
 // Tooltip da posição: "Nota 45: tarefa atrasada +20 · contato vencido +25".

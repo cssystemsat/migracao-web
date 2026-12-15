@@ -2,6 +2,15 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-15-meu-painel-urgencia-todos",
+      "data": "2026-12-15",
+      "titulo": "Meu painel: todos os clientes com posição de urgência",
+      "itens": [
+        "Na Minha carteira, todo cliente agora tem posição na coluna Urgência, inclusive os que não pedem atenção (antes apareciam com \"—\").",
+        "Clique no título Urgência para inverter a ordem e ver primeiro os clientes que estão melhor."
+      ]
+    },
+    {
       "id": "2026-12-15-nome-exibicao-minha-conta",
       "data": "2026-12-15",
       "titulo": "Altere seu nome de exibição em Minha conta",

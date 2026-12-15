@@ -91,14 +91,14 @@ describe("dados do Meu painel", () => {
     expect(colunaUrs(null)).toEqual({ texto: "sem medição", tom: "cinza" });
   });
 
-  it("ranking de urgência: maior nota primeiro, empate pelo tempo, nota 0 sem posição", () => {
+  it("ranking de urgência: maior nota primeiro, empate pelo tempo, nota 0 também tem posição", () => {
     const a = linha("A", { urgencia: 30, contato: contato(20), contato_vencido: true });
     const b = linha("B", { urgencia: 60, contato: contato(16), contato_vencido: true });
     const nunca = linha("Nunca", { urgencia: 30, contato: contato(null), contato_vencido: true });
     const zero = linha("Zero", { urgencia: 0, atencao: false });
     const r = rankingUrgencia([zero, a, b, nunca]);
     // Empate A x Nunca (30): nunca contatado vem antes.
-    expect([b, nunca, a, zero].map((l) => r.get(l.cliente_id) ?? "—")).toEqual([1, 2, 3, "—"]);
+    expect([b, nunca, a, zero].map((l) => r.get(l.cliente_id) ?? "—")).toEqual([1, 2, 3, 4]);
   });
 
   it("tooltip da urgência: nota, fatores e aviso da Black Flag", () => {
@@ -145,7 +145,7 @@ describe("TelaMeuPainel", () => {
     expect(within(alfa).getByText("tarefa atrasada 3d")).toHaveClass("selo-vermelho");
     const beta = screen.getByRole("button", { name: "Beta" }).closest("tr")!;
     expect(beta).toHaveClass("carteira-sem-excecao");
-    expect(within(beta).getAllByText("—")[0].closest("td")).toHaveClass("carteira-col-urgencia");
+    expect(within(beta).getByText("3º").closest("td")).toHaveClass("carteira-col-urgencia");
     // Sem switch, sem "Ver carteira completa"
     expect(screen.queryByRole("button", { name: "Tempo" })).toBeNull();
     expect(screen.queryByText(/Ver carteira completa/)).toBeNull();
