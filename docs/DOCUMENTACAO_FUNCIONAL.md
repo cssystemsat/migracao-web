@@ -1122,11 +1122,13 @@ cliente, com histórico permanente.
 
 ### Adicionar rápido (2026-12-14)
 
-- **Formulário curto** para criar tarefa de um cliente sem abrir o modal:
-  no botão **"+ Tarefa"** do cabeçalho da Ficha (num popover pequeno; só
-  para quem pode operar, como o "Adicionar"). O "+ Tarefa" da linha da
-  Minha carteira usava este formulário na própria linha; desde 2026-12-14
-  abre o modal completo.
+- **Formulário curto** para criar tarefa de um cliente sem abrir o modal.
+  Ficava no botão **"+ Tarefa"** do cabeçalho da Ficha, que **saiu em
+  2026-12-15** (repetia o "Adicionar > Nova tarefa", que abre o modal
+  completo). O "+ Tarefa" da linha da Minha carteira usava este formulário
+  na própria linha; desde 2026-12-14 abre o modal completo. Hoje o
+  formulário curto não aparece em nenhuma tela (o componente continua no
+  código).
 - Campos: **Título** (foco automático) e **Prazo** (já com hoje; atalhos
   Hoje, Amanhã e Sexta, mais o campo de data). "Sexta" = a sexta desta
   semana; numa sexta, a da semana seguinte (não repete o "Hoje"); no sábado

@@ -12,7 +12,6 @@ import type { PropsVisaoGeral } from "./telas/visao-geral/tipos";
 import type { OpcoesCentral } from "./tarefas/CentralTarefas";
 import type { OpcoesModalTarefa } from "./tarefas/modais";
 import type { OpcoesPainelTarefas } from "./tarefas/PainelTarefas";
-import type { OpcoesTarefaRapidaFicha } from "./tarefas/BotaoTarefaRapida";
 import type { Tarefa } from "./tarefas/tipos";
 
 type MontarTela = (container: Element) => Promise<void>;
@@ -28,7 +27,6 @@ declare global {
     abrirCentralTarefas?: (opcoes?: OpcoesCentral) => Promise<void>;
     montarPainelTarefas?: (container: Element, opcoes: OpcoesPainelTarefas) => Promise<void>;
     montarQuadroTarefas?: MontarTela;
-    montarTarefaRapidaFicha?: (container: Element, opcoes: OpcoesTarefaRapidaFicha) => Promise<void>;
     montarTelaChurn?: MontarTela;
     montarTelaDashboardCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
@@ -117,12 +115,6 @@ window.montarPainelTarefas = async (container, opcoes) => {
 window.montarQuadroTarefas = async (container) => {
   const { montarQuadroTarefas } = await import("./tarefas/QuadroTarefas.montar");
   montarQuadroTarefas(container);
-};
-
-// "+ Tarefa" do cabeçalho da Ficha: formulário curto num popover (2026-12-14).
-window.montarTarefaRapidaFicha = async (container, opcoes) => {
-  const { montarTarefaRapidaFicha } = await import("./tarefas/BotaoTarefaRapida.montar");
-  montarTarefaRapidaFicha(container, opcoes);
 };
 
 // Tags do Radar (Treinamento) no cabeçalho da Ficha (static/js/ficha.js).

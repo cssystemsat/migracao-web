@@ -1146,9 +1146,9 @@ mudar a escala, alterar só essa variável.
   (contadores, busca, ordem), `LinhaCarteira.tsx`, regras puras em
   `dados.ts`; ordem guardada em `localStorage["meuPainel.ordem"]`.
 - **Adicionar rápido:** formulário curto `frontend/src/tarefas/TarefaRapida.tsx`
-  (cria por `criarTarefa`, `publica: false`). Na Ficha, `BotaoTarefaRapida`
-  é montado pelo ficha.js via `window.montarTarefaRapidaFicha(container,
-  {clienteId, clienteNome, aoSalvar})`. "mais opções" passa
+  (cria por `criarTarefa`, `publica: false`). Sem uso em tela desde
+  2026-12-15: o `BotaoTarefaRapida` da Ficha (e `window.montarTarefaRapidaFicha`)
+  foi removido junto com o "+ Tarefa" do cabeçalho. "mais opções" passa
   `rascunho: {titulo, data_limite}` para o `TarefaFormModal`. Datas do
   prazo em `frontend/src/tarefas/datas.ts`; mudar só o prazo:
   `acoes.mudarPrazo` + `MenuPrazo.tsx` (PUT sem `publica`).
