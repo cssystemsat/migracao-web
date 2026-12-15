@@ -30,5 +30,15 @@
             <span class="stat-tile-sub" id="mig-dash-tempo-sub">Data final − data inicial das finalizadas no ano</span>
           </button>
         </div>
+        {# Gráficos (2026-12-15): área própria do dashboard; os próximos
+           gráficos entram como mais um .mig-graf-card dentro de .mig-dash-graficos. #}
+        <h2 class="mig-dash-titulo mig-dash-titulo-secao">Gráficos</h2>
+        <div class="mig-dash-graficos">
+          <div class="mig-graf-card">
+            <h3 class="mig-graf-titulo">Migrações por plataforma de origem</h3>
+            <p class="mig-graf-sub" id="mig-graf-plataforma-sub">Todas as tentativas (em andamento, paralisadas, canceladas e finalizadas)</p>
+            <div class="mig-graf-pizza" id="mig-graf-plataforma"></div>
+          </div>
+        </div>
         <p class="mig-dash-erro placeholder hidden" id="mig-dash-erro"></p>
       </section>

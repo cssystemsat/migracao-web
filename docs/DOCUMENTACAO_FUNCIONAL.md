@@ -976,6 +976,14 @@ conclusão de objetivo.
   sem data inicial (ou com início depois do fim) fica fora da média e o card
   avisa quantas são. Clicar abre as empresas da conta com início, fim e
   duração, da mais demorada para a mais rápida.
+  **Gráficos** (2026-12-15): área própria no fim do dashboard, onde entram
+  os gráficos da Migração. Primeiro: **pizza por plataforma de origem**,
+  contando todas as tentativas (em andamento, paralisadas, canceladas e
+  finalizadas); sem plataforma = "Não informada". Mostra até 7 fatias, da
+  maior para a menor; o resto junta em "Outras". A legenda traz quantidade e
+  %; passar o mouse mostra o detalhe e clicar (na fatia ou na legenda) abre
+  as empresas daquela plataforma com a situação de cada tentativa. Calculado
+  na tela a partir do mesmo `GET /api/migracao/dashboard`.
 - **Empresa fora do CRM** (2026-12-15): migração sem cliente (`cliente_id`
   nulo, nome em `nome_empresa`) — histórico importado de empresas que não
   estão mais no CRM. Aparece no Controle (card com o selo "Fora do CRM", sem

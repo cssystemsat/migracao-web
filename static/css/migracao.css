@@ -355,6 +355,47 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 /* Linha com um card só (tempo médio): mesma largura de 1 dos 4 cards de cima. */
 .mig-dash-tiles-unico { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 900px) { .mig-dash-tiles-unico { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
+/* --- Gráficos do Dashboard de Migração (2026-12-15) ---
+   Cores categóricas em ordem fixa (validadas para daltonismo, claro e escuro);
+   "Outras" fica em cinza. O nome, a quantidade e o % ficam sempre na legenda. */
+#tela-dashboard-migracao {
+  --mig-serie-1: #257de0; --mig-serie-2: #f47230; --mig-serie-3: #00b894; --mig-serie-4: #f2a600;
+  --mig-serie-5: #ee7fac; --mig-serie-6: #008a17; --mig-serie-7: #6a4ce2; --mig-serie-outras: #a3a3a3;
+}
+:root[data-theme="dark"] #tela-dashboard-migracao {
+  --mig-serie-1: #338ced; --mig-serie-2: #e76624; --mig-serie-3: #00a888; --mig-serie-4: #d28e05;
+  --mig-serie-5: #e24d8b; --mig-serie-6: #0aac23; --mig-serie-7: #9887ef; --mig-serie-outras: #6b6b6b;
+}
+.mig-dash-titulo-secao { margin-top: 24px; }
+.mig-dash-graficos { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 16px; }
+@media (max-width: 560px) { .mig-dash-graficos { grid-template-columns: 1fr; } }
+.mig-graf-card { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 12px; box-shadow: var(--shadow); padding: 16px; position: relative; }
+.mig-graf-titulo { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--cinza-900); }
+.mig-graf-sub { margin: 2px 0 12px; font-size: 0.78rem; color: var(--cinza-500); }
+.mig-graf-pizza { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.mig-graf-pizza svg { width: 190px; height: 190px; flex-shrink: 0; overflow: visible; }
+.mig-graf-fatia { stroke: var(--painel); stroke-width: 2; cursor: pointer; transition: opacity 0.15s ease; }
+.mig-graf-pizza.destacando .mig-graf-fatia:not(.ativa) { opacity: 0.35; }
+.mig-graf-centro-valor { font-size: 26px; font-weight: 700; fill: var(--cinza-900); }
+.mig-graf-centro-rotulo { font-size: 11px; fill: var(--cinza-500); }
+.mig-graf-legenda { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 180px; display: flex; flex-direction: column; gap: 2px; }
+.mig-graf-legenda button {
+  display: grid; grid-template-columns: 10px 1fr auto auto; align-items: center; gap: 8px; width: 100%;
+  padding: 5px 6px; border: none; border-radius: 6px; background: none; font: inherit; font-size: 0.82rem;
+  color: var(--cinza-900); text-align: left; cursor: pointer;
+}
+.mig-graf-legenda button:hover, .mig-graf-legenda button.ativa { background: var(--cinza-100); }
+.mig-graf-legenda button:focus-visible { outline: 2px solid var(--azul); outline-offset: 1px; }
+.mig-graf-cor { width: 10px; height: 10px; border-radius: 3px; }
+.mig-graf-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mig-graf-qtd { font-weight: 600; font-variant-numeric: tabular-nums; }
+.mig-graf-pct { color: var(--cinza-500); font-variant-numeric: tabular-nums; min-width: 3.2em; text-align: right; }
+.mig-graf-dica {
+  position: absolute; pointer-events: none; z-index: 5; padding: 6px 9px; border-radius: 6px;
+  background: var(--cinza-900); color: var(--painel); font-size: 0.78rem; line-height: 1.35; white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+.mig-graf-vazio { margin: 24px 0; color: var(--cinza-500); font-size: 0.85rem; }
 .mig-dash-tile { font: inherit; text-align: left; width: 100%; }
 .mig-dash-tile:hover { border-left-color: var(--tile-accent, var(--azul)); }
 .mig-dash-tile:focus-visible { outline: 2px solid var(--tile-accent, var(--azul)); outline-offset: 2px; }

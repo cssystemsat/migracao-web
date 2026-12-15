@@ -23,6 +23,15 @@
       ]
     },
     {
+      "id": "2026-12-15-dashboard-migracao-grafico-plataforma",
+      "data": "2026-12-15",
+      "titulo": "Dashboard de Migração: gráfico por plataforma de origem",
+      "itens": [
+        "Nova área de Gráficos no Dashboard de Migração, começando com a pizza de migrações por plataforma de origem.",
+        "Passe o mouse para ver quantidade e porcentagem; clique na fatia ou na legenda para ver as empresas daquela plataforma."
+      ]
+    },
+    {
       "id": "2026-12-15-dashboard-migracao-tempo-medio",
       "data": "2026-12-15",
       "titulo": "Dashboard de Migração: tempo médio de migração",

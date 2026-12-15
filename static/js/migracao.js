@@ -2155,6 +2155,170 @@ function renderTempoMedioMigracao(t) {
 // Títulos de modal de cards que não são contagem (não entram no loop de contagens).
 const MIG_DASH_TITULOS_EXTRA = { tempo_medio: "Migrações finalizadas no ano" };
 
+// --- Gráficos (2026-12-15) ---
+const MIG_DASH_SITUACAO_ROTULO = {
+  em_andamento: "Em andamento",
+  paralisadas: "Paralisada",
+  canceladas: "Cancelada",
+  finalizadas: "Finalizada",
+};
+MIG_DASH_COLUNAS.plataforma = [
+  ["Situação", (c) => MIG_DASH_SITUACAO_ROTULO[c.situacao] || "-"],
+  ["Início", (c) => migDashData(c.data_inicio)],
+  ["Fim", (c) => migDashData(c.data_fim)],
+];
+const MIG_GRAF_MAX_FATIAS = 7; // a 8ª em diante vira "Outras" (cinza)
+const MIG_GRAF_SEM_PLATAFORMA = "Não informada";
+
+// Todas as tentativas dos 4 grupos, cada uma com a situação de onde veio.
+function migDashTodasTentativas() {
+  const todas = [];
+  Object.keys(MIG_DASH_SITUACAO_ROTULO).forEach((situacao) => {
+    (migDashGrupos?.[situacao] || []).forEach((c) => todas.push({ ...c, situacao }));
+  });
+  return todas;
+}
+
+// Fatias por plataforma, da maior para a menor; o que passar de
+// MIG_GRAF_MAX_FATIAS junta em "Outras".
+function migGrafFatiasPlataforma(tentativas) {
+  const porNome = new Map();
+  tentativas.forEach((c) => {
+    const nome = String(c.plataforma_origem || "").trim() || MIG_GRAF_SEM_PLATAFORMA;
+    const chave = normalizarBusca(nome);
+    if (!porNome.has(chave)) porNome.set(chave, { nome, itens: [] });
+    porNome.get(chave).itens.push(c);
+  });
+  const lista = [...porNome.values()].sort((a, b) => b.itens.length - a.itens.length || a.nome.localeCompare(b.nome, "pt-BR"));
+  if (lista.length <= MIG_GRAF_MAX_FATIAS) return lista.map((f, i) => ({ ...f, cor: `var(--mig-serie-${i + 1})` }));
+  const principais = lista.slice(0, MIG_GRAF_MAX_FATIAS - 1).map((f, i) => ({ ...f, cor: `var(--mig-serie-${i + 1})` }));
+  const resto = lista.slice(MIG_GRAF_MAX_FATIAS - 1);
+  principais.push({
+    nome: `Outras (${resto.length})`,
+    itens: resto.flatMap((f) => f.itens),
+    cor: "var(--mig-serie-outras)",
+    detalhe: resto.map((f) => `${f.nome}: ${f.itens.length}`).join(" · "),
+  });
+  return principais;
+}
+
+function migGrafArco(cx, cy, rFora, rDentro, ini, fim) {
+  const pt = (r, a) => [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+  if (fim - ini >= Math.PI * 2 - 1e-6) {
+    // Fatia única: dois semicírculos (um arco de 360° não desenha).
+    return `M${cx},${cy - rFora} A${rFora},${rFora} 0 1 1 ${cx},${cy + rFora} A${rFora},${rFora} 0 1 1 ${cx},${cy - rFora} Z `
+      + `M${cx},${cy - rDentro} A${rDentro},${rDentro} 0 1 0 ${cx},${cy + rDentro} A${rDentro},${rDentro} 0 1 0 ${cx},${cy - rDentro} Z`;
+  }
+  const grande = fim - ini > Math.PI ? 1 : 0;
+  const [x1, y1] = pt(rFora, ini), [x2, y2] = pt(rFora, fim), [x3, y3] = pt(rDentro, fim), [x4, y4] = pt(rDentro, ini);
+  return `M${x1},${y1} A${rFora},${rFora} 0 ${grande} 1 ${x2},${y2} L${x3},${y3} A${rDentro},${rDentro} 0 ${grande} 0 ${x4},${y4} Z`;
+}
+
+function migGrafPct(qtd, total) {
+  const p = total ? (qtd / total) * 100 : 0;
+  return `${p.toLocaleString("pt-BR", { maximumFractionDigits: p < 10 ? 1 : 0 })}%`;
+}
+
+function abrirModalPlataformaMigracao(fatia) {
+  migDashGrupos.plataforma = [...fatia.itens].sort((a, b) => (a.nome || "").localeCompare(b.nome || "", "pt-BR"));
+  MIG_DASH_TITULOS_EXTRA.plataforma = `Plataforma de origem: ${fatia.nome}`;
+  abrirModalDashboardMigracao("plataforma");
+}
+
+function renderGraficoPlataforma() {
+  const alvo = el("mig-graf-plataforma");
+  if (!alvo) return;
+  alvo.innerHTML = "";
+  alvo.classList.remove("destacando");
+  const tentativas = migDashTodasTentativas();
+  const total = tentativas.length;
+  el("mig-graf-plataforma-sub").textContent = `Todas as tentativas: em andamento, paralisadas, canceladas e finalizadas (${total})`;
+  if (!total) {
+    const vazio = document.createElement("p");
+    vazio.className = "mig-graf-vazio";
+    vazio.textContent = "Nenhuma migração cadastrada.";
+    alvo.appendChild(vazio);
+    return;
+  }
+  const fatias = migGrafFatiasPlataforma(tentativas);
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 200 200");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "Migrações por plataforma de origem: " + fatias.map((f) => `${f.nome} ${f.itens.length}`).join(", "));
+  const card = alvo.closest(".mig-graf-card");
+  let dica = card.querySelector(".mig-graf-dica");
+  if (!dica) {
+    dica = document.createElement("div");
+    dica.className = "mig-graf-dica hidden";
+    card.appendChild(dica);
+  }
+  const legenda = document.createElement("ul");
+  legenda.className = "mig-graf-legenda";
+  const pares = [];
+  const destacar = (i, ev) => {
+    alvo.classList.toggle("destacando", i !== null);
+    pares.forEach((p, j) => { p.fatia.classList.toggle("ativa", j === i); p.botao.classList.toggle("ativa", j === i); });
+    if (i === null) { dica.classList.add("hidden"); return; }
+    const f = fatias[i];
+    dica.innerHTML = "";
+    const linha1 = document.createElement("strong");
+    linha1.textContent = f.nome;
+    const linha2 = document.createElement("div");
+    linha2.textContent = `${f.itens.length} ${f.itens.length === 1 ? "migração" : "migrações"} · ${migGrafPct(f.itens.length, total)}`;
+    dica.append(linha1, linha2);
+    if (f.detalhe) { const l3 = document.createElement("div"); l3.textContent = f.detalhe; dica.appendChild(l3); }
+    dica.classList.remove("hidden");
+    const caixa = card.getBoundingClientRect();
+    const x = ev && ev.clientX ? ev.clientX - caixa.left + 12 : svg.getBoundingClientRect().right - caixa.left;
+    const y = ev && ev.clientY ? ev.clientY - caixa.top + 12 : svg.getBoundingClientRect().top - caixa.top + 40;
+    dica.style.left = `${Math.min(x, caixa.width - dica.offsetWidth - 8)}px`;
+    dica.style.top = `${y}px`;
+  };
+  let angulo = 0;
+  fatias.forEach((f, i) => {
+    const fim = angulo + (f.itens.length / total) * Math.PI * 2;
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", migGrafArco(100, 100, 92, 58, angulo, fim));
+    path.setAttribute("class", "mig-graf-fatia");
+    path.setAttribute("fill-rule", "evenodd");
+    path.style.fill = f.cor;
+    path.addEventListener("mousemove", (ev) => destacar(i, ev));
+    path.addEventListener("mouseleave", () => destacar(null));
+    path.addEventListener("click", () => abrirModalPlataformaMigracao(f));
+    svg.appendChild(path);
+    angulo = fim;
+
+    const li = document.createElement("li");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.title = `Ver as empresas de ${f.nome}`;
+    const cor = document.createElement("span"); cor.className = "mig-graf-cor"; cor.style.background = f.cor;
+    const nome = document.createElement("span"); nome.className = "mig-graf-nome"; nome.textContent = f.nome;
+    const qtd = document.createElement("span"); qtd.className = "mig-graf-qtd"; qtd.textContent = String(f.itens.length);
+    const pct = document.createElement("span"); pct.className = "mig-graf-pct"; pct.textContent = migGrafPct(f.itens.length, total);
+    botao.append(cor, nome, qtd, pct);
+    botao.addEventListener("mouseenter", () => destacar(i));
+    botao.addEventListener("mouseleave", () => destacar(null));
+    botao.addEventListener("focus", () => destacar(i));
+    botao.addEventListener("blur", () => destacar(null));
+    botao.addEventListener("click", () => abrirModalPlataformaMigracao(f));
+    li.appendChild(botao);
+    legenda.appendChild(li);
+    pares.push({ fatia: path, botao });
+  });
+  const centro = document.createElementNS(NS, "text");
+  centro.setAttribute("x", "100"); centro.setAttribute("y", "102"); centro.setAttribute("text-anchor", "middle");
+  centro.setAttribute("class", "mig-graf-centro-valor");
+  centro.textContent = String(total);
+  const rotulo = document.createElementNS(NS, "text");
+  rotulo.setAttribute("x", "100"); rotulo.setAttribute("y", "120"); rotulo.setAttribute("text-anchor", "middle");
+  rotulo.setAttribute("class", "mig-graf-centro-rotulo");
+  rotulo.textContent = total === 1 ? "migração" : "migrações";
+  svg.append(centro, rotulo);
+  alvo.append(svg, legenda);
+}
+
 async function carregarDashboardMigracao() {
   const erro = el("mig-dash-erro");
   erro.classList.add("hidden");
@@ -2167,6 +2331,7 @@ async function carregarDashboardMigracao() {
       el(`mig-dash-${grupo}`).textContent = String((data.contagens || {})[grupo] ?? 0);
     });
     renderTempoMedioMigracao(data.tempo_medio);
+    renderGraficoPlataforma();
   } catch (err) {
     erro.textContent = err.message || String(err);
     erro.classList.remove("hidden");
@@ -2242,7 +2407,8 @@ function renderListaDashboardMigracao() {
     if (c.fora_crm) {
       tr.addEventListener("click", () => {
         fecharModalDashboardMigracao();
-        abrirModalMigracaoForaCrm(c, grupo === "em_andamento" || grupo === "paralisadas");
+        const situacao = c.situacao || grupo;
+        abrirModalMigracaoForaCrm(c, situacao === "em_andamento" || situacao === "paralisadas");
       });
     } else if (c.idcentral) {
       tr.addEventListener("click", () => {
