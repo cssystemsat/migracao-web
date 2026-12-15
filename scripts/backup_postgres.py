@@ -31,6 +31,10 @@ def _serializar(valor):
         return valor.isoformat()
     if isinstance(valor, Decimal):
         return float(valor)
+    if isinstance(valor, (bytes, memoryview)):
+        # Colunas binárias (ex.: conteudo de arquivo): base64 com marcador.
+        import base64
+        return {"__base64__": base64.b64encode(bytes(valor)).decode("ascii")}
     return valor
 
 
