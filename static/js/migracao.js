@@ -8,6 +8,9 @@ const wrapMigracaoNome = el("migracao-nome-wrap");
 const inputMigracaoNome = el("migracao-nome");
 const inputMigracaoIdcentral = el("migracao-idcentral");
 const inputMigracaoCs = el("migracao-cs");
+// Responsável operacional (2026-12-15): quem opera a migração, qualquer
+// usuário ativo — geralmente João ou Duda. Não é o CSM do cliente.
+const inputMigracaoResponsavelOp = el("migracao-responsavel-op");
 const inputMigracaoEtapa = el("migracao-etapa");
 const inputMigracaoPlataforma = el("migracao-plataforma");
 const inputMigracaoLinkAcessoOrigem = el("migracao-link-acesso-origem");
@@ -50,6 +53,9 @@ let migracaoClientesCache = [];
 let migracaoView = "kanban"; // "kanban" | "lista"
 let migracaoFiltroTexto = "";
 let migracaoFiltroCs = "";
+// Filtro do responsável pela migração: "" = todos, MIG_FILTRO_SEM_RESP = sem ninguém.
+let migracaoFiltroResponsavel = "";
+const MIG_FILTRO_SEM_RESP = "__sem__";
 
 async function carregarClientesMigracao() {
   mostrarPlaceholder("Carregando clientes em migração...");
@@ -107,7 +113,7 @@ async function excluirClienteMigracao(c) {
 }
 
 function construirTabelaMigracao(clientes) {
-  const headers = ["Nome", "Responsável", "Etapa", "Plataforma de origem", "Quantidade de Clientes", "Quantidade de Placas", "Porcentagem da migração", ""];
+  const headers = ["Nome", "Responsável", "CSM", "Etapa", "Plataforma de origem", "Quantidade de Clientes", "Quantidade de Placas", "Porcentagem da migração", ""];
   const table = document.createElement("table");
   table.className = "tabela-saida";
 
@@ -137,7 +143,7 @@ function construirTabelaMigracao(clientes) {
     tr.title = c.fora_crm ? "Empresa fora do CRM — ver a migração" : "Abrir a Ficha do cliente na aba Migração";
     tr.addEventListener("click", () => abrirMigracaoDoControle(c));
     const etapaLabelMig = MIGRACAO_ETAPA_LABELS[c.etapa] || MIGRACAO_ETAPA_LABELS.analise;
-    [c.nome, c.cs, etapaLabelMig, c.plataforma_origem, c.qtd_clientes, c.qtd_placas, `${c.percentual_migracao}%`].forEach((v) => {
+    [c.nome, c.responsavel_operacional, c.cs, etapaLabelMig, c.plataforma_origem, c.qtd_clientes, c.qtd_placas, `${c.percentual_migracao}%`].forEach((v) => {
       const td = document.createElement("td");
       td.textContent = v === null || v === undefined || v === "" ? "-" : String(v);
       tr.appendChild(td);
@@ -303,8 +309,20 @@ function montarConteudoCardMigracao(c) {
     selo.title = "Esta empresa não está no CRM — os dados ficam só no controle de Migração.";
     wrap.appendChild(selo);
   } else {
-    wrap.appendChild(linhaCardMarcos("pessoa", c.cs || "Sem CSM"));
+    wrap.appendChild(linhaCardMarcos("pessoa", c.cs ? `CSM: ${c.cs}` : "Sem CSM"));
   }
+  // Quem opera a migração (2026-12-15) — vale também pra fora do CRM.
+  const resp = document.createElement("span");
+  if (c.responsavel_operacional) {
+    resp.appendChild(document.createTextNode("Responsável: "));
+    const forte = document.createElement("strong");
+    forte.textContent = c.responsavel_operacional;
+    resp.appendChild(forte);
+  } else {
+    resp.textContent = "Sem responsável pela migração";
+    resp.className = "migracao-card-sem-responsavel";
+  }
+  wrap.appendChild(linhaCardMarcos("pessoa", resp));
 
   const dias = migracaoDiasNaEtapa(c.etapa_desde);
   if (dias !== null) {
@@ -484,6 +502,21 @@ async function mostrarTabelaMigracao() {
   });
   selectFiltroCs.value = migracaoFiltroCs;
 
+  // Responsável pela migração (quem opera): usuários ativos + os nomes que já
+  // estão nas migrações (alguém desativado continua filtrável) + "Sem responsável".
+  const selectFiltroResp = document.createElement("select");
+  selectFiltroResp.className = "toolbar-filtro-responsavel";
+  const nomesResp = new Set((await buscarUsuariosOpcoes("")).map((u) => u.nome));
+  migracaoClientesCache.forEach((c) => { if (c.responsavel_operacional) nomesResp.add(c.responsavel_operacional); });
+  [["", "Todos"], ...[...nomesResp].sort((a, b) => a.localeCompare(b, "pt-BR")).map((n) => [n, n]), [MIG_FILTRO_SEM_RESP, "Sem responsável"]]
+    .forEach(([valor, texto]) => {
+      const opt = document.createElement("option");
+      opt.value = valor;
+      opt.textContent = texto;
+      selectFiltroResp.appendChild(opt);
+    });
+  selectFiltroResp.value = migracaoFiltroResponsavel;
+
   const segView = document.createElement("div");
   segView.className = "segmentado";
   const btnViewKanban = document.createElement("button");
@@ -496,7 +529,8 @@ async function mostrarTabelaMigracao() {
   segView.appendChild(btnViewLista);
   montarBarraFiltrosToolbar(toolbar, [
     campoBuscaMigracao,
-    filtroCampo("Responsável", selectFiltroCs),
+    filtroCampo("Responsável", selectFiltroResp),
+    filtroCampo("CSM", selectFiltroCs),
     filtroCampo("Visualização", segView),
   ]);
 
@@ -513,6 +547,11 @@ async function mostrarTabelaMigracao() {
       : migracaoClientesCache.slice();
     if (migracaoFiltroCs) {
       filtrados = filtrados.filter((c) => c.cs === migracaoFiltroCs);
+    }
+    if (migracaoFiltroResponsavel === MIG_FILTRO_SEM_RESP) {
+      filtrados = filtrados.filter((c) => !c.responsavel_operacional);
+    } else if (migracaoFiltroResponsavel) {
+      filtrados = filtrados.filter((c) => c.responsavel_operacional === migracaoFiltroResponsavel);
     }
     return filtrados;
   }
@@ -537,6 +576,10 @@ async function mostrarTabelaMigracao() {
 
   selectFiltroCs.addEventListener("change", () => {
     migracaoFiltroCs = selectFiltroCs.value;
+    atualizarConteudo();
+  });
+  selectFiltroResp.addEventListener("change", () => {
+    migracaoFiltroResponsavel = selectFiltroResp.value;
     atualizarConteudo();
   });
 
@@ -602,6 +645,7 @@ async function abrirModalMigracao(cliente) {
   inputMigracaoIdcentral.disabled = idcentralTravadoMig;
   inputMigracaoIdcentral.title = idcentralTravadoMig ? "Só administradores podem alterar o IdCentral." : "";
   await popularSelectUsuariosPorArea(inputMigracaoCs, cliente.cs || "", "area=CS");
+  await popularSelectUsuariosPorArea(inputMigracaoResponsavelOp, cliente.responsavel_operacional || "", "");
   inputMigracaoEtapa.value = cliente.etapa || "analise";
   inputMigracaoPlataforma.value = cliente.plataforma_origem || "";
   inputMigracaoLinkAcessoOrigem.value = cliente.link_acesso_origem || "";
@@ -621,7 +665,7 @@ async function abrirModalMigracao(cliente) {
 // Ponto de entrada novo: "Configurações de Migração" de uma tentativa pendurada
 // num cliente da lista única — chamada pela Ficha (Migração > engrenagem) e
 // pelo botão "Configurações de Migração" no cadastro quando já há uma ativa.
-function abrirConfigMigracaoCliente(implantacao, migracao) {
+async function abrirConfigMigracaoCliente(implantacao, migracao) {
   migracaoSidebarConfig.classList.add("hidden");
   modalMigracaoEl.classList.remove("tem-sidebar-config");
   migracaoConfigBaseUrl = `/api/clientes/${implantacao.id}/migracoes/${migracao.id}`;
@@ -634,6 +678,7 @@ function abrirConfigMigracaoCliente(implantacao, migracao) {
   el("migracao-idcentral-wrap").classList.add("hidden");
   el("migracao-cs-wrap").classList.add("hidden");
   migracaoModalTitulo.textContent = `${implantacao.cliente} — Configurações de Migração`;
+  await popularSelectUsuariosPorArea(inputMigracaoResponsavelOp, migracao.responsavel_operacional || "", "");
   inputMigracaoEtapa.value = migracao.etapa || "analise";
   inputMigracaoPlataforma.value = migracao.plataforma_origem || "";
   inputMigracaoLinkAcessoOrigem.value = migracao.link_acesso_origem || "";
@@ -733,6 +778,7 @@ formMigracao.addEventListener("submit", async (e) => {
   const payload = {
     idcentral: inputMigracaoIdcentral.value.trim(),
     cs: inputMigracaoCs.value.trim(),
+    responsavel_operacional: inputMigracaoResponsavelOp.value.trim(),
     // (etapa não vai: muda só arrastando o card no Kanban — 2026-12-14)
     plataforma_origem: inputMigracaoPlataforma.value.trim(),
     link_acesso_origem: inputMigracaoLinkAcessoOrigem.value.trim(),

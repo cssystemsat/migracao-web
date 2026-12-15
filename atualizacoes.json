@@ -34,6 +34,15 @@
       ]
     },
     {
+      "id": "2026-12-15-migracao-responsavel-operacional",
+      "data": "2026-12-15",
+      "titulo": "Migração: responsável pela migração",
+      "itens": [
+        "Cada migração agora tem um responsável pela operação, separado do CSM do cliente. Defina em Configurações de Migração.",
+        "No Controle de Migração, o card mostra o CSM e o responsável, e o filtro Responsável usa quem opera a migração (com a opção Sem responsável)."
+      ]
+    },
+    {
       "id": "2026-12-15-dashboard-migracao-grafico-plataforma",
       "data": "2026-12-15",
       "titulo": "Dashboard de Migração: gráfico por plataforma de origem",

@@ -532,6 +532,7 @@ def editar_migracao_cliente(cliente_id, migracao_id):
         "qtd_clientes": _para_int(data.get("qtd_clientes", atual.get("qtd_clientes", 0))),
         "qtd_placas": _para_int(data.get("qtd_placas", atual.get("qtd_placas", 0))),
         "percentual_migracao": _para_float(data.get("percentual_migracao", atual.get("percentual_migracao", 0))),
+        "responsavel_operacional": str(data.get("responsavel_operacional", atual.get("responsavel_operacional", ""))).strip(),
     }
     # A etapa NÃO muda por aqui (2026-12-14): só arrastando o card no Kanban
     # (POST .../etapa), que valida o motivo da paralisação e registra na
@@ -793,6 +794,7 @@ def _carregar_clientes_migracao():
                 "nome": cliente["cliente"],
                 "idcentral": cliente["idcentral"],
                 "cs": cliente["csm"],
+                "responsavel_operacional": m.get("responsavel_operacional", ""),
                 "tem_implantacao": cliente["tem_implantacao"],
                 # Etapa antiga (antes de 2026-12-14) cai na coluna equivalente.
                 "etapa": migracao_etapas.etapa_atual(m.get("etapa")),
@@ -834,6 +836,7 @@ def _carregar_clientes_migracao():
             "nome": m.get("nome_empresa") or "(sem nome)",
             "idcentral": "",
             "cs": "",
+            "responsavel_operacional": m.get("responsavel_operacional", ""),
             "tem_implantacao": False,
             "etapa": migracao_etapas.etapa_atual(m.get("etapa")),
             "etapa_desde": m.get("etapa_desde") or m.get("data_inicio") or None,

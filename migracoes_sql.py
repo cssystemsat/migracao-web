@@ -23,6 +23,7 @@ def _migracao_para_dict(m):
         "id": m.id,
         "cliente_id": m.cliente_id,
         "nome_empresa": m.nome_empresa or "",
+        "responsavel_operacional": m.responsavel_operacional or "",
         "plataforma_origem": m.plataforma_origem,
         "link_planilha": m.link_planilha,
         "link_acesso_origem": m.link_acesso_origem,

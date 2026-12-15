@@ -958,6 +958,9 @@ class Migracao(Base):
     # migração fica só no controle de Migração, com o nome em nome_empresa.
     cliente_id: Mapped[int | None] = mapped_column(ForeignKey("clientes.id", ondelete="CASCADE"), index=True, nullable=True)
     nome_empresa: Mapped[str] = mapped_column(default="", server_default="")
+    # Quem OPERA a migração (nome do usuário; geralmente João ou Duda) —
+    # diferente do CSM do cliente (2026-12-15).
+    responsavel_operacional: Mapped[str] = mapped_column(default="", server_default="")
 
     plataforma_origem: Mapped[str] = mapped_column(default="")
     link_planilha: Mapped[str] = mapped_column(default="")

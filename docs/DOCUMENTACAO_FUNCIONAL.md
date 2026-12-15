@@ -985,6 +985,14 @@ conclusão de objetivo.
   %; passar o mouse mostra o detalhe e clicar (na fatia ou na legenda) abre
   as empresas daquela plataforma com a situação de cada tentativa. Calculado
   na tela a partir do mesmo `GET /api/migracao/dashboard`.
+- **Responsável pela migração** (2026-12-15): quem OPERA a migração
+  (geralmente João ou Duda), separado do CSM do cliente — clientes de ongoing
+  também migram e o CSM não é quem executa. Campo "Responsável pela
+  migração" nas Configurações de Migração (qualquer usuário ativo), guardado
+  na tentativa (`migracoes.responsavel_operacional`, nome do usuário). O card
+  do Kanban mostra "CSM: ..." e "Responsável: ..." (ou "Sem responsável pela
+  migração"); a Lista ganhou a coluna. No Controle, o filtro "Responsável"
+  passou a ser esse (com a opção "Sem responsável") e o do CSM virou "CSM".
 - **Empresa fora do CRM** (2026-12-15): migração sem cliente (`cliente_id`
   nulo, nome em `nome_empresa`) — histórico importado de empresas que não
   estão mais no CRM. Aparece no Controle (card com o selo "Fora do CRM", sem
