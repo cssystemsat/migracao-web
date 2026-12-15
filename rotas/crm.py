@@ -2,9 +2,11 @@
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """
+import base64
 import io
 import math
 from datetime import date
+from urllib.parse import quote
 
 import openpyxl
 import pandas as pd
@@ -21,7 +23,7 @@ from auditoria import registrar_acao
 from rotas.comum import (
     _cache_api_obter, _disparar_sync_wootric_em_segundo_plano, ESTAGIO_CLIENTE_PADRAO,
     ESTAGIOS_CLIENTE, _normalizar_texto_planilha, _notificar, _parse_data_planilha,
-    _parse_valor_planilha, _posso_operar, requer_operador, _usuario_atual_nome,
+    _parse_valor_planilha, _posso_operar, requer_operador, _sou_admin, _usuario_atual_nome,
     _usuario_autor,
 )
 
@@ -88,7 +90,7 @@ def obter_flag(flag_id):
     flag = flags_sql.obter(flag_id)
     if not flag:
         return jsonify(ok=False, error="Flag não encontrada."), 404
-    return jsonify(ok=True, flag=flag)
+    return jsonify(ok=True, flag=_marcar_anexos_removiveis(flag))
 
 
 @bp.route("/api/clientes/<int:cliente_id>/flags", methods=["GET"])
@@ -286,6 +288,70 @@ def retirar_flag_do_quadro(flag_id):
         return erro
     _flag_auditar(flag, "editar", "Flag retirada do quadro")
     return jsonify(ok=True, flag=flag)
+
+# --- Anexos da flag (2026-12-15) ---------------------------------------------
+# Envio em JSON com a data URL (mesmo formato dos Documentos da Ficha e das
+# imagens do Feed). Regras (tipos, 5 MB, 10 por flag, só flag aberta, remover
+# = quem enviou ou adm) ficam em flags_sql.
+
+def _marcar_anexos_removiveis(flag):
+    """`pode_remover` em cada anexo, pra tela mostrar ou esconder o "Remover"."""
+    if not flag or "anexos" not in flag:
+        return flag
+    usuario_id = session.get("app_usuario_id")
+    pode_operar = _posso_operar() and flag.get("aberta")
+    for anexo in flag["anexos"]:
+        anexo["pode_remover"] = bool(pode_operar and (_sou_admin() or (usuario_id and anexo["enviado_por_id"] == usuario_id)))
+    return flag
+
+
+@bp.route("/api/flags/<int:flag_id>/anexos", methods=["POST"])
+def anexar_arquivo_flag(flag_id):
+    data = request.get_json(force=True, silent=True) or {}
+    nome = str(data.get("nome_arquivo") or "")
+    try:
+        tamanho = int(data.get("tamanho") or 0)
+    except (TypeError, ValueError):
+        tamanho = 0
+    resultado, erro = _flag_executar(lambda: flags_sql.adicionar_anexo(
+        flag_id, nome, str(data.get("conteudo") or ""), tamanho, _usuario_autor()))
+    if erro:
+        return erro
+    flag = resultado["flag"]
+    _flag_auditar(flag, "editar", "Anexo na flag",
+                  _flag_mudanca("anexo", "Anexo", "", resultado["anexo"]["nome_arquivo"]))
+    return jsonify(ok=True, anexo=resultado["anexo"])
+
+
+@bp.route("/api/flags/<int:flag_id>/anexos/<int:anexo_id>", methods=["DELETE"])
+def remover_anexo_flag(flag_id, anexo_id):
+    resultado, erro = _flag_executar(lambda: flags_sql.remover_anexo(
+        flag_id, anexo_id, _usuario_autor(), sou_admin=_sou_admin()))
+    if erro:
+        return erro
+    _flag_auditar(resultado["flag"], "editar", "Anexo removido da flag",
+                  _flag_mudanca("anexo", "Anexo", resultado["nome_arquivo"], ""))
+    return jsonify(ok=True)
+
+
+@bp.route("/api/flags/anexos/<int:anexo_id>/arquivo", methods=["GET"])
+def servir_anexo_flag(anexo_id):
+    """Imagem e PDF abrem no navegador; o resto baixa. `?baixar=1` força o
+    download. nosniff: o navegador não "adivinha" outro tipo pelo conteúdo."""
+    anexo = flags_sql.obter_anexo_arquivo(anexo_id)
+    if not anexo or not anexo["conteudo"].startswith("data:"):
+        return jsonify(ok=False, error="Anexo não encontrado."), 404
+    _, _, b64 = anexo["conteudo"].partition(",")
+    resposta = Response(base64.b64decode(b64), mimetype=anexo["tipo_mime"] or "application/octet-stream")
+    em_linha = anexo["tipo_mime"] in flags_sql.ANEXO_TIPOS_IMAGEM + ("application/pdf",)
+    if request.args.get("baixar"):
+        em_linha = False
+    nome = anexo["nome_arquivo"] or f"anexo-{anexo_id}"
+    resposta.headers["Content-Disposition"] = (
+        f"{'inline' if em_linha else 'attachment'}; filename*=UTF-8''{quote(nome)}")
+    resposta.headers["X-Content-Type-Options"] = "nosniff"
+    resposta.headers["Cache-Control"] = "private, max-age=86400"
+    return resposta
 
 
 # Aba "CHURNS" da MESMA planilha de CS (ver PLANILHA_CS_URL acima) — leitura

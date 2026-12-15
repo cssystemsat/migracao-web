@@ -814,7 +814,8 @@ class Flag(Base):
 class FlagEvento(Base):
     """Linha do tempo da ocorrência. tipo: abertura | mudou_nivel |
     mudou_status | nota | data_corrigida | notificacao | encerramento |
-    churn_desfeito. `de`/`para` guardam o valor anterior/novo quando faz
+    churn_desfeito | anexo | anexo_removido (`para` = nome do arquivo).
+    `de`/`para` guardam o valor anterior/novo quando faz
     sentido (nível, status, data)."""
 
     __tablename__ = "flag_eventos"
@@ -828,6 +829,27 @@ class FlagEvento(Base):
     autor_nome: Mapped[str] = mapped_column(default="", server_default="")
     data: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
     texto: Mapped[str] = mapped_column(Text, default="", server_default="")
+
+
+class FlagAnexo(Base):
+    """Arquivo ou imagem anexado à flag (seção "Anexos" do detalhe,
+    2026-12-15). Mesmo padrão de blob em Postgres que ClienteDocumento /
+    FeedPostImagem: `conteudo` é a data URL base64 inteira, em tabela própria,
+    pra que listar/abrir a flag nunca carregue o arquivo — só
+    GET /api/flags/anexos/<id>/arquivo lê `conteudo`. Some junto com a flag
+    (ON DELETE CASCADE). Limites (tamanho, quantidade, tipos) em flags_sql."""
+
+    __tablename__ = "flag_anexos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    flag_id: Mapped[int] = mapped_column(ForeignKey("flags.id", ondelete="CASCADE"), index=True)
+    nome_arquivo: Mapped[str] = mapped_column(default="")
+    tipo_mime: Mapped[str] = mapped_column(default="")
+    tamanho: Mapped[int] = mapped_column(default=0)  # bytes do arquivo original
+    conteudo: Mapped[str] = mapped_column(Text)
+    enviado_por_id: Mapped[str | None] = mapped_column(nullable=True)
+    enviado_por_nome: Mapped[str] = mapped_column(default="", server_default="")
+    enviado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
 
 
 class FlagAcompanhante(Base):

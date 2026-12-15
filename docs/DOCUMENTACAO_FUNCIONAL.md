@@ -1450,6 +1450,22 @@ de um cliente; arrastar entre colunas muda o status. Colunas, na ordem
   desfecho). A flag encerrada fica **7 dias** no quadro e depois sai dele.
   Ela não é apagada: continua na Ficha do cliente (Timeline e Detalhado),
   com toda a linha do tempo.
+- **Anexos (2026-12-15):** o detalhe da flag tem a seção "Anexos", logo
+  abaixo de Problema/Plano de ação. Aceita imagem (JPG, PNG, WEBP, GIF),
+  PDF, Excel, Word, CSV e TXT, até **5 MB** cada e **10 por flag**. Anexa
+  pelo botão "Anexar arquivo" (vários de uma vez) ou colando um print
+  (Ctrl+V) em qualquer lugar do detalhe. Imagem é reduzida no navegador
+  (lado maior até 1600px) antes de enviar; GIF vai como está. Imagem
+  aparece em miniatura; os outros, com ícone. Clicar na imagem abre um
+  visualizador por cima do detalhe (imagem grande, "Baixar", "Abrir em nova
+  aba"; fecha no Esc, no "Fechar" ou clicando fora). Os outros arquivos abrem
+  em outra aba (PDF no navegador, o resto baixa); "Baixar" força o download.
+  Só em flag **aberta** e para quem pode operar; **remover** só quem
+  enviou ou adm, com confirmação. Na flag encerrada os anexos ficam só
+  para ver (a seção some se não houver nenhum). Anexar e remover entram
+  na linha do tempo da flag ("Anexou X" / "Removeu o anexo X") e, por ela,
+  no Detalhado da Ficha. Não existe anexo no formulário de abertura
+  ("Sinalizar"/"Nova flag"), para a abertura continuar rápida.
 - **Retirar do quadro:** quem pode operar retira uma flag encerrada do
   quadro na hora, sem esperar os 7 dias, pelo botão "Retirar do quadro" no
   cartão da Resolvida ou no detalhe da flag (pede confirmação). Ela também

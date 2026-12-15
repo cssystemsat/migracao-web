@@ -271,6 +271,8 @@
 /api/flags/<int:flag_id>  [GET]  crm.obter_flag
 /api/flags/<int:flag_id>  [PUT]  crm.editar_flag
 /api/flags/<int:flag_id>/acompanhantes  [PUT]  crm.definir_acompanhantes_flag
+/api/flags/<int:flag_id>/anexos  [POST]  crm.anexar_arquivo_flag
+/api/flags/<int:flag_id>/anexos/<int:anexo_id>  [DELETE]  crm.remover_anexo_flag
 /api/flags/<int:flag_id>/data-abertura  [PUT]  crm.corrigir_data_flag
 /api/flags/<int:flag_id>/encerrar  [POST]  crm.encerrar_flag
 /api/flags/<int:flag_id>/nivel  [PUT]  crm.mudar_nivel_flag
@@ -278,6 +280,7 @@
 /api/flags/<int:flag_id>/notificar  [POST]  crm.notificar_flag
 /api/flags/<int:flag_id>/retirar-quadro  [POST]  crm.retirar_flag_do_quadro
 /api/flags/<int:flag_id>/status  [PUT]  crm.mudar_status_flag
+/api/flags/anexos/<int:anexo_id>/arquivo  [GET]  crm.servir_anexo_flag
 /api/health/config  [GET]  evolucao.ler_config_health
 /api/health/config  [PUT]  evolucao.salvar_config_health
 /api/impedimentos/<int:impedimento_id>  [PUT]  implantacao.api_editar_impedimento

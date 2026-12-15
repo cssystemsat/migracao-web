@@ -20,7 +20,9 @@ from datetime import date, datetime, timezone
 from sqlalchemy import func
 
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, ClienteChurn, Flag, FlagAcompanhante, FlagEvento, Usuario, UsuarioSupervisaoFase
+from models import (
+    Cliente, ClienteChurn, Flag, FlagAcompanhante, FlagAnexo, FlagEvento, Usuario, UsuarioSupervisaoFase,
+)
 
 NIVEIS = ("yellow", "red", "black")
 NIVEL_PARA_CAMPO_CLIENTE = {"yellow": "Yellow Flag", "red": "Red Flag", "black": "Black Flag"}
@@ -453,6 +455,100 @@ def retirar_do_quadro(flag_id, autor):
                     texto="Saiu do quadro de Flags; continua na Ficha do cliente.")
         return _resposta(sessao, flag)
 
+# --- Anexos (2026-12-15) -------------------------------------------------------
+# Arquivo/imagem guardado como data URL base64 em flag_anexos (ver
+# models.FlagAnexo). Só em flag aberta; remover = quem enviou ou adm (a rota
+# diz se é adm). Imagem já chega redimensionada do navegador.
+
+ANEXO_MAX_BYTES = 5 * 1024 * 1024
+# base64 cresce ~4/3 + o prefixo "data:<mime>;base64,".
+ANEXO_MAX_CHARS = ANEXO_MAX_BYTES * 4 // 3 + 200
+ANEXOS_MAX_POR_FLAG = 10
+ANEXO_TIPOS_IMAGEM = ("image/jpeg", "image/png", "image/webp", "image/gif")
+ANEXO_TIPOS_PERMITIDOS = ANEXO_TIPOS_IMAGEM + (
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/msword",
+    "text/csv",
+    "text/plain",
+)
+
+
+def _anexo_para_dict(a):
+    return {
+        "id": a.id, "flag_id": a.flag_id, "nome_arquivo": a.nome_arquivo,
+        "tipo_mime": a.tipo_mime, "tamanho": a.tamanho,
+        "imagem": a.tipo_mime in ANEXO_TIPOS_IMAGEM,
+        "enviado_por_id": a.enviado_por_id, "enviado_por_nome": a.enviado_por_nome,
+        "enviado_em": _utc(a.enviado_em).isoformat(),
+    }
+
+
+def _anexos_de(sessao, flag_id):
+    """Metadados (nunca o conteúdo), na ordem de envio."""
+    colunas = (FlagAnexo.id, FlagAnexo.flag_id, FlagAnexo.nome_arquivo, FlagAnexo.tipo_mime,
+               FlagAnexo.tamanho, FlagAnexo.enviado_por_id, FlagAnexo.enviado_por_nome, FlagAnexo.enviado_em)
+    linhas = sessao.query(*colunas).filter(FlagAnexo.flag_id == flag_id).order_by(FlagAnexo.enviado_em, FlagAnexo.id)
+    return [_anexo_para_dict(linha) for linha in linhas]
+
+
+def adicionar_anexo(flag_id, nome_arquivo, conteudo, tamanho, autor):
+    """`conteudo` = data URL. O tipo vale o que está no prefixo da data URL."""
+    nome_arquivo = (nome_arquivo or "").strip().replace("\\", "/").split("/")[-1][:200]
+    conteudo = conteudo or ""
+    if not nome_arquivo:
+        raise FlagErro("Informe o nome do arquivo.")
+    cabecalho, _, dados = conteudo.partition(",")
+    if not cabecalho.startswith("data:") or not cabecalho.endswith(";base64") or not dados:
+        raise FlagErro("Arquivo inválido.")
+    tipo_mime = cabecalho[5:-7].lower()
+    if tipo_mime not in ANEXO_TIPOS_PERMITIDOS:
+        raise FlagErro("Tipo de arquivo não aceito. Use imagem (JPG, PNG, WEBP, GIF), PDF, Excel, Word, CSV ou TXT.")
+    if len(conteudo) > ANEXO_MAX_CHARS:
+        raise FlagErro("Arquivo muito grande (máximo 5 MB).")
+    tamanho_real = len(dados) * 3 // 4 - dados[-2:].count("=")
+    autor_id, autor_nome = _autor(autor)
+    with obter_sessao() as sessao:
+        flag = _carregar(sessao, flag_id)
+        qtd = sessao.query(func.count(FlagAnexo.id)).filter(FlagAnexo.flag_id == flag.id).scalar()
+        if qtd >= ANEXOS_MAX_POR_FLAG:
+            raise FlagErro(f"A flag já tem {ANEXOS_MAX_POR_FLAG} anexos. Remova algum para anexar outro.")
+        anexo = FlagAnexo(
+            flag_id=flag.id, nome_arquivo=nome_arquivo, tipo_mime=tipo_mime,
+            tamanho=int(tamanho or 0) or tamanho_real, conteudo=conteudo,
+            enviado_por_id=autor_id, enviado_por_nome=autor_nome,
+        )
+        sessao.add(anexo)
+        _evento(sessao, flag, "anexo", autor, para=nome_arquivo)
+        sessao.flush()
+        return {"flag": _resposta(sessao, flag), "anexo": _anexo_para_dict(anexo)}
+
+
+def remover_anexo(flag_id, anexo_id, autor, sou_admin=False):
+    autor_id, _ = _autor(autor)
+    with obter_sessao() as sessao:
+        flag = _carregar(sessao, flag_id)
+        anexo = sessao.get(FlagAnexo, anexo_id)
+        if not anexo or anexo.flag_id != flag.id:
+            raise FlagErro("Anexo não encontrado.")
+        if not sou_admin and (not autor_id or anexo.enviado_por_id != autor_id):
+            raise FlagErro("Só quem enviou o anexo (ou um adm) pode removê-lo.")
+        nome = anexo.nome_arquivo
+        sessao.delete(anexo)
+        _evento(sessao, flag, "anexo_removido", autor, para=nome)
+        return {"flag": _resposta(sessao, flag), "nome_arquivo": nome}
+
+
+def obter_anexo_arquivo(anexo_id):
+    """Com conteúdo — só pra servir o arquivo."""
+    with obter_sessao_leitura() as sessao:
+        anexo = sessao.get(FlagAnexo, anexo_id)
+        if not anexo:
+            return None
+        return {"nome_arquivo": anexo.nome_arquivo, "tipo_mime": anexo.tipo_mime, "conteudo": anexo.conteudo}
+
 
 # --- Ganchos de churn (chamados por clientes_sql.registrar_churn/remover_churn) -
 
@@ -502,6 +598,7 @@ def obter(flag_id):
         if not flag:
             return None
         d = _resposta(sessao, flag, com_eventos=True)
+        d["anexos"] = _anexos_de(sessao, flag.id)
         c = sessao.get(Cliente, flag.cliente_id)
         d["cliente"] = {"id": c.id, "nome": c.cliente, "idcentral": c.idcentral} if c else None
         return d

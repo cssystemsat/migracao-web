@@ -590,6 +590,8 @@ const FLAG_EVENTO_TITULO = {
   churn_desfeito: () => "Churn desfeito",
   responsavel: (e) => `Responsável: ${e.de || "—"} → ${e.para}`,
   retirada_quadro: () => "Retirada do quadro de Flags",
+  anexo: (e) => `Anexou ${e.para}`,
+  anexo_removido: (e) => `Removeu o anexo ${e.para}`,
 };
 
 function renderizarOcorrenciaFlag() {
@@ -668,6 +670,8 @@ function renderizarOcorrenciaFlag() {
   el("flag-prazo").value = f.prazo || "";
   ["flag-problema", "flag-plano", "flag-prazo", "flag-salvar"].forEach((id) => { el(id).disabled = !pode; });
 
+  renderizarAnexosFlag(f, editavel);
+
   // Acompanhantes
   const acomp = el("flag-acompanhantes");
   acomp.innerHTML = "";
@@ -729,6 +733,226 @@ el("flag-data-salvar").addEventListener("click", async () => {
   if (ok) el("flag-correcao-data").classList.add("hidden");
 });
 el("flag-data-cancelar").addEventListener("click", () => el("flag-correcao-data").classList.add("hidden"));
+
+// --- Anexos da flag (2026-12-15) ---
+// Imagem é redimensionada no navegador (lado maior até 1600px, igual ao
+// Feed) antes de enviar; GIF e os outros arquivos vão como estão. Limites e
+// tipos aceitos são conferidos de novo no backend (flags_sql).
+const FLAG_ANEXO_MAX_BYTES = 5 * 1024 * 1024;
+const FLAG_ANEXO_LADO_MAX = 1600;
+const FLAG_ANEXO_TIPOS = {
+  "image/jpeg": "image", "image/png": "image", "image/webp": "image", "image/gif": "image",
+  "application/pdf": "picture_as_pdf",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "table_chart",
+  "application/vnd.ms-excel": "table_chart",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "description",
+  "application/msword": "description",
+  "text/csv": "table_chart",
+  "text/plain": "description",
+};
+// Navegador às vezes não informa o tipo (ex.: .csv no Windows): cai pela extensão.
+const FLAG_ANEXO_POR_EXTENSAO = {
+  pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  xls: "application/vnd.ms-excel", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword", csv: "text/csv", txt: "text/plain",
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
+};
+
+function flagTamanhoTexto(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function flagLerDataUrl(arquivo) {
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
+    leitor.onload = () => resolve(String(leitor.result || ""));
+    leitor.readAsDataURL(arquivo);
+  });
+}
+
+// Data URL com o tipo certo no prefixo (o FileReader pode gravar
+// "application/octet-stream" quando o navegador não conhece o tipo).
+function flagTrocarTipoDataUrl(dataUrl, tipo) {
+  const virgula = dataUrl.indexOf(",");
+  return `data:${tipo};base64,${dataUrl.slice(virgula + 1)}`;
+}
+
+async function flagPrepararImagem(arquivo, tipo) {
+  const original = flagTrocarTipoDataUrl(await flagLerDataUrl(arquivo), tipo);
+  if (tipo === "image/gif") return original;
+  const img = await new Promise((resolve, reject) => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => reject(new Error("Arquivo de imagem inválido."));
+    i.src = original;
+  });
+  const escala = Math.min(1, FLAG_ANEXO_LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+  if (escala === 1 && arquivo.size <= FLAG_ANEXO_MAX_BYTES) return original;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(img.naturalWidth * escala);
+  canvas.height = Math.round(img.naturalHeight * escala);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return original;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (tipo === "image/png") return canvas.toDataURL("image/png");
+  ctx.globalCompositeOperation = "destination-over";
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+async function flagEnviarAnexos(arquivos) {
+  if (!flagAtual || !flagAtual.aberta || !podeOperarFicha() || !arquivos.length) return;
+  flagMostrarErro("flag-modal-erro", "");
+  const enviando = el("flag-anexos-enviando");
+  enviando.classList.remove("hidden");
+  el("flag-anexar").disabled = true;
+  const erros = [];
+  try {
+    for (const arquivo of arquivos) {
+      const ext = (arquivo.name.split(".").pop() || "").toLowerCase();
+      const tipo = FLAG_ANEXO_TIPOS[arquivo.type] ? arquivo.type : FLAG_ANEXO_POR_EXTENSAO[ext];
+      const nome = arquivo.name || `print-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
+      try {
+        if (!tipo) throw new Error("tipo de arquivo não aceito");
+        const imagem = tipo.startsWith("image/");
+        if (!imagem && arquivo.size > FLAG_ANEXO_MAX_BYTES) throw new Error("maior que 5 MB");
+        const conteudo = imagem
+          ? await flagPrepararImagem(arquivo, tipo)
+          : flagTrocarTipoDataUrl(await flagLerDataUrl(arquivo), tipo);
+        // Tamanho real do que vai ser guardado (imagem pode ter encolhido).
+        const b64 = conteudo.slice(conteudo.indexOf(",") + 1);
+        const tamanho = Math.floor((b64.length * 3) / 4) - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
+        if (tamanho > FLAG_ANEXO_MAX_BYTES) throw new Error("maior que 5 MB");
+        await flagApi(`/api/flags/${flagAtual.id}/anexos`, "POST", { nome_arquivo: nome, conteudo, tamanho });
+      } catch (e) {
+        erros.push(`${nome}: ${e.message}`);
+      }
+    }
+    await flagRecarregar();
+  } catch (e) {
+    erros.push(e.message);
+  } finally {
+    enviando.classList.add("hidden");
+    el("flag-anexar").disabled = false;
+  }
+  if (erros.length) flagMostrarErro("flag-modal-erro", `Não foi possível anexar: ${erros.join(" · ")}`);
+}
+
+function renderizarAnexosFlag(f, editavel) {
+  const lista = el("flag-anexos");
+  const anexos = f.anexos || [];
+  lista.innerHTML = "";
+  el("flag-anexar").classList.toggle("hidden", !editavel);
+  el("flag-anexos-dica").classList.toggle("hidden", !editavel);
+  // Encerrada e sem anexo: a seção some (não há o que ver nem o que fazer).
+  el("flag-anexos-secao").classList.toggle("hidden", !editavel && !anexos.length);
+  if (!anexos.length) return;
+  anexos.forEach((a) => {
+    const url = `/api/flags/anexos/${a.id}/arquivo`;
+    const card = document.createElement("div");
+    card.className = "flag-anexo";
+    const previa = document.createElement("a");
+    previa.className = "flag-anexo-previa";
+    previa.href = url;
+    previa.target = "_blank";
+    previa.rel = "noopener";
+    previa.title = a.nome_arquivo;
+    if (a.imagem) {
+      previa.addEventListener("click", (e) => { e.preventDefault(); abrirVisualizadorImagem(url, a.nome_arquivo); });
+      const img = document.createElement("img");
+      img.src = url;
+      img.alt = a.nome_arquivo;
+      img.loading = "lazy";
+      previa.appendChild(img);
+    } else {
+      const icone = document.createElement("span");
+      icone.className = "material-symbols-outlined";
+      icone.textContent = FLAG_ANEXO_TIPOS[a.tipo_mime] || "draft";
+      previa.appendChild(icone);
+    }
+    const info = document.createElement("div");
+    info.className = "flag-anexo-info";
+    const nome = document.createElement("a");
+    nome.className = "flag-anexo-nome";
+    nome.href = url;
+    nome.target = "_blank";
+    nome.rel = "noopener";
+    nome.textContent = a.nome_arquivo;
+    nome.title = a.nome_arquivo;
+    if (a.imagem) nome.addEventListener("click", (e) => { e.preventDefault(); abrirVisualizadorImagem(url, a.nome_arquivo); });
+    const det = document.createElement("small");
+    det.textContent = `${flagTamanhoTexto(a.tamanho)} · ${a.enviado_por_nome || "—"} · ${flagDataBR(a.enviado_em)}`;
+    det.title = det.textContent;
+    info.append(nome, det);
+    const acoes = document.createElement("div");
+    acoes.className = "flag-anexo-acoes";
+    const baixar = document.createElement("a");
+    baixar.className = "btn-link-inline";
+    baixar.href = `${url}?baixar=1`;
+    baixar.textContent = "Baixar";
+    acoes.appendChild(baixar);
+    if (a.pode_remover) {
+      const remover = document.createElement("button");
+      remover.type = "button";
+      remover.className = "btn-link-inline";
+      remover.textContent = "Remover";
+      remover.addEventListener("click", () => {
+        if (!confirm(`Remover o anexo "${a.nome_arquivo}"?`)) return;
+        flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/anexos/${a.id}`, "DELETE"));
+      });
+      acoes.appendChild(remover);
+    }
+    card.append(previa, info, acoes);
+    lista.appendChild(card);
+  });
+}
+
+// Visualizador: imagem grande por cima do detalhe da flag, sem sair da página.
+// Fecha no Esc, no "Fechar" ou clicando fora da imagem.
+function abrirVisualizadorImagem(url, nome) {
+  const img = el("flag-imagem-grande");
+  img.src = url;
+  img.alt = nome || "";
+  el("flag-imagem-nome").textContent = nome || "";
+  el("flag-imagem-nome").title = nome || "";
+  el("flag-imagem-baixar").href = `${url}?baixar=1`;
+  el("flag-imagem-nova-aba").href = url;
+  el("overlay-flag-imagem").classList.remove("hidden");
+  el("flag-imagem-fechar").focus();
+}
+
+function fecharVisualizadorImagem() {
+  el("overlay-flag-imagem").classList.add("hidden");
+  el("flag-imagem-grande").removeAttribute("src");
+}
+
+el("flag-imagem-fechar").addEventListener("click", fecharVisualizadorImagem);
+el("overlay-flag-imagem").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget || e.target.classList.contains("visualizador-imagem")) fecharVisualizadorImagem();
+});
+el("overlay-flag-imagem").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.stopPropagation(); fecharVisualizadorImagem(); }
+});
+
+el("flag-anexar").addEventListener("click", () => el("flag-anexo-input").click());
+el("flag-anexo-input").addEventListener("change", async (e) => {
+  const arquivos = [...e.target.files];
+  e.target.value = "";
+  await flagEnviarAnexos(arquivos);
+});
+// Colar print (Ctrl+V) em qualquer lugar do detalhe. Colar texto num campo
+// continua normal: só age quando o que foi colado tem arquivo.
+el("overlay-flag").addEventListener("paste", (e) => {
+  if (el("overlay-flag").classList.contains("hidden")) return;
+  const arquivos = [...((e.clipboardData && e.clipboardData.files) || [])];
+  if (!arquivos.length) return;
+  if (!flagAtual || !flagAtual.aberta || !podeOperarFicha()) return;
+  e.preventDefault();
+  flagEnviarAnexos(arquivos);
+});
 el("flag-acomp-editar").addEventListener("click", async () => {
   try {
     await flagGarantirUsuarios();

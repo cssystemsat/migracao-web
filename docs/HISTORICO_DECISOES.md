@@ -3522,3 +3522,21 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
 - **Contato com comentário entra no Histórico → Detalhado como nota** (só
   leitura; muda pelo modal de contato).
 
+## 2026-12-15 — Anexos na flag (arquivo e imagem no Postgres)
+
+- **Pedido da usuária:** anexar arquivo e imagem ao problema da flag.
+- **Onde fica:** tabela própria `flag_anexos` (migração `d5a9e3b7c1f2`,
+  depois de `c4d8e2f6a1b3`), com a data URL base64 inteira, mesmo padrão de
+  `cliente_documentos`/`feed_post_imagens`. O detalhe da flag só traz
+  metadados; o arquivo sai por `GET /api/flags/anexos/<id>/arquivo`. Isso
+  substitui, para as flags, a decisão de 2026-09-29 de "só links até o
+  servidor próprio": o banco do Render já guarda os documentos da Ficha e
+  as imagens do Feed do mesmo jeito.
+- **Limites:** 5 MB por arquivo e 10 por flag, para não encher o Postgres do
+  Render. Vídeo e arquivo grande ficam para quando existir o servidor
+  próprio. Tipos em lista fechada (sem SVG/HTML, que poderiam rodar script
+  ao abrir), servidos com `X-Content-Type-Options: nosniff`.
+- **Regras:** só flag aberta; remover só quem enviou ou adm; sem anexo no
+  formulário de abertura (escolha da usuária).
+- **Deploy:** aplicar a `d5a9e3b7c1f2` em produção **antes** do código. O
+  código novo sem a tabela quebra o `GET /api/flags/<id>`.

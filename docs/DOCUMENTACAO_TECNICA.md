@@ -98,7 +98,7 @@
   referências soltas (string), não FK de verdade — FK real só existe dentro
   do próprio banco relacional.
 - Arquivo anexado (foto de perfil, documentos do cliente) fica em base64 numa
-  **tabela própria** (`usuario_foto`, `cliente_documentos`, `feed_post_imagens`), nunca como coluna
+  **tabela própria** (`usuario_foto`, `cliente_documentos`, `feed_post_imagens`, `flag_anexos`), nunca como coluna
   na tabela principal (`usuarios`, `clientes`) — assim listar/buscar o
   registro principal não carrega o blob, só quem busca o anexo em si paga
   esse custo. FK de verdade (`ON DELETE CASCADE`) liga o anexo ao registro
