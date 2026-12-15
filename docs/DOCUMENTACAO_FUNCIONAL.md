@@ -1954,9 +1954,13 @@ gravava a data do último contato na planilha (colunas K/L).
   planilha antiga contam como Ligação / Falei.
 - **Data do registro:** de hoje até 7 dias atrás; nunca futura (validado
   também no servidor).
-- **Fora da Timeline e do Histórico da Ficha.** Não usa a tag "Contato
-  ativo" dos acontecimentos. Na Ficha, aparece só o botão e o popover
-  "Últimos contatos".
+- **Fora da Timeline.** Não usa a tag "Contato ativo" dos acontecimentos.
+  Na Ficha aparece o botão e o popover "Últimos contatos" e, **desde
+  15/12/2026, o contato com comentário (nota) entra no Histórico →
+  Detalhado e no painel de Anotações como nota** (setor = área de quem
+  registrou; selo "Contato · canal · resultado"; vale também "Sem
+  resposta"). Ali é só leitura: editar/excluir/transformar não aparecem —
+  muda pelo modal de contato. Contato sem comentário continua fora.
 - **Só clientes ativos** (cliente com churn sai do controle).
 - **Grupo:** Implantação enquanto a implantação não foi concluída; senão a
   fase de vida (Onboarding/Ongoing).
@@ -2025,18 +2029,18 @@ gravava a data do último contato na planilha (colunas K/L).
     cabeçalho fica marcado. Ordenando por outra coluna, nenhum botão do
     switch fica marcado e o painel continua em Urgência. A ordem fica no
     navegador (mesma chave de antes; a escolha antiga continua valendo).
-  - **Filtros (valem só para a tabela, ficam dentro dela):** Buscar
-    (nome/IdCentral) e Status ("Precisam de contato" = amarelo, vermelho e
-    vermelho escuro) na barra acima da tabela, com a contagem "X de Y
-    clientes ativos" e a linha de filtros ativos; **Responsável** e
-    **Grupo** no funil do cabeçalho da coluna, com vários valores (caixas
-    com a contagem, Limpar e Aplicar). Responsável padrão = usuário logado,
-    se ele tem carteira (o funil já abre marcado); "ver fila completa" do
-    painel e o clique na Supervisão chegam com os filtros aplicados.
-  - **Adiados (N):** conta os adiados com os filtros atuais. Com mais de um
-    responsável marcado, a lista do link traz só os desses responsáveis.
-- **Aba Supervisão** (na página Contatos; admin, cargo Supervisor/Gestor ou
-  quem supervisiona alguma fase):
+  - **Filtros (modelo antigo desde 15/12/2026 — o funil por coluna saiu,
+    a pedido):** barra acima da tabela com Buscar (nome/IdCentral),
+    Responsável (inclui "Sem responsável"), Grupo e Status ("Precisam de
+    contato" = amarelo, vermelho e vermelho escuro), um valor por campo
+    ("Todos" = sem filtro). Responsável padrão = usuário logado, se ele tem
+    carteira; "ver fila completa" do painel e o clique na Cobertura de Base
+    chegam com os filtros aplicados. A tabela segue o padrão visual das
+    tabelas (cabeçalho 44px, moldura, ordenação).
+  - **Adiados (N):** conta os adiados com os filtros atuais; a lista do
+    link traz só os do responsável escolhido.
+- **Aba Cobertura de Base** (na página Contatos; antes "Supervisão", só
+  para admin/supervisor — desde 15/12/2026 aparece para todos os usuários):
   - uma tabela por grupo (tabela padrão, só visual, sem ordenação):
     Responsável | Carteira | % em dia | Contatados na semana | % semana |
     % mês | Meta, com linha TOTAL;

@@ -435,7 +435,7 @@ def listar_comentarios_cliente(cliente_id):
         return jsonify(ok=False, error="Cliente não encontrado."), 404
     comentarios = cliente_eventos_sql.listar_comentarios(cliente_id)
     for c in comentarios:
-        c["pode_excluir"] = _comentario_cliente_pode_excluir(c["autor_id"])
+        c["pode_excluir"] = c.get("origem") != "contato" and _comentario_cliente_pode_excluir(c["autor_id"])
     return jsonify(ok=True, comentarios=comentarios)
 
 

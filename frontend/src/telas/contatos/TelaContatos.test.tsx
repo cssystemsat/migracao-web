@@ -51,8 +51,7 @@ const LISTA = () => [
   cliente("Delta", ["Ana", "Caio"], 15, 10),
 ];
 const nomes = () => screen.getAllByRole("row").slice(1).map((l) => l.querySelector(".contatos-link")?.textContent);
-const funil = (coluna: string) => screen.getByRole("button", { name: `Filtrar ${coluna}` });
-const painelFunil = (coluna: string) => screen.getByRole("dialog", { name: `Filtrar ${coluna}` });
+const filtro = (rotulo: string) => screen.getByRole("combobox", { name: rotulo });
 const switchModo = (nome: string) => within(screen.getByRole("group", { name: "Ordenar por" })).getByRole("button", { name: nome });
 
 describe("TelaContatos", () => {
@@ -61,46 +60,36 @@ describe("TelaContatos", () => {
     proximoId = 1;
   });
 
-  it("padrão: responsável = usuário logado (funil já marcado) e ordem por urgência", async () => {
+  it("padrão: responsável = usuário logado (já selecionado) e ordem por urgência", async () => {
     simular(LISTA());
     render(<TelaContatos />);
     await screen.findByText("Alfa");
     expect(nomes()).toEqual(["Beta", "Alfa", "Delta"]);
-    expect(screen.getByText("3 de 4 clientes ativos · da maior para a menor urgência")).toHaveAttribute("aria-live", "polite");
     expect(switchModo("Urgência")).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("columnheader", { name: /^Urgência/ })).toHaveAttribute("aria-sort", "descending");
     expect(screen.getByText("fator Beta")).toBeInTheDocument();
-    expect(funil("Responsáveis")).toHaveClass("ativo");
-    expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Responsável: Ana");
-    fireEvent.click(funil("Responsáveis"));
-    expect(within(painelFunil("Responsáveis")).getByRole("checkbox", { name: /^Ana/ })).toBeChecked();
-    expect(within(painelFunil("Responsáveis")).getByRole("checkbox", { name: /^Bia/ })).not.toBeChecked();
+    expect(filtro("Responsável")).toHaveValue("Ana");
+    expect(screen.queryByRole("button", { name: /^Filtrar / })).not.toBeInTheDocument();
   });
 
-  it("funil aceita vários responsáveis; Limpar filtros mostra todos", async () => {
+  it("barra de filtros (modelo antigo): Responsável troca a lista; Todos mostra todos", async () => {
     simular(LISTA());
     render(<TelaContatos />);
     await screen.findByText("Alfa");
-    fireEvent.click(funil("Responsáveis"));
-    fireEvent.click(within(painelFunil("Responsáveis")).getByRole("checkbox", { name: /^Bia/ }));
-    fireEvent.click(within(painelFunil("Responsáveis")).getByRole("button", { name: "Aplicar" }));
-    expect(nomes()).toEqual(["Beta", "Gama", "Alfa", "Delta"]);
-    expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Responsável: Ana, Bia");
-    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(funil("Responsáveis")).not.toHaveClass("ativo");
+    fireEvent.change(filtro("Responsável"), { target: { value: "Bia" } });
+    expect(nomes()).toEqual(["Gama"]);
+    fireEvent.change(filtro("Responsável"), { target: { value: "" } });
     expect(nomes()).toHaveLength(4);
   });
 
-  it("filtros iniciais do painel; Busca e Status ficam na barra da tabela", async () => {
+  it("filtros iniciais do painel; Busca e Status na barra", async () => {
     simular(LISTA());
     render(<TelaContatos filtrosIniciais={{ responsavel: "", status: "atrasados" }} />);
     await screen.findByText("Gama");
     expect(nomes()).toEqual(["Beta", "Gama", "Delta"]);
-    const barra = document.querySelector(".tabela-ferramentas")!;
-    expect(within(barra as HTMLElement).getByRole("combobox")).toHaveValue("atrasados");
-    fireEvent.change(within(barra as HTMLElement).getByRole("searchbox"), { target: { value: "id-3" } });
+    expect(filtro("Status")).toHaveValue("atrasados");
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "id-3" } });
     expect(nomes()).toEqual(["Gama"]);
-    expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Status: Precisam de contato");
   });
 
   it("switch Tempo = ordem atraso-desc sem coluna; cabeçalho Dias ordena pelos dias e desmarca o switch", async () => {
@@ -121,7 +110,6 @@ describe("TelaContatos", () => {
     expect(localStorage.getItem("contatosOrdem")).toBe("dias-desc");
     expect(switchModo("Tempo")).toHaveAttribute("aria-pressed", "false");
     expect(switchModo("Urgência")).toHaveAttribute("aria-pressed", "false");
-    expect(screen.getByText("4 de 4 clientes ativos")).toBeInTheDocument();
   });
 
   it("aceita o valor antigo do localStorage (tempo = atraso-desc)", async () => {
@@ -147,28 +135,22 @@ describe("TelaContatos", () => {
     delete window.irParaFicha;
   });
 
-  it("Adiados com vários responsáveis: busca todos e filtra pelos marcados", async () => {
+  it("Adiados: com um responsável, só os dele", async () => {
     const ate = { id: 1, ate: "2026-12-20", motivo: "férias", usuario_nome: "Ana", criado_em: null };
     const fetch = simular([...LISTA(), cliente("Adiado Ana", ["Ana"], 3, 1, { adiamento: ate }),
       cliente("Adiado Caio", ["Caio"], 3, 1, { adiamento: ate }), cliente("Adiado Bia", ["Bia"], 3, 1, { adiamento: ate })]);
     render(<TelaContatos />);
     await screen.findByText("Alfa");
-    fireEvent.click(funil("Responsáveis"));
-    fireEvent.click(within(painelFunil("Responsáveis")).getByRole("checkbox", { name: /^Caio/ }));
-    fireEvent.click(within(painelFunil("Responsáveis")).getByRole("button", { name: "Aplicar" }));
-    fireEvent.click(screen.getByRole("button", { name: "Adiados (2)" }));
-    const lista = await screen.findByRole("dialog", { name: "Clientes adiados" });
-    await within(lista).findByText("Adiado Ana");
-    expect(within(lista).getByText("Adiado Caio")).toBeInTheDocument();
-    expect(within(lista).queryByText("Adiado Bia")).not.toBeInTheDocument();
-    expect(fetch.mock.calls.map((c) => String(c[0]))).toContain("/api/contatos/adiados");
+    fireEvent.click(screen.getByRole("button", { name: "Adiados (1)" }));
+    await screen.findByRole("dialog", { name: "Clientes adiados" });
+    expect(fetch.mock.calls.map((c) => String(c[0])).some((u) => u.startsWith("/api/contatos/adiados"))).toBe(true);
   });
 
-  it("Supervisão: tabela por grupo com total; nome abre a Lista filtrada", async () => {
+  it("Cobertura de Base: tabela por grupo com total; nome abre a Lista filtrada", async () => {
     simular(LISTA());
     render(<TelaContatos />);
     await screen.findByText("Alfa");
-    fireEvent.click(screen.getByRole("tab", { name: "Supervisão" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Cobertura de Base" }));
     const secao = (await screen.findByRole("heading", { name: "Ongoing", level: 3 })).closest("section")!;
     const total = secao.querySelector("tr.total")!;
     expect(total).toHaveTextContent("TOTAL");
@@ -178,7 +160,7 @@ describe("TelaContatos", () => {
     fireEvent.click(within(secao).getByRole("button", { name: "Bia" }));
     expect(await screen.findByText("Gama")).toBeInTheDocument();
     expect(nomes()).toEqual(["Gama"]);
-    expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Responsável: Bia");
-    expect(screen.getByRole("group", { name: "Filtros ativos" })).toHaveTextContent("Grupo: Ongoing");
+    expect(filtro("Responsável")).toHaveValue("Bia");
+    expect(filtro("Grupo")).toHaveValue("ongoing");
   });
 });

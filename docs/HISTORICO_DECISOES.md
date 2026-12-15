@@ -3489,3 +3489,21 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
   visualização; o servidor aceitava.
 - Ordem de deploy: migrações `c3a7e5d1f9b2` e `d5b9f2a7c3e1` em produção
   **antes** do código.
+
+## 2026-12-15 — Contatos: botão em React, Cobertura de Base para todos, filtros antigos
+
+- **Botão de contato migrou para React** (`BotaoContato.tsx`), revendo a
+  decisão de mantê-lo em JS comum "porque as telas antigas também usam":
+  só a Ficha usava em JS, e ela já monta outras ilhas React (Visão geral,
+  Evolução, tags do Radar). A Ficha passou a usar a ponte
+  `window.montarBotaoContato`; `criarBotaoContato` foi apagado. Uma
+  implementação só continua valendo.
+- **Aba Supervisão → "Cobertura de Base", visível para todos** (pedido da
+  usuária); `/api/contatos/cobertura` deixou de exigir supervisor/admin.
+  Abas no padrão da Ficha (`.ficha-subabas-navegador`).
+- **Filtros da Lista de Contatos voltaram ao modelo antigo** (barra acima
+  da tabela, um valor por campo): a usuária não gostou do funil por
+  coluna. Sem a linha "X de Y clientes ativos" em cima da tabela.
+- **Contato com comentário entra no Histórico → Detalhado como nota** (só
+  leitura; muda pelo modal de contato).
+

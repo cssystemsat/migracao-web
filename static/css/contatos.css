@@ -165,7 +165,6 @@
 .config-contatos-campo small { color: var(--cinza-500); }
 
 /* Página Contatos (React) */
-.contatos-abas { display: flex; gap: var(--esp-2); margin-bottom: var(--esp-4); }
 .contatos-link { padding: 0; border: none; background: none; color: var(--cinza-900); text-align: left; font-weight: 500; }
 .contatos-link:hover { text-decoration: underline; }
 .contatos-sub { display: block; color: var(--cinza-500); font-size: 12px; }
@@ -250,3 +249,5 @@ table.contatos-lista .contatos-col-contato { width: 1%; }
 .config-health-grupo { margin: 0; padding: var(--esp-3) var(--esp-4); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg); }
 .config-health-grupo legend { padding: 0 var(--esp-1); font-weight: 600; font-size: 13px; }
 .config-health-grupo .config-contatos-form { margin: var(--esp-2) 0 0; }
+.contato-modal-campos { display: contents; }
+.ficha-header-contato { display: contents; }

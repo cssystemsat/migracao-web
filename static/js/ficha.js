@@ -332,10 +332,19 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
     const acoes = document.createElement("div");
     acoes.className = "ficha-header-acoes";
     acoes.appendChild(construirFichaEngrenagem(implantacao, migracao));
-    // Botão de contato ativo (2026-12-07, static/js/contatos.js): só cliente
-    // ativo; o popover de últimos contatos é tudo que vai pra Ficha.
+    // Botão de contato ativo (só cliente ativo): componente React
+    // (frontend/src/telas/contatos/BotaoContato.tsx) montado pela ponte.
     if (implantacao && implantacao.id && !clienteCancelado(implantacao)) {
-      acoes.appendChild(criarBotaoContato({ cliente_id: implantacao.id }, { variante: "completo" }));
+      const vagaContato = document.createElement("span");
+      vagaContato.className = "ficha-header-contato";
+      acoes.appendChild(vagaContato);
+      quandoIlhasReactProntas(() => window.montarBotaoContato?.(vagaContato, {
+        clienteId: implantacao.id,
+        variante: "completo",
+        // Contato com comentário entra como nota no Detalhado/painel.
+        aoMudar: () => obterFichaComentarios(implantacao.id, true)
+          .then(() => fichaNotasMudaram(implantacao.id)).catch(() => {}),
+      }));
     }
     if (implantacao && painelNotasHabilitado()) acoes.appendChild(construirBotaoNotasCabecalho(implantacao));
     if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral, implantacao));

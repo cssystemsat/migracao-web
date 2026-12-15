@@ -59,6 +59,26 @@ class ClienteComentariosTest(unittest.TestCase):
         self.assertEqual([c["texto"] for c in lista], ["Ligar amanhã"])
         self.assertTrue(lista[0]["pode_excluir"])
 
+    def test_contato_com_comentario_entra_como_nota(self):
+        from datetime import date
+        from models import ContatoAtivo
+        with self.SessionLocal() as sessao:
+            sessao.add(ContatoAtivo(cliente_id=self.cliente_id, data=date(2026, 12, 10), usuario_nome="Bia",
+                                    nota=" Pediu retorno ", canal="whatsapp", resultado="sem_resposta"))
+            sessao.add(ContatoAtivo(cliente_id=self.cliente_id, data=date(2026, 12, 11), usuario_nome="Bia", nota=""))
+            sessao.commit()
+        self._login(perfil="adm")
+        lista = self.client.get(f"/api/clientes/{self.cliente_id}/comentarios").get_json()["comentarios"]
+        self.assertEqual(len(lista), 1)
+        nota = lista[0]
+        self.assertEqual(nota["origem"], "contato")
+        self.assertEqual(nota["texto"], "Pediu retorno")
+        self.assertEqual(nota["contato_canal"], "WhatsApp")
+        self.assertEqual(nota["contato_resultado"], "Sem resposta")
+        self.assertFalse(nota["pode_excluir"])
+        # Data retroativa: meio-dia de Brasília do dia do contato.
+        self.assertEqual(nota["criado_em"], "2026-12-10T15:00:00+00:00")
+
     def test_texto_vazio_e_perfil_visualizacao_sao_barrados(self):
         self._login()
         r = self.client.post(f"/api/clientes/{self.cliente_id}/comentarios", json={"texto": "   "})

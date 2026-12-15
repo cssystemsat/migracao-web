@@ -8,6 +8,7 @@
 // evento "ilhas-react-prontas" quando as funções já existem.
 
 import type { OpcoesEvolucao } from "./telas/evolucao-ficha/SecaoEvolucao.montar";
+import type { OpcoesBotaoContato } from "./telas/contatos/BotaoContato.montar";
 import type { PropsVisaoGeral } from "./telas/visao-geral/tipos";
 import type { OpcoesCentral } from "./tarefas/CentralTarefas";
 import type { OpcoesModalTarefa } from "./tarefas/modais";
@@ -34,6 +35,7 @@ declare global {
     montarTelaMeuPainel?: MontarTela;
     montarTelaFeed?: MontarTela;
     montarPainelContatos?: MontarTela;
+    montarBotaoContato?: (container: Element, opcoes: OpcoesBotaoContato) => Promise<void>;
     montarPainelUrsQueda?: MontarTela;
     montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
     montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
@@ -73,6 +75,13 @@ window.montarTelaMeuPainel = async (container) => {
 window.montarTelaFeed = async (container) => {
   const { montarFeed } = await import("./telas/feed/TelaFeed.montar");
   montarFeed(container);
+};
+
+// Botão de contato no cabeçalho da Ficha (static/js/ficha.js) — o mesmo
+// componente das telas React.
+window.montarBotaoContato = async (container, opcoes) => {
+  const { montarBotaoContato } = await import("./telas/contatos/BotaoContato.montar");
+  montarBotaoContato(container, opcoes);
 };
 
 // Painel da coluna lateral do Dashboard inicial (static/js/dashboard.js).

@@ -1,12 +1,13 @@
 """Acesso SQL a ClienteEvento (timeline por setor da Ficha) e
 ClienteComentario (comentários do Histórico → Detalhado)."""
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 
 from db_sql import obter_sessao
-from models import Cliente, ClienteComentario, ClienteEvento, Usuario
+from models import Cliente, ClienteComentario, ClienteEvento, ContatoAtivo, Usuario
 
 
 # origem_tipo dos acontecimentos criados pelos avisos do Radar (radar_sql.py).
@@ -60,11 +61,52 @@ def listar_comentarios(cliente_id):
             .order_by(ClienteComentario.criado_em)
             .all()
         )
+        # Contato ativo com comentário entra como nota (2026-12-15). Só
+        # leitura aqui: editar/excluir continua no modal de contato.
+        contatos = (
+            sessao.query(ContatoAtivo)
+            .filter(ContatoAtivo.cliente_id == cliente_id, ContatoAtivo.nota != "")
+            .all()
+        )
+        contatos = [c for c in contatos if (c.nota or "").strip()]
         ids_autores = {c.autor_id for c in comentarios if c.autor_id}
+        ids_autores |= {c.usuario_id for c in contatos if c.usuario_id}
         areas = dict(
             sessao.query(Usuario.id, Usuario.area).filter(Usuario.id.in_(ids_autores)).all()
         ) if ids_autores else {}
-        return [_comentario_para_dict(c, areas.get(c.autor_id)) for c in comentarios]
+        itens = [_comentario_para_dict(c, areas.get(c.autor_id)) for c in comentarios]
+        itens += [_contato_como_nota(c, areas.get(c.usuario_id)) for c in contatos]
+        return sorted(itens, key=lambda i: i["criado_em"] or "")
+
+
+_ROTULO_CANAL_CONTATO = {"ligacao": "Ligação", "whatsapp": "WhatsApp", "email": "E-mail", "reuniao": "Reunião"}
+_ROTULO_RESULTADO_CONTATO = {"falei": "Falei com o cliente", "sem_resposta": "Sem resposta"}
+_FUSO_LOCAL = ZoneInfo("America/Sao_Paulo")
+
+
+def _contato_como_nota(c, autor_area=None):
+    """Contato ativo no formato de nota (origem "contato"). Hora = quando foi
+    gravado; se a data do contato é retroativa, fica no meio-dia do dia do
+    contato (pra cair no dia certo do histórico)."""
+    criado = c.criado_em
+    if criado is not None and criado.tzinfo is None:
+        criado = criado.replace(tzinfo=timezone.utc)
+    if criado is None or criado.astimezone(_FUSO_LOCAL).date() != c.data:
+        criado = datetime.combine(c.data, time(12, 0), tzinfo=_FUSO_LOCAL)
+    return {
+        "id": f"contato-{c.id}",
+        "origem": "contato",
+        "texto": c.nota.strip(),
+        "contato_canal": _ROTULO_CANAL_CONTATO.get(c.canal or "ligacao", c.canal or ""),
+        "contato_resultado": _ROTULO_RESULTADO_CONTATO.get(c.resultado or "falei", c.resultado or ""),
+        "autor_id": c.usuario_id,
+        "autor_nome": c.usuario_nome or "",
+        "criado_em": criado.astimezone(timezone.utc).isoformat(),
+        "autor_area": autor_area,
+        "evento_id": None,
+        "editado_em": None,
+        "editado_por": "",
+    }
 
 
 def criar_comentario(cliente_id, texto, autor_id, autor_nome):

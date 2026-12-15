@@ -8,12 +8,15 @@ import { createPortal } from "react-dom";
 
 const pilha: string[] = [];
 
-export function Modal({ titulo, aoFechar, rodape, estreito, className, focarCampo = true, children }: {
+export function Modal({ titulo, aoFechar, rodape, estreito, className, classeOverlay, classeCorpo, focarCampo = true, children }: {
   titulo: ReactNode;
   aoFechar: () => void;
   rodape?: ReactNode;
   estreito?: boolean;
   className?: string;
+  // Classes extras do fundo (.overlay) e do corpo (.modal-body).
+  classeOverlay?: string;
+  classeCorpo?: string;
   // false: abre com foco no próprio modal (ex.: Detalhes da tarefa, para o
   // campo de comentário no fim não puxar a rolagem para baixo).
   focarCampo?: boolean;
@@ -46,7 +49,7 @@ export function Modal({ titulo, aoFechar, rodape, estreito, className, focarCamp
   }, [id]);
 
   return createPortal(
-    <div className="overlay">
+    <div className={["overlay", classeOverlay].filter(Boolean).join(" ")}>
       <div ref={caixa} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`}
         className={["modal", estreito && "modal-estreito", className].filter(Boolean).join(" ")}>
         <div className="modal-header">
@@ -55,7 +58,7 @@ export function Modal({ titulo, aoFechar, rodape, estreito, className, focarCamp
             <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
-        <div className="modal-body">{children}</div>
+        <div className={["modal-body", classeCorpo].filter(Boolean).join(" ")}>{children}</div>
         {rodape != null ? <div className="modal-rodape">{rodape}</div> : null}
       </div>
     </div>,

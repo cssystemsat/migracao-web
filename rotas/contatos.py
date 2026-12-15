@@ -174,8 +174,6 @@ def cancelar_adiamento_contato(cliente_id):
 
 @bp.route("/api/contatos/cobertura", methods=["GET"])
 def cobertura_contatos():
-    if not contatos_sql.pode_supervisionar(session.get("app_usuario_id"), session.get("app_usuario_perfil")):
-        return jsonify(ok=False, error="Apenas supervisores e administradores."), 403
     semana = _data_param("semana")
     if semana is False:
         return jsonify(ok=False, error="Semana inválida (use AAAA-MM-DD)."), 400

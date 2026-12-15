@@ -1731,7 +1731,16 @@ function construirFichaComentarioItem(c, aoExcluir, aoRegistrar, aoEditar) {
   texto.className = "ficha-comentario-texto";
   texto.textContent = c.texto;
 
-  const podeRegistrar = !!aoRegistrar && podeOperarFicha();
+  // Contato ativo com comentário (origem "contato"): aparece como nota, mas
+  // sem ações — edita/exclui pelo modal de contato.
+  const ehContato = c.origem === "contato";
+  if (ehContato) {
+    const selo = document.createElement("span");
+    selo.className = "ficha-chat-mensagem-editado";
+    selo.textContent = ["Contato", c.contato_canal, c.contato_resultado].filter(Boolean).join(" · ");
+    topo.appendChild(selo);
+  }
+  const podeRegistrar = !ehContato && !!aoRegistrar && podeOperarFicha();
   const podeExcluir = !!(c.pode_excluir && aoExcluir);
   const podeEditar = !!(c.pode_excluir && aoEditar && podeOperarFicha());
   if (podeRegistrar || podeExcluir || podeEditar) {

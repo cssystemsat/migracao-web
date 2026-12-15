@@ -1670,7 +1670,7 @@ de variável (hover, selos).
 
 - **Código:** `contatos_sql.py` (todas as regras: grupo, carteira, prazo,
   status, métricas, foto da semana, importação), `rotas/contatos.py`,
-  `static/js/contatos.js` (botão único, Configurações) +
+  `static/js/contatos.js` (só Configurações) +
   `static/css/contatos.css`, tela React `frontend/src/telas/contatos/`
   (`window.montarTelaContatos`, container `#contatos-raiz`, rota
   `/crm/contatos`, tela `contatos-crm` no roteador). Filtros iniciais da tela
@@ -1694,14 +1694,15 @@ de variável (hover, selos).
   por fonte para a lista toda: flags abertas, URs da janela) +
   `urgencia_cliente`; cada item de `_montar_itens` leva `urgencia` e
   `adiamento`. Ordem: `contatos_sql.ordenar(itens, "tempo"|"urgencia")`.
-- **Ponte antigo → React:** `window.criarBotaoContato(estado, { aoMudar, variante })`
-  devolve o elemento do botão; o React o monta por `ref`
-  (`BotaoContato.tsx`). O modal "Registrar contato" é montado pelo próprio
-  `contatos.js` com as classes do modal padrão (`.overlay/.modal/...
-  .modal-rodape`); ao abrir, busca `GET /api/clientes/<id>/contatos?limite=1`
-  para saber `meu_contato_hoje`/`outros_hoje` do usuário logado (os itens
-  da lista não trazem isso). Último canal usado: localStorage
-  `contatoUltimoCanal:<usuario_id>`.
+- **Botão de contato (React desde 2026-12-15):** componente único
+  `frontend/src/telas/contatos/BotaoContato.tsx` (botão, modal "Registrar
+  contato" no `Modal` padrão e popover "Últimos contatos"); regras puras em
+  `botaoContatoDados.ts`. As telas React usam direto; a Ficha (JS comum)
+  usa a ponte `window.montarBotaoContato(container, { clienteId, variante,
+  aoMudar })` (`BotaoContato.montar.tsx`, desmonta o container anterior).
+  Ao abrir, o modal busca `GET /api/clientes/<id>/contatos?limite=1` para
+  saber `meu_contato_hoje`/`outros_hoje` (os itens da lista não trazem
+  isso). Último canal usado: localStorage `contatoUltimoCanal:<usuario_id>`.
 - **Só "falei" conta:** `contatos_sql.FALEI` entra em `_ultimos_contatos`
   (último por cliente; com várias linhas no mesmo dia vale o maior id),
   `_contatados_entre` (clientes distintos) e `estado_do_cliente`; tudo o
