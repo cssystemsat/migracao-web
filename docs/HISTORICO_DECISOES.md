@@ -6,6 +6,17 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Progresso pela planilha: uma por vez, numa fila (2026-12-15)
+
+Incidente: depois da importação do histórico, o Controle de Migração fazia o
+Render matar o processo (falta de memória) a cada abertura — uma thread por
+migração ativa com link, todas lendo o Google Sheets ao mesmo tempo, e as
+planilhas sem a aba "Migração" eram relidas a cada abertura.
+
+- `_percentual_migracao_para_lista` (rotas/migracao.py) põe a leitura numa
+  fila com UM trabalhador. Não voltar para thread por migração.
+- Leitura que falhou só é tentada de novo depois de 5 minutos.
+
 ## Histórico de migrações importado; empresas fora do CRM (2026-12-15)
 
 Decisão da usuária: **importar o histórico de migrações de uma planilha
