@@ -373,6 +373,7 @@
 /* Versão do sistema (2026-12-15, versao.py): rodapé do menu, canto inferior
    esquerdo. margin-top:auto empurra pro fim da coluna do menu. */
 .sidebar-versao {
+  order: 99; /* #sidebar-raiz usa order: 2; sem isso a versão ia pra cima dos menus */
   margin-top: auto;
   padding: 12px 16px;
   font-size: 0.72rem;
