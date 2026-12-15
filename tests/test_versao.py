@@ -1,5 +1,7 @@
 """Versão do sistema pela quantidade de commits (versao.py, 2026-12-15)."""
 import os
+import threading
+import time
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -64,19 +66,51 @@ class MontarVersaoTest(unittest.TestCase):
             self.assertIsNone(versao._contar_commits())
         abrir.assert_not_called()
 
-    def test_sem_versao_tenta_de_novo_depois(self):
-        with patch.object(versao, "_contar_commits", side_effect=[None, 200]) as contar, \
-                patch.object(versao.time, "monotonic", side_effect=[1000.0, 1100.0, 1700.0, 1700.0]):
+    def _esperar_contagem(self):
+        for _ in range(200):
+            with versao._cache_lock:
+                if not versao._cache["contando"]:
+                    return
+            threading.Event().wait(0.01)
+        self.fail("contagem não terminou")
+
+    def test_pagina_nao_espera_a_contagem(self):
+        """Incidente 2026-12-15: a contagem travou no Render e o login parou.
+        versao_atual devolve na hora, mesmo com a contagem presa."""
+        liberar = threading.Event()
+
+        def contagem_presa():
+            liberar.wait(5)
+            return 150
+
+        with patch.object(versao, "_contar_commits", side_effect=contagem_presa):
+            inicio = time.monotonic()
             self.assertEqual(versao.versao_atual(), "")
-            self.assertEqual(versao.versao_atual(), "")  # 100 s depois: ainda não tenta
-            self.assertEqual(versao.versao_atual(), "1.2.2")  # 700 s depois: tenta e acha
+            self.assertEqual(versao.versao_atual(), "")  # não dispara outra contagem
+            self.assertLess(time.monotonic() - inicio, 0.5)
+            liberar.set()
+            self._esperar_contagem()
+            self.assertEqual(versao.versao_atual(), "1.1.51")
+
+    def test_sem_versao_tenta_de_novo_depois(self):
+        with patch.object(versao, "_contar_commits", side_effect=[None, 200]) as contar:
+            self.assertEqual(versao.versao_atual(), "")
+            self._esperar_contagem()
+            self.assertEqual(versao.versao_atual(), "")  # falhou agora há pouco: não tenta
+            with versao._cache_lock:
+                versao._cache["quando"] -= versao._TENTAR_DE_NOVO_SEG + 1
+            self.assertEqual(versao.versao_atual(), "")  # passou o prazo: tenta em segundo plano
+            self._esperar_contagem()
+            self.assertEqual(versao.versao_atual(), "1.2.2")
         self.assertEqual(contar.call_count, 2)
 
     def test_disponivel_nos_templates(self):
         import app
         from flask import render_template_string
-        versao.limpar_cache()
-        with patch.object(versao, "_contar_commits", return_value=150), app.app.test_request_context():
+        with patch.object(versao, "_contar_commits", return_value=150):
+            versao.versao_atual()
+            self._esperar_contagem()
+        with app.app.test_request_context():
             html = render_template_string("v{{ versao_sistema() }}")
         self.assertEqual(html, "v1.1.51")
 
