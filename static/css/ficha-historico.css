@@ -335,3 +335,11 @@
 .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link.ficha-chat-mensagem-tarefa-nome:hover,
 .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link.ficha-chat-mensagem-tarefa-nome:focus-visible { color: var(--azul); }
 .ficha-chat-mensagem-linha1 .ficha-chat-mensagem-titulo.ficha-chat-mensagem-tarefa-resumo { font-size: 0.8rem; font-weight: 400; color: var(--cinza-500); }
+
+/* Edição de nota no próprio balão (2026-12-15) */
+.ficha-comentario-edicao { display: flex; flex-direction: column; gap: var(--esp-2); margin-top: var(--esp-1); }
+.ficha-comentario-edicao textarea { width: 100%; min-height: 64px; resize: vertical; padding: var(--esp-2); border: 1px solid var(--cinza-300); border-radius: 8px; background: var(--painel); color: var(--cinza-900); font: inherit; font-size: 0.86rem; }
+.ficha-comentario-edicao-acoes { display: flex; justify-content: flex-end; gap: var(--esp-2); }
+.ficha-comentario-topo .ficha-chat-mensagem-editado { font-size: 0.7rem; }
+.ficha-chat-mensagem-veio-nota { cursor: help; }
+.ficha-chat-mensagem-data + .ficha-chat-mensagem-voltar-nota, .ficha-chat-mensagem-editar + .ficha-chat-mensagem-voltar-nota { margin-left: 0; }

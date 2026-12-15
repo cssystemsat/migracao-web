@@ -446,6 +446,54 @@ def excluir_comentario_cliente(cliente_id, comentario_id):
     return jsonify(ok=True)
 
 
+@bp.route("/api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>", methods=["PUT"])
+@requer_operador
+def editar_comentario_cliente(cliente_id, comentario_id):
+    comentario = cliente_eventos_sql.buscar_comentario(cliente_id, comentario_id)
+    if not comentario:
+        return jsonify(ok=False, error="Nota não encontrada."), 404
+    if not _comentario_cliente_pode_excluir(comentario["autor_id"]):
+        return jsonify(ok=False, error="Só quem escreveu (ou um admin) pode editar."), 403
+    data = request.get_json(force=True) or {}
+    texto = str(data.get("texto", "")).strip()
+    if not texto or len(texto) > COMENTARIO_CLIENTE_MAX:
+        return jsonify(ok=False, error=f"Escreva a nota (até {COMENTARIO_CLIENTE_MAX} caracteres)."), 400
+    editado = cliente_eventos_sql.editar_comentario(
+        cliente_id, comentario_id, texto, session.get("app_usuario_nome", "") or "Usuário",
+    )
+    editado["pode_excluir"] = True
+    return jsonify(ok=True, comentario=editado)
+
+
+@bp.route("/api/clientes/<int:cliente_id>/comentarios/<int:comentario_id>/transformar", methods=["POST"])
+@requer_operador
+def transformar_comentario_cliente(cliente_id, comentario_id):
+    """Nota -> acontecimento sem duplicar: o evento é criado e a nota fica
+    ligada a ele (some da lista de notas), na mesma transação."""
+    data = request.get_json(force=True) or {}
+    dados = _dados_implantacao_evento(data)
+    if dados is None:
+        return jsonify(ok=False, error="Informe o setor e o título."), 400
+    try:
+        evento = cliente_eventos_sql.transformar_comentario(cliente_id, comentario_id, dados)
+    except cliente_eventos_sql.NotaJaTransformada:
+        return jsonify(ok=False, error="Esta nota já virou acontecimento."), 409
+    if evento is None:
+        return jsonify(ok=False, error="Nota não encontrada."), 404
+    cliente_eventos_sql.recalcular_ultima_acao(cliente_id)
+    return jsonify(ok=True, evento=evento)
+
+
+@bp.route("/api/clientes/<int:cliente_id>/eventos/<int:evento_id>/voltar-nota", methods=["POST"])
+@requer_operador
+def voltar_evento_a_nota_cliente(cliente_id, evento_id):
+    nota = cliente_eventos_sql.voltar_evento_a_nota(cliente_id, evento_id)
+    if nota is None:
+        return jsonify(ok=False, error="Acontecimento não encontrado ou não veio de uma nota."), 404
+    nota["pode_excluir"] = _comentario_cliente_pode_excluir(nota["autor_id"])
+    return jsonify(ok=True, comentario=nota)
+
+
 _CAMPOS_CHAMADO_RESUMO = (
     "id", "ticketNumber", "title", "description", "status", "priority", "category", "createdAt", "updatedAt",
 )

@@ -1,8 +1,9 @@
 """Acesso SQL a ClienteEvento (timeline por setor da Ficha) e
 ClienteComentario (comentários do Histórico → Detalhado)."""
-from datetime import timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import or_
+from sqlalchemy.exc import IntegrityError
 
 from db_sql import obter_sessao
 from models import Cliente, ClienteComentario, ClienteEvento, Usuario
@@ -15,22 +16,30 @@ ORIGEM_RADAR = "radar_evento"
 # --- Comentários (Histórico → Detalhado; não entram na Timeline) ---
 
 
+def _iso_utc(valor):
+    if valor is None:
+        return None
+    if valor.tzinfo is None:
+        # Coluna sem fuso devolve naive — o valor gravado é UTC (_agora);
+        # explicita o offset pro navegador converter pro horário local.
+        valor = valor.replace(tzinfo=timezone.utc)
+    return valor.isoformat()
+
+
 def _comentario_para_dict(c, autor_area=None):
     """`autor_area`: área ATUAL de quem escreveu (usuarios.area) — é o setor
     da nota nos chips do Histórico → Detalhado. None = autor sem área (ou
     removido): a nota só aparece em "Todos"."""
-    criado_em = c.criado_em
-    if criado_em.tzinfo is None:
-        # Coluna sem fuso devolve naive — o valor gravado é UTC (_agora);
-        # explicita o offset pro navegador converter pro horário local.
-        criado_em = criado_em.replace(tzinfo=timezone.utc)
     return {
         "id": c.id,
         "texto": c.texto,
         "autor_id": c.autor_id,
         "autor_nome": c.autor_nome,
-        "criado_em": criado_em.isoformat(),
+        "criado_em": _iso_utc(c.criado_em),
         "autor_area": autor_area,
+        "evento_id": c.evento_id,
+        "editado_em": _iso_utc(c.editado_em),
+        "editado_por": c.editado_por or "",
     }
 
 
@@ -46,6 +55,8 @@ def listar_comentarios(cliente_id):
         comentarios = (
             sessao.query(ClienteComentario)
             .filter(ClienteComentario.cliente_id == cliente_id)
+            # Nota transformada em acontecimento aparece como o acontecimento.
+            .filter(ClienteComentario.evento_id.is_(None))
             .order_by(ClienteComentario.criado_em)
             .all()
         )
@@ -72,6 +83,70 @@ def buscar_comentario(cliente_id, comentario_id):
         return _comentario_para_dict(c, _area_do_autor(sessao, c.autor_id))
 
 
+def editar_comentario(cliente_id, comentario_id, texto, editado_por):
+    """Troca o texto; marca editado_em/editado_por só se mudou."""
+    with obter_sessao() as sessao:
+        alvo = sessao.get(ClienteComentario, comentario_id)
+        if not alvo or alvo.cliente_id != cliente_id:
+            return None
+        if alvo.texto != texto:
+            alvo.texto = texto
+            alvo.editado_em = datetime.now(timezone.utc)
+            alvo.editado_por = editado_por
+        return _comentario_para_dict(alvo, _area_do_autor(sessao, alvo.autor_id))
+
+
+class NotaJaTransformada(Exception):
+    pass
+
+
+def transformar_comentario(cliente_id, comentario_id, dados):
+    """Cria o acontecimento e liga a nota a ele NA MESMA transação: se algo
+    falhar no meio, não sobra evento solto. Devolve o evento (dict), None se
+    a nota não existe neste cliente, ou levanta NotaJaTransformada (a nota já
+    tem evento — cobre o clique duplo; o UNIQUE de evento_id cobre a corrida)."""
+    try:
+        with obter_sessao() as sessao:
+            nota = sessao.get(ClienteComentario, comentario_id, with_for_update=True)
+            if not nota or nota.cliente_id != cliente_id:
+                return None
+            if nota.evento_id is not None:
+                raise NotaJaTransformada()
+            evento = ClienteEvento(cliente_id=cliente_id, **dados)
+            sessao.add(evento)
+            sessao.flush()
+            nota.evento_id = evento.id
+            sessao.flush()
+            return _evento_para_dict(evento, nota)
+    except IntegrityError:
+        raise NotaJaTransformada()
+
+
+def voltar_evento_a_nota(cliente_id, evento_id):
+    """Desfaz a transformação: a descrição do acontecimento (se preenchida)
+    vira o texto da nota, senão vale o texto original; remove o evento, solta
+    o vínculo e recalcula a última ação — tudo na mesma transação. Devolve a
+    nota (dict) ou None se o evento não existe/não veio de uma nota."""
+    with obter_sessao() as sessao:
+        evento = sessao.get(ClienteEvento, evento_id)
+        if not evento or evento.cliente_id != cliente_id:
+            return None
+        nota = sessao.query(ClienteComentario).filter(ClienteComentario.evento_id == evento_id).first()
+        if not nota:
+            return None
+        descricao = (evento.descricao or "").strip()
+        if descricao and descricao != nota.texto:
+            nota.texto = descricao
+            nota.editado_em = datetime.now(timezone.utc)
+            nota.editado_por = evento.editado_por or nota.editado_por or ""
+        nota.evento_id = None
+        sessao.flush()
+        sessao.delete(evento)
+        sessao.flush()
+        _recalcular_ultima_acao(sessao, cliente_id)
+        return _comentario_para_dict(nota, _area_do_autor(sessao, nota.autor_id))
+
+
 def excluir_comentario(cliente_id, comentario_id):
     with obter_sessao() as sessao:
         alvo = sessao.get(ClienteComentario, comentario_id)
@@ -81,8 +156,20 @@ def excluir_comentario(cliente_id, comentario_id):
         return True
 
 
-def _evento_para_dict(e):
+def _evento_para_dict(e, nota=None):
+    """`nota`: nota de origem (ClienteComentario) quando o acontecimento foi
+    transformado de uma nota — a tela mostra "veio de uma nota", oferece
+    "Voltar a ser nota" e ordena pela hora da nota dentro do dia."""
+    extra = {}
+    if nota is not None:
+        extra = {
+            "nota_id": nota.id,
+            "nota_autor_nome": nota.autor_nome,
+            "nota_autor_id": nota.autor_id,
+            "nota_criado_em": _iso_utc(nota.criado_em),
+        }
     return {
+        **extra,
         "id": e.id,
         "setor": e.setor,
         "titulo": e.titulo,
@@ -90,6 +177,8 @@ def _evento_para_dict(e):
         "data": e.data,
         "responsavel": e.responsavel,
         "tag": e.tag,
+        # Painel de Anotações esconde os avisos automáticos do Radar.
+        "origem_tipo": e.origem_tipo,
         "editado_em": e.editado_em.isoformat() if e.editado_em else None,
         "editado_por": e.editado_por or "",
     }
@@ -103,7 +192,14 @@ def cliente_existe(cliente_id):
 def listar_eventos(cliente_id):
     with obter_sessao() as sessao:
         eventos = sessao.query(ClienteEvento).filter(ClienteEvento.cliente_id == cliente_id).all()
-        return [_evento_para_dict(e) for e in eventos]
+        notas = {
+            n.evento_id: n
+            for n in sessao.query(ClienteComentario).filter(
+                ClienteComentario.cliente_id == cliente_id,
+                ClienteComentario.evento_id.isnot(None),
+            )
+        }
+        return [_evento_para_dict(e, notas.get(e.id)) for e in eventos]
 
 
 def criar_evento(cliente_id, dados):
@@ -211,10 +307,10 @@ def editar_evento(cliente_id, evento_id, dados, editado_por=None):
                 setattr(alvo, campo, valor)
                 mudou = True
         if mudou and editado_por is not None:
-            from datetime import datetime
             alvo.editado_em = datetime.now(timezone.utc)
             alvo.editado_por = editado_por
-        return _evento_para_dict(alvo)
+        nota = sessao.query(ClienteComentario).filter(ClienteComentario.evento_id == evento_id).first()
+        return _evento_para_dict(alvo, nota)
 
 
 def excluir_evento(cliente_id, evento_id):
@@ -222,6 +318,11 @@ def excluir_evento(cliente_id, evento_id):
         alvo = sessao.get(ClienteEvento, evento_id)
         if not alvo or alvo.cliente_id != cliente_id:
             return False
+        # Acontecimento que veio de nota: a nota reaparece (o ON DELETE SET
+        # NULL faz o mesmo no banco; aqui fica explícito e vale sem FK ligada).
+        sessao.query(ClienteComentario).filter(ClienteComentario.evento_id == evento_id).update(
+            {ClienteComentario.evento_id: None}, synchronize_session=False,
+        )
         sessao.delete(alvo)
         return True
 
@@ -231,22 +332,26 @@ def recalcular_ultima_acao(cliente_id):
     mesmo racional de antes, agora com ORDER BY SQL em vez de order_by do
     Firestore."""
     with obter_sessao() as sessao:
-        cliente = sessao.get(Cliente, cliente_id)
-        if not cliente:
-            return
-        # Avisos automáticos do Radar (Treinamento) não são ação do CS: não
-        # contam como última ação nem tiram o cliente de "parado"
-        # (decisão 2026-12-14, HISTORICO_DECISOES).
-        ultimo = (
-            sessao.query(ClienteEvento)
-            .filter(ClienteEvento.cliente_id == cliente_id)
-            .filter(or_(ClienteEvento.origem_tipo.is_(None), ClienteEvento.origem_tipo != ORIGEM_RADAR))
-            .order_by(ClienteEvento.data.desc())
-            .first()
-        )
-        if ultimo:
-            cliente.ultima_acao = f"[{ultimo.setor}] {ultimo.titulo}"
-            cliente.ultima_acao_data = ultimo.data or ""
-        else:
-            cliente.ultima_acao = ""
-            cliente.ultima_acao_data = ""
+        _recalcular_ultima_acao(sessao, cliente_id)
+
+
+def _recalcular_ultima_acao(sessao, cliente_id):
+    cliente = sessao.get(Cliente, cliente_id)
+    if not cliente:
+        return
+    # Avisos automáticos do Radar (Treinamento) não são ação do CS: não
+    # contam como última ação nem tiram o cliente de "parado"
+    # (decisão 2026-12-14, HISTORICO_DECISOES).
+    ultimo = (
+        sessao.query(ClienteEvento)
+        .filter(ClienteEvento.cliente_id == cliente_id)
+        .filter(or_(ClienteEvento.origem_tipo.is_(None), ClienteEvento.origem_tipo != ORIGEM_RADAR))
+        .order_by(ClienteEvento.data.desc())
+        .first()
+    )
+    if ultimo:
+        cliente.ultima_acao = f"[{ultimo.setor}] {ultimo.titulo}"
+        cliente.ultima_acao_data = ultimo.data or ""
+    else:
+        cliente.ultima_acao = ""
+        cliente.ultima_acao_data = ""

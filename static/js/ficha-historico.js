@@ -1281,8 +1281,11 @@ function corFichaChatEvento(ev) {
   return ev.tag ? (EVENTO_TAG_COR[ev.tag] || EVENTO_TAG_COR_PADRAO) : (IMPLANTACAO_SETOR_COR[ev.setor] || "var(--cinza-300)");
 }
 
-// Callback de "editar" do chat — só o Detalhado liga (ver renderFichaDetalhado).
+// Callbacks do chat — ligados por quem desenha (Detalhado, painel de
+// Anotações) só durante o desenho: "editar" e "voltar a ser nota".
 let fichaChatAoEditarEvento = null;
+let fichaChatAoVoltarNota = null;
+const ICONE_VOLTAR_NOTA_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>';
 
 // Cartão compacto do acontecimento (2026-12-04), em 2 linhas:
 //   1) tag + título (negrito) + data à direita (+ editado / lápis)
@@ -1392,6 +1395,17 @@ function construirFichaChatMensagem(ev) {
     btnEditar.addEventListener("click", (e) => { e.stopPropagation(); cb(ev); });
     linha1.appendChild(btnEditar);
   }
+  if (!ev.sintetico && ev.nota_id && fichaChatAoVoltarNota && podeOperarFicha()) {
+    const btnVoltar = document.createElement("button");
+    btnVoltar.type = "button";
+    btnVoltar.className = "ficha-chat-mensagem-editar ficha-chat-mensagem-voltar-nota";
+    btnVoltar.title = "Voltar a ser nota";
+    btnVoltar.setAttribute("aria-label", "Voltar a ser nota");
+    btnVoltar.innerHTML = ICONE_VOLTAR_NOTA_SVG;
+    const cbVoltar = fichaChatAoVoltarNota;
+    btnVoltar.addEventListener("click", (e) => { e.stopPropagation(); cbVoltar(ev, btnVoltar); });
+    linha1.appendChild(btnVoltar);
+  }
   bolha.appendChild(linha1);
 
   const linha2 = document.createElement("div");
@@ -1400,10 +1414,16 @@ function construirFichaChatMensagem(ev) {
   if (ev.responsavel) partes.push(["ficha-chat-mensagem-responsavel", ev.responsavel]);
   if (ev.setor) partes.push(["ficha-chat-mensagem-setor", ev.setor]);
   if (ev.sintetico && !ev.tarefa) partes.push(["ficha-chat-mensagem-sintetico-rotulo", ev.sinteticoRotulo || "registrado no cadastro de migração"]);
-  partes.forEach(([classe, texto]) => {
+  if (ev.nota_id) {
+    const quando = ev.nota_criado_em ? `${formatarDataBRSimples(dataLocalIsoDe(ev.nota_criado_em))} às ${horaLocalDe(ev.nota_criado_em)}` : "";
+    partes.push(["ficha-chat-mensagem-sintetico-rotulo ficha-chat-mensagem-veio-nota", "veio de uma nota",
+      `Nota de ${ev.nota_autor_nome || "Usuário"}${quando ? ` em ${quando}` : ""}`]);
+  }
+  partes.forEach(([classe, texto, dica]) => {
     const span = document.createElement("span");
     span.className = classe;
     span.textContent = texto;
+    if (dica) span.title = dica;
     linha2.appendChild(span);
   });
   if (ev.descricao) {
@@ -1463,7 +1483,7 @@ async function obterFichaComentarios(clienteId, forcarRecarga) {
 const ICONE_ACONTECIMENTO_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg>';
 const ICONE_LIXEIRA_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>';
 
-function construirFichaComentarioItem(c, aoExcluir, aoRegistrar) {
+function construirFichaComentarioItem(c, aoExcluir, aoRegistrar, aoEditar) {
   const item = document.createElement("div");
   item.className = "ficha-chat-item ficha-chat-item-comentario";
 
@@ -1498,11 +1518,23 @@ function construirFichaComentarioItem(c, aoExcluir, aoRegistrar) {
   hora.textContent = `${formatarDataBRSimples(dataLocalIsoDe(c.criado_em))} às ${horaLocalDe(c.criado_em)}`;
   hora.title = formatarDataHoraChamado(c.criado_em);
   topo.appendChild(hora);
+  if (c.editado_em) {
+    const ed = document.createElement("span");
+    ed.className = "ficha-chat-mensagem-editado";
+    ed.textContent = "(editado)";
+    ed.title = `Editado em ${formatarDataBRSimples(dataLocalIsoDe(c.editado_em))} ${horaLocalDe(c.editado_em)}${c.editado_por ? ` por ${c.editado_por}` : ""}`;
+    topo.appendChild(ed);
+  }
   conteudo.appendChild(topo);
+
+  const texto = document.createElement("p");
+  texto.className = "ficha-comentario-texto";
+  texto.textContent = c.texto;
 
   const podeRegistrar = !!aoRegistrar && podeOperarFicha();
   const podeExcluir = !!(c.pode_excluir && aoExcluir);
-  if (podeRegistrar || podeExcluir) {
+  const podeEditar = !!(c.pode_excluir && aoEditar && podeOperarFicha());
+  if (podeRegistrar || podeExcluir || podeEditar) {
     const acoes = document.createElement("div");
     acoes.className = "ficha-comentario-acoes";
     const btnMais = document.createElement("button");
@@ -1522,13 +1554,26 @@ function construirFichaComentarioItem(c, aoExcluir, aoRegistrar) {
     acoes.appendChild(btnMais);
     const grupo = document.createElement("div");
     grupo.className = "ficha-comentario-acoes-grupo";
+    if (podeEditar) {
+      const btnEditar = document.createElement("button");
+      btnEditar.type = "button";
+      btnEditar.className = "ficha-comentario-acao";
+      btnEditar.title = "Editar nota";
+      btnEditar.setAttribute("aria-label", "Editar nota");
+      btnEditar.innerHTML = ICONE_LAPIS_SVG + '<span class="ficha-comentario-acao-rotulo">Editar nota</span>';
+      btnEditar.addEventListener("click", () => {
+        acoes.classList.remove("aberto");
+        abrirEdicaoNota(bolha, texto, c, aoEditar);
+      });
+      grupo.appendChild(btnEditar);
+    }
     if (podeRegistrar) {
       const btnReg = document.createElement("button");
       btnReg.type = "button";
       btnReg.className = "ficha-comentario-acao";
-      btnReg.title = "Registrar como acontecimento";
-      btnReg.setAttribute("aria-label", "Registrar como acontecimento");
-      btnReg.innerHTML = ICONE_ACONTECIMENTO_SVG + '<span class="ficha-comentario-acao-rotulo">Registrar como acontecimento</span>';
+      btnReg.title = "Transformar em acontecimento";
+      btnReg.setAttribute("aria-label", "Transformar em acontecimento");
+      btnReg.innerHTML = ICONE_ACONTECIMENTO_SVG + '<span class="ficha-comentario-acao-rotulo">Transformar em acontecimento</span>';
       btnReg.addEventListener("click", () => { acoes.classList.remove("aberto"); aoRegistrar(c); });
       grupo.appendChild(btnReg);
     }
@@ -1546,15 +1591,65 @@ function construirFichaComentarioItem(c, aoExcluir, aoRegistrar) {
     conteudo.appendChild(acoes);
   }
 
-  const texto = document.createElement("p");
-  texto.className = "ficha-comentario-texto";
-  texto.textContent = c.texto;
   conteudo.appendChild(texto);
 
   bolha.appendChild(conteudo);
   item.appendChild(bolha);
   return item;
 }
+const ICONE_LAPIS_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>';
+
+// Edição no próprio balão: o texto vira um campo com Salvar/Cancelar
+// (Ctrl+Enter salva, Esc cancela). `aoEditar(nota, texto)` grava e devolve
+// uma Promise; quem chamou redesenha a lista depois.
+function abrirEdicaoNota(bolha, textoEl, nota, aoEditar) {
+  if (bolha.querySelector(".ficha-comentario-edicao")) return;
+  const form = document.createElement("form");
+  form.className = "ficha-comentario-edicao";
+  const campo = document.createElement("textarea");
+  campo.className = "ficha-comentario-composer-texto";
+  campo.maxLength = 4000;
+  campo.rows = 3;
+  campo.value = nota.texto;
+  campo.setAttribute("aria-label", "Editar nota");
+  const botoes = document.createElement("div");
+  botoes.className = "ficha-comentario-edicao-acoes";
+  const btnCancelar = document.createElement("button");
+  btnCancelar.type = "button";
+  btnCancelar.className = "btn-secondary ficha-comentario-composer-btn";
+  btnCancelar.textContent = "Cancelar";
+  const btnSalvar = document.createElement("button");
+  btnSalvar.type = "submit";
+  btnSalvar.className = "btn-primary ficha-comentario-composer-btn";
+  btnSalvar.textContent = "Salvar";
+  botoes.append(btnCancelar, btnSalvar);
+  form.append(campo, botoes);
+  const fechar = () => { form.remove(); textoEl.classList.remove("hidden"); };
+  btnCancelar.addEventListener("click", fechar);
+  campo.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fechar(); }
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); form.requestSubmit(); }
+  });
+  campo.addEventListener("input", () => { btnSalvar.disabled = !campo.value.trim(); });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const novo = campo.value.trim();
+    if (!novo) return;
+    if (novo === nota.texto) return fechar();
+    btnSalvar.disabled = true;
+    try {
+      await aoEditar(nota, novo);
+    } catch (err) {
+      btnSalvar.disabled = false;
+      alert(`Erro ao editar nota: ${String(err.message || err)}`);
+    }
+  });
+  textoEl.classList.add("hidden");
+  textoEl.after(form);
+  campo.focus();
+  campo.setSelectionRange(campo.value.length, campo.value.length);
+}
+
 // Toque fora fecha o menu "⋯" aberto de uma nota.
 document.addEventListener("click", (e) => {
   if (e.target.closest && e.target.closest(".ficha-comentario-acoes")) return;
@@ -1580,12 +1675,16 @@ function construirFichaChatDivisorData(dataIso) {
 function renderFichaChat(container, eventos, comentarios = [], opcoes = {}) {
   container.innerHTML = "";
   // Tarefa tem data e hora (criado_em): entra na ordem da hora, junto das notas.
-  const itens = (eventos || []).map((ev) => ({
-    dia: ev.data || "", chave: ev.criado_em ? `${ev.data || ""} 1 ${ev.criado_em}` : `${ev.data || ""} 0`,
-    montar: () => construirFichaChatItem(ev),
-  })).concat((comentarios || []).map((c) => {
+  // Acontecimento que veio de uma nota fica na hora da nota (no mesmo dia).
+  const itens = (eventos || []).map((ev) => {
+    const hora = horaOrdemEventoChat(ev, dataLocalIsoDe);
+    return {
+      dia: ev.data || "", chave: hora ? `${ev.data || ""} 1 ${hora}` : `${ev.data || ""} 0`,
+      montar: () => construirFichaChatItem(ev),
+    };
+  }).concat((comentarios || []).map((c) => {
     const dia = dataLocalIsoDe(c.criado_em);
-    return { dia, chave: `${dia} 1 ${c.criado_em}`, montar: () => construirFichaComentarioItem(c, opcoes.aoExcluirComentario, opcoes.aoRegistrarComentario) };
+    return { dia, chave: `${dia} 1 ${c.criado_em}`, montar: () => construirFichaComentarioItem(c, opcoes.aoExcluirComentario, opcoes.aoRegistrarComentario, opcoes.aoEditarComentario) };
   }));
   if (!itens.length) {
     container.appendChild(construirFichaHistoricoVazio(
@@ -1623,6 +1722,9 @@ const fichaChatEventoTextoBotaoSalvar = btnSalvarFichaChatEvento.textContent;
 let fichaChatEventoImplantacaoAtual = null;
 let fichaChatEventoEditandoId = null;
 let fichaChatEventoAoSalvar = null;
+// Nota sendo transformada em acontecimento (POST .../transformar em vez de
+// /eventos): a nota fica ligada ao acontecimento, sem duplicar.
+let fichaChatEventoNota = null;
 
 el("ficha-chat-evento-setores").querySelectorAll("input").forEach((input) => {
   input.parentElement.style.setProperty("--chip-cor", IMPLANTACAO_SETOR_COR[input.value] || "var(--cinza-500)");
@@ -1640,8 +1742,10 @@ function abrirModalFichaChatEvento(implantacao, evento = null, opcoes = {}) {
   fichaChatEventoImplantacaoAtual = implantacao;
   fichaChatEventoAoSalvar = opcoes.aoSalvar || null;
   fichaChatEventoEditandoId = evento ? evento.id : null;
+  fichaChatEventoNota = (!evento && opcoes.nota) || null;
   formFichaChatEvento.reset();
-  el("ficha-chat-evento-modal-titulo").textContent = evento ? "Editar acontecimento" : "Novo acontecimento";
+  el("ficha-chat-evento-modal-titulo").textContent = evento ? "Editar acontecimento"
+    : fichaChatEventoNota ? "Transformar em acontecimento" : "Novo acontecimento";
   btnSalvarFichaChatEvento.textContent = evento ? "Salvar alterações" : fichaChatEventoTextoBotaoSalvar;
   if (evento) {
     const marcar = (nome, valor) => {
@@ -1662,9 +1766,10 @@ function abrirModalFichaChatEvento(implantacao, evento = null, opcoes = {}) {
     const inputSetor = [...formFichaChatEvento.querySelectorAll('input[name="ficha-chat-evento-setor"]')].find((i) => i.value === opcoes.setor);
     if (inputSetor) inputSetor.checked = true;
   }
-  inputFichaChatEventoData.value = dataLocalIsoDe(Date.now());
-  inputFichaChatEventoResponsavel.value = document.body.dataset.usuarioResponsavel || "";
-  // Texto vindo da caixa do Detalhado / de uma nota vira a descrição.
+  inputFichaChatEventoData.value = opcoes.data || dataLocalIsoDe(Date.now());
+  inputFichaChatEventoResponsavel.value = opcoes.responsavel || document.body.dataset.usuarioResponsavel || "";
+  if (opcoes.titulo) inputFichaChatEventoTitulo.value = opcoes.titulo;
+  // Texto vindo da caixa de escrita / de uma nota vira a descrição.
   if (opcoes.descricao) textareaFichaChatEventoDescricao.value = opcoes.descricao;
   overlayFichaChatEvento.classList.remove("hidden");
   inputFichaChatEventoTitulo.focus();
@@ -1693,21 +1798,34 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
   };
   if (!payload.titulo) return;
   btnSalvarFichaChatEvento.disabled = true;
+  const clienteId = fichaChatEventoImplantacaoAtual.id;
+  const nota = fichaChatEventoNota;
   try {
-    const base = `/api/clientes/${fichaChatEventoImplantacaoAtual.id}/eventos`;
-    const r = await fetch(fichaChatEventoEditandoId ? `${base}/${fichaChatEventoEditandoId}` : base, {
-      method: fichaChatEventoEditandoId ? "PUT" : "POST",
+    const base = `/api/clientes/${clienteId}/eventos`;
+    const url = nota ? `/api/clientes/${clienteId}/comentarios/${nota.id}/transformar`
+      : fichaChatEventoEditandoId ? `${base}/${fichaChatEventoEditandoId}` : base;
+    const r = await fetch(url, {
+      method: fichaChatEventoEditandoId && !nota ? "PUT" : "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao registrar: ${data.error || "falha desconhecida"}`);
-    // Cache da Timeline fica desatualizada com o evento novo — força
-    // recarregar na próxima vez que qualquer uma das duas abas for aberta.
-    invalidarCacheFichaTimeline(fichaChatEventoImplantacaoAtual.id);
+    if (!data.ok) {
+      if (nota && r.status === 409) {
+        // Já transformada (clique duplo / outra aba): só sincroniza a tela.
+        fecharModalFichaChatEvento();
+        await fichaRegistrosMudaram(clienteId, { recarregarNotas: true });
+        return;
+      }
+      return alert(`Erro ao registrar: ${data.error || "falha desconhecida"}`);
+    }
     fecharModalFichaChatEvento();
+    if (nota && fichaComentariosClienteId === clienteId) {
+      fichaComentariosCache = fichaComentariosCache.filter((c) => c.id !== nota.id);
+    }
     if (fichaChatEventoAoSalvar) await fichaChatEventoAoSalvar();
-    if (fichaAbaAtual === "historico") mostrarFichaAba("historico");
+    // Timeline, Detalhado, painel e contador — com qualquer aba aberta.
+    await fichaRegistrosMudaram(clienteId);
   } catch (err) {
     alert(`Erro ao registrar: ${String(err)}`);
   } finally {
@@ -1875,9 +1993,11 @@ function renderFichaDetalhado(card, implantacao) {
   const filtroAtivo = fichaTimelineSetoresExcluidos.size > 0 || fichaSuporteFiltroCategoria || fichaTimelineTagsExcluidas.size > 0;
   const atual = porTipo[fichaDetalhadoFiltro] || porTipo.tudo;
   fichaChatAoEditarEvento = (ev) => abrirModalFichaChatEvento(implantacao, ev);
+  fichaChatAoVoltarNota = (ev, btn) => voltarEventoANota(implantacao, ev, btn);
   renderFichaChat(card._fichaChatLista, atual.eventos, atual.notas, {
     aoExcluirComentario: (c, btn) => excluirFichaComentario(implantacao, c, btn),
-    aoRegistrarComentario: (c) => abrirModalFichaChatEvento(implantacao, null, { descricao: c.texto }),
+    aoRegistrarComentario: (c) => transformarNotaEmAcontecimento(implantacao, c),
+    aoEditarComentario: (c, texto) => editarNotaFicha(implantacao.id, c, texto),
     vazioTitulo: filtroAtivo ? "Nada com esses filtros"
       : fichaDetalhadoFiltro === "notas" ? "Nenhuma nota ainda"
       : fichaDetalhadoFiltro === "tarefas" ? "Nenhuma tarefa deste cliente ainda" : "Nada registrado ainda",
@@ -1887,6 +2007,7 @@ function renderFichaDetalhado(card, implantacao) {
       : "Registre um acontecimento ou escreva uma nota no campo abaixo.",
   });
   fichaChatAoEditarEvento = null;
+  fichaChatAoVoltarNota = null;
 }
 
 async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
@@ -1905,15 +2026,67 @@ async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
   }
 }
 
-// Notas mudaram (criada/excluída): redesenha quem estiver mostrando elas.
-// Ponto único de aviso — o painel lateral de Notas (etapa 5) entra aqui.
+// Notas mudaram (criada/excluída/editada): redesenha quem estiver mostrando
+// elas. Ponto único de aviso — painel de Anotações, contador e Histórico.
 function fichaNotasMudaram(clienteId) {
   atualizarContadorNotas(clienteId);
   if (painelNotasAberto() && painelNotasCliente?.id === clienteId) renderPainelNotas();
-  if (fichaAbaAtual === "historico" && fichaHistoricoVisao === "detalhado"
-    && fichaClienteAtual?.implantacao?.id === clienteId) {
+  if (fichaAbaAtual === "historico" && fichaClienteAtual?.implantacao?.id === clienteId) {
     mostrarFichaAba("historico");
   }
+}
+
+// Acontecimentos (e talvez notas) mudaram: recarrega o que for preciso e
+// avisa todo mundo (Timeline, Detalhado, painel, contador), com qualquer aba
+// da Ficha aberta. `recarregarNotas`: busca as notas de novo no servidor
+// (ex.: a nota reapareceu ao excluir o acontecimento).
+async function fichaRegistrosMudaram(clienteId, opcoes = {}) {
+  invalidarCacheFichaTimeline(clienteId);
+  const tarefas = [obterFichaTimelineEventos(clienteId, true)];
+  if (opcoes.recarregarNotas) tarefas.push(obterFichaComentarios(clienteId, true));
+  try { await Promise.all(tarefas); } catch (_) { /* quem desenhar mostra o erro */ }
+  fichaNotasMudaram(clienteId);
+}
+
+function transformarNotaEmAcontecimento(implantacao, nota) {
+  const setores = [...formFichaChatEvento.querySelectorAll('input[name="ficha-chat-evento-setor"]')].map((i) => i.value);
+  const dados = dadosAcontecimentoDaNota(nota, setores, dataLocalIsoDe);
+  abrirModalFichaChatEvento(implantacao, null, { ...dados, setor: dados.setor || undefined, nota });
+}
+
+async function voltarEventoANota(implantacao, ev, btn) {
+  if (!confirm("Voltar a ser nota?\n\nO título, o setor e a tag deste acontecimento serão descartados. "
+    + "A descrição (ou, se estiver vazia, o texto original) volta como nota, e ele sai da Timeline.")) return;
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch(`/api/clientes/${implantacao.id}/eventos/${ev.id}/voltar-nota`, { method: "POST" });
+    const data = await parseJsonResponse(r);
+    if (!data.ok) {
+      if (btn) btn.disabled = false;
+      return alert(`Erro: ${data.error || "falha desconhecida"}`);
+    }
+    if (fichaComentariosClienteId === implantacao.id) {
+      fichaComentariosCache = fichaComentariosCache.filter((c) => c.id !== data.comentario.id).concat([data.comentario]);
+    }
+    await fichaRegistrosMudaram(implantacao.id);
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    alert(`Erro: ${String(err)}`);
+  }
+}
+
+async function editarNotaFicha(clienteId, nota, texto) {
+  const r = await fetch(`/api/clientes/${clienteId}/comentarios/${nota.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ texto }),
+  });
+  const data = await parseJsonResponse(r);
+  if (!data.ok) throw new Error(data.error || "falha desconhecida");
+  if (fichaComentariosClienteId === clienteId) {
+    fichaComentariosCache = fichaComentariosCache.map((c) => (c.id === nota.id ? data.comentario : c));
+  }
+  fichaNotasMudaram(clienteId);
 }
 
 // Grava uma nota e atualiza o cache compartilhado. Usado pela caixa do
@@ -2057,7 +2230,8 @@ function renderPainelNotas() {
     const item = construirFichaComentarioItem(
       c,
       (nota, btn) => excluirFichaComentario(implantacao, nota, btn),
-      (nota) => abrirModalFichaChatEvento(implantacao, null, { descricao: nota.texto })
+      (nota) => transformarNotaEmAcontecimento(implantacao, nota),
+      (nota, texto) => editarNotaFicha(implantacao.id, nota, texto)
     );
     item.classList.add("painel-notas-item");
     lista.appendChild(item);

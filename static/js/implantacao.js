@@ -1897,11 +1897,16 @@ function construirCardEvento(ev) {
   btnExcluir.textContent = "🗑";
   btnExcluir.title = "Excluir";
   btnExcluir.addEventListener("click", async () => {
-    if (!confirm(`Excluir "${ev.titulo}"?`)) return;
+    // Acontecimento que veio de uma nota: a nota volta a aparecer (avisa antes).
+    const aviso = ev.nota_id ? "\n\nEle veio de uma nota: a nota volta a aparecer nas Anotações e no Detalhado." : "";
+    if (!confirm(`Excluir "${ev.titulo}"?${aviso}`)) return;
     try {
       const r = await fetch(`/api/clientes/${implantacaoTimelineClienteAtual.id}/eventos/${ev.id}`, { method: "DELETE" });
       const data = await parseJsonResponse(r);
       if (!data.ok) return alert(data.error || "Falha ao excluir.");
+      if (typeof fichaRegistrosMudaram === "function") {
+        fichaRegistrosMudaram(implantacaoTimelineClienteAtual.id, { recarregarNotas: true });
+      }
       await carregarImplantacaoEventos();
       await carregarImplantacaoClientes();
     } catch (err) {
