@@ -29,7 +29,7 @@ PAPEIS = (
 
 # Decisões da usuária sobre a listagem de produção (2026-12-15):
 # grafia antiga -> nome de exibição/login do usuário certo.
-APELIDOS = {"luis": "luiz", "patricia": "patricia fernandes"}
+APELIDOS = {"luis": "luiz felipe", "patricia": "patricia fernandes", "tabata faria": "tabata"}
 # Quem saiu da empresa (ex.: Carlos Braga, Fernanda) e "Ex comercial" NÃO são
 # apagados: nome sem código = responsável antigo, guardado no histórico do
 # cliente (importante nos churns).
