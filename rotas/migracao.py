@@ -743,6 +743,56 @@ def _carregar_clientes_migracao():
     return lista
 
 
+@bp.route("/api/migracao/dashboard", methods=["GET"])
+def dashboard_migracao():
+    return jsonify(ok=True, **_cache_api_obter("migracao_dashboard", _carregar_dashboard_migracao))
+
+
+def _carregar_dashboard_migracao():
+    """Dashboard de Migração: cada TENTATIVA de migração em um grupo —
+    em andamento (ativa e fora de Paralisada), paralisada (ativa na coluna
+    Paralisada), cancelada e finalizada. Um cliente que tentou duas vezes
+    aparece nas duas situações (cada tentativa conta)."""
+    clientes = {c["id"]: c for c in clientes_sql.listar_clientes_resumo()}
+    grupos = {"em_andamento": [], "paralisadas": [], "canceladas": [], "finalizadas": []}
+    for m in migracoes_sql.listar_migracoes_para_dashboard():
+        cliente = clientes.get(m["cliente_id"])
+        if not cliente:
+            continue
+        etapa = migracao_etapas.etapa_atual(m["etapa"])
+        if m["status"] == "em_andamento":
+            grupo = "paralisadas" if etapa == migracao_etapas.MIGRACAO_ETAPA_PARALISADA else "em_andamento"
+        elif m["status"] == "cancelada":
+            grupo = "canceladas"
+        elif m["status"] == "concluida":
+            grupo = "finalizadas"
+        else:
+            continue
+        grupos[grupo].append({
+            "migracao_id": m["id"],
+            "cliente_id": cliente["id"],
+            "idcentral": cliente["idcentral"],
+            "nome": cliente["cliente"],
+            "cs": cliente["csm"] or "",
+            "plataforma_origem": m["plataforma_origem"],
+            "etapa": etapa,
+            "etapa_rotulo": migracao_etapas.rotulo_etapa(etapa),
+            "etapa_desde": m["etapa_desde"] or m["data_inicio"] or None,
+            "motivo_paralisacao": m["motivo_paralisacao"],
+            "data_inicio": m["data_inicio"],
+            "data_fim": m["data_fim"],
+            "motivo": m["motivo"],
+            "resultado": RESULTADOS_MIGRACAO.get(m["resultado"], ""),
+            "encerrado_por": m["encerrado_por"],
+        })
+    for itens in grupos.values():
+        itens.sort(key=lambda c: (c["nome"] or "").lower())
+    return {
+        "contagens": {chave: len(itens) for chave, itens in grupos.items()},
+        "grupos": grupos,
+    }
+
+
 # --- MODELOS DE RASTREADOR POR MIGRAÇÃO (padroniza o Comando pelo Equipamento) ---
 # Cada tentativa de migração tem sua própria tabela de {modelo, porta, comando_template}.
 # O comando_template usa o placeholder literal "{porta}", substituído pela porta

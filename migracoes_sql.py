@@ -93,6 +93,30 @@ def listar_migracoes_todas_por_cliente():
     return por_cliente
 
 
+def listar_migracoes_para_dashboard():
+    """Todas as tentativas de migração, só com os campos do Dashboard de
+    Migração (contagens por situação + lista no modal). Não decifra senha nem
+    puxa snapshot — leve mesmo com muitas migrações."""
+    with obter_sessao_leitura() as sessao:
+        linhas = sessao.query(
+            Migracao.id, Migracao.cliente_id, Migracao.status, Migracao.etapa,
+            Migracao.etapa_desde, Migracao.motivo_paralisacao, Migracao.plataforma_origem,
+            Migracao.data_inicio, Migracao.data_fim, Migracao.motivo, Migracao.resultado,
+            Migracao.encerrado_por,
+        ).all()
+    return [
+        {
+            "id": mid, "cliente_id": cid, "status": status, "etapa": etapa,
+            "etapa_desde": desde.replace(tzinfo=timezone.utc).isoformat() if desde else None,
+            "motivo_paralisacao": motivo_par or "", "plataforma_origem": plataforma or "",
+            "data_inicio": inicio or "", "data_fim": fim or "", "motivo": motivo or "",
+            "resultado": resultado or "", "encerrado_por": encerrado_por or "",
+        }
+        for (mid, cid, status, etapa, desde, motivo_par, plataforma, inicio, fim,
+             motivo, resultado, encerrado_por) in linhas
+    ]
+
+
 def tem_migracao_em_andamento(cliente_id):
     with obter_sessao_leitura() as sessao:
         return sessao.query(Migracao.id).filter(

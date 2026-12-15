@@ -19,7 +19,8 @@
   tirou o "Controle de Ongoing" em 2026-11-30). Mesma situação no grupo CRM,
   que ganhou "Flags" (`/crm/flags`), e no
   grupo Migração, que ganhou "Dashboard de Migração"
-  (`/migracao/dashboard`), todas ainda só com a página vazia (CRM →
+  (`/migracao/dashboard`, com conteúdo desde 2026-12-15 — ver seção do
+  Kanban de Migração), todas ainda só com a página vazia (CRM →
   Projetos ganhou conteúdo em 2026-12 — ver seção "Projetos do cliente"). Ordem do menu
   CRM: Dashboard, Clientes, NPS, Flags, Churn, Projetos. A CRM → Clientes
   continua mostrando todas as fases.
@@ -903,6 +904,16 @@ conclusão de objetivo.
   da Ficha: "Migrado" sobre o total, sem Cancelado/Sem rastreador), plataforma
   de origem ("-" se não cadastrada) e, na Paralisada, o motivo. A barra de
   cima mostra Total, Em andamento, Paralisadas, Placas migradas e Sem CSM.
+- **Dashboard de Migração** (`/migracao/dashboard`, 2026-12-15): quatro
+  cards com a quantidade de migrações por situação — **Em andamento** (ativas
+  fora da coluna Paralisada), **Paralisadas** (ativas na Paralisada),
+  **Canceladas** e **Finalizadas** (concluídas, com ou sem pendências). Cada
+  tentativa conta: um cliente que tentou duas vezes aparece nas duas situações.
+  Clicar no card abre um modal com as empresas (IdCentral, empresa, CSM e o
+  dado da situação: etapa/plataforma/início, motivo e data da paralisação,
+  motivo e data do cancelamento ou resultado e data da finalização), com
+  busca; clicar na empresa abre a Ficha na aba Migração. Rota:
+  `GET /api/migracao/dashboard`.
 - **Timeline:** tudo da migração vira acontecimento no setor e tag
   **Migração**, em verde-limão: migração iniciada, cada mudança de coluna
   ("Migração: <etapa>", com a etapa anterior), "Migração paralisada" (com o

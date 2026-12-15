@@ -2,6 +2,15 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-15-dashboard-migracao-quantidades",
+      "data": "2026-12-15",
+      "titulo": "Dashboard de Migração: quantidades por situação",
+      "itens": [
+        "O Dashboard de Migração mostra quantas migrações estão em andamento, paralisadas, canceladas e finalizadas.",
+        "Clique em um card para ver as empresas daquela situação. Clique na empresa para abrir a ficha direto na aba Migração."
+      ]
+    },
+    {
       "id": "2026-12-15-meu-painel-urgencia-todos",
       "data": "2026-12-15",
       "titulo": "Meu painel: todos os clientes com posição de urgência",

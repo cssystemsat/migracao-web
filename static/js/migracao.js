@@ -2053,3 +2053,145 @@ async function abrirModalAdicionarMigracao() {
 inputAdicionarMigracaoBusca.addEventListener("input", renderListaAdicionarMigracao);
 el("adicionar-migracao-fechar").addEventListener("click", () => overlayAdicionarMigracao.classList.add("hidden"));
 
+// --- DASHBOARD DE MIGRAÇÃO (2026-12-15) ---
+// Quantidades por situação (em andamento, paralisadas, canceladas,
+// finalizadas). Clicar num card abre o modal com as empresas daquele grupo;
+// clicar numa empresa abre a Ficha direto na aba Migração.
+let migDashGrupos = null;
+let migDashGrupoAberto = null;
+
+const MIG_DASH_TITULOS = {
+  em_andamento: "Migrações em andamento",
+  paralisadas: "Migrações paralisadas",
+  canceladas: "Migrações canceladas",
+  finalizadas: "Migrações finalizadas",
+};
+
+function migDashData(valor) {
+  if (!valor) return "-";
+  const texto = String(valor);
+  if (texto.includes("T")) {
+    const d = new Date(texto);
+    return Number.isNaN(d.getTime()) ? "-" : d.toLocaleDateString("pt-BR");
+  }
+  return formatarDataBRSimples(texto) || texto;
+}
+
+// Colunas do modal por grupo: [cabeçalho, função que tira o valor da linha].
+const MIG_DASH_COLUNAS = {
+  em_andamento: [
+    ["Etapa", (c) => c.etapa_rotulo || "-"],
+    ["Plataforma de origem", (c) => c.plataforma_origem || "-"],
+    ["Início", (c) => migDashData(c.data_inicio)],
+  ],
+  paralisadas: [
+    ["Motivo", (c) => c.motivo_paralisacao || "-"],
+    ["Paralisada desde", (c) => migDashData(c.etapa_desde)],
+  ],
+  canceladas: [
+    ["Motivo", (c) => c.motivo || "-"],
+    ["Cancelada em", (c) => migDashData(c.data_fim)],
+  ],
+  finalizadas: [
+    ["Resultado", (c) => c.resultado || "-"],
+    ["Finalizada em", (c) => migDashData(c.data_fim)],
+  ],
+};
+
+async function carregarDashboardMigracao() {
+  const erro = el("mig-dash-erro");
+  erro.classList.add("hidden");
+  try {
+    const r = await fetch("/api/migracao/dashboard");
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar o Dashboard de Migração.");
+    migDashGrupos = data.grupos || {};
+    Object.keys(MIG_DASH_TITULOS).forEach((grupo) => {
+      el(`mig-dash-${grupo}`).textContent = String((data.contagens || {})[grupo] ?? 0);
+    });
+  } catch (err) {
+    erro.textContent = err.message || String(err);
+    erro.classList.remove("hidden");
+  }
+}
+
+function abrirModalDashboardMigracao(grupo) {
+  if (!migDashGrupos) return;
+  migDashGrupoAberto = grupo;
+  const itens = migDashGrupos[grupo] || [];
+  el("mig-dash-lista-titulo").textContent = `${MIG_DASH_TITULOS[grupo]} (${itens.length})`;
+  el("mig-dash-lista-busca").value = "";
+  renderListaDashboardMigracao();
+  el("overlay-mig-dash-lista").classList.remove("hidden");
+  el("mig-dash-lista-busca").focus();
+}
+
+function fecharModalDashboardMigracao() {
+  el("overlay-mig-dash-lista").classList.add("hidden");
+  migDashGrupoAberto = null;
+}
+
+function renderListaDashboardMigracao() {
+  const corpo = el("mig-dash-lista-corpo");
+  corpo.innerHTML = "";
+  const grupo = migDashGrupoAberto;
+  if (!grupo) return;
+  const filtro = normalizarBusca(el("mig-dash-lista-busca").value);
+  const itens = (migDashGrupos[grupo] || []).filter(
+    (c) => !filtro || normalizarBusca(`${c.nome || ""} ${c.idcentral || ""}`).includes(filtro)
+  );
+  if (!itens.length) {
+    const vazio = document.createElement("p");
+    vazio.className = "placeholder";
+    vazio.textContent = filtro ? "Nenhuma empresa encontrada." : "Nenhuma migração nessa situação.";
+    corpo.appendChild(vazio);
+    return;
+  }
+  const colunas = [
+    ["IdCentral", (c) => c.idcentral || "-"],
+    ["Empresa", (c) => c.nome || "(sem nome)"],
+    ["CSM", (c) => c.cs || "-"],
+    ...MIG_DASH_COLUNAS[grupo],
+  ];
+  const table = document.createElement("table");
+  table.className = "tabela-saida tabela-implantados";
+  const thead = document.createElement("thead");
+  const trh = document.createElement("tr");
+  colunas.forEach(([titulo]) => {
+    const th = document.createElement("th");
+    th.textContent = titulo;
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh);
+  table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  itens.forEach((c) => {
+    const tr = document.createElement("tr");
+    tr.className = "tabela-implantados-linha";
+    tr.title = "Abrir a Ficha na aba Migração";
+    colunas.forEach(([, valor]) => {
+      const td = document.createElement("td");
+      td.textContent = valor(c);
+      tr.appendChild(td);
+    });
+    if (c.idcentral) {
+      tr.addEventListener("click", () => {
+        fecharModalDashboardMigracao();
+        irParaFicha(c.idcentral, "migracao");
+      });
+    }
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  corpo.appendChild(table);
+}
+
+document.querySelectorAll(".mig-dash-tile").forEach((tile) => {
+  tile.addEventListener("click", () => abrirModalDashboardMigracao(tile.dataset.grupo));
+});
+el("mig-dash-lista-busca").addEventListener("input", renderListaDashboardMigracao);
+el("mig-dash-lista-fechar").addEventListener("click", fecharModalDashboardMigracao);
+el("overlay-mig-dash-lista").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fecharModalDashboardMigracao();
+});
+
