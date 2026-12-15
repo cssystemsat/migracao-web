@@ -68,11 +68,32 @@ async function carregarClientesMigracao() {
 // "Excluir" na tela de Migração = CANCELAR a migração ativa (vai pro
 // Histórico da Ficha como "Cancelada"). Nunca apaga o cliente: migração não
 // cria mais cliente (2026-11-26) — o cadastro sempre existe por conta própria.
+// Rota de uma ação da migração. Empresa FORA DO CRM (2026-12-15, sem
+// cliente) usa /api/migracoes/<id>/<acao>.
+function urlAcaoMigracao(c, acao) {
+  return c.fora_crm
+    ? `/api/migracoes/${c.migracao_id}/${acao}`
+    : `/api/clientes/${c.cliente_id}/migracoes/${c.migracao_id}/${acao}`;
+}
+
+// Clique no card/linha: cliente do CRM abre a Ficha na aba Migração; empresa
+// fora do CRM abre o resumo dela com o aviso.
+function abrirMigracaoDoControle(c) {
+  if (c.fora_crm) {
+    abrirModalMigracaoForaCrm(c, true);
+    return;
+  }
+  abrirClienteOuFicha(c, abrirVeiculosMigracao, "migracao");
+}
+
 async function excluirClienteMigracao(c) {
-  if (!confirm(`Cancelar a migração de "${c.nome}"? O cadastro do cliente continua existindo — a migração vai pro histórico como cancelada.`)) return;
+  const aviso = c.fora_crm
+    ? `Cancelar a migração de "${c.nome}"? Ela vai pro histórico como cancelada.`
+    : `Cancelar a migração de "${c.nome}"? O cadastro do cliente continua existindo — a migração vai pro histórico como cancelada.`;
+  if (!confirm(aviso)) return;
   const motivo = prompt("Motivo do cancelamento (opcional):", "") || "";
   try {
-    const r = await fetch(`/api/clientes/${c.cliente_id}/migracoes/${c.migracao_id}/cancelar`, {
+    const r = await fetch(urlAcaoMigracao(c, "cancelar"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ motivo }),
@@ -113,8 +134,8 @@ function construirTabelaMigracao(clientes) {
   clientes.forEach((c) => {
     const tr = document.createElement("tr");
     tr.className = "linha-clicavel";
-    tr.title = "Abrir a Ficha do cliente na aba Migração";
-    tr.addEventListener("click", () => abrirClienteOuFicha(c, abrirVeiculosMigracao, "migracao"));
+    tr.title = c.fora_crm ? "Empresa fora do CRM — ver a migração" : "Abrir a Ficha do cliente na aba Migração";
+    tr.addEventListener("click", () => abrirMigracaoDoControle(c));
     const etapaLabelMig = MIGRACAO_ETAPA_LABELS[c.etapa] || MIGRACAO_ETAPA_LABELS.analise;
     [c.nome, c.cs, etapaLabelMig, c.plataforma_origem, c.qtd_clientes, c.qtd_placas, `${c.percentual_migracao}%`].forEach((v) => {
       const td = document.createElement("td");
@@ -134,7 +155,8 @@ function construirTabelaMigracao(clientes) {
       e.stopPropagation();
       abrirModalMigracao(c);
     });
-    tdAcoes.appendChild(btnConfig);
+    // Configuração completa (veículos, modelos...) só existe pra cliente do CRM.
+    if (!c.fora_crm) tdAcoes.appendChild(btnConfig);
 
     const btnExcluirCliente = document.createElement("button");
     btnExcluirCliente.className = "btn-engrenagem btn-excluir";
@@ -273,7 +295,16 @@ function montarConteudoCardMigracao(c) {
   // Card (2026-12-14): nome, CSM, tempo na etapa, barra de placas migradas
   // (migradas/total, contando como a aba Migração da Ficha) e plataforma de
   // origem ("-" quando não cadastrada). Paralisada mostra também o motivo.
-  wrap.appendChild(linhaCardMarcos("pessoa", c.cs || "Sem CSM"));
+  // Empresa fora do CRM: selo no lugar do CSM (não tem cadastro).
+  if (c.fora_crm) {
+    const selo = document.createElement("span");
+    selo.className = "migracao-selo-fora-crm";
+    selo.textContent = "Fora do CRM";
+    selo.title = "Esta empresa não está no CRM — os dados ficam só no controle de Migração.";
+    wrap.appendChild(selo);
+  } else {
+    wrap.appendChild(linhaCardMarcos("pessoa", c.cs || "Sem CSM"));
+  }
 
   const dias = migracaoDiasNaEtapa(c.etapa_desde);
   if (dias !== null) {
@@ -338,7 +369,7 @@ function moverCardMigracao(c, etapa) {
 
 async function enviarEtapaMigracao(c, etapa, motivo) {
   try {
-    const r = await fetch(`/api/clientes/${c.cliente_id}/migracoes/${c.migracao_id}/etapa`, {
+    const r = await fetch(urlAcaoMigracao(c, "etapa"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ etapa, motivo }),
@@ -418,7 +449,7 @@ function construirBarraStatsMigracao(clientes) {
   bloco("Em andamento", clientes.length - paralisadas, "kmarcos-stat-ok");
   bloco("Paralisadas", paralisadas, "kmarcos-stat-parado");
   bloco("Placas migradas", total ? `${migradas}/${total}` : "0", "kmarcos-stat-total");
-  bloco("Sem CSM", clientes.filter((c) => !c.cs).length, "kmarcos-stat-parado");
+  bloco("Sem CSM", clientes.filter((c) => !c.cs && !c.fora_crm).length, "kmarcos-stat-parado");
   return barra;
 }
 
@@ -494,7 +525,7 @@ async function mostrarTabelaMigracao() {
       wrapKanban.className = "kmarcos-wrap";
       wrapKanban.appendChild(construirBarraStatsMigracao(filtrados));
       wrapKanban.appendChild(
-        construirKanban(filtrados, MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, "etapa", montarConteudoCardMigracao, (c) => abrirClienteOuFicha(c, abrirVeiculosMigracao, "migracao"), moverCardMigracao)
+        construirKanban(filtrados, MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, "etapa", montarConteudoCardMigracao, abrirMigracaoDoControle, moverCardMigracao)
       );
       conteudoContainer.appendChild(wrapKanban);
     } else {
@@ -2053,4 +2084,276 @@ async function abrirModalAdicionarMigracao() {
 }
 inputAdicionarMigracaoBusca.addEventListener("input", renderListaAdicionarMigracao);
 el("adicionar-migracao-fechar").addEventListener("click", () => overlayAdicionarMigracao.classList.add("hidden"));
+
+// --- DASHBOARD DE MIGRAÇÃO (2026-12-15) ---
+// Quantidades por situação (em andamento, paralisadas, canceladas,
+// finalizadas). Clicar num card abre o modal com as empresas daquele grupo;
+// clicar numa empresa abre a Ficha direto na aba Migração.
+let migDashGrupos = null;
+let migDashGrupoAberto = null;
+
+const MIG_DASH_TITULOS = {
+  em_andamento: "Migrações em andamento",
+  paralisadas: "Migrações paralisadas",
+  canceladas: "Migrações canceladas",
+  finalizadas: "Migrações finalizadas",
+};
+
+function migDashData(valor) {
+  if (!valor) return "-";
+  const texto = String(valor);
+  if (texto.includes("T")) {
+    const d = new Date(texto);
+    return Number.isNaN(d.getTime()) ? "-" : d.toLocaleDateString("pt-BR");
+  }
+  return formatarDataBRSimples(texto) || texto;
+}
+
+// Colunas do modal por grupo: [cabeçalho, função que tira o valor da linha].
+const MIG_DASH_COLUNAS = {
+  em_andamento: [
+    ["Etapa", (c) => c.etapa_rotulo || "-"],
+    ["Plataforma de origem", (c) => c.plataforma_origem || "-"],
+    ["Início", (c) => migDashData(c.data_inicio)],
+  ],
+  paralisadas: [
+    ["Motivo", (c) => c.motivo_paralisacao || "-"],
+    ["Paralisada desde", (c) => migDashData(c.etapa_desde)],
+  ],
+  canceladas: [
+    ["Motivo", (c) => c.motivo || "-"],
+    ["Cancelada em", (c) => migDashData(c.data_fim)],
+  ],
+  finalizadas: [
+    ["Resultado", (c) => c.resultado || "-"],
+    ["Finalizada em", (c) => migDashData(c.data_fim)],
+  ],
+};
+
+async function carregarDashboardMigracao() {
+  const erro = el("mig-dash-erro");
+  erro.classList.add("hidden");
+  try {
+    const r = await fetch("/api/migracao/dashboard");
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar o Dashboard de Migração.");
+    migDashGrupos = data.grupos || {};
+    Object.keys(MIG_DASH_TITULOS).forEach((grupo) => {
+      el(`mig-dash-${grupo}`).textContent = String((data.contagens || {})[grupo] ?? 0);
+    });
+  } catch (err) {
+    erro.textContent = err.message || String(err);
+    erro.classList.remove("hidden");
+  }
+}
+
+function abrirModalDashboardMigracao(grupo) {
+  if (!migDashGrupos) return;
+  migDashGrupoAberto = grupo;
+  const itens = migDashGrupos[grupo] || [];
+  el("mig-dash-lista-titulo").textContent = `${MIG_DASH_TITULOS[grupo]} (${itens.length})`;
+  el("mig-dash-lista-busca").value = "";
+  renderListaDashboardMigracao();
+  el("overlay-mig-dash-lista").classList.remove("hidden");
+  el("mig-dash-lista-busca").focus();
+}
+
+function fecharModalDashboardMigracao() {
+  el("overlay-mig-dash-lista").classList.add("hidden");
+  migDashGrupoAberto = null;
+}
+
+function renderListaDashboardMigracao() {
+  const corpo = el("mig-dash-lista-corpo");
+  corpo.innerHTML = "";
+  const grupo = migDashGrupoAberto;
+  if (!grupo) return;
+  const filtro = normalizarBusca(el("mig-dash-lista-busca").value);
+  const itens = (migDashGrupos[grupo] || []).filter(
+    (c) => !filtro || normalizarBusca(`${c.nome || ""} ${c.idcentral || ""}`).includes(filtro)
+  );
+  if (!itens.length) {
+    const vazio = document.createElement("p");
+    vazio.className = "placeholder";
+    vazio.textContent = filtro ? "Nenhuma empresa encontrada." : "Nenhuma migração nessa situação.";
+    corpo.appendChild(vazio);
+    return;
+  }
+  const colunas = [
+    ["IdCentral", (c) => c.idcentral || "-"],
+    ["Empresa", (c) => c.nome || "(sem nome)"],
+    ["CSM", (c) => (c.fora_crm ? "Fora do CRM" : c.cs || "-")],
+    ...MIG_DASH_COLUNAS[grupo],
+  ];
+  const table = document.createElement("table");
+  table.className = "tabela-saida tabela-implantados";
+  const thead = document.createElement("thead");
+  const trh = document.createElement("tr");
+  colunas.forEach(([titulo]) => {
+    const th = document.createElement("th");
+    th.textContent = titulo;
+    trh.appendChild(th);
+  });
+  thead.appendChild(trh);
+  table.appendChild(thead);
+  const tbody = document.createElement("tbody");
+  itens.forEach((c) => {
+    const tr = document.createElement("tr");
+    tr.className = "tabela-implantados-linha";
+    tr.title = c.fora_crm ? "Empresa fora do CRM — ver a migração" : "Abrir a Ficha na aba Migração";
+    colunas.forEach(([titulo, valor]) => {
+      const td = document.createElement("td");
+      if (titulo === "CSM" && c.fora_crm) {
+        const selo = document.createElement("span");
+        selo.className = "migracao-selo-fora-crm";
+        selo.textContent = "Fora do CRM";
+        td.appendChild(selo);
+      } else {
+        td.textContent = valor(c);
+      }
+      tr.appendChild(td);
+    });
+    if (c.fora_crm) {
+      tr.addEventListener("click", () => {
+        fecharModalDashboardMigracao();
+        abrirModalMigracaoForaCrm(c, grupo === "em_andamento" || grupo === "paralisadas");
+      });
+    } else if (c.idcentral) {
+      tr.addEventListener("click", () => {
+        fecharModalDashboardMigracao();
+        irParaFicha(c.idcentral, "migracao");
+      });
+    }
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  corpo.appendChild(table);
+}
+
+document.querySelectorAll(".mig-dash-tile").forEach((tile) => {
+  tile.addEventListener("click", () => abrirModalDashboardMigracao(tile.dataset.grupo));
+});
+el("mig-dash-lista-busca").addEventListener("input", renderListaDashboardMigracao);
+el("mig-dash-lista-fechar").addEventListener("click", fecharModalDashboardMigracao);
+el("overlay-mig-dash-lista").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fecharModalDashboardMigracao();
+});
+
+// --- EMPRESA FORA DO CRM (2026-12-15) ---
+// Migração importada de empresa que não está mais no CRM: não tem Ficha,
+// então o clique mostra o resumo com o aviso e, se ainda estiver ativa,
+// permite finalizar ou cancelar.
+let migForaCrmAlvo = null;
+
+function migForaCrmMostrar(qual) {
+  el("mig-fora-crm-acoes").classList.toggle("hidden", qual !== "acoes");
+  el("mig-fora-crm-form-finalizar").classList.toggle("hidden", qual !== "finalizar");
+  el("mig-fora-crm-form-cancelar").classList.toggle("hidden", qual !== "cancelar");
+  el("mig-fora-crm-erro").classList.add("hidden");
+}
+
+function abrirModalMigracaoForaCrm(c, ativa) {
+  migForaCrmAlvo = c;
+  el("mig-fora-crm-titulo").textContent = c.nome || "(sem nome)";
+  const dados = el("mig-fora-crm-dados");
+  dados.innerHTML = "";
+  const situacao = ativa
+    ? (c.etapa === MIGRACAO_ETAPA_PARALISADA ? "Paralisada" : "Em andamento")
+    : (c.data_fim && c.resultado ? "Finalizada" : c.data_fim ? "Cancelada" : "-");
+  const campos = [
+    ["Situação", situacao],
+    ["Etapa", ativa ? (MIGRACAO_ETAPA_LABELS[c.etapa] || "-") : null],
+    ["Plataforma de origem", c.plataforma_origem || "-"],
+    ["Início", migDashData(c.data_inicio)],
+    ["Fim", ativa ? null : migDashData(c.data_fim)],
+    ["Placas", c.qtd_placas ? String(c.qtd_placas) : null],
+    ["Motivo da paralisação", c.etapa === MIGRACAO_ETAPA_PARALISADA ? c.motivo_paralisacao : null],
+    ["Resultado", c.resultado || null],
+    ["Motivo do cancelamento", !ativa && !c.resultado ? c.motivo : null],
+  ];
+  campos.forEach(([rotulo, valor]) => {
+    if (valor === null || valor === undefined || valor === "") return;
+    const dt = document.createElement("dt");
+    dt.textContent = rotulo;
+    const dd = document.createElement("dd");
+    dd.textContent = valor;
+    dados.append(dt, dd);
+  });
+  if (c.link_planilha) {
+    const dt = document.createElement("dt");
+    dt.textContent = "Planilha";
+    const dd = document.createElement("dd");
+    const a = document.createElement("a");
+    a.href = c.link_planilha;
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Abrir planilha";
+    dd.appendChild(a);
+    dados.append(dt, dd);
+  }
+  el("mig-fora-crm-acoes").dataset.ativa = ativa ? "1" : "";
+  migForaCrmMostrar(ativa ? "acoes" : "nenhum");
+  el("overlay-mig-fora-crm").classList.remove("hidden");
+  el("mig-fora-crm-fechar").focus();
+}
+
+function fecharModalMigracaoForaCrm() {
+  el("overlay-mig-fora-crm").classList.add("hidden");
+  migForaCrmAlvo = null;
+}
+
+async function enviarAcaoMigracaoForaCrm(acao, corpo) {
+  const erro = el("mig-fora-crm-erro");
+  try {
+    const r = await fetch(urlAcaoMigracao({ ...migForaCrmAlvo, fora_crm: true }, acao), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+    });
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "Falha ao salvar.");
+    fecharModalMigracaoForaCrm();
+    if (!el("tela-dashboard-migracao").classList.contains("hidden")) carregarDashboardMigracao();
+    else carregarClientesMigracao();
+  } catch (err) {
+    erro.textContent = err.message || String(err);
+    erro.classList.remove("hidden");
+  }
+}
+
+el("mig-fora-crm-fechar").addEventListener("click", fecharModalMigracaoForaCrm);
+el("overlay-mig-fora-crm").addEventListener("keydown", (e) => {
+  if (e.key === "Escape") fecharModalMigracaoForaCrm();
+});
+el("mig-fora-crm-btn-finalizar").addEventListener("click", () => {
+  el("mig-fora-crm-resultado").value = "concluida";
+  el("mig-fora-crm-resumo").value = "";
+  el("mig-fora-crm-pendencias").value = "";
+  el("mig-fora-crm-pendencias-campo").classList.add("hidden");
+  el("mig-fora-crm-data-fim").value = new Date().toLocaleDateString("sv-SE");
+  migForaCrmMostrar("finalizar");
+});
+el("mig-fora-crm-btn-cancelar").addEventListener("click", () => {
+  el("mig-fora-crm-motivo").value = "";
+  migForaCrmMostrar("cancelar");
+});
+el("mig-fora-crm-resultado").addEventListener("change", () => {
+  el("mig-fora-crm-pendencias-campo").classList.toggle("hidden", el("mig-fora-crm-resultado").value !== "concluida_pendencias");
+});
+document.querySelectorAll("#overlay-mig-fora-crm [data-voltar]").forEach((b) => {
+  b.addEventListener("click", () => migForaCrmMostrar("acoes"));
+});
+el("mig-fora-crm-form-finalizar").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviarAcaoMigracaoForaCrm("finalizar", {
+    resultado: el("mig-fora-crm-resultado").value,
+    resumo: el("mig-fora-crm-resumo").value.trim(),
+    pendencias: el("mig-fora-crm-pendencias").value.trim(),
+    data_fim: el("mig-fora-crm-data-fim").value,
+  });
+});
+el("mig-fora-crm-form-cancelar").addEventListener("submit", (e) => {
+  e.preventDefault();
+  enviarAcaoMigracaoForaCrm("cancelar", { motivo: el("mig-fora-crm-motivo").value.trim() });
+});
 

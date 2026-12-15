@@ -1,9 +1,26 @@
       <section id="tela-dashboard-migracao" class="panel hidden">
-        <div class="ongoing-em-construcao">
-          <div class="ficha-historico-vazio">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
-            <p class="ficha-historico-vazio-titulo">Dashboard de Migração em construção</p>
-            <p class="ficha-historico-vazio-texto">Os indicadores das migrações vão aparecer aqui.</p>
-          </div>
+        <h2 class="mig-dash-titulo">Quantidade de migrações</h2>
+        <div class="dashboard-tiles mig-dash-tiles">
+          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="em_andamento" style="--tile-accent: var(--azul);">
+            <span class="stat-tile-label">Em andamento</span>
+            <span class="stat-tile-valor" id="mig-dash-em_andamento">–</span>
+            <span class="stat-tile-sub">Ativas, fora de Paralisada</span>
+          </button>
+          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="paralisadas" style="--tile-accent: var(--amarelo-escuro);">
+            <span class="stat-tile-label">Paralisadas</span>
+            <span class="stat-tile-valor" id="mig-dash-paralisadas">–</span>
+            <span class="stat-tile-sub">Na coluna Paralisada do Kanban</span>
+          </button>
+          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="canceladas" style="--tile-accent: var(--vermelho);">
+            <span class="stat-tile-label">Canceladas</span>
+            <span class="stat-tile-valor" id="mig-dash-canceladas">–</span>
+            <span class="stat-tile-sub">Encerradas como canceladas</span>
+          </button>
+          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="finalizadas" style="--tile-accent: var(--verde);">
+            <span class="stat-tile-label">Finalizadas</span>
+            <span class="stat-tile-valor" id="mig-dash-finalizadas">–</span>
+            <span class="stat-tile-sub">Concluídas (com ou sem pendências)</span>
+          </button>
         </div>
+        <p class="mig-dash-erro placeholder hidden" id="mig-dash-erro"></p>
       </section>

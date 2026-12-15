@@ -1,0 +1,53 @@
+  <div id="overlay-mig-fora-crm" class="overlay hidden">
+    <div class="modal mig-fora-crm-modal" role="dialog" aria-modal="true" aria-labelledby="mig-fora-crm-titulo">
+      <div class="modal-header">
+        <h3 id="mig-fora-crm-titulo">Migração</h3>
+        <button type="button" id="mig-fora-crm-fechar" class="btn-secondary">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <p class="mig-fora-crm-aviso" role="note">
+          Esta empresa não está no CRM. Os dados desta migração ficam só no controle de Migração.
+        </p>
+        <dl class="mig-fora-crm-dados" id="mig-fora-crm-dados"></dl>
+
+        <div class="mig-fora-crm-acoes" id="mig-fora-crm-acoes">
+          <button type="button" class="btn-primary" id="mig-fora-crm-btn-finalizar">Finalizar migração</button>
+          <button type="button" class="btn-secondary" id="mig-fora-crm-btn-cancelar">Cancelar migração</button>
+        </div>
+
+        <form id="mig-fora-crm-form-finalizar" class="form-migracao mig-fora-crm-form hidden">
+          <label class="campo-migracao">Resultado
+            <select id="mig-fora-crm-resultado" required>
+              <option value="concluida">Concluída</option>
+              <option value="concluida_pendencias">Concluída com pendências</option>
+            </select>
+          </label>
+          <label class="campo-migracao">O que aconteceu na migração
+            <textarea id="mig-fora-crm-resumo" rows="3" required></textarea>
+          </label>
+          <label id="mig-fora-crm-pendencias-campo" class="campo-migracao hidden">Pendências
+            <textarea id="mig-fora-crm-pendencias" rows="2"></textarea>
+          </label>
+          <label class="campo-migracao">Data de término
+            <input type="date" id="mig-fora-crm-data-fim" required>
+          </label>
+          <div class="form-credencial-botoes">
+            <button type="button" class="btn-secondary" data-voltar>Voltar</button>
+            <button type="submit" class="btn-primary">Confirmar finalização</button>
+          </div>
+        </form>
+
+        <form id="mig-fora-crm-form-cancelar" class="form-migracao mig-fora-crm-form hidden">
+          <label class="campo-migracao">Motivo do cancelamento
+            <textarea id="mig-fora-crm-motivo" rows="3"></textarea>
+          </label>
+          <div class="form-credencial-botoes">
+            <button type="button" class="btn-secondary" data-voltar>Voltar</button>
+            <button type="submit" class="btn-primary">Confirmar cancelamento</button>
+          </div>
+        </form>
+
+        <p id="mig-fora-crm-erro" class="acesso-erro hidden" role="alert"></p>
+      </div>
+    </div>
+  </div>
