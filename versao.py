@@ -7,10 +7,21 @@ Regra (decisão da usuária):
 - A MAIOR só muda quando o time decidir (ex.: "subir para a 2.0"). Para isso:
   VERSAO_MAIOR = 2 e COMMITS_ANTES_DA_MAIOR = quantidade de commits naquele
   momento — a contagem recomeça e aparece 2.0.0 até o próximo commit.
+
+De onde vem a contagem, em ordem:
+1. git local (`git rev-list --count HEAD`) — máquina de desenvolvimento.
+2. API do GitHub com o commit que o Render informa (RENDER_GIT_COMMIT e
+   RENDER_GIT_REPO_SLUG) — no Render o clone não tem o histórico inteiro.
+   O repositório é público, então não precisa de token.
+3. Variável VERSAO_COMMITS (número fixo, último recurso).
 """
+import json
 import os
+import re
 import subprocess
-from functools import lru_cache
+import threading
+import time
+import urllib.request
 from pathlib import Path
 
 VERSAO_MAIOR = 1
@@ -18,6 +29,8 @@ COMMITS_ANTES_DA_MAIOR = 0
 COMMITS_POR_MENOR = 99
 
 _RAIZ = Path(__file__).resolve().parent
+_TENTAR_DE_NOVO_SEG = 600  # sem versão: tenta contar de novo a cada 10 min
+_GITHUB_TIMEOUT_SEG = 4
 
 
 def montar_versao(total_commits, maior=VERSAO_MAIOR, base=COMMITS_ANTES_DA_MAIOR, por_menor=COMMITS_POR_MENOR):
@@ -27,30 +40,81 @@ def montar_versao(total_commits, maior=VERSAO_MAIOR, base=COMMITS_ANTES_DA_MAIOR
     return f"{maior}.{(n - 1) // por_menor}.{(n - 1) % por_menor + 1}"
 
 
-def _contar_commits():
-    """Commits até o HEAD (git). Sem git (ou clone raso), tenta a variável
-    VERSAO_COMMITS; sem nada, None."""
+def _contar_commits_git():
     try:
         raso = subprocess.run(
             ["git", "rev-parse", "--is-shallow-repository"],
             cwd=_RAIZ, capture_output=True, text=True, timeout=5,
         )
-        if raso.returncode == 0 and raso.stdout.strip() != "true":
-            r = subprocess.run(
-                ["git", "rev-list", "--count", "HEAD"],
-                cwd=_RAIZ, capture_output=True, text=True, timeout=5,
-            )
-            if r.returncode == 0 and r.stdout.strip().isdigit():
-                return int(r.stdout.strip())
+        if raso.returncode != 0 or raso.stdout.strip() == "true":
+            return None
+        r = subprocess.run(
+            ["git", "rev-list", "--count", "HEAD"],
+            cwd=_RAIZ, capture_output=True, text=True, timeout=5,
+        )
+        if r.returncode == 0 and r.stdout.strip().isdigit():
+            return int(r.stdout.strip())
     except (OSError, subprocess.SubprocessError):
         pass
+    return None
+
+
+def _contar_commits_github():
+    """Total de commits até o commit do deploy, pela API do GitHub: pedindo 1
+    commit por página, o número da última página (cabeçalho Link) é o total."""
+    commit = os.environ.get("RENDER_GIT_COMMIT", "").strip()
+    repo = os.environ.get("RENDER_GIT_REPO_SLUG", "").strip()
+    if not commit or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        return None
+    url = f"https://api.github.com/repos/{repo}/commits?sha={commit}&per_page=1"
+    pedido = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "migracao-web-versao",
+    })
+    try:
+        with urllib.request.urlopen(pedido, timeout=_GITHUB_TIMEOUT_SEG) as resp:
+            link = resp.headers.get("Link", "") or ""
+            ultima = re.search(r'[?&]page=(\d+)>;\s*rel="last"', link)
+            if ultima:
+                return int(ultima.group(1))
+            return len(json.loads(resp.read().decode("utf-8") or "[]")) or None
+    except Exception:
+        return None
+
+
+def _contar_commits():
+    """Commits até o HEAD; None se nenhuma fonte responder."""
+    for fonte in (_contar_commits_git, _contar_commits_github):
+        total = fonte()
+        if total:
+            return total
     valor = os.environ.get("VERSAO_COMMITS", "").strip()
     return int(valor) if valor.isdigit() else None
 
 
-@lru_cache(maxsize=1)
+_cache = {"valor": None, "quando": 0.0}
+_cache_lock = threading.Lock()
+
+
 def versao_atual():
     """Calculada uma vez por processo (o código só muda num deploy novo).
-    Vazio se não der pra contar — melhor não mostrar do que mostrar errado."""
-    total = _contar_commits()
-    return montar_versao(total) if total is not None else ""
+    Vazio se não der pra contar — melhor não mostrar do que mostrar errado;
+    nesse caso tenta de novo depois de _TENTAR_DE_NOVO_SEG."""
+    with _cache_lock:
+        valor, quando = _cache["valor"], _cache["quando"]
+        if valor or (valor == "" and time.monotonic() - quando < _TENTAR_DE_NOVO_SEG):
+            return valor
+        total = _contar_commits()
+        _cache["valor"] = montar_versao(total) if total is not None else ""
+        _cache["quando"] = time.monotonic()
+        return _cache["valor"]
+
+
+def limpar_cache():
+    with _cache_lock:
+        _cache["valor"], _cache["quando"] = None, 0.0
+
+
+def aquecer_em_segundo_plano():
+    """Conta já na subida do app, pra primeira página não esperar o GitHub."""
+    threading.Thread(target=versao_atual, name="versao-sistema", daemon=True).start()

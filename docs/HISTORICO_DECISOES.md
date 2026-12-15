@@ -15,8 +15,14 @@ versão já nasceu 1.3.78.
 
 - A MAIOR só muda quando o time decidir: em `versao.py`, `VERSAO_MAIOR = 2`
   e `COMMITS_ANTES_DA_MAIOR` = commits naquele momento (aparece 2.0.0).
-- Conta com `git rev-list --count HEAD`; sem git (ou clone raso) usa a
-  variável `VERSAO_COMMITS`; sem nada, a versão não aparece.
+- Conta com `git rev-list --count HEAD`. No Render isso não funcionou (no
+  primeiro deploy a versão não apareceu: o clone de lá não tem o histórico),
+  então a segunda fonte é a API do GitHub com o commit que o Render informa
+  (`RENDER_GIT_COMMIT`/`RENDER_GIT_REPO_SLUG`; repositório público, sem
+  token), contada na subida do app. Último recurso: variável
+  `VERSAO_COMMITS`; sem nada, a versão não aparece e tenta de novo a cada
+  10 minutos. Se o repositório virar privado, a fonte do GitHub para e é
+  preciso um token (ou a VERSAO_COMMITS).
 
 ## Progresso pela planilha: uma por vez, numa fila (2026-12-15)
 
