@@ -52,3 +52,39 @@ describe("nota -> acontecimento", () => {
     expect(f.horaOrdemEventoChat({ data: "2026-11-01", criado_em: "x" }, dataLocal)).toBe("x");
   });
 });
+
+describe("painel de Anotações", () => {
+  const hoje = "2026-12-15";
+  const nota = (dia: string, id = 1) => ({ id, texto: "n", criado_em: `${dia}T12:00:00` });
+  const eventos = [
+    { id: 1, data: "2026-12-15", titulo: "hoje" },
+    { id: 2, data: "2026-12-09", titulo: "6 dias atrás" },
+    { id: 3, data: "2026-12-08", titulo: "7 dias atrás" },
+    { id: 4, data: "2026-12-15", titulo: "radar", origem_tipo: "radar_evento" },
+  ];
+
+  it("Hoje mostra só o dia; 7 dias = hoje e os 6 anteriores; Radar fica de fora", () => {
+    const f = carregar();
+    const h = f.itensPainelAnotacoes(eventos, [nota("2026-12-15"), nota("2026-12-14", 2)], "hoje", hoje, dataLocal);
+    expect(h.eventos.map((e: { titulo: string }) => e.titulo)).toEqual(["hoje"]);
+    expect(h.notas.map((n: { id: number }) => n.id)).toEqual([1]);
+    const s = f.itensPainelAnotacoes(eventos, [nota("2026-12-15"), nota("2026-12-14", 2)], "7dias", hoje, dataLocal);
+    expect(s.eventos.map((e: { titulo: string }) => e.titulo)).toEqual(["hoje", "6 dias atrás"]);
+    expect(s.notas).toHaveLength(2);
+  });
+
+  it("sem nada hoje devolve o dia do último registro", () => {
+    const f = carregar();
+    const r = f.itensPainelAnotacoes([{ id: 9, data: "2026-11-20" }], [nota("2026-12-01")], "hoje", hoje, dataLocal);
+    expect(r.eventos).toEqual([]);
+    expect(r.notas).toEqual([]);
+    expect(r.ultimoDia).toBe("2026-12-01");
+    expect(f.itensPainelAnotacoes([], [], "hoje", hoje, dataLocal).ultimoDia).toBe("");
+  });
+
+  it("virada de mês e ano no 7 dias", () => {
+    const f = carregar();
+    expect(f.diaIsoMenos("2027-01-03", 6)).toBe("2026-12-28");
+    expect(f.diaIsoMenos("2026-03-01", 1)).toBe("2026-02-28");
+  });
+});

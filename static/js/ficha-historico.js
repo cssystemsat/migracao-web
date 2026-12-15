@@ -2104,15 +2104,19 @@ async function salvarNotaFicha(clienteId, texto) {
   return data.comentario;
 }
 
-// --- Painel lateral "Notas" da Ficha (2026-12-04) ---
+// --- Painel lateral "Anotações" da Ficha (2026-12-04; 2026-12-15) ---
 // Drawer por cima do conteúdo (position: fixed, ~380px; tela inteira no
 // celular): não empurra nem redimensiona a página — nenhuma aba muda de
 // layout ao abrir/fechar (a Timeline, que recalcula pela largura, nem
-// percebe). Lê e grava as MESMAS notas do Histórico → Detalhado
-// (cache fichaComentariosCache + salvarNotaFicha/fichaNotasMudaram).
+// percebe). Painel do dia: notas + acontecimentos de Hoje ou dos últimos
+// 7 dias (sem chamados, NPS, Radar nem tarefas), com os MESMOS caches do
+// Histórico (fichaComentariosCache, fichaTimelineEventosCache).
+// O número do botão continua sendo o total de notas.
 // Desligável em produção: NOTAS_PAINEL_ATIVO=0 (app.py) esconde o botão.
 let painelNotasCliente = null;
 let painelNotasRascunho = { clienteId: null, texto: "" };
+const PAINEL_ANOTACOES_MODOS = [["hoje", "Hoje"], ["7dias", "7 dias"]];
+let painelNotasModo = "hoje";
 
 function painelNotasHabilitado() {
   return document.body.dataset.painelNotas === "1";
@@ -2129,8 +2133,8 @@ function construirBotaoNotasCabecalho(implantacao) {
   btn.type = "button";
   btn.className = "btn-secondary ficha-header-notas";
   btn.id = "ficha-header-notas";
-  btn.title = "Notas do cliente";
-  btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">sticky_note_2</span><span class="ficha-header-notas-texto">Notas</span>';
+  btn.title = "Anotações do cliente";
+  btn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">sticky_note_2</span><span class="ficha-header-notas-texto">Anotações</span>';
   btn.addEventListener("click", () => abrirPainelNotas(implantacao));
   // Contagem: do cache se já carregado pra este cliente; senão busca.
   if (fichaComentariosClienteId === implantacao.id) {
@@ -2150,8 +2154,9 @@ function atualizarContadorNotas(clienteId, btn) {
   const n = fichaComentariosCache.length;
   if (!btn && fichaClienteAtual?.implantacao?.id === clienteId) btn = el("ficha-header-notas");
   if (btn) {
-    btn.querySelector(".ficha-header-notas-texto").textContent = `Notas (${n})`;
-    btn.setAttribute("aria-label", `Notas do cliente: ${n}`);
+    btn.querySelector(".ficha-header-notas-texto").textContent = `Anotações (${n})`;
+    btn.setAttribute("aria-label", `Anotações do cliente: ${n} nota${n === 1 ? "" : "s"}`);
+    btn.title = `Anotações do cliente (${n} nota${n === 1 ? "" : "s"})`;
   }
   const contador = el("painel-notas-contador");
   if (contador && painelNotasCliente?.id === clienteId) contador.textContent = `(${n})`;
@@ -2160,15 +2165,19 @@ function atualizarContadorNotas(clienteId, btn) {
 async function abrirPainelNotas(implantacao) {
   if (!implantacao) return;
   painelNotasCliente = implantacao;
+  painelNotasModo = "hoje";
   const painel = el("painel-notas");
+  montarBarraPainelNotas();
   const rodape = el("painel-notas-rodape");
   rodape.innerHTML = "";
   let composer = null;
   if (podeOperarFicha()) {
     composer = construirComposerNota(implantacao, {
       classe: "painel-notas-composer",
-      placeholder: "Escreva uma nota…",
-      rotuloSalvar: "Salvar",
+      placeholder: "O que está acontecendo com o cliente hoje?",
+      rotuloSalvar: "Salvar nota",
+      comAcontecimento: true,
+      rotuloAcontecimento: "Acontecimento",
       dica: "Ctrl+Enter salva",
       rascunho: {
         ler: () => (painelNotasRascunho.clienteId === implantacao.id ? painelNotasRascunho.texto : ""),
@@ -2184,10 +2193,14 @@ async function abrirPainelNotas(implantacao) {
   if (composer) { composer._ajustar(); composer._focar(); } else el("painel-notas-fechar").focus({ preventScroll: true });
 
   const lista = el("painel-notas-lista");
-  if (fichaComentariosClienteId !== implantacao.id) {
+  if (fichaComentariosClienteId !== implantacao.id || fichaTimelineClienteIdCache !== implantacao.id) {
     lista.innerHTML = '<p class="placeholder">Carregando...</p>';
     try {
-      await obterFichaComentarios(implantacao.id, false);
+      await Promise.all([
+        obterFichaComentarios(implantacao.id, false),
+        obterFichaTimelineEventos(implantacao.id, false),
+      ]);
+      if (painelNotasCliente !== implantacao) return;
     } catch (err) {
       lista.innerHTML = "";
       mostrarErroEmNode(lista, String(err));
@@ -2209,34 +2222,92 @@ function fecharPainelNotas() {
   }
 }
 
-// Formato chat: mais antiga em cima, mais recente embaixo (junto da caixa),
-// abrindo já rolado até o fim. Mesmo balão do Detalhado.
+// Barra do painel: [Hoje | 7 dias] + "Ver histórico completo".
+function montarBarraPainelNotas() {
+  const barra = el("painel-notas-barra");
+  if (!barra) return;
+  barra.innerHTML = "";
+  barra.appendChild(construirSeletorSegmentadoFicha(PAINEL_ANOTACOES_MODOS, painelNotasModo, (modo) => {
+    painelNotasModo = modo;
+    montarBarraPainelNotas();
+    renderPainelNotas();
+  }, "Período das anotações"));
+  barra.appendChild(construirLinkHistoricoCompleto());
+}
+
+function construirLinkHistoricoCompleto() {
+  const link = document.createElement("button");
+  link.type = "button";
+  link.className = "painel-notas-link";
+  link.textContent = "Ver histórico completo";
+  link.addEventListener("click", abrirHistoricoCompletoDoPainel);
+  return link;
+}
+
+function abrirHistoricoCompletoDoPainel() {
+  fecharPainelNotas();
+  fichaHistoricoVisao = "detalhado";
+  mostrarFichaAba("historico");
+}
+
+// Formato chat: mais antigo em cima, mais recente embaixo (junto da caixa),
+// abrindo já rolado até o fim, com divisor por dia. Mesmos balões (nota) e
+// cartões (acontecimento) do Detalhado.
 function renderPainelNotas() {
   const implantacao = painelNotasCliente;
   const lista = el("painel-notas-lista");
   if (!implantacao || !lista) return;
   lista.innerHTML = "";
-  const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache.slice() : [];
   atualizarContadorNotas(implantacao.id);
-  if (!notas.length) {
-    lista.appendChild(construirFichaHistoricoVazio(
-      "Nenhuma nota ainda",
-      podeOperarFicha() ? "Escreva no campo abaixo. Notas ficam só aqui e no Detalhado, fora da Timeline." : "Esse cliente ainda não tem notas."
-    ));
+  const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
+  const eventos = fichaTimelineClienteIdCache === implantacao.id ? fichaTimelineEventosCache : [];
+  const hoje = dataLocalIsoDe(Date.now());
+  const itens = itensPainelAnotacoes(eventos, notas, painelNotasModo, hoje, dataLocalIsoDe);
+  if (!itens.eventos.length && !itens.notas.length) {
+    lista.appendChild(construirPainelNotasVazio(itens.ultimoDia));
     return;
   }
-  notas.sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)));
-  notas.forEach((c) => {
-    const item = construirFichaComentarioItem(
-      c,
-      (nota, btn) => excluirFichaComentario(implantacao, nota, btn),
-      (nota) => transformarNotaEmAcontecimento(implantacao, nota),
-      (nota, texto) => editarNotaFicha(implantacao.id, nota, texto)
-    );
-    item.classList.add("painel-notas-item");
-    lista.appendChild(item);
-  });
-  lista.scrollTop = lista.scrollHeight;
+  fichaChatAoEditarEvento = podeOperarFicha() ? (ev) => abrirModalFichaChatEvento(implantacao, ev) : null;
+  fichaChatAoVoltarNota = (ev, btn) => voltarEventoANota(implantacao, ev, btn);
+  try {
+    renderFichaChat(lista, itens.eventos, itens.notas, {
+      aoExcluirComentario: (nota, btn) => excluirFichaComentario(implantacao, nota, btn),
+      aoRegistrarComentario: (nota) => transformarNotaEmAcontecimento(implantacao, nota),
+      aoEditarComentario: (nota, texto) => editarNotaFicha(implantacao.id, nota, texto),
+    });
+  } finally {
+    fichaChatAoEditarEvento = null;
+    fichaChatAoVoltarNota = null;
+  }
+  lista.querySelectorAll(".ficha-chat-item").forEach((item) => item.classList.add("painel-notas-item"));
+}
+
+// Sem nada no período: data do último registro + atalhos.
+function construirPainelNotasVazio(ultimoDia) {
+  const hoje = painelNotasModo === "hoje";
+  const vazio = construirFichaHistoricoVazio(
+    hoje ? "Nada anotado hoje" : "Nada anotado nos últimos 7 dias",
+    ultimoDia ? `Último registro em ${formatarDataBRSimples(ultimoDia)}.` : "Este cliente ainda não tem notas nem acontecimentos."
+  );
+  if (ultimoDia) {
+    const atalhos = document.createElement("div");
+    atalhos.className = "painel-notas-vazio-atalhos";
+    if (hoje) {
+      const ver7 = document.createElement("button");
+      ver7.type = "button";
+      ver7.className = "painel-notas-link";
+      ver7.textContent = "Ver 7 dias";
+      ver7.addEventListener("click", () => {
+        painelNotasModo = "7dias";
+        montarBarraPainelNotas();
+        renderPainelNotas();
+      });
+      atalhos.appendChild(ver7);
+    }
+    atalhos.appendChild(construirLinkHistoricoCompleto());
+    vazio.appendChild(atalhos);
+  }
+  return vazio;
 }
 
 el("painel-notas-fechar").addEventListener("click", fecharPainelNotas);
@@ -2269,10 +2340,10 @@ async function excluirFichaComentario(implantacao, comentario, btn) {
   }
 }
 
-// Caixa de escrita de nota — componente único (Detalhado e painel de Notas).
+// Caixa de escrita de nota — componente único (Detalhado e painel de Anotações).
 // opcoes: rascunho {ler(), gravar(texto)}, placeholder, rotuloSalvar, dica,
-// classe, comAcontecimento (botão "Registrar acontecimento", só no
-// Detalhado — abre a janela de sempre com o texto digitado), aoSalvar.
+// classe, comAcontecimento (botão que abre a janela de acontecimento com o
+// texto digitado; rótulo em rotuloAcontecimento), aoSalvar.
 function construirComposerNota(implantacao, opcoes = {}) {
   const rascunho = opcoes.rascunho || {
     ler: () => (fichaNotaRascunho.clienteId === implantacao.id ? fichaNotaRascunho.texto : ""),
@@ -2302,11 +2373,16 @@ function construirComposerNota(implantacao, opcoes = {}) {
   btnAcontecimento.type = "button";
   btnAcontecimento.className = "btn-secondary ficha-comentario-composer-btn";
   btnAcontecimento.title = "Registrar um acontecimento (entra na Timeline)";
-  btnAcontecimento.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 13v8"></path><path d="M12 3v3"></path><path d="M4 6a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h13a2 2 0 0 0 1.152-.365l3.424-2.317a1 1 0 0 0 0-1.635l-3.424-2.318A2 2 0 0 0 17 6z"></path></svg><span>Registrar acontecimento</span>';
+  btnAcontecimento.innerHTML = `${ICONE_ACONTECIMENTO_SVG}<span>${opcoes.rotuloAcontecimento || "Registrar acontecimento"}</span>`;
   btnAcontecimento.addEventListener("click", () => {
     abrirModalFichaChatEvento(implantacao, null, {
       descricao: textarea.value.trim(),
-      aoSalvar: () => rascunho.gravar(""),
+      // Registrou: limpa o rascunho E o campo (no painel a caixa continua na tela).
+      aoSalvar: () => {
+        rascunho.gravar("");
+        textarea.value = "";
+        ajustarAltura();
+      },
     });
   });
   acoes.appendChild(btnAcontecimento);

@@ -42,3 +42,31 @@ function horaOrdemEventoChat(ev, dataLocal) {
   if (ev.nota_criado_em && dataLocal(ev.nota_criado_em) === (ev.data || "")) return ev.nota_criado_em;
   return "";
 }
+
+// --- Painel de Anotações (2026-12-15) ---
+
+// "AAAA-MM-DD" de `dias` antes de `hojeIso` (calendário, sem fuso).
+function diaIsoMenos(hojeIso, dias) {
+  const [a, m, d] = String(hojeIso).split("-").map(Number);
+  const dt = new Date(Date.UTC(a, m - 1, d - dias));
+  return dt.toISOString().slice(0, 10);
+}
+
+// Notas + acontecimentos do painel. `modo`: "hoje" ou "7dias" (hoje e os 6
+// dias anteriores). Acontecimentos automáticos do Radar ficam de fora
+// (chamados, NPS e tarefas nem chegam aqui). `dataLocal` = dataLocalIsoDe.
+// Devolve { eventos, notas, ultimoDia } — ultimoDia = dia do registro mais
+// recente de todos (para o "Nada anotado hoje").
+function itensPainelAnotacoes(eventos, notas, modo, hojeIso, dataLocal) {
+  const desde = modo === "7dias" ? diaIsoMenos(hojeIso, 6) : hojeIso;
+  const noPeriodo = (dia) => !!dia && dia >= desde && dia <= hojeIso;
+  const evs = (eventos || []).filter((ev) => ev.origem_tipo !== "radar_evento");
+  const diasNotas = (notas || []).map((n) => [n, dataLocal(n.criado_em)]);
+  const todosDias = evs.map((ev) => ev.data || "").concat(diasNotas.map(([, d]) => d))
+    .filter((d) => d && d <= hojeIso).sort();
+  return {
+    eventos: evs.filter((ev) => noPeriodo(ev.data || "")),
+    notas: diasNotas.filter(([, d]) => noPeriodo(d)).map(([n]) => n),
+    ultimoDia: todosDias.length ? todosDias[todosDias.length - 1] : "",
+  };
+}

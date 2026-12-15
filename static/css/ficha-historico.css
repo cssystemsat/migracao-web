@@ -343,3 +343,11 @@
 .ficha-comentario-topo .ficha-chat-mensagem-editado { font-size: 0.7rem; }
 .ficha-chat-mensagem-veio-nota { cursor: help; }
 .ficha-chat-mensagem-data + .ficha-chat-mensagem-voltar-nota, .ficha-chat-mensagem-editar + .ficha-chat-mensagem-voltar-nota { margin-left: 0; }
+
+/* Painel de Anotações (2026-12-15): barra Hoje | 7 dias + atalhos */
+.painel-notas-barra { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: var(--esp-2) var(--esp-4); border-bottom: 1px solid var(--cinza-200); flex-shrink: 0; }
+.painel-notas-link { width: auto; padding: 0; margin: 0; background: none; border: none; color: var(--azul); font-size: 0.8rem; font-weight: 500; cursor: pointer; }
+.painel-notas-link:hover { text-decoration: underline; background: none; }
+.painel-notas-vazio-atalhos { display: flex; justify-content: center; gap: var(--esp-4); margin-top: var(--esp-3); }
+.painel-notas-composer .ficha-comentario-composer-acoes { flex-wrap: wrap; }
+.painel-notas-composer:not(:focus-within) .ficha-comentario-composer-dica { display: none; }
