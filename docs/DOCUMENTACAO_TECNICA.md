@@ -182,6 +182,28 @@
   `criado_em` é UTC e sai com offset (`+00:00`) pro navegador converter.
   No front, `renderFichaChat` aceita comentários opcionais e intercala com
   os acontecimentos (no mesmo dia, acontecimentos primeiro).
+  - **Nota → acontecimento (2026-12-15, migração `c3a7e5d1f9b2`):**
+    colunas `evento_id` (FK `cliente_eventos.id`, `ON DELETE SET NULL`,
+    `UNIQUE uq_cliente_comentarios_evento_id`), `editado_em`, `editado_por`.
+    `listar_comentarios` não devolve nota com `evento_id`; `listar_eventos`
+    acrescenta `nota_id`, `nota_autor_nome`, `nota_autor_id`,
+    `nota_criado_em` (e `origem_tipo`). Rotas (todas `requer_operador`,
+    404 se a nota/evento não for do cliente):
+    `PUT .../comentarios/<cid>` (autor ou `adm`),
+    `POST .../comentarios/<cid>/transformar` (mesmos campos de
+    `_dados_implantacao_evento`; cria o evento e liga a nota na mesma
+    sessão, `with_for_update`; já ligada ou corrida no UNIQUE = 409) e
+    `POST .../eventos/<eid>/voltar-nota` (descrição vira texto se
+    preenchida; apaga o evento e recalcula a última ação na mesma sessão —
+    `_recalcular_ultima_acao(sessao, id)`). `excluir_evento` solta o
+    vínculo explicitamente (além do `SET NULL`).
+  - **Front:** funções puras (filtro por tipo/setor/tag/período, painel
+    Hoje/7 dias, agrupamento de atendimentos, leitura do texto do Radar,
+    estado dos filtros por cliente) em `static/js/ficha-historico-dados.js`,
+    carregado antes de `ficha-historico.js`; testes em
+    `frontend/src/telas/ficha/historicoDados.test.ts`. Mudança de nota ou
+    acontecimento passa por `fichaRegistrosMudaram(clienteId)` (recarrega
+    eventos e avisa painel, contador, Detalhado e Timeline).
 
 ## Autenticação (duas camadas, não confundir)
 

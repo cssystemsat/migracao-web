@@ -269,7 +269,7 @@ el("overlay-flag-lista").addEventListener("keydown", (e) => { if (e.key === "Esc
 // (ex.: chamado do ssxdesk).
 let fichaTimelineTagsExcluidas = new Set();
 let fichaTimelineSetoresExcluidos = new Set();
-const FICHA_TIMELINE_SEM_TAG = "";
+// FICHA_TIMELINE_SEM_TAG ("" = "(Sem tag)") mora em ficha-historico-dados.js.
 
 // Monta um filtro "Excel" genérico: botão que abre um popover com checkbox
 // "Selecionar todos" + um checkbox por valor distinto. `excluidos` é o Set
@@ -352,6 +352,51 @@ function construirFiltroExcelCheckbox(rotuloBotao, opcoes, excluidos, aoMudar) {
 
   wrap.appendChild(btn);
   wrap.appendChild(popover);
+  return wrap;
+}
+
+// Mesmo visual do filtro "Excel", mas de escolha única (radio): usado no
+// Período do Detalhado. `opcoes`: [[valor, rótulo]]; o 1º é o padrão.
+function construirFiltroExcelUnico(rotuloBotao, opcoes, valorAtual, aoMudar) {
+  const wrap = document.createElement("div");
+  wrap.className = "filtro-excel-wrap";
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn-secondary filtro-excel-btn";
+  const iconeFunil = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8v6l-4 2v-8z"></path></svg>';
+  let atual = valorAtual;
+  const atualizarRotuloBtn = () => {
+    const escolhida = opcoes.find(([v]) => v === atual);
+    const ativo = atual !== opcoes[0][0] && escolhida;
+    btn.innerHTML = `${iconeFunil}<span>${rotuloBotao}${ativo ? `: ${escolhida[1]}` : ""}</span>`;
+    btn.classList.toggle("ativo", !!ativo);
+  };
+  atualizarRotuloBtn();
+  const popover = document.createElement("div");
+  popover.className = "filtro-excel-popover hidden";
+  const nome = `filtro-unico-${Math.random().toString(36).slice(2)}`;
+  opcoes.forEach(([valor, rotulo]) => {
+    const linha = document.createElement("label");
+    linha.className = "filtro-excel-item";
+    const radio = document.createElement("input");
+    radio.type = "radio";
+    radio.name = nome;
+    radio.checked = valor === atual;
+    radio.addEventListener("change", () => {
+      atual = valor;
+      atualizarRotuloBtn();
+      popover.classList.add("hidden");
+      aoMudar(valor);
+    });
+    linha.append(radio, document.createTextNode(rotulo));
+    popover.appendChild(linha);
+  });
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    document.querySelectorAll(".filtro-excel-popover").forEach((p) => { if (p !== popover) p.classList.add("hidden"); });
+    popover.classList.toggle("hidden");
+  });
+  wrap.append(btn, popover);
   return wrap;
 }
 
@@ -1006,8 +1051,8 @@ function construirEventosSinteticosMigracao(migracoes) {
 // "Atendimento Chat" é registro automático de uma conversa de chat. Usado
 // pra filtrar a aba Suporte e pra decidir o que entra na Timeline (só Geral
 // — ver eventosTimelineComChamados) vs. no Detalhado (os dois).
-const CHAMADO_CATEGORIA_GERAL = "Geral";
-const CHAMADO_CATEGORIA_ATENDIMENTO_CHAT = "Atendimento Chat";
+// CHAMADO_CATEGORIA_GERAL / CHAMADO_CATEGORIA_ATENDIMENTO_CHAT: em
+// ficha-historico-dados.js.
 
 // Chamados CONCLUÍDOS do ssxdesk viram "acontecimentos" de leitura do setor
 // Suporte (mesma ideia de construirEventosSinteticosMigracao — sem id real
@@ -1030,6 +1075,7 @@ function construirEventosSinteticosChamados(chamadosConcluidos) {
     categoriaChamado: c.category,
     titulo: c.title || "(sem título)",
     descricao: [c.category, c.description].filter(Boolean).join(" — "),
+    detalhe: c.description || "",
     data: String(c.createdAt || "").slice(0, 10), // ISO datetime -> "AAAA-MM-DD"
     responsavel: "",
     sintetico: true,
@@ -1231,11 +1277,16 @@ async function obterFichaRadarOcorrencias(clienteId, forcarRecarga) {
 function construirEventosSinteticosRadar(ocorrencias, clienteId) {
   return (ocorrencias || []).map((o) => {
     const qtd = (o.atualizacoes || []).length;
+    const numero = numeroOcorrenciaRadar(o.numero);
     return {
       id: `sintetico-radar-${o.id}`,
       setor: "Treinamento",
       tag: "Treinamento",
-      titulo: `Ocorrência do Radar${o.numero ? ` #${o.numero}` : ""}: ${o.tipo || "sem tipo"}`,
+      titulo: `Ocorrência do Radar${numero ? ` #${numero}` : ""}: ${o.tipo || "sem tipo"}`,
+      radarNumero: numero,
+      radarTipo: o.tipo || "",
+      radarLeitura: lerTextoRadar(o.descricao),
+      radarDescricao: o.descricao || "",
       descricao: [o.descricao, qtd ? `${qtd} atualizaç${qtd === 1 ? "ão" : "ões"}` : ""].filter(Boolean).join(" — "),
       data: String(o.dataOcorrencia || o.criadaEm || "").slice(0, 10),
       responsavel: o.responsavel || "",
@@ -1377,13 +1428,8 @@ function construirFichaChatMensagem(ev) {
     horaSpan.textContent = horaLocalDe(ev.criado_em);
     horaSpan.title = `${formatarDataBRSimples(ev.data)} ${horaLocalDe(ev.criado_em)}`;
     linha1.appendChild(horaSpan);
-  } else if (ev.data) {
-    const dataSpan = document.createElement("time");
-    dataSpan.className = "ficha-chat-mensagem-data";
-    dataSpan.dateTime = ev.data;
-    dataSpan.textContent = formatarDataBRSimples(ev.data);
-    linha1.appendChild(dataSpan);
   }
+  // Sem hora, a data não aparece no cartão: o divisor do dia já mostra.
   if (!ev.sintetico && ev.id && fichaChatAoEditarEvento && podeOperarFicha()) {
     const btnEditar = document.createElement("button");
     btnEditar.type = "button";
@@ -1454,8 +1500,149 @@ function construirFichaChatItem(ev) {
   rail.appendChild(ponto);
   item.appendChild(rail);
 
-  item.appendChild(construirFichaChatMensagem(ev));
+  const compacta = ev.tarefa || eventoHistoricoExterno(ev);
+  if (compacta) item.classList.add("ficha-chat-item-compacto");
+  item.appendChild(compacta ? construirFichaChatLinhaCompacta(ev) : construirFichaChatMensagem(ev));
   return item;
+}
+
+// Etiqueta da área nas linhas compactas (cor do chip da tag).
+function construirEtiquetaAreaChat(ev) {
+  if (ev.tarefa) {
+    const rotulo = document.createElement("span");
+    rotulo.className = "ficha-chat-mensagem-tarefa-rotulo";
+    rotulo.innerHTML = ICONE_TAREFA_SVG;
+    rotulo.appendChild(document.createTextNode("Tarefa"));
+    return rotulo;
+  }
+  const chip = EVENTO_TAG_CHIP[ev.tag];
+  const tagSpan = document.createElement("span");
+  tagSpan.className = "ficha-chat-mensagem-tag";
+  tagSpan.style.backgroundColor = chip ? chip.bg : "var(--cinza-100)";
+  tagSpan.style.color = chip ? chip.fg : "var(--cinza-700)";
+  tagSpan.textContent = ev.tag || ev.setor || "";
+  return tagSpan;
+}
+
+// Resumo de uma linha das "Outras áreas".
+function resumoLinhaCompacta(ev) {
+  if (ev.radar) {
+    const l = ev.radarLeitura;
+    if (l) return [l.participantes ? `Participantes: ${l.participantes}` : "", `Nota: ${l.nota}`].filter(Boolean).join(" · ");
+    const inicio = String(ev.radarDescricao || "").replace(/\s+/g, " ").trim().slice(0, 90);
+    return [ev.radarTipo || "Ocorrência", inicio].filter(Boolean).join(" — ");
+  }
+  if (ev.grupoAtendimentos) return ev.titulo;
+  if (categoriaSuporteDoEvento(ev) === "atendimento") return `Atendimento de chat: ${ev.titulo}`;
+  if (String(ev.id || "").startsWith("sintetico-chamado-")) return `Chamado: ${ev.titulo}`;
+  return ev.titulo;
+}
+
+// Linha compacta (2026-12-15), sem borda de cartão: tarefas e Outras áreas
+// (SSXDesk, Radar, NPS). Etiqueta da área + resumo + responsável + ação de
+// sempre (abrir tarefa, "Ver e comentar"); hora quando houver. Chamados,
+// atendimentos, NPS e o grupo de atendimentos abrem a descrição ao clicar.
+function construirFichaChatLinhaCompacta(ev) {
+  const linha = document.createElement("div");
+  linha.className = "ficha-chat-compacta";
+  linha.style.setProperty("--ficha-chat-acento", corFichaChatEvento(ev));
+  if (ev.radar && ev.radarNumero) linha.title = `Ocorrência #${ev.radarNumero}${ev.radarTipo ? ` · ${ev.radarTipo}` : ""}`;
+
+  const topo = document.createElement("div");
+  topo.className = "ficha-chat-compacta-linha";
+  topo.appendChild(construirEtiquetaAreaChat(ev));
+
+  if (ev.tarefa) {
+    const nome = ev.tarefa.titulo || "Tarefa sem título";
+    let alvo;
+    if (ev.tarefa.existe && ev.tarefa.podeAbrir && ev.tarefa.id) {
+      alvo = document.createElement("button");
+      alvo.type = "button";
+      alvo.className = "ficha-chat-mensagem-tarefa-link";
+      alvo.textContent = nome;
+      alvo.title = "Abrir a tarefa";
+      const { id, clienteId } = ev.tarefa;
+      alvo.addEventListener("click", (e) => { e.stopPropagation(); abrirTarefaDoHistorico(clienteId, id); });
+    } else {
+      alvo = document.createElement("span");
+      alvo.className = "ficha-chat-mensagem-tarefa-excluida";
+      alvo.textContent = `${nome} ${ev.tarefa.existe ? "(sem acesso)" : "(tarefa excluída)"}`;
+      alvo.title = nome;
+    }
+    alvo.classList.add("ficha-chat-mensagem-tarefa-nome");
+    topo.appendChild(alvo);
+  }
+
+  const resumo = document.createElement("span");
+  resumo.className = "ficha-chat-compacta-resumo";
+  resumo.textContent = resumoLinhaCompacta(ev);
+  if (!linha.title) resumo.title = resumo.textContent;
+  topo.appendChild(resumo);
+
+  if (ev.responsavel) {
+    const resp = document.createElement("span");
+    resp.className = "ficha-chat-compacta-responsavel";
+    resp.textContent = ev.responsavel;
+    topo.appendChild(resp);
+  }
+  if (ev.radar) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ficha-chat-mensagem-tarefa-link";
+    btn.textContent = "Ver e comentar";
+    btn.title = "Abrir a ocorrência do Radar (relatório completo, atualizações e registrar atualização)";
+    const { clienteId, ocorrenciaId } = ev.radar;
+    btn.addEventListener("click", (e) => { e.stopPropagation(); abrirOcorrenciaRadarDoHistorico(clienteId, ocorrenciaId); });
+    topo.appendChild(btn);
+  }
+  if (ev.criado_em) {
+    const hora = document.createElement("time");
+    hora.className = "ficha-chat-mensagem-data";
+    hora.dateTime = ev.criado_em;
+    hora.textContent = horaLocalDe(ev.criado_em);
+    topo.appendChild(hora);
+  }
+  linha.appendChild(topo);
+
+  // Detalhe que abre ao clicar (não no Radar: o relatório fica no "Ver e comentar").
+  let detalhe = null;
+  if (ev.grupoAtendimentos) {
+    detalhe = document.createElement("ul");
+    detalhe.className = "ficha-chat-compacta-detalhe ficha-chat-compacta-grupo";
+    ev.grupoAtendimentos.forEach((a) => {
+      const li = document.createElement("li");
+      const t = document.createElement("strong");
+      t.textContent = a.titulo;
+      li.appendChild(t);
+      const texto = a.detalhe ?? a.descricao;
+      if (texto) li.appendChild(document.createTextNode(` — ${texto}`));
+      detalhe.appendChild(li);
+    });
+  } else if (!ev.radar) {
+    const texto = ev.detalhe ?? ev.descricao;
+    if (texto) {
+      detalhe = document.createElement("p");
+      detalhe.className = "ficha-chat-compacta-detalhe";
+      detalhe.textContent = texto;
+    }
+  }
+  if (detalhe) {
+    linha.appendChild(detalhe);
+    linha.classList.add("com-descricao");
+    linha.tabIndex = 0;
+    linha.setAttribute("role", "button");
+    linha.setAttribute("aria-expanded", "false");
+    if (!linha.title) linha.title = ev.grupoAtendimentos ? "Clique para ver os atendimentos" : "Clique para ver a descrição";
+    const alternar = () => {
+      const aberto = linha.classList.toggle("expandido");
+      linha.setAttribute("aria-expanded", String(aberto));
+    };
+    linha.addEventListener("click", alternar);
+    linha.addEventListener("keydown", (e) => {
+      if (e.target === linha && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); alternar(); }
+    });
+  }
+  return linha;
 }
 
 // --- Notas (Histórico → Detalhado) ---
@@ -1660,7 +1847,8 @@ function construirFichaChatDivisorData(dataIso) {
   const divisor = document.createElement("div");
   divisor.className = "ficha-chat-divisor";
   const span = document.createElement("span");
-  span.textContent = formatarDataBRSimples(dataIso) || "Sem data";
+  const dataBR = formatarDataBRSimples(dataIso);
+  span.textContent = !dataBR ? "Sem data" : dataIso === dataLocalIsoDe(Date.now()) ? `Hoje, ${dataBR}` : dataBR;
   divisor.appendChild(span);
   return divisor;
 }
@@ -1848,37 +2036,18 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
 const FICHA_HISTORICO_VISOES = [["timeline", "Timeline"], ["detalhado", "Detalhado"]];
 let fichaHistoricoVisao = "timeline";
 
-// Tipo: Chamados e NPS NÃO são tipos — aparecem em "Tudo" e nos chips de
-// setor (Suporte, NPS). "Acontecimentos" = registrados + automáticos de
-// migração.
-const FICHA_DETALHADO_FILTROS = [
-  ["tudo", "Tudo"],
-  ["acontecimentos", "Acontecimentos"],
-  ["notas", "Notas"],
-  ["tarefas", "Tarefas"],
-];
+// Tipo (FICHA_DETALHADO_FILTROS), setores (FICHA_HISTORICO_SETORES,
+// chaveSetorHistorico), período e o filtro em si (filtrarFichaDetalhado)
+// moram em ficha-historico-dados.js (funções puras, testadas).
 let fichaDetalhadoFiltro = "tudo";
-
-// [chave, rótulo, setores dos acontecimentos que entram]. CS junta
-// Implantação e Migração, igual à antiga aba CS. Nota entra no chip da
-// ÁREA ATUAL de quem escreveu (autor_area, de usuarios.area).
-const FICHA_HISTORICO_SETORES = [
-  ["", "Todos", []],
-  ["cs", "CS", ["CS", "Implantação", "Migração"]],
-  ["treinamento", "Treinamento", ["Treinamento"]],
-  ["suporte", "Suporte", ["Suporte"]],
-  ["comercial", "Comercial", ["Comercial"]],
-  ["financeiro", "Financeiro", ["Financeiro"]],
-  ["nps", "NPS", ["NPS"]],
-];
+let fichaDetalhadoPeriodo = "tudo";
+// Cliente dono dos filtros acima: trocou de cliente, os filtros voltam ao
+// padrão (estadoFiltrosHistoricoDoCliente); na mesma Ficha ficam guardados.
+let fichaHistoricoFiltrosClienteId = null;
 
 // Filtro de setor (Timeline e Detalhado, mesmo estado): por exclusão, igual
-// às Tags. fichaTimelineSetoresExcluidos guarda as CHAVES dos grupos acima
+// às Tags. fichaTimelineSetoresExcluidos guarda as CHAVES dos grupos
 // (cs, suporte...). Setor fora de qualquer grupo nunca é escondido.
-function chaveSetorHistorico(setor) {
-  const grupo = FICHA_HISTORICO_SETORES.find(([chave, , setores]) => chave && setores.includes(setor));
-  return grupo ? grupo[0] : null;
-}
 function setorHistoricoExcluido(setor, excluidos = fichaTimelineSetoresExcluidos) {
   const chave = chaveSetorHistorico(setor);
   return !!chave && excluidos.has(chave);
@@ -1889,7 +2058,7 @@ function opcoesFiltroSetorHistorico() {
 }
 
 const FICHA_SUPORTE_FILTROS_CATEGORIA = [
-  ["", "Todos os tipos"],
+  ["", "Suporte: todos"],
   ["chamado", "Chamado"],
   ["atendimento", "Atendimento"],
   ["registrado", "Acontecimento registrado"],
@@ -1904,40 +2073,35 @@ function podeOperarFicha() {
   return document.body.dataset.usuarioPerfil !== "visualizacao";
 }
 
-// Chamado/atendimento do SSXDesk, avaliação da Wootric e ocorrência do Radar: entram em "Tudo" e
-// nos chips, nunca em "Acontecimentos".
-function eventoHistoricoExterno(ev) {
-  const id = String(ev.id || "");
-  return id.startsWith("sintetico-chamado-") || id.startsWith("sintetico-wootric-") || id.startsWith("sintetico-radar-");
+// Filtros do Histórico pertencem a um cliente: ao abrir o Histórico de
+// outro cliente, todos voltam ao padrão (tipo, período, setor, tags, Suporte).
+function garantirFiltrosHistoricoDoCliente(clienteId) {
+  const atual = {
+    clienteId: fichaHistoricoFiltrosClienteId,
+    tipo: fichaDetalhadoFiltro,
+    periodo: fichaDetalhadoPeriodo,
+    categoriaSuporte: fichaSuporteFiltroCategoria,
+    setoresExcluidos: fichaTimelineSetoresExcluidos,
+    tagsExcluidas: fichaTimelineTagsExcluidas,
+  };
+  const novo = estadoFiltrosHistoricoDoCliente(atual, clienteId);
+  if (novo === atual) return;
+  fichaHistoricoFiltrosClienteId = novo.clienteId;
+  fichaDetalhadoFiltro = novo.tipo;
+  fichaDetalhadoPeriodo = novo.periodo;
+  fichaSuporteFiltroCategoria = novo.categoriaSuporte;
+  fichaTimelineSetoresExcluidos = novo.setoresExcluidos;
+  fichaTimelineTagsExcluidas = novo.tagsExcluidas;
 }
 
-function categoriaSuporteDoEvento(ev) {
-  if (String(ev.id || "").startsWith("sintetico-chamado-")) {
-    return ev.categoriaChamado === CHAMADO_CATEGORIA_ATENDIMENTO_CHAT ? "atendimento" : "chamado";
-  }
-  return "registrado";
-}
-
-// Aplica setor + tags (+ subfiltro do Suporte) e separa por tipo — os
-// contadores do filtro de tipo mostram o que sobra com os outros filtros.
-function filtrarFichaDetalhado(eventos, notas) {
-  const subfiltroSuporte = fichaTimelineSetoresExcluidos.has("suporte") ? "" : fichaSuporteFiltroCategoria;
-  const filtroTagAtivo = fichaTimelineTagsExcluidas.size > 0;
-
-  const eventosFiltrados = (eventos || []).filter((ev) =>
-    !setorHistoricoExcluido(ev.setor)
-    && !fichaTimelineTagsExcluidas.has(ev.tag || FICHA_TIMELINE_SEM_TAG)
-    // Subfiltro do Suporte só age nos eventos do Suporte.
-    && (!subfiltroSuporte || chaveSetorHistorico(ev.setor) !== "suporte" || categoriaSuporteDoEvento(ev) === subfiltroSuporte)
-  );
-  // Nota não tem tag: some com o filtro de tag.
-  const notasFiltradas = filtroTagAtivo ? [] : (notas || []).filter((n) => !setorHistoricoExcluido(n.autor_area));
-  const acontecimentos = eventosFiltrados.filter((ev) => !eventoHistoricoExterno(ev) && !ev.tarefa);
+function filtrosAtuaisFichaDetalhado(categoriaSuporte) {
   return {
-    tudo: { eventos: eventosFiltrados, notas: notasFiltradas },
-    acontecimentos: { eventos: acontecimentos, notas: [] },
-    notas: { eventos: [], notas: notasFiltradas },
-    tarefas: { eventos: eventosFiltrados.filter((ev) => ev.tarefa), notas: [] },
+    setoresExcluidos: fichaTimelineSetoresExcluidos,
+    tagsExcluidas: fichaTimelineTagsExcluidas,
+    categoriaSuporte,
+    periodo: fichaDetalhadoPeriodo,
+    hoje: dataLocalIsoDe(Date.now()),
+    dataLocal: dataLocalIsoDe,
   };
 }
 
@@ -1945,8 +2109,9 @@ function filtrarFichaDetalhado(eventos, notas) {
 // filtro atual mostraria dados dela.
 function avisosFichaDetalhado(implantacao) {
   const avisos = [];
-  const mostraChamados = fichaDetalhadoFiltro === "tudo" && !fichaTimelineSetoresExcluidos.has("suporte");
-  const mostraWootric = fichaDetalhadoFiltro === "tudo" && !fichaTimelineSetoresExcluidos.has("nps");
+  const comExternos = fichaDetalhadoFiltro === "tudo" || fichaDetalhadoFiltro === "outras";
+  const mostraChamados = comExternos && !fichaTimelineSetoresExcluidos.has("suporte");
+  const mostraWootric = comExternos && !fichaTimelineSetoresExcluidos.has("nps");
   if (mostraChamados) {
     const carregando = fichaChamadosClienteId !== implantacao.id || fichaChamadosAtual === null;
     if (carregando) avisos.push("Buscando chamados e atendimentos do SSXDesk...");
@@ -1956,7 +2121,7 @@ function avisosFichaDetalhado(implantacao) {
       && fichaTarefasHistClienteId === implantacao.id && fichaTarefasHistErro) {
     avisos.push("Não foi possível carregar as tarefas do cliente. Clique em Atualizar para tentar de novo.");
   }
-  if (fichaDetalhadoFiltro === "tudo" && !fichaTimelineSetoresExcluidos.has("treinamento")
+  if (comExternos && !fichaTimelineSetoresExcluidos.has("treinamento")
       && fichaRadarClienteId === implantacao.id && fichaRadarErro) {
     avisos.push("Não foi possível carregar as ocorrências do Radar. Clique em Atualizar para tentar de novo.");
   }
@@ -1975,8 +2140,13 @@ function renderFichaDetalhado(card, implantacao) {
   ).concat(construirEventosSinteticosTarefas(fichaTarefasHistClienteId === implantacao.id ? fichaTarefasHistCache : [], implantacao.id))
     .concat(construirEventosSinteticosRadar(fichaRadarClienteId === implantacao.id ? fichaRadarOcorrencias : [], implantacao.id));
   const notas = fichaComentariosClienteId === implantacao.id ? fichaComentariosCache : [];
-  const porTipo = filtrarFichaDetalhado(eventos, notas);
+  // Select do Suporte: só em Tudo/Outras áreas e se o cliente tem registro
+  // do Suporte; escondido, não filtra nada.
+  const comSuporte = mostrarFiltroSuporte(fichaDetalhadoFiltro, eventos, fichaTimelineSetoresExcluidos);
+  if (card._fichaSuporteSelect) card._fichaSuporteSelect.classList.toggle("hidden", !comSuporte);
+  const porTipo = filtrarFichaDetalhado(eventos, notas, filtrosAtuaisFichaDetalhado(comSuporte ? fichaSuporteFiltroCategoria : ""));
 
+  // Contadores somam cada item solto (antes de agrupar atendimentos).
   FICHA_DETALHADO_FILTROS.forEach(([chave]) => {
     const grupo = porTipo[chave];
     card._fichaDetalhadoContadores[chave].textContent = String(grupo.eventos.length + grupo.notas.length);
@@ -1990,18 +2160,21 @@ function renderFichaDetalhado(card, implantacao) {
     card._fichaDetalhadoAvisos.appendChild(p);
   });
 
-  const filtroAtivo = fichaTimelineSetoresExcluidos.size > 0 || fichaSuporteFiltroCategoria || fichaTimelineTagsExcluidas.size > 0;
+  const filtroAtivo = fichaTimelineSetoresExcluidos.size > 0 || (comSuporte && fichaSuporteFiltroCategoria)
+    || fichaTimelineTagsExcluidas.size > 0 || fichaDetalhadoPeriodo !== "tudo";
   const atual = porTipo[fichaDetalhadoFiltro] || porTipo.tudo;
   fichaChatAoEditarEvento = (ev) => abrirModalFichaChatEvento(implantacao, ev);
   fichaChatAoVoltarNota = (ev, btn) => voltarEventoANota(implantacao, ev, btn);
-  renderFichaChat(card._fichaChatLista, atual.eventos, atual.notas, {
+  renderFichaChat(card._fichaChatLista, agruparAtendimentosChat(atual.eventos), atual.notas, {
     aoExcluirComentario: (c, btn) => excluirFichaComentario(implantacao, c, btn),
     aoRegistrarComentario: (c) => transformarNotaEmAcontecimento(implantacao, c),
     aoEditarComentario: (c, texto) => editarNotaFicha(implantacao.id, c, texto),
     vazioTitulo: filtroAtivo ? "Nada com esses filtros"
       : fichaDetalhadoFiltro === "notas" ? "Nenhuma nota ainda"
-      : fichaDetalhadoFiltro === "tarefas" ? "Nenhuma tarefa deste cliente ainda" : "Nada registrado ainda",
-    vazioTexto: filtroAtivo ? "Troque o setor ou as tags para ver mais registros."
+      : fichaDetalhadoFiltro === "tarefas" ? "Nenhuma tarefa deste cliente ainda"
+      : fichaDetalhadoFiltro === "outras" ? "Nada de outras áreas ainda" : "Nada registrado ainda",
+    vazioTexto: filtroAtivo ? "Troque o período, o setor ou as tags para ver mais registros."
+      : fichaDetalhadoFiltro === "outras" ? "Chamados e atendimentos do SSXDesk, ocorrências do Radar e NPS aparecem aqui."
       : fichaDetalhadoFiltro === "notas" ? "Escreva no campo abaixo — notas ficam só aqui, fora da Timeline."
       : fichaDetalhadoFiltro === "tarefas" ? "Tarefas vinculadas a este cliente aparecem aqui quando são criadas, concluídas, canceladas ou reabertas."
       : "Registre um acontecimento ou escreva uma nota no campo abaixo.",
@@ -2506,10 +2679,11 @@ function construirFichaDetalhadoChat(implantacao, barra) {
   });
   barra.appendChild(tipos);
 
-  // Só com Suporte: Chamado / Atendimento / Registrado.
-  if (!fichaTimelineSetoresExcluidos.has("suporte")) {
+  // Suporte: Chamado / Atendimento / Registrado — visível só em Tudo/Outras
+  // áreas e com registro do Suporte (renderFichaDetalhado decide).
+  {
     const selectCategoria = document.createElement("select");
-    selectCategoria.className = "ficha-historico-select";
+    selectCategoria.className = "ficha-historico-select hidden";
     selectCategoria.setAttribute("aria-label", "Tipo no suporte");
     FICHA_SUPORTE_FILTROS_CATEGORIA.forEach(([valor, rotulo]) => {
       const opt = document.createElement("option");
@@ -2524,6 +2698,7 @@ function construirFichaDetalhadoChat(implantacao, barra) {
       mostrarFichaAba("historico");
     });
     barra.appendChild(selectCategoria);
+    card._fichaSuporteSelect = selectCategoria;
   }
 
   // Tags (mesmo filtro da Timeline) + Atualizar + ⓘ, à direita.
@@ -2533,9 +2708,13 @@ function construirFichaDetalhadoChat(implantacao, barra) {
     .concat([[FICHA_TIMELINE_SEM_TAG, "(Sem tag)", EVENTO_TAG_COR_PADRAO]]);
   direita.appendChild(construirFiltroExcelCheckbox("Setor", opcoesFiltroSetorHistorico(), fichaTimelineSetoresExcluidos, () => mostrarFichaAba("historico")));
   direita.appendChild(construirFiltroExcelCheckbox("Tags", opcoesTags, fichaTimelineTagsExcluidas, () => renderFichaDetalhado(card, implantacao)));
+  direita.appendChild(construirFiltroExcelUnico("Período", FICHA_DETALHADO_PERIODOS, fichaDetalhadoPeriodo, (valor) => {
+    fichaDetalhadoPeriodo = valor;
+    renderFichaDetalhado(card, implantacao);
+  }));
   direita.appendChild(construirBotaoAtualizarHistorico(() => carregarFichaDetalhadoChat(implantacao, true, card)));
   direita.appendChild(construirInfoHistorico(
-    "Acontecimento: entra na Timeline. Nota: anotação interna, só aparece aqui. Tarefa: momentos das tarefas vinculadas ao cliente, só leitura."
+    "Acontecimento: entra na Timeline. Nota: anotação interna, só aparece aqui. Equipe: acontecimentos + notas. Tarefa: momentos das tarefas vinculadas ao cliente, só leitura. Outras áreas: chamados e atendimentos do SSXDesk, ocorrências do Radar e NPS."
   ));
   barra.appendChild(direita);
 
@@ -2585,6 +2764,7 @@ function construirInfoHistorico(texto) {
 }
 
 function construirFichaHistorico(implantacao) {
+  garantirFiltrosHistoricoDoCliente(implantacao ? implantacao.id : null);
   const wrap = document.createElement("div");
   wrap.className = "ficha-historico-wrap";
   const topo = document.createElement("div");

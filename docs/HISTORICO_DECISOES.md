@@ -996,7 +996,8 @@ que **não vira acontecimento na Timeline**, além do acontecimento normal.
 - Comentário não tem setor/tag/data manual: é só texto, com autor (usuário
   logado) e hora automáticos. Não conta como "última ação" do cliente.
 - Excluir: só o autor ou um admin (mesma regra dos comentários do Feed). Sem
-  edição por enquanto.
+  edição por enquanto. *(Revisto em 2026-12-15: nota passou a ser editável
+  pelo autor ou admin — ver "Notas, acontecimentos e Histórico detalhado".)*
 - Junto veio a repaginação visual do Detalhado (filtro Tudo/Acontecimentos/
   Comentários, faixa de cor nos cartões, comentário em balão com avatar,
   composer fixo embaixo) e do modal de acontecimento (Setor e Tag viraram
@@ -3427,3 +3428,50 @@ Decisões:
   rastreador), não o % lido da planilha — a planilha continua só leitura.
 - Tag/setor Migração passou de verde (#16A34A) para verde-limão (#84CC16),
   valendo também para os acontecimentos antigos com essa tag.
+
+
+## Notas, acontecimentos e Histórico detalhado (2026-12-15)
+
+Pedido da usuária: o analista anota rápido o que acontece com o cliente
+hoje; só o importante vira acontecimento (Timeline + "última ação"); o
+Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
+
+- **Nota que vira acontecimento não é apagada nem duplicada.** Antes o
+  "Registrar como acontecimento" criava um evento novo e a nota continuava
+  (e a data/responsável vinham de hoje/de quem clicou). Agora
+  `cliente_comentarios.evento_id` (único, FK `ON DELETE SET NULL`) liga a
+  nota ao evento: a nota some da lista de notas, mas guarda autor, hora e
+  texto original — é o que permite "Voltar a ser nota". Criar o evento e
+  ligar a nota acontecem na mesma transação; nota já ligada = 409. Excluir
+  o evento solta o vínculo (a nota reaparece, com aviso antes). Alternativa
+  descartada: apagar a nota ao transformar (perderia o original e o desfazer).
+- **Voltar a ser nota** usa a descrição do acontecimento se estiver
+  preenchida (pode ter sido melhorada no modal), senão o texto original;
+  título/setor/tag são descartados, com confirmação.
+- **Nota editável** (revê a decisão de 2026-11-30): só autor ou admin,
+  mesmo limite de tamanho, `editado_em`/`editado_por` só se o texto mudou.
+- **Duplicados antigos** não são corrigidos pela migração: o script
+  `ligar_notas_duplicadas` só lista (texto da nota idêntico à descrição do
+  acontecimento, mesmo cliente); com `--aplicar` liga, sem apagar. Pares
+  ambíguos ficam de fora para revisão. Quem aplica é a usuária.
+- **Painel "Notas" → "Anotações"**: mesmo drawer, agora notas +
+  acontecimentos de Hoje/7 dias. O número do botão continua sendo o total
+  de notas (não muda de significado). Avisos automáticos do Radar
+  (`origem_tipo = radar_evento`, devolvido por `/eventos`) ficam fora do
+  painel, como chamados, NPS e tarefas.
+- **Detalhado:** tipos Equipe e Outras áreas para os contadores fecharem
+  (antes chamados/NPS/Radar só contavam em "Tudo"); select do Suporte só
+  quando faz sentido ("Suporte: todos"); filtro de Período; nota se
+  comporta como "(Sem tag)" (bug: desmarcar qualquer tag escondia todas as
+  notas); filtros limpos ao trocar de cliente; linhas compactas para
+  tarefas e Outras áreas; atendimentos de chat do mesmo dia agrupados;
+  Radar mostra participantes e nota (e um "#" só no número).
+- **Funções puras** de filtro, agrupamento e leitura do Radar foram para
+  `static/js/ficha-historico-dados.js` (sem DOM/estado), testadas em
+  `frontend/src/telas/ficha/historicoDados.test.ts`, para reaproveitar
+  quando a Ficha for para React.
+- Ajuste visual mínimo: padding dos chips de tipo 11px → 9px e select do
+  Suporte mais estreito, para a barra caber numa linha em 1366px com a
+  lateral aberta (com contadores de 3 dígitos ou Período ativo ela pode
+  quebrar para 2 linhas — `flex-wrap` que já existia).
+- Ordem de deploy: migração `c3a7e5d1f9b2` em produção **antes** do código.

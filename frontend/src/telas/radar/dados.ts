@@ -56,6 +56,12 @@ export function dataHoraBr(valor?: string | null): string {
   });
 }
 
+// Número com um "#" só: a API do Radar às vezes já manda "#17508".
+export function numeroComHash(numero: Ocorrencia["numero"]): string | null {
+  const limpo = String(numero ?? "").trim().replace(/^#+/, "").trim();
+  return limpo ? `#${limpo}` : null;
+}
+
 export function dataDaOcorrencia(o: Ocorrencia): string {
   return dataBr(o.dataOcorrencia || o.criadaEm);
 }

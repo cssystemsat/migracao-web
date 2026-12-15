@@ -351,3 +351,35 @@
 .painel-notas-vazio-atalhos { display: flex; justify-content: center; gap: var(--esp-4); margin-top: var(--esp-3); }
 .painel-notas-composer .ficha-comentario-composer-acoes { flex-wrap: wrap; }
 .painel-notas-composer:not(:focus-within) .ficha-comentario-composer-dica { display: none; }
+
+/* Histórico > Detalhado mais fácil de ler (2026-12-15) */
+/* Descrição do acontecimento: até 2 linhas (clicar continua abrindo tudo). */
+.ficha-chat-mensagem:not(.expandido) .ficha-chat-mensagem-linha2 .ficha-chat-mensagem-descricao {
+  white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word;
+}
+/* Linha compacta: tarefas e Outras áreas (SSXDesk, Radar, NPS), sem cartão. */
+.ficha-chat-compacta { flex: 1; min-width: 0; padding: 2px var(--esp-2); border-radius: 6px; }
+.ficha-chat-compacta.com-descricao { cursor: pointer; }
+.ficha-chat-compacta.com-descricao:hover, .ficha-chat-compacta:focus-visible { background: var(--cinza-100); }
+.ficha-chat-compacta-linha { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; min-height: 24px; font-size: 0.8rem; }
+.ficha-chat-compacta-linha .ficha-chat-mensagem-tag { flex-shrink: 0; font-size: 0.7rem; }
+.ficha-chat-compacta-linha .ficha-chat-mensagem-tarefa-rotulo { display: inline-flex; align-items: center; gap: var(--esp-1); flex-shrink: 0; padding: 2px 7px; border-radius: 999px; background: #EEF2FF; color: #4F46E5; font-size: 0.7rem; font-weight: 700; }
+:root[data-theme="dark"] .ficha-chat-compacta-linha .ficha-chat-mensagem-tarefa-rotulo { background: #312e81; color: #c7d2fe; }
+.ficha-chat-compacta-linha .ficha-chat-mensagem-tarefa-link { flex-shrink: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0; margin: 0; width: auto; border: none; background: none; color: var(--azul); font: inherit; font-size: 0.8rem; text-align: left; cursor: pointer; }
+.ficha-chat-compacta-linha .ficha-chat-mensagem-tarefa-link:hover, .ficha-chat-compacta-linha .ficha-chat-mensagem-tarefa-link:focus-visible { text-decoration: underline; background: none; }
+.ficha-chat-compacta-linha .ficha-chat-mensagem-tarefa-excluida { flex-shrink: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cinza-500); }
+.ficha-chat-compacta-resumo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--cinza-700); }
+.ficha-chat-compacta-responsavel { flex-shrink: 0; color: var(--cinza-500); font-size: 0.74rem; }
+.ficha-chat-compacta-linha .ficha-chat-mensagem-data { flex-shrink: 0; font-size: 0.72rem; color: var(--cinza-500); }
+.ficha-chat-compacta-detalhe { display: none; margin: var(--esp-1) 0 var(--esp-1); font-size: 0.8rem; color: var(--cinza-700); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.ficha-chat-compacta.expandido .ficha-chat-compacta-detalhe { display: block; }
+.ficha-chat-compacta-grupo { padding-left: var(--esp-4); }
+.ficha-chat-compacta-grupo li + li { margin-top: var(--esp-1); }
+.ficha-chat-item-compacto .ficha-chat-rail-ponto { top: 14px; transform: translate(-50%, -50%) scale(0.75); }
+@media (max-width: 640px) {
+  .ficha-chat-compacta-linha { flex-wrap: wrap; }
+  .ficha-chat-compacta-resumo { flex-basis: 100%; white-space: normal; }
+}
+/* Seis tipos + "Suporte: todos" numa linha só em 1366px com a lateral aberta. */
+.ficha-historico-topo .ficha-detalhado-filtro { padding-left: 9px; padding-right: 9px; }
+.ficha-historico-topo .ficha-historico-select { max-width: 132px; padding-right: 22px; padding-left: 8px; }
