@@ -19,6 +19,21 @@ Antes de executar qualquer tarefa nova neste projeto:
    pedido atual e a documentação existente antes de tomar decisões
    irreversíveis (ex.: apagar dados, remover funcionalidade, mudar schema).
 
+## Publicar em produção (push na main) — regra do time (2026-12-15)
+
+O Render publica sozinho tudo o que entra na `main`. Por isso:
+
+1. **Sempre perguntar antes de publicar**, a quem estiver pedindo (João ou
+   Duda), mesmo que já tenham autorizado antes. Primeiro validar: testes
+   passando e a mudança conferida localmente.
+2. **Atualizar a versão logo antes do push**, depois do último commit/merge:
+   `.venv\Scripts\python.exe -m scripts.dev.atualizar_versao` (faz o commit
+   "Versão X.Y.Z" com o `VERSAO_COMMITS.txt`). Conferir com `--verificar`.
+   A versão em produção vem desse arquivo — o Render não conta commits.
+3. Migração de banco: primeiro um commit só com a migração na `main`, a
+   pessoa roda `em_producao alembic upgrade head` (digita PRODUCAO), e só
+   depois sobe o código que usa a coluna/tabela nova.
+
 A documentação central não existe para bloquear mudanças legítimas pedidas
 explicitamente pelo usuário — existe para manter a coerência do projeto e
 evitar retrabalho.

@@ -15,14 +15,17 @@ versão já nasceu 1.3.78.
 
 - A MAIOR só muda quando o time decidir: em `versao.py`, `VERSAO_MAIOR = 2`
   e `COMMITS_ANTES_DA_MAIOR` = commits naquele momento (aparece 2.0.0).
-- Conta com `git rev-list --count HEAD`. No Render isso não funcionou (no
-  primeiro deploy a versão não apareceu: o clone de lá não tem o histórico),
-  então a segunda fonte é a API do GitHub com o commit que o Render informa
-  (`RENDER_GIT_COMMIT`/`RENDER_GIT_REPO_SLUG`; repositório público, sem
-  token), contada na subida do app. Último recurso: variável
-  `VERSAO_COMMITS`; sem nada, a versão não aparece e tenta de novo a cada
-  10 minutos. Se o repositório virar privado, a fonte do GitHub para e é
-  preciso um token (ou a VERSAO_COMMITS).
+- **A contagem é a da máquina de quem publica** (decisão do usuário,
+  2026-12-15): `scripts/dev/atualizar_versao.py`, rodado logo antes do push
+  para a main, grava a contagem em `VERSAO_COMMITS.txt` (com o próprio
+  commit "Versão X.Y.Z" contado). Em produção (variável `RENDER`) a versão
+  vem SÓ desse arquivo; na máquina de desenvolvimento, do git local.
+- Histórico do porquê: o Render não tem o histórico do git, então contar lá
+  não funcionou; a tentativa seguinte (API do GitHub, contando no servidor)
+  travou a página de login para todos por alguns minutos, porque a página
+  esperava a contagem. Desde então a página **nunca espera**: a contagem roda
+  em segundo plano e, sem valor, a versão só não aparece.
+- Junto veio a regra de sempre perguntar antes de publicar (CLAUDE.md).
 
 ## Progresso pela planilha: uma por vez, numa fila (2026-12-15)
 

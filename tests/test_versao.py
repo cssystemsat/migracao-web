@@ -1,24 +1,14 @@
 """Versão do sistema pela quantidade de commits (versao.py, 2026-12-15)."""
 import os
+import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import tests  # noqa: F401 — ambiente de teste
 import versao
-
-
-def _resposta(link="", corpo="[]"):
-    resp = MagicMock()
-    resp.headers = {"Link": link} if link else {}
-    resp.read.return_value = corpo.encode("utf-8")
-    resp.__enter__ = lambda s: s
-    resp.__exit__ = lambda s, *a: False
-    return resp
-
-
-RENDER = {"RENDER_GIT_COMMIT": "abc123", "RENDER_GIT_REPO_SLUG": "cssystemsat/migracao-web"}
 
 
 class MontarVersaoTest(unittest.TestCase):
@@ -36,35 +26,50 @@ class MontarVersaoTest(unittest.TestCase):
         self.assertEqual(versao.montar_versao(501, maior=2, base=500), "2.0.1")
         self.assertEqual(versao.montar_versao(600, maior=2, base=500), "2.1.1")
 
-    def test_sem_git_usa_github_do_render(self):
-        """No Render o clone é raso: conta pela API do GitHub (última página
-        do cabeçalho Link, 1 commit por página)."""
-        link = ('<https://api.github.com/repositories/1/commits?sha=abc123&per_page=1&page=2>; rel="next", '
-                '<https://api.github.com/repositories/1/commits?sha=abc123&per_page=1&page=389>; rel="last"')
-        with patch.object(versao.subprocess, "run", side_effect=OSError), \
-                patch.dict(os.environ, RENDER), \
-                patch.object(versao.urllib.request, "urlopen", return_value=_resposta(link)) as abrir:
+    def _arquivo(self, conteudo):
+        pasta = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta.cleanup)
+        caminho = Path(pasta.name) / "VERSAO_COMMITS.txt"
+        if conteudo is not None:
+            caminho.write_text(conteudo, encoding="utf-8")
+        p = patch.object(versao, "ARQUIVO_CONTAGEM", caminho)
+        p.start()
+        self.addCleanup(p.stop)
+
+    def test_em_producao_so_le_o_arquivo(self):
+        """No Render: só o arquivo escrito por quem publicou — nem git."""
+        self._arquivo("389\n")
+        with patch.dict(os.environ, {"RENDER": "true"}), \
+                patch.object(versao.subprocess, "run") as git:
             self.assertEqual(versao._contar_commits(), 389)
-        url = abrir.call_args[0][0].full_url
-        self.assertIn("/repos/cssystemsat/migracao-web/commits?sha=abc123&per_page=1", url)
+        git.assert_not_called()
 
-    def test_github_fora_do_ar_usa_variavel_ou_some(self):
-        with patch.object(versao.subprocess, "run", side_effect=OSError), \
-                patch.dict(os.environ, RENDER), \
-                patch.object(versao.urllib.request, "urlopen", side_effect=OSError("sem rede")):
-            with patch.dict(os.environ, {"VERSAO_COMMITS": "120"}):
-                self.assertEqual(versao._contar_commits(), 120)
-            os.environ.pop("VERSAO_COMMITS", None)
-            self.assertIsNone(versao._contar_commits())
+    def test_em_producao_sem_arquivo_some(self):
+        for conteudo in (None, "", "abc", "0"):
+            with self.subTest(conteudo=conteudo):
+                self._arquivo(conteudo)
+                with patch.dict(os.environ, {"RENDER": "true"}):
+                    self.assertIsNone(versao._contar_commits())
 
-    def test_fora_do_render_nao_chama_github(self):
-        with patch.object(versao.subprocess, "run", side_effect=OSError), \
-                patch.dict(os.environ, {}, clear=False), \
-                patch.object(versao.urllib.request, "urlopen") as abrir:
-            for chave in ("RENDER_GIT_COMMIT", "RENDER_GIT_REPO_SLUG", "VERSAO_COMMITS"):
-                os.environ.pop(chave, None)
-            self.assertIsNone(versao._contar_commits())
-        abrir.assert_not_called()
+    def test_maquina_de_dev_usa_git_e_cai_no_arquivo(self):
+        self._arquivo("300\n")
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("RENDER", None)
+            with patch.object(versao, "contar_commits_git", return_value=412):
+                self.assertEqual(versao._contar_commits(), 412)
+            with patch.object(versao, "contar_commits_git", return_value=None):
+                self.assertEqual(versao._contar_commits(), 300)
+
+    def test_clone_raso_nao_conta_pelo_git(self):
+        raso = MagicMock(returncode=0, stdout="true\n")
+        with patch.object(versao.subprocess, "run", return_value=raso) as run:
+            self.assertIsNone(versao.contar_commits_git())
+        self.assertEqual(run.call_count, 1)
+
+    def test_arquivo_do_repositorio_bate_com_o_formato(self):
+        """O VERSAO_COMMITS.txt versionado precisa ser um número válido."""
+        self.assertTrue(versao.ARQUIVO_CONTAGEM.exists(), "falta VERSAO_COMMITS.txt (rode scripts.dev.atualizar_versao)")
+        self.assertIsNotNone(versao.ler_arquivo_contagem())
 
     def _esperar_contagem(self):
         for _ in range(200):
