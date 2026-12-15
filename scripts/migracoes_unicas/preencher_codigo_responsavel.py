@@ -5,8 +5,8 @@ do nome. Não apaga nada; regrava o nome mostrado com o nome atual do usuário.
 
 Relatório:
   PREENCHER  nome casa com um usuário (nome de exibição ou login, sem acento/maiúscula)
-  SEM_USUARIO nome não casa com nenhum usuário — revisar à mão
-  LIMPAR     pessoa que saiu (SAIRAM): com --aplicar, apaga o nome (fica sem responsável)
+  SEM_USUARIO nome não casa com nenhum usuário — fica como está (ex-funcionário,
+             "Ex comercial", "-"); nunca é apagado
   DIVERGENTE já tem código, mas o nome gravado difere do nome de exibição atual
              (com --aplicar, regrava o nome atual do usuário — o código é que vale)
 
@@ -30,8 +30,9 @@ PAPEIS = (
 # Decisões da usuária sobre a listagem de produção (2026-12-15):
 # grafia antiga -> nome de exibição/login do usuário certo.
 APELIDOS = {"luis": "luiz", "patricia": "patricia fernandes"}
-# Pessoas que saíram da empresa: o cliente fica sem responsável (pendente).
-SAIRAM = {"carlos braga", "fernanda"}
+# Quem saiu da empresa (ex.: Carlos Braga, Fernanda) e "Ex comercial" NÃO são
+# apagados: nome sem código = responsável antigo, guardado no histórico do
+# cliente (importante nos churns).
 
 
 def _n(t):
@@ -65,12 +66,6 @@ def main(aplicar):
                             setattr(c, col_nome, atual)
                     continue
                 if not nome:
-                    continue
-                if _n(nome) in SAIRAM:
-                    contagem["LIMPAR"] = contagem.get("LIMPAR", 0) + 1
-                    print(f"LIMPAR      | {papel:11} | {c.idcentral} | {c.cliente} | {nome} (saiu)")
-                    if aplicar:
-                        setattr(c, col_nome, "")
                     continue
                 u = por_nome.get(_n(nome)) or por_nome.get(APELIDOS.get(_n(nome), ""))
                 if u:
