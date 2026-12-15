@@ -426,3 +426,52 @@ class TestLiberarCsmForaDaFase(_BaseSql):
             sai = s.query(Cliente).filter_by(idcentral="lf2").one()
             self.assertIsNone(sai.responsavel_usuario_id)
             self.assertEqual(sai.csm_nome, "")
+
+
+class NomeExibicaoMinhaContaTest(_BaseSql):
+    """Responsável por código (2026-12-15): a própria pessoa edita o nome de
+    exibição em Minha conta; os clientes ligados pelo código acompanham."""
+
+    def setUp(self):
+        super().setUp()
+        j = lambda r: r.get_json()["usuario"]["id"]
+        self.ana = j(self._criar(usuario="ana", nome_responsavel="Ana", area="CS", tem_carteira=True,
+                                 carteira_fases=["implantacao", "onboarding", "ongoing"]))
+        self._criar(usuario="bia", nome_responsavel="Bia", area="CS")
+        with self.SessionLocal() as s:
+            s.add(Cliente(idcentral="a", cliente="A", estagio="onboarding", csm_nome="Ana",
+                          responsavel_usuario_id=self.ana))
+            s.add(Cliente(idcentral="x", cliente="X", estagio="ongoing", csm_nome="Ex comercial"))
+            s.commit()
+        with self.client.session_transaction() as s:
+            s["app_usuario_id"] = self.ana
+            s["app_usuario_nome"] = "ana"
+
+    def _put(self, **dados):
+        return self.client.put("/api/app-usuario/perfil", json=dados)
+
+    def _csm(self, idcentral):
+        with self.SessionLocal() as s:
+            return s.scalar(select(Cliente.csm_nome).where(Cliente.idcentral == idcentral))
+
+    def test_troca_nome_propaga_aos_clientes(self):
+        r = self._put(nome_responsavel="Ana Souza", nome="Ana", sobrenome="Souza")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["perfil"]["nome_responsavel"], "Ana Souza")
+        self.assertEqual(self._csm("a"), "Ana Souza")
+        self.assertEqual(self._csm("x"), "Ex comercial")  # sem código: intacto
+        self.assertEqual(usuarios_sql.nome_exibicao_por_id(self.ana), "Ana Souza")
+        with self.client.session_transaction() as s:
+            self.assertEqual(s["app_usuario_responsavel"], "Ana Souza")
+
+    def test_nome_repetido_bloqueia(self):
+        r = self._put(nome_responsavel="bia")
+        self.assertEqual(r.status_code, 400)
+        self.assertEqual(self._csm("a"), "Ana")
+
+    def test_nome_vazio_bloqueia(self):
+        self.assertEqual(self._put(nome_responsavel="  ").status_code, 400)
+
+    def test_sem_campo_mantem_nome(self):
+        self.assertEqual(self._put(nome="Ana").status_code, 200)
+        self.assertEqual(self._csm("a"), "Ana")

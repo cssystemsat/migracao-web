@@ -2,6 +2,16 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-15-nome-exibicao-minha-conta",
+      "data": "2026-12-15",
+      "titulo": "Altere seu nome de exibição em Minha conta",
+      "itens": [
+        "Em Minha conta > engrenagem, o campo Nome de exibição define como seu nome aparece no topo, nos clientes e nos filtros.",
+        "Ao trocar, o nome muda na hora em todos os clientes que são seus. A sua carteira continua a mesma.",
+        "Não dá para usar um nome de exibição que outra pessoa já usa."
+      ]
+    },
+    {
       "id": "2026-12-15-responsavel-por-codigo",
       "data": "2026-12-15",
       "titulo": "Seu nome no topo e responsáveis ligados ao usuário",

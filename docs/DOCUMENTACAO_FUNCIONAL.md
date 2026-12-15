@@ -1508,11 +1508,11 @@ cliente. Ligado, aparece também no Quadro da Equipe. As tarefas criadas antes d
   usuário administrador e a confirmação da senha.
 - Perfil do próprio usuário (nome, foto, telefone, aniversário), troca de
   senha, tema claro/escuro.
-- Nome no topbar (2026-12-14): Nome + Sobrenome que a própria pessoa edita
-  em Minha conta (atualiza na hora ao salvar); sem eles, o nome de exibição
-  do cadastro, senão o login. O nome de exibição do cadastro
-  (`nome_responsavel`) continua só com o admin, porque é a chave que liga a
-  pessoa à carteira de clientes.
+- Nome de exibição (2026-12-15): a própria pessoa edita em Minha conta
+  (o admin também, em Equipe). É o nome mostrado no topbar (senão Nome +
+  Sobrenome, senão o login), nos clientes e nos filtros. Ao trocar, o nome
+  muda em todos os clientes ligados à pessoa pelo código — a carteira não
+  muda. Não pode ficar vazio (se já existia) nem repetir o de outro usuário.
 - Senha definida ou restaurada por um admin é provisória. Ao entrar com ela,
   a pessoa cai na tela "Alterar senha" (fundo escuro com grade, o do login antigo) e só acessa a
   plataforma depois de definir uma senha nova (mínimo 4 caracteres, diferente

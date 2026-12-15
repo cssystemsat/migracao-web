@@ -1838,17 +1838,18 @@ function aplicarFotoNaTelaConta(foto) {
   minhaContaAvatarHubPlaceholder.classList.toggle("hidden", temFoto);
 }
 
-// Topbar mostra o nome de exibição (Nome + Sobrenome) — atualiza na hora ao
-// salvar Minha conta, sem esperar o F5.
+// Topbar mostra o nome de exibição (senão Nome + Sobrenome) — atualiza na
+// hora ao salvar Minha conta, sem esperar o F5.
 function aplicarNomeNoTopbar(p) {
-  const nome = `${p.nome || ""} ${p.sobrenome || ""}`.trim();
+  const nome = (p.nome_responsavel || "").trim() || `${p.nome || ""} ${p.sobrenome || ""}`.trim();
+  if (p.nome_responsavel) document.body.dataset.usuarioResponsavel = p.nome_responsavel;
   if (!nome) return;
   document.querySelectorAll(".topbar-usuario-nome, .app-usuario-nome").forEach((n) => { n.textContent = nome; });
 }
 
 function atualizarTituloMinhaConta(p) {
   const nomeCompleto = `${p.nome || ""} ${p.sobrenome || ""}`.trim();
-  minhaContaTitulo.textContent = nomeCompleto || p.usuario || "";
+  minhaContaTitulo.textContent = (p.nome_responsavel || "").trim() || nomeCompleto || p.usuario || "";
 }
 
 // Não existe campo de "cargo" próprio ainda — usa o perfil de acesso (o que
@@ -1867,6 +1868,7 @@ async function carregarMinhaConta() {
     const data = await parseJsonResponse(r);
     if (!data.ok) return;
     const p = data.perfil;
+    el("minha-conta-nome-exibicao").value = p.nome_responsavel || "";
     el("minha-conta-nome").value = p.nome || "";
     el("minha-conta-sobrenome").value = p.sobrenome || "";
     const [mes, dia] = (p.aniversario || "").split("-");
@@ -2063,6 +2065,7 @@ formMinhaConta.addEventListener("submit", async (e) => {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
+        nome_responsavel: el("minha-conta-nome-exibicao").value.trim(),
         nome: el("minha-conta-nome").value.trim(),
         sobrenome: el("minha-conta-sobrenome").value.trim(),
         aniversario: dia && mes ? `${mes}-${dia}` : "",

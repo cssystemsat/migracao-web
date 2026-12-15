@@ -509,13 +509,13 @@ def _nome_exibicao(u):
 
 
 def nome_exibicao_por_id(usuario_id):
-    """Nome mostrado no topbar: Nome + Sobrenome (editáveis pela própria
-    pessoa em Minha conta), senão nome_responsavel, senão login."""
+    """Nome mostrado no topbar: nome de exibição (editável pela própria pessoa
+    em Minha conta), senão Nome + Sobrenome, senão login."""
     if not usuario_id:
         return ""
     with obter_sessao_leitura() as sessao:
         u = sessao.get(Usuario, usuario_id)
-        return _nome_exibicao(u) if u else ""
+        return (u.nome_responsavel or _nome_exibicao(u)) if u else ""
 
 
 def listar_equipe():

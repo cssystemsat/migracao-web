@@ -3371,8 +3371,9 @@ Decisões tomadas durante a implementação (confirmadas com a usuária):
 - Clientes antigos só com nome: `scripts/migracoes_unicas/preencher_codigo_responsavel.py`
   (lista; `--aplicar` grava código e alinha o nome). Rodar em produção com
   backup antes.
-- Topbar mostra Nome + Sobrenome (Minha conta); o nome de exibição segue
-  editável só pelo admin.
+- Topbar mostra o nome de exibição. Desde 2026-12-15 a própria pessoa edita
+  esse nome em Minha conta (antes só o admin): seguro porque a carteira liga
+  pelo código, não pelo nome.
 
 ## Migração só vai para produção depois de estar na main (2026-12-08)
 

@@ -440,6 +440,7 @@ def _perfil_pessoal(usuario_doc):
     """Campos de "Minha Conta" — nunca inclui senha_hash/usuario_norm (uso interno)."""
     return {
         "usuario": usuario_doc.get("usuario", ""),
+        "nome_responsavel": usuario_doc.get("nome_responsavel", ""),
         "nome": usuario_doc.get("nome", ""),
         "sobrenome": usuario_doc.get("sobrenome", ""),
         "aniversario": usuario_doc.get("aniversario", ""),
@@ -484,8 +485,20 @@ def editar_meu_perfil():
     if erro_foto:
         return jsonify(ok=False, error=erro_foto), 400
 
-    if not usuarios_sql.buscar_usuario_por_id(usuario_id):
+    atual = usuarios_sql.buscar_usuario_por_id(usuario_id)
+    if not atual:
         return jsonify(ok=False, error="Usuário não encontrado."), 404
+
+    # Nome de exibição (2026-12-15): a própria pessoa edita. Seguro porque a
+    # carteira liga pelo código; atualizar_usuario regrava o nome nos clientes.
+    nome_exibicao = str(data.get("nome_responsavel", atual.get("nome_responsavel") or "")).strip()
+    if not nome_exibicao and atual.get("nome_responsavel"):
+        return jsonify(ok=False, error="Informe o nome de exibição."), 400
+    if nome_exibicao != (atual.get("nome_responsavel") or ""):
+        if usuarios_sql.nome_exibicao_em_uso(nome_exibicao, excluir_id=usuario_id):
+            return jsonify(ok=False, error="Já existe um usuário com esse nome de exibição."), 400
+        usuarios_sql.atualizar_usuario(usuario_id, nome_responsavel=nome_exibicao)
+        session["app_usuario_responsavel"] = nome_exibicao
 
     dados = {
         "nome": str(data.get("nome", "")).strip(),
@@ -497,7 +510,8 @@ def editar_meu_perfil():
     usuarios_sql.atualizar_perfil_pessoal(usuario_id, dados)
     usuarios_sql.definir_foto(usuario_id, foto)
     _marcar_foto_na_sessao(foto)
-    return jsonify(ok=True, perfil=_perfil_pessoal(dict(dados, usuario=session.get("app_usuario_nome", ""), foto=foto)))
+    return jsonify(ok=True, perfil=_perfil_pessoal(dict(
+        dados, usuario=session.get("app_usuario_nome", ""), nome_responsavel=nome_exibicao, foto=foto)))
 
 
 def _validar_foto_perfil(foto):
