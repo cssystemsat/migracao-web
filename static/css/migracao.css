@@ -352,6 +352,9 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 /* --- Dashboard de Migração (2026-12-15) --- */
 .mig-dash-titulo { margin: 0 0 12px; font-size: 1rem; font-weight: 600; color: var(--cinza-700); }
 .mig-dash-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+/* Linha com um card só (tempo médio): mesma largura de 1 dos 4 cards de cima. */
+.mig-dash-tiles-unico { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 900px) { .mig-dash-tiles-unico { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
 .mig-dash-tile { font: inherit; text-align: left; width: 100%; }
 .mig-dash-tile:hover { border-left-color: var(--tile-accent, var(--azul)); }
 .mig-dash-tile:focus-visible { outline: 2px solid var(--tile-accent, var(--azul)); outline-offset: 2px; }

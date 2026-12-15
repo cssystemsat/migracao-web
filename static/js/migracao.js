@@ -2128,7 +2128,32 @@ const MIG_DASH_COLUNAS = {
     ["Resultado", (c) => c.resultado || "-"],
     ["Finalizada em", (c) => migDashData(c.data_fim)],
   ],
+  tempo_medio: [
+    ["Início", (c) => migDashData(c.data_inicio)],
+    ["Finalizada em", (c) => migDashData(c.data_fim)],
+    ["Duração", (c) => migDashDias(c.dias)],
+  ],
 };
+
+function migDashDias(dias) {
+  if (dias === null || dias === undefined) return "-";
+  const n = Number(dias);
+  const texto = Number.isInteger(n) ? String(n) : n.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  return `${texto} ${n === 1 ? "dia" : "dias"}`;
+}
+
+function renderTempoMedioMigracao(t) {
+  const ano = t && t.ano ? t.ano : new Date().getFullYear();
+  el("mig-dash-tempo-label").textContent = `Tempo médio em ${ano}`;
+  el("mig-dash-tempo-valor").textContent = t && t.dias !== null && t.dias !== undefined ? migDashDias(t.dias) : "–";
+  let sub = t && t.qtd ? `Base: ${t.qtd} ${t.qtd === 1 ? "migração finalizada" : "migrações finalizadas"} em ${ano}` : `Nenhuma migração finalizada em ${ano} com datas`;
+  if (t && t.sem_datas) sub += ` · ${t.sem_datas} sem data inicial fora da conta`;
+  el("mig-dash-tempo-sub").textContent = sub;
+  MIG_DASH_TITULOS_EXTRA.tempo_medio = `Migrações finalizadas em ${ano}`;
+}
+
+// Títulos de modal de cards que não são contagem (não entram no loop de contagens).
+const MIG_DASH_TITULOS_EXTRA = { tempo_medio: "Migrações finalizadas no ano" };
 
 async function carregarDashboardMigracao() {
   const erro = el("mig-dash-erro");
@@ -2141,6 +2166,7 @@ async function carregarDashboardMigracao() {
     Object.keys(MIG_DASH_TITULOS).forEach((grupo) => {
       el(`mig-dash-${grupo}`).textContent = String((data.contagens || {})[grupo] ?? 0);
     });
+    renderTempoMedioMigracao(data.tempo_medio);
   } catch (err) {
     erro.textContent = err.message || String(err);
     erro.classList.remove("hidden");
@@ -2151,7 +2177,7 @@ function abrirModalDashboardMigracao(grupo) {
   if (!migDashGrupos) return;
   migDashGrupoAberto = grupo;
   const itens = migDashGrupos[grupo] || [];
-  el("mig-dash-lista-titulo").textContent = `${MIG_DASH_TITULOS[grupo]} (${itens.length})`;
+  el("mig-dash-lista-titulo").textContent = `${MIG_DASH_TITULOS[grupo] || MIG_DASH_TITULOS_EXTRA[grupo]} (${itens.length})`;
   el("mig-dash-lista-busca").value = "";
   renderListaDashboardMigracao();
   el("overlay-mig-dash-lista").classList.remove("hidden");
@@ -2175,7 +2201,7 @@ function renderListaDashboardMigracao() {
   if (!itens.length) {
     const vazio = document.createElement("p");
     vazio.className = "placeholder";
-    vazio.textContent = filtro ? "Nenhuma empresa encontrada." : "Nenhuma migração nessa situação.";
+    vazio.textContent = filtro ? "Nenhuma empresa encontrada." : grupo === "tempo_medio" ? "Nenhuma migração finalizada no ano com data inicial e final." : "Nenhuma migração nessa situação.";
     corpo.appendChild(vazio);
     return;
   }

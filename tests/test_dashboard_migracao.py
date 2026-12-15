@@ -2,6 +2,7 @@
 andamento, paralisadas, canceladas, finalizadas) e a lista de empresas de
 cada uma, que o modal mostra ao clicar no card."""
 import unittest
+from datetime import datetime
 from unittest.mock import patch
 
 from sqlalchemy import create_engine
@@ -9,6 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 import app
 import db_sql
+import rotas.migracao
 from rotas.comum import _CACHE_API, _CACHE_API_LOCK
 from models import Base, Cliente, Migracao, Usuario
 
@@ -69,6 +71,38 @@ class DashboardMigracaoTest(unittest.TestCase):
         self.assertEqual(grupos["canceladas"][0]["motivo"], "Desistiu")
         finalizada = grupos["finalizadas"][0]
         self.assertEqual((finalizada["idcentral"], finalizada["resultado"]), ("3", "Concluída com pendências"))
+
+    def test_tempo_medio_do_ano(self):
+        class Dez2026(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 15)
+
+        with self.SessionLocal() as s:
+            alfa = s.query(Cliente).filter_by(cliente="Alfa").one().id
+            s.add_all([
+                # 2026-03-01 -> 2026-03-20 = 19 dias (e Gama do setUp: 41 dias).
+                Migracao(cliente_id=alfa, status="concluida", data_inicio="2026-03-01", data_fim="2026-03-20"),
+                # Finalizada em 2025: fora da conta de 2026.
+                Migracao(cliente_id=alfa, status="concluida", data_inicio="2025-01-01", data_fim="2025-12-31"),
+                # Sem data inicial: fora da média, contada em sem_datas.
+                Migracao(cliente_id=alfa, status="concluida", data_inicio="", data_fim="2026-05-05"),
+                # Cancelada não conta, mesmo com datas em 2026.
+                Migracao(cliente_id=alfa, status="cancelada", data_inicio="2026-01-01", data_fim="2026-06-01"),
+            ])
+            s.commit()
+        with patch.object(rotas.migracao, "datetime", Dez2026):
+            data = self.client.get("/api/migracao/dashboard").get_json()
+        self.assertEqual(data["tempo_medio"], {"ano": 2026, "dias": 30.0, "qtd": 2, "sem_datas": 1})
+        self.assertEqual([c["dias"] for c in data["grupos"]["tempo_medio"]], [41, 19])
+        self.assertEqual(data["contagens"]["finalizadas"], 4)
+        self.assertNotIn("tempo_medio", data["contagens"])
+
+    def test_tempo_medio_sem_finalizadas_no_ano(self):
+        tempo, itens = rotas.migracao._tempo_medio_migracao(
+            [{"nome": "X", "data_inicio": "2025-01-01", "data_fim": "2025-02-01"}], 2026)
+        self.assertEqual(tempo, {"ano": 2026, "dias": None, "qtd": 0, "sem_datas": 0})
+        self.assertEqual(itens, [])
 
     def test_nao_expoe_senha_de_acesso(self):
         texto = self.client.get("/api/migracao/dashboard").get_data(as_text=True)

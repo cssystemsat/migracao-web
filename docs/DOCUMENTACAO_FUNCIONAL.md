@@ -970,6 +970,12 @@ conclusão de objetivo.
   motivo e data do cancelamento ou resultado e data da finalização), com
   busca; clicar na empresa abre a Ficha na aba Migração. Rota:
   `GET /api/migracao/dashboard`.
+  **Tempo médio de migração** (2026-12-15): card abaixo, com a média em dias
+  corridos (data final − data inicial) das migrações **finalizadas** cuja
+  data final cai no ano corrente (canceladas não entram). Finalizada do ano
+  sem data inicial (ou com início depois do fim) fica fora da média e o card
+  avisa quantas são. Clicar abre as empresas da conta com início, fim e
+  duração, da mais demorada para a mais rápida.
 - **Empresa fora do CRM** (2026-12-15): migração sem cliente (`cliente_id`
   nulo, nome em `nome_empresa`) — histórico importado de empresas que não
   estão mais no CRM. Aparece no Controle (card com o selo "Fora do CRM", sem

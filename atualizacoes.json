@@ -23,6 +23,15 @@
       ]
     },
     {
+      "id": "2026-12-15-dashboard-migracao-tempo-medio",
+      "data": "2026-12-15",
+      "titulo": "Dashboard de Migração: tempo médio de migração",
+      "itens": [
+        "Novo card com o tempo médio das migrações finalizadas no ano, contando da data inicial até a data final.",
+        "Clique no card para ver as empresas que entraram na conta e quantos dias cada migração levou."
+      ]
+    },
+    {
       "id": "2026-12-15-dashboard-migracao-quantidades",
       "data": "2026-12-15",
       "titulo": "Dashboard de Migração: quantidades por situação",

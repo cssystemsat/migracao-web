@@ -899,10 +899,36 @@ def _carregar_dashboard_migracao():
         })
     for itens in grupos.values():
         itens.sort(key=lambda c: (c["nome"] or "").lower())
-    return {
-        "contagens": {chave: len(itens) for chave, itens in grupos.items()},
-        "grupos": grupos,
-    }
+    contagens = {chave: len(itens) for chave, itens in grupos.items()}
+    tempo_medio, grupos["tempo_medio"] = _tempo_medio_migracao(grupos["finalizadas"], datetime.now().year)
+    return {"contagens": contagens, "grupos": grupos, "tempo_medio": tempo_medio}
+
+
+def _data_iso(texto):
+    try:
+        return datetime.strptime(str(texto or "")[:10], "%Y-%m-%d").date()
+    except ValueError:
+        return None
+
+
+def _tempo_medio_migracao(finalizadas, ano):
+    """Tempo médio de migração (2026-12-15): finalizadas cuja data final cai
+    no ano, em dias corridos (data final - data inicial). Finalizada do ano
+    sem data inicial válida (ou com início depois do fim) fica fora da
+    média e é contada em sem_datas, pra ninguém achar que entrou."""
+    itens, sem_datas = [], 0
+    for c in finalizadas:
+        fim = _data_iso(c["data_fim"])
+        if not fim or fim.year != ano:
+            continue
+        inicio = _data_iso(c["data_inicio"])
+        if not inicio or inicio > fim:
+            sem_datas += 1
+            continue
+        itens.append({**c, "dias": (fim - inicio).days})
+    itens.sort(key=lambda c: (-c["dias"], (c["nome"] or "").lower()))
+    media = round(sum(c["dias"] for c in itens) / len(itens), 1) if itens else None
+    return {"ano": ano, "dias": media, "qtd": len(itens), "sem_datas": sem_datas}, itens
 
 
 # --- MODELOS DE RASTREADOR POR MIGRAÇÃO (padroniza o Comando pelo Equipamento) ---
