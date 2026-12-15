@@ -22,6 +22,7 @@ def _migracao_para_dict(m):
     return {
         "id": m.id,
         "cliente_id": m.cliente_id,
+        "nome_empresa": m.nome_empresa or "",
         "plataforma_origem": m.plataforma_origem,
         "link_planilha": m.link_planilha,
         "link_acesso_origem": m.link_acesso_origem,
@@ -99,21 +100,22 @@ def listar_migracoes_para_dashboard():
     puxa snapshot — leve mesmo com muitas migrações."""
     with obter_sessao_leitura() as sessao:
         linhas = sessao.query(
-            Migracao.id, Migracao.cliente_id, Migracao.status, Migracao.etapa,
+            Migracao.id, Migracao.cliente_id, Migracao.nome_empresa, Migracao.status, Migracao.etapa,
             Migracao.etapa_desde, Migracao.motivo_paralisacao, Migracao.plataforma_origem,
             Migracao.data_inicio, Migracao.data_fim, Migracao.motivo, Migracao.resultado,
-            Migracao.encerrado_por,
+            Migracao.encerrado_por, Migracao.link_planilha, Migracao.qtd_placas,
         ).all()
     return [
         {
-            "id": mid, "cliente_id": cid, "status": status, "etapa": etapa,
+            "id": mid, "cliente_id": cid, "nome_empresa": nome_empresa or "", "status": status, "etapa": etapa,
             "etapa_desde": desde.replace(tzinfo=timezone.utc).isoformat() if desde else None,
             "motivo_paralisacao": motivo_par or "", "plataforma_origem": plataforma or "",
             "data_inicio": inicio or "", "data_fim": fim or "", "motivo": motivo or "",
             "resultado": resultado or "", "encerrado_por": encerrado_por or "",
+            "link_planilha": link or "", "qtd_placas": qtd_placas or 0,
         }
-        for (mid, cid, status, etapa, desde, motivo_par, plataforma, inicio, fim,
-             motivo, resultado, encerrado_por) in linhas
+        for (mid, cid, nome_empresa, status, etapa, desde, motivo_par, plataforma, inicio, fim,
+             motivo, resultado, encerrado_por, link, qtd_placas) in linhas
     ]
 
 

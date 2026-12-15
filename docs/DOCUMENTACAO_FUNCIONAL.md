@@ -914,6 +914,22 @@ conclusão de objetivo.
   motivo e data do cancelamento ou resultado e data da finalização), com
   busca; clicar na empresa abre a Ficha na aba Migração. Rota:
   `GET /api/migracao/dashboard`.
+- **Empresa fora do CRM** (2026-12-15): migração sem cliente (`cliente_id`
+  nulo, nome em `nome_empresa`) — histórico importado de empresas que não
+  estão mais no CRM. Aparece no Controle (card com o selo "Fora do CRM", sem
+  CSM, não conta em "Sem CSM") e no Dashboard de Migração. O clique não abre
+  Ficha: abre um resumo com o aviso "Esta empresa não está no CRM. Os dados
+  desta migração ficam só no controle de Migração." e, se ainda estiver ativa,
+  os botões Finalizar e Cancelar. Arrastar no Kanban funciona igual. Sem
+  Timeline (não há cliente). Rotas: `POST /api/migracoes/<id>/etapa`,
+  `.../finalizar` e `.../cancelar` (só para migração sem cliente).
+- **Importação do histórico** (2026-12-15):
+  `scripts/migracoes_unicas/importar_migracoes_planilha.py` (prévia por
+  padrão, `--aplicar` grava). Vínculo pelo número do IdCentral
+  (`Cliente.codigo_idcentral`) ou, sem IdCentral, pelo nome exato
+  (inclusive clientes de churn); sem vínculo = fora do CRM. Apaga as
+  migrações já cadastradas, menos as da DPS Control, e cria acontecimentos de
+  Migração na Timeline com as datas da planilha.
 - **Timeline:** tudo da migração vira acontecimento no setor e tag
   **Migração**, em verde-limão: migração iniciada, cada mudança de coluna
   ("Migração: <etapa>", com a etapa anterior), "Migração paralisada" (com o

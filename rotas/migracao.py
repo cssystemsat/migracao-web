@@ -448,6 +448,45 @@ def mover_etapa_migracao(cliente_id, migracao_id):
     atual = migracoes_sql.buscar_migracao(migracao_id)
     if not atual or atual["cliente_id"] != cliente_id:
         return jsonify(ok=False, error="Migração não encontrada."), 404
+    return _mover_etapa(atual)
+
+
+def _migracao_fora_do_crm_ou_404(migracao_id):
+    atual = migracoes_sql.buscar_migracao(migracao_id)
+    if not atual or atual["cliente_id"] is not None:
+        return None, (jsonify(ok=False, error="Migração não encontrada."), 404)
+    if atual["status"] != "em_andamento":
+        return None, (jsonify(ok=False, error="Essa migração já foi encerrada e está no histórico — não pode mais ser alterada."), 400)
+    return atual, None
+
+
+# Empresa FORA DO CRM (2026-12-15): migração sem cliente (histórico
+# importado). Mesmas ações do Kanban/Controle, sem Timeline (não há cliente).
+@bp.route("/api/migracoes/<int:migracao_id>/etapa", methods=["POST"])
+def mover_etapa_migracao_fora_crm(migracao_id):
+    atual, erro = _migracao_fora_do_crm_ou_404(migracao_id)
+    return erro or _mover_etapa(atual)
+
+
+@bp.route("/api/migracoes/<int:migracao_id>/finalizar", methods=["POST"])
+def finalizar_migracao_fora_crm(migracao_id):
+    atual, erro = _migracao_fora_do_crm_ou_404(migracao_id)
+    return erro or _finalizar(atual)
+
+
+@bp.route("/api/migracoes/<int:migracao_id>/cancelar", methods=["POST"])
+def cancelar_migracao_fora_crm(migracao_id):
+    atual, erro = _migracao_fora_do_crm_ou_404(migracao_id)
+    return erro or _cancelar(atual)
+
+
+def _evento_se_tem_cliente(atual, titulo, descricao=""):
+    if atual.get("cliente_id"):
+        _evento_migracao(atual["cliente_id"], atual["id"], titulo, descricao)
+
+
+def _mover_etapa(atual):
+    migracao_id = atual["id"]
     if atual["status"] != "em_andamento":
         return jsonify(ok=False, error="Essa migração já foi encerrada."), 400
     data = request.get_json(silent=True) or {}
@@ -465,13 +504,12 @@ def mover_etapa_migracao(cliente_id, migracao_id):
     _, depois = migracoes_sql.mover_etapa(migracao_id, etapa, motivo)
     de, para = migracao_etapas.rotulo_etapa(etapa_antes), migracao_etapas.rotulo_etapa(etapa)
     if etapa == paralisada:
-        _evento_migracao(cliente_id, migracao_id, "Migração paralisada",
-                         f"Estava em: {de}\nMotivo: {motivo}")
+        _evento_se_tem_cliente(atual, "Migração paralisada", f"Estava em: {de}\nMotivo: {motivo}")
     elif etapa_antes == paralisada:
-        _evento_migracao(cliente_id, migracao_id, f"Migração retomada: {para}",
-                         f"Motivo da paralisação: {atual.get('motivo_paralisacao') or '—'}")
+        _evento_se_tem_cliente(atual, f"Migração retomada: {para}",
+                               f"Motivo da paralisação: {atual.get('motivo_paralisacao') or '—'}")
     else:
-        _evento_migracao(cliente_id, migracao_id, f"Migração: {para}", f"Etapa anterior: {de}")
+        _evento_se_tem_cliente(atual, f"Migração: {para}", f"Etapa anterior: {de}")
     # (o cache de /api/migracao/clientes é limpo sozinho depois de qualquer
     # POST/PUT/DELETE em /api — ver _cache_api_invalidar em app.py)
     return jsonify(ok=True, migracao=depois, mudou=True)
@@ -510,6 +548,11 @@ def finalizar_migracao_cliente(cliente_id, migracao_id):
     atual = migracoes_sql.buscar_migracao(migracao_id)
     if not atual or atual["cliente_id"] != cliente_id:
         return jsonify(ok=False, error="Migração não encontrada."), 404
+    return _finalizar(atual)
+
+
+def _finalizar(atual):
+    migracao_id = atual["id"]
     # Formulário de finalização (vai pro Histórico da Ficha): resultado +
     # resumo + pendências + data de término; quem finalizou e os números de
     # veículos são automáticos (congelados agora).
@@ -541,7 +584,7 @@ def finalizar_migracao_cliente(cliente_id, migracao_id):
     descricao = f"Resultado: {RESULTADOS_MIGRACAO[resultado]}\n{resumo}"
     if pendencias:
         descricao += f"\nPendências: {pendencias}"
-    _evento_migracao(cliente_id, migracao_id, "Migração finalizada", descricao)
+    _evento_se_tem_cliente(atual, "Migração finalizada", descricao)
     link_planilha = atual.get("link_planilha")
     aviso_planilha = None
     if link_planilha:
@@ -605,6 +648,11 @@ def cancelar_migracao_cliente(cliente_id, migracao_id):
     atual = migracoes_sql.buscar_migracao(migracao_id)
     if not atual or atual["cliente_id"] != cliente_id:
         return jsonify(ok=False, error="Migração não encontrada."), 404
+    return _cancelar(atual)
+
+
+def _cancelar(atual):
+    migracao_id = atual["id"]
     # silent=True (não force=True): a tela de Controle de Migração chama essa
     # rota sem corpo nenhum pra cancelar rápido (sem motivo) — force=True
     # estourava 400 do próprio Flask ao tentar decodificar corpo vazio como
@@ -620,8 +668,8 @@ def cancelar_migracao_cliente(cliente_id, migracao_id):
         migracao_id, time.strftime("%Y-%m-%d"), str(data.get("motivo", "")).strip(),
         encerrado_por=_usuario_atual_nome(), snapshot=snapshot,
     )
-    _evento_migracao(cliente_id, migracao_id, "Migração cancelada",
-                     f"Motivo: {migracao['motivo']}" if migracao.get("motivo") else "")
+    _evento_se_tem_cliente(atual, "Migração cancelada",
+                           f"Motivo: {migracao['motivo']}" if migracao.get("motivo") else "")
     return jsonify(ok=True, status=migracao["status"], data_fim=migracao["data_fim"], motivo=migracao["motivo"])
 
 
@@ -709,6 +757,7 @@ def _carregar_clientes_migracao():
                 "origem": "unificado",
                 "cliente_id": cliente["id"],
                 "migracao_id": m["id"],
+                "fora_crm": False,
                 "nome": cliente["cliente"],
                 "idcentral": cliente["idcentral"],
                 "cs": cliente["csm"],
@@ -739,6 +788,34 @@ def _carregar_clientes_migracao():
                 "Falha ao montar item do painel de Migração pro cliente %s — pulado, não derruba a lista.",
                 cliente.get("id"),
             )
+    # Empresas FORA DO CRM (sem cliente): entram no Controle só com o que a
+    # migração tem; o card avisa que a empresa não está no CRM.
+    for m in migracoes_por_cliente.get(None, []):
+        if m.get("status") != "em_andamento":
+            continue
+        lista.append({
+            "id": m["id"],
+            "origem": "fora_crm",
+            "cliente_id": None,
+            "migracao_id": m["id"],
+            "fora_crm": True,
+            "nome": m.get("nome_empresa") or "(sem nome)",
+            "idcentral": "",
+            "cs": "",
+            "tem_implantacao": False,
+            "etapa": migracao_etapas.etapa_atual(m.get("etapa")),
+            "etapa_desde": m.get("etapa_desde") or m.get("data_inicio") or None,
+            "motivo_paralisacao": m.get("motivo_paralisacao", ""),
+            "placas_migradas": placas.get(m["id"], {}).get("migradas", 0),
+            "placas_total": placas.get(m["id"], {}).get("total", 0),
+            "plataforma_origem": m.get("plataforma_origem", ""),
+            "link_planilha": m.get("link_planilha", ""),
+            "qtd_clientes": m.get("qtd_clientes", 0),
+            "qtd_placas": m.get("qtd_placas", 0),
+            "percentual_migracao": m.get("percentual_migracao", 0),
+            "data_inicio": m.get("data_inicio", ""),
+            "data_fim": m.get("data_fim", ""),
+        })
     lista.sort(key=lambda c: (c.get("nome") or "").lower())
     return lista
 
@@ -757,7 +834,7 @@ def _carregar_dashboard_migracao():
     grupos = {"em_andamento": [], "paralisadas": [], "canceladas": [], "finalizadas": []}
     for m in migracoes_sql.listar_migracoes_para_dashboard():
         cliente = clientes.get(m["cliente_id"])
-        if not cliente:
+        if m["cliente_id"] is not None and not cliente:
             continue
         etapa = migracao_etapas.etapa_atual(m["etapa"])
         if m["status"] == "em_andamento":
@@ -770,10 +847,11 @@ def _carregar_dashboard_migracao():
             continue
         grupos[grupo].append({
             "migracao_id": m["id"],
-            "cliente_id": cliente["id"],
-            "idcentral": cliente["idcentral"],
-            "nome": cliente["cliente"],
-            "cs": cliente["csm"] or "",
+            "cliente_id": cliente["id"] if cliente else None,
+            "fora_crm": cliente is None,
+            "idcentral": cliente["idcentral"] if cliente else "",
+            "nome": cliente["cliente"] if cliente else (m["nome_empresa"] or "(sem nome)"),
+            "cs": (cliente["csm"] or "") if cliente else "",
             "plataforma_origem": m["plataforma_origem"],
             "etapa": etapa,
             "etapa_rotulo": migracao_etapas.rotulo_etapa(etapa),
@@ -784,6 +862,8 @@ def _carregar_dashboard_migracao():
             "motivo": m["motivo"],
             "resultado": RESULTADOS_MIGRACAO.get(m["resultado"], ""),
             "encerrado_por": m["encerrado_por"],
+            "link_planilha": m["link_planilha"],
+            "qtd_placas": m["qtd_placas"],
         })
     for itens in grupos.values():
         itens.sort(key=lambda c: (c["nome"] or "").lower())

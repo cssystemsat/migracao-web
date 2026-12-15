@@ -361,3 +361,19 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 .mig-dash-modal .modal-body { max-height: 70vh; overflow: auto; }
 .mig-dash-busca { width: 100%; box-sizing: border-box; margin-bottom: 12px; }
 .mig-dash-modal td { vertical-align: top; }
+/* --- Empresa fora do CRM (2026-12-15) --- */
+.migracao-selo-fora-crm {
+  display: inline-block; align-self: flex-start; padding: 2px 8px; border-radius: 999px;
+  font-size: 0.72rem; font-weight: 600; background: var(--cinza-100); color: var(--cinza-700);
+  border: 1px dashed var(--cinza-300);
+}
+.mig-fora-crm-modal { max-width: 560px; width: calc(100% - 32px); }
+.mig-fora-crm-aviso {
+  margin: 0 0 14px; padding: 10px 12px; border-radius: 8px; font-size: 0.86rem;
+  background: #FEF9C3; color: #713F12; border: 1px solid #FDE68A;
+}
+.mig-fora-crm-dados { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0 0 16px; font-size: 0.9rem; }
+.mig-fora-crm-dados dt { color: var(--cinza-500); font-weight: 600; }
+.mig-fora-crm-dados dd { margin: 0; color: var(--cinza-900); white-space: pre-wrap; word-break: break-word; }
+.mig-fora-crm-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.mig-fora-crm-acoes button { width: auto; }
