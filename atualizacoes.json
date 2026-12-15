@@ -2,6 +2,17 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-15-flags-anexos",
+      "data": "2026-12-15",
+      "titulo": "Flags: anexar arquivos e imagens",
+      "itens": [
+        "O detalhe da flag ganhou a seção Anexos, logo abaixo do Problema e do Plano de ação.",
+        "Dá para anexar imagem, PDF, Excel, Word, CSV ou TXT, de até 5 MB cada, até 10 por flag. Use o botão Anexar arquivo ou cole um print com Ctrl+V no detalhe.",
+        "Clicar numa imagem abre ela grande na própria tela, com as opções Baixar e Abrir em nova aba. Os outros arquivos abrem em outra aba.",
+        "Só dá para anexar em flag aberta. Quem enviou o anexo (ou um adm) pode removê-lo. Anexar e remover ficam registrados na linha do tempo da flag."
+      ]
+    },
+    {
       "id": "2026-12-15-contatos-cobertura-historico",
       "data": "2026-12-15",
       "titulo": "Contatos: Cobertura de Base para todos e contato com nota no Histórico",
