@@ -3266,6 +3266,87 @@ de contatos ativos").
   Churn não usam por enquanto.
 
 
+## 2026-12-14 — Integração com o Radar (Treinamento): avisos, ocorrências e webhook
+
+O Radar é o sistema do Treinamento e expõe uma API de integrações + webhooks.
+A Documentação Central (seção 7) já previa uma integração futura com a
+plataforma de treinamento; ela entra só como **aviso** pra quem cuida do
+cliente, sem tirar o foco operacional deste sistema.
+
+1. **Só quatro eventos viram aviso:** `cliente.suspenso`,
+   `cliente.suspensao_encerrada`, `cliente.risco_churn` e
+   `cliente.risco_churn_encerrado`. Suspensão é da trilha de treinamento.
+2. **`cliente.cancelado` não entra:** o cancelamento é o CS que avisa o
+   Treinamento (eles anotam lá); não registra churn nem cria acontecimento.
+   `ongoing`, `ongoing_encerrado` e `esteira_concluida` também ficam de
+   fora por enquanto. Esses tipos são respondidos com 200 e ficam só no log
+   (`radar_eventos`, status "ignorado").
+3. **Nada é automático além do aviso:** o Radar não abre flag nem registra
+   churn. Quem decide é o CSM.
+4. **Como o aviso aparece:** acontecimento no Histórico com setor
+   "Treinamento" (setor que já existia), tag "Treinamento" (suspensão) ou
+   "Risco de cancelamento" (risco de churn) — tags que já existiam em
+   `EVENTO_TAGS` — + notificação pro CSM (`responsavel_usuario_id`) e,
+   enquanto `implantado` for falso, também pro implantador.
+5. **Ocorrências do Radar** aparecem na Ficha (card na Visão Geral + modal,
+   sem aba nova) e o usuário registra atualização que vai pro Radar.
+6. **Nunca criar cliente a partir do Radar:** IdCentral sem cliente fica
+   "sem vínculo" (mesmo princípio das bases de URs).
+
+Decisões tomadas durante a implementação (confirmadas com a usuária):
+
+- **Aviso do Radar não conta como "última ação".** `recalcular_ultima_acao`
+  ignora `origem_tipo="radar_evento"`: `ultima_acao_data` define
+  "implantação parada", e um aviso automático do Treinamento faria o cliente
+  parecer com movimento sem o CS ter feito nada.
+- **Frontend todo em React**, inclusive as tags do cabeçalho da Ficha
+  (ilha `TagsRadar` dentro da linha de badges que continua no `ficha.js`),
+  antecipando um pedaço pequeno da migração do cabeçalho. O painel de
+  Configurações → Integrações → Radar também é React (tela nova nasce em
+  React, PLANO_MIGRACAO_REACT).
+- **Consulta ao Radar só pelo Código IdCentral.** O `idcentral` é o nome
+  SSX_ e o Radar não o conhece; sem Código IdCentral a Ficha não chama a
+  API. Na volta (evento → cliente) vale o fallback `codigo_idcentral` →
+  `idcentral` (`buscar_cliente_por_codigo_central`, que a Wootric também
+  passou a usar).
+- **Card aparece sempre**, mesmo sem ocorrência (pedido da usuária, mesmo
+  dia; a primeira versão escondia o card vazio). Sem Código IdCentral ou
+  sem integração configurada, o próprio card avisa.
+- **Clique em notificação de cliente abre a Ficha.** Antes, notificação com
+  entidade "cliente" (NPS) não levava a lugar nenhum; agora busca o
+  IdCentral (`/api/clientes/<id>/identificacao`) e abre a Ficha.
+- **Testes em unittest** (padrão do projeto, não pytest) e o teste do chip
+  "Treinamento" roda no Vitest carregando as funções reais de filtro do
+  `ficha-historico.js`.
+- **Ocorrências do Radar no Histórico → Detalhado** (pedido da usuária,
+  mesmo dia): todas entram como itens de leitura do setor Treinamento, com
+  "Ver e comentar" abrindo o modal da ocorrência pra registrar atualização.
+  Ficam fora da Timeline e de "Acontecimentos", como chamados e NPS: são
+  registros de outro sistema, não acontecimentos do CS.
+
+## 2026-12-14 — Tarefas no Detalhado: uma linha por tarefa
+
+- **Problema:** cada momento de tarefa (criada, concluída, reaberta,
+  cancelada, vinculada...) virava um item no Histórico > Detalhado; o
+  vai-e-volta (concluir/reabrir, trocar desfecho, arrastar no quadro)
+  poluía a Ficha.
+- **Decisão da usuária (opção "mais agressiva"):** o Detalhado mostra **uma
+  linha por tarefa**: "Criada em X · <último momento> em Y por Z", na data
+  do último momento (motivo de cancelamento continua na descrição). O
+  agrupamento é feito na leitura (`construirEventosSinteticosTarefas` em
+  `static/js/ficha-historico.js`): **nada deixa de ser gravado** e o
+  histórico antigo também fica resumido, sem migração.
+- **Histórico completo vai para o detalhe da tarefa:** seção recolhível
+  "Histórico da tarefa" no modal (`TarefaHistorico.tsx`), lida de
+  `GET /api/tarefas/<id>/historico` (todo o `log_auditoria` da tarefa,
+  com as edições campo a campo; comentários ficam de fora porque já têm
+  seção própria). Mesma regra de acesso dos comentários.
+- **Tarefa excluída some do histórico do cliente** (decisão da usuária,
+  mesmo dia): `listar_historico_cliente` ignora linhas de tarefa que não
+  existe mais. Nada é apagado — o rastro (criação, exclusão etc.) continua
+  no `log_auditoria`. Substitui a regra de 2026-12-10 que mostrava
+  "(tarefa excluída)".
+
 ## Ícones (Material Symbols) self-hosted (2026-12-14)
 
 - Em alguns computadores os ícones apareciam como texto ("expand_more",
@@ -3292,3 +3373,54 @@ de contatos ativos").
   backup antes.
 - Topbar mostra Nome + Sobrenome (Minha conta); o nome de exibição segue
   editável só pelo admin.
+
+## Migração só vai para produção depois de estar na main (2026-12-08)
+
+O que aconteceu: a migração `a4c8e2f6b1d3` (contatos_adiamentos) foi
+aplicada em produção antes de chegar ao GitHub. Ao mesmo tempo, a do App
+Personalizado (`f4a2b8c6d1e3`) foi criada a partir do mesmo ponto
+(`e3b7c1d9a5f2`). Com isso, a produção ficou numa revisão que a `main` não
+conhecia, o Alembic se recusou a aplicar a outra ("Can't locate revision")
+e a tela do App Personalizado deu erro em produção até as duas serem
+encadeadas.
+
+- **Bloqueio no `em_producao`, não só regra escrita:** `alembic upgrade`,
+  `downgrade` e `stamp` em produção só rodam se as migrações locais forem
+  iguais às da `origin/main`, sem nenhuma a mais, a menos ou diferente
+  (`scripts/dev/checar_migracoes.py`). A comparação usa o hash do Git
+  (`hash-object`, com os mesmos filtros do `git add`), para o CRLF do
+  Windows não causar falso alarme. Sem internet para o `git fetch`, também
+  cancela. Quem rodar o Alembic à mão com `MIGRACAO_AMBIENTE=producao`
+  passa por fora da checagem, por isso o caminho documentado continua sendo
+  o `em_producao`.
+- **Teste de head única** (`tests/test_migracoes.py`): falha quando duas
+  branches têm migrações com o mesmo `down_revision`, ou quando algum
+  `down_revision` não existe. Assim o problema aparece ao juntar as branches,
+  e não na hora de aplicar em produção.
+- **Migração antes do código, quando preciso:** se a migração precisa ir
+  para produção antes do código estar pronto, ela vai sozinha num PR
+  pequeno para a `main`, desde que seja compatível com o código atual
+  (ver `CONTRIBUTING.md`, seção 4).
+
+## 2026-12-14 — Kanban de Migração com movimentação manual
+
+Pedido do usuário: colunas Análise / Coleta de Dados, Aguardando envio de
+Comandos, Comando enviado, Conferência e Reenvio e Paralisada; mover o card
+à mão; Paralisada com o motivo; tudo de migração na Timeline em verde-limão.
+Decisões:
+
+- Etapas em `migracao_etapas.py` (fonte única). As antigas **não foram
+  regravadas** no banco: `etapa_atual()` lê `importacao`/`comandos`/
+  `concluido` na coluna nova equivalente. Em produção só havia migrações
+  ativas em Análise, então nada muda de lugar.
+- Etapa muda **só** por `POST /api/clientes/<id>/migracoes/<id>/etapa`
+  (arrastar no Kanban). O `PUT` ignora `etapa` e o select do modal ficou
+  só leitura — um caminho só garante o motivo da paralisação e o registro
+  na Timeline.
+- Colunas novas (aditivas) em `migracoes`: `etapa_desde` (tempo na etapa; nulo
+  nas antigas, que contam da data de início) e `motivo_paralisacao` (limpo
+  ao sair da Paralisada; o histórico fica na Timeline).
+- Placas do card = veículos do painel ("Migrado"/total sem Cancelado e Sem
+  rastreador), não o % lido da planilha — a planilha continua só leitura.
+- Tag/setor Migração passou de verde (#16A34A) para verde-limão (#84CC16),
+  valendo também para os acontecimentos antigos com essa tag.

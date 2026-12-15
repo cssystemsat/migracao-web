@@ -9,6 +9,7 @@ Lê DATABASE_URL do ambiente (ver ambiente.py): o .env é o local. Para o
 banco de PRODUÇÃO, rode pelo atalho que usa o .env.producao:
     python -m scripts.dev.em_producao scripts.backup_postgres
 """
+import base64
 import json
 from datetime import datetime, date
 from decimal import Decimal
@@ -31,10 +32,10 @@ def _serializar(valor):
         return valor.isoformat()
     if isinstance(valor, Decimal):
         return float(valor)
-    if isinstance(valor, (bytes, memoryview)):
-        # Colunas binárias (ex.: conteudo de arquivo): base64 com marcador.
-        import base64
-        return {"__base64__": base64.b64encode(bytes(valor)).decode("ascii")}
+    # Colunas binárias (ex.: uploads_temporarios.conteudo): base64 com
+    # marcador, pra dar pra restaurar (2026-12-14).
+    if isinstance(valor, (bytes, bytearray, memoryview)):
+        return {"_base64": base64.b64encode(bytes(valor)).decode("ascii")}
     return valor
 
 

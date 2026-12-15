@@ -329,3 +329,9 @@
 .painel-notas-item .ficha-chat-rail { display: none; }
 .ficha-header-notas { display: inline-flex; align-items: center; gap: var(--esp-1); height: 36px; }
 .ficha-header-notas .material-symbols-outlined { font-size: 18px; }
+/* Tarefa no Detalhado (2026-12-14): nome em destaque, resumo de datas secundário. */
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-nome { flex-shrink: 1; font-size: 0.93rem; font-weight: 700; }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link.ficha-chat-mensagem-tarefa-nome { color: var(--cinza-900); }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link.ficha-chat-mensagem-tarefa-nome:hover,
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-tarefa-link.ficha-chat-mensagem-tarefa-nome:focus-visible { color: var(--azul); }
+.ficha-chat-mensagem-linha1 .ficha-chat-mensagem-titulo.ficha-chat-mensagem-tarefa-resumo { font-size: 0.8rem; font-weight: 400; color: var(--cinza-500); }

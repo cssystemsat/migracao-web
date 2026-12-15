@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import db_sql
 import notificacoes_sql
-from models import Base, Cliente, HistoricoCliente, Usuario
+from models import Base, Cliente, HistoricoCliente, LogAuditoria, Usuario
 
 
 class HistoricoTarefasClienteTest(unittest.TestCase):
@@ -97,12 +97,13 @@ class HistoricoTarefasClienteTest(unittest.TestCase):
         self._editar(tid2, self.cli_a)
         self.assertEqual([i["momento"] for i in self._historico(self.cli_a) if i["tarefa_id"] == tid2], ["criada"])
 
-    def test_tarefa_excluida_fica_com_titulo_do_log(self):
+    def test_tarefa_excluida_some_do_cliente_e_fica_na_auditoria(self):
         tid = self._criar(self.cli_a)
         self.client.delete(f"/api/tarefas/{tid}")
-        itens = self._historico(self.cli_a)
-        self.assertEqual([(i["momento"], i["titulo_tarefa"], i["tarefa_existe"]) for i in itens],
-                         [("criada", "Ligar", False)])
+        self.assertEqual(self._historico(self.cli_a), [])
+        with self.S() as s:
+            acoes = [l.acao for l in s.query(LogAuditoria).filter_by(entidade_tipo="tarefa", entidade_id=str(tid))]
+        self.assertEqual(acoes, ["criar", "excluir"])
 
     def test_sair_de_concluida_no_quadro_grava_reaberta(self):
         tid = self._criar(self.cli_a)
@@ -145,10 +146,19 @@ class HistoricoTarefasClienteTest(unittest.TestCase):
         self._como("u2", "Beto")
         self.assertTrue(all(i["pode_abrir"] for i in self._historico(self.cli_a)))
 
-    def test_tarefa_excluida_nao_abre(self):
+    def test_historico_completo_da_tarefa(self):
         tid = self._criar(self.cli_a)
-        self.client.delete(f"/api/tarefas/{tid}")
-        self.assertEqual([i["pode_abrir"] for i in self._historico(self.cli_a)], [False])
+        self._editar(tid, self.cli_a, titulo="Ligar de novo")
+        self.client.post(f"/api/tarefas/{tid}/comentarios", json={"texto": "oi"})
+        self.client.post(f"/api/tarefas/{tid}/concluir", json={"resultado": "concluida"})
+        self.client.post(f"/api/tarefas/{tid}/reabrir")
+        r = self.client.get(f"/api/tarefas/{tid}/historico")
+        self.assertEqual(r.status_code, 200, r.get_json())
+        itens = r.get_json()["itens"]
+        # Edição entra com as mudanças; comentário fica de fora.
+        self.assertEqual([i["acao"] for i in itens], ["criar", "editar", "concluir", "reabrir"])
+        self.assertEqual(itens[1]["mudancas"], [{"rotulo": "Título", "valor_de": "Ligar", "valor_para": "Ligar de novo"}])
+        self.assertEqual(self.client.get("/api/tarefas/999/historico").status_code, 404)
 
     def test_cliente_inexistente(self):
         r = self.client.get("/api/clientes/9999/historico-tarefas")

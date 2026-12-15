@@ -225,7 +225,7 @@ def tela_minha_conta():
     return _renderizar_shell()
 
 
-CONFIG_INTEGRACOES_SUBABAS = ("urs", "bases-sem-cliente", "api")
+CONFIG_INTEGRACOES_SUBABAS = ("urs", "bases-sem-cliente", "api", "radar")
 # Abas da área API (2026-12-09); a primeira é a padrão. Mesma lista do JS
 # (CONFIG_API_ABAS em static/js/config-integracoes.js).
 CONFIG_API_ABAS = ("documentacao", "chaves")

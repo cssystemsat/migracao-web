@@ -371,7 +371,13 @@ function construirFichaHeader(implantacao, migracao, comEngrenagem) {
   }
   const tags = construirFichaTagsResumo(implantacao);
   if (tags) linhaBadges.appendChild(tags);
-  if (linhaBadges.children.length) header.appendChild(linhaBadges);
+  // Tags do Radar (Treinamento): ilha React (telas/radar/TagsRadar.tsx).
+  // Sem tag, o span fica vazio e a linha some pelo CSS (ficha.css).
+  const tagsRadar = document.createElement("span");
+  tagsRadar.className = "ficha-tags-resumo ficha-tags-radar";
+  quandoIlhasReactProntas(() => window.montarTagsRadar?.(tagsRadar, implantacao.id));
+  linhaBadges.appendChild(tagsRadar);
+  header.appendChild(linhaBadges);
 
   return header;
 }
@@ -1308,7 +1314,8 @@ function construirFichaProgressoCard(implantacao, migracao) {
       titulo.appendChild(pct);
     }
     bloco.appendChild(titulo);
-    bloco.appendChild(construirStepper(MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, migracao.etapa));
+    // "Paralisada" não é passo da sequência — fica fora do stepper.
+    bloco.appendChild(construirStepper(MIGRACAO_ETAPAS_ORDEM.filter((e) => e !== MIGRACAO_ETAPA_PARALISADA), MIGRACAO_ETAPA_LABELS, migracao.etapa));
     card.appendChild(bloco);
   }
 
@@ -2598,7 +2605,7 @@ function propsVisaoGeralReact() {
     iconesContato: ICONES_CONTATO,
     marcos: marcosVisiveisNaVisaoGeral(implantacao) ? marcosVisaoGeralVM(implantacao) : null,
     migracao: migracao ? {
-      etapas: MIGRACAO_ETAPAS_ORDEM.map((k) => ({ chave: k, rotulo: MIGRACAO_ETAPA_LABELS[k] || k })),
+      etapas: MIGRACAO_ETAPAS_ORDEM.filter((k) => k !== MIGRACAO_ETAPA_PARALISADA).map((k) => ({ chave: k, rotulo: MIGRACAO_ETAPA_LABELS[k] || k })),
       atual: migracao.etapa,
       pct: migracao.percentual_migracao ? String(migracao.percentual_migracao) : null,
     } : null,

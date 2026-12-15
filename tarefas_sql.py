@@ -66,8 +66,8 @@ def listar_historico_cliente(cliente_id, usuario_id=""):
     """Momentos das tarefas gravados sob o cliente (historico_cliente), do
     mais antigo ao mais recente. As linhas guardam o cliente da época: tarefa
     desvinculada depois continua com os itens antigos aqui (decisão da
-    usuária). O título é o atual da tarefa; se ela foi excluída, o do log de
-    auditoria, e `tarefa_existe` vem falso.
+    usuária). O título é o atual da tarefa. Tarefa excluída não aparece
+    (2026-12-14) — só fica no log de auditoria.
 
     `pode_abrir`: o link para os detalhes só vale se a pessoa ainda vê a
     tarefa hoje — vinculada a este cliente, pública, ou ela criou ou é a
@@ -103,6 +103,10 @@ def listar_historico_cliente(cliente_id, usuario_id=""):
             if criado_em.tzinfo is None:
                 criado_em = criado_em.replace(tzinfo=timezone.utc)
             atual = atuais.get(tid)
+            # Tarefa excluída some do histórico do cliente (decisão da
+            # usuária, 2026-12-14); o rastro continua no log de auditoria.
+            if atual is None:
+                continue
             itens.append({
                 "id": h.id,
                 "tarefa_id": tid,
@@ -113,6 +117,41 @@ def listar_historico_cliente(cliente_id, usuario_id=""):
                 "descricao": h.descricao or "",
                 "autor_nome": h.autor_nome or "",
                 "criado_em": criado_em.isoformat(),
+            })
+        return itens
+
+
+def listar_historico_tarefa(tarefa_id):
+    """Histórico completo de UMA tarefa (detalhe da tarefa, 2026-12-14): tudo
+    que o log de auditoria tem dela — inclusive edições campo a campo e
+    "em andamento" —, do mais antigo ao mais recente. Comentários ficam de
+    fora (já aparecem na seção própria). O Detalhado da Ficha mostra só uma
+    linha-resumo por tarefa; o vai-e-volta fica visível aqui."""
+    with obter_sessao() as sessao:
+        logs = (
+            sessao.query(LogAuditoria)
+            .filter(
+                LogAuditoria.entidade_tipo == "tarefa",
+                LogAuditoria.entidade_id == str(tarefa_id),
+                LogAuditoria.acao.notin_(["comentar", "editar_comentario", "remover_comentario"]),
+            )
+            .order_by(LogAuditoria.timestamp, LogAuditoria.id)
+            .all()
+        )
+        itens = []
+        for log in logs:
+            quando = log.timestamp
+            if quando.tzinfo is None:
+                quando = quando.replace(tzinfo=timezone.utc)
+            itens.append({
+                "id": log.id,
+                "acao": log.acao,
+                "autor_nome": log.usuario_nome or "",
+                "criado_em": quando.isoformat(),
+                "mudancas": [
+                    {"rotulo": m.rotulo or m.campo, "valor_de": m.valor_de or "", "valor_para": m.valor_para or ""}
+                    for m in log.mudancas
+                ],
             })
         return itens
 

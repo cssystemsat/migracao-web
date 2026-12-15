@@ -413,13 +413,16 @@ tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
    visual dos cards de Configurações/Templates. */
 .card-config-int-urs,
 .card-config-int-bases,
-.card-config-int-api { padding-right: 26px; }
+.card-config-int-api,
+.card-config-int-radar { padding-right: 26px; }
 .card-config-int-urs { --accent-card: var(--violeta); }
 .card-config-int-bases { --accent-card: var(--laranja); }
 .card-config-int-api { --accent-card: var(--turquesa); }
+.card-config-int-radar { --accent-card: var(--azul); }
 .card-config-int-urs .area-card-titulo,
 .card-config-int-bases .area-card-titulo,
-.card-config-int-api .area-card-titulo { color: var(--accent-card); }
+.card-config-int-api .area-card-titulo,
+.card-config-int-radar .area-card-titulo { color: var(--accent-card); }
 
 /* Integrações → API: documentação da API externa. */
 .api-externa-doc code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.85em; }

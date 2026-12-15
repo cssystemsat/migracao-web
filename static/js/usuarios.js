@@ -1170,6 +1170,18 @@ async function notifClicarItem(n) {
     quandoIlhasReactProntas(() => window.abrirDetalhesTarefa(Number(n.entidade_id)));
     return;
   }
+  // Cliente (NPS, avisos do Radar): abre a Ficha — que é aberta pelo
+  // IdCentral, então busca ele pelo id.
+  if (n.entidade_tipo === "cliente" && n.entidade_id) {
+    try {
+      const r = await fetch(`/api/clientes/${encodeURIComponent(n.entidade_id)}/identificacao`);
+      const dados = await r.json();
+      if (dados.ok && dados.idcentral) {
+        irParaFicha(dados.idcentral);
+        return;
+      }
+    } catch (e) { /* cai no padrão abaixo */ }
+  }
   const tela = NOTIF_ENTIDADE_TELA[n.entidade_tipo];
   if (tela) irParaTela(tela);
 }

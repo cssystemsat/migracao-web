@@ -887,7 +887,31 @@ conclusão de objetivo.
   pra criar pela Ficha ("Iniciar migração", quando não há ativa). O campo
   "Possui Migração?" saiu do formulário do cliente.
 - **Controle de Migração (Kanban/lista):** só migrações **ativas**. "Excluir"
-  no Controle = cancelar a migração (nunca apaga o cliente).
+  no Controle = cancelar a migração (nunca apaga o cliente). Clicar no card
+  (ou na linha da lista) abre a Ficha do cliente **direto na aba Migração**
+  (`/cliente/<IdCentral>/migracao`, 2026-12-14).
+- **Colunas do Kanban (2026-12-14):** Análise / Coleta de Dados → Aguardando
+  envio de Comandos → Comando enviado → Conferência e Reenvio, mais
+  **Paralisada**. A movimentação é **manual**: arrastar o card para outra
+  coluna (a etapa não muda mais pelo modal de configuração). Arrastar para
+  Paralisada abre um campo obrigatório "Por que a migração está paralisada?".
+  Etapas antigas (Importação, Envio de Comandos, Validação / Concluído) são
+  lidas na coluna equivalente (Aguardando envio, Comando enviado, Conferência).
+- **Card:** nome do cliente, CSM, tempo na etapa ("Na etapa há N dias",
+  contado de quando entrou na coluna; migrações antigas contam do início),
+  barra de progresso com placas migradas/total (mesma conta da aba Migração
+  da Ficha: "Migrado" sobre o total, sem Cancelado/Sem rastreador), plataforma
+  de origem ("-" se não cadastrada) e, na Paralisada, o motivo. A barra de
+  cima mostra Total, Em andamento, Paralisadas, Placas migradas e Sem CSM.
+- **Timeline:** tudo da migração vira acontecimento no setor e tag
+  **Migração**, em verde-limão: migração iniciada, cada mudança de coluna
+  ("Migração: <etapa>", com a etapa anterior), "Migração paralisada" (com o
+  motivo), "Migração retomada: <etapa>", "Migração finalizada" (resultado,
+  resumo e pendências) e "Migração cancelada" (motivo).
+- **Planilha externa (Google Sheets) é só leitura** para o painel (decisão de
+  2026-12-14, por enquanto): o painel lê dela (importar veículos, % do
+  Kanban) e não grava conteúdo nela. As únicas ações no Drive continuam sendo
+  criar a cópia do modelo e, ao finalizar, renomear/mover para Finalizadas.
 - **Aba Migração da Ficha — sub-abas Ativa | Histórico.** Só aparece pra
   cliente que tem ou já teve migração (quem nunca teve começa pelo
   "+ Adicionar migração" do Controle):
@@ -1061,6 +1085,15 @@ cliente, com histórico permanente.
 - **Mudar só o prazo** (2026-12-14): menu "Prazo" (Hoje / Amanhã / Escolher
   data — "Sexta" desde a aba Semana) nas tarefas da Carteira e da Semana;
   usa a edição normal da tarefa, sem mexer na visibilidade.
+
+### Histórico da tarefa (2026-12-14)
+
+- Seção recolhível **"Histórico da tarefa"** nos detalhes, acima dos
+  comentários: cada passo do log (criou, editou com "campo: de → para",
+  em andamento/pendente, concluiu, cancelou, reabriu, vinculou/desvinculou),
+  com autor, data e hora. Comentários não entram (têm bloco próprio).
+- No Histórico → Detalhado da Ficha cada tarefa aparece em **uma linha só**
+  ("Criada em X · <último momento> em Y por Z"); o passo a passo fica aqui.
 
 ### Comentários (2026-12-10)
 
@@ -1396,6 +1429,11 @@ como lidas", no painel e na página). Gera notificação quando:
 - Alguém comenta numa tarefa que você criou ou da qual é responsável, ou te
   marca com `@` num comentário de tarefa — o texto traz o título da tarefa.
 - Alguém comenta ou curte uma publicação sua no Feed.
+- O Radar (Treinamento) avisa que um cliente seu foi suspenso na trilha de
+  treinamento, saiu da suspensão, entrou em risco de churn ou saiu dele
+  (2026-12-14). Recebem o CSM do cliente e, enquanto o cliente não foi
+  implantado, também o implantador. Clicar abre a Ficha do cliente (vale
+  também pra notificação de NPS).
 
 Quem gera o evento nunca recebe notificação do próprio evento (ex.: criar
 tarefa pra si mesmo, curtir o próprio post).
@@ -1522,12 +1560,13 @@ cliente. Ligado, aparece também no Quadro da Equipe. As tarefas criadas antes d
   Objetivos de implantação (`/configuracoes/templates/objetivos`) e Perfis
   de acesso (`/configuracoes/templates/perfis-acesso`). "Voltar" de uma área
   retorna à escolha.
-  Integrações (2026-12-09) segue o mesmo padrão: escolha com três cards
+  Integrações (2026-12-09) segue o mesmo padrão: escolha com quatro cards
   (`/configuracoes/integracoes`), cada um com sua área: URs
   (`/configuracoes/integracoes/urs`, botão "Importar URs"), Bases SSX sem
   cliente (`/configuracoes/integracoes/bases-sem-cliente`, vincular base a
   cliente) e API (`/configuracoes/integracoes/api`, com as abas
-  Documentação e Chaves). Endereço de área inexistente volta para a escolha;
+  Documentação e Chaves) e Radar (`/configuracoes/integracoes/radar`,
+  2026-12-14). Endereço de área inexistente volta para a escolha;
   "Voltar" de uma área retorna à escolha.
 - **Configurações → Integrações → API** (só admin), duas abas com endereço
   próprio; abrir `/configuracoes/integracoes/api` cai em Documentação:
@@ -1702,6 +1741,58 @@ guardado, e a última medição de cada base vale até chegar uma nova.
     pode ser veículo parado ou rastreador com defeito).
   - Ainda sem alerta/flag automático: `urs_sql.calcular_crescimento` fica
     isolada para alimentar o alerta depois.
+
+## Integração com o Radar — Treinamento (2026-12-14)
+
+O Radar é o sistema do Treinamento. A integração traz pra Ficha o que o
+Treinamento registra lá; nada além do aviso é automático: o Radar não abre
+flag nem registra churn — quem decide é o CSM.
+
+- **Avisos no Histórico:** quando o Radar avisa que o cliente foi
+  **suspenso na trilha de treinamento**, **saiu da suspensão**, entrou em
+  **risco de churn** ou **saiu do risco**, entra um acontecimento no
+  Histórico (Timeline e Detalhado) com setor **Treinamento** e tag
+  "Treinamento" (suspensão) ou "Risco de cancelamento" (risco de churn),
+  com a pendência informada pelo Treinamento quando houver. O chip
+  "Treinamento" do filtro de setor mostra/esconde esses acontecimentos nas
+  duas visões. Esses avisos **não contam como "última ação"** do cliente
+  (não tiram o cliente de "parado"), porque não são ação do CS. Junto vai
+  a notificação no sininho (ver Notificações).
+- **Não entram:** cancelamento (é o CS que avisa o Treinamento), entrada e
+  saída de Ongoing e esteira concluída ficam só registrados no log da
+  integração, sem efeito.
+- **Tags no cabeçalho da Ficha:** "Suspenso no treinamento" e "Risco de
+  churn (Treinamento)" enquanto o Radar disser que é assim; somem sozinhas
+  quando o Radar encerrar.
+- **Card "Ocorrências do Radar"** (Visão Geral, coluna da esquerda, abaixo
+  do NPS): número de ocorrências e a mais recente. Aparece **sempre**, mesmo
+  sem ocorrência ("Nenhuma ocorrência do Treinamento."); sem Código
+  IdCentral avisa "Sem Código IdCentral — não dá pra consultar o Radar" (é
+  por ele que o Radar é consultado) e, sem a integração configurada,
+  "Integração com o Radar não configurada". "Ver todas" abre um modal com a
+  lista (número, tipo, departamento, data, responsável, descrição) e, em
+  cada ocorrência, as atualizações em linha do tempo e o campo
+  **"Registrar atualização"** (até 2000 caracteres, com contador), que
+  manda o texto pro Radar com o nome de quem escreveu. Quem não pode
+  operar (perfil visualização) só lê. Se o Radar não receber, a
+  atualização fica guardada como "Não chegou ao Radar", com **"Tentar de
+  novo"** (não duplica lá). As ocorrências novas aparecem ao abrir a Ficha
+  de novo (a busca no Radar roda em segundo plano).
+- **Ocorrências no Histórico → Detalhado:** toda ocorrência do Radar entra
+  no Detalhado (em "Tudo" e no chip Treinamento; não na Timeline nem em
+  "Acontecimentos"), na data da ocorrência, com tipo, descrição e quantas
+  atualizações tem. "Ver e comentar" abre o modal só daquela ocorrência,
+  com as atualizações e o "Registrar atualização" (mesma regra do card).
+- **Nunca cria cliente:** IdCentral do Radar sem cliente com esse Código
+  IdCentral fica "sem vínculo" (lista em Configurações → Integrações →
+  Radar). Preenchido o Código IdCentral, os próximos avisos já vinculam.
+- **Configurações → Integrações → Radar** (só admin): se a chave da API e
+  o segredo do webhook estão configurados, a URL do webhook pra cadastrar
+  no Radar (com Copiar), o último evento recebido, a contagem dos últimos
+  14 dias (processados, ignorados, sem vínculo, com erro), a lista de
+  IdCentral sem vínculo e o botão **"Buscar eventos perdidos"** (o Radar
+  guarda 30 dias; repetir não duplica). A mesma busca roda sozinha, no
+  máximo a cada 15 minutos, quando alguém abre uma Ficha ou o Meu painel.
 
 ## Ficha → Visão Geral, seção "Evolução" (2026-12-08)
 

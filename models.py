@@ -633,6 +633,87 @@ class WootricAvaliacao(Base):
     sincronizado_em: Mapped[datetime] = mapped_column(default=_agora)
 
 
+# Integração com o Radar (sistema do Treinamento), 2026-12-14 — ver
+# radar_api.py/radar_sql.py e docs/DOCUMENTACAO_TECNICA.md. JSONB no
+# Postgres, JSON no SQLite.
+JSON_RADAR = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
+
+
+class RadarEvento(Base):
+    """Log de todo evento do Radar que chega (webhook ou recuperação pelo
+    GET /eventos). `numero` é o n de "evt_<n>" e é único: é ele que
+    deduplica entregas repetidas. status: "processado" | "ignorado" |
+    "sem_vinculo" | "erro" (erro é reprocessado no reenvio)."""
+
+    __tablename__ = "radar_eventos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    numero: Mapped[int] = mapped_column(unique=True, index=True)
+    tipo: Mapped[str] = mapped_column(default="")
+    idcentral: Mapped[str] = mapped_column(default="", index=True)
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("clientes.id", ondelete="SET NULL"), nullable=True, index=True)
+    criado_em_radar: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    recebido_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)
+    origem: Mapped[str] = mapped_column(default="webhook")  # "webhook" | "recuperacao"
+    payload: Mapped[dict | None] = mapped_column(JSON_RADAR, nullable=True)
+    status: Mapped[str] = mapped_column(default="processado")
+    erro: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class RadarCliente(Base):
+    """Última situação conhecida de cada cliente do Radar (um IdCentral pode
+    ter mais de um). Só é sobrescrita quando o `atualizadoEm` do Radar é mais
+    novo que o guardado — eventos chegam fora de ordem. `cliente_id` vazio =
+    IdCentral sem cliente nosso ("sem vínculo"; nunca criamos cliente)."""
+
+    __tablename__ = "radar_clientes"
+
+    radar_id: Mapped[str] = mapped_column(primary_key=True)
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("clientes.id", ondelete="SET NULL"), nullable=True, index=True)
+    idcentral: Mapped[str] = mapped_column(default="", index=True)
+    nome: Mapped[str] = mapped_column(default="")
+    situacao: Mapped[dict | None] = mapped_column(JSON_RADAR, nullable=True)
+    dados: Mapped[dict | None] = mapped_column(JSON_RADAR, nullable=True)
+    atualizado_em_radar: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    sincronizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class RadarOcorrencia(Base):
+    """Cópia local das ocorrências do Radar (com as atualizações dentro de
+    `dados`). A Ficha lê daqui e nunca chama o Radar ao abrir — mesmo
+    princípio da Wootric."""
+
+    __tablename__ = "radar_ocorrencias"
+
+    id: Mapped[str] = mapped_column(primary_key=True)  # id da ocorrência no Radar
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("clientes.id", ondelete="SET NULL"), nullable=True, index=True)
+    idcentral: Mapped[str] = mapped_column(default="", index=True)
+    numero: Mapped[str] = mapped_column(default="")
+    dados: Mapped[dict | None] = mapped_column(JSON_RADAR, nullable=True)
+    atualizada_em_radar: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    sincronizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+
+
+class RadarAtualizacaoEnviada(Base):
+    """Atualização de ocorrência registrada aqui e enviada ao Radar. O
+    `id_externo` é gerado e gravado ANTES do envio: reenviar com o mesmo
+    valor não duplica lá. `enviada_em` vazio + `erro` = pendente ("Tentar
+    de novo")."""
+
+    __tablename__ = "radar_atualizacoes_enviadas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    id_externo: Mapped[str] = mapped_column(unique=True, index=True)
+    ocorrencia_id: Mapped[str] = mapped_column(index=True)
+    cliente_id: Mapped[int | None] = mapped_column(ForeignKey("clientes.id", ondelete="SET NULL"), nullable=True, index=True)
+    descricao: Mapped[str] = mapped_column(Text)
+    autor_id: Mapped[str] = mapped_column(default="")
+    autor_nome: Mapped[str] = mapped_column(default="")
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    enviada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    erro: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
 class ClienteChurn(Base):
     """Churn (cancelamento) do cliente — 1:1 com Cliente; sem linha = cliente
     ativo. Preparado pra página CRM → Churn ler direto do banco: hoje ela
@@ -852,6 +933,12 @@ class Migracao(Base):
     percentual_atualizado_em: Mapped[float | None] = mapped_column(nullable=True)
 
     etapa: Mapped[str] = mapped_column(default="analise")
+    # Quando entrou na etapa atual (UTC) — "tempo na etapa" do card do Kanban
+    # (2026-12-14). Nulo nas migrações de antes: o card usa a data de início.
+    etapa_desde: Mapped[datetime | None] = mapped_column(nullable=True)
+    # Por que está paralisada (obrigatório ao mover pra "paralisada"; limpo ao
+    # sair dela — o histórico fica na Timeline do cliente).
+    motivo_paralisacao: Mapped[str] = mapped_column(Text, default="", server_default="")
     status: Mapped[str] = mapped_column(default="em_andamento")
     data_inicio: Mapped[str] = mapped_column(default="")
     data_fim: Mapped[str] = mapped_column(default="")
@@ -1157,7 +1244,9 @@ class Notificacao(Base):
     # "tarefa_criada" | "tarefa_prazo_3d" | "tarefa_prazo_1d" | "tarefa_prazo_hoje" |
     # "tarefa_atrasada" | "tarefa_concluida" | "tarefa_cancelada" |
     # "tarefa_desfecho_trocado" | "nps" |
-    # "mencao" | "comentario" | "curtida"
+    # "mencao" | "comentario" | "curtida" |
+    # "radar_suspenso" | "radar_suspensao_encerrada" | "radar_risco_churn" |
+    # "radar_risco_churn_encerrado" (avisos do Radar/Treinamento, entidade "cliente")
     tipo: Mapped[str] = mapped_column()
     texto: Mapped[str] = mapped_column()
 

@@ -281,17 +281,26 @@ def buscar_cliente_api_externa(idcentral):
         return _cliente_api_externa(c, churn is not None)
 
 
+def buscar_cliente_por_codigo_central(codigo):
+    """Acha o nosso cliente a partir do IdCentral que um sistema externo
+    mandou (Wootric, Radar): tenta por `codigo_idcentral` primeiro (é o
+    valor usado de fato pra consultar esses sistemas quando preenchido),
+    senão por `idcentral`. Nunca cria cliente."""
+    codigo = str(codigo or "").strip()
+    if not codigo:
+        return None
+    with obter_sessao_leitura() as sessao:
+        c = sessao.query(Cliente).filter(Cliente.codigo_idcentral == codigo).first()
+        if not c:
+            c = sessao.query(Cliente).filter(Cliente.idcentral == codigo).first()
+        return _cliente_para_dict(c) if c else None
+
+
 def buscar_cliente_por_idcentral_wootric(idcentral_resposta):
     """Caminho inverso de `listar_avaliacoes_wootric_cliente` (que busca na
-    Wootric por `codigo_idcentral or idcentral`) — aqui a Wootric já mandou o
-    idcentral da resposta, e precisamos achar de volta o cliente: tenta por
-    `codigo_idcentral` primeiro (é o valor usado de fato pra consultar a
-    Wootric quando preenchido), senão por `idcentral`."""
-    with obter_sessao_leitura() as sessao:
-        c = sessao.query(Cliente).filter(Cliente.codigo_idcentral == idcentral_resposta).first()
-        if not c:
-            c = sessao.query(Cliente).filter(Cliente.idcentral == idcentral_resposta).first()
-        return _cliente_para_dict(c) if c else None
+    Wootric por `codigo_idcentral or idcentral`) — ver
+    buscar_cliente_por_codigo_central."""
+    return buscar_cliente_por_codigo_central(idcentral_resposta)
 
 
 def idcentral_em_uso(idcentral, excluir_id=None):

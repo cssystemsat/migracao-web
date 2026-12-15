@@ -334,3 +334,19 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 .kmarcos-stat-parado.ativo, .kmarcos-stat-parado.ativo:hover:not(:disabled) { background: #fef3c7; }
 :root[data-theme="dark"] .kmarcos-stat-parado .kmarcos-stat-valor { color: #fbbf24; }
 :root[data-theme="dark"] .kmarcos-stat-parado.ativo, :root[data-theme="dark"] .kmarcos-stat-parado.ativo:hover:not(:disabled) { background: #451a03; }
+
+/* Kanban de Migração (2026-12-14): arrastar o card entre as colunas, barra
+   de placas migradas e motivo da paralisação no card. */
+.kanban-card[draggable="true"] { cursor: grab; }
+.kanban-card-arrastando { opacity: 0.45; }
+.kanban-coluna-alvo { border-color: #84cc16; background: color-mix(in srgb, #84cc16 8%, var(--painel)); }
+.kanban-coluna[data-etapa="paralisada"] .kanban-coluna-nome { color: var(--cinza-600, #4b5563); }
+.migracao-card-progresso { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.migracao-card-progresso .progresso-bar-bg { margin: 0; }
+.migracao-card-placas { font-size: 0.7rem; color: var(--cinza-600, #4b5563); }
+.migracao-card-motivo {
+  margin-top: 4px; padding: 4px 6px; border-radius: 6px;
+  background: var(--cinza-100); color: var(--cinza-700); font-size: 0.7rem; line-height: 1.3;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.campo-migracao .campo-ajuda { font-size: 0.72rem; color: var(--cinza-500); }

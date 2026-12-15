@@ -68,7 +68,7 @@
 
         <!-- Integrações (2026-12-09): tela de escolha com um card por
              integração, cada área com URL própria (mesmo padrão de Templates):
-             /configuracoes/integracoes/urs | /bases-sem-cliente | /api. -->
+             /configuracoes/integracoes/urs | /bases-sem-cliente | /api | /radar. -->
         <div id="config-painel-integracoes" class="hidden">
           <div id="config-integracoes-inicio" class="area-cards">
             <button type="button" class="area-card card-config-int-urs" data-sub-integracoes="urs">
@@ -93,6 +93,14 @@
                 <h3 class="area-card-titulo">API</h3>
               </div>
               <p class="area-card-desc">Documentação da API de leitura para outros sistemas internos.</p>
+              <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+            </button>
+            <button type="button" class="area-card card-config-int-radar" data-sub-integracoes="radar">
+              <div class="area-card-topo">
+                <span class="area-card-icone"><span class="material-symbols-outlined" aria-hidden="true">school</span></span>
+                <h3 class="area-card-titulo">Radar</h3>
+              </div>
+              <p class="area-card-desc">Avisos e ocorrências do Treinamento (webhook e chave da API do Radar).</p>
               <svg class="area-card-seta" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
             </button>
           </div>
@@ -235,6 +243,9 @@
               </div>
             </div>
           </div>
+
+          <!-- Radar (2026-12-14): ilha React (frontend/src/telas/radar/PainelRadar.tsx). -->
+          <div id="config-integracoes-radar" class="config-integracoes-sub hidden"></div>
         </div>
 
         <div id="config-painel-contatos" class="hidden">

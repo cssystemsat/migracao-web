@@ -1,10 +1,10 @@
 // --- Configurações → Integrações: tela de escolha + uma área por integração ---
 // Mesmo padrão de Templates (ver CONFIG_TEMPLATES_SUBABAS em perfis-acesso.js):
 // /configuracoes/integracoes = os cards; cada card abre a área dele
-// (/configuracoes/integracoes/urs | /bases-sem-cliente | /api). Null = escolha.
+// (/configuracoes/integracoes/urs | /bases-sem-cliente | /api | /radar). Null = escolha.
 // Sub inválido volta para a escolha (o servidor também redireciona, ver
 // CONFIG_INTEGRACOES_SUBABAS em rotas/paginas.py).
-const CONFIG_INTEGRACOES_SUBABAS = ["urs", "bases-sem-cliente", "api"];
+const CONFIG_INTEGRACOES_SUBABAS = ["urs", "bases-sem-cliente", "api", "radar"];
 // Abas da área API (/configuracoes/integracoes/api/<aba>); a primeira é a
 // padrão. Mesma lista do servidor (CONFIG_API_ABAS em rotas/paginas.py).
 const CONFIG_API_ABAS = ["documentacao", "chaves"];
@@ -18,6 +18,9 @@ function mostrarSubIntegracoes(sub, aba) {
   CONFIG_INTEGRACOES_SUBABAS.forEach((s) =>
     el(`config-integracoes-${s}`).classList.toggle("hidden", s !== configIntegracoesSubAtual));
   if (configIntegracoesSubAtual === "bases-sem-cliente") carregarBasesUrsSemCliente();
+  if (configIntegracoesSubAtual === "radar") {
+    quandoIlhasReactProntas(() => window.montarPainelRadar?.(el("config-integracoes-radar")));
+  }
   if (configIntegracoesSubAtual === "api") mostrarAbaApi(aba);
   else esconderChaveNovaApi();
 }
