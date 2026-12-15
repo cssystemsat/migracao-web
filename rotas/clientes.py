@@ -380,6 +380,7 @@ def listar_historico_tarefas_cliente(cliente_id):
 
 
 @bp.route("/api/clientes/<int:cliente_id>/eventos", methods=["POST"])
+@requer_operador
 def criar_evento_cliente(cliente_id):
     if not cliente_eventos_sql.cliente_existe(cliente_id):
         return jsonify(ok=False, error="Cliente não encontrado."), 404
@@ -393,6 +394,7 @@ def criar_evento_cliente(cliente_id):
 
 
 @bp.route("/api/clientes/<int:cliente_id>/eventos/<int:evento_id>", methods=["PUT"])
+@requer_operador
 def editar_evento_cliente(cliente_id, evento_id):
     data = request.get_json(force=True) or {}
     dados = _dados_implantacao_evento(data)
@@ -408,6 +410,7 @@ def editar_evento_cliente(cliente_id, evento_id):
 
 
 @bp.route("/api/clientes/<int:cliente_id>/eventos/<int:evento_id>", methods=["DELETE"])
+@requer_operador
 def excluir_evento_cliente(cliente_id, evento_id):
     if not cliente_eventos_sql.excluir_evento(cliente_id, evento_id):
         return jsonify(ok=False, error="Acontecimento não encontrado."), 404

@@ -1336,6 +1336,7 @@ function corFichaChatEvento(ev) {
 // Anotações) só durante o desenho: "editar" e "voltar a ser nota".
 let fichaChatAoEditarEvento = null;
 let fichaChatAoVoltarNota = null;
+let fichaChatAoExcluirEvento = null;
 const ICONE_VOLTAR_NOTA_SVG = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path></svg>';
 
 // Cartão compacto do acontecimento (2026-12-04), em 2 linhas:
@@ -1441,6 +1442,17 @@ function construirFichaChatMensagem(ev) {
     const cb = fichaChatAoEditarEvento;
     btnEditar.addEventListener("click", (e) => { e.stopPropagation(); cb(ev); });
     linha1.appendChild(btnEditar);
+  }
+  if (!ev.sintetico && ev.id && fichaChatAoExcluirEvento && podeOperarFicha()) {
+    const btnExcluir = document.createElement("button");
+    btnExcluir.type = "button";
+    btnExcluir.className = "ficha-chat-mensagem-editar ficha-chat-mensagem-excluir";
+    btnExcluir.title = "Excluir acontecimento";
+    btnExcluir.setAttribute("aria-label", "Excluir acontecimento");
+    btnExcluir.innerHTML = ICONE_LIXEIRA_SVG;
+    const cbExcluir = fichaChatAoExcluirEvento;
+    btnExcluir.addEventListener("click", (e) => { e.stopPropagation(); cbExcluir(ev, btnExcluir); });
+    linha1.appendChild(btnExcluir);
   }
   if (!ev.sintetico && ev.nota_id && fichaChatAoVoltarNota && podeOperarFicha()) {
     const btnVoltar = document.createElement("button");
@@ -2173,6 +2185,7 @@ function renderFichaDetalhado(card, implantacao) {
   const atual = porTipo[fichaDetalhadoFiltro] || porTipo.tudo;
   fichaChatAoEditarEvento = (ev) => abrirModalFichaChatEvento(implantacao, ev);
   fichaChatAoVoltarNota = (ev, btn) => voltarEventoANota(implantacao, ev, btn);
+  fichaChatAoExcluirEvento = (ev, btn) => excluirEventoFicha(implantacao, ev, btn);
   renderFichaChat(card._fichaChatLista, agruparAtendimentosChat(atual.eventos), atual.notas, {
     aoExcluirComentario: (c, btn) => excluirFichaComentario(implantacao, c, btn),
     aoRegistrarComentario: (c) => transformarNotaEmAcontecimento(implantacao, c),
@@ -2189,6 +2202,7 @@ function renderFichaDetalhado(card, implantacao) {
   });
   fichaChatAoEditarEvento = null;
   fichaChatAoVoltarNota = null;
+  fichaChatAoExcluirEvento = null;
 }
 
 async function carregarFichaDetalhadoChat(implantacao, forcarRecarga, card) {
@@ -2253,6 +2267,28 @@ async function voltarEventoANota(implantacao, ev, btn) {
   } catch (err) {
     if (btn) btn.disabled = false;
     alert(`Erro: ${String(err)}`);
+  }
+}
+
+// Excluir acontecimento (Detalhado e Anotações). Se veio de uma nota, avisa:
+// a nota volta a aparecer (o servidor solta o vínculo).
+async function excluirEventoFicha(implantacao, ev, btn) {
+  const aviso = ev.nota_id
+    ? "\n\nEle veio de uma nota: a nota volta a aparecer nas Anotações e no Detalhado."
+    : "\n\nEle sai da Timeline e do Histórico.";
+  if (!confirm(`Excluir o acontecimento "${ev.titulo}"?${aviso}`)) return;
+  if (btn) btn.disabled = true;
+  try {
+    const r = await fetch(`/api/clientes/${implantacao.id}/eventos/${ev.id}`, { method: "DELETE" });
+    const data = await parseJsonResponse(r);
+    if (!data.ok) {
+      if (btn) btn.disabled = false;
+      return alert(`Erro ao excluir: ${data.error || "falha desconhecida"}`);
+    }
+    await fichaRegistrosMudaram(implantacao.id, { recarregarNotas: !!ev.nota_id });
+  } catch (err) {
+    if (btn) btn.disabled = false;
+    alert(`Erro ao excluir: ${String(err)}`);
   }
 }
 
@@ -2450,6 +2486,7 @@ function renderPainelNotas() {
   }
   fichaChatAoEditarEvento = podeOperarFicha() ? (ev) => abrirModalFichaChatEvento(implantacao, ev) : null;
   fichaChatAoVoltarNota = (ev, btn) => voltarEventoANota(implantacao, ev, btn);
+  fichaChatAoExcluirEvento = (ev, btn) => excluirEventoFicha(implantacao, ev, btn);
   try {
     renderFichaChat(lista, itens.eventos, itens.notas, {
       aoExcluirComentario: (nota, btn) => excluirFichaComentario(implantacao, nota, btn),
@@ -2459,6 +2496,7 @@ function renderPainelNotas() {
   } finally {
     fichaChatAoEditarEvento = null;
     fichaChatAoVoltarNota = null;
+    fichaChatAoExcluirEvento = null;
   }
   lista.querySelectorAll(".ficha-chat-item").forEach((item) => item.classList.add("painel-notas-item"));
 }

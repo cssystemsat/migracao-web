@@ -602,7 +602,8 @@ contrário de Implantação/Migração, que olham só o processo específico).
     abre Histórico > Detalhado. Nota = balão azul-claro igual nos dois
     lugares; ações (editar, transformar em acontecimento, excluir) como
     ícones no canto do balão ao passar o mouse (no celular, menu "⋯").
-    Acontecimento tem lápis e, se veio de nota, "Voltar a ser nota".
+    Acontecimento tem lápis, **lixeira** (excluir, com confirmação) e, se
+    veio de nota, "Voltar a ser nota" — o mesmo no Detalhado.
     Rascunho fica guardado enquanto estiver na mesma ficha.
     Visualização só lê. Abrir/fechar não muda o layout da aba. Desligável
     com `NOTAS_PAINEL_ATIVO=0` (o botão some).
@@ -745,8 +746,9 @@ não significa implantado; a passagem pra Ongoing é manual).
     dois (o servidor responde 409). **Voltar a ser nota** (com
     confirmação): título, setor e tag são descartados; a descrição (ou, se
     vazia, o texto original) volta como nota, e a "última ação" é
-    recalculada. Excluir um acontecimento que veio de nota avisa e faz a
-    nota reaparecer. Tudo atualiza na hora em painel, contador, Detalhado
+    recalculada. Excluir um acontecimento (lixeira no cartão, no Detalhado
+    e nas Anotações, ou na linha do tempo antiga) pede confirmação; se veio
+    de nota, avisa e a nota reaparece. Tudo atualiza na hora em painel, contador, Detalhado
     e Timeline. Duplicados antigos (nota e acontecimento com o mesmo
     texto): `scripts/migracoes_unicas/ligar_notas_duplicadas.py`.
 - Motivo de atraso: campo explícito quando a implantação não está andando.

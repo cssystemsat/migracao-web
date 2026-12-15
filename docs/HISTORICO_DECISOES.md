@@ -3483,5 +3483,9 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
   vazio = sem hora; campo ausente = não mexe (outros chamadores de
   `_dados_implantacao_evento` seguem iguais). A hora escolhida vale mais
   que a da nota de origem (senão editar não teria efeito).
+- **Excluir acontecimento** no próprio cartão (Detalhado e Anotações), com
+  confirmação. Junto, as rotas POST/PUT/DELETE de `/eventos` ganharam
+  `requer_operador`: antes só a tela escondia os botões do perfil
+  visualização; o servidor aceitava.
 - Ordem de deploy: migrações `c3a7e5d1f9b2` e `d5b9f2a7c3e1` em produção
   **antes** do código.

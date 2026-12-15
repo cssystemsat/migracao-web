@@ -227,6 +227,10 @@ class NotaViraAcontecimentoTest(ClienteComentariosTest):
         self.assertEqual(self.client.put(f"{base}/comentarios/{nid}", json={"texto": "a"}).status_code, 403)
         self.assertEqual(self.client.post(f"{base}/comentarios/{nid}/transformar", json=self.EVENTO).status_code, 403)
         self.assertEqual(self.client.post(f"{base}/eventos/{eid}/voltar-nota").status_code, 403)
+        # Criar, editar e excluir acontecimento também são barrados.
+        self.assertEqual(self.client.post(f"{base}/eventos", json=self.EVENTO).status_code, 403)
+        self.assertEqual(self.client.put(f"{base}/eventos/{eid}", json=self.EVENTO).status_code, 403)
+        self.assertEqual(self.client.delete(f"{base}/eventos/{eid}").status_code, 403)
 
 
 class LigarNotasDuplicadasTest(unittest.TestCase):

@@ -348,6 +348,8 @@
 .ficha-comentario-topo .ficha-chat-mensagem-editado { font-size: 0.7rem; }
 .ficha-chat-mensagem-veio-nota { cursor: help; }
 .ficha-chat-mensagem-data + .ficha-chat-mensagem-voltar-nota, .ficha-chat-mensagem-editar + .ficha-chat-mensagem-voltar-nota { margin-left: 0; }
+.ficha-chat-mensagem-editar + .ficha-chat-mensagem-excluir { margin-left: 0; }
+.ficha-chat-mensagem-excluir:hover { background: color-mix(in srgb, var(--vermelho, #dc2626) 12%, transparent); color: var(--vermelho, #dc2626); }
 
 /* Painel de Anotações (2026-12-15): barra Hoje | 7 dias + atalhos */
 .painel-notas-barra { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); padding: var(--esp-2) var(--esp-4); border-bottom: 1px solid var(--cinza-200); flex-shrink: 0; }
