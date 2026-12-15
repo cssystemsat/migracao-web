@@ -75,7 +75,7 @@ def _dados_implantacao_evento(data):
     tag = str(data.get("tag", "")).strip()
     if tag not in EVENTO_TAGS:
         tag = ""
-    return {
+    dados = {
         "setor": setor,
         "titulo": titulo,
         "descricao": str(data.get("descricao", "")).strip(),
@@ -83,6 +83,24 @@ def _dados_implantacao_evento(data):
         "responsavel": str(data.get("responsavel", "")).strip(),
         "tag": tag,
     }
+    # Hora opcional (2026-12-15): instante ISO montado no navegador com a
+    # data + hora do modal. null/"" = sem hora. Ausente = não mexe (criação
+    # usa a hora atual; edição mantém a que tinha).
+    if "registrado_em" in data:
+        dados["registrado_em"] = _instante_iso(data.get("registrado_em"))
+    return dados
+
+
+def _instante_iso(valor):
+    from datetime import datetime, timezone
+    texto = str(valor or "").strip()
+    if not texto:
+        return None
+    try:
+        instante = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return instante if instante.tzinfo else instante.replace(tzinfo=timezone.utc)
 
 
 # Rótulos amigáveis dos campos editáveis de cliente, usados só pro diff que

@@ -35,14 +35,14 @@ function dadosAcontecimentoDaNota(nota, setoresValidos, dataLocal) {
 }
 
 // Hora do acontecimento no chat (ordem dentro do dia e hora mostrada):
-// tarefa = criado_em; veio de uma nota = hora da nota; senão, hora em que
-// foi registrado (registrado_em). Nota/registro só valem se forem do mesmo
-// dia do acontecimento (data retroativa fica sem hora). Sem hora = "".
+// tarefa = criado_em; senão a hora do acontecimento (registrado_em —
+// escolhida no modal, padrão = hora atual); sem ela, se veio de uma nota,
+// a hora da nota. Só vale se for do mesmo dia do acontecimento. Sem hora = "".
 function horaOrdemEventoChat(ev, dataLocal) {
   if (ev.criado_em) return ev.criado_em;
   const dia = ev.data || "";
-  if (ev.nota_criado_em && dataLocal(ev.nota_criado_em) === dia) return ev.nota_criado_em;
   if (ev.registrado_em && dataLocal(ev.registrado_em) === dia) return ev.registrado_em;
+  if (ev.nota_criado_em && dataLocal(ev.nota_criado_em) === dia) return ev.nota_criado_em;
   return "";
 }
 
@@ -257,4 +257,22 @@ function estadoFiltrosHistoricoDoCliente(estado, clienteId) {
     setoresExcluidos: new Set(),
     tagsExcluidas: new Set(),
   };
+}
+
+// "HH:MM" local de um instante ISO ("" se vazio/inválido).
+function horaHHMMLocal(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+// Data "AAAA-MM-DD" + hora "HH:MM" no fuso local -> ISO (UTC), ou null se
+// faltar uma das duas.
+function isoDeDataHoraLocal(data, hora) {
+  if (!data || !hora) return null;
+  const [a, m, d] = data.split("-").map(Number);
+  const [h, min] = hora.split(":").map(Number);
+  const dt = new Date(a, m - 1, d, h, min);
+  return Number.isNaN(dt.getTime()) ? null : dt.toISOString();
 }

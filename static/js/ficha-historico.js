@@ -1904,6 +1904,7 @@ const overlayFichaChatEvento = el("overlay-ficha-chat-evento");
 const formFichaChatEvento = el("form-ficha-chat-evento");
 const inputFichaChatEventoTitulo = el("ficha-chat-evento-titulo");
 const inputFichaChatEventoData = el("ficha-chat-evento-data");
+const inputFichaChatEventoHora = el("ficha-chat-evento-hora");
 const inputFichaChatEventoResponsavel = el("ficha-chat-evento-responsavel");
 const textareaFichaChatEventoDescricao = el("ficha-chat-evento-descricao");
 const btnSalvarFichaChatEvento = el("btn-salvar-ficha-chat-evento");
@@ -1946,6 +1947,8 @@ function abrirModalFichaChatEvento(implantacao, evento = null, opcoes = {}) {
     inputFichaChatEventoTitulo.value = evento.titulo || "";
     textareaFichaChatEventoDescricao.value = evento.descricao || "";
     inputFichaChatEventoData.value = evento.data || "";
+    // Hora: a que ele mostra hoje (da nota de origem ou do registro).
+    inputFichaChatEventoHora.value = horaHHMMLocal(horaOrdemEventoChat(evento, dataLocalIsoDe));
     inputFichaChatEventoResponsavel.value = evento.responsavel || "";
     overlayFichaChatEvento.classList.remove("hidden");
     inputFichaChatEventoTitulo.focus();
@@ -1956,6 +1959,8 @@ function abrirModalFichaChatEvento(implantacao, evento = null, opcoes = {}) {
     if (inputSetor) inputSetor.checked = true;
   }
   inputFichaChatEventoData.value = opcoes.data || dataLocalIsoDe(Date.now());
+  // Padrão: hora atual (ou a hora da nota, ao transformar). Pode apagar.
+  inputFichaChatEventoHora.value = horaHHMMLocal(opcoes.registradoEm || new Date().toISOString());
   inputFichaChatEventoResponsavel.value = opcoes.responsavel || document.body.dataset.usuarioResponsavel || "";
   if (opcoes.titulo) inputFichaChatEventoTitulo.value = opcoes.titulo;
   // Texto vindo da caixa de escrita / de uma nota vira a descrição.
@@ -1983,6 +1988,8 @@ formFichaChatEvento.addEventListener("submit", async (e) => {
     tag: valorRadioFichaChatEvento("ficha-chat-evento-tag"),
     descricao: textareaFichaChatEventoDescricao.value.trim(),
     data: inputFichaChatEventoData.value,
+    // Data + hora no fuso local -> instante (UTC). Sem hora = null (sem hora).
+    registrado_em: isoDeDataHoraLocal(inputFichaChatEventoData.value, inputFichaChatEventoHora.value),
     responsavel: inputFichaChatEventoResponsavel.value.trim(),
   };
   if (!payload.titulo) return;
@@ -2225,7 +2232,7 @@ async function fichaRegistrosMudaram(clienteId, opcoes = {}) {
 function transformarNotaEmAcontecimento(implantacao, nota) {
   const setores = [...formFichaChatEvento.querySelectorAll('input[name="ficha-chat-evento-setor"]')].map((i) => i.value);
   const dados = dadosAcontecimentoDaNota(nota, setores, dataLocalIsoDe);
-  abrirModalFichaChatEvento(implantacao, null, { ...dados, setor: dados.setor || undefined, nota });
+  abrirModalFichaChatEvento(implantacao, null, { ...dados, setor: dados.setor || undefined, registradoEm: nota.criado_em, nota });
 }
 
 async function voltarEventoANota(implantacao, ev, btn) {

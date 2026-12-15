@@ -304,6 +304,12 @@ def editar_evento(cliente_id, evento_id, dados, editado_por=None):
             return None
         mudou = False
         for campo, valor in dados.items():
+            if campo == "registrado_em":
+                # SQLite devolve sem fuso: compara pelo mesmo ISO em UTC.
+                if _iso_utc(alvo.registrado_em) != _iso_utc(valor):
+                    alvo.registrado_em = valor
+                    mudou = True
+                continue
             if getattr(alvo, campo) != valor:
                 setattr(alvo, campo, valor)
                 mudou = True

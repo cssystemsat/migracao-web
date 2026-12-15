@@ -279,6 +279,10 @@
 .acontecimento-campo textarea { resize: vertical; min-height: 84px; line-height: 1.5; }
 .acontecimento-campo input:focus, .acontecimento-campo textarea:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 15%, transparent); }
 .acontecimento-linha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+/* Data + hora opcional lado a lado (2026-12-15). */
+.acontecimento-data-hora { display: flex; gap: var(--esp-2); }
+.acontecimento-data-hora input[type="date"] { flex: 1; min-width: 0; }
+.acontecimento-data-hora input[type="time"] { width: 110px; flex-shrink: 0; }
 .acontecimento-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .acontecimento-chip { position: relative; display: inline-flex; cursor: pointer; }
 .acontecimento-chip input { position: absolute; opacity: 0; pointer-events: none; }

@@ -57,9 +57,19 @@ describe("nota -> acontecimento", () => {
     const em = "2026-12-15T15:00:00+00:00";
     expect(f.horaOrdemEventoChat({ data: dataLocal(em), registrado_em: em }, dataLocal)).toBe(em);
     expect(f.horaOrdemEventoChat({ data: "2026-12-01", registrado_em: em }, dataLocal)).toBe("");
-    // Veio de nota: a hora da nota vale mais que a do registro.
+    // Hora escolhida vale mais que a da nota; sem ela, vale a da nota.
     const notaEm = "2026-12-15T11:00:00+00:00";
-    expect(f.horaOrdemEventoChat({ data: dataLocal(em), registrado_em: em, nota_criado_em: notaEm }, dataLocal)).toBe(notaEm);
+    expect(f.horaOrdemEventoChat({ data: dataLocal(em), registrado_em: em, nota_criado_em: notaEm }, dataLocal)).toBe(em);
+    expect(f.horaOrdemEventoChat({ data: dataLocal(em), registrado_em: null, nota_criado_em: notaEm }, dataLocal)).toBe(notaEm);
+  });
+
+  it("data + hora local viram instante e voltam como HH:MM", () => {
+    const f = carregar();
+    const iso = f.isoDeDataHoraLocal("2026-12-10", "09:05");
+    expect(f.horaHHMMLocal(iso)).toBe("09:05");
+    expect(dataLocal(iso)).toBe("2026-12-10");
+    expect(f.isoDeDataHoraLocal("2026-12-10", "")).toBeNull();
+    expect(f.horaHHMMLocal("")).toBe("");
   });
 });
 

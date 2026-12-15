@@ -3477,7 +3477,11 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
 - **Hora do acontecimento** (pedido no teste): `cliente_eventos.registrado_em`
   (migração `d5b9f2a7c3e1`, nulo nos antigos). Um acontecimento criado
   depois de uma nota do mesmo dia ia para o topo do dia, antes dela. A hora
-  só vale se o registro for do mesmo dia do acontecimento — com data
-  retroativa ela enganaria.
+  só vale se for do mesmo dia do acontecimento. Em seguida a hora virou
+  campo **editável e opcional** no modal ("Data e hora"), padrão = agora:
+  o navegador manda o instante (data + hora locais) em `registrado_em`;
+  vazio = sem hora; campo ausente = não mexe (outros chamadores de
+  `_dados_implantacao_evento` seguem iguais). A hora escolhida vale mais
+  que a da nota de origem (senão editar não teria efeito).
 - Ordem de deploy: migrações `c3a7e5d1f9b2` e `d5b9f2a7c3e1` em produção
   **antes** do código.

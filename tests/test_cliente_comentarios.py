@@ -162,6 +162,20 @@ class NotaViraAcontecimentoTest(ClienteComentariosTest):
         self.client.post(f"/api/clientes/{self.cliente_id}/eventos/{eid}/voltar-nota")
         self.assertEqual([n["texto"] for n in self._listas()[0]], ["texto revisado"])
 
+    def test_hora_do_acontecimento_opcional_e_editavel(self):
+        self._login()
+        base = f"/api/clientes/{self.cliente_id}/eventos"
+        ev = self.client.post(base, json={**self.EVENTO, "registrado_em": "2026-12-10T12:30:00.000Z"}).get_json()["evento"]
+        self.assertTrue(ev["registrado_em"].startswith("2026-12-10T12:30:00"))
+        # Mesmo valor de novo não marca como editado.
+        r = self.client.put(f"{base}/{ev['id']}", json={**self.EVENTO, "registrado_em": "2026-12-10T12:30:00.000Z"})
+        self.assertIsNone(r.get_json()["evento"]["editado_em"])
+        # Apagar a hora: sem hora.
+        r = self.client.put(f"{base}/{ev['id']}", json={**self.EVENTO, "registrado_em": None})
+        self.assertIsNone(r.get_json()["evento"]["registrado_em"])
+        # Sem o campo: criação usa a hora atual.
+        self.assertTrue(self.client.post(base, json=self.EVENTO).get_json()["evento"]["registrado_em"])
+
     def test_voltar_em_evento_sem_nota_da_404(self):
         self._login()
         eid = self.client.post(f"/api/clientes/{self.cliente_id}/eventos", json=self.EVENTO).get_json()["evento"]["id"]
