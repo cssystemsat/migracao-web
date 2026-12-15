@@ -23,6 +23,19 @@
           <label class="flags-campo flag-campo-prazo"><span>Prazo (opcional)</span><input type="date" id="flag-prazo"></label>
           <div class="form-credencial-botoes"><button type="submit" class="btn-primary" id="flag-salvar">Salvar</button></div>
         </form>
+        <!-- Anexos (2026-12-15): imagens e arquivos do problema. Envio em crm.js
+             (renderizarAnexosFlag); regras em flags_sql (5 MB, 10 por flag). -->
+        <section class="flag-secao" id="flag-anexos-secao">
+          <div class="flag-secao-topo">
+            <h4>Anexos</h4>
+            <button type="button" class="btn-ghost btn-sm" id="flag-anexar">Anexar arquivo</button>
+          </div>
+          <input type="file" id="flag-anexo-input" class="hidden" multiple
+                 accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.xlsx,.xls,.docx,.doc,.csv,.txt">
+          <p class="flags-vazio flag-anexos-dica" id="flag-anexos-dica">Imagem, PDF, Excel, Word, CSV ou TXT, até 5 MB. Dá para colar um print com Ctrl+V aqui no detalhe.</p>
+          <p class="flags-vazio hidden" id="flag-anexos-enviando">Enviando...</p>
+          <div class="flag-anexos" id="flag-anexos"></div>
+        </section>
         <section class="flag-secao">
           <div class="flag-secao-topo"><h4>Acompanhantes</h4><button type="button" class="btn-ghost btn-sm" id="flag-acomp-editar">Editar</button></div>
           <div class="flag-acompanhantes" id="flag-acompanhantes"></div>
@@ -64,4 +77,18 @@
         </section>
       </div>
     </div>
+  </div>
+  <!-- Visualizador de imagem dos anexos (2026-12-15): abre por cima do detalhe
+       da flag, sem sair da página. Fora do #overlay-flag de propósito, pra o
+       Esc daqui não fechar o detalhe junto. Ver abrirVisualizadorImagem (crm.js). -->
+  <div id="overlay-flag-imagem" class="overlay overlay-imagem hidden" role="dialog" aria-modal="true" aria-labelledby="flag-imagem-nome">
+    <figure class="visualizador-imagem">
+      <img id="flag-imagem-grande" alt="">
+      <figcaption class="visualizador-imagem-barra">
+        <span id="flag-imagem-nome" class="visualizador-imagem-nome"></span>
+        <a id="flag-imagem-baixar" class="btn-secondary btn-sm">Baixar</a>
+        <a id="flag-imagem-nova-aba" class="btn-secondary btn-sm" target="_blank" rel="noopener">Abrir em nova aba</a>
+        <button type="button" id="flag-imagem-fechar" class="btn-secondary btn-sm">Fechar</button>
+      </figcaption>
+    </figure>
   </div>

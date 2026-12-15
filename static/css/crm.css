@@ -373,6 +373,18 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .flag-acompanhantes { display: flex; flex-wrap: wrap; gap: var(--esp-1); }
 .flag-chip { padding: 2px var(--esp-2); border-radius: 999px; background: var(--cinza-100); font-size: 0.76rem; color: var(--cinza-700); }
 .flag-acomp-escolha { margin-top: var(--esp-2); }
+.flag-anexos-dica { margin: 0 0 var(--esp-2); font-size: 0.76rem; }
+.flag-anexos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--esp-2); }
+.flag-anexo { display: flex; flex-direction: column; border: 1px solid var(--cinza-200); border-radius: 8px; overflow: hidden; background: #fff; font-size: 0.76rem; }
+.flag-anexo-previa { display: flex; align-items: center; justify-content: center; height: 96px; background: var(--cinza-100); color: var(--cinza-500); text-decoration: none; }
+.flag-anexo-previa img { width: 100%; height: 100%; object-fit: cover; }
+.flag-anexo-previa .material-symbols-outlined { font-size: 36px; }
+.flag-anexo-info { display: flex; flex-direction: column; gap: 2px; padding: var(--esp-1) var(--esp-2); min-width: 0; }
+.flag-anexo-nome { color: var(--cinza-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+.flag-anexo-nome:hover { text-decoration: underline; }
+.flag-anexo-info small { color: var(--cinza-500); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.flag-anexo-acoes { display: flex; gap: var(--esp-2); padding: 0 var(--esp-2) var(--esp-1); }
+.flag-anexo-acoes .btn-link-inline { margin: 0; padding: 0; font-size: 0.74rem; }
 .flag-usuarios-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--esp-1) var(--esp-3); max-height: 180px; overflow-y: auto; padding: var(--esp-2); border: 1px solid var(--cinza-200); border-radius: 8px; }
 .flag-usuario-opcao { display: flex; align-items: center; justify-content: flex-start; gap: var(--esp-2); font-size: 0.8rem; color: var(--cinza-700); text-align: left; cursor: pointer; }
 .flag-usuario-opcao input { width: auto; margin: 0; }
@@ -448,3 +460,11 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 #tela-projetos-crm .filtro select { width: 140px; }
 /* A tabela da Churn já fica dentro de um cartão: a moldura não repete a borda. */
 .churn-grafico-card > .tabela-moldura { border: 0; border-radius: 0; background: none; }
+
+/* Visualizador de imagem dos anexos da flag (2026-12-15). Acima do modal da flag. */
+.overlay-imagem { z-index: 60; background: rgba(17, 24, 39, 0.85); }
+.visualizador-imagem { display: flex; flex-direction: column; align-items: center; gap: var(--esp-3); margin: 0; max-width: 100%; }
+.visualizador-imagem img { display: block; max-width: calc(92vw / var(--ui-zoom)); max-height: calc(80vh / var(--ui-zoom)); object-fit: contain; border-radius: 8px; background: #fff; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35); }
+.visualizador-imagem-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--esp-2); }
+.visualizador-imagem-barra a, .visualizador-imagem-barra button { width: auto; margin: 0; text-decoration: none; }
+.visualizador-imagem-nome { max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 0.85rem; }

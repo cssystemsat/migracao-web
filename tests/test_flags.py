@@ -453,6 +453,95 @@ class FlagsApiTest(_Base):
         self.assertEqual(r.status_code, 403)
         self.assertEqual(self.client.get("/api/flags").status_code, 200)
 
+class FlagAnexosTest(_Base):
+    """Anexos (2026-12-15): tipos, tamanho, limite por flag, só flag aberta,
+    remover = quem enviou ou adm, arquivo servido sem entrar no detalhe."""
+
+    _login = FlagsApiTest._login
+
+    def setUp(self):
+        super().setUp()
+        self.client = app.app.test_client()
+        self._login("analista")
+        p = patch.object(rotas.crm, "registrar_acao")
+        self.reg = p.start()
+        self.addCleanup(p.stop)
+
+    PNG = "data:image/png;base64,iVBORw0KGgo="
+    PDF = "data:application/pdf;base64,JVBERi0xLjQ="
+
+    def _flag(self):
+        return flags_sql.abrir(self.c1, "red", "Problema", AUTOR)["id"]
+
+    def _anexar(self, fid, conteudo=None, nome="print.png"):
+        return self.client.post(f"/api/flags/{fid}/anexos",
+                                json={"nome_arquivo": nome, "conteudo": conteudo or self.PNG, "tamanho": 8})
+
+    def test_anexar_listar_servir_e_remover(self):
+        fid = self._flag()
+        r = self._anexar(fid)
+        self.assertEqual(r.status_code, 200, r.get_json())
+        self.assertEqual(self._anexar(fid, self.PDF, "C:\\pasta\\contrato.pdf").status_code, 200)
+        det = self.client.get(f"/api/flags/{fid}").get_json()["flag"]
+        anexos = det["anexos"]
+        self.assertEqual([(a["nome_arquivo"], a["imagem"], a["pode_remover"]) for a in anexos],
+                         [("print.png", True, True), ("contrato.pdf", False, True)])
+        self.assertNotIn("conteudo", anexos[0])
+        self.assertEqual([e["tipo"] for e in det["eventos"]][-2:], ["anexo", "anexo"])
+        arq = self.client.get(f"/api/flags/anexos/{anexos[0]['id']}/arquivo")
+        self.assertEqual((arq.status_code, arq.mimetype, arq.data[:4]), (200, "image/png", b"\x89PNG"))
+        self.assertTrue(arq.headers["Content-Disposition"].startswith("inline"))
+        self.assertEqual(arq.headers["X-Content-Type-Options"], "nosniff")
+        baixar = self.client.get(f"/api/flags/anexos/{anexos[1]['id']}/arquivo?baixar=1")
+        self.assertTrue(baixar.headers["Content-Disposition"].startswith("attachment"))
+        self.assertEqual(self.client.delete(f"/api/flags/{fid}/anexos/{anexos[0]['id']}").status_code, 200)
+        det = self.client.get(f"/api/flags/{fid}").get_json()["flag"]
+        self.assertEqual(len(det["anexos"]), 1)
+        self.assertEqual((det["eventos"][-1]["tipo"], det["eventos"][-1]["para"]), ("anexo_removido", "print.png"))
+        self.assertEqual(self.client.get(f"/api/flags/anexos/{anexos[0]['id']}/arquivo").status_code, 404)
+        self.assertIn("Anexo removido da flag", [c.kwargs["titulo"] for c in self.reg.call_args_list])
+
+    def test_tipo_tamanho_e_limite(self):
+        fid = self._flag()
+        self.assertEqual(self._anexar(fid, "data:image/svg+xml;base64,PHN2Zz4=", "x.svg").status_code, 400)
+        self.assertEqual(self._anexar(fid, "não é data url").status_code, 400)
+        grande = "data:application/pdf;base64," + "A" * (flags_sql.ANEXO_MAX_CHARS)
+        r = self._anexar(fid, grande, "grande.pdf")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("5 MB", r.get_json()["error"])
+        for i in range(flags_sql.ANEXOS_MAX_POR_FLAG):
+            self.assertEqual(self._anexar(fid, nome=f"p{i}.png").status_code, 200)
+        r = self._anexar(fid, nome="mais.png")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("Remova algum", r.get_json()["error"])
+
+    def test_so_quem_enviou_ou_adm_remove(self):
+        fid = self._flag()
+        aid = self._anexar(fid).get_json()["anexo"]["id"]
+        with self.client.session_transaction() as s:
+            s["app_usuario_id"] = "csm"
+        self.assertFalse(self.client.get(f"/api/flags/{fid}").get_json()["flag"]["anexos"][0]["pode_remover"])
+        self.assertEqual(self.client.delete(f"/api/flags/{fid}/anexos/{aid}").status_code, 400)
+        self._login("adm")
+        with self.client.session_transaction() as s:
+            s["app_usuario_id"] = "csm"
+        self.assertTrue(self.client.get(f"/api/flags/{fid}").get_json()["flag"]["anexos"][0]["pode_remover"])
+        self.assertEqual(self.client.delete(f"/api/flags/{fid}/anexos/{aid}").status_code, 200)
+
+    def test_flag_encerrada_e_visualizacao_nao_mexem(self):
+        fid = self._flag()
+        aid = self._anexar(fid).get_json()["anexo"]["id"]
+        self._login("visualizacao")
+        self.assertEqual(self._anexar(fid).status_code, 403)
+        self.assertFalse(self.client.get(f"/api/flags/{fid}").get_json()["flag"]["anexos"][0]["pode_remover"])
+        self._login("analista")
+        flags_sql.encerrar(fid, "ok", "resolvida", AUTOR)
+        self.assertEqual(self._anexar(fid).status_code, 400)
+        self.assertEqual(self.client.delete(f"/api/flags/{fid}/anexos/{aid}").status_code, 400)
+        det = self.client.get(f"/api/flags/{fid}").get_json()["flag"]
+        self.assertFalse(det["anexos"][0]["pode_remover"])
+        self.assertEqual(self.client.get(f"/api/flags/anexos/{aid}/arquivo").status_code, 200)
+
 
 class SupervisorFaseUsuarioTest(_Base):
     """Campo "Supervisor da fase" no cadastro de usuário (Configurações)."""
