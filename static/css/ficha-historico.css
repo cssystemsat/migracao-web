@@ -275,6 +275,7 @@
 .acontecimento-opcional { margin-left: 4px; font-weight: 400; color: var(--cinza-500); }
 .acontecimento-campo input[type="text"],
 .acontecimento-campo input[type="date"],
+.acontecimento-campo input[type="time"],
 .acontecimento-campo textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid var(--cinza-300); border-radius: 8px; background: var(--painel); color: var(--cinza-900); font: inherit; font-size: 0.88rem; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .acontecimento-campo textarea { resize: vertical; min-height: 84px; line-height: 1.5; }
 .acontecimento-campo input:focus, .acontecimento-campo textarea:focus { outline: none; border-color: var(--azul); box-shadow: 0 0 0 3px color-mix(in srgb, var(--azul) 15%, transparent); }
