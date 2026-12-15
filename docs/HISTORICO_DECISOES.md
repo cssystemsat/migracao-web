@@ -6,6 +6,18 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Versão do sistema pela contagem de commits (2026-12-15)
+
+Decisão da usuária: **versão no canto inferior esquerdo (menu e login),
+calculada pelos commits**: MAIOR.MENOR.N, N de 1 a 99 e, no commit seguinte,
+MENOR sobe e N recomeça (1.0.99 → 1.1.1). Com 375 commits na criação, a
+versão já nasceu 1.3.78.
+
+- A MAIOR só muda quando o time decidir: em `versao.py`, `VERSAO_MAIOR = 2`
+  e `COMMITS_ANTES_DA_MAIOR` = commits naquele momento (aparece 2.0.0).
+- Conta com `git rev-list --count HEAD`; sem git (ou clone raso) usa a
+  variável `VERSAO_COMMITS`; sem nada, a versão não aparece.
+
 ## Progresso pela planilha: uma por vez, numa fila (2026-12-15)
 
 Incidente: depois da importação do histórico, o Controle de Migração fazia o

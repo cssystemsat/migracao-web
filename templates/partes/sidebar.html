@@ -258,4 +258,8 @@
         <span class="sidebar-item-texto">Últimas atualizações</span>
       </button>
     </div>
+
+    {% if versao_sistema() %}
+    <div class="sidebar-versao" title="Versão do sistema">v{{ versao_sistema() }}</div>
+    {% endif %}
   </nav>

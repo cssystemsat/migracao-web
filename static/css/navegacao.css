@@ -369,3 +369,16 @@
    extras específicos da Implantação). */
 .tela-lista-compacta #tela-saida-wrapper .saida-corpo { border: none; padding: 0; background: transparent; }
 .tela-lista-compacta #tela-saida-wrapper { min-height: 0; }
+
+/* Versão do sistema (2026-12-15, versao.py): rodapé do menu, canto inferior
+   esquerdo. margin-top:auto empurra pro fim da coluna do menu. */
+.sidebar-versao {
+  margin-top: auto;
+  padding: 12px 16px;
+  font-size: 0.72rem;
+  color: var(--cinza-500);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  user-select: text;
+}
+.sidebar.recolhida .sidebar-versao { padding: 12px 6px; font-size: 0.62rem; text-align: center; }

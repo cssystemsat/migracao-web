@@ -12,6 +12,7 @@ import migracoes_sql
 import projetos_sql
 import usuarios_sql
 import click
+import versao
 import vite_assets
 
 from rotas.comum import (
@@ -36,6 +37,8 @@ app.jinja_env.auto_reload = True
 # Tags das telas React (build do Vite em static/dist/, ver vite_assets.py).
 app.jinja_env.globals["vite_tags"] = vite_assets.tags
 app.jinja_env.globals["churn_motivos"] = clientes_sql.CHURN_MOTIVOS
+# Versão no canto inferior esquerdo (versao.py: regra MAIOR.MENOR.N por commits).
+app.jinja_env.globals["versao_sistema"] = versao.versao_atual
 
 
 # --- CONTAS DE ACESSO À PRÓPRIA FERRAMENTA (protege o app quando publicado na internet) ---

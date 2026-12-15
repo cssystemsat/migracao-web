@@ -90,6 +90,7 @@
     </form>
 
     <p class="login-creditos">Desenvolvido por Eduarda Melo e João Pedro Oliveira</p>
+    {% if versao_sistema() %}<p class="login-versao">v{{ versao_sistema() }}</p>{% endif %}
   </div>
 
   <script>
