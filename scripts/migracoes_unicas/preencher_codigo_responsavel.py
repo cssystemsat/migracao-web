@@ -29,7 +29,7 @@ PAPEIS = (
 
 # Decisões da usuária sobre a listagem de produção (2026-12-15):
 # grafia antiga -> nome de exibição/login do usuário certo.
-APELIDOS = {"luis": "luiz"}
+APELIDOS = {"luis": "luiz", "patricia": "patricia fernandes"}
 # Pessoas que saíram da empresa: o cliente fica sem responsável (pendente).
 SAIRAM = {"carlos braga", "fernanda"}
 
