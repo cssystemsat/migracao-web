@@ -1180,6 +1180,26 @@ anterior / números / próxima. Primeiro uso: Minha carteira (Meu painel).
 Linha clicável, ação e detalhe expansível são **recursos opcionais** do
 componente, não tipos: qualquer tipo pode usar.
 
+**Visual do cabeçalho (Figma, 2026-12-15):** cores em tokens no `:root`
+de `static/css/base.css`, com variante em `:root[data-theme="dark"]`:
+`--tabela-cab-fundo`, `--tabela-cab-borda`, `--tabela-cab-texto`,
+`--tabela-cab-icone` e `--tabela-cab-ativo` (coluna ordenada, seta ativa,
+`accent-color` do checkbox). O fundo é **opaco** (`#fbfcfd` = o
+`rgba(248,250,252,0.6)` do Figma aplicado sobre branco) porque o cabeçalho
+é sticky: com transparência, as linhas apareceriam por trás ao rolar. Na
+`table.tabela`: linha de 40px, Inter 600 11px/14px com letter-spacing
+0.55px, padding lateral de 16px em `th` **e** `td` (título alinhado com o
+conteúdo), seta de 14px, coluna ordenada (`aria-sort`) em
+`--tabela-cab-ativo`, coluna de ação com o texto visível "Ações" em caixa
+alta à direita, checkbox do `thead` 16x16. Em `th.th-ordenavel` e
+`th.th-com-funil` o padding do `th` é zero e o respiro fica no
+`.th-ordenavel-conteudo` (senão duplica e desalinha); nas colunas com funil
+(botão de 22px) os 40px vêm do `min-height`, sem padding vertical. A
+`.tabela-densa` mantém o padding menor. As **tabelas antigas**
+(`tabela-saida`, `tabela-credenciais`, `.app-tabela`, Migração de veículos,
+resultado dos conversores) usam só as cores, o fundo, a borda e a fonte dos
+tokens, **sem mudar o padding**, para manter a densidade delas.
+
 **Onde fica cada filtro:** filtro que vale para a tela inteira fica no topo
 da tela (`BarraFiltros` + `FiltrosAtivos`, fora da tabela); filtro que vale
 só para a tabela fica em `ferramentas` ou no funil da coluna. Na Churn os

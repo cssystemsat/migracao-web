@@ -608,8 +608,8 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
 .conversor-resultado table.tabela-saida { border: 1px solid var(--cinza-200); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; font-size: 0.85rem; }
 .conversor-resultado table.tabela-saida th {
   /* 14 + 20 + 10 = altura do título travado acima. */
-  top: 35px; z-index: 1; font-size: 0.8rem; border-bottom: none;
-  box-shadow: inset 0 -1px 0 var(--cinza-200);
+  top: 35px; z-index: 1; font-size: 11px; border-bottom: none;
+  box-shadow: inset 0 -1px 0 var(--tabela-cab-borda);
 }
 .conversor-resultado table.tabela-saida th:first-child { border-top-left-radius: var(--radius); }
 .conversor-resultado table.tabela-saida th:last-child { border-top-right-radius: var(--radius); }
