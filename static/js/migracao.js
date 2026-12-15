@@ -2168,7 +2168,6 @@ MIG_DASH_COLUNAS.plataforma = [
   ["Fim", (c) => migDashData(c.data_fim)],
 ];
 const MIG_GRAF_MAX_FATIAS = 7; // a 8ª em diante vira "Outras" (cinza)
-const MIG_GRAF_SEM_PLATAFORMA = "Não informada";
 
 // Todas as tentativas dos 4 grupos, cada uma com a situação de onde veio.
 function migDashTodasTentativas() {
@@ -2184,7 +2183,7 @@ function migDashTodasTentativas() {
 function migGrafFatiasPlataforma(tentativas) {
   const porNome = new Map();
   tentativas.forEach((c) => {
-    const nome = String(c.plataforma_origem || "").trim() || MIG_GRAF_SEM_PLATAFORMA;
+    const nome = String(c.plataforma_origem || "").trim();
     const chave = normalizarBusca(nome);
     if (!porNome.has(chave)) porNome.set(chave, { nome, itens: [] });
     porNome.get(chave).itens.push(c);
@@ -2230,13 +2229,18 @@ function renderGraficoPlataforma() {
   if (!alvo) return;
   alvo.innerHTML = "";
   alvo.classList.remove("destacando");
-  const tentativas = migDashTodasTentativas();
+  // Sem plataforma preenchida não entra no gráfico (vai sendo preenchida aos poucos).
+  const todas = migDashTodasTentativas();
+  const tentativas = todas.filter((c) => String(c.plataforma_origem || "").trim());
   const total = tentativas.length;
-  el("mig-graf-plataforma-sub").textContent = `Todas as tentativas: em andamento, paralisadas, canceladas e finalizadas (${total})`;
+  const semPlataforma = todas.length - total;
+  let sub = `Todas as tentativas: em andamento, paralisadas, canceladas e finalizadas (${total})`;
+  if (semPlataforma) sub += ` · ${semPlataforma} sem plataforma ficam de fora`;
+  el("mig-graf-plataforma-sub").textContent = sub;
   if (!total) {
     const vazio = document.createElement("p");
     vazio.className = "mig-graf-vazio";
-    vazio.textContent = "Nenhuma migração cadastrada.";
+    vazio.textContent = "Nenhuma migração com plataforma de origem preenchida.";
     alvo.appendChild(vazio);
     return;
   }

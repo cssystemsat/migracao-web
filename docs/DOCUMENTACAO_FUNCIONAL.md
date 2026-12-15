@@ -979,7 +979,8 @@ conclusão de objetivo.
   **Gráficos** (2026-12-15): área própria no fim do dashboard, onde entram
   os gráficos da Migração. Primeiro: **pizza por plataforma de origem**,
   contando todas as tentativas (em andamento, paralisadas, canceladas e
-  finalizadas); sem plataforma = "Não informada". Mostra até 7 fatias, da
+  finalizadas); migração sem plataforma preenchida fica fora do gráfico e do
+  total (o subtítulo diz quantas ficaram de fora). Mostra até 7 fatias, da
   maior para a menor; o resto junta em "Outras". A legenda traz quantidade e
   %; passar o mouse mostra o detalhe e clicar (na fatia ou na legenda) abre
   as empresas daquela plataforma com a situação de cada tentativa. Calculado
