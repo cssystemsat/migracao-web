@@ -27,12 +27,17 @@
           </label>
           <label class="campo-migracao">
             <span>Etapa</span>
-            <select id="migracao-etapa">
+            <select id="migracao-etapa" disabled title="A etapa muda arrastando o card no Controle de Migração">
               <option value="analise">Análise / Coleta de Dados</option>
-              <option value="importacao">Importação</option>
-              <option value="comandos">Envio de Comandos</option>
-              <option value="concluido">Validação / Concluído</option>
+              <option value="aguardando_comandos">Aguardando envio de Comandos</option>
+              <option value="comando_enviado">Comando enviado</option>
+              <option value="conferencia">Conferência e Reenvio</option>
+              <option value="paralisada">Paralisada</option>
+              <option value="importacao">Importação (antiga)</option>
+              <option value="comandos">Envio de Comandos (antiga)</option>
+              <option value="concluido">Validação / Concluído (antiga)</option>
             </select>
+            <small class="campo-ajuda">Para mudar a etapa, arraste o card no Controle de Migração.</small>
           </label>
           <label class="campo-migracao">
             <span>Plataforma de origem</span>

@@ -3383,3 +3383,26 @@ encadeadas.
   para produção antes do código estar pronto, ela vai sozinha num PR
   pequeno para a `main`, desde que seja compatível com o código atual
   (ver `CONTRIBUTING.md`, seção 4).
+
+## 2026-12-14 — Kanban de Migração com movimentação manual
+
+Pedido do usuário: colunas Análise / Coleta de Dados, Aguardando envio de
+Comandos, Comando enviado, Conferência e Reenvio e Paralisada; mover o card
+à mão; Paralisada com o motivo; tudo de migração na Timeline em verde-limão.
+Decisões:
+
+- Etapas em `migracao_etapas.py` (fonte única). As antigas **não foram
+  regravadas** no banco: `etapa_atual()` lê `importacao`/`comandos`/
+  `concluido` na coluna nova equivalente. Em produção só havia migrações
+  ativas em Análise, então nada muda de lugar.
+- Etapa muda **só** por `POST /api/clientes/<id>/migracoes/<id>/etapa`
+  (arrastar no Kanban). O `PUT` ignora `etapa` e o select do modal ficou
+  só leitura — um caminho só garante o motivo da paralisação e o registro
+  na Timeline.
+- Colunas novas (aditivas) em `migracoes`: `etapa_desde` (tempo na etapa; nulo
+  nas antigas, que contam da data de início) e `motivo_paralisacao` (limpo
+  ao sair da Paralisada; o histórico fica na Timeline).
+- Placas do card = veículos do painel ("Migrado"/total sem Cancelado e Sem
+  rastreador), não o % lido da planilha — a planilha continua só leitura.
+- Tag/setor Migração passou de verde (#16A34A) para verde-limão (#84CC16),
+  valendo também para os acontecimentos antigos com essa tag.

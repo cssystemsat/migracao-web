@@ -1314,7 +1314,8 @@ function construirFichaProgressoCard(implantacao, migracao) {
       titulo.appendChild(pct);
     }
     bloco.appendChild(titulo);
-    bloco.appendChild(construirStepper(MIGRACAO_ETAPAS_ORDEM, MIGRACAO_ETAPA_LABELS, migracao.etapa));
+    // "Paralisada" não é passo da sequência — fica fora do stepper.
+    bloco.appendChild(construirStepper(MIGRACAO_ETAPAS_ORDEM.filter((e) => e !== MIGRACAO_ETAPA_PARALISADA), MIGRACAO_ETAPA_LABELS, migracao.etapa));
     card.appendChild(bloco);
   }
 
@@ -2604,7 +2605,7 @@ function propsVisaoGeralReact() {
     iconesContato: ICONES_CONTATO,
     marcos: marcosVisiveisNaVisaoGeral(implantacao) ? marcosVisaoGeralVM(implantacao) : null,
     migracao: migracao ? {
-      etapas: MIGRACAO_ETAPAS_ORDEM.map((k) => ({ chave: k, rotulo: MIGRACAO_ETAPA_LABELS[k] || k })),
+      etapas: MIGRACAO_ETAPAS_ORDEM.filter((k) => k !== MIGRACAO_ETAPA_PARALISADA).map((k) => ({ chave: k, rotulo: MIGRACAO_ETAPA_LABELS[k] || k })),
       atual: migracao.etapa,
       pct: migracao.percentual_migracao ? String(migracao.percentual_migracao) : null,
     } : null,

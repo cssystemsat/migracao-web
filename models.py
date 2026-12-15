@@ -933,6 +933,12 @@ class Migracao(Base):
     percentual_atualizado_em: Mapped[float | None] = mapped_column(nullable=True)
 
     etapa: Mapped[str] = mapped_column(default="analise")
+    # Quando entrou na etapa atual (UTC) — "tempo na etapa" do card do Kanban
+    # (2026-12-14). Nulo nas migrações de antes: o card usa a data de início.
+    etapa_desde: Mapped[datetime | None] = mapped_column(nullable=True)
+    # Por que está paralisada (obrigatório ao mover pra "paralisada"; limpo ao
+    # sair dela — o histórico fica na Timeline do cliente).
+    motivo_paralisacao: Mapped[str] = mapped_column(Text, default="", server_default="")
     status: Mapped[str] = mapped_column(default="em_andamento")
     data_inicio: Mapped[str] = mapped_column(default="")
     data_fim: Mapped[str] = mapped_column(default="")

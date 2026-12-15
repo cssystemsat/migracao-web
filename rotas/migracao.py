@@ -16,6 +16,7 @@ import cliente_eventos_sql
 import clientes_sql
 import credenciais_sql
 import jobs_sql
+import migracao_etapas
 import migracoes_sql
 import planilha_migracao
 import projetos_sql
@@ -390,6 +391,24 @@ def historico_projeto_cliente(cliente_id, projeto_id):
 RESULTADOS_MIGRACAO = {"concluida": "Concluída", "concluida_pendencias": "Concluída com pendências"}
 
 
+def _evento_migracao(cliente_id, migracao_id, titulo, descricao=""):
+    """Acontecimento de Migração na Timeline do cliente (2026-12-14): setor e
+    tag "Migração" (verde-limão). Tudo que acontece com a migração passa por
+    aqui — início, cada mudança de etapa no Kanban, paralisação (com o
+    motivo), finalização e cancelamento."""
+    cliente_eventos_sql.criar_evento(cliente_id, {
+        "setor": "Migração",
+        "titulo": titulo,
+        "descricao": descricao,
+        "data": time.strftime("%Y-%m-%d"),
+        "responsavel": _usuario_atual_nome(),
+        "tag": "Migração",
+        "origem_tipo": "migracao",
+        "origem_id": str(migracao_id),
+    })
+    cliente_eventos_sql.recalcular_ultima_acao(cliente_id)
+
+
 @bp.route("/api/clientes/<int:cliente_id>/migracoes", methods=["GET"])
 def listar_migracoes_cliente(cliente_id):
     if not clientes_sql.buscar_cliente_por_id(cliente_id):
@@ -414,7 +433,48 @@ def iniciar_migracao_cliente(cliente_id):
         str(data.get("link_planilha", "")).strip(),
         time.strftime("%Y-%m-%d"),
     )
+    _evento_migracao(
+        cliente_id, migracao["id"], "Migração iniciada",
+        f"Etapa: {migracao_etapas.rotulo_etapa(migracao['etapa'])}",
+    )
     return jsonify(ok=True, migracao=migracao)
+
+
+@bp.route("/api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>/etapa", methods=["POST"])
+def mover_etapa_migracao(cliente_id, migracao_id):
+    """Move o card no Kanban de Migração (manual, arrastando). Só migração
+    ativa. "Paralisada" exige o motivo. Cada mudança vira acontecimento na
+    Timeline do cliente; sair de Paralisada registra "retomada"."""
+    atual = migracoes_sql.buscar_migracao(migracao_id)
+    if not atual or atual["cliente_id"] != cliente_id:
+        return jsonify(ok=False, error="Migração não encontrada."), 404
+    if atual["status"] != "em_andamento":
+        return jsonify(ok=False, error="Essa migração já foi encerrada."), 400
+    data = request.get_json(silent=True) or {}
+    etapa = str(data.get("etapa", "")).strip()
+    if etapa not in MIGRACAO_ETAPAS:
+        return jsonify(ok=False, error="Etapa inválida."), 400
+    motivo = str(data.get("motivo", "")).strip()
+    paralisada = migracao_etapas.MIGRACAO_ETAPA_PARALISADA
+    if etapa == paralisada and not motivo:
+        return jsonify(ok=False, error="Informe por que a migração está paralisada."), 400
+    etapa_antes = migracao_etapas.etapa_atual(atual["etapa"])
+    if etapa == etapa_antes:
+        return jsonify(ok=True, migracao=atual, mudou=False)
+
+    _, depois = migracoes_sql.mover_etapa(migracao_id, etapa, motivo)
+    de, para = migracao_etapas.rotulo_etapa(etapa_antes), migracao_etapas.rotulo_etapa(etapa)
+    if etapa == paralisada:
+        _evento_migracao(cliente_id, migracao_id, "Migração paralisada",
+                         f"Estava em: {de}\nMotivo: {motivo}")
+    elif etapa_antes == paralisada:
+        _evento_migracao(cliente_id, migracao_id, f"Migração retomada: {para}",
+                         f"Motivo da paralisação: {atual.get('motivo_paralisacao') or '—'}")
+    else:
+        _evento_migracao(cliente_id, migracao_id, f"Migração: {para}", f"Etapa anterior: {de}")
+    # (o cache de /api/migracao/clientes é limpo sozinho depois de qualquer
+    # POST/PUT/DELETE em /api — ver _cache_api_invalidar em app.py)
+    return jsonify(ok=True, migracao=depois, mudou=True)
 
 
 @bp.route("/api/clientes/<int:cliente_id>/migracoes/<int:migracao_id>", methods=["PUT"])
@@ -433,9 +493,9 @@ def editar_migracao_cliente(cliente_id, migracao_id):
         "qtd_placas": _para_int(data.get("qtd_placas", atual.get("qtd_placas", 0))),
         "percentual_migracao": _para_float(data.get("percentual_migracao", atual.get("percentual_migracao", 0))),
     }
-    etapa = str(data.get("etapa", "")).strip()
-    if etapa in MIGRACAO_ETAPAS:
-        atualizacoes["etapa"] = etapa
+    # A etapa NÃO muda por aqui (2026-12-14): só arrastando o card no Kanban
+    # (POST .../etapa), que valida o motivo da paralisação e registra na
+    # Timeline. Um "etapa" no corpo é ignorado.
     migracao = migracoes_sql.editar_migracao(migracao_id, atualizacoes)
     return jsonify(ok=True, dados=migracao)
 
@@ -478,6 +538,10 @@ def finalizar_migracao_cliente(cliente_id, migracao_id):
         migracao_id, data_fim, resultado=resultado, resumo=resumo, pendencias=pendencias,
         encerrado_por=_usuario_atual_nome(), snapshot=snapshot,
     )
+    descricao = f"Resultado: {RESULTADOS_MIGRACAO[resultado]}\n{resumo}"
+    if pendencias:
+        descricao += f"\nPendências: {pendencias}"
+    _evento_migracao(cliente_id, migracao_id, "Migração finalizada", descricao)
     link_planilha = atual.get("link_planilha")
     aviso_planilha = None
     if link_planilha:
@@ -556,6 +620,8 @@ def cancelar_migracao_cliente(cliente_id, migracao_id):
         migracao_id, time.strftime("%Y-%m-%d"), str(data.get("motivo", "")).strip(),
         encerrado_por=_usuario_atual_nome(), snapshot=snapshot,
     )
+    _evento_migracao(cliente_id, migracao_id, "Migração cancelada",
+                     f"Motivo: {migracao['motivo']}" if migracao.get("motivo") else "")
     return jsonify(ok=True, status=migracao["status"], data_fim=migracao["data_fim"], motivo=migracao["motivo"])
 
 
@@ -619,6 +685,10 @@ def _carregar_clientes_migracao():
     com muitos clientes."""
     lista = []
     migracoes_por_cliente = migracoes_sql.listar_migracoes_todas_por_cliente()
+    # Placas migradas/total de todas as ativas numa consulta só (card do Kanban).
+    placas = migracoes_sql.contar_placas_migracoes(
+        m["id"] for migs in migracoes_por_cliente.values() for m in migs if m.get("status") == "em_andamento"
+    )
     for cliente in clientes_sql.listar_clientes_resumo():
         # Um cliente com dado inesperado (migração órfã, campo em formato
         # errado etc.) não pode derrubar a listagem inteira pra todo mundo —
@@ -643,7 +713,13 @@ def _carregar_clientes_migracao():
                 "idcentral": cliente["idcentral"],
                 "cs": cliente["csm"],
                 "tem_implantacao": cliente["tem_implantacao"],
-                "etapa": m.get("etapa") or MIGRACAO_ETAPA_PADRAO,
+                # Etapa antiga (antes de 2026-12-14) cai na coluna equivalente.
+                "etapa": migracao_etapas.etapa_atual(m.get("etapa")),
+                # Sem registro (migração de antes da coluna): conta da data de início.
+                "etapa_desde": m.get("etapa_desde") or m.get("data_inicio") or None,
+                "motivo_paralisacao": m.get("motivo_paralisacao", ""),
+                "placas_migradas": placas.get(m["id"], {}).get("migradas", 0),
+                "placas_total": placas.get(m["id"], {}).get("total", 0),
                 "plataforma_origem": m.get("plataforma_origem", ""),
                 "link_planilha": m.get("link_planilha", ""),
                 "link_acesso_origem": m.get("link_acesso_origem", ""),

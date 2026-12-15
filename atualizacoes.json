@@ -2,6 +2,17 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-14-kanban-migracao-manual",
+      "data": "2026-12-14",
+      "titulo": "Controle de Migração: novas colunas e movimentação manual",
+      "itens": [
+        "O Kanban de Migração agora tem as colunas Análise / Coleta de Dados, Aguardando envio de Comandos, Comando enviado, Conferência e Reenvio e Paralisada. Para mudar a etapa, arraste o card para outra coluna.",
+        "Ao arrastar para Paralisada, informe por que a migração parou. O motivo aparece no card e na Timeline do cliente.",
+        "O card mostra o CSM, há quantos dias o cliente está na etapa, a barra de placas migradas sobre o total e a plataforma de origem. Clicar no card abre a Ficha direto na aba Migração.",
+        "Tudo da migração (início, cada mudança de etapa, paralisação, retomada, finalização e cancelamento) entra na Timeline do cliente, em verde-limão."
+      ]
+    },
+    {
       "id": "2026-12-14-ordenacao-implantacao-data-entrada-crm",
       "data": "2026-12-14",
       "titulo": "Ordenar todas as colunas da Implantação e Data de entrada no CRM",

@@ -118,8 +118,10 @@ from marcos_implantacao import IMPLANTACAO_MARCOS  # noqa: E402
 # Etapas oficiais do Kanban interno de uma tentativa de migração (mesmo racional
 # das etapas de Implantação acima) — usado tanto pela coleção antiga quanto pela
 # tentativa nova (definido aqui, antes das duas, pra não dar NameError em nenhuma).
-MIGRACAO_ETAPAS = ["analise", "importacao", "comandos", "concluido"]
-MIGRACAO_ETAPA_PADRAO = "analise"
+# Colunas do Kanban de Migração desde 2026-12-14 (movimentação manual,
+# arrastando o card; cada mudança vira acontecimento na Timeline). "paralisada"
+# exige o motivo. Fonte única em migracao_etapas.py.
+from migracao_etapas import MIGRACAO_ETAPAS, MIGRACAO_ETAPA_PADRAO  # noqa: E402,F401
 
 
 # --- CLIENTES (lista única, Postgres — ver clientes_sql.py) ---

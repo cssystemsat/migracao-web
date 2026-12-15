@@ -887,7 +887,31 @@ conclusão de objetivo.
   pra criar pela Ficha ("Iniciar migração", quando não há ativa). O campo
   "Possui Migração?" saiu do formulário do cliente.
 - **Controle de Migração (Kanban/lista):** só migrações **ativas**. "Excluir"
-  no Controle = cancelar a migração (nunca apaga o cliente).
+  no Controle = cancelar a migração (nunca apaga o cliente). Clicar no card
+  (ou na linha da lista) abre a Ficha do cliente **direto na aba Migração**
+  (`/cliente/<IdCentral>/migracao`, 2026-12-14).
+- **Colunas do Kanban (2026-12-14):** Análise / Coleta de Dados → Aguardando
+  envio de Comandos → Comando enviado → Conferência e Reenvio, mais
+  **Paralisada**. A movimentação é **manual**: arrastar o card para outra
+  coluna (a etapa não muda mais pelo modal de configuração). Arrastar para
+  Paralisada abre um campo obrigatório "Por que a migração está paralisada?".
+  Etapas antigas (Importação, Envio de Comandos, Validação / Concluído) são
+  lidas na coluna equivalente (Aguardando envio, Comando enviado, Conferência).
+- **Card:** nome do cliente, CSM, tempo na etapa ("Na etapa há N dias",
+  contado de quando entrou na coluna; migrações antigas contam do início),
+  barra de progresso com placas migradas/total (mesma conta da aba Migração
+  da Ficha: "Migrado" sobre o total, sem Cancelado/Sem rastreador), plataforma
+  de origem ("-" se não cadastrada) e, na Paralisada, o motivo. A barra de
+  cima mostra Total, Em andamento, Paralisadas, Placas migradas e Sem CSM.
+- **Timeline:** tudo da migração vira acontecimento no setor e tag
+  **Migração**, em verde-limão: migração iniciada, cada mudança de coluna
+  ("Migração: <etapa>", com a etapa anterior), "Migração paralisada" (com o
+  motivo), "Migração retomada: <etapa>", "Migração finalizada" (resultado,
+  resumo e pendências) e "Migração cancelada" (motivo).
+- **Planilha externa (Google Sheets) é só leitura** para o painel (decisão de
+  2026-12-14, por enquanto): o painel lê dela (importar veículos, % do
+  Kanban) e não grava conteúdo nela. As únicas ações no Drive continuam sendo
+  criar a cópia do modelo e, ao finalizar, renomear/mover para Finalizadas.
 - **Aba Migração da Ficha — sub-abas Ativa | Histórico.** Só aparece pra
   cliente que tem ou já teve migração (quem nunca teve começa pelo
   "+ Adicionar migração" do Controle):

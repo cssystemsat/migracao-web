@@ -32,6 +32,9 @@ def _migracao_para_dict(m):
         "percentual_migracao": m.percentual_migracao,
         "percentual_atualizado_em": m.percentual_atualizado_em,
         "etapa": m.etapa,
+        # UTC com fuso explícito, pro navegador converter (coluna sem fuso).
+        "etapa_desde": m.etapa_desde.replace(tzinfo=timezone.utc).isoformat() if m.etapa_desde else None,
+        "motivo_paralisacao": m.motivo_paralisacao or "",
         "status": m.status,
         "data_inicio": m.data_inicio,
         "data_fim": m.data_fim,
@@ -101,6 +104,7 @@ def iniciar_migracao(cliente_id, plataforma_origem, link_planilha, data_inicio):
     nova = Migracao(
         cliente_id=cliente_id, plataforma_origem=plataforma_origem,
         link_planilha=link_planilha, data_inicio=data_inicio,
+        etapa_desde=_agora_utc(),
     )
     with obter_sessao() as sessao:
         sessao.add(nova)
@@ -112,6 +116,50 @@ def buscar_migracao(migracao_id):
     with obter_sessao_leitura() as sessao:
         m = sessao.get(Migracao, migracao_id)
         return _migracao_para_dict(m) if m else None
+
+
+def _agora_utc():
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def mover_etapa(migracao_id, etapa, motivo_paralisacao=""):
+    """Move a migração pra `etapa` (coluna do Kanban) e zera o relógio do
+    "tempo na etapa". O motivo só é guardado em "paralisada" (sair dela
+    limpa). Devolve (antes, depois) — dicts da migração — ou None se não
+    existir."""
+    with obter_sessao() as sessao:
+        alvo = sessao.get(Migracao, migracao_id)
+        if not alvo:
+            return None
+        antes = _migracao_para_dict(alvo)
+        alvo.etapa = etapa
+        alvo.etapa_desde = _agora_utc()
+        alvo.motivo_paralisacao = motivo_paralisacao if etapa == "paralisada" else ""
+        return antes, _migracao_para_dict(alvo)
+
+
+def contar_placas_migracoes(migracao_ids):
+    """{migracao_id: {"migradas": n, "total": n}} numa consulta só — barra de
+    progresso dos cards do Kanban. Mesma regra de recalcular_e_persistir_progresso:
+    "Sem rastreador" e "Cancelado" ficam fora; migrada = status "Migrado"."""
+    ids = list(migracao_ids)
+    if not ids:
+        return {}
+    with obter_sessao_leitura() as sessao:
+        linhas = (
+            sessao.query(
+                MigracaoVeiculo.migracao_id,
+                func.count(MigracaoVeiculo.id),
+                func.sum(case((MigracaoVeiculo.status == "Migrado", 1), else_=0)),
+            )
+            .filter(
+                MigracaoVeiculo.migracao_id.in_(ids),
+                MigracaoVeiculo.status.notin_(list(migracao_status.STATUS_VEICULO_FORA_DA_CONTAGEM)),
+            )
+            .group_by(MigracaoVeiculo.migracao_id)
+            .all()
+        )
+    return {mid: {"migradas": int(migradas or 0), "total": int(total or 0)} for mid, total, migradas in linhas}
 
 
 def editar_migracao(migracao_id, campos):
