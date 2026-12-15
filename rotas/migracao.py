@@ -682,6 +682,7 @@ def _para_float(valor):
         return 0.0
 
 
+PERCENTUAL_AUTOMATICO_LIGADO = False
 _PERCENTUAL_TTL_SEGUNDOS = 300
 _PERCENTUAL_EM_ATUALIZACAO = set()
 # Última TENTATIVA por migração (deu certo ou não): planilha sem a aba
@@ -726,7 +727,10 @@ def _percentual_migracao_para_lista(cliente_id, migracao_id, link_planilha, guar
     pela planilha na fila (segundo plano, uma por vez) — o Kanban nunca
     espera a planilha."""
     global _PERCENTUAL_TRABALHADOR
-    if not link_planilha:
+    # DESLIGADO (2026-12-15, incidente de memória no Render): o Kanban não lê
+    # mais a planilha sozinho. O % atualiza pelo "Importar da planilha" da
+    # Ficha. Religar só depois de medir a memória em produção.
+    if not PERCENTUAL_AUTOMATICO_LIGADO or not link_planilha:
         return guardado
     agora = time.time()
     if atualizado_em and agora - atualizado_em < _PERCENTUAL_TTL_SEGUNDOS:

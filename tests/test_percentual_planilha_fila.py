@@ -12,6 +12,9 @@ from rotas import migracao as rm
 
 class FilaPercentualTest(unittest.TestCase):
     def setUp(self):
+        p = patch.object(rm, "PERCENTUAL_AUTOMATICO_LIGADO", True)
+        p.start()
+        self.addCleanup(p.stop)
         with rm._PERCENTUAL_LOCK:
             rm._PERCENTUAL_EM_ATUALIZACAO.clear()
             rm._PERCENTUAL_TENTATIVA.clear()
@@ -43,6 +46,14 @@ class FilaPercentualTest(unittest.TestCase):
                 rm._percentual_migracao_para_lista(None, mid, f"https://x/{mid}", 0, None)
             rm._PERCENTUAL_FILA.join()
             self.assertEqual(len(chamadas), 10)
+
+
+class PercentualDesligadoTest(unittest.TestCase):
+    def test_desligado_nao_le_planilha(self):
+        with patch.object(rm.planilha_migracao, "calcular_progresso_migracao") as ler:
+            self.assertEqual(rm._percentual_migracao_para_lista(None, 1, "https://x", 42, None), 42)
+            rm._PERCENTUAL_FILA.join()
+            ler.assert_not_called()
 
 
 if __name__ == "__main__":
