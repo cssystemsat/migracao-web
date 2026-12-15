@@ -604,12 +604,7 @@ function construirTabelaImplantacao(clientes, mensagemVazia, ordemClienteDir, on
     if (h) {
       th.className = "th-ordenavel";
       th.title = "Clique para ordenar";
-      if (ordemClienteDir && ordemClienteDir.col === h) {
-        const seta = document.createElement("span");
-        seta.className = "seta-ordenacao";
-        seta.textContent = ordemClienteDir.dir === 1 ? " ▲" : " ▼";
-        th.appendChild(seta);
-      }
+      aplicarSetaOrdenacao(th, ordemClienteDir && ordemClienteDir.col === h ? ordemClienteDir.dir : null);
       th.addEventListener("click", (e) => {
         if (e.target.classList.contains("col-resize-handle")) return;
         onClickOrdenarCliente(h);
@@ -2026,6 +2021,8 @@ function clienteNaListaDaFase(c, fase) {
   return c.estagio === fase;
 }
 let clientesFaseCache = [];
+// Ordem da lista por fase: { coluna, dir } (1 = crescente). Padrão: Cliente A→Z.
+const clientesFaseOrdem = { coluna: "cliente", dir: 1 };
 
 function renderClientesFaseTabela(fase) {
   const busca = el(`${fase}-clientes-busca`).value.trim().toLowerCase();
@@ -2040,9 +2037,18 @@ function renderClientesFaseTabela(fase) {
       if (!alvo.includes(busca)) return false;
     }
     return true;
-  }).sort((a, b) => String(a.cliente || "").localeCompare(String(b.cliente || ""), "pt-BR"));
+  }).sort((a, b) => {
+    const { coluna, dir } = clientesFaseOrdem;
+    const va = String(a[coluna] ?? ""), vb = String(b[coluna] ?? "");
+    // Vazio sempre no fim, nos dois sentidos.
+    if (!va || !vb) return (!va) - (!vb);
+    return dir * va.localeCompare(vb, "pt-BR", { numeric: true, sensitivity: "base" });
+  });
 
   const corpo = el(`${fase}-clientes-corpo`);
+  corpo.closest("table").querySelectorAll("th[data-fase-ordem]").forEach((th) => {
+    aplicarSetaOrdenacao(th, th.dataset.faseOrdem === clientesFaseOrdem.coluna ? clientesFaseOrdem.dir : null);
+  });
   corpo.innerHTML = "";
   const selecao = selecaoTransferencia(`fase-${fase}`, corpo,
     el(`${fase}-clientes-filtro-vendedor`).closest("label"), () => carregarClientesFase(fase));
@@ -2082,6 +2088,15 @@ async function carregarClientesFase(fase) {
       el(`${fase}-clientes-busca`).addEventListener("input", render);
       el(`${fase}-clientes-filtro-csm`).addEventListener("change", render);
       el(`${fase}-clientes-filtro-vendedor`).addEventListener("change", render);
+      el(`${fase}-clientes-corpo`).closest("table").querySelectorAll("th[data-fase-ordem]").forEach((th) => {
+        th.title = "Clique para ordenar";
+        th.addEventListener("click", () => {
+          const coluna = th.dataset.faseOrdem;
+          clientesFaseOrdem.dir = clientesFaseOrdem.coluna === coluna ? -clientesFaseOrdem.dir : 1;
+          clientesFaseOrdem.coluna = coluna;
+          render();
+        });
+      });
     }
     renderClientesFaseTabela(fase);
   } catch (err) {

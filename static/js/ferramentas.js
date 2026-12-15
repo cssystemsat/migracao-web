@@ -1889,12 +1889,7 @@ function renderAtalhosExclusaoResultado() {
     th.className = "th-ordenavel";
     th.style.width = `${coluna.largura}px`;
     th.textContent = coluna.titulo;
-    if (atalhosExclusaoOrdenacao && atalhosExclusaoOrdenacao.chave === coluna.chave) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = atalhosExclusaoOrdenacao.direcao === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, atalhosExclusaoOrdenacao && atalhosExclusaoOrdenacao.chave === coluna.chave ? atalhosExclusaoOrdenacao.direcao : null);
     th.addEventListener("click", () => {
       const direcao = atalhosExclusaoOrdenacao && atalhosExclusaoOrdenacao.chave === coluna.chave ? -atalhosExclusaoOrdenacao.direcao : 1;
       atalhosExclusaoOrdenacao = { chave: coluna.chave, direcao };

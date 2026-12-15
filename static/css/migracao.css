@@ -104,8 +104,8 @@ table.tabela-saida th.th-redimensionavel { position: sticky; top: 0; padding-rig
 .veiculos-migracao-corpo table.tabela-saida th {
   padding-top: 10px;
   padding-bottom: 10px;
-  font-size: 11px;
-  letter-spacing: 0.55px;
+  font-size: 13px;
+  letter-spacing: 0.2px;
   color: var(--tabela-cab-texto);
 }
 

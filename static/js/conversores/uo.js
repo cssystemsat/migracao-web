@@ -271,12 +271,7 @@ function renderConvuoTabelaCabecalho() {
     th.className = "th-ordenavel";
     th.style.width = `${larguraPadrao}px`;
     th.textContent = texto;
-    if (convuoOrdenacao && convuoOrdenacao.chave === chave) {
-      const seta = document.createElement("span");
-      seta.className = "seta-ordenacao";
-      seta.textContent = convuoOrdenacao.direcao === 1 ? " ▲" : " ▼";
-      th.appendChild(seta);
-    }
+    aplicarSetaOrdenacao(th, convuoOrdenacao && convuoOrdenacao.chave === chave ? convuoOrdenacao.direcao : null);
     th.addEventListener("click", () => {
       const direcao = convuoOrdenacao && convuoOrdenacao.chave === chave ? -convuoOrdenacao.direcao : 1;
       convuoOrdenacao = { chave, direcao };

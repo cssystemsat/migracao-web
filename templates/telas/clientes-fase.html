@@ -15,11 +15,11 @@
           <table class="tabela-saida crm-clientes-tabela">
             <thead>
               <tr>
-                <th>Cliente</th>
-                <th>IdCentral</th>
-                <th>CS responsável</th>
-                <th>Comercial responsável</th>
-                <th>Momento</th>
+                <th class="th-ordenavel" data-fase-ordem="cliente">Cliente</th>
+                <th class="th-ordenavel" data-fase-ordem="idcentral">IdCentral</th>
+                <th class="th-ordenavel" data-fase-ordem="csm">CS responsável</th>
+                <th class="th-ordenavel" data-fase-ordem="vendedor">Comercial responsável</th>
+                <th class="th-ordenavel" data-fase-ordem="momento">Momento</th>
               </tr>
             </thead>
             <tbody id="{{ fase }}-clientes-corpo"></tbody>
