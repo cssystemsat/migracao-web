@@ -179,6 +179,7 @@ def _evento_para_dict(e, nota=None):
         "tag": e.tag,
         # Painel de Anotações esconde os avisos automáticos do Radar.
         "origem_tipo": e.origem_tipo,
+        "registrado_em": _iso_utc(e.registrado_em),
         "editado_em": e.editado_em.isoformat() if e.editado_em else None,
         "editado_por": e.editado_por or "",
     }

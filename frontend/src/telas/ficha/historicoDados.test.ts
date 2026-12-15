@@ -51,6 +51,16 @@ describe("nota -> acontecimento", () => {
     expect(f.horaOrdemEventoChat({ data: "2026-11-01" }, dataLocal)).toBe("");
     expect(f.horaOrdemEventoChat({ data: "2026-11-01", criado_em: "x" }, dataLocal)).toBe("x");
   });
+
+  it("acontecimento registrado hoje usa a hora do registro; data retroativa fica sem hora", () => {
+    const f = carregar();
+    const em = "2026-12-15T15:00:00+00:00";
+    expect(f.horaOrdemEventoChat({ data: dataLocal(em), registrado_em: em }, dataLocal)).toBe(em);
+    expect(f.horaOrdemEventoChat({ data: "2026-12-01", registrado_em: em }, dataLocal)).toBe("");
+    // Veio de nota: a hora da nota vale mais que a do registro.
+    const notaEm = "2026-12-15T11:00:00+00:00";
+    expect(f.horaOrdemEventoChat({ data: dataLocal(em), registrado_em: em, nota_criado_em: notaEm }, dataLocal)).toBe(notaEm);
+  });
 });
 
 describe("painel de Anotações", () => {

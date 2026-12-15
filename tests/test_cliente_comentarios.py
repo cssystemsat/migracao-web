@@ -125,6 +125,7 @@ class NotaViraAcontecimentoTest(ClienteComentariosTest):
         self.assertEqual(len(eventos), 1)
         self.assertEqual(eventos[0]["nota_id"], nid)
         self.assertEqual(eventos[0]["nota_autor_nome"], "Ana")
+        self.assertTrue(eventos[0]["registrado_em"])
         self.assertTrue(eventos[0]["nota_criado_em"])
         self.assertEqual(self._ultima_acao(), "[CS] Ligou reclamando")
 

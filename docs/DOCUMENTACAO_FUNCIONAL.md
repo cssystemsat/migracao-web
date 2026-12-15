@@ -549,6 +549,10 @@ contrário de Implantação/Migração, que olham só o processo específico).
     descrição do acontecimento mostra até 2 linhas (clique abre inteira).
     A data sai do cartão (o divisor do dia já mostra; o de hoje diz
     "Hoje, dd/mm/aaaa"); onde há hora (notas, tarefas) a hora fica.
+    Acontecimento mostra a hora em que foi registrado (`registrado_em`,
+    2026-12-15) e entra nessa ordem junto das notas; se veio de nota, vale
+    a hora da nota. Com data retroativa (dia diferente do registro) ou
+    registrado antes dessa data, fica sem hora, no topo do dia.
     Tarefas e Outras áreas viram **uma linha compacta**, sem borda:
     etiqueta da área, resumo, responsável e a ação de sempre (abrir
     tarefa, "Ver e comentar"); chamados, atendimentos e NPS abrem a

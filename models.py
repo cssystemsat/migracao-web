@@ -584,6 +584,9 @@ class ClienteEvento(Base):
     # marcado quando e por quem.
     editado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     editado_por: Mapped[str] = mapped_column(default="")
+    # Quando foi registrado (2026-12-15): ordena dentro do dia junto das
+    # notas. Nulo nos antigos.
+    registrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, default=_agora)
 
     __table_args__ = (
         Index("ix_cliente_eventos_timeline", "cliente_id", "data"),

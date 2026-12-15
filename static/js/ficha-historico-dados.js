@@ -34,12 +34,15 @@ function dadosAcontecimentoDaNota(nota, setoresValidos, dataLocal) {
   };
 }
 
-// Hora usada para ordenar um acontecimento dentro do dia, no chat:
-// tarefa = criado_em; acontecimento que veio de uma nota = hora da nota,
-// se a nota for do mesmo dia (não pula para o topo do dia). Sem hora = "".
+// Hora do acontecimento no chat (ordem dentro do dia e hora mostrada):
+// tarefa = criado_em; veio de uma nota = hora da nota; senão, hora em que
+// foi registrado (registrado_em). Nota/registro só valem se forem do mesmo
+// dia do acontecimento (data retroativa fica sem hora). Sem hora = "".
 function horaOrdemEventoChat(ev, dataLocal) {
   if (ev.criado_em) return ev.criado_em;
-  if (ev.nota_criado_em && dataLocal(ev.nota_criado_em) === (ev.data || "")) return ev.nota_criado_em;
+  const dia = ev.data || "";
+  if (ev.nota_criado_em && dataLocal(ev.nota_criado_em) === dia) return ev.nota_criado_em;
+  if (ev.registrado_em && dataLocal(ev.registrado_em) === dia) return ev.registrado_em;
   return "";
 }
 

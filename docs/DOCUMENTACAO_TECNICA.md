@@ -196,7 +196,9 @@
     `POST .../eventos/<eid>/voltar-nota` (descrição vira texto se
     preenchida; apaga o evento e recalcula a última ação na mesma sessão —
     `_recalcular_ultima_acao(sessao, id)`). `excluir_evento` solta o
-    vínculo explicitamente (além do `SET NULL`).
+    vínculo explicitamente (além do `SET NULL`). `cliente_eventos.registrado_em`
+    (migração `d5b9f2a7c3e1`, default `_agora`, nulo nos antigos) sai em
+    `/eventos`; o front usa em `horaOrdemEventoChat`.
   - **Front:** funções puras (filtro por tipo/setor/tag/período, painel
     Hoje/7 dias, agrupamento de atendimentos, leitura do texto do Radar,
     estado dos filtros por cliente) em `static/js/ficha-historico-dados.js`,

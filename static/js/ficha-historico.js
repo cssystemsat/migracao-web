@@ -1421,12 +1421,13 @@ function construirFichaChatMensagem(ev) {
     ed.title = `Editado em ${txt}${ev.editado_por ? ` por ${ev.editado_por}` : ""}`;
     linha1.appendChild(ed);
   }
-  if (ev.criado_em) {
+  const horaEv = horaOrdemEventoChat(ev, dataLocalIsoDe);
+  if (horaEv) {
     const horaSpan = document.createElement("time");
     horaSpan.className = "ficha-chat-mensagem-data";
-    horaSpan.dateTime = ev.criado_em;
-    horaSpan.textContent = horaLocalDe(ev.criado_em);
-    horaSpan.title = `${formatarDataBRSimples(ev.data)} ${horaLocalDe(ev.criado_em)}`;
+    horaSpan.dateTime = horaEv;
+    horaSpan.textContent = horaLocalDe(horaEv);
+    horaSpan.title = `${formatarDataBRSimples(ev.data)} ${horaLocalDe(horaEv)}`;
     linha1.appendChild(horaSpan);
   }
   // Sem hora, a data não aparece no cartão: o divisor do dia já mostra.

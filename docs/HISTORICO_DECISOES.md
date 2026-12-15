@@ -3474,4 +3474,10 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
   Suporte mais estreito, para a barra caber numa linha em 1366px com a
   lateral aberta (com contadores de 3 dígitos ou Período ativo ela pode
   quebrar para 2 linhas — `flex-wrap` que já existia).
-- Ordem de deploy: migração `c3a7e5d1f9b2` em produção **antes** do código.
+- **Hora do acontecimento** (pedido no teste): `cliente_eventos.registrado_em`
+  (migração `d5b9f2a7c3e1`, nulo nos antigos). Um acontecimento criado
+  depois de uma nota do mesmo dia ia para o topo do dia, antes dela. A hora
+  só vale se o registro for do mesmo dia do acontecimento — com data
+  retroativa ela enganaria.
+- Ordem de deploy: migrações `c3a7e5d1f9b2` e `d5b9f2a7c3e1` em produção
+  **antes** do código.
