@@ -2,6 +2,17 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-15-responsavel-por-codigo",
+      "data": "2026-12-15",
+      "titulo": "Seu nome no topo e responsáveis ligados ao usuário",
+      "itens": [
+        "O nome no canto superior direito agora é o seu Nome + Sobrenome. Para mudar, vá em Minha conta > engrenagem; o nome troca na hora ao salvar.",
+        "Os clientes passaram a ficar ligados ao usuário do CS, do Implantador e do Comercial, e não mais só ao nome escrito. Se o nome de exibição de alguém mudar, ele muda junto em todos os clientes dessa pessoa, e a carteira continua a mesma.",
+        "Não é mais possível cadastrar dois usuários com o mesmo nome de exibição.",
+        "Nos clientes que saíram (churn), o CS e o Comercial de quando o cliente saiu continuam guardados, inclusive quem não está mais na empresa."
+      ]
+    },
+    {
       "id": "2026-12-14-kanban-migracao-manual",
       "data": "2026-12-14",
       "titulo": "Controle de Migração: novas colunas e movimentação manual",
