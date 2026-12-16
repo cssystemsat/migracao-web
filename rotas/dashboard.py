@@ -8,6 +8,7 @@ from flask import Blueprint, jsonify, request
 
 import clientes_sql
 import impedimentos_sql
+import indicadores_dashboard
 import migracoes_sql
 import objetivos_sql
 
@@ -35,6 +36,12 @@ def dashboard_indicadores():
     # Dashboard é a tela inicial: o resultado fica 5 min em cache (ver
     # _cache_api_obter). Sem isso, cada abertura refazia as contagens.
     return jsonify(**_cache_api_obter("dashboard", _carregar_dashboard, ttl=300))
+
+
+@bp.route("/api/dashboard/indicadores")
+def dashboard_cards_indicadores():
+    """Os seis cards do Dashboard inicial (indicadores_dashboard)."""
+    return jsonify(**_cache_api_obter("dashboard_indicadores", indicadores_dashboard.calcular_indicadores, ttl=300))
 
 
 def _carregar_dashboard():

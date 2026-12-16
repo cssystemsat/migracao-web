@@ -193,14 +193,300 @@ function atualizarStickyLateral() {
 window.atualizarStickyLateral = atualizarStickyLateral;
 window.addEventListener("resize", atualizarStickyLateral);
 
+// --- Indicadores do Dashboard inicial (2026-12-16) -------------------------
+// Seis cards vindos de /api/dashboard/indicadores (indicadores_dashboard.py):
+// número grande + meta + variação, linha de evolução com a meta tracejada e
+// mini-indicadores embaixo. Valores e rótulos em tinta de texto; a cor só
+// marca bom/ruim (variação) e se bate a meta (faixa no topo do card).
+const KPI_NUM = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+function kpiNumero(valor) {
+  return valor === null || valor === undefined ? "–" : KPI_NUM.format(valor);
+}
+
+function kpiVariacao(variacao, melhor) {
+  const span = document.createElement("span");
+  span.className = "kpi-variacao";
+  if (variacao === null || variacao === undefined) {
+    span.textContent = "—";
+    span.title = "Sem base de comparação";
+    return span;
+  }
+  span.textContent = `${variacao > 0 ? "+" : ""}${KPI_NUM.format(variacao)}%`;
+  if (variacao !== 0) span.classList.add((variacao > 0) === (melhor !== "menor") ? "bom" : "ruim");
+  return span;
+}
+
+// Curva suave (Catmull-Rom → Bézier) por trechos contínuos; null quebra a linha.
+function kpiCaminho(pontos) {
+  let d = "";
+  let trecho = [];
+  const fechar = () => {
+    if (!trecho.length) return;
+    d += `M${trecho[0][0]},${trecho[0][1]}`;
+    for (let i = 0; i < trecho.length - 1; i += 1) {
+      const p0 = trecho[i - 1] || trecho[i];
+      const p1 = trecho[i];
+      const p2 = trecho[i + 1];
+      const p3 = trecho[i + 2] || p2;
+      const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+      const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+      d += ` C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${p2[0]},${p2[1]}`;
+    }
+    trecho = [];
+  };
+  pontos.forEach((p) => { if (p) trecho.push(p); else fechar(); });
+  fechar();
+  return d;
+}
+
+function kpiGrafico(card) {
+  const NS = "http://www.w3.org/2000/svg";
+  const W = 300;
+  const H = 90;
+  const PAD = 8;
+  const box = document.createElement("div");
+  box.className = "kpi-grafico";
+  const cab = document.createElement("div");
+  cab.className = "kpi-grafico-cab";
+  cab.innerHTML = "<span>Evolução</span>";
+  const periodo = document.createElement("span");
+  const serie = card.serie || [];
+  if (serie.length) periodo.textContent = `${serie[0].rotulo} – ${serie[serie.length - 1].rotulo}`;
+  cab.appendChild(periodo);
+  box.appendChild(cab);
+
+  const valores = serie.map((p) => p.valor).filter((v) => v !== null && v !== undefined);
+  if (!valores.length) {
+    const vazio = document.createElement("div");
+    vazio.className = "kpi-grafico-vazio";
+    vazio.textContent = "Sem histórico ainda";
+    box.appendChild(vazio);
+    return box;
+  }
+  const meta = card.meta && card.meta.valor !== null && card.meta.valor !== undefined ? Number(card.meta.valor) : null;
+  let min = Math.min(...valores, ...(meta !== null ? [meta] : []));
+  let max = Math.max(...valores, ...(meta !== null ? [meta] : []));
+  if (min > 0 && min < max * 0.5) min = 0;
+  if (max === min) { max += 1; min = Math.max(0, min - 1); }
+  const x = (i) => (serie.length === 1 ? W / 2 : PAD + (i * (W - PAD * 2)) / (serie.length - 1));
+  const y = (v) => H - PAD - ((v - min) / (max - min)) * (H - PAD * 2);
+
+  const area = document.createElement("div");
+  area.className = "kpi-grafico-area";
+  const eixo = document.createElement("div");
+  eixo.className = "kpi-grafico-eixo";
+  [max, (max + min) / 2, min].forEach((v) => {
+    const s = document.createElement("span");
+    s.textContent = kpiNumero(v);
+    eixo.appendChild(s);
+  });
+  area.appendChild(eixo);
+
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", `Evolução de ${card.titulo}`);
+  if (meta !== null) {
+    const linhaMeta = document.createElementNS(NS, "line");
+    linhaMeta.setAttribute("x1", 0);
+    linhaMeta.setAttribute("x2", W);
+    linhaMeta.setAttribute("y1", y(meta));
+    linhaMeta.setAttribute("y2", y(meta));
+    linhaMeta.setAttribute("class", "kpi-linha-meta");
+    svg.appendChild(linhaMeta);
+  }
+  const caminho = document.createElementNS(NS, "path");
+  caminho.setAttribute("d", kpiCaminho(serie.map((p, i) => (p.valor === null || p.valor === undefined ? null : [x(i), y(p.valor)]))));
+  caminho.setAttribute("class", "kpi-linha");
+  svg.appendChild(caminho);
+  const guia = document.createElementNS(NS, "line");
+  guia.setAttribute("y1", 0);
+  guia.setAttribute("y2", H);
+  guia.setAttribute("class", "kpi-guia");
+  svg.appendChild(guia);
+  area.appendChild(svg);
+
+  // Ponto e dica em HTML (o SVG estica; um círculo nele ficaria oval).
+  const ponto = document.createElement("span");
+  ponto.className = "kpi-ponto";
+  const dica = document.createElement("div");
+  dica.className = "kpi-dica";
+  area.append(ponto, dica);
+  const unidade = card.unidade === "%" ? "%" : ` ${card.unidade}`;
+  area.addEventListener("mousemove", (ev) => {
+    const ret = svg.getBoundingClientRect();
+    const rel = ((ev.clientX - ret.left) / ret.width) * W;
+    let i = Math.round(((rel - PAD) / (W - PAD * 2)) * (serie.length - 1));
+    i = Math.max(0, Math.min(serie.length - 1, serie.length === 1 ? 0 : i));
+    const p = serie[i];
+    const px = (x(i) / W) * ret.width + (ret.left - area.getBoundingClientRect().left);
+    guia.setAttribute("x1", x(i));
+    guia.setAttribute("x2", x(i));
+    area.classList.add("hover");
+    const temValor = p.valor !== null && p.valor !== undefined;
+    ponto.style.display = temValor ? "" : "none";
+    if (temValor) {
+      ponto.style.left = `${px}px`;
+      ponto.style.top = `${(y(p.valor) / H) * ret.height}px`;
+    }
+    dica.textContent = `${p.rotulo}: ${temValor ? `${kpiNumero(p.valor)}${unidade}` : "sem dado"}`;
+    // Nunca passa da borda do quadro (a área corta o que sair).
+    const meia = dica.offsetWidth / 2;
+    dica.style.left = `${Math.max(meia + 2, Math.min(area.clientWidth - meia - 2, px))}px`;
+  });
+  area.addEventListener("mouseleave", () => area.classList.remove("hover"));
+  box.appendChild(area);
+  return box;
+}
+
+function kpiCard(card) {
+  const art = document.createElement("article");
+  art.className = "kpi-card";
+  if (card.status) art.dataset.status = card.status;
+  const titulo = document.createElement("h3");
+  titulo.className = "kpi-card-titulo";
+  titulo.textContent = card.titulo;
+  if (card.meta && card.meta.texto) {
+    const meta = document.createElement("span");
+    meta.className = "kpi-card-meta";
+    meta.textContent = ` (meta: ${card.meta.texto})`;
+    titulo.appendChild(meta);
+  }
+  art.appendChild(titulo);
+
+  if (card.erro) {
+    const p = document.createElement("p");
+    p.className = "placeholder";
+    p.textContent = card.erro;
+    art.appendChild(p);
+    return art;
+  }
+
+  const linha = document.createElement("div");
+  linha.className = "kpi-card-numero";
+  const valor = document.createElement("span");
+  valor.className = "kpi-card-valor";
+  valor.textContent = kpiNumero(card.valor);
+  const lado = document.createElement("span");
+  lado.className = "kpi-card-lado";
+  const unidade = document.createElement("span");
+  unidade.className = "kpi-card-unidade";
+  unidade.textContent = card.unidade;
+  lado.appendChild(unidade);
+  if (card.complemento) {
+    const comp = document.createElement("span");
+    comp.className = "kpi-card-complemento";
+    comp.textContent = card.complemento;
+    lado.appendChild(comp);
+  }
+  const variacao = kpiVariacao(card.variacao, card.melhor);
+  variacao.title = variacao.title || "Comparado a 30 dias atrás";
+  if (card.chave === "cobertura") variacao.title = "Comparado ao mesmo dia do mês anterior";
+  lado.appendChild(variacao);
+  linha.append(valor, lado);
+  art.appendChild(linha);
+
+  art.appendChild(kpiGrafico(card));
+
+  const subs = document.createElement("div");
+  subs.className = "kpi-subs";
+  (card.subs || []).forEach((s) => {
+    const sub = document.createElement("div");
+    sub.className = "kpi-sub";
+    const rot = document.createElement("div");
+    rot.className = "kpi-sub-rotulo";
+    rot.textContent = s.rotulo;
+    const val = document.createElement("div");
+    val.className = "kpi-sub-valor";
+    const forte = document.createElement("strong");
+    forte.textContent = `${kpiNumero(s.valor)}${s.valor !== null && s.unidade ? (s.unidade === "%" ? "%" : ` ${s.unidade}`) : ""}`;
+    val.appendChild(forte);
+    if (s.variacao !== undefined && s.variacao !== null) val.appendChild(kpiVariacao(s.variacao, s.melhor));
+    sub.append(rot, val);
+    subs.appendChild(sub);
+  });
+  art.appendChild(subs);
+
+  if (card.detalhe) {
+    const det = document.createElement("p");
+    det.className = "kpi-card-detalhe";
+    det.textContent = card.detalhe;
+    art.appendChild(det);
+  }
+  return art;
+}
+
+async function carregarIndicadoresDashboard() {
+  const grade = el("dashboard-kpis");
+  if (!grade) return;
+  try {
+    const r = await fetch("/api/dashboard/indicadores");
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar indicadores.");
+    grade.innerHTML = "";
+    (data.cards || []).forEach((c) => grade.appendChild(kpiCard(c)));
+  } catch (err) {
+    grade.innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "placeholder";
+    p.textContent = `Não foi possível carregar os indicadores: ${err.message || err}`;
+    grade.appendChild(p);
+  }
+}
+
+// --- Modo TV (2026-12-16) ---------------------------------------------------
+// Só os indicadores, em tela cheia e sem menus (CSS: body.modo-tv). Tenta a
+// tela cheia do navegador; se ele negar, a camada fixa já ocupa a janela.
+// Esc ou "Sair do Modo TV" voltam. Atualiza os números a cada 5 min (mesmo
+// tempo do cache da API), pra TV ligada o dia todo.
+const MODO_TV_ATUALIZAR_MS = 5 * 60 * 1000;
+let modoTvTimer = null;
+let modoTvMouseTimer = null;
+
+function modoTvAtivo() {
+  return document.body.classList.contains("modo-tv");
+}
+
+function entrarModoTv() {
+  if (modoTvAtivo()) return;
+  document.body.classList.add("modo-tv");
+  const raiz = document.documentElement;
+  if (raiz.requestFullscreen && !document.fullscreenElement) raiz.requestFullscreen().catch(() => {});
+  clearInterval(modoTvTimer);
+  modoTvTimer = setInterval(carregarIndicadoresDashboard, MODO_TV_ATUALIZAR_MS);
+}
+
+function sairModoTv() {
+  if (!modoTvAtivo()) return;
+  document.body.classList.remove("modo-tv", "modo-tv-mouse");
+  clearInterval(modoTvTimer);
+  modoTvTimer = null;
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+
+el("dashboard-modo-tv")?.addEventListener("click", entrarModoTv);
+el("dashboard-modo-tv-sair")?.addEventListener("click", sairModoTv);
+// Esc dentro da tela cheia só sai dela (o navegador não repassa a tecla):
+// sair da tela cheia também sai do Modo TV.
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) sairModoTv(); });
+document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && modoTvAtivo()) sairModoTv(); });
+window.addEventListener("popstate", sairModoTv);
+// Mouse parado some com o cursor e com o botão de sair; mexeu, aparecem.
+document.addEventListener("mousemove", () => {
+  if (!modoTvAtivo()) return;
+  document.body.classList.add("modo-tv-mouse");
+  clearTimeout(modoTvMouseTimer);
+  modoTvMouseTimer = setTimeout(() => document.body.classList.remove("modo-tv-mouse"), 2500);
+});
+
 async function carregarDashboardNovo() {
+  carregarIndicadoresDashboard();
   try {
     const r = await fetch("/api/dashboard");
     const data = await parseJsonResponse(r);
     if (!data.ok) return;
-    el("tile-implantacao-ativos").textContent = data.implantacao_ativos ?? "–";
-    el("tile-migracao-ativos").textContent = data.migracao_ativos ?? "–";
-    el("tile-veiculos-migrados").textContent = (data.por_status && data.por_status.Migrado) ?? "–";
 
     const rClientes = await fetch("/api/clientes");
     const dataClientes = await parseJsonResponse(rClientes);
