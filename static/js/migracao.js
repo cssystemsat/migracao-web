@@ -502,11 +502,11 @@ async function mostrarTabelaMigracao() {
   });
   selectFiltroCs.value = migracaoFiltroCs;
 
-  // Responsável pela migração (quem opera): usuários ativos + os nomes que já
-  // estão nas migrações (alguém desativado continua filtrável) + "Sem responsável".
+  // Responsável pela migração (quem opera): só os nomes que já estão vinculados
+  // a alguma migração + "Sem responsável".
   const selectFiltroResp = document.createElement("select");
   selectFiltroResp.className = "toolbar-filtro-responsavel";
-  const nomesResp = new Set((await buscarUsuariosOpcoes("")).map((u) => u.nome));
+  const nomesResp = new Set();
   migracaoClientesCache.forEach((c) => { if (c.responsavel_operacional) nomesResp.add(c.responsavel_operacional); });
   [["", "Todos"], ...[...nomesResp].sort((a, b) => a.localeCompare(b, "pt-BR")).map((n) => [n, n]), [MIG_FILTRO_SEM_RESP, "Sem responsável"]]
     .forEach(([valor, texto]) => {
@@ -515,6 +515,10 @@ async function mostrarTabelaMigracao() {
       opt.textContent = texto;
       selectFiltroResp.appendChild(opt);
     });
+  if (migracaoFiltroResponsavel && migracaoFiltroResponsavel !== MIG_FILTRO_SEM_RESP
+      && !nomesResp.has(migracaoFiltroResponsavel)) {
+    migracaoFiltroResponsavel = "";
+  }
   selectFiltroResp.value = migracaoFiltroResponsavel;
 
   const segView = document.createElement("div");

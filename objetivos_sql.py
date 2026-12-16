@@ -545,6 +545,42 @@ def _data_iso(valor):
         return None
 
 
+TTFV_META_DIAS = 14
+
+
+def _ttfv_itens(objetivos_por_cliente, cliente_data_entrada):
+    """[(data da 1ª conclusão, dias desde a entrada)] por cliente — regra do
+    TTFV (ver estatisticas_dashboard_implantacao): primeiro objetivo
+    ESPECÍFICO concluído com data; cliente sem entrada ou com dias < 0 fica fora."""
+    itens = []
+    for cliente_id, lista in objetivos_por_cliente.items():
+        datas = [d for o in lista if o.feito and (d := _data_iso(o.concluido_em)) is not None]
+        entrada = _data_iso(cliente_data_entrada.get(cliente_id))
+        if not datas or not entrada:
+            continue
+        primeira = min(datas)
+        dias = (primeira - entrada).days
+        if dias >= 0:
+            itens.append((primeira, dias))
+    return itens
+
+
+def tempos_ttfv():
+    """TTFV de cada cliente com Implantação, pro Dashboard inicial."""
+    with db_sql.obter_sessao_leitura() as sessao:
+        linhas = (
+            sessao.query(ClienteObjetivo, Cliente.data_entrada)
+            .join(Cliente, Cliente.id == ClienteObjetivo.cliente_id)
+            .filter(Cliente.tem_implantacao.is_(True), ClienteObjetivo.universal.is_(False))
+            .all()
+        )
+        por_cliente, entradas = {}, {}
+        for objetivo, data_entrada in linhas:
+            por_cliente.setdefault(objetivo.cliente_id, []).append(objetivo)
+            entradas[objetivo.cliente_id] = data_entrada
+        return _ttfv_itens(por_cliente, entradas)
+
+
 def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
     """Agrega os objetivos de Implantação de todos os clientes com
     Implantação (tem_implantacao) pro Dashboard de Implantação — usado junto
@@ -715,25 +751,12 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
     # cliente. Meta: 14 dias. Independente de "implantação concluída" (por
     # marcos ou por objetivos) — mede velocidade até o primeiro resultado,
     # não o fim do processo.
-    TTFV_META_DIAS = 14
     tempos_ttfv = []
     ttfv_dentro_meta = 0
-    for cliente_id, lista in objetivos_por_cliente.items():
-        datas_conclusao_validas = [
-            d for o in lista if o.feito and (d := _data_iso(o.concluido_em)) is not None
-        ]
-        if not datas_conclusao_validas:
-            continue
-        primeira_conclusao = min(datas_conclusao_validas)
-        entrada = _data_iso(cliente_data_entrada.get(cliente_id))
-        if not entrada:
-            continue
+    for primeira_conclusao, dias in _ttfv_itens(objetivos_por_cliente, cliente_data_entrada):
         if data_de or data_ate:
             if not _no_periodo(primeira_conclusao):
                 continue
-        dias = (primeira_conclusao - entrada).days
-        if dias < 0:
-            continue
         tempos_ttfv.append(dias)
         if dias <= TTFV_META_DIAS:
             ttfv_dentro_meta += 1
