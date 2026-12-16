@@ -613,22 +613,47 @@
 .ficha-contatos-secao-titulo, .ficha-cad-barra { min-height: 34px; align-items: center; margin: 0 0 10px; padding: 0; }
 .ficha-contatos-secao-titulo h3, .ficha-cad-barra-titulo h3 { margin: 0; font-size: 1rem; line-height: 22px; font-weight: 700; }
 .ficha-cad-barra-acoes button { padding-top: 6px; padding-bottom: 6px; }
-/* Sub-abas da Visão Geral com cara de aba de navegador (2026-12-01).
-   Toda aba tem SEMPRE a mesma borda (1px, cor que muda) e a mesma altura —
-   o hover só troca cor, nunca borda/tamanho, senão a tela "dança". */
-/* Etapa 6 (2026-12-04): mantém a cara de aba de navegador, com menos
-   padding (as 9 abas possíveis cabem em 1366px com a lateral aberta). */
-.ficha-subabas.ficha-subabas-navegador { gap: 4px; align-items: flex-end; border-bottom: 1px solid var(--cinza-200); margin: 0 0 16px; padding: 0 6px; overflow: visible; flex-wrap: nowrap; }
-.ficha-subabas-navegador .ficha-subaba { position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; height: 38px; margin: 0 0 -1px; padding: 0 10px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--cinza-500); background: transparent; border: 1px solid transparent; border-radius: 10px 10px 0 0; transition: background 0.15s ease, color 0.15s ease; }
-.ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 60%, transparent); color: var(--cinza-900); border-color: transparent; }
+/* Abas estilo navegador / fichário (padrão "Abas no Estilo Navegador",
+   2026-12-16): as da Ficha do cliente (e as que já usavam este componente,
+   como a área API de Configurações). Componente construirAbasNavegador
+   (ficha.js) / AbasNavegador (frontend). Toda aba tem SEMPRE a mesma borda
+   (1px, cor que muda) e a mesma altura — hover e foco só trocam cor, nunca
+   tamanho, senão a tela "dança". NPS e Contatos usam as abas simples
+   (.abas-simples, base.css). */
+.ficha-subabas.ficha-subabas-navegador { gap: var(--esp-1); align-items: flex-end; border-bottom: 1px solid var(--cinza-200); margin: 0 0 var(--esp-4); padding: 0 var(--esp-3); overflow: visible; flex-wrap: nowrap; }
+.ficha-subabas-navegador .ficha-subaba {
+  position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 36px; margin: 0 0 -1px;
+  padding: 0 10px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap;
+  color: color-mix(in srgb, var(--cinza-700) 75%, var(--cinza-500));
+  background: color-mix(in srgb, var(--cinza-100) 90%, transparent);
+  border: 1px solid var(--cinza-200); border-bottom-color: transparent; border-radius: 8px 8px 0 0;
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) {
+  background: color-mix(in srgb, var(--cinza-200) 75%, transparent); border-color: var(--cinza-300); border-bottom-color: transparent; color: var(--cinza-900);
+}
 .ficha-subabas-navegador .ficha-subaba.ativo,
-.ficha-subabas-navegador .ficha-subaba.ativo:hover:not(:disabled) { color: var(--cinza-900); font-weight: 600; background: var(--painel); border-color: var(--cinza-200); border-bottom-color: var(--painel); box-shadow: 0 -2px 6px rgba(15, 23, 42, 0.04); z-index: 1; }
-.ficha-subabas-navegador .ficha-subaba.ativo::before { content: ""; position: absolute; left: 12px; right: 12px; top: -1px; height: 2px; border-radius: 2px; background: var(--azul-escuro); }
+.ficha-subabas-navegador .ficha-subaba.ativo:hover:not(:disabled) {
+  color: var(--cinza-900); font-weight: 600; background: var(--painel); border-color: var(--cinza-200); border-bottom-color: var(--painel);
+  box-shadow: 0 -1px 3px rgba(15, 23, 42, 0.05); z-index: 1;
+}
+.ficha-subabas-navegador .ficha-subaba.ativo::before { content: ""; position: absolute; left: 8px; right: 8px; top: -1px; height: 2px; border-radius: 2px; background: var(--brand); }
+.ficha-subabas-navegador .ficha-subaba:focus-visible {
+  outline: none; z-index: 2; color: var(--brand-hover); background: color-mix(in srgb, var(--brand) 10%, var(--painel));
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--cinza-200)); border-bottom-color: transparent;
+  box-shadow: 0 -2px 8px rgba(0, 150, 136, 0.12);
+}
+.ficha-subabas-navegador .ficha-subaba:disabled { opacity: 0.55; cursor: not-allowed; }
 /* Reserva a largura do negrito: a aba não muda de tamanho ao ficar ativa. */
-.ficha-subabas-navegador .ficha-subaba-texto { display: inline-flex; flex-direction: column; align-items: center; }
-.ficha-subabas-navegador .ficha-subaba-texto::after { content: attr(data-texto); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; user-select: none; pointer-events: none; }
-.ficha-subaba-icone { font-size: 17px; line-height: 1; color: var(--cinza-400, var(--cinza-500)); }
-.ficha-subaba.ativo .ficha-subaba-icone { color: var(--azul-escuro); }
+.ficha-subabas-navegador .ficha-subaba-texto,
+.abas-simples .aba-simples-texto { display: inline-flex; flex-direction: column; align-items: center; }
+.ficha-subabas-navegador .ficha-subaba-texto::after,
+.abas-simples .aba-simples-texto::after { content: attr(data-texto); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; user-select: none; pointer-events: none; }
+.ficha-subaba-icone { font-size: 15px; line-height: 1; color: var(--cinza-500); }
+.ficha-subaba.ativo .ficha-subaba-icone,
+.ficha-subaba:focus-visible .ficha-subaba-icone { color: var(--brand); }
+/* Contador / alerta na aba navegador (pendência sem poluir o rótulo). */
+.ficha-subabas-navegador .aba-contador { padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--amarelo) 16%, transparent); color: var(--amarelo-escuro); font-size: 10px; font-weight: 600; line-height: 14px; }
 /* Aba que foi pro "Mais ▾" */
 #ficha-abas .ficha-subaba.ficha-aba-no-mais { display: none; }
 .ficha-abas-mais { position: relative; flex-shrink: 0; display: flex; }
@@ -638,14 +663,11 @@
 .ficha-abas-mais-menu.hidden { display: none; }
 .ficha-abas-mais-item { width: 100%; margin: 0; display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-2) var(--esp-3); background: none; border: none; border-radius: 6px; color: var(--cinza-700); font-size: 13px; font-weight: 500; text-align: left; cursor: pointer; }
 .ficha-abas-mais-item:hover { background: var(--cinza-100); color: var(--cinza-900); }
-.ficha-abas-mais-item.ativo { color: var(--azul-escuro); font-weight: 600; }
-.ficha-abas-mais-item.ativo .ficha-subaba-icone { color: var(--azul-escuro); }
+.ficha-abas-mais-item.ativo { color: var(--cinza-900); font-weight: 600; }
+.ficha-abas-mais-item.ativo .ficha-subaba-icone { color: var(--brand); }
 
 /* Sem linha entre o cabeçalho da Ficha e as abas (2026-12-01) */
 #ficha-cliente-cabecalho { box-shadow: none; border-bottom: none; }
-/* Abas inativas com fundo bem clarinho, pra dar pra ver o formato de cada aba. */
-.ficha-subabas-navegador .ficha-subaba:not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 35%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
-.ficha-subabas-navegador .ficha-subaba:hover:not(:disabled):not(.ativo) { background: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-color: color-mix(in srgb, var(--cinza-200) 70%, transparent); border-bottom-color: transparent; }
 .ficha-flag-painel-yellow { background: #fffbeb; border-color: #fcd34d; }
 .ficha-flag-painel-black { background: #f4f4f5; border-color: #a1a1aa; border-left-color: #18181b; }
 

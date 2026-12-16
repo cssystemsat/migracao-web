@@ -660,6 +660,13 @@ def painel_nps():
     return jsonify(ok=True, **wootric_sql.painel_nps(dias))
 
 
+@bp.route("/api/nps/dashboard", methods=["GET"])
+def painel_nps_dashboard():
+    """Aba Dashboard da página CRM → NPS: evolução mensal (últimos 12 meses)
+    e clientes ativos que nunca avaliaram. Só lê a tabela local."""
+    return jsonify(ok=True, **wootric_sql.dashboard_nps())
+
+
 @bp.route("/api/dashboard-crm")
 def dashboard_crm_indicadores():
     # Mesmo padrão de cache dos outros dashboards (ver _cache_api_obter) — a

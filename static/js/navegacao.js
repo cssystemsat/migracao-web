@@ -802,7 +802,7 @@ function irParaTela(tela, opcoes) {
     window.contatosFiltrosIniciais = opcoes.filtros || null;
     montarIlhaReact("Contatos", "contatos-raiz");
   }
-  if (tela === "nps-crm") carregarNpsCrm();
+  if (tela === "nps-crm") montarIlhaReact("Nps", "nps-raiz");
   if (tela === "flags-crm") carregarFlagsCrm();
   if (tela === "projetos-crm") carregarProjetosCrm();
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");

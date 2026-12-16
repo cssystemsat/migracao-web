@@ -765,7 +765,7 @@ aplicação.
     roteador com `window.montarQuadroTarefas`). As telas e o início do app usam esses nomes
     no carregamento, por isso este arquivo vem antes delas.
   - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
-    estado), CRM → Clientes, CRM → NPS, quadro de
+    estado), CRM → Clientes, quadro de
     Flags e os componentes de flag (modal da ocorrência, encerrar, nova
     flag), formulário de churn/cancelamento (usado também pela Ficha e pelo
     "Virou churn"), página CRM → Churn e CRM → Projetos (lista, "escolher
@@ -908,8 +908,30 @@ aplicação.
   produção com erro "Invalid database id (default)". Não atualizar essas
   libs sem testar a aplicação de ponta a ponta.
 
-## Componente de abas (2026-12-01)
-Toda barra de sub-abas usa `construirAbasNavegador(abas, ativa, aoTrocar)` em `static/js/ficha.js` (visual de aba de navegador, classes `.ficha-subabas-navegador`/`.ficha-subaba` no style.css). Hoje: Visão Geral, Histórico e Migração da Ficha. Não criar barra de abas à mão — mudanças de visual vão no componente e valem pra todos.
+## Componentes de abas (2026-12-01; dois estilos desde 2026-12-16)
+Dois componentes, cada um com versão JS antiga (`static/js/ficha.js`) e
+React (`frontend/src/componentes/Abas.tsx`), com as mesmas classes. Não criar
+barra de abas à mão — mudança de visual vai no componente e vale para todos.
+
+- **Navegador / fichário:** `construirAbasNavegador(abas, ativa, aoTrocar)` /
+  `<AbasNavegador>`; classes `.ficha-subabas-navegador`/`.ficha-subaba`
+  (`ficha.css`). Altura 36px, 4px entre abas, inativas em cinza com borda,
+  ativa branca "colada" no painel com filete superior de 2px em `--brand`,
+  foco por teclado em teal suave, contador em pílula âmbar. **Onde:** Ficha
+  do cliente (abas de módulo e as subabas de dentro dela) e as que já o
+  usavam (área API de Configurações).
+- **Simples / sublinhadas:** `construirAbasSimples(abas, ativa, aoTrocar)` /
+  `<AbasSimples>`; classes `.abas-simples`/`.aba-simples` (`base.css`).
+  24px entre abas, sublinhado de 2px em `--brand` na ativa, ícone na cor da
+  marca, contador em pílula (teal na ativa). **Onde:** telas CRM → NPS
+  (Notas | Indicadores) e Contatos (Lista | Cobertura de Base).
+- **Parâmetros:** JS `abas` = `[chave, rótulo, ícone?, contador?]`; React
+  `abas` = `{valor, rotulo, icone?, contador?, desabilitada?}`, mais
+  `valor`, `aoMudar`, `rotulo` (aria-label) e `idPainel` (aria-controls). No
+  React, setas/Home/End trocam de aba (pulando a desabilitada) e só a ativa
+  entra no Tab.
+- O `Segmentado comoAbas` fica para alternâncias pequenas dentro de um
+  cartão (ex.: mapa do Dashboard CRM).
 
 ## Componente de botões (2026-12-02)
 
@@ -1336,6 +1358,22 @@ de variável (hover, selos).
   `GET /api/dashboard-crm`; container `#dashboard-crm-raiz`, roteador
   `montarIlhaReact("DashboardCrm", "dashboard-crm-raiz")`. A aba do mapa
   (Geral por padrão) é lembrada entre aberturas, como na versão antiga.
+  CRM → NPS (`src/telas/nps/`, desde 16/12/2026): `dados.ts` tem as regras
+  puras (categoria pela nota, responsável exibido igual ao
+  `responsavelExibido` do `nucleo.js`, filtro, métricas recalculadas com
+  filtro, variação dos cartões); lê `GET /api/nps?dias=N` e os nomes de
+  `GET /api/responsaveis-filtro?tipo=cs`. Container `#nps-raiz`, roteador
+  `montarIlhaReact("Nps", "nps-raiz")`. Período e filtros ficam num
+  objeto do módulo (`estadoGuardado`) e sobrevivem às remontagens. Aba
+  Dashboard em `DashboardNps.tsx`: rankings por cliente calculados no
+  navegador sobre as avaliações do período; evolução mensal e "Nunca
+  avaliaram" de `GET /api/nps/dashboard` (`wootric_sql.dashboard_nps`,
+  últimos 12 meses no horário de Brasília e clientes ativos por
+  `filtros_sql.cliente_ativo`), buscada uma vez por abertura da tela.
+- **Gráfico de rosca e linha de meta (2026-12-16):** `Rosca` (fatias com
+  cor por variável CSS, legenda com contagem e %, classes
+  `.grafico-rosca-*` em `crm.css`) e, em `LinhaMensal`, `referencia`
+  (linha tracejada com rótulo) e `dominio` (eixo Y fixo, 5 marcas).
 - **Gráficos com seleção (2026-12-11):** `BarrasHorizontais`,
   `BarrasVerticais` e `LinhaMensal` aceitam `selecionado`, `aoSelecionar` e
   `rotuloAcao`. Com `aoSelecionar`, cada barra/ponto é um `<g role="button"

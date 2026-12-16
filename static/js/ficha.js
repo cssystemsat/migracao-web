@@ -891,12 +891,12 @@ function construirFichaChamadosAbertosCard(chamadosState) {
   return card;
 }
 
-// Faixa de cor do score NPS: 0-6 detrator, 7-8 neutro, 9-10 promotor (escala
-// oficial Wootric/NPS).
+// Faixa de cor do score NPS: 0-5 detrator, 6-8 neutro, 9-10 promotor (faixas
+// do sistema desde 2026-12-16, ver HISTORICO_DECISOES.md).
 const FICHA_WOOTRIC_POR_PAGINA = 5;
 
 function classeScoreWootric(score) {
-  if (score <= 6) return "wootric-score-detrator";
+  if (score <= 5) return "wootric-score-detrator";
   if (score <= 8) return "wootric-score-neutro";
   return "wootric-score-promotor";
 }
@@ -2370,29 +2370,51 @@ function construirFichaLinhaBoletos(implantacao, dp) {
   return bloco;
 }
 
-// Componente de abas (estilo aba de navegador) — 2026-12-01. TODA barra de
-// sub-abas do app usa este componente: mudou o visual/comportamento aqui,
-// muda em todos os lugares. `abas` = [[chave, rótulo, ícone?], ...];
-// `aoTrocar(chave)` só é chamado quando a aba clicada não é a ativa.
+// Componentes de abas — mudou o visual/comportamento aqui, muda em todos os
+// lugares; nunca montar barra de abas à mão. `aoTrocar(chave)` só é chamado
+// quando a aba clicada não é a ativa.
+// Os dois componentes de abas (2026-12-16; versões React em
+// frontend/src/componentes/Abas.tsx, mesmas classes). `abas` = lista de
+// [chave, rótulo, ícone?, contador?]. Navegador / fichário: abas da Ficha
+// do cliente (.ficha-subabas-navegador, ficha.css). Simples / sublinhadas:
+// telas NPS e Contatos (.abas-simples, base.css).
 function construirAbasNavegador(abas, ativa, aoTrocar) {
+  return construirBarraAbas(abas, ativa, aoTrocar, {
+    barra: "ficha-subabas ficha-subabas-navegador", aba: "ficha-subaba", icone: "ficha-subaba-icone", texto: "ficha-subaba-texto",
+  });
+}
+
+function construirAbasSimples(abas, ativa, aoTrocar) {
+  return construirBarraAbas(abas, ativa, aoTrocar, {
+    barra: "abas-simples", aba: "aba-simples", icone: "aba-simples-icone", texto: "aba-simples-texto",
+  });
+}
+
+function construirBarraAbas(abas, ativa, aoTrocar, classes) {
   const nav = document.createElement("div");
-  nav.className = "ficha-subabas ficha-subabas-navegador";
+  nav.className = classes.barra;
   nav.setAttribute("role", "tablist");
-  abas.forEach(([chave, rotulo, nomeIcone]) => {
+  abas.forEach(([chave, rotulo, nomeIcone, contador]) => {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "ficha-subaba" + (chave === ativa ? " ativo" : "");
+    btn.className = classes.aba + (chave === ativa ? " ativo" : "");
     if (nomeIcone) {
       const icone = document.createElement("span");
-      icone.className = "material-symbols-outlined ficha-subaba-icone";
+      icone.className = `material-symbols-outlined ${classes.icone}`;
       icone.setAttribute("aria-hidden", "true");
       icone.textContent = nomeIcone;
       btn.appendChild(icone);
     }
     const texto = document.createElement("span");
-    texto.className = "ficha-subaba-texto";
+    texto.className = classes.texto;
     texto.textContent = texto.dataset.texto = rotulo;
     btn.appendChild(texto);
+    if (contador !== undefined && contador !== null) {
+      const pilula = document.createElement("span");
+      pilula.className = "aba-contador";
+      pilula.textContent = String(contador);
+      btn.appendChild(pilula);
+    }
     btn.setAttribute("role", "tab");
     btn.setAttribute("aria-selected", String(chave === ativa));
     btn.addEventListener("click", () => {

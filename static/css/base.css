@@ -711,6 +711,28 @@ table.tabela-credenciais th {
 .switch-tema input:checked + .switch-tema-trilho { background: var(--azul); }
 .switch-tema input:checked + .switch-tema-trilho::before { transform: translateX(16px); }
 .switch-tema input:focus-visible + .switch-tema-trilho { outline: 2px solid var(--brand-ring); outline-offset: 2px; }
+/* Abas simples / sublinhadas (padrão "Abas Simples (Underline)",
+   2026-12-16): telas NPS e Contatos. Componente construirAbasSimples
+   (static/js/ficha.js) / AbasSimples (frontend/src/componentes/Abas.tsx).
+   A Ficha do cliente usa as abas navegador (.ficha-subabas-navegador,
+   ficha.css). */
+.abas-simples { display: flex; align-items: center; gap: var(--esp-5); margin: 0 0 var(--esp-4); border-bottom: 1px solid var(--cinza-200); overflow-x: auto; scrollbar-width: none; }
+.abas-simples::-webkit-scrollbar { display: none; }
+.aba-simples {
+  display: inline-flex; align-items: center; gap: var(--esp-2); flex-shrink: 0; width: auto; margin: 0 0 -1px; padding: 0 0 var(--esp-3);
+  background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--cinza-500);
+  font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.aba-simples:hover:not(:disabled):not(.ativo) { background: none; color: var(--cinza-900); border-bottom-color: var(--cinza-300); }
+.aba-simples.ativo { color: var(--cinza-900); font-weight: 600; border-bottom-color: var(--brand); }
+.aba-simples:focus-visible { outline: none; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.aba-simples:disabled { opacity: 0.45; cursor: not-allowed; }
+.aba-simples-icone { font-size: 17px; line-height: 1; color: var(--cinza-500); }
+.aba-simples.ativo .aba-simples-icone { color: var(--brand); }
+.abas-simples .aba-contador { padding: 2px 7px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 12px; font-weight: 600; line-height: 1; }
+.aba-simples.ativo .aba-contador { background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand-hover); }
+
 /* Switch com rótulo (frontend/src/componentes/Switch.tsx). */
 .campo-switch { display: flex; align-items: flex-start; gap: var(--esp-2); cursor: pointer; font-size: 0.85rem; }
 .campo-switch .switch-tema { margin-top: 2px; }

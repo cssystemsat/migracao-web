@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent } from "react";
 import {
-  Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, Rectangle, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, Rectangle, ReferenceLine,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
   type BarShapeProps, type DotItemDotProps,
 } from "recharts";
 
@@ -237,10 +238,15 @@ export function BarrasVerticais({ itens, cor, rotuloValor = "Cancelamentos", ...
 
 // Linha mês a mês. `formatar` vale para eixo e tooltip; valor null = sem
 // ponto (ex.: taxa antes do corte). Seleção por mês (`mes` de cada ponto).
+// `referencia`: linha tracejada horizontal com rótulo (ex.: meta de NPS).
+// `dominio`: eixo Y fixo (ex.: [-100, 100] no NPS); sem ele, automático.
+// `espacoMinimoX`: espaço mínimo (px) entre rótulos do eixo X; rótulos
+// longos (ex.: "fev de 26") pulam meses em vez de encavalar.
 export function LinhaMensal<T extends { rotulo: string; mes?: string }>({
-  dados: dadosRecebidos, chave, cor, nome, formatar = String, ...sel
+  dados: dadosRecebidos, chave, cor, nome, formatar = String, referencia, dominio, espacoMinimoX = 8, ...sel
 }: {
   dados: T[]; chave: keyof T & string; cor: string; nome: string; formatar?: (v: number) => string;
+  referencia?: { valor: number; rotulo: string }; dominio?: [number, number]; espacoMinimoX?: number;
 } & Selecao) {
   const { selecionado, aoSelecionar, rotuloAcao } = sel;
   const dados = useEstavel(dadosRecebidos);
@@ -288,15 +294,58 @@ export function LinhaMensal<T extends { rotulo: string; mes?: string }>({
       <ResponsiveContainer width="100%" height={240}>
         <LineChart data={dados} margin={{ top: 10, right: 12, bottom: 4, left: 0 }} accessibilityLayer={!aoSelecionar}>
           <CartesianGrid vertical={false} stroke={GRADE} strokeDasharray="3 3" />
-          <XAxis dataKey="rotulo" tick={TEXTO_EIXO} axisLine={false} tickLine={false} minTickGap={8} />
+          <XAxis dataKey="rotulo" tick={TEXTO_EIXO} axisLine={false} tickLine={false} minTickGap={espacoMinimoX} />
           <YAxis tick={TEXTO_EIXO} axisLine={false} tickLine={false} width={64}
-            tickFormatter={(v: number) => formatar(v)} allowDecimals={chave !== "cancelamentos"} />
+            tickFormatter={(v: number) => formatar(v)} allowDecimals={chave !== "cancelamentos"}
+            domain={dominio} ticks={dominio ? ticksDoDominio(dominio) : undefined} />
+          {referencia && (
+            <ReferenceLine y={referencia.valor} stroke="var(--vermelho)" strokeDasharray="5 4" ifOverflow="extendDomain"
+              label={{ value: referencia.rotulo, position: "insideTopRight", fill: "var(--vermelho)", fontSize: 11 }} />
+          )}
           <Tooltip {...ESTILO_TOOLTIP} cursor={{ stroke: "var(--cinza-300)" }}
             formatter={(v) => [typeof v === "number" ? formatar(v) : "—", nome]} />
           <Line type="monotone" dataKey={chave} name={nome} stroke={cor} strokeWidth={2}
             dot={ponto} activeDot={aoSelecionar ? false : { r: 5 }} connectNulls={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+// Cinco marcas iguais no eixo fixo (ex.: -100, -50, 0, 50, 100).
+function ticksDoDominio([min, max]: [number, number]) {
+  return [0, 1, 2, 3, 4].map((i) => min + ((max - min) * i) / 4);
+}
+
+// Rosca (distribuição de um total em poucas fatias, ex.: promotores,
+// passivos e detratores). Legenda embaixo com bolinha e nome na cor da
+// fatia; contagem e percentual no tooltip e no title da legenda. Fatia
+// zerada some do desenho mas fica na legenda. Cor por variável CSS do tema.
+export type FatiaRosca = { nome: string; valor: number; cor: string };
+
+export function Rosca({ fatias, rotuloValor = "Respostas" }: { fatias: FatiaRosca[]; rotuloValor?: string }) {
+  const total = fatias.reduce((s, f) => s + f.valor, 0);
+  if (!total) return <SemDados />;
+  const pct = (v: number) => `${((v * 100) / total).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;
+  return (
+    <div className="grafico-rosca">
+      <ResponsiveContainer width="100%" height={240}>
+        <PieChart>
+          <Pie data={fatias.filter((f) => f.valor > 0)} dataKey="valor" nameKey="nome" innerRadius="58%" outerRadius="88%"
+            paddingAngle={2} stroke="var(--painel)" strokeWidth={2} isAnimationActive={false}>
+            {fatias.filter((f) => f.valor > 0).map((f) => <Cell key={f.nome} fill={f.cor} />)}
+          </Pie>
+          <Tooltip {...ESTILO_TOOLTIP} formatter={(v, n) => [typeof v === "number" ? `${v} (${pct(v)})` : "—", n]} />
+        </PieChart>
+      </ResponsiveContainer>
+      <ul className="grafico-rosca-legenda" aria-label={rotuloValor}>
+        {fatias.map((f) => (
+          <li key={f.nome} style={{ color: f.cor }} title={`${f.valor} (${pct(f.valor)})`}>
+            <span className="grafico-rosca-cor" style={{ background: f.cor }} aria-hidden="true" />
+            {f.nome}<span className="sr-only">: {f.valor} ({pct(f.valor)})</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -233,7 +233,7 @@ table.churn-tabela .churn-col-data { white-space: nowrap; }
    (CS/Treinamento/Suporte/Comercial) — cartão discreto em vez de um
    parágrafo solto, consistente com o resto da aba. */
 /* CRM → NPS: avaliações da Wootric dos últimos 30 dias. */
-#tela-nps-crm { --nps-detrator: var(--vermelho); --nps-passivo: var(--laranja); --nps-promotor: var(--verde); }
+#tela-nps-crm, .nps-modal-cliente { --nps-detrator: var(--vermelho); --nps-passivo: var(--laranja); --nps-promotor: var(--verde); }
 .nps-cabecalho {
   padding: 18px 20px 16px; margin-bottom: 14px; border: 1px solid var(--cinza-200);
   border-radius: calc(var(--radius) + 4px); background: color-mix(in srgb, var(--azul) 5%, var(--painel));
@@ -295,6 +295,70 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .nps-item-texto { margin: 10px 0 0; font-size: 0.88rem; white-space: pre-wrap; }
 .nps-item-texto-vazio { color: var(--cinza-500); }
 .nps-item-anterior { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--cinza-200); font-size: 0.74rem; color: var(--cinza-500); }
+
+/* NPS: abas Notas | Dashboard e a aba Dashboard (2026-12-16). Escala --esp-*. */
+.nps-dash { display: flex; flex-direction: column; gap: var(--esp-4); }
+.nps-dash-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: var(--esp-4); }
+.nps-dash-listas { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--esp-4); }
+.nps-dash-card {
+  display: flex; flex-direction: column; min-width: 0; background: var(--painel);
+  border: 1px solid var(--cinza-200); border-radius: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+.nps-dash-card-topo { display: flex; align-items: flex-start; gap: var(--esp-3); padding: var(--esp-5) var(--esp-5) var(--esp-4); }
+.nps-dash-card-titulos { flex: 1; min-width: 0; }
+.nps-dash-card-titulos h3 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--cinza-900); }
+.nps-dash-card-titulos p { margin: var(--esp-1) 0 0; font-size: 0.78rem; line-height: 1.35; color: var(--cinza-500); }
+.nps-dash-icone { font-size: 20px; margin-top: 1px; }
+.nps-dash-icone-azul { color: var(--azul); }
+.nps-dash-icone-vermelho { color: var(--vermelho); }
+.nps-dash-corpo { padding: 0 var(--esp-5) var(--esp-5); }
+.nps-dash-selo {
+  display: inline-flex; align-items: center; flex-shrink: 0; padding: var(--esp-1) var(--esp-3); border-radius: 999px;
+  white-space: nowrap; background: var(--cinza-100); border: 1px solid var(--cinza-200);
+  color: var(--cinza-700); font-size: 0.76rem; font-weight: 500;
+}
+.nps-dash-selo-meta { background: color-mix(in srgb, var(--azul) 10%, transparent); border-color: transparent; color: var(--azul); }
+.nps-dash-selo-fase { padding: 2px var(--esp-2); font-size: 0.7rem; }
+.nps-dash-nota-promotor { background: color-mix(in srgb, var(--nps-promotor) 12%, transparent); border-color: transparent; color: var(--nps-promotor); }
+.nps-dash-nota-passivo { background: color-mix(in srgb, var(--nps-passivo) 12%, transparent); border-color: transparent; color: var(--nps-passivo); }
+.nps-dash-nota-detrator { background: color-mix(in srgb, var(--nps-detrator) 12%, transparent); border-color: transparent; color: var(--nps-detrator); }
+.nps-dash-lista {
+  list-style: none; margin: 0; padding: var(--esp-2) 0; max-height: 360px; overflow-y: auto;
+  border-top: 1px solid var(--cinza-200);
+}
+.nps-dash-vazio { margin: 0; padding: var(--esp-4) var(--esp-5); border-top: 1px solid var(--cinza-200); font-size: 0.85rem; }
+.nps-dash-item {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); width: 100%;
+  padding: var(--esp-3) var(--esp-5); background: none; border: 0; border-radius: 0; color: inherit;
+  font: inherit; text-align: left;
+}
+button.nps-dash-item { cursor: pointer; }
+button.nps-dash-item:hover { background: var(--cinza-100); }
+.nps-dash-item-texto { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nps-dash-item-texto strong {
+  font-size: 0.92rem; font-weight: 500; color: var(--cinza-900);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nps-dash-item-texto small { font-size: 0.78rem; color: var(--cinza-500); }
+
+/* Modal "avaliações do cliente" (Dashboard do NPS). */
+.nps-modal-cliente { width: min(560px, calc(96vw / var(--ui-zoom, 1))); max-width: none; }
+.nps-modal-cliente-resumo { display: block; margin-top: var(--esp-1); font-size: 0.8rem; font-weight: 400; color: var(--cinza-500); }
+.nps-modal-cliente-corpo { max-height: min(60vh, 560px); overflow-y: auto; }
+.nps-modal-cliente-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--esp-3); }
+.nps-modal-avaliacao {
+  padding: var(--esp-3) var(--esp-4); border: 1px solid var(--cinza-200); border-radius: 10px; background: var(--painel);
+}
+.nps-modal-avaliacao-topo { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-3); }
+.nps-modal-avaliacao-texto { margin: var(--esp-2) 0 0; font-size: 0.85rem; white-space: pre-wrap; color: var(--cinza-700); }
+
+/* Gráfico de rosca (componente Rosca, frontend/src/componentes/Graficos.tsx). */
+.grafico-rosca-legenda {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: var(--esp-2) var(--esp-4);
+  list-style: none; margin: var(--esp-2) 0 0; padding: 0; font-size: 0.92rem;
+}
+.grafico-rosca-legenda li { display: inline-flex; align-items: center; gap: var(--esp-1); }
+.grafico-rosca-cor { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
 
 /* Modal de usuário (2026-12-05): barra lateral + seções com rótulo.
    Espaçamento pela escala --esp-*. */

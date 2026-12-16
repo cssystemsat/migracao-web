@@ -36,9 +36,10 @@ export function dataHoraBr(iso?: string) {
   return `${data} às ${hora}`;
 }
 
-// NPS: 0-6 detrator, 7-8 neutro, 9-10 promotor.
+// NPS: 0-5 detrator, 6-8 neutro, 9-10 promotor (faixas do sistema desde
+// 2026-12-16, ver HISTORICO_DECISOES.md).
 export function categoriaNps(score: number): "detrator" | "neutro" | "promotor" {
-  if (score <= 6) return "detrator";
+  if (score <= 5) return "detrator";
   if (score <= 8) return "neutro";
   return "promotor";
 }

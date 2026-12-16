@@ -26,8 +26,8 @@
   continua mostrando todas as fases.
 - **CRM → NPS** (`/crm/nps`): avaliações da Wootric do período escolhido
   (último mês = 30 dias, últimos 3 meses = 90, último ano = 365; padrão:
-  último mês), mais recentes primeiro. Cartões de NPS, Detratores (0-6),
-  Passivos (7-8) e Promotores (9-10), com a variação em relação ao período
+  último mês), mais recentes primeiro. Cartões de NPS (com a meta 70), Detratores (0-5),
+  Passivos (6-8) e Promotores (9-10), com a variação em relação ao período
   anterior de mesmo tamanho
   (NPS em pontos, os demais em pontos percentuais). Os cartões também
   filtram a lista: Detratores/Passivos/Promotores mostram só aquela
@@ -37,7 +37,29 @@
   A Wootric não manda o nome da empresa: o título é o nome do cliente
   quando o ID central bate com um cliente cadastrado (`codigo_idcentral`,
   senão `idcentral`), e aí clicar abre a Ficha; senão aparece "Cliente não
-  encontrado". Lê da tabela local `wootric_avaliacoes`. Os botões de
+  encontrado". Lê da tabela local `wootric_avaliacoes`. Tela em React desde
+  16/12/2026 (mesmo visual e comportamento); período, cartão, busca e
+  responsável continuam guardados ao sair e voltar (ex.: pela Ficha), até
+  recarregar a página.
+  **Duas abas (2026-12-16): Notas e Indicadores.** O cabeçalho (período,
+  cartões) e os filtros de busca e responsável valem para as duas.
+  - **Notas:** a lista descrita acima.
+  - **Indicadores:** distribuição das notas em rosca (promotores, passivos,
+    detratores), evolução do NPS por mês nos últimos 12 meses com a linha
+    da meta 70 (toda a base: não muda com período nem filtros; mês pelo
+    horário de Brasília; o mês atual é parcial), e três listas: clientes
+    que mais avaliam e menores médias de nota (média 0-10 e NPS do
+    cliente), ambas no período e filtros atuais, e **Nunca avaliaram**
+    (clientes ativos, sem churn, com ID central que não aparece em nenhuma
+    avaliação armazenada; filtra por busca e responsável). Clicar num
+    cartão nos Indicadores abre a aba Notas filtrada por aquela categoria.
+    Clicar num cliente de "mais avaliam" ou "menores médias" abre um modal
+    com as avaliações dele no período e filtros atuais (nota, data,
+    e-mail, comentário) e o botão "Abrir a Ficha do cliente"; em "Nunca
+    avaliaram", o clique abre a Ficha direto. A meta é fixa no código (70). O cartão
+    "Sem tratamento" (tags/nota interna por avaliação) ficou para depois:
+    as avaliações ainda não têm esse dado.
+  - Os botões de
   "fechar" e "estou ciente / confirmar ciência" ficaram pra depois.
 - As fases são **sequenciais**: hoje o cliente entra por Implantação, vai pra
   Onboarding e depois Ongoing. Clientes antigos (de antes desse fluxo) podem

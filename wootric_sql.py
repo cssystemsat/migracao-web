@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, or_
 
+import filtros_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, WootricAvaliacao
 
@@ -107,11 +108,12 @@ def _iso_utc(dt):
 
 
 def _metricas_nps(scores):
-    """Promotor 9-10, passivo 7-8, detrator 0-6. NPS = %promotores -
+    """Promotor 9-10, passivo 6-8, detrator 0-5 (faixas do sistema desde
+    2026-12-16, ver HISTORICO_DECISOES.md). NPS = %promotores -
     %detratores, arredondado pra inteiro (escala -100 a 100)."""
     total = len(scores)
     promotores = sum(1 for s in scores if s >= 9)
-    detratores = sum(1 for s in scores if s <= 6)
+    detratores = sum(1 for s in scores if s <= 5)
     passivos = total - promotores - detratores
 
     def pct(n):
@@ -200,3 +202,58 @@ def painel_nps(dias=30, agora=None):
     anterior = _metricas_nps(scores_anteriores)
     return {"dias": dias, "atual": atual, "anterior": anterior, "avaliacoes": avaliacoes}
 
+
+
+# Horário de Brasília (sem horário de verão desde 2019): o mês da avaliação é
+# o mês em que ela chegou no Brasil, não em UTC.
+_FUSO_BR = timedelta(hours=-3)
+
+
+def _mes_anterior(ano, mes, n):
+    total = ano * 12 + (mes - 1) - n
+    return total // 12, total % 12 + 1
+
+
+def dashboard_nps(meses=12, agora=None):
+    """Aba Dashboard da página CRM → NPS (2026-12-16): o que depende do
+    histórico inteiro, não só do período escolhido (esse vem de painel_nps).
+
+    - `mensal`: NPS de cada um dos últimos `meses` meses (o atual incluso,
+      parcial), com as contagens; mês sem avaliação vem com nps None.
+    - `nunca_avaliaram`: clientes ativos (sem churn) cujo ID central
+      (codigo_idcentral, senão idcentral — mesmo critério de painel_nps) não
+      aparece em nenhuma avaliação armazenada."""
+    agora = agora or datetime.now(timezone.utc).replace(tzinfo=None)
+    local = agora + _FUSO_BR
+    ano_ini, mes_ini = _mes_anterior(local.year, local.month, meses - 1)
+    inicio = datetime(ano_ini, mes_ini, 1) - _FUSO_BR
+    chaves = [f"{a:04d}-{m:02d}" for a, m in (_mes_anterior(local.year, local.month, n) for n in range(meses - 1, -1, -1))]
+    por_mes = {k: [] for k in chaves}
+    with obter_sessao_leitura() as sessao:
+        for criado, score in sessao.query(WootricAvaliacao.criado_em_wootric, WootricAvaliacao.score).filter(
+            WootricAvaliacao.criado_em_wootric >= inicio, WootricAvaliacao.criado_em_wootric <= agora,
+        ):
+            chave = (criado + _FUSO_BR).strftime("%Y-%m")
+            if chave in por_mes:
+                por_mes[chave].append(score)
+
+        avaliados = {c for (c,) in sessao.query(WootricAvaliacao.idcentral).distinct() if c}
+        nunca = []
+        for c in sessao.query(Cliente).filter(filtros_sql.cliente_ativo()).order_by(Cliente.cliente):
+            codigo = (c.codigo_idcentral or c.idcentral or "").strip()
+            if not codigo or codigo in avaliados or (c.idcentral and c.idcentral in avaliados):
+                continue
+            em_implantacao = c.tem_implantacao is not False and not c.implantado
+            nunca.append({
+                "nome": c.cliente,
+                "idcentral": c.idcentral,
+                "codigo": codigo,
+                "responsavel": (c.implantador_nome or c.csm_nome or "") if em_implantacao else (c.csm_nome or ""),
+                "em_implantacao": em_implantacao,
+                "tem_implantacao": c.tem_implantacao,
+                "implantado": c.implantado,
+                "estagio": c.estagio or "",
+            })
+
+    mensal = [{"mes": k, **_metricas_nps(por_mes[k])} for k in chaves]
+    return {"mensal": mensal, "nunca_avaliaram": nunca}

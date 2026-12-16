@@ -6,6 +6,30 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Dois estilos de abas, escolhidos por tela (2026-12-16)
+
+A usuária definiu dois padrões de abas (arquivos de referência "Abas Simples
+(Underline)" e "Abas no Estilo Navegador") e a regra de uso **por tela**,
+não por posição na página: **Ficha do cliente = estilo navegador/fichário**
+(inclusive as subabas de dentro dela); **NPS e Contatos = estilo simples**.
+Uma primeira proposta ("navegador no topo das páginas, simples nas
+subseções") foi recusada por ela. Lugares não citados continuam como
+estavam (ex.: área API de Configurações segue no navegador). A cor de
+destaque das duas passou do azul para a da marca (`--brand`, teal). Detalhes
+em "Componentes de abas" na `DOCUMENTACAO_TECNICA.md`.
+
+## Faixas do NPS: detrator 0-5, passivo 6-8 (2026-12-16)
+
+Pedido explícito da usuária, junto com o Dashboard da página CRM → NPS: as
+faixas passam a ser **detrator 0-5, passivo 6-8, promotor 9-10**, no
+sistema inteiro (servidor `wootric_sql._metricas_nps`, página de NPS, bloco
+NPS da Visão Geral e do Histórico da Ficha). Antes eram as do padrão NPS
+(0-6 / 7-8). Foi avisado que isso foge do padrão de mercado e muda o NPS
+calculado (uma nota 6 deixa de puxar o NPS para baixo); a escolha foi
+trocar tudo, para os números baterem entre as telas. Na mesma conversa:
+meta de NPS fixa em 70 no código e o cartão "Sem tratamento" adiado (as
+avaliações ainda não têm tag nem nota interna).
+
 ## Versão do sistema pela contagem de commits (2026-12-15)
 
 Decisão da usuária: **versão no canto inferior esquerdo (menu e login),

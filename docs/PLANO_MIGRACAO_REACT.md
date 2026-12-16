@@ -563,3 +563,5 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [x] Fase 4: Feed (Mural da equipe) em React *(10/12;
       `frontend/src/telas/feed/`; a @menção e a presença continuam no
       `equipe.js` como pontes)*
+- [x] Fase 4: CRM → NPS em React *(16/12; `frontend/src/telas/nps/`)*
+- [ ] Fase 4: CRM → Flags, Clientes e Projetos em React

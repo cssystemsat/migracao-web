@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
+import { AbasSimples, type Aba } from "../../componentes/Abas";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import {
@@ -70,6 +71,11 @@ function valoresDe(f: Partial<Filtros>): ValoresFiltro {
 
 type Props = { filtrosIniciais?: Partial<Filtros> | null };
 
+const ABAS_CONTATOS: Aba<"lista" | "supervisao">[] = [
+  { valor: "lista", rotulo: "Lista", icone: "list" },
+  { valor: "supervisao", rotulo: "Cobertura de Base", icone: "monitoring" },
+];
+
 export function TelaContatos({ filtrosIniciais }: Props) {
   const [aba, setAba] = useState<"lista" | "supervisao">("lista");
   const [itens, setItens] = useState<ItemContato[]>([]);
@@ -126,16 +132,7 @@ export function TelaContatos({ filtrosIniciais }: Props) {
 
   return (
     <div className="contatos-tela">
-      {/* Abas no mesmo padrão da Ficha do cliente (.ficha-subabas-navegador). */}
-      <nav className="ficha-subabas ficha-subabas-navegador" role="tablist">
-        {([["lista", "list", "Lista"], ["supervisao", "monitoring", "Cobertura de Base"]] as const).map(([chave, icone, rotulo]) => (
-          <button key={chave} type="button" role="tab" aria-selected={aba === chave}
-            className={`ficha-subaba${aba === chave ? " ativo" : ""}`} onClick={() => setAba(chave)}>
-            <span className="material-symbols-outlined ficha-subaba-icone" aria-hidden="true">{icone}</span>
-            <span className="ficha-subaba-texto" data-texto={rotulo}>{rotulo}</span>
-          </button>
-        ))}
-      </nav>
+      <AbasSimples abas={ABAS_CONTATOS} valor={aba} aoMudar={setAba} rotulo="Visão da página de contatos" />
       {aba === "lista" ? (
         <Lista visiveis={visiveis} filtros={filtros} responsaveis={responsaveis}
           aoMudar={atualizarItem} ordem={ordem} aoMudarOrdem={setOrdem}

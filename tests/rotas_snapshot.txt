@@ -319,6 +319,7 @@
 /api/notificacoes/<int:notificacao_id>/ler  [POST]  usuarios.marcar_notificacao_lida
 /api/notificacoes/ler-todas  [POST]  usuarios.marcar_notificacoes_lidas
 /api/nps  [GET]  crm.painel_nps
+/api/nps/dashboard  [GET]  crm.painel_nps_dashboard
 /api/objetivos-templates  [GET,POST]  implantacao.api_objetivos_templates
 /api/objetivos-templates/<int:template_id>  [DELETE,PUT]  implantacao.api_objetivos_template
 /api/parametros-comando  [GET]  ferramentas.listar_parametros_comando
