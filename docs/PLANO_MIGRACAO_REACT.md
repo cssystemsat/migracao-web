@@ -564,4 +564,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       `frontend/src/telas/feed/`; a @menção e a presença continuam no
       `equipe.js` como pontes)*
 - [x] Fase 4: CRM → NPS em React *(16/12; `frontend/src/telas/nps/`)*
-- [ ] Fase 4: CRM → Flags, Clientes e Projetos em React
+- [x] Fase 4: CRM → Flags (o quadro) em React *(16/12;
+      `frontend/src/telas/flags/`; os modais de flag continuam no `crm.js`
+      como pontes, porque a Ficha também usa)*
+- [ ] Fase 4: CRM → Clientes e Projetos em React

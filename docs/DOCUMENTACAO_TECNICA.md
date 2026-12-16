@@ -765,9 +765,9 @@ aplicação.
     roteador com `window.montarQuadroTarefas`). As telas e o início do app usam esses nomes
     no carregamento, por isso este arquivo vem antes delas.
   - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
-    estado), CRM → Clientes, quadro de
-    Flags e os componentes de flag (modal da ocorrência, encerrar, nova
-    flag), formulário de churn/cancelamento (usado também pela Ficha e pelo
+    estado), CRM → Clientes, os componentes de flag (modal da
+    ocorrência, encerrar, nova flag, retirar do quadro; o quadro de Flags
+    em si é React desde 2026-12-16), formulário de churn/cancelamento (usado também pela Ficha e pelo
     "Virou churn"), página CRM → Churn e CRM → Projetos (lista, "escolher
     cliente", modal "Novo projeto" e o clique do botão Projetos da
     sidebar). Ficam fora: Flag na Ficha e a tag
@@ -1370,6 +1370,19 @@ de variável (hover, selos).
   avaliaram" de `GET /api/nps/dashboard` (`wootric_sql.dashboard_nps`,
   últimos 12 meses no horário de Brasília e clientes ativos por
   `filtros_sql.cliente_ativo`), buscada uma vez por abertura da tela.
+  CRM → Flags (`src/telas/flags/`, desde 16/12/2026): só o QUADRO.
+  `dados.ts` tem colunas (espelho do `FLAGS_COLUNAS` do `crm.js`, que o
+  modal ainda usa), filtros, coluna de cada flag e ordenação; lê
+  `GET /api/flags` e muda status com `PUT /api/flags/<id>/status`
+  (arrastar e soltar nativo do HTML). Monta direto na
+  `<section id="tela-flags-crm">` (como o Quadro de tarefas), para o CSS
+  `#tela-flags-crm > .flags-topo/.flags-board` valer. Os modais seguem no
+  JS antigo, por pontes: `abrirOcorrenciaFlag(id, {aoMudar})`,
+  `abrirEncerrarFlag(flag, aoEncerrar)`, `abrirNovaFlag({aoCriar})` e
+  `flagsRetirarDoQuadro(flag)` (devolve true se retirou). Enquanto
+  montada, a tela registra `window.recarregarQuadroFlags`, que o
+  `aposChurnVindoDaFlag` chama. Nomes dos filtros de responsável:
+  `src/responsaveis.ts` (`buscarNomesResponsaveis`, compartilhado com a NPS).
 - **Gráfico de rosca e linha de meta (2026-12-16):** `Rosca` (fatias com
   cor por variável CSS, legenda com contagem e %, classes
   `.grafico-rosca-*` em `crm.css`) e, em `LinhaMensal`, `referencia`

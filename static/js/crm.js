@@ -1,13 +1,15 @@
 // --- CRM → NPS --- virou tela React (frontend/src/telas/nps/, Fase 4 do
 // docs/PLANO_MIGRACAO_REACT.md, 2026-12-16); o roteador monta com montarIlhaReact.
 
-// --- FLAGS (CRM) — quadro de OCORRÊNCIAS de flag (2026-12-05) ---
-// Cada cartão é uma ocorrência (models.Flag), não o cliente. A coluna é o
-// status; arrastar muda o status; arrastar pra Resolvida abre o modal de
-// encerramento (resolução + desfecho). Clicar no cartão abre o modal da
-// ocorrência — componente único (abrirOcorrenciaFlag / abrirEncerrarFlag /
-// abrirNovaFlag), reaproveitado pela Ficha.
-// Colunas desde 2026-12-10 (espelham flags_sql.STATUS_ABERTA + "resolvida").
+// --- FLAGS — componentes de flag compartilhados (2026-12-05) ---
+// O QUADRO CRM → Flags virou tela React (frontend/src/telas/flags/,
+// 2026-12-16). Aqui ficam os componentes únicos que o quadro (por pontes no
+// window), a Ficha, o Histórico e o Meu painel usam: modal da ocorrência
+// (abrirOcorrenciaFlag), encerrar (abrirEncerrarFlag), nova flag
+// (abrirNovaFlag), retirar do quadro (flagsRetirarDoQuadro) e os rótulos.
+// Colunas desde 2026-12-10 (espelham flags_sql.STATUS_ABERTA + "resolvida";
+// o select de status do modal usa esta lista, e a tela React tem a mesma em
+// frontend/src/telas/flags/dados.ts).
 const FLAGS_COLUNAS = [
   ["nova", "Nova Flag", "#f59e0b"],
   ["plano", "Plano de ação feito", "#0ea5e9"],
@@ -20,14 +22,8 @@ const FLAGS_COLUNAS = [
 // Status que saíram do quadro: só rótulo, para o histórico antigo das flags.
 const FLAGS_STATUS_ANTIGOS = { escalonar: "Precisa escalonar", fora_setor: "Fora do setor" };
 const FLAGS_STATUS_ROTULO = { ...FLAGS_STATUS_ANTIGOS, ...Object.fromEntries(FLAGS_COLUNAS.map(([v, r]) => [v, r])) };
-// Status aberto que não é coluna (ex.: antigo antes da migração) cai aqui.
-const FLAGS_COLUNA_RESERVA = "tratativa";
-// Dias que a Resolvida fica no quadro (vem do /api/flags).
-let flagsDiasResolvida = 7;
 const FLAGS_NIVEL_ROTULO = { yellow: "Yellow", red: "Red", black: "Black" };
 const FLAGS_DESFECHO_ROTULO = { resolvida: "Resolvida", virou_churn: "Virou churn", cancelada: "Cancelada" };
-let flagsOcorrencias = [];
-let flagsUsuarioId = null;
 
 // "12d" ou "~12d" quando a data de abertura é aproximada (flags migradas).
 function flagDiasTexto(f) {
@@ -59,207 +55,17 @@ async function flagApi(url, metodo = "GET", corpo) {
   return data;
 }
 
-async function carregarFlagsCrm() {
-  const erro = el("flags-erro");
-  erro.classList.add("hidden");
-  try {
-    const data = await flagApi("/api/flags");
-    flagsOcorrencias = data.flags || [];
-    flagsUsuarioId = data.usuario_id;
-    if (data.dias_resolvida) flagsDiasResolvida = data.dias_resolvida;
-    const popular = (id, valores, todos) => {
-      const sel = el(id);
-      const atual = sel.value;
-      sel.innerHTML = `<option value="">${todos}</option>`;
-      [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")).forEach((v) => {
-        const o = document.createElement("option");
-        o.value = v;
-        o.textContent = v;
-        sel.appendChild(o);
-      });
-      sel.value = [...sel.options].some((o) => o.value === atual) ? atual : "";
-    };
-    popularFiltroResponsaveis(el("flags-filtro-csm"), "cs", flagsOcorrencias.map((f) => f.cliente.csm), "Todos");
-    popular("flags-filtro-persona", flagsOcorrencias.map((f) => f.cliente.persona), "Todas");
-    el("flags-nova").classList.toggle("hidden", !podeOperarFicha());
-    renderizarFlags();
-  } catch (e) {
-    erro.textContent = e.message;
-    erro.classList.remove("hidden");
-  }
-}
-
-function flagsFiltrados() {
-  const csm = el("flags-filtro-csm").value;
-  const flag = el("flags-filtro-flag").value;
-  const persona = el("flags-filtro-persona").value;
-  const fase = el("flags-filtro-fase").value;
-  const acompanho = el("flags-filtro-acompanho").checked;
-  const busca = normalizarBusca(el("flags-busca").value);
-  return flagsOcorrencias.filter((f) =>
-    (!busca || normalizarBusca(f.cliente.nome).includes(busca) || String(f.cliente.idcentral ?? "").includes(busca))
-    && (!fase || normalizarFase(f.cliente.estagio) === fase)
-    && (!csm || f.cliente.csm === csm)
-    && (!flag || f.flag === flag)
-    && (!persona || f.cliente.persona === persona)
-    && (!acompanho || (f.acompanhantes || []).some((a) => a.id === flagsUsuarioId)));
-}
-
-function flagsMontarCartao(f) {
-  const card = document.createElement("div");
-  card.className = "flags-card" + (f.aberta ? "" : " encerrada");
-  card.draggable = f.aberta && podeOperarFicha();
-  card.dataset.id = f.id;
-  card.title = "Abrir a ocorrência";
-  card.addEventListener("dragstart", (e) => {
-    e.dataTransfer.setData("text/plain", String(f.id));
-    card.classList.add("arrastando");
-  });
-  card.addEventListener("dragend", () => card.classList.remove("arrastando"));
-  card.addEventListener("click", () => abrirOcorrenciaFlag(f.id, { aoMudar: carregarFlagsCrm }));
-
-  const topo = document.createElement("div");
-  topo.className = "flags-card-topo";
-  const nome = document.createElement("button");
-  nome.type = "button";
-  nome.className = "flags-card-nome";
-  nome.textContent = f.cliente.nome;
-  nome.title = "Abrir a Ficha do cliente";
-  nome.addEventListener("click", (e) => { e.stopPropagation(); irParaFicha(f.cliente.idcentral); });
-  topo.append(nome, flagBadge(f.nivel));
-
-  // O texto do problema fica só no detalhe (clique no cartão): o quadro
-  // mostra só cliente, dias e responsável, pra caber mais cartões.
-  const dias = document.createElement("div");
-  dias.className = "flags-card-dias";
-  const pilula = (icone, texto, titulo, extra = "") => {
-    const s = document.createElement("span");
-    s.className = `flags-card-pilula ${extra}`.trim();
-    s.title = titulo;
-    s.innerHTML = '<span class="material-symbols-outlined"></span><span></span>';
-    s.firstChild.textContent = icone;
-    s.lastChild.textContent = texto;
-    return s;
-  };
-  const tituloDias = f.data_aproximada
-    ? "Dias em flag (data de abertura aproximada — corrija no detalhe)"
-    : "Dias em flag";
-  if (f.aberta) {
-    dias.append(
-      pilula("flag", `${flagDiasTexto(f)} em flag`, tituloDias),
-      pilula("hourglass_top", `${f.dias_no_status}d no status`, "Dias no status atual"),
-    );
-  } else {
-    dias.append(
-      pilula("check_circle", FLAGS_DESFECHO_ROTULO[f.desfecho] || f.desfecho, `Encerrada em ${flagDataBR(f.encerrada_em)}`,
-        `desfecho-${f.desfecho}`),
-      pilula("flag", `durou ${flagDiasTexto(f)}`, tituloDias),
-    );
-  }
-
-  const info = document.createElement("p");
-  info.className = "flags-card-csm";
-  info.textContent = `CSM: ${f.cliente.csm || f.responsavel_nome || "-"}`;
-
-  card.append(topo, dias, info);
-  // Cliente em implantação: o implantador também (a API só manda nessa fase).
-  if (f.cliente.implantador) {
-    const impl = document.createElement("p");
-    impl.className = "flags-card-csm";
-    impl.textContent = `Implantador: ${f.cliente.implantador}`;
-    card.append(impl);
-  }
-  // Encerrada: sai do quadro na hora, sem esperar os dias da Resolvida.
-  if (!f.aberta && podeOperarFicha()) {
-    const retirar = document.createElement("button");
-    retirar.type = "button";
-    retirar.className = "flags-card-retirar";
-    retirar.title = "Retirar do quadro (continua na Ficha do cliente)";
-    retirar.innerHTML = '<span class="material-symbols-outlined">visibility_off</span><span>Retirar do quadro</span>';
-    retirar.addEventListener("click", (e) => {
-      e.stopPropagation();
-      flagsRetirarDoQuadro(f);
-    });
-    card.appendChild(retirar);
-  }
-  if (f.prazo && f.aberta) {
-    const vencido = f.prazo < new Date().toISOString().slice(0, 10);
-    const prazo = document.createElement("p");
-    prazo.className = "flags-card-prazo" + (vencido ? " vencido" : "");
-    prazo.innerHTML = '<span class="material-symbols-outlined">calendar_month</span><span></span>';
-    prazo.lastChild.textContent = `Prazo: ${formatarDataBRSimples(f.prazo)}${vencido ? " (vencido)" : ""}`;
-    card.appendChild(prazo);
-  }
-  return card;
-}
-
-function flagsOrdenarColuna(chave, lista) {
-  if (chave === "resolvida") {
-    return lista.sort((a, b) => String(b.encerrada_em).localeCompare(String(a.encerrada_em)));
-  }
-  // Mais dias em flag primeiro; empate -> mais dias no status.
-  return lista.sort((a, b) => (b.dias_em_flag - a.dias_em_flag) || (b.dias_no_status - a.dias_no_status));
-}
-
-function renderizarFlags() {
-  const board = el("flags-board");
-  const visiveis = flagsFiltrados();
-  el("flags-contagem").textContent = `${visiveis.length} de ${flagsOcorrencias.length} cards`;
-  board.innerHTML = "";
-  const colunas = new Set(FLAGS_COLUNAS.map(([v]) => v));
-  const colunaDe = (f) => (colunas.has(f.status) ? f.status : f.aberta ? FLAGS_COLUNA_RESERVA : "resolvida");
-  FLAGS_COLUNAS.forEach(([chave, rotulo, cor]) => {
-    const doStatus = flagsOrdenarColuna(chave, visiveis.filter((f) => colunaDe(f) === chave));
-    const col = document.createElement("section");
-    col.className = "flags-coluna";
-    col.style.setProperty("--flags-cor", cor);
-    const cab = document.createElement("header");
-    cab.className = "flags-coluna-cabecalho";
-    cab.innerHTML = "<h3></h3><span></span>";
-    cab.firstChild.textContent = chave === "resolvida" ? `${rotulo} · ${flagsDiasResolvida} dias` : rotulo;
-    if (chave === "resolvida") cab.title = `Encerradas nos últimos ${flagsDiasResolvida} dias. Depois disso saem do quadro, mas continuam na Ficha do cliente.`;
-    cab.lastChild.textContent = String(doStatus.length);
-    const lista = document.createElement("div");
-    lista.className = "flags-coluna-lista";
-    doStatus.forEach((f) => lista.appendChild(flagsMontarCartao(f)));
-    if (!doStatus.length) lista.innerHTML = '<p class="flags-vazio">Nenhuma flag</p>';
-    col.addEventListener("dragover", (e) => { e.preventDefault(); col.classList.add("alvo"); });
-    col.addEventListener("dragleave", () => col.classList.remove("alvo"));
-    col.addEventListener("drop", (e) => {
-      e.preventDefault();
-      col.classList.remove("alvo");
-      const f = flagsOcorrencias.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
-      if (!f || !f.aberta || f.status === chave) return;
-      if (chave === "resolvida") abrirEncerrarFlag(f, carregarFlagsCrm);
-      else flagsMudarStatus(f, chave);
-    });
-    col.append(cab, lista);
-    board.appendChild(col);
-  });
-}
-
 // Retira uma flag encerrada do quadro (POST /api/flags/<id>/retirar-quadro).
-// Devolve true se retirou; a flag continua na Ficha.
+// Devolve true se retirou (quem chamou atualiza a sua tela); a flag continua
+// na Ficha. Usado pelo modal da ocorrência e pelo quadro React.
 async function flagsRetirarDoQuadro(f) {
   if (!confirm(`Retirar a flag de ${f.cliente ? f.cliente.nome : "este cliente"} do quadro agora?\n\nEla continua guardada na Ficha do cliente.`)) return false;
   try {
     await flagApi(`/api/flags/${f.id}/retirar-quadro`, "POST");
-    flagsOcorrencias = flagsOcorrencias.filter((x) => x.id !== f.id);
-    if (el("flags-board")) renderizarFlags();
     return true;
   } catch (e) {
     alert(e.message);
     return false;
-  }
-}
-
-async function flagsMudarStatus(f, status) {
-  try {
-    const { flag } = await flagApi(`/api/flags/${f.id}/status`, "PUT", { status });
-    Object.assign(f, { status: flag.status, status_desde: flag.status_desde, dias_no_status: flag.dias_no_status });
-    renderizarFlags();
-  } catch (e) {
-    alert(e.message);
   }
 }
 
@@ -907,7 +713,8 @@ function fichaRecarregarAposChurn(aba = "churn") {
 // aberta — a Ficha nunca é recarregada em segundo plano (mexe em título/rota).
 function aposChurnVindoDaFlag(clienteId) {
   if (!el("tela-flags-crm").classList.contains("hidden")) {
-    carregarFlagsCrm();
+    // Quadro React: registra a recarga enquanto está montado.
+    if (window.recarregarQuadroFlags) window.recarregarQuadroFlags();
     return;
   }
   const atual = fichaClienteAtual;
@@ -1025,11 +832,6 @@ el("form-flag-nova").addEventListener("submit", async (e) => {
   }
 });
 
-["flags-filtro-fase", "flags-filtro-csm", "flags-filtro-flag", "flags-filtro-persona",
-  "flags-filtro-acompanho"].forEach((id) => el(id).addEventListener("change", renderizarFlags));
-el("flags-busca").addEventListener("input", renderizarFlags);
-el("flags-atualizar").addEventListener("click", carregarFlagsCrm);
-el("flags-nova").addEventListener("click", () => abrirNovaFlag({ aoCriar: carregarFlagsCrm }));
 
 // --- CRM: lista de Clientes (todos os estágios) ---
 // O Dashboard CRM é React (frontend/src/telas/dashboard-crm/).

@@ -803,7 +803,7 @@ function irParaTela(tela, opcoes) {
     montarIlhaReact("Contatos", "contatos-raiz");
   }
   if (tela === "nps-crm") montarIlhaReact("Nps", "nps-raiz");
-  if (tela === "flags-crm") carregarFlagsCrm();
+  if (tela === "flags-crm") montarIlhaReact("Flags", "tela-flags-crm");
   if (tela === "projetos-crm") carregarProjetosCrm();
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") montarIlhaReact("Feed", "feed-raiz");

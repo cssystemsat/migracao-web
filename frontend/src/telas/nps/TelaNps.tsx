@@ -3,6 +3,7 @@ import { api, ErroApi } from "../../api";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { AbasSimples, type Aba as OpcaoAba } from "../../componentes/Abas";
 import { DashboardNps } from "./DashboardNps";
+import { buscarNomesResponsaveis } from "../../responsaveis";
 import {
   categoria, classeNota, filtrar, formatarNumero, META_NPS, metricas, opcoesResponsavel, PERIODOS, textoAnterior, textoMeta,
   variacao, type Avaliacao, type Categoria, type Dias, type FiltroCartao, type Metricas, type Variacao,
@@ -37,19 +38,6 @@ const ABAS: OpcaoAba<Aba>[] = [
 ];
 const estadoGuardado = { aba: "notas" as Aba, dias: 30 as Dias, filtro: "nps" as FiltroCartao, responsavel: "", busca: "" };
 
-// Nomes de responsáveis com carteira (mesma fonte dos outros filtros de
-// responsável, /api/responsaveis-filtro?tipo=cs), buscados uma vez por página.
-let nomesResponsaveis: Promise<string[]> | null = null;
-function buscarNomesResponsaveis() {
-  nomesResponsaveis ??= api<{ ok: boolean; nomes?: string[] }>("/api/responsaveis-filtro?tipo=cs")
-    .then((d) => (d.ok ? d.nomes || [] : []))
-    .catch(() => {
-      nomesResponsaveis = null;
-      return [];
-    });
-  return nomesResponsaveis;
-}
-
 const CARTOES: { chave: FiltroCartao; rotulo: string; titulo: string; melhorSeSobe: boolean | null }[] = [
   { chave: "nps", rotulo: "NPS", titulo: "Mostrar todas as avaliações", melhorSeSobe: true },
   { chave: "detratores", rotulo: "Detratores", titulo: "Mostrar só detratores", melhorSeSobe: false },
@@ -78,7 +66,7 @@ export function TelaNps() {
 
   useEffect(() => {
     let vivo = true;
-    buscarNomesResponsaveis().then((n) => vivo && setNomes(n));
+    buscarNomesResponsaveis("cs").then((n) => vivo && setNomes(n));
     return () => { vivo = false; };
   }, []);
 

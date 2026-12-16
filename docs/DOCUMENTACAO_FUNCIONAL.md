@@ -1477,7 +1477,10 @@ tenta GT06/Concox primeiro nesse formato de pacote).
 ## Flags (quadro do CRM)
 
 Quadro em CRM → Flags (`/crm/flags`). Cada cartão é uma ocorrência de flag
-de um cliente; arrastar entre colunas muda o status. Colunas, na ordem
+de um cliente; arrastar entre colunas muda o status. O quadro é em React
+desde 16/12/2026, com o mesmo visual e comportamento (filtros guardados ao
+sair e voltar, até recarregar a página); os modais da flag (detalhe,
+anexos, encerrar, nova flag, churn) são os mesmos da Ficha. Colunas, na ordem
 (desde 2026-12-10):
 
 1. Nova Flag
