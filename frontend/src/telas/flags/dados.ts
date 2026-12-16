@@ -25,6 +25,12 @@ export type FlagQuadro = {
   };
 };
 
+// O mínimo que as pontes do window (abrirEncerrarFlag, flagsRetirarDoQuadro)
+// usam: serve tanto o cartão do quadro quanto o detalhe da flag.
+export type FlagPonte = {
+  id: number; nivel: string; data_aproximada: boolean; dias_em_flag: number; cliente: { nome: string } | null;
+};
+
 // Espelham flags_sql.STATUS_ABERTA + "resolvida" (e o FLAGS_COLUNAS do JS
 // antigo, que o modal da ocorrência continua usando no select de status).
 export const COLUNAS: { chave: string; rotulo: string; cor: string }[] = [

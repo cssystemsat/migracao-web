@@ -2,11 +2,11 @@
 // docs/PLANO_MIGRACAO_REACT.md, 2026-12-16); o roteador monta com montarIlhaReact.
 
 // --- FLAGS — componentes de flag compartilhados (2026-12-05) ---
-// O QUADRO CRM → Flags virou tela React (frontend/src/telas/flags/,
-// 2026-12-16). Aqui ficam os componentes únicos que o quadro (por pontes no
-// window), a Ficha, o Histórico e o Meu painel usam: modal da ocorrência
-// (abrirOcorrenciaFlag), encerrar (abrirEncerrarFlag), nova flag
-// (abrirNovaFlag), retirar do quadro (flagsRetirarDoQuadro) e os rótulos.
+// O QUADRO CRM → Flags e o DETALHE da flag (abrirOcorrenciaFlag) viraram
+// React (frontend/src/telas/flags/, 2026-12-16). Aqui ficam os componentes
+// que o quadro e o detalhe (por pontes no window), a Ficha e o Histórico
+// ainda usam: encerrar (abrirEncerrarFlag), nova flag (abrirNovaFlag),
+// retirar do quadro (flagsRetirarDoQuadro), churn e os rótulos.
 // Colunas desde 2026-12-10 (espelham flags_sql.STATUS_ABERTA + "resolvida";
 // o select de status do modal usa esta lista, e a tela React tem a mesma em
 // frontend/src/telas/flags/dados.ts).
@@ -69,9 +69,32 @@ async function flagsRetirarDoQuadro(f) {
   }
 }
 
-// --- Componente: modal da ocorrência ---------------------------------------
-let flagAtual = null;
-let flagAoMudar = null;
+// --- Detalhe da flag ----------------------------------------------------------
+// O modal da ocorrência (abrirOcorrenciaFlag), com anexos e visualizador de
+// imagem, virou React em 2026-12-16 (frontend/src/telas/flags/detalhe/). O
+// main.tsx registra window.abrirOcorrenciaFlag com a mesma assinatura, então
+// a Ficha, o Histórico e o sininho chamam igual. Fica aqui só o que o
+// Histórico ainda usa (FLAG_EVENTO_TITULO) e o que a nova flag usa.
+const FLAG_EVENTO_TITULO = {
+  abertura: (e) => `Flag aberta como ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
+  mudou_nivel: (e) => `Nível: ${FLAGS_NIVEL_ROTULO[e.de] || e.de} → ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
+  mudou_status: (e) => `Status: ${FLAGS_STATUS_ROTULO[e.de] || e.de} → ${FLAGS_STATUS_ROTULO[e.para] || e.para}`,
+  nota: () => "Nota",
+  data_corrigida: (e) => {
+    const [data, ...resto] = String(e.de).split(" ");
+    const de = `${formatarDataBRSimples(data) || data}${resto.length ? ` ${resto.join(" ")}` : ""}`;
+    return `Data de abertura corrigida: ${de} → ${formatarDataBRSimples(e.para) || e.para}`;
+  },
+  notificacao: (e) => `Notificou ${e.para}`,
+  encerramento: (e) => `Encerrada · ${FLAGS_DESFECHO_ROTULO[e.para] || e.para}`,
+  churn_desfeito: () => "Churn desfeito",
+  responsavel: (e) => `Responsável: ${e.de || "—"} → ${e.para}`,
+  retirada_quadro: () => "Retirada do quadro de Flags",
+  anexo: (e) => `Anexou ${e.para}`,
+  anexo_removido: (e) => `Removeu o anexo ${e.para}`,
+};
+
+// --- Pessoas (acompanhantes da nova flag) ------------------------------------
 let flagUsuariosOpcoes = null;
 
 async function flagGarantirUsuarios() {
@@ -107,484 +130,6 @@ function flagMostrarErro(id, msg) {
   p.classList.toggle("hidden", !msg);
 }
 
-async function abrirOcorrenciaFlag(flagId, { aoMudar } = {}) {
-  flagAoMudar = aoMudar || null;
-  try {
-    const { flag } = await flagApi(`/api/flags/${flagId}`);
-    flagAtual = flag;
-    flagMostrarErro("flag-modal-erro", "");
-    el("flag-correcao-data").classList.add("hidden");
-    el("flag-notificar-painel").classList.add("hidden");
-    el("flag-acomp-escolha").classList.add("hidden");
-    renderizarOcorrenciaFlag();
-    el("overlay-flag").classList.remove("hidden");
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-async function flagRecarregar() {
-  const { flag } = await flagApi(`/api/flags/${flagAtual.id}`);
-  flagAtual = flag;
-  renderizarOcorrenciaFlag();
-  if (flagAoMudar) flagAoMudar(flag);
-}
-
-// Executa uma ação do modal: erro aparece no topo do modal.
-async function flagAcao(fn) {
-  flagMostrarErro("flag-modal-erro", "");
-  try {
-    await fn();
-    await flagRecarregar();
-    return true;
-  } catch (e) {
-    flagMostrarErro("flag-modal-erro", e.message);
-    return false;
-  }
-}
-
-const FLAG_EVENTO_TITULO = {
-  abertura: (e) => `Flag aberta como ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
-  mudou_nivel: (e) => `Nível: ${FLAGS_NIVEL_ROTULO[e.de] || e.de} → ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
-  mudou_status: (e) => `Status: ${FLAGS_STATUS_ROTULO[e.de] || e.de} → ${FLAGS_STATUS_ROTULO[e.para] || e.para}`,
-  nota: () => "Nota",
-  data_corrigida: (e) => {
-    const [data, ...resto] = String(e.de).split(" ");
-    const de = `${formatarDataBRSimples(data) || data}${resto.length ? ` ${resto.join(" ")}` : ""}`;
-    return `Data de abertura corrigida: ${de} → ${formatarDataBRSimples(e.para) || e.para}`;
-  },
-  notificacao: (e) => `Notificou ${e.para}`,
-  encerramento: (e) => `Encerrada · ${FLAGS_DESFECHO_ROTULO[e.para] || e.para}`,
-  churn_desfeito: () => "Churn desfeito",
-  responsavel: (e) => `Responsável: ${e.de || "—"} → ${e.para}`,
-  retirada_quadro: () => "Retirada do quadro de Flags",
-  anexo: (e) => `Anexou ${e.para}`,
-  anexo_removido: (e) => `Removeu o anexo ${e.para}`,
-};
-
-function renderizarOcorrenciaFlag() {
-  const f = flagAtual;
-  const pode = podeOperarFicha();
-  const editavel = pode && f.aberta;
-
-  const titulo = el("flag-modal-titulo");
-  titulo.innerHTML = "";
-  const nome = document.createElement("span");
-  nome.textContent = f.cliente ? f.cliente.nome : "Flag";
-  titulo.append(flagBadge(f.nivel), nome);
-
-  // Metadados
-  const meta = el("flag-meta");
-  meta.innerHTML = "";
-  const item = (rotulo, conteudo) => {
-    const dt = document.createElement("dt");
-    dt.textContent = rotulo;
-    const dd = document.createElement("dd");
-    if (typeof conteudo === "string") dd.textContent = conteudo;
-    else dd.appendChild(conteudo);
-    meta.append(dt, dd);
-    return dd;
-  };
-  if (editavel) {
-    const sel = document.createElement("select");
-    sel.id = "flag-status-sel";
-    FLAGS_COLUNAS.filter(([v]) => v !== "resolvida").forEach(([v, r]) => {
-      const o = document.createElement("option");
-      o.value = v;
-      o.textContent = r;
-      sel.appendChild(o);
-    });
-    sel.value = f.status;
-    sel.addEventListener("change", () => flagAcao(() => flagApi(`/api/flags/${f.id}/status`, "PUT", { status: sel.value })));
-    item("Status", sel);
-  } else {
-    item("Status", FLAGS_STATUS_ROTULO[f.status] || f.status);
-  }
-  const abertura = item("Aberta em", `${f.data_aproximada ? "~" : ""}${flagDataBR(f.aberta_em)}${f.data_aproximada ? " (aproximada)" : ""}`);
-  if (pode) {
-    const corrigir = document.createElement("button");
-    corrigir.type = "button";
-    corrigir.className = "btn-link-inline";
-    corrigir.textContent = "corrigir";
-    corrigir.addEventListener("click", () => {
-      el("flag-data-abertura").value = String(f.aberta_em).slice(0, 10);
-      el("flag-correcao-data").classList.remove("hidden");
-    });
-    abertura.appendChild(corrigir);
-  }
-  item(f.aberta ? "Dias em flag" : "Duração", flagDiasTexto(f));
-  if (f.aberta) item("Dias no status", `${f.dias_no_status}d`);
-  item("Responsável (CSM)", f.responsavel_nome || "—");
-  item("Aberta por", f.aberta_por_nome || "—");
-  if (f.caminho && f.caminho.includes(">")) {
-    item("Caminho", f.caminho.split(">").map((p) => FLAGS_NIVEL_ROTULO[p] || (p === "churn" ? "Churn" : FLAGS_DESFECHO_ROTULO[p] || p)).join(" → "));
-  }
-
-  // Encerramento
-  const enc = el("flag-encerramento");
-  enc.classList.toggle("hidden", f.aberta);
-  enc.innerHTML = "";
-  if (!f.aberta) {
-    const h = document.createElement("strong");
-    h.textContent = `Encerrada em ${flagDataBR(f.encerrada_em)} · ${FLAGS_DESFECHO_ROTULO[f.desfecho] || f.desfecho}`;
-    const p = document.createElement("p");
-    p.textContent = f.resolucao || "Sem descrição da resolução.";
-    enc.append(h, p);
-  }
-
-  // Detalhes
-  el("flag-problema").value = f.problema;
-  el("flag-plano").value = f.plano_acao || "";
-  el("flag-prazo").value = f.prazo || "";
-  ["flag-problema", "flag-plano", "flag-prazo", "flag-salvar"].forEach((id) => { el(id).disabled = !pode; });
-
-  renderizarAnexosFlag(f, editavel);
-
-  // Acompanhantes
-  const acomp = el("flag-acompanhantes");
-  acomp.innerHTML = "";
-  (f.acompanhantes || []).forEach((a) => {
-    const chip = document.createElement("span");
-    chip.className = "flag-chip";
-    chip.textContent = a.nome;
-    acomp.appendChild(chip);
-  });
-  if (!(f.acompanhantes || []).length) acomp.innerHTML = '<span class="flags-vazio">Ninguém acompanhando.</span>';
-  el("flag-acomp-editar").classList.toggle("hidden", !pode);
-
-  // Linha do tempo (mais recente primeiro)
-  const tl = el("flag-timeline");
-  tl.innerHTML = "";
-  [...(f.eventos || [])].reverse().forEach((ev) => {
-    const li = document.createElement("li");
-    li.className = `flag-evento flag-evento-${ev.tipo}`;
-    const cab = document.createElement("div");
-    cab.className = "flag-evento-cab";
-    const t = document.createElement("strong");
-    t.textContent = (FLAG_EVENTO_TITULO[ev.tipo] || (() => ev.tipo))(ev);
-    const quando = document.createElement("small");
-    quando.textContent = `${flagDataBR(ev.data, true)}${ev.autor_nome ? ` · ${ev.autor_nome}` : ""}`;
-    cab.append(t, quando);
-    li.appendChild(cab);
-    if (ev.texto) {
-      const p = document.createElement("p");
-      p.textContent = ev.texto;
-      li.appendChild(p);
-    }
-    tl.appendChild(li);
-  });
-  el("form-flag-nota").classList.toggle("hidden", !pode);
-
-  // Ações
-  el("flag-nivel").value = f.nivel;
-  el("flag-nivel").closest("label").classList.toggle("hidden", !editavel);
-  el("flag-encerrar").classList.toggle("hidden", !editavel);
-  el("flag-abrir-ficha").classList.toggle("hidden", !f.cliente);
-  el("flag-notificar").classList.toggle("hidden", !pode);
-  el("flag-retirar-quadro").classList.toggle("hidden", !pode || f.aberta || !!f.retirada_quadro_em);
-}
-
-function fecharOcorrenciaFlag() {
-  el("overlay-flag").classList.add("hidden");
-}
-
-el("flag-modal-fechar").addEventListener("click", fecharOcorrenciaFlag);
-el("overlay-flag").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharOcorrenciaFlag(); });
-el("form-flag").addEventListener("submit", (e) => {
-  e.preventDefault();
-  flagAcao(() => flagApi(`/api/flags/${flagAtual.id}`, "PUT", {
-    problema: el("flag-problema").value, plano_acao: el("flag-plano").value, prazo: el("flag-prazo").value,
-  }));
-});
-el("flag-data-salvar").addEventListener("click", async () => {
-  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/data-abertura`, "PUT", { data: el("flag-data-abertura").value }));
-  if (ok) el("flag-correcao-data").classList.add("hidden");
-});
-el("flag-data-cancelar").addEventListener("click", () => el("flag-correcao-data").classList.add("hidden"));
-
-// --- Anexos da flag (2026-12-15) ---
-// Imagem é redimensionada no navegador (lado maior até 1600px, igual ao
-// Feed) antes de enviar; GIF e os outros arquivos vão como estão. Limites e
-// tipos aceitos são conferidos de novo no backend (flags_sql).
-const FLAG_ANEXO_MAX_BYTES = 5 * 1024 * 1024;
-const FLAG_ANEXO_LADO_MAX = 1600;
-const FLAG_ANEXO_TIPOS = {
-  "image/jpeg": "image", "image/png": "image", "image/webp": "image", "image/gif": "image",
-  "application/pdf": "picture_as_pdf",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "table_chart",
-  "application/vnd.ms-excel": "table_chart",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "description",
-  "application/msword": "description",
-  "text/csv": "table_chart",
-  "text/plain": "description",
-};
-// Navegador às vezes não informa o tipo (ex.: .csv no Windows): cai pela extensão.
-const FLAG_ANEXO_POR_EXTENSAO = {
-  pdf: "application/pdf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  xls: "application/vnd.ms-excel", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  doc: "application/msword", csv: "text/csv", txt: "text/plain",
-  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
-};
-
-function flagTamanhoTexto(bytes) {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function flagLerDataUrl(arquivo) {
-  return new Promise((resolve, reject) => {
-    const leitor = new FileReader();
-    leitor.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
-    leitor.onload = () => resolve(String(leitor.result || ""));
-    leitor.readAsDataURL(arquivo);
-  });
-}
-
-// Data URL com o tipo certo no prefixo (o FileReader pode gravar
-// "application/octet-stream" quando o navegador não conhece o tipo).
-function flagTrocarTipoDataUrl(dataUrl, tipo) {
-  const virgula = dataUrl.indexOf(",");
-  return `data:${tipo};base64,${dataUrl.slice(virgula + 1)}`;
-}
-
-async function flagPrepararImagem(arquivo, tipo) {
-  const original = flagTrocarTipoDataUrl(await flagLerDataUrl(arquivo), tipo);
-  if (tipo === "image/gif") return original;
-  const img = await new Promise((resolve, reject) => {
-    const i = new Image();
-    i.onload = () => resolve(i);
-    i.onerror = () => reject(new Error("Arquivo de imagem inválido."));
-    i.src = original;
-  });
-  const escala = Math.min(1, FLAG_ANEXO_LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
-  if (escala === 1 && arquivo.size <= FLAG_ANEXO_MAX_BYTES) return original;
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(img.naturalWidth * escala);
-  canvas.height = Math.round(img.naturalHeight * escala);
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return original;
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  if (tipo === "image/png") return canvas.toDataURL("image/png");
-  ctx.globalCompositeOperation = "destination-over";
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL("image/jpeg", 0.85);
-}
-
-async function flagEnviarAnexos(arquivos) {
-  if (!flagAtual || !flagAtual.aberta || !podeOperarFicha() || !arquivos.length) return;
-  flagMostrarErro("flag-modal-erro", "");
-  const enviando = el("flag-anexos-enviando");
-  enviando.classList.remove("hidden");
-  el("flag-anexar").disabled = true;
-  const erros = [];
-  try {
-    for (const arquivo of arquivos) {
-      const ext = (arquivo.name.split(".").pop() || "").toLowerCase();
-      const tipo = FLAG_ANEXO_TIPOS[arquivo.type] ? arquivo.type : FLAG_ANEXO_POR_EXTENSAO[ext];
-      const nome = arquivo.name || `print-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.png`;
-      try {
-        if (!tipo) throw new Error("tipo de arquivo não aceito");
-        const imagem = tipo.startsWith("image/");
-        if (!imagem && arquivo.size > FLAG_ANEXO_MAX_BYTES) throw new Error("maior que 5 MB");
-        const conteudo = imagem
-          ? await flagPrepararImagem(arquivo, tipo)
-          : flagTrocarTipoDataUrl(await flagLerDataUrl(arquivo), tipo);
-        // Tamanho real do que vai ser guardado (imagem pode ter encolhido).
-        const b64 = conteudo.slice(conteudo.indexOf(",") + 1);
-        const tamanho = Math.floor((b64.length * 3) / 4) - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
-        if (tamanho > FLAG_ANEXO_MAX_BYTES) throw new Error("maior que 5 MB");
-        await flagApi(`/api/flags/${flagAtual.id}/anexos`, "POST", { nome_arquivo: nome, conteudo, tamanho });
-      } catch (e) {
-        erros.push(`${nome}: ${e.message}`);
-      }
-    }
-    await flagRecarregar();
-  } catch (e) {
-    erros.push(e.message);
-  } finally {
-    enviando.classList.add("hidden");
-    el("flag-anexar").disabled = false;
-  }
-  if (erros.length) flagMostrarErro("flag-modal-erro", `Não foi possível anexar: ${erros.join(" · ")}`);
-}
-
-function renderizarAnexosFlag(f, editavel) {
-  const lista = el("flag-anexos");
-  const anexos = f.anexos || [];
-  lista.innerHTML = "";
-  el("flag-anexar").classList.toggle("hidden", !editavel);
-  el("flag-anexos-dica").classList.toggle("hidden", !editavel);
-  // Encerrada e sem anexo: a seção some (não há o que ver nem o que fazer).
-  el("flag-anexos-secao").classList.toggle("hidden", !editavel && !anexos.length);
-  if (!anexos.length) return;
-  anexos.forEach((a) => {
-    const url = `/api/flags/anexos/${a.id}/arquivo`;
-    const card = document.createElement("div");
-    card.className = "flag-anexo";
-    const previa = document.createElement("a");
-    previa.className = "flag-anexo-previa";
-    previa.href = url;
-    previa.target = "_blank";
-    previa.rel = "noopener";
-    previa.title = a.nome_arquivo;
-    if (a.imagem) {
-      previa.addEventListener("click", (e) => { e.preventDefault(); abrirVisualizadorImagem(url, a.nome_arquivo); });
-      const img = document.createElement("img");
-      img.src = url;
-      img.alt = a.nome_arquivo;
-      img.loading = "lazy";
-      previa.appendChild(img);
-    } else {
-      const icone = document.createElement("span");
-      icone.className = "material-symbols-outlined";
-      icone.textContent = FLAG_ANEXO_TIPOS[a.tipo_mime] || "draft";
-      previa.appendChild(icone);
-    }
-    const info = document.createElement("div");
-    info.className = "flag-anexo-info";
-    const nome = document.createElement("a");
-    nome.className = "flag-anexo-nome";
-    nome.href = url;
-    nome.target = "_blank";
-    nome.rel = "noopener";
-    nome.textContent = a.nome_arquivo;
-    nome.title = a.nome_arquivo;
-    if (a.imagem) nome.addEventListener("click", (e) => { e.preventDefault(); abrirVisualizadorImagem(url, a.nome_arquivo); });
-    const det = document.createElement("small");
-    det.textContent = `${flagTamanhoTexto(a.tamanho)} · ${a.enviado_por_nome || "—"} · ${flagDataBR(a.enviado_em)}`;
-    det.title = det.textContent;
-    info.append(nome, det);
-    const acoes = document.createElement("div");
-    acoes.className = "flag-anexo-acoes";
-    const baixar = document.createElement("a");
-    baixar.className = "btn-link-inline";
-    baixar.href = `${url}?baixar=1`;
-    baixar.textContent = "Baixar";
-    acoes.appendChild(baixar);
-    if (a.pode_remover) {
-      const remover = document.createElement("button");
-      remover.type = "button";
-      remover.className = "btn-link-inline";
-      remover.textContent = "Remover";
-      remover.addEventListener("click", () => {
-        if (!confirm(`Remover o anexo "${a.nome_arquivo}"?`)) return;
-        flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/anexos/${a.id}`, "DELETE"));
-      });
-      acoes.appendChild(remover);
-    }
-    card.append(previa, info, acoes);
-    lista.appendChild(card);
-  });
-}
-
-// Visualizador: imagem grande por cima do detalhe da flag, sem sair da página.
-// Fecha no Esc, no "Fechar" ou clicando fora da imagem.
-function abrirVisualizadorImagem(url, nome) {
-  const img = el("flag-imagem-grande");
-  img.src = url;
-  img.alt = nome || "";
-  el("flag-imagem-nome").textContent = nome || "";
-  el("flag-imagem-nome").title = nome || "";
-  el("flag-imagem-baixar").href = `${url}?baixar=1`;
-  el("flag-imagem-nova-aba").href = url;
-  el("overlay-flag-imagem").classList.remove("hidden");
-  el("flag-imagem-fechar").focus();
-}
-
-function fecharVisualizadorImagem() {
-  el("overlay-flag-imagem").classList.add("hidden");
-  el("flag-imagem-grande").removeAttribute("src");
-}
-
-el("flag-imagem-fechar").addEventListener("click", fecharVisualizadorImagem);
-el("overlay-flag-imagem").addEventListener("click", (e) => {
-  if (e.target === e.currentTarget || e.target.classList.contains("visualizador-imagem")) fecharVisualizadorImagem();
-});
-el("overlay-flag-imagem").addEventListener("keydown", (e) => {
-  if (e.key === "Escape") { e.stopPropagation(); fecharVisualizadorImagem(); }
-});
-
-el("flag-anexar").addEventListener("click", () => el("flag-anexo-input").click());
-el("flag-anexo-input").addEventListener("change", async (e) => {
-  const arquivos = [...e.target.files];
-  e.target.value = "";
-  await flagEnviarAnexos(arquivos);
-});
-// Colar print (Ctrl+V) em qualquer lugar do detalhe. Colar texto num campo
-// continua normal: só age quando o que foi colado tem arquivo.
-el("overlay-flag").addEventListener("paste", (e) => {
-  if (el("overlay-flag").classList.contains("hidden")) return;
-  const arquivos = [...((e.clipboardData && e.clipboardData.files) || [])];
-  if (!arquivos.length) return;
-  if (!flagAtual || !flagAtual.aberta || !podeOperarFicha()) return;
-  e.preventDefault();
-  flagEnviarAnexos(arquivos);
-});
-el("flag-acomp-editar").addEventListener("click", async () => {
-  try {
-    await flagGarantirUsuarios();
-  } catch (e) {
-    return flagMostrarErro("flag-modal-erro", e.message);
-  }
-  flagRenderUsuarios(el("flag-acomp-lista"), (flagAtual.acompanhantes || []).map((a) => a.id));
-  el("flag-acomp-escolha").classList.remove("hidden");
-});
-el("flag-acomp-cancelar").addEventListener("click", () => el("flag-acomp-escolha").classList.add("hidden"));
-el("flag-acomp-salvar").addEventListener("click", async () => {
-  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/acompanhantes`, "PUT", {
-    usuario_ids: flagUsuariosMarcados(el("flag-acomp-lista")),
-  }));
-  if (ok) el("flag-acomp-escolha").classList.add("hidden");
-});
-el("form-flag-nota").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const texto = el("flag-nota-texto").value.trim();
-  if (!texto) return;
-  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/notas`, "POST", { texto }));
-  if (ok) el("flag-nota-texto").value = "";
-});
-el("flag-nivel").addEventListener("change", () => {
-  const nivel = el("flag-nivel").value;
-  if (nivel === flagAtual.nivel) return;
-  const acao = ["yellow", "red", "black"].indexOf(nivel) > ["yellow", "red", "black"].indexOf(flagAtual.nivel) ? "Escalar" : "Rebaixar";
-  if (!confirm(`${acao} a flag para ${FLAGS_NIVEL_ROTULO[nivel]}?`)) {
-    el("flag-nivel").value = flagAtual.nivel;
-    return;
-  }
-  flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/nivel`, "PUT", { nivel }));
-});
-el("flag-encerrar").addEventListener("click", () => abrirEncerrarFlag(flagAtual, () => flagRecarregar()));
-el("flag-retirar-quadro").addEventListener("click", async () => {
-  if (!(await flagsRetirarDoQuadro(flagAtual))) return;
-  fecharOcorrenciaFlag();
-  if (flagAoMudar) flagAoMudar(flagAtual);
-});
-el("flag-notificar").addEventListener("click", async () => {
-  try {
-    await flagGarantirUsuarios();
-  } catch (e) {
-    return flagMostrarErro("flag-modal-erro", e.message);
-  }
-  flagRenderUsuarios(el("flag-notificar-lista"), (flagAtual.acompanhantes || []).map((a) => a.id));
-  el("flag-notificar-mensagem").value = "";
-  el("flag-notificar-painel").classList.remove("hidden");
-  el("flag-notificar-mensagem").focus();
-});
-el("flag-notificar-cancelar").addEventListener("click", () => el("flag-notificar-painel").classList.add("hidden"));
-el("flag-notificar-enviar").addEventListener("click", async () => {
-  const usuario_ids = flagUsuariosMarcados(el("flag-notificar-lista"));
-  const mensagem = el("flag-notificar-mensagem").value.trim();
-  if (!usuario_ids.length) return flagMostrarErro("flag-modal-erro", "Escolha ao menos uma pessoa.");
-  if (!mensagem) return flagMostrarErro("flag-modal-erro", "Escreva uma mensagem curta.");
-  const ok = await flagAcao(() => flagApi(`/api/flags/${flagAtual.id}/notificar`, "POST", { usuario_ids, mensagem }));
-  if (ok) el("flag-notificar-painel").classList.add("hidden");
-});
-el("flag-abrir-ficha").addEventListener("click", () => {
-  fecharOcorrenciaFlag();
-  if (flagAtual && flagAtual.cliente) irParaFicha(flagAtual.cliente.idcentral);
-});
-
 // --- Componente: encerrar flag (caminho único: quadro e Ficha) -------------
 let flagEncerrando = null;
 let flagAoEncerrar = null;
@@ -606,7 +151,8 @@ function fecharEncerrarFlag() {
 }
 
 el("flag-encerrar-fechar").addEventListener("click", fecharEncerrarFlag);
-el("overlay-flag-encerrar").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharEncerrarFlag(); });
+// preventDefault: o detalhe da flag (React, por baixo) não fecha junto no Esc.
+el("overlay-flag-encerrar").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); fecharEncerrarFlag(); } });
 el("form-flag-encerrar").addEventListener("submit", async (e) => {
   e.preventDefault();
   const desfecho = el("form-flag-encerrar").querySelector('input[name="flag-desfecho"]:checked').value;
@@ -724,7 +270,7 @@ function aposChurnVindoDaFlag(clienteId) {
 }
 
 el("churn-fechar").addEventListener("click", fecharFormularioChurn);
-el("overlay-churn").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharFormularioChurn(); });
+el("overlay-churn").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); fecharFormularioChurn(); } });
 el("form-churn").addEventListener("submit", async (e) => {
   e.preventDefault();
   const corpo = { data_saida: el("churn-data-saida").value };

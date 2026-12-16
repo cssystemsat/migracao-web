@@ -526,6 +526,9 @@ button.nps-dash-item:hover { background: var(--cinza-100); }
 .churn-grafico-card > .tabela-moldura { border: 0; border-radius: 0; background: none; }
 
 /* Visualizador de imagem dos anexos da flag (2026-12-15). Acima do modal da flag. */
+/* Detalhe da flag é React e entra no fim do <body>: com o mesmo z-index (50),
+   ficaria por cima do encerrar e do churn (JS antigo, antes no HTML). */
+#overlay-flag-encerrar, #overlay-churn { z-index: 55; }
 .overlay-imagem { z-index: 60; background: rgba(17, 24, 39, 0.85); }
 .visualizador-imagem { display: flex; flex-direction: column; align-items: center; gap: var(--esp-3); margin: 0; max-width: 100%; }
 .visualizador-imagem img { display: block; max-width: calc(92vw / var(--ui-zoom)); max-height: calc(80vh / var(--ui-zoom)); object-fit: contain; border-radius: 8px; background: #fff; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35); }

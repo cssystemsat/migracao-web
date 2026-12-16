@@ -4,7 +4,7 @@ import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtr
 import { buscarNomesResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import {
   colunaDe, COLUNAS, dataBR, dataSimplesBR, DESFECHO_ROTULO, diasTexto, FASES, filtrar, FILTROS_VAZIOS, FLAGS, NIVEL_ROTULO,
-  ordenarColuna, prazoVencido, type Filtros, type FlagQuadro,
+  ordenarColuna, prazoVencido, type Filtros, type FlagPonte, type FlagQuadro,
 } from "./dados";
 
 // Página CRM → Flags em React (Fase 4 do docs/PLANO_MIGRACAO_REACT.md,
@@ -20,9 +20,9 @@ declare global {
   interface Window {
     irParaFicha?: (idcentral: string) => void;
     abrirOcorrenciaFlag?: (flagId: number, opcoes?: { aoMudar?: () => void }) => void;
-    abrirEncerrarFlag?: (flag: FlagQuadro, aoEncerrar?: () => void) => void;
+    abrirEncerrarFlag?: (flag: FlagPonte, aoEncerrar?: () => void) => void;
     abrirNovaFlag?: (opcoes?: { aoCriar?: () => void }) => void;
-    flagsRetirarDoQuadro?: (flag: FlagQuadro) => Promise<boolean>;
+    flagsRetirarDoQuadro?: (flag: FlagPonte) => Promise<boolean>;
     recarregarQuadroFlags?: () => void;
   }
 }

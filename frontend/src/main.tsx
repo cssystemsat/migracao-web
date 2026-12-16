@@ -69,6 +69,14 @@ window.montarTelaFlags = async (container) => {
   montarFlags(container);
 };
 
+// Detalhe da flag (componente único: quadro, Ficha, Meu painel, sininho).
+// Substituiu a função de mesmo nome do static/js/crm.js; mesma assinatura:
+// abrirOcorrenciaFlag(flagId, { aoMudar? }).
+window.abrirOcorrenciaFlag = async (flagId, opcoes) => {
+  const { abrirOcorrenciaFlag } = await import("./telas/flags/detalhe/ponte");
+  await abrirOcorrenciaFlag(flagId, opcoes);
+};
+
 window.montarTelaContatos = async (container) => {
   const { montarContatos } = await import("./telas/contatos/TelaContatos.montar");
   montarContatos(container);

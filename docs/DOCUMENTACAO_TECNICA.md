@@ -1376,10 +1376,21 @@ de variável (hover, selos).
   `GET /api/flags` e muda status com `PUT /api/flags/<id>/status`
   (arrastar e soltar nativo do HTML). Monta direto na
   `<section id="tela-flags-crm">` (como o Quadro de tarefas), para o CSS
-  `#tela-flags-crm > .flags-topo/.flags-board` valer. Os modais seguem no
-  JS antigo, por pontes: `abrirOcorrenciaFlag(id, {aoMudar})`,
-  `abrirEncerrarFlag(flag, aoEncerrar)`, `abrirNovaFlag({aoCriar})` e
-  `flagsRetirarDoQuadro(flag)` (devolve true se retirou). Enquanto
+  `#tela-flags-crm > .flags-topo/.flags-board` valer. O DETALHE da flag
+  também é React (`src/telas/flags/detalhe/`, 16/12/2026): `ponte.tsx`
+  expõe `window.abrirOcorrenciaFlag(id, {aoMudar})` com a assinatura da
+  função antiga, então quadro, Ficha (Histórico, aba Churn), Meu painel e
+  sininho chamam igual; busca a flag antes de abrir (erro → `alert`),
+  monta numa raiz própria no `<body>` e fecha a anterior se houver.
+  `anexos.ts` tem tipos aceitos e a redução de imagem; `regras.ts`, os
+  títulos da linha do tempo (o `FLAG_EVENTO_TITULO` do `crm.js` segue lá
+  porque o Histórico usa). O visualizador de imagem pega o Esc na captura
+  pra não fechar o detalhe junto. Seguem no JS antigo, por pontes:
+  `abrirEncerrarFlag(flag, aoEncerrar)`, `abrirNovaFlag({aoCriar})`,
+  `abrirFormularioChurn` e `flagsRetirarDoQuadro(flag)` (devolve true se
+  retirou). Como o detalhe React entra no fim do `<body>`,
+  `#overlay-flag-encerrar` e `#overlay-churn` têm z-index 55 e o Esc deles
+  faz `preventDefault` (o `Modal` React ignora Esc já tratado). Enquanto
   montada, a tela registra `window.recarregarQuadroFlags`, que o
   `aposChurnVindoDaFlag` chama. Nomes dos filtros de responsável:
   `src/responsaveis.ts` (`buscarNomesResponsaveis`, compartilhado com a NPS).
