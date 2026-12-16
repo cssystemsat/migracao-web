@@ -130,59 +130,12 @@ function flagMostrarErro(id, msg) {
   p.classList.toggle("hidden", !msg);
 }
 
-// --- Componente: encerrar flag (caminho único: quadro e Ficha) -------------
-let flagEncerrando = null;
-let flagAoEncerrar = null;
-
-function abrirEncerrarFlag(f, aoEncerrar) {
-  flagEncerrando = f;
-  flagAoEncerrar = aoEncerrar || null;
-  const nomeCliente = f.cliente ? f.cliente.nome : "";
-  el("flag-encerrar-cliente").textContent = `${nomeCliente} · ${FLAGS_NIVEL_ROTULO[f.nivel]} Flag · ${flagDiasTexto(f)} em flag`;
-  el("form-flag-encerrar").querySelector('input[value="resolvida"]').checked = true;
-  el("flag-encerrar-resolucao").value = "";
-  flagMostrarErro("flag-encerrar-erro", "");
-  el("overlay-flag-encerrar").classList.remove("hidden");
-  el("flag-encerrar-resolucao").focus();
-}
-
-function fecharEncerrarFlag() {
-  el("overlay-flag-encerrar").classList.add("hidden");
-}
-
-el("flag-encerrar-fechar").addEventListener("click", fecharEncerrarFlag);
-// preventDefault: o detalhe da flag (React, por baixo) não fecha junto no Esc.
-el("overlay-flag-encerrar").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); fecharEncerrarFlag(); } });
-el("form-flag-encerrar").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const desfecho = el("form-flag-encerrar").querySelector('input[name="flag-desfecho"]:checked').value;
-  try {
-    const { flag } = await flagApi(`/api/flags/${flagEncerrando.id}/encerrar`, "POST", {
-      desfecho, resolucao: el("flag-encerrar-resolucao").value,
-    });
-    fecharEncerrarFlag();
-    if (flagAoEncerrar) flagAoEncerrar(flag);
-    // "Virou churn" só fica na flag; em seguida abre o cancelamento do
-    // cliente (dá pra fechar sem registrar). Cliente já cancelado: não abre.
-    if (desfecho === "virou_churn" && flag.cliente_id) {
-      abrirFormularioChurn(flag.cliente_id, { aoSalvar: () => aposChurnVindoDaFlag(flag.cliente_id), somenteSeAtivo: true });
-    }
-  } catch (err) {
-    flagMostrarErro("flag-encerrar-erro", err.message);
-  }
-});
-
-// --- Componente: registro de churn (cancelamento) do cliente ----------------
-// Modal curto (2026-12-07), SÓ pra registrar um cancelamento novo: aberto pelo
-// "⋯" da Ficha e pela flag encerrada como "Virou churn". Ver/editar/desfazer
-// um churn existente é na aba Churn da Ficha (static/js/ficha-churn.js). O
-// "tipo" (fase) é do servidor: mostrado, nunca enviado.
-const CHURN_CAMPOS_TEXTO = {
-  motivo_cancelamento: "churn-motivo-cancelamento",
-  motivo_detalhe: "churn-motivo-detalhe",
-};
-let churnClienteId = null;
-let churnAoSalvar = null;
+// --- Encerrar flag e registrar churn ---------------------------------------------
+// Viraram React em 2026-12-16: window.abrirEncerrarFlag
+// (frontend/src/telas/flags/encerrar/) e window.abrirFormularioChurn
+// (frontend/src/telas/churn/ModalRegistrarChurn.tsx), mesmas assinaturas.
+// Ficam aqui as pontes que eles chamam: irParaAbaChurn, churnMarcarNoCache e
+// aposChurnVindoDaFlag; e o desfazer churn / recarga da Ficha.
 
 // Leva pra aba Churn da Ficha do cliente (já aberta ou não).
 function irParaAbaChurn(idcentral) {
@@ -195,37 +148,6 @@ function irParaAbaChurn(idcentral) {
     return;
   }
   irParaTela("ficha", { idcentral: String(idcentral), sub: "churn" });
-}
-
-async function abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo = false } = {}) {
-  let dados;
-  try {
-    dados = await flagApi(`/api/clientes/${clienteId}/churn`);
-  } catch (e) {
-    alert(e.message);
-    return;
-  }
-  const { cliente, fase, churn } = dados;
-  if (churn) {
-    // Já cancelado: vindo da flag não faz nada; do resto, vai pra aba Churn.
-    if (!somenteSeAtivo) irParaAbaChurn(cliente.idcentral);
-    return;
-  }
-  if (!podeOperarFicha()) return;
-  churnClienteId = clienteId;
-  churnAoSalvar = aoSalvar || null;
-
-  el("churn-cliente").textContent = cliente.idcentral ? `${cliente.nome} · IdCentral ${cliente.idcentral}` : cliente.nome;
-  el("churn-data-saida").value = dataLocalIsoDe(Date.now());
-  el("churn-fase").value = fase || "";
-  Object.values(CHURN_CAMPOS_TEXTO).forEach((id) => { el(id).value = ""; });
-  flagMostrarErro("churn-erro", "");
-  el("overlay-churn").classList.remove("hidden");
-  el("churn-motivo-cancelamento").focus();
-}
-
-function fecharFormularioChurn() {
-  el("overlay-churn").classList.add("hidden");
 }
 
 // Listas ativas filtram por em_churn: acerta o cache sem recarregar tudo.
@@ -268,26 +190,6 @@ function aposChurnVindoDaFlag(clienteId) {
     fichaRecarregarAposChurn();
   }
 }
-
-el("churn-fechar").addEventListener("click", fecharFormularioChurn);
-el("overlay-churn").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); fecharFormularioChurn(); } });
-el("form-churn").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const corpo = { data_saida: el("churn-data-saida").value };
-  Object.entries(CHURN_CAMPOS_TEXTO).forEach(([campo, id]) => { corpo[campo] = el(id).value; });
-  const btn = el("churn-salvar");
-  btn.disabled = true;
-  try {
-    const { churn } = await flagApi(`/api/clientes/${churnClienteId}/churn`, "PUT", corpo);
-    fecharFormularioChurn();
-    churnMarcarNoCache(churnClienteId, true);
-    if (churnAoSalvar) churnAoSalvar(churn);
-  } catch (err) {
-    flagMostrarErro("churn-erro", err.message);
-  } finally {
-    btn.disabled = false;
-  }
-});
 
 // --- Componente: nova flag ----------------------------------------------------
 let flagNovaClienteFixo = null;

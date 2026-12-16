@@ -1,5 +1,6 @@
-import { desmontarIlha, montarIlha } from "../../../ilhas";
-import { flagApi, ModalFlag } from "./ModalFlag";
+import { abrirAvulso } from "../../../ilhas";
+import { flagApi } from "../api";
+import { ModalFlag } from "./ModalFlag";
 import type { FlagDetalhe } from "./tipos";
 
 // window.abrirOcorrenciaFlag(flagId, { aoMudar }) — mesma assinatura da
@@ -18,14 +19,11 @@ export async function abrirOcorrenciaFlag(flagId: number, { aoMudar }: { aoMudar
     return;
   }
   fecharAberto?.();
-  const host = document.createElement("div");
-  host.className = "flag-modal-raiz";
-  document.body.appendChild(host);
-  const fechar = () => {
-    if (fecharAberto === fechar) fecharAberto = null;
-    desmontarIlha(host);
-    host.remove();
-  };
+  const fechar = abrirAvulso((fecharRaiz) => (
+    <ModalFlag key={flag.id} inicial={flag} aoMudar={aoMudar} aoFechar={() => {
+      if (fecharAberto === fechar) fecharAberto = null;
+      fecharRaiz();
+    }} />
+  ), "flag-modal-raiz");
   fecharAberto = fechar;
-  montarIlha(host, <ModalFlag key={flag.id} inicial={flag} aoMudar={aoMudar} aoFechar={fechar} />);
 }

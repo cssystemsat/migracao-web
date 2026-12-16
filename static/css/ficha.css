@@ -622,8 +622,8 @@
    (.abas-simples, base.css). */
 .ficha-subabas.ficha-subabas-navegador { gap: var(--esp-1); align-items: flex-end; border-bottom: 1px solid var(--cinza-200); margin: 0 0 var(--esp-4); padding: 0 var(--esp-3); overflow: visible; flex-wrap: nowrap; }
 .ficha-subabas-navegador .ficha-subaba {
-  position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 36px; margin: 0 0 -1px;
-  padding: 0 10px; font-size: 12px; line-height: 16px; font-weight: 500; white-space: nowrap;
+  position: relative; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; height: 38px; margin: 0 0 -1px;
+  padding: 0 10px; font-size: 13px; line-height: 18px; font-weight: 500; white-space: nowrap;
   color: color-mix(in srgb, var(--cinza-700) 75%, var(--cinza-500));
   background: color-mix(in srgb, var(--cinza-100) 90%, transparent);
   border: 1px solid var(--cinza-200); border-bottom-color: transparent; border-radius: 8px 8px 0 0;
@@ -649,7 +649,7 @@
 .abas-simples .aba-simples-texto { display: inline-flex; flex-direction: column; align-items: center; }
 .ficha-subabas-navegador .ficha-subaba-texto::after,
 .abas-simples .aba-simples-texto::after { content: attr(data-texto); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; user-select: none; pointer-events: none; }
-.ficha-subaba-icone { font-size: 15px; line-height: 1; color: var(--cinza-500); }
+.ficha-subaba-icone { font-size: 17px; line-height: 1; color: var(--cinza-500); }
 .ficha-subaba.ativo .ficha-subaba-icone,
 .ficha-subaba:focus-visible .ficha-subaba-icone { color: var(--brand); }
 /* Contador / alerta na aba navegador (pendência sem poluir o rótulo). */

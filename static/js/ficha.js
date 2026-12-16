@@ -294,7 +294,8 @@ function construirFichaMaisAcoes(idcentral, implantacao) {
   if (implantacao && implantacao.id && !implantacao.churn && podeOperarFicha()) {
     menu.appendChild(criarItemMenuCabecalhoFicha("Registrar cancelamento", () => {
       fechar();
-      abrirFormularioChurn(implantacao.id, { aoSalvar: fichaRecarregarAposChurn });
+      // Sem repassar o churn salvo: o 1º parâmetro de fichaRecarregarAposChurn é a aba.
+      abrirFormularioChurn(implantacao.id, { aoSalvar: () => fichaRecarregarAposChurn() });
     }, "app-menu-perigo"));
   }
 

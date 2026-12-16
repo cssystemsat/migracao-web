@@ -24,3 +24,17 @@ export function desmontarIlha(container: Element) {
   raiz.unmount();
   raizes.delete(container);
 }
+
+// Modal avulso aberto pelo JS antigo (pontes do window): cria uma raiz React
+// própria no <body> e a remove ao fechar. `conteudo` recebe o fechar.
+export function abrirAvulso(conteudo: (fechar: () => void) => ReactNode, classe?: string) {
+  const host = document.createElement("div");
+  if (classe) host.className = classe;
+  document.body.appendChild(host);
+  const fechar = () => {
+    desmontarIlha(host);
+    host.remove();
+  };
+  montarIlha(host, conteudo(fechar));
+  return fechar;
+}

@@ -460,7 +460,8 @@ contrário de Implantação/Migração, que olham só o processo específico).
   "Registrar cancelamento" (último item, vermelho). Não aparece pro perfil
   Visualização nem pra cliente já cancelado. O modal serve SÓ pra registrar:
   data de saída (padrão hoje) e motivo do cancelamento obrigatórios, fase
-  automática e travada, e "Detalhe do motivo" (texto livre, opcional). O
+  automática e travada, e "Detalhe do motivo" (texto livre, opcional). Em
+  React desde 16/12/2026 (mesmas regras; abre com o foco no motivo). O
   motivo é escolhido numa lista com os 12 motivos da aba CHURNS da planilha
   de CS (2026-12-06; antes era texto livre). Cancelamento registrado antes da
   lista fica "sem categoria" (o texto antigo foi para o detalhe) até alguém

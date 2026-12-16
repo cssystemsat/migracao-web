@@ -915,7 +915,7 @@ barra de abas à mão — mudança de visual vai no componente e vale para todos
 
 - **Navegador / fichário:** `construirAbasNavegador(abas, ativa, aoTrocar)` /
   `<AbasNavegador>`; classes `.ficha-subabas-navegador`/`.ficha-subaba`
-  (`ficha.css`). Altura 36px, 4px entre abas, inativas em cinza com borda,
+  (`ficha.css`). Altura 38px, texto 13px e ícone 17px (mesmos de antes do redesenho), 4px entre abas, inativas em cinza com borda,
   ativa branca "colada" no painel com filete superior de 2px em `--brand`,
   foco por teclado em teal suave, contador em pílula âmbar. **Onde:** Ficha
   do cliente (abas de módulo e as subabas de dentro dela) e as que já o
@@ -1385,12 +1385,18 @@ de variável (hover, selos).
   `anexos.ts` tem tipos aceitos e a redução de imagem; `regras.ts`, os
   títulos da linha do tempo (o `FLAG_EVENTO_TITULO` do `crm.js` segue lá
   porque o Histórico usa). O visualizador de imagem pega o Esc na captura
-  pra não fechar o detalhe junto. Seguem no JS antigo, por pontes:
-  `abrirEncerrarFlag(flag, aoEncerrar)`, `abrirNovaFlag({aoCriar})`,
-  `abrirFormularioChurn` e `flagsRetirarDoQuadro(flag)` (devolve true se
-  retirou). Como o detalhe React entra no fim do `<body>`,
-  `#overlay-flag-encerrar` e `#overlay-churn` têm z-index 55 e o Esc deles
-  faz `preventDefault` (o `Modal` React ignora Esc já tratado). Enquanto
+  pra não fechar o detalhe junto. ENCERRAR (`src/telas/flags/encerrar/`) e
+  o REGISTRO DE CHURN (`src/telas/churn/ModalRegistrarChurn.tsx`) também
+  são React: `window.abrirEncerrarFlag(flag, aoEncerrar)` e
+  `window.abrirFormularioChurn(clienteId, {aoSalvar, somenteSeAtivo})`, com
+  as assinaturas antigas; os motivos do churn vêm do
+  `GET /api/clientes/<id>/churn` (`motivos`). Cada modal avulso abre numa
+  raiz própria no `<body>` (`abrirAvulso`, `src/ilhas.tsx`), então o de
+  cima sempre fica por cima e o Esc fecha só ele. Pontes do JS antigo que
+  esses modais chamam: `irParaAbaChurn`, `churnMarcarNoCache`,
+  `aposChurnVindoDaFlag`. Seguem no JS antigo: `abrirNovaFlag({aoCriar})`,
+  `desfazerChurn` e `flagsRetirarDoQuadro(flag)` (devolve true se
+  retirou). `Modal` foca o campo com `data-autofoco`, se houver. Enquanto
   montada, a tela registra `window.recarregarQuadroFlags`, que o
   `aposChurnVindoDaFlag` chama. Nomes dos filtros de responsável:
   `src/responsaveis.ts` (`buscarNomesResponsaveis`, compartilhado com a NPS).

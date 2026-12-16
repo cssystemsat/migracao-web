@@ -83,6 +83,7 @@ class ChurnFaseTest(_Base):
         self.assertEqual(d["cliente"], {"id": self.impl, "nome": "Central Impl", "idcentral": "c1"})
         self.assertEqual(d["fase"], "Implantação")
         self.assertIsNone(d["churn"])
+        self.assertEqual(d["motivos"], list(clientes_sql.CHURN_MOTIVOS))
         self._registrar(self.impl)
         d = self.client.get(f"/api/clientes/{self.impl}/churn").get_json()
         self.assertEqual(d["churn"]["motivo_cancelamento"], "Fechamento da empresa")
@@ -158,13 +159,12 @@ class ChurnMotivoListaTest(_Base):
         self.assertEqual(self.client.put(f"/api/clientes/{self.impl}/churn",
                                          json={"motivo_cancelamento": "Falha interna"}).status_code, 200)
 
-    def test_formulario_tem_select_com_os_12(self):
+    def test_formulario_recebe_os_12_motivos(self):
+        # O formulário é React desde 2026-12-16 (ModalRegistrarChurn.tsx):
+        # as opções do select vêm do GET, não mais do template.
         self._login("adm")
-        html = self.client.get("/").get_data(as_text=True)
-        inicio = html.index('<select id="churn-motivo-cancelamento"')
-        trecho = html[inicio:html.index("</select>", inicio)]
-        self.assertEqual(trecho.count("<option"), 13)  # placeholder + 12
-        self.assertIn('id="churn-motivo-detalhe"', html)
+        motivos = self.client.get(f"/api/clientes/{self.impl}/churn").get_json()["motivos"]
+        self.assertEqual(len(motivos), 12)
 
 
 class ChurnEdicaoTest(_Base):

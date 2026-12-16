@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { api } from "../../../api";
+import { flagApi } from "../api";
 import { Modal } from "../../../componentes/Modal";
 import { podeOperar } from "../../../responsaveis";
 import { DESFECHO_ROTULO, NIVEL_ROTULO } from "../dados";
@@ -13,21 +13,10 @@ import { VisualizadorImagem } from "./VisualizadorImagem";
 // Detalhe da flag (ocorrência) em React (2026-12-16) — componente único,
 // aberto por window.abrirOcorrenciaFlag (ponte.tsx) a partir do quadro de
 // Flags, da Ficha (Histórico, aba Churn), do Meu painel e do sininho.
-// Mesmas regras do modal antigo do static/js/crm.js. Encerrar e "retirar do
-// quadro" continuam no JS antigo, pelas pontes do window.
+// Mesmas regras do modal antigo do static/js/crm.js. Encerrar é a ponte
+// window.abrirEncerrarFlag (React, encerrar/); "retirar do quadro" continua
+// no JS antigo (window.flagsRetirarDoQuadro).
 
-type Resposta = { ok: boolean; error?: string; flag?: FlagDetalhe; usuarios?: UsuarioOpcao[] };
-
-export async function flagApi(url: string, metodo = "GET", corpo?: unknown) {
-  const init: RequestInit = { method: metodo };
-  if (corpo !== undefined) {
-    init.headers = { "Content-Type": "application/json" };
-    init.body = JSON.stringify(corpo);
-  }
-  const data = await api<Resposta>(url, init);
-  if (!data.ok) throw new Error(data.error || "Falha na operação.");
-  return data;
-}
 
 // Lista de pessoas (acompanhantes / notificar): uma vez por página.
 let usuariosCache: UsuarioOpcao[] | null = null;

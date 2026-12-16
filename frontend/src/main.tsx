@@ -14,6 +14,7 @@ import type { OpcoesCentral } from "./tarefas/CentralTarefas";
 import type { OpcoesModalTarefa } from "./tarefas/modais";
 import type { OpcoesPainelTarefas } from "./tarefas/PainelTarefas";
 import type { Tarefa } from "./tarefas/tipos";
+import type { OpcoesChurn } from "./telas/churn/ModalRegistrarChurn";
 
 type MontarTela = (container: Element) => Promise<void>;
 
@@ -43,6 +44,7 @@ declare global {
     montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
     montarTagsRadar?: (container: Element, clienteId: number) => Promise<void>;
     montarPainelRadar?: MontarTela;
+    abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
   }
 }
@@ -75,6 +77,18 @@ window.montarTelaFlags = async (container) => {
 window.abrirOcorrenciaFlag = async (flagId, opcoes) => {
   const { abrirOcorrenciaFlag } = await import("./telas/flags/detalhe/ponte");
   await abrirOcorrenciaFlag(flagId, opcoes);
+};
+
+// Encerrar flag e registrar churn (substituíram as funções de mesmo nome do
+// crm.js; mesmas assinaturas): abrirEncerrarFlag(flag, aoEncerrar?) e
+// abrirFormularioChurn(clienteId, { aoSalvar?, somenteSeAtivo? }).
+window.abrirEncerrarFlag = async (flag, aoEncerrar) => {
+  const { abrirEncerrarFlag } = await import("./telas/flags/encerrar/ModalEncerrar");
+  abrirEncerrarFlag(flag, aoEncerrar);
+};
+window.abrirFormularioChurn = async (clienteId, opcoes) => {
+  const { abrirFormularioChurn } = await import("./telas/churn/ModalRegistrarChurn");
+  await abrirFormularioChurn(clienteId, opcoes);
 };
 
 window.montarTelaContatos = async (container) => {

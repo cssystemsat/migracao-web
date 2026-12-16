@@ -519,8 +519,9 @@ def _churn_auditar(cliente, acao, titulo, mudancas=None, descricao=None):
 
 @bp.route("/api/clientes/<int:cliente_id>/churn", methods=["GET"])
 def obter_churn_cliente(cliente_id):
-    """O que o formulário precisa pra abrir: cliente, fase atual e o churn
-    (null = cliente ativo). Liberado pra todos os perfis (Visualização lê)."""
+    """O que o formulário precisa pra abrir: cliente, fase atual, o churn
+    (null = cliente ativo) e os motivos aceitos (o formulário é React desde
+    2026-12-16). Liberado pra todos os perfis (Visualização lê)."""
     cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not cliente:
         return jsonify(ok=False, error="Cliente não encontrado."), 404
@@ -529,6 +530,7 @@ def obter_churn_cliente(cliente_id):
         cliente={"id": cliente["id"], "nome": cliente["cliente"], "idcentral": cliente.get("idcentral") or ""},
         fase=clientes_sql.fase_atual_do_cliente_id(cliente_id),
         churn=clientes_sql.obter_churn(cliente_id),
+        motivos=list(clientes_sql.CHURN_MOTIVOS),
     )
 
 

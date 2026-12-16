@@ -569,6 +569,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [x] Fase 4: modal de detalhe da flag (com anexos e visualizador) em
       React *(16/12; `frontend/src/telas/flags/detalhe/`, ponte
       `window.abrirOcorrenciaFlag` com a mesma assinatura)*
-- [ ] Fase 4: modais encerrar flag + churn em React
+- [x] Fase 4: modais encerrar flag + registro de churn em React *(16/12;
+      `telas/flags/encerrar/`, `telas/churn/ModalRegistrarChurn.tsx`)*
 - [ ] Fase 4: modal nova flag em React
 - [ ] Fase 4: CRM → Clientes e Projetos em React

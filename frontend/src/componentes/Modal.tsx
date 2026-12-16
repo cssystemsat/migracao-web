@@ -30,9 +30,11 @@ export function Modal({ titulo, aoFechar, rodape, estreito, className, classeOve
   useEffect(() => {
     pilha.push(id);
     const anterior = document.activeElement as HTMLElement | null;
-    // Foco no primeiro campo; sem campo, no próprio modal.
+    // Foco no campo marcado com data-autofoco; senão no primeiro campo; sem
+    // campo, no próprio modal.
     const primeiro = focarCampo
-      ? caixa.current?.querySelector<HTMLElement>(".modal-body :is(input:not([type=hidden]), textarea, select, button)")
+      ? caixa.current?.querySelector<HTMLElement>(".modal-body [data-autofoco]")
+        ?? caixa.current?.querySelector<HTMLElement>(".modal-body :is(input:not([type=hidden]), textarea, select, button)")
       : null;
     (primeiro ?? caixa.current)?.focus();
     const aoTeclar = (e: KeyboardEvent) => {
