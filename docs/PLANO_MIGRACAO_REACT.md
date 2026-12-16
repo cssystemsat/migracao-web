@@ -571,5 +571,5 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       `window.abrirOcorrenciaFlag` com a mesma assinatura)*
 - [x] Fase 4: modais encerrar flag + registro de churn em React *(16/12;
       `telas/flags/encerrar/`, `telas/churn/ModalRegistrarChurn.tsx`)*
-- [ ] Fase 4: modal nova flag em React
+- [x] Fase 4: modal nova flag em React *(16/12; `telas/flags/nova/`)*
 - [ ] Fase 4: CRM → Clientes e Projetos em React

@@ -10,9 +10,10 @@ import {
 // Página CRM → Flags em React (Fase 4 do docs/PLANO_MIGRACAO_REACT.md,
 // 2026-12-16): o QUADRO de ocorrências. Lê GET /api/flags; arrastar o cartão
 // muda o status (PUT /api/flags/<id>/status); soltar em Resolvida abre o
-// encerramento. Os modais continuam no JS antigo (static/js/crm.js), porque
-// a Ficha, o Histórico e o Meu painel também usam — pontes pelo window:
-// abrirOcorrenciaFlag, abrirEncerrarFlag, abrirNovaFlag e flagsRetirarDoQuadro.
+// encerramento. Os modais (também React: detalhe/, encerrar/, nova/) são
+// abertos pelas funções do window, as mesmas que a Ficha, o Histórico e o
+// Meu painel usam: abrirOcorrenciaFlag, abrirEncerrarFlag, abrirNovaFlag;
+// flagsRetirarDoQuadro segue no JS antigo (static/js/crm.js).
 // Enquanto montada, a tela registra window.recarregarQuadroFlags (usado pelo
 // aposChurnVindoDaFlag do JS antigo).
 
@@ -27,7 +28,7 @@ declare global {
   }
 }
 
-type Resposta = { ok: boolean; flags?: FlagQuadro[]; usuario_id?: number | null; dias_resolvida?: number; error?: string };
+type Resposta = { ok: boolean; flags?: FlagQuadro[]; usuario_id?: string | null; dias_resolvida?: number; error?: string };
 
 // Filtros sobrevivem a sair e voltar (ex.: abrir a Ficha e voltar), como na
 // tela antiga. Só na memória da página.
@@ -35,7 +36,7 @@ let filtrosGuardados: Filtros = { ...FILTROS_VAZIOS };
 
 export function TelaFlags() {
   const [flags, setFlags] = useState<FlagQuadro[]>([]);
-  const [usuarioId, setUsuarioId] = useState<number | null>(null);
+  const [usuarioId, setUsuarioId] = useState<string | null>(null);
   const [diasResolvida, setDiasResolvida] = useState(7);
   const [carregado, setCarregado] = useState(false);
   const [erro, setErro] = useState("");

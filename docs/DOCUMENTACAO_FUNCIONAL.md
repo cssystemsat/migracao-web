@@ -1481,9 +1481,10 @@ Quadro em CRM → Flags (`/crm/flags`). Cada cartão é uma ocorrência de flag
 de um cliente; arrastar entre colunas muda o status. O quadro é em React
 desde 16/12/2026, com o mesmo visual e comportamento (filtros guardados ao
 sair e voltar, até recarregar a página); os modais da flag (detalhe,
-anexos, encerrar, nova flag, churn) são os mesmos da Ficha. O detalhe da
-flag (com anexos) também é React desde 16/12/2026, com as mesmas regras;
-fecha no "X" do canto, como os outros modais React. Colunas, na ordem
+anexos, encerrar, nova flag, churn) são os mesmos da Ficha. Todos eles
+também são React desde 16/12/2026, com as mesmas regras; fecham no "X" do
+canto (ou Esc), como os outros modais React. Na nova flag, o cliente é
+escolhido numa busca pesquisável (nome ou IdCentral). Colunas, na ordem
 (desde 2026-12-10):
 
 1. Nova Flag

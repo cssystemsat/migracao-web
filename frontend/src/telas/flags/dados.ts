@@ -19,7 +19,7 @@ export type FlagQuadro = {
   dias_em_flag: number;
   dias_no_status: number;
   responsavel_nome: string | null;
-  acompanhantes?: { id: number; nome: string }[];
+  acompanhantes?: { id: string; nome: string }[]; // id do usuário (texto)
   cliente: {
     id: number; nome: string; idcentral: string; estagio: string; csm: string | null; persona: string | null; implantador: string;
   };
@@ -64,7 +64,7 @@ export function fase(estagio: string) {
   return estagio === "ongoing" || estagio === "onboarding" ? estagio : "onboarding";
 }
 
-export function filtrar(flags: FlagQuadro[], f: Filtros, usuarioId: number | null) {
+export function filtrar(flags: FlagQuadro[], f: Filtros, usuarioId: string | null) {
   const busca = normalizar(f.busca);
   return flags.filter((x) =>
     (!busca || normalizar(x.cliente.nome).includes(busca) || String(x.cliente.idcentral ?? "").includes(busca))

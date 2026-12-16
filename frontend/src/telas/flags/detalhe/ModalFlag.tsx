@@ -9,6 +9,7 @@ import {
 } from "./regras";
 import type { AnexoFlag, FlagDetalhe, UsuarioOpcao } from "./tipos";
 import { VisualizadorImagem } from "./VisualizadorImagem";
+import { carregarPessoas, ListaPessoas } from "../pessoas";
 
 // Detalhe da flag (ocorrência) em React (2026-12-16) — componente único,
 // aberto por window.abrirOcorrenciaFlag (ponte.tsx) a partir do quadro de
@@ -16,17 +17,6 @@ import { VisualizadorImagem } from "./VisualizadorImagem";
 // Mesmas regras do modal antigo do static/js/crm.js. Encerrar é a ponte
 // window.abrirEncerrarFlag (React, encerrar/); "retirar do quadro" continua
 // no JS antigo (window.flagsRetirarDoQuadro).
-
-
-// Lista de pessoas (acompanhantes / notificar): uma vez por página.
-let usuariosCache: UsuarioOpcao[] | null = null;
-async function carregarUsuarios() {
-  if (!usuariosCache) usuariosCache = (await flagApi("/api/app-usuarios/opcoes")).usuarios || [];
-  return usuariosCache;
-}
-export function limparCacheUsuariosFlag() {
-  usuariosCache = null;
-}
 
 type Painel = null | "data" | "acompanhantes" | "notificar";
 
@@ -39,7 +29,7 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
   const [erro, setErro] = useState("");
   const [painel, setPainel] = useState<Painel>(null);
   const [usuarios, setUsuarios] = useState<UsuarioOpcao[]>([]);
-  const [marcados, setMarcados] = useState<Set<number>>(new Set());
+  const [marcados, setMarcados] = useState<Set<string>>(new Set());
   const [mensagem, setMensagem] = useState("");
   const [dataAbertura, setDataAbertura] = useState("");
   const [campos, setCampos] = useState({ problema: "", plano: "", prazo: "" });
@@ -78,7 +68,7 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
 
   async function abrirEscolha(qual: "acompanhantes" | "notificar") {
     try {
-      setUsuarios(await carregarUsuarios());
+      setUsuarios(await carregarPessoas());
     } catch (e) {
       setErro((e as Error).message);
       return;
@@ -189,19 +179,7 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
   ];
 
   const anexos = f.anexos || [];
-  const listaUsuarios = (
-    <div className="flag-usuarios-lista">
-      {usuarios.length ? usuarios.map((u) => (
-        <label key={u.id} className="flag-usuario-opcao">
-          <input type="checkbox" checked={marcados.has(u.id)} onChange={(e) => {
-            const novo = new Set(marcados);
-            if (e.target.checked) novo.add(u.id); else novo.delete(u.id);
-            setMarcados(novo);
-          }} /> {u.nome || "(sem nome)"}
-        </label>
-      )) : <p className="flags-vazio">Nenhum usuário.</p>}
-    </div>
-  );
+  const listaUsuarios = <ListaPessoas usuarios={usuarios} marcados={marcados} aoMudar={setMarcados} />;
 
   return (
     <>

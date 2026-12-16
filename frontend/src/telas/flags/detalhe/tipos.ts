@@ -43,10 +43,11 @@ export type FlagDetalhe = {
   retirada_quadro_em: string | null;
   dias_em_flag: number;
   dias_no_status: number;
-  acompanhantes?: { id: number; nome: string }[];
+  acompanhantes?: { id: string; nome: string }[]; // id do usuário (texto)
   eventos?: EventoFlag[];
   anexos?: AnexoFlag[];
   cliente: { id: number; nome: string; idcentral: string } | null;
 };
 
-export type UsuarioOpcao = { id: number; nome: string | null };
+// Id do usuário é texto (Usuario.id, hex do uuid), não número.
+export type UsuarioOpcao = { id: string; nome: string | null };

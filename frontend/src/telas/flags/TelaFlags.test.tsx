@@ -23,7 +23,7 @@ beforeEach(() => {
     chamadas.push({ url: u, init });
     if (u.startsWith("/api/responsaveis-filtro")) return resposta({ ok: true, nomes: ["Carla"] });
     if (u.endsWith("/status")) return resposta({ ok: true, flag: { status: "tratativa", dias_no_status: 0 } });
-    return resposta({ ok: true, flags: FLAGS, usuario_id: 7, dias_resolvida: 7 });
+    return resposta({ ok: true, flags: FLAGS, usuario_id: "u7", dias_resolvida: 7 });
   });
 });
 afterEach(() => vi.restoreAllMocks());

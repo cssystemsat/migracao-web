@@ -2,13 +2,14 @@
 // docs/PLANO_MIGRACAO_REACT.md, 2026-12-16); o roteador monta com montarIlhaReact.
 
 // --- FLAGS — componentes de flag compartilhados (2026-12-05) ---
-// O QUADRO CRM → Flags e o DETALHE da flag (abrirOcorrenciaFlag) viraram
-// React (frontend/src/telas/flags/, 2026-12-16). Aqui ficam os componentes
-// que o quadro e o detalhe (por pontes no window), a Ficha e o Histórico
-// ainda usam: encerrar (abrirEncerrarFlag), nova flag (abrirNovaFlag),
-// retirar do quadro (flagsRetirarDoQuadro), churn e os rótulos.
+// O quadro CRM → Flags e TODOS os modais da flag (detalhe, encerrar, nova
+// flag) e o registro de churn viraram React (frontend/src/telas/flags/ e
+// telas/churn/, 2026-12-16), com as mesmas funções globais de antes
+// (registradas no main.tsx). Aqui ficam só os rótulos que a Ficha e o
+// Histórico usam, o retirar do quadro (flagsRetirarDoQuadro) e as pontes
+// de churn que os modais React chamam.
 // Colunas desde 2026-12-10 (espelham flags_sql.STATUS_ABERTA + "resolvida";
-// o select de status do modal usa esta lista, e a tela React tem a mesma em
+// aqui só alimentam FLAGS_STATUS_ROTULO, e a tela React tem a mesma lista em
 // frontend/src/telas/flags/dados.ts).
 const FLAGS_COLUNAS = [
   ["nova", "Nova Flag", "#f59e0b"],
@@ -94,42 +95,6 @@ const FLAG_EVENTO_TITULO = {
   anexo_removido: (e) => `Removeu o anexo ${e.para}`,
 };
 
-// --- Pessoas (acompanhantes da nova flag) ------------------------------------
-let flagUsuariosOpcoes = null;
-
-async function flagGarantirUsuarios() {
-  if (flagUsuariosOpcoes) return flagUsuariosOpcoes;
-  const data = await flagApi("/api/app-usuarios/opcoes");
-  flagUsuariosOpcoes = data.usuarios || [];
-  return flagUsuariosOpcoes;
-}
-
-function flagRenderUsuarios(container, selecionados) {
-  container.innerHTML = "";
-  const marcados = new Set(selecionados);
-  (flagUsuariosOpcoes || []).forEach((u) => {
-    const lbl = document.createElement("label");
-    lbl.className = "flag-usuario-opcao";
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.value = u.id;
-    cb.checked = marcados.has(u.id);
-    lbl.append(cb, document.createTextNode(` ${u.nome || "(sem nome)"}`));
-    container.appendChild(lbl);
-  });
-  if (!container.children.length) container.innerHTML = '<p class="flags-vazio">Nenhum usuário.</p>';
-}
-
-function flagUsuariosMarcados(container) {
-  return [...container.querySelectorAll("input[type=checkbox]:checked")].map((cb) => cb.value);
-}
-
-function flagMostrarErro(id, msg) {
-  const p = el(id);
-  p.textContent = msg || "";
-  p.classList.toggle("hidden", !msg);
-}
-
 // --- Encerrar flag e registrar churn ---------------------------------------------
 // Viraram React em 2026-12-16: window.abrirEncerrarFlag
 // (frontend/src/telas/flags/encerrar/) e window.abrirFormularioChurn
@@ -190,96 +155,6 @@ function aposChurnVindoDaFlag(clienteId) {
     fichaRecarregarAposChurn();
   }
 }
-
-// --- Componente: nova flag ----------------------------------------------------
-let flagNovaClienteFixo = null;
-let flagNovaAoCriar = null;
-let flagNovaClientesMapa = {};
-
-async function flagNovaCarregarClientes() {
-  const data = await flagApi("/api/clientes");
-  const lista = el("flag-nova-clientes");
-  lista.innerHTML = "";
-  flagNovaClientesMapa = {};
-  (data.clientes || []).filter((c) => !c.em_churn).forEach((c) => {
-    const rotulo = `${c.cliente} (${c.idcentral})`;
-    flagNovaClientesMapa[rotulo] = c;
-    const o = document.createElement("option");
-    o.value = rotulo;
-    lista.appendChild(o);
-  });
-}
-
-function flagNovaClienteEscolhido() {
-  return flagNovaClienteFixo || flagNovaClientesMapa[el("flag-nova-cliente").value.trim()] || null;
-}
-
-async function flagNovaSugerirAcompanhantes() {
-  const c = flagNovaClienteEscolhido();
-  if (!c) return;
-  try {
-    const data = await flagApi(`/api/clientes/${c.id}/flags/sugestao-acompanhantes`);
-    flagRenderUsuarios(el("flag-nova-acomp"), data.usuario_ids || []);
-  } catch (e) {
-    // Sem sugestão: a lista continua editável manualmente.
-  }
-}
-
-// `cliente` opcional ({id, cliente, idcentral}) — vindo da Ficha, o campo de
-// busca some e o cliente já fica escolhido.
-async function abrirNovaFlag({ cliente = null, aoCriar = null } = {}) {
-  flagNovaClienteFixo = cliente;
-  flagNovaAoCriar = aoCriar;
-  el("flag-nova-campo-cliente").classList.toggle("hidden", !!cliente);
-  el("flag-nova-titulo").textContent = cliente ? `Nova flag · ${cliente.cliente}` : "Nova flag";
-  el("flag-nova-cliente").value = "";
-  el("flag-nova-nivel").value = "yellow";
-  el("flag-nova-problema").value = "";
-  flagMostrarErro("flag-nova-erro", "");
-  try {
-    await Promise.all([flagGarantirUsuarios(), cliente ? null : flagNovaCarregarClientes()]);
-  } catch (e) {
-    flagMostrarErro("flag-nova-erro", e.message);
-  }
-  flagRenderUsuarios(el("flag-nova-acomp"), []);
-  el("overlay-flag-nova").classList.remove("hidden");
-  if (cliente) {
-    flagNovaSugerirAcompanhantes();
-    el("flag-nova-problema").focus();
-  } else {
-    el("flag-nova-cliente").focus();
-  }
-}
-
-function fecharNovaFlag() {
-  el("overlay-flag-nova").classList.add("hidden");
-}
-
-el("flag-nova-fechar").addEventListener("click", fecharNovaFlag);
-el("overlay-flag-nova").addEventListener("keydown", (e) => { if (e.key === "Escape") fecharNovaFlag(); });
-el("flag-nova-cliente").addEventListener("change", flagNovaSugerirAcompanhantes);
-el("form-flag-nova").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const c = flagNovaClienteEscolhido();
-  if (!c) return flagMostrarErro("flag-nova-erro", "Escolha o cliente na lista.");
-  const botao = el("flag-nova-salvar");
-  botao.disabled = true;
-  try {
-    const { flag } = await flagApi("/api/flags", "POST", {
-      cliente_id: c.id,
-      nivel: el("flag-nova-nivel").value,
-      problema: el("flag-nova-problema").value,
-      acompanhantes: flagUsuariosMarcados(el("flag-nova-acomp")),
-    });
-    fecharNovaFlag();
-    if (flagNovaAoCriar) flagNovaAoCriar(flag);
-  } catch (err) {
-    flagMostrarErro("flag-nova-erro", err.message);
-  } finally {
-    botao.disabled = false;
-  }
-});
-
 
 // --- CRM: lista de Clientes (todos os estágios) ---
 // O Dashboard CRM é React (frontend/src/telas/dashboard-crm/).

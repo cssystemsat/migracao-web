@@ -6,9 +6,9 @@ describe("dados do quadro de Flags", () => {
   it("filtra por busca (sem acento, nome ou IdCentral), fase, CSM, flag, persona e acompanho", () => {
     const lista = [
       flag({ id: 1 }, { nome: "São João" }),
-      flag({ id: 2, flag: "Red Flag", acompanhantes: [{ id: 7, nome: "Eu" }] }, { idcentral: "777", estagio: "", csm: "Ana", persona: "Dono" }),
+      flag({ id: 2, flag: "Red Flag", acompanhantes: [{ id: "u7", nome: "Eu" }] }, { idcentral: "777", estagio: "", csm: "Ana", persona: "Dono" }),
     ];
-    const ids = (f: Partial<typeof FILTROS_VAZIOS>) => filtrar(lista, { ...FILTROS_VAZIOS, ...f }, 7).map((x) => x.id);
+    const ids = (f: Partial<typeof FILTROS_VAZIOS>) => filtrar(lista, { ...FILTROS_VAZIOS, ...f }, "u7").map((x) => x.id);
     expect(ids({ busca: "sao" })).toEqual([1]);
     expect(ids({ busca: "777" })).toEqual([2]);
     expect(ids({ fase: "onboarding" })).toEqual([2]); // estágio vazio conta como onboarding

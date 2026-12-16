@@ -1394,9 +1394,13 @@ de variável (hover, selos).
   raiz própria no `<body>` (`abrirAvulso`, `src/ilhas.tsx`), então o de
   cima sempre fica por cima e o Esc fecha só ele. Pontes do JS antigo que
   esses modais chamam: `irParaAbaChurn`, `churnMarcarNoCache`,
-  `aposChurnVindoDaFlag`. Seguem no JS antigo: `abrirNovaFlag({aoCriar})`,
-  `desfazerChurn` e `flagsRetirarDoQuadro(flag)` (devolve true se
-  retirou). `Modal` foca o campo com `data-autofoco`, se houver. Enquanto
+  `aposChurnVindoDaFlag`. NOVA FLAG (`src/telas/flags/nova/`):
+  `window.abrirNovaFlag({cliente?, aoCriar?})`, cliente escolhido no
+  `Combobox` (clientes de `GET /api/clientes` fora os em churn) e
+  acompanhantes sugeridos marcados ao escolher. Lista de pessoas e cache
+  compartilhados em `src/telas/flags/pessoas.tsx`. Id de usuário é TEXTO
+  (hex do uuid), não número. Seguem no JS antigo só `desfazerChurn` e
+  `flagsRetirarDoQuadro(flag)` (devolve true se retirou). `Modal` foca o campo com `data-autofoco`, se houver. Enquanto
   montada, a tela registra `window.recarregarQuadroFlags`, que o
   `aposChurnVindoDaFlag` chama. Nomes dos filtros de responsável:
   `src/responsaveis.ts` (`buscarNomesResponsaveis`, compartilhado com a NPS).

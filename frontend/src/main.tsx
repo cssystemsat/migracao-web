@@ -15,6 +15,7 @@ import type { OpcoesModalTarefa } from "./tarefas/modais";
 import type { OpcoesPainelTarefas } from "./tarefas/PainelTarefas";
 import type { Tarefa } from "./tarefas/tipos";
 import type { OpcoesChurn } from "./telas/churn/ModalRegistrarChurn";
+import type { OpcoesNovaFlag } from "./telas/flags/nova/ModalNovaFlag";
 
 type MontarTela = (container: Element) => Promise<void>;
 
@@ -85,6 +86,11 @@ window.abrirOcorrenciaFlag = async (flagId, opcoes) => {
 window.abrirEncerrarFlag = async (flag, aoEncerrar) => {
   const { abrirEncerrarFlag } = await import("./telas/flags/encerrar/ModalEncerrar");
   abrirEncerrarFlag(flag, aoEncerrar);
+};
+// Nova flag: abrirNovaFlag({ cliente?, aoCriar? }).
+window.abrirNovaFlag = async (opcoes?: OpcoesNovaFlag) => {
+  const { abrirNovaFlag } = await import("./telas/flags/nova/ModalNovaFlag");
+  abrirNovaFlag(opcoes);
 };
 window.abrirFormularioChurn = async (clienteId, opcoes) => {
   const { abrirFormularioChurn } = await import("./telas/churn/ModalRegistrarChurn");

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { limparCacheUsuariosFlag, ModalFlag } from "./ModalFlag";
+import { limparCachePessoas } from "../pessoas";
+import { ModalFlag } from "./ModalFlag";
 import { abrirOcorrenciaFlag } from "./ponte";
 import type { FlagDetalhe } from "./tipos";
 
@@ -10,7 +11,7 @@ function detalhe(extra: Partial<FlagDetalhe> = {}): FlagDetalhe {
     aberta_por_nome: "Bia", aberta_em: "2026-12-01T12:00:00+00:00", data_aproximada: false, responsavel_nome: "Ana",
     encerrada_em: null, aberta: true, resolucao: null, desfecho: null, caminho: "yellow", retirada_quadro_em: null,
     dias_em_flag: 15, dias_no_status: 3,
-    acompanhantes: [{ id: 2, nome: "Caio" }],
+    acompanhantes: [{ id: "u2", nome: "Caio" }],
     eventos: [
       { id: 1, tipo: "abertura", de: null, para: "yellow", autor_nome: "Bia", data: "2026-12-01T12:00:00+00:00", texto: "Cliente reclamou" },
       { id: 2, tipo: "nota", de: null, para: null, autor_nome: "Ana", data: "2026-12-02T12:00:00+00:00", texto: "Retornei" },
@@ -34,13 +35,13 @@ function resposta(corpo: unknown) {
 beforeEach(() => {
   chamadas = [];
   atual = detalhe();
-  limparCacheUsuariosFlag();
+  limparCachePessoas();
   document.body.dataset.usuarioPerfil = "admin";
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const u = String(url);
     const metodo = init?.method || "GET";
     chamadas.push({ url: u, metodo, corpo: init?.body ? JSON.parse(String(init.body)) : undefined });
-    if (u === "/api/app-usuarios/opcoes") return resposta({ ok: true, usuarios: [{ id: 2, nome: "Caio" }, { id: 3, nome: "Duda" }] });
+    if (u === "/api/app-usuarios/opcoes") return resposta({ ok: true, usuarios: [{ id: "u2", nome: "Caio" }, { id: "u3", nome: "Duda" }] });
     if (u.endsWith("/nivel") && metodo === "PUT") atual = { ...atual, nivel: "red" };
     if (metodo === "PUT" && u.endsWith("/status")) return resposta({ ok: false, error: "Sem permissão." });
     return resposta({ ok: true, flag: atual });
@@ -101,7 +102,7 @@ describe("ModalFlag", () => {
     fireEvent.click(screen.getByLabelText("Duda"));
     fireEvent.click(screen.getByRole("button", { name: "Enviar notificação" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "Enviar notificação" })).toBeNull());
-    expect(naoGet()[0]).toMatchObject({ url: "/api/flags/5/notificar", corpo: { usuario_ids: [2, 3], mensagem: "Urgente" } });
+    expect(naoGet()[0]).toMatchObject({ url: "/api/flags/5/notificar", corpo: { usuario_ids: ["u2", "u3"], mensagem: "Urgente" } });
   });
 
   it("imagem abre no visualizador; Esc fecha só o visualizador", () => {
