@@ -2,16 +2,28 @@
         <div class="conteudo-header conteudo-header-com-acao">
           <div>
           </div>
-          <button type="button" class="btn-secondary kpi-btn-tv" id="dashboard-modo-tv" title="Indicadores em tela cheia, sem menus (Esc para sair)">
-            <span class="material-symbols-outlined" aria-hidden="true">tv</span>
-            Modo TV
+          <div class="kpi-acoes">
+            <button type="button" class="btn-secondary kpi-btn-tv kpi-btn-noturno" title="Alternar entre modo noturno e claro" aria-pressed="false">
+              <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+              <span class="kpi-btn-noturno-texto">Modo noturno</span>
+            </button>
+            <button type="button" class="btn-secondary kpi-btn-tv" id="dashboard-modo-tv" title="Indicadores em tela cheia, sem menus (Esc para sair)">
+              <span class="material-symbols-outlined" aria-hidden="true">tv</span>
+              Modo TV
+            </button>
+          </div>
+        </div>
+        <!-- Barra do Modo TV: só aparece nele, quando o mouse se mexe. -->
+        <div class="kpi-tv-barra">
+          <button type="button" class="kpi-tv-botao kpi-btn-noturno" title="Alternar entre modo noturno e claro" aria-pressed="false">
+            <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+            <span class="kpi-btn-noturno-texto">Modo noturno</span>
+          </button>
+          <button type="button" class="kpi-tv-botao" id="dashboard-modo-tv-sair" title="Sair do Modo TV (Esc)">
+            <span class="material-symbols-outlined" aria-hidden="true">close_fullscreen</span>
+            Sair do Modo TV
           </button>
         </div>
-        <!-- Botão pra sair do Modo TV: só aparece nele, quando o mouse se mexe. -->
-        <button type="button" class="kpi-tv-sair" id="dashboard-modo-tv-sair" title="Sair do Modo TV (Esc)">
-          <span class="material-symbols-outlined" aria-hidden="true">close_fullscreen</span>
-          Sair do Modo TV
-        </button>
         <!-- Indicadores (2026-12-16): cards montados por kpiCard (dashboard.js). -->
         <div id="dashboard-kpis" class="kpi-grid" aria-live="polite">
           <p class="placeholder">Carregando indicadores...</p>
