@@ -152,6 +152,7 @@
   font-weight: 700;
 }
 .modal-implantados { max-width: 608px; }
+.modal-implantados.modal-kpi-lista { max-width: min(1100px, 94vw); }
 .tabela-implantados-linha { cursor: pointer; }
 
 .lista-atrasados-motivo { font-size: 0.74rem; font-weight: 500; color: var(--azul-escuro); margin-left: 6px; }
@@ -429,6 +430,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+.kpi-grafico-plot { position: relative; min-width: 0; min-height: 0; height: 100%; }
 .kpi-grafico-area svg { display: block; width: 100%; height: 100%; min-height: 0; overflow: hidden; cursor: crosshair; }
 .kpi-linha {
   fill: none;
@@ -519,7 +521,14 @@
 #tela-dashboard .conteudo-header { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
 .kpi-btn-tv { display: inline-flex; align-items: center; gap: var(--btn-gap); }
 .kpi-btn-tv .material-symbols-outlined { font-size: var(--btn-icone); }
-.kpi-tv-sair { display: none; }
+.kpi-acoes { display: flex; align-items: center; gap: var(--esp-2); }
+.kpi-tv-barra { display: none; }
+
+/* Número e quadros que abrem a lista de clientes. */
+.kpi-clicavel { cursor: pointer; border-radius: var(--radius); transition: background 0.15s ease, box-shadow 0.15s ease; }
+.kpi-clicavel:hover { background: color-mix(in srgb, var(--cinza-500) 12%, transparent); }
+.kpi-clicavel:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.kpi-sub.kpi-clicavel:hover { background: var(--cinza-200); }
 
 body.modo-tv { overflow: hidden; }
 body.modo-tv #tela-dashboard {
@@ -534,13 +543,23 @@ body.modo-tv #tela-dashboard {
   background: var(--fundo-pagina);
   overflow: hidden;
 }
-body.modo-tv #tela-dashboard > :not(#dashboard-kpis):not(.kpi-tv-sair) { display: none !important; }
+body.modo-tv #tela-dashboard > :not(#dashboard-kpis):not(.kpi-tv-barra) { display: none !important; }
 body.modo-tv:not(.modo-tv-mouse) { cursor: none; }
-body.modo-tv .kpi-tv-sair {
+/* A lista de clientes abre por cima do Modo TV. */
+body.modo-tv #overlay-objetivo-clientes { z-index: 6000; }
+body.modo-tv .kpi-tv-barra {
   position: fixed;
   top: var(--esp-3);
   right: var(--esp-3);
   z-index: 5001;
+  display: flex;
+  gap: var(--esp-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+body.modo-tv.modo-tv-mouse .kpi-tv-barra { opacity: 1; pointer-events: auto; }
+.kpi-tv-botao {
   display: inline-flex;
   align-items: center;
   gap: var(--btn-gap);
@@ -553,13 +572,9 @@ body.modo-tv .kpi-tv-sair {
   font: inherit;
   font-size: var(--btn-fs);
   cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.2s ease;
 }
-body.modo-tv.modo-tv-mouse .kpi-tv-sair { opacity: 1; pointer-events: auto; }
-body.modo-tv .kpi-tv-sair .material-symbols-outlined { font-size: var(--btn-icone); }
-
+.kpi-tv-botao:hover { background: var(--cinza-100); }
+.kpi-tv-botao .material-symbols-outlined { font-size: var(--btn-icone); }
 body.modo-tv .kpi-grid {
   flex: 1;
   min-height: 0;

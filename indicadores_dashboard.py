@@ -19,7 +19,7 @@ import calendar
 import logging
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import false, func, select
 
 import clientes_sql
 import contatos_sql
@@ -28,7 +28,7 @@ import health_sql
 import migracoes_sql
 import objetivos_sql
 from db_sql import obter_sessao_leitura
-from models import Cliente, ClienteHealthRegistro, ContatoAtivo, Flag, MigracaoVeiculo
+from models import Cliente, ClienteHealthRegistro, ContatoAtivo, Flag, FlagEvento, MigracaoVeiculo
 
 log = logging.getLogger(__name__)
 
@@ -248,35 +248,142 @@ def card_health(hoje):
     )
 
 
-def card_red_flags(hoje):
+# --- Red flags (regras do João, 2026-12-16) ------------------------------------
+# Número = red flags abertas agora (clientes ativos). A linha só ganha ponto
+# quando o total de red flags MUDA (abriu, encerrou ou mudou de nível) — nada
+# de um ponto por dia repetindo o mesmo valor. Começa em INICIO_HISTORICO_FLAGS
+# (o "reset": antes disso não aparece). A % compara com o início do mês (ou
+# com o reset, no mês em que ele aconteceu). Tudo sai dos eventos das flags
+# (flag_eventos: abertura, mudou_nivel, encerramento), que guardam data e hora;
+# flag nunca é apagada, então dá pra voltar no tempo a partir do estado de agora.
+INICIO_HISTORICO_FLAGS = datetime(2026, 12, 16, 14, 45, tzinfo=contatos_sql.FUSO_BR)
+NIVEIS_FLAG = ("red", "yellow", "black")
+
+
+def _utc(momento):
+    return momento.replace(tzinfo=timezone.utc) if momento.tzinfo is None else momento
+
+
+def flags_abertas_em(abertas_agora, niveis_agora, eventos, momento):
+    """{flag_id: nível} das flags abertas em `momento`, voltando no tempo a
+    partir de agora: desfaz, do mais novo pro mais antigo, cada evento depois
+    de `momento`. abertas_agora = {flag_id: nível}; niveis_agora = {flag_id:
+    nível atual} de todas as flags; eventos = [(data, flag_id, tipo, de)]."""
+    estado = dict(abertas_agora)
+    nivel = dict(niveis_agora)
+    for data_, flag_id, tipo, de in sorted(eventos, key=lambda e: _utc(e[0]), reverse=True):
+        if _utc(data_) <= momento:
+            break
+        if tipo == "abertura":
+            estado.pop(flag_id, None)
+        elif tipo == "encerramento":
+            if flag_id in nivel:
+                estado[flag_id] = nivel[flag_id]
+        elif tipo == "mudou_nivel" and de:
+            nivel[flag_id] = de
+            if flag_id in estado:
+                estado[flag_id] = de
+    return estado
+
+
+def contar_niveis(estado):
+    contagem = {n: 0 for n in NIVEIS_FLAG}
+    for n in estado.values():
+        if n in contagem:
+            contagem[n] += 1
+    return contagem
+
+
+def _flags_lista(s, ids):
+    """Linhas da lista rápida (modal): cliente, aberta em, dias, responsável."""
+    if not ids:
+        return []
+    agora = datetime.now(timezone.utc)
+    linhas = s.execute(
+        select(Flag.id, Flag.aberta_em, Flag.responsavel_nome, Flag.status, Flag.problema,
+               Cliente.idcentral, Cliente.cliente)
+        .join(Cliente, Cliente.id == Flag.cliente_id).where(Flag.id.in_(list(ids)))).all()
+    itens = [{
+        "flag_id": fid, "idcentral": idc or "", "cliente": nome or "(sem nome)",
+        "aberta_em": data_local(aberta).isoformat() if aberta else "",
+        "dias": (agora - _utc(aberta)).days if aberta else None,
+        "responsavel": resp or "", "status": status or "", "problema": (problema or "")[:140],
+    } for fid, aberta, resp, status, problema, idc, nome in linhas]
+    itens.sort(key=lambda i: (-(i["dias"] or 0), i["cliente"].casefold()))
+    return itens
+
+
+def card_red_flags(hoje, agora=None):
+    agora = agora or datetime.now(timezone.utc)
     with obter_sessao_leitura() as s:
-        ativos = s.scalar(select(func.count()).select_from(Cliente).where(filtros_sql.cliente_ativo())) or 0
-        linhas = s.execute(select(Flag.nivel, Flag.aberta_em, Flag.encerrada_em)
-                           .where(filtros_sql.cliente_ativo(Flag.cliente_id))).all()
-    por_nivel = {"yellow": [], "red": [], "black": []}
-    for nivel, aberta, encerrada in linhas:
-        if nivel in por_nivel:
-            por_nivel[nivel].append((data_local(aberta), data_local(encerrada)))
-    antes = hoje - timedelta(days=COMPARAR_COM_DIAS)
-    red = abertos_no_dia(por_nivel["red"], hoje)
-    dias = [hoje - timedelta(days=i) for i in range(DIAS_SERIE_DIARIA, -1, -1)]
-    pct_base = pct(red, ativos)
-    return _card(
-        "red_flags", "Red flags", valor=red, unidade="red flags", melhor="menor",
+        flags = s.execute(select(Flag.id, Flag.nivel, Flag.encerrada_em)
+                          .where(filtros_sql.cliente_ativo(Flag.cliente_id))).all()
+        niveis_agora = {fid: nivel for fid, nivel, _ in flags}
+        abertas_agora = {fid: nivel for fid, nivel, enc in flags if enc is None}
+        inicio_mes = datetime(hoje.year, hoje.month, 1, tzinfo=contatos_sql.FUSO_BR)
+        base_momento = max(inicio_mes, INICIO_HISTORICO_FLAGS)
+        desde = min(base_momento, INICIO_HISTORICO_FLAGS)
+        eventos = s.execute(
+            select(FlagEvento.data, FlagEvento.flag_id, FlagEvento.tipo, FlagEvento.de, FlagEvento.para)
+            .where(FlagEvento.tipo.in_(("abertura", "encerramento", "mudou_nivel")),
+                   FlagEvento.flag_id.in_(list(niveis_agora)) if niveis_agora else false(),
+                   FlagEvento.data > desde)).all()
+        listas = {n: _flags_lista(s, [fid for fid, nv in abertas_agora.items() if nv == n]) for n in NIVEIS_FLAG}
+
+    eventos_rb = [(d, fid, tipo, de) for d, fid, tipo, de, _para in eventos]
+    atual = contar_niveis(abertas_agora)
+    base = contar_niveis(flags_abertas_em(abertas_agora, niveis_agora, eventos_rb, base_momento))
+    pontos = serie_red_flags(abertas_agora, niveis_agora, eventos, INICIO_HISTORICO_FLAGS)
+    fmt = lambda m: m.astimezone(contatos_sql.FUSO_BR).strftime("%d/%m/%Y %H:%M")  # noqa: E731
+    rotulo_base = "início do mês" if base_momento == inicio_mes else f"início do acompanhamento ({fmt(base_momento)})"
+
+    def _var(n):
+        return variacao_pct(atual[n], base[n])
+
+    card = _card(
+        "red_flags", "Red flags", valor=atual["red"], unidade="red flags", melhor="menor",
         meta={"valor": META_RED_FLAGS, "texto": f"<{META_RED_FLAGS}"},
-        anterior=abertos_no_dia(por_nivel["red"], antes),
-        complemento=f"{pct_base:g}% da base" if pct_base is not None else "",
-        serie=[{"rotulo": rotulo_dia(d), "valor": abertos_no_dia(por_nivel["red"], d)} for d in dias],
+        variacao=_var("red"),
+        serie=[{"rotulo": fmt(m), "valor": v} for m, v in pontos],
         subs=[
-            _sub("Yellow abertas", abertos_no_dia(por_nivel["yellow"], hoje), "",
-                 variacao_pct(abertos_no_dia(por_nivel["yellow"], hoje), abertos_no_dia(por_nivel["yellow"], antes)),
-                 "menor"),
-            _sub("Black abertas", abertos_no_dia(por_nivel["black"], hoje), "",
-                 variacao_pct(abertos_no_dia(por_nivel["black"], hoje), abertos_no_dia(por_nivel["black"], antes)),
-                 "menor"),
+            {**_sub("Yellow abertas", atual["yellow"], "", _var("yellow"), "menor"), "lista": "yellow"},
+            {**_sub("Black abertas", atual["black"], "", _var("black"), "menor"), "lista": "black"},
         ],
-        detalhe=f"Flags vermelhas abertas · {ativos} clientes ativos · últimos 90 dias",
+        detalhe=f"Clique no número ou nos quadros para ver os clientes · % comparada com o {rotulo_base}",
     )
+    card.update(forma="degraus", lista="red", listas=listas,
+                variacao_titulo=f"Comparado com o {rotulo_base} ({base['red']})")
+    return card
+
+
+def serie_red_flags(abertas_agora, niveis_agora, eventos, inicio):
+    """Pontos [(momento, red abertas)] desde `inicio`: o total no início e um
+    ponto a cada evento que mudou esse total. eventos = [(data, flag_id, tipo,
+    de, para)] — o "para" do mudou_nivel diz o nível novo."""
+    eventos_rb = [(d, fid, tipo, de) for d, fid, tipo, de, _para in eventos]
+    estado = flags_abertas_em(abertas_agora, niveis_agora, eventos_rb, inicio)
+    # Nível de cada flag no início: desfaz os mudou_nivel depois dele.
+    nivel = dict(niveis_agora)
+    for d, fid, tipo, de, _para in sorted(eventos, key=lambda e: _utc(e[0]), reverse=True):
+        if _utc(d) > inicio and tipo == "mudou_nivel" and de:
+            nivel[fid] = de
+    pontos = [(inicio, contar_niveis(estado)["red"])]
+    for d, fid, tipo, _de, para in sorted(eventos, key=lambda e: _utc(e[0])):
+        if _utc(d) <= inicio:
+            continue
+        if tipo == "abertura":
+            estado[fid] = para or nivel.get(fid, "")
+            nivel[fid] = estado[fid]
+        elif tipo == "encerramento":
+            estado.pop(fid, None)
+        elif tipo == "mudou_nivel" and para:
+            nivel[fid] = para
+            if fid in estado:
+                estado[fid] = para
+        total = contar_niveis(estado)["red"]
+        if total != pontos[-1][1]:
+            pontos.append((_utc(d), total))
+    return pontos
 
 
 def _veiculos_migrados_por_dia(desde):

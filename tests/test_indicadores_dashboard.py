@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import db_sql
 import indicadores_dashboard as ind
-from models import (Base, Cliente, ClienteChurn, ClienteHealthRegistro, ContatoAtivo, Flag, Migracao,
+from models import (Base, Cliente, ClienteChurn, ClienteHealthRegistro, ContatoAtivo, Flag, FlagEvento, Migracao,
                     MigracaoVeiculo, Usuario)
 from rotas.comum import _CACHE_API, _CACHE_API_LOCK
 
@@ -99,11 +99,12 @@ class IndicadoresBancoTest(unittest.TestCase):
         self.assertEqual(card["variacao"], 0.0)
         self.assertEqual(card["subs"][0]["valor"], 25.0)  # hoje
 
-    def test_red_flags_abertas_por_dia(self):
+    def test_red_flags_numero_listas_e_sem_mudanca_um_ponto_so(self):
         a, b, _, _, churn = self.ids
         utc = timezone.utc
         self._add(
-            Flag(cliente_id=a, nivel="red", problema="x", aberta_em=datetime(2026, 10, 1, 12, tzinfo=utc)),
+            Flag(cliente_id=a, nivel="red", problema="x", responsavel_nome="Bia",
+                 aberta_em=datetime(2026, 10, 1, 12, tzinfo=utc)),
             Flag(cliente_id=b, nivel="red", problema="x", aberta_em=datetime(2026, 11, 1, 12, tzinfo=utc),
                  encerrada_em=datetime(2026, 12, 10, 12, tzinfo=utc)),
             Flag(cliente_id=b, nivel="yellow", problema="x", aberta_em=datetime(2026, 12, 1, 12, tzinfo=utc)),
@@ -111,12 +112,55 @@ class IndicadoresBancoTest(unittest.TestCase):
         )
         card = ind.card_red_flags(HOJE)
         self.assertEqual(card["valor"], 1)
-        self.assertEqual(card["complemento"], "25% da base")
-        self.assertEqual(card["variacao"], -50.0)  # 16/11 tinha 2
         self.assertEqual(card["status"], "ok")
-        self.assertEqual(card["subs"][0]["valor"], 1)  # yellow
-        self.assertEqual(len(card["serie"]), 91)
+        self.assertEqual(card["complemento"], "")
+        # Nada mudou desde o início do acompanhamento: um ponto só e 0%.
+        self.assertEqual([p["valor"] for p in card["serie"]], [1])
+        self.assertEqual(card["variacao"], 0.0)
+        self.assertEqual(card["forma"], "degraus")
+        self.assertEqual([(s["valor"], s["lista"]) for s in card["subs"]], [(1, "yellow"), (0, "black")])
+        self.assertEqual([i["cliente"] for i in card["listas"]["red"]], ["C0"])
+        self.assertEqual(card["listas"]["red"][0]["responsavel"], "Bia")
+        self.assertEqual(card["listas"]["red"][0]["aberta_em"], "2026-10-01")
+        self.assertEqual(card["listas"]["black"], [])
 
+    def test_red_flags_serie_so_nas_mudancas_e_pct_contra_o_inicio(self):
+        a, b, c, d, _ = self.ids
+        utc = timezone.utc
+        inicio = datetime(2026, 12, 10, 12, tzinfo=utc)
+        antes = datetime(2026, 11, 1, 12, tzinfo=utc)
+        f1 = Flag(cliente_id=a, nivel="red", problema="x", aberta_em=antes)
+        f2 = Flag(cliente_id=b, nivel="red", problema="x", aberta_em=datetime(2026, 12, 12, 12, tzinfo=utc))
+        f3 = Flag(cliente_id=c, nivel="red", problema="x", aberta_em=antes, encerrada_em=datetime(2026, 12, 13, 12, tzinfo=utc))
+        f4 = Flag(cliente_id=c, nivel="yellow", problema="x", aberta_em=antes)  # era red até 14/12
+        f5 = Flag(cliente_id=d, nivel="yellow", problema="x", aberta_em=datetime(2026, 12, 15, 12, tzinfo=utc))
+        self._add(f1, f2, f3, f4, f5)
+        self._add(
+            FlagEvento(flag_id=f2.id, tipo="abertura", para="red", data=datetime(2026, 12, 12, 12, tzinfo=utc)),
+            FlagEvento(flag_id=f3.id, tipo="encerramento", data=datetime(2026, 12, 13, 12, tzinfo=utc)),
+            FlagEvento(flag_id=f4.id, tipo="mudou_nivel", de="red", para="yellow", data=datetime(2026, 12, 14, 12, tzinfo=utc)),
+            FlagEvento(flag_id=f5.id, tipo="abertura", para="yellow", data=datetime(2026, 12, 15, 12, tzinfo=utc)),
+            FlagEvento(flag_id=f1.id, tipo="nota", texto="não muda nada", data=datetime(2026, 12, 15, 13, tzinfo=utc)),
+        )
+        with patch.object(ind, "INICIO_HISTORICO_FLAGS", inicio):
+            card = ind.card_red_flags(HOJE)
+        # No início: f1, f3 e f4 red = 3. Abre f2 → 4; encerra f3 → 3; f4 vira yellow → 2.
+        # A abertura da yellow f5 não mexe nas red: não vira ponto.
+        self.assertEqual([p["valor"] for p in card["serie"]], [3, 4, 3, 2])
+        self.assertEqual(card["serie"][1]["rotulo"], "12/12/2026 09:00")
+        self.assertEqual(card["valor"], 2)
+        self.assertEqual(card["variacao"], round((2 - 3) / 3 * 100, 1))
+        yellow = card["subs"][0]
+        self.assertEqual((yellow["valor"], yellow["variacao"]), (2, None))  # começou com 0 yellow: sem base
+
+    def test_flags_abertas_em_volta_no_tempo(self):
+        utc = timezone.utc
+        eventos = [(datetime(2026, 12, 12, tzinfo=utc), 2, "abertura", ""),
+                   (datetime(2026, 12, 13, tzinfo=utc), 3, "encerramento", ""),
+                   (datetime(2026, 12, 14, tzinfo=utc), 1, "mudou_nivel", "black")]
+        estado = ind.flags_abertas_em({1: "red", 2: "red"}, {1: "red", 2: "red", 3: "yellow"}, eventos,
+                                      datetime(2026, 12, 11, tzinfo=utc))
+        self.assertEqual(estado, {1: "black", 3: "yellow"})
     def test_health_ignora_dia_incompleto(self):
         a, b, c, d, _ = self.ids
         regs = []

@@ -3572,3 +3572,23 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
   formulário de abertura (escolha da usuária).
 - **Deploy:** aplicar a `d5a9e3b7c1f2` em produção **antes** do código. O
   código novo sem a tabela quebra o `GET /api/flags/<id>`.
+
+## 2026-12-16 — Dashboard: indicadores, Modo TV e red flags por evento
+
+- Pedido do João: o topo do Dashboard vira seis cards no formato "número +
+  meta + evolução + mini-indicadores", com o que o sistema já tem
+  (`indicadores_dashboard.py`). Primeira versão; as regras de cada card vão
+  sendo explicadas por ele, um por vez.
+- **Red flags por evento, sem tabela nova:** a linha só muda quando entra ou
+  sai red flag. Em vez de gravar foto diária (repetiria valor) ou criar
+  tabela de histórico (migração), o histórico sai de `flag_eventos`
+  (abertura / mudou_nivel / encerramento, com data e hora): parte do estado
+  de agora e desfaz os eventos pra trás. Funciona porque flag nunca é
+  apagada. Reset pedido por ele em 16/12/2026 14:45
+  (`INICIO_HISTORICO_FLAGS`): antes disso não aparece, e a % (contra o início
+  do mês) usa o valor do reset no mês de dezembro/2026.
+- Lista rápida dos clientes no clique: vai junto na resposta da API (já em
+  cache de 5 min e invalidada por qualquer escrita), pra abrir sem nova
+  consulta.
+- Gráficos travados no quadro em qualquer zoom; Modo TV (camada fixa + tela
+  cheia do navegador) e Modo noturno usando o mesmo `aplicarTema` da topbar.

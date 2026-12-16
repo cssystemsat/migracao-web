@@ -11,6 +11,8 @@
         "A faixa colorida no topo do card fica verde quando a meta está batida e laranja quando não está.",
         "Embaixo de cada indicador há números de apoio, como veículos migrados hoje, no mês e no ano, ou o health score por fase.",
         "Botão Modo TV: mostra só os indicadores em tela cheia, sem os menus, e atualiza sozinho a cada 5 minutos. Para sair, aperte Esc ou mexa o mouse e clique em Sair do Modo TV.",
+        "Botão Modo noturno ao lado do Modo TV (e também dentro do Modo TV) para trocar entre tema escuro e claro.",
+        "Red flags: clique no número ou nos quadros Yellow e Black para ver na hora a lista de clientes com a flag aberta. O gráfico só muda quando uma red flag entra ou sai, e a % compara com o início do mês.",
         "No Controle de Migração, o filtro Responsável agora lista só quem está vinculado a alguma migração."
       ]
     },
