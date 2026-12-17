@@ -2,6 +2,19 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-17-crm-nps-flags",
+      "data": "2026-12-17",
+      "titulo": "CRM: NPS com Indicadores e Flags refeitas",
+      "itens": [
+        "A página NPS agora tem duas abas: Notas (a lista de avaliações, como antes) e Indicadores.",
+        "Indicadores mostra a distribuição entre promotores, passivos e detratores, a evolução mensal do NPS com a meta de 70, os clientes que mais avaliam, os de menor média (clique para ver as avaliações do cliente) e os que nunca avaliaram.",
+        "As faixas do NPS mudaram em todo o sistema: detrator de 0 a 5, passivo de 6 a 8 e promotor de 9 e 10.",
+        "O quadro de Flags, o detalhe da flag (com os anexos), as janelas Encerrar flag, Registrar churn e Nova flag foram refeitos por dentro. O uso continua o mesmo.",
+        "Em Nova flag, o cliente é escolhido numa busca por nome, e os acompanhantes já vêm sugeridos.",
+        "As abas ficaram em dois estilos: as da Ficha do cliente, como abas de navegador, e as do NPS e de Contatos, simples e sublinhadas, na cor do sistema."
+      ]
+    },
+    {
       "id": "2026-12-16-dashboard-indicadores",
       "data": "2026-12-16",
       "titulo": "Dashboard: novos indicadores com meta e evolução",
