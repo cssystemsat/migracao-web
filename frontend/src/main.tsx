@@ -144,6 +144,12 @@ window.montarTelaEquipe = async (container, usuarioId) => {
 };
 
 // Página Notificações (/notificacoes).
+// Transferir carteira (componente único; usado pelo JS antigo nas listas de
+// clientes da fase e pela CRM → Clientes): abrirTransferirCarteira(opcoes).
+window.abrirTransferirCarteira = (opcoes) => {
+  void import("./telas/configuracoes/usuarios/TransferirCarteira").then((m) => m.abrirTransferirCarteira(opcoes));
+};
+
 window.montarTelaNotificacoes = async (container) => {
   const { montarNotificacoes } = await import("./telas/notificacoes/Notificacoes.montar");
   montarNotificacoes(container);

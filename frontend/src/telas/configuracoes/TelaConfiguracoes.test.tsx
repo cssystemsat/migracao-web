@@ -35,10 +35,6 @@ describe("Configurações — início", () => {
     expect(window.irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "admin", sub2: undefined, sub3: undefined });
   });
 
-  it("painéis ainda antigos (Usuários, Templates) não desenham nada", () => {
-    const { container } = render(<TelaConfiguracoes painel="admin" pode={{}} />);
-    expect(container.innerHTML).toBe("");
-  });
 });
 
 describe("Contatos ativos e Health Score", () => {

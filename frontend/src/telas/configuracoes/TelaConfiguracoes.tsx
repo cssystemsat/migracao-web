@@ -6,13 +6,11 @@ import { ConfigHealth } from "./ConfigHealth";
 import { irParaConfig, type ConfigPode, type Painel } from "./dados";
 import { Integracoes } from "./integracoes/Integracoes";
 import { Templates } from "./templates/Templates";
+import { Usuarios } from "./usuarios/Usuarios";
 
 // Tela Configurações. O roteador (navegacao.js) monta de novo a cada
 // navegação dentro dela, com o painel, a área (sub2) e a aba (sub3) já
 // validados contra as permissões.
-//
-// Usuários (admin) ainda é do JS antigo (usuarios.js): nesse painel esta
-// tela não desenha nada e o roteador mostra o painel antigo.
 
 const svg = (filhos: ReactNode) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{filhos}</svg>
@@ -38,6 +36,7 @@ export function TelaConfiguracoes({ painel, sub2, sub3, pode = window.CONFIG_POD
   if (painel === "contatos") return <ConfigContatos />;
   if (painel === "health") return <ConfigHealth />;
   if (painel === "atualizacoes") return <Atualizacoes />;
+  if (painel === "admin") return <Usuarios />;
   if (painel !== "inicio") return null;
   return (
     <GradeAreaCards>

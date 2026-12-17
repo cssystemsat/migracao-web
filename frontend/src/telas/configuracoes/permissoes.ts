@@ -11,7 +11,6 @@ export type Permissoes = Record<string, string[]>;
 declare global {
   interface Window {
     PERMISSOES_CATALOGO?: Catalogo;
-    EQUIPE_REGRAS?: { areas?: string[] };
   }
 }
 
@@ -43,4 +42,4 @@ export function abasPadrao(cat = catalogo()) {
 
 export const plural = (n: number, singular: string, pluralTexto: string) => `${n} ${n === 1 ? singular : pluralTexto}`;
 
-export const areasDaEquipe = () => window.EQUIPE_REGRAS?.areas || [];
+export { areasUsuario as areasDaEquipe } from "./usuarios/regras";

@@ -178,6 +178,12 @@ function buscarNomesFiltroResponsaveis(tipo) {
   return nomesFiltroResponsaveisCache[tipo];
 }
 
+// Depois de Transferir carteira (React, usuarios/TransferirCarteira.tsx).
+function limparCacheResponsaveisFiltro() {
+  delete nomesFiltroResponsaveisCache.cs;
+  delete nomesFiltroResponsaveisCache.comercial;
+}
+
 async function popularFiltroResponsaveis(selectEl, tipo, valores, placeholder) {
   crmPopularSelectDistinto(selectEl, valores, placeholder); // já usável enquanto busca
   const nomes = await buscarNomesFiltroResponsaveis(tipo);

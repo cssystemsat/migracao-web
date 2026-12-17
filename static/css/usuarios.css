@@ -265,7 +265,14 @@
 /* Senha provisória (2026-12-01) */
 .minha-senha-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius); background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a; font-size: 0.85rem; line-height: 1.45; }
 .usuario-tag-senha-provisoria { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 0.7rem; font-weight: 600; }
-.modal-usuario #usuarios-lote-painel .form-credencial-botoes { flex-wrap: wrap; }
+/* Cadastro em massa (React desde 2026-12-17) */
+.usuarios-lote-nomes { width: 100%; }
+.usuarios-lote-opcoes { flex-wrap: wrap; margin-top: var(--esp-2); }
+.usuarios-lote-resultado { white-space: pre-line; }
+/* Modal de usuário: a barra lateral encosta na borda (sem o respiro do .modal-body). */
+.modal-body.usuario-modal-body { padding: 0; }
+.config-usuarios-botoes { display: flex; gap: var(--esp-2); margin-top: var(--esp-3); }
+#config-react-raiz .placeholder.erro { color: var(--vermelho); }
 .usuario-modal-corpo { display: grid; grid-template-columns: 180px 1fr; min-height: 480px; }
 .usuario-modal-nav {
   display: flex; flex-direction: column; gap: var(--esp-1);
@@ -340,8 +347,8 @@
 .usuario-senha-linha input { flex: 1; margin: 0; }
 .usuario-senha-linha button { width: auto; margin: 0; white-space: nowrap; }
 .usuario-ultimo-acesso { white-space: nowrap; color: var(--cinza-700); }
-.usuario-ultimo-acesso.online { color: #16a34a; font-weight: 600; }
-.usuario-ultimo-acesso.nunca { color: var(--cinza-500); font-style: italic; }
+.usuario-ultimo-acesso .online { color: #16a34a; font-weight: 600; }
+.usuario-ultimo-acesso .nunca { color: var(--cinza-500); font-style: italic; }
 tr.usuario-inativo td { opacity: 0.55; }
 tr.usuario-inativo td:nth-last-child(-n+2) { opacity: 1; }
 

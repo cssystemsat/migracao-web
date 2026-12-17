@@ -20,7 +20,6 @@ declare global {
   interface Window {
     irParaFicha?: (idcentral: string) => void;
     abrirModalNovoCliente?: (estagio: string) => void;
-    abrirTransferirCarteira?: (opcoes: { tipo: string; clienteIds: number[]; aoConcluir?: () => void }) => void;
     // Recarrega a lista mantendo filtros (o JS antigo chama depois de salvar
     // o modal de cliente: recarregarListaClientesTelaAtual).
     recarregarClientesCrm?: () => void;
