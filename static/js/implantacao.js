@@ -1139,6 +1139,9 @@ const objetivosImpedimentosAbertos = new Set();
 const objetivosImpedimentosCache = new Map();
 const RESPONSABILIDADE_ROTULOS = { cliente: "Cliente", systemsat: "Systemsat", terceiro: "Terceiro" };
 let objetivosTemplatesCache = null;
+// Ponte para Configurações → Templates (React): depois de mudar um template,
+// a Ficha busca a lista de novo.
+function limparCacheObjetivosTemplates() { objetivosTemplatesCache = null; }
 let objetivosTemplatesRequisicao = null;
 const overlayAdicionarObjetivo = el("overlay-objetivo-adicionar");
 const gridTemplatesAdicionarObjetivo = el("objetivo-adicionar-grid-templates");

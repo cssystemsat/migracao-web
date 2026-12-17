@@ -399,11 +399,14 @@ function resolverCaminho(caminho) {
 const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
 const CONFIG_INTEGRACOES_SUBABAS = ["urs", "bases-sem-cliente", "api", "radar"];
 const CONFIG_API_ABAS = ["documentacao", "chaves"];
+// Áreas de Templates (/configuracoes/templates/<área>).
+const CONFIG_TEMPLATES_SUBABAS = ["objetivos", "perfis-acesso"];
+let configTemplatesSubAtual = null;
 let configPainelAtual = "inicio";
 let configIntegracoesSubAtual = null;
 
 // Área dentro de um painel de Configurações (/configuracoes/<painel>/<área>):
-// Templates (CONFIG_TEMPLATES_SUBABAS, perfis-acesso.js) e Integrações
+// Templates (CONFIG_TEMPLATES_SUBABAS) e Integrações
 // (CONFIG_INTEGRACOES_SUBABAS, acima). Null = tela de escolha.
 function subAreaConfigValida(painel, sub2) {
   if (painel === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(sub2)) return sub2;
