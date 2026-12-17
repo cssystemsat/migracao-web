@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { AbasSimples, type Aba as OpcaoAba } from "../../componentes/Abas";
+import { EstadoVazio } from "../../componentes/EstadoVazio";
 import { DashboardNps } from "./DashboardNps";
 import { buscarNomesResponsaveis } from "../../responsaveis";
 import {
@@ -166,7 +167,7 @@ export function TelaNps() {
             <div className="nps-lista">
               {visiveis.length
                 ? visiveis.map((a) => <ItemNps key={a.wootric_id} a={a} />)
-                : <Vazio titulo={`Nenhuma avaliação ${ROTULO_VAZIO[filtro]}${PERIODOS[dias].titulo}`} />}
+                : <EstadoVazio titulo={`Nenhuma avaliação ${ROTULO_VAZIO[filtro]}${PERIODOS[dias].titulo}`} />}
             </div>
           )}
       </div>
@@ -238,17 +239,3 @@ function ItemNps({ a }: { a: Avaliacao }) {
   );
 }
 
-// Mesmo bloco vazio do resto do app (construirFichaHistoricoVazio,
-// static/js/ficha-historico.js).
-function Vazio({ titulo }: { titulo: string }) {
-  return (
-    <div className="ficha-historico-vazio">
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5"
-        strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-      <p className="ficha-historico-vazio-titulo">{titulo}</p>
-    </div>
-  );
-}

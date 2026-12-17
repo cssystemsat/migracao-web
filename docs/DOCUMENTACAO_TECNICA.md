@@ -769,9 +769,9 @@ aplicação.
     2026-12-17), os componentes de flag (modal da
     ocorrência, encerrar, nova flag, retirar do quadro; o quadro de Flags
     em si é React desde 2026-12-16), formulário de churn/cancelamento (usado também pela Ficha e pelo
-    "Virou churn"), página CRM → Churn e CRM → Projetos (lista, "escolher
-    cliente", modal "Novo projeto" e o clique do botão Projetos da
-    sidebar). Ficam fora: Flag na Ficha e a tag
+    "Virou churn"), o modal "Novo projeto" (Ficha e CRM → Projetos), a ponte
+    `abrirProjetoDoCrm` e o clique do botão Projetos da sidebar (a página
+    CRM → Projetos é React desde 2026-12-17). Ficam fora: Flag na Ficha e a tag
     "Cancelado em" (vão para o `ficha.js`), a aba Projetos da Ficha
     (`construirCardProjeto`, `requisicaoProjeto`), os dashboards de
     Implantação/Onboarding e a lista Onboarding/Ongoing.
@@ -1423,6 +1423,20 @@ de variável (hover, selos).
   no JS antigo: `abrirModalNovoCliente(estagio)` e
   `abrirTransferirCarteira({tipo, clienteIds, aoConcluir})`. Perfil vem de
   `body[data-usuario-perfil]` (admin = `adm`, padrão igual ao `nucleo.js`).
+  CRM → Projetos (`src/telas/projetos-crm/`, desde 17/12/2026): `dados.ts`
+  tem filtro, KPIs e a lista do "escolher cliente" (fase e responsável vêm
+  do `clientes-crm/dados.ts`); lê `GET /api/projetos`. Container
+  `#projetos-crm-raiz` dentro da `<section class="churn-panel">`. O cartão
+  (`CardProjeto.tsx`) repete as classes e o conteúdo do
+  `construirCardProjeto` (`ficha-abas.js`), que segue desenhando o cartão
+  da aba Projetos da Ficha: mudar um = mudar o outro. O "escolher cliente"
+  é React (`ModalEscolherCliente.tsx`, o HTML
+  `modais/escolher-cliente-projeto.html` saiu); depois dele, pontes do
+  `crm.js`: `abrirModalNovoProjeto(cliente, aoCriar)` (modal antigo, a
+  Ficha também usa) e `window.abrirProjetoDoCrm(projeto)` (marca
+  `fichaProjetoPendente` e abre a Ficha na aba Projetos). Estado vazio:
+  `src/componentes/EstadoVazio.tsx` (classes `.ficha-historico-vazio*`,
+  compartilhado com a NPS).
 - **Gráfico de rosca e linha de meta (2026-12-16):** `Rosca` (fatias com
   cor por variável CSS, legenda com contagem e %, classes
   `.grafico-rosca-*` em `crm.css`) e, em `LinhaMensal`, `referencia`

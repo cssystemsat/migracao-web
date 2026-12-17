@@ -1204,6 +1204,12 @@ cliente, com histórico permanente.
   "Sem movimentação há N dias". Clicar abre a Ficha na aba Projetos com
   o projeto aberto (não há detalhe duplicado no CRM). "+ Novo projeto"
   pede primeiro o cliente (mesmo padrão do "+ Adicionar migração").
+  Em React desde 17/12/2026, com o mesmo comportamento: filtros guardados
+  ao sair e voltar (até recarregar a página), e o "+ Novo projeto" some
+  para o perfil Visualização. O texto "há mais de N dias" do KPI Sem
+  movimentação, que antes só aparecia ao passar o mouse, virou o ícone ⓘ
+  ao lado do rótulo. A janela de escolher o cliente fecha pelo X (como os
+  outros modais React), não mais pelo botão "Fechar".
 
 ## Tarefas
 

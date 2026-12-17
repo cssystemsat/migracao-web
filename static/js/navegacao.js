@@ -806,7 +806,7 @@ function irParaTela(tela, opcoes) {
   }
   if (tela === "nps-crm") montarIlhaReact("Nps", "nps-raiz");
   if (tela === "flags-crm") montarIlhaReact("Flags", "tela-flags-crm");
-  if (tela === "projetos-crm") carregarProjetosCrm();
+  if (tela === "projetos-crm") montarIlhaReact("ProjetosCrm", "projetos-crm-raiz");
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") montarIlhaReact("Feed", "feed-raiz");
   if (tela === "equipe") carregarEquipe(opcoes.usuarioId);

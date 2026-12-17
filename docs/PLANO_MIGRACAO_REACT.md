@@ -574,4 +574,6 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [x] Fase 4: modal nova flag em React *(16/12; `telas/flags/nova/`)*
 - [x] Fase 4: CRM → Clientes em React *(17/12; `frontend/src/telas/clientes-crm/`;
       modal de novo cliente e de transferência seguem no JS antigo como pontes)*
-- [ ] Fase 4: CRM → Projetos em React
+- [x] Fase 4: CRM → Projetos em React *(17/12; `frontend/src/telas/projetos-crm/`;
+      o modal "Novo projeto" segue no `crm.js` porque a Ficha também usa).
+      Com isso, todas as páginas do CRM são React.*
