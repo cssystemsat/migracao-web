@@ -390,17 +390,29 @@ function resolverCaminho(caminho) {
   return { tela: TELA_POR_CAMINHO_RAIZ[caminho] || TELA_INICIAL };
 }
 
+// Painéis de Configurações navegáveis por URL (/configuracoes/<painel>);
+// "inicio" (cards) é o padrão, sem sufixo; "admin" é o painel de Usuários.
+// Áreas de Integrações (/configuracoes/integracoes/<área>) e abas da área API
+// (/configuracoes/integracoes/api/<aba>; a primeira é a padrão). Mesmas
+// listas do servidor (rotas/paginas.py). A tela é React; o painel/área atual
+// fica aqui para o "Voltar" da sidebar (destinoVoltar).
+const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
+const CONFIG_INTEGRACOES_SUBABAS = ["urs", "bases-sem-cliente", "api", "radar"];
+const CONFIG_API_ABAS = ["documentacao", "chaves"];
+let configPainelAtual = "inicio";
+let configIntegracoesSubAtual = null;
+
 // Área dentro de um painel de Configurações (/configuracoes/<painel>/<área>):
 // Templates (CONFIG_TEMPLATES_SUBABAS, perfis-acesso.js) e Integrações
-// (CONFIG_INTEGRACOES_SUBABAS, config-integracoes.js). Null = tela de escolha.
+// (CONFIG_INTEGRACOES_SUBABAS, acima). Null = tela de escolha.
 function subAreaConfigValida(painel, sub2) {
   if (painel === "templates" && CONFIG_TEMPLATES_SUBABAS.includes(sub2)) return sub2;
   if (painel === "integracoes" && CONFIG_INTEGRACOES_SUBABAS.includes(sub2)) return sub2;
   return null;
 }
 
-// Aba da área API de Integrações (documentacao | chaves, CONFIG_API_ABAS em
-// config-integracoes.js): sem aba ou aba inválida = a primeira. Null fora da
+// Aba da área API de Integrações (documentacao | chaves, CONFIG_API_ABAS
+// acima): sem aba ou aba inválida = a primeira. Null fora da
 // área API.
 function abaApiValida(painel, sub2, sub3) {
   if (painel !== "integracoes" || sub2 !== "api") return null;
@@ -700,7 +712,7 @@ function irParaTela(tela, opcoes) {
 
   if (tela !== "ficha") fecharPainelNotas();
   // Chave da API recém-criada não fica no DOM fora de Configurações.
-  if (tela !== "configuracoes") esconderChaveNovaApi();
+  if (tela !== "configuracoes" && telaNavAtual === "configuracoes") window.desmontarTelaConfiguracoes?.(el("config-react-raiz"));
   telaNavAtual = tela;
   ferramentasSubAtual = novoSub;
 

@@ -1083,110 +1083,28 @@ if (btnConfiguracoes) {
   });
 }
 
-// --- CONFIGURAÇÕES (admin) — sub-navegação local: Administração de Usuários / Integrações / Templates ---
-const sidebarConfig = el("sidebar-config");
-const configNavAdmin = el("config-nav-admin");
-const configNavIntegracoes = el("config-nav-integracoes");
-const configNavTemplates = el("config-nav-templates");
-const configPainelInicio = el("config-painel-inicio");
+// --- CONFIGURAÇÕES — painéis -----------------------------------------------
+// A tela é React desde 2026-12-17 (frontend/src/telas/configuracoes/): cards
+// de escolha, Integrações, Contatos ativos, Health Score e Últimas
+// atualizações. Usuários (painel "admin") e Templates ainda são daqui e do
+// perfis-acesso.js: nesses o React não desenha nada e o painel antigo aparece.
+// A sidebar de Configurações (config-nav-*) também é daqui.
+const CONFIG_NAV = ["admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
 const configPainelAdmin = el("config-painel-admin");
-const configPainelIntegracoes = el("config-painel-integracoes");
 const configPainelTemplates = el("config-painel-templates");
-const configNavContatos = el("config-nav-contatos");
-const configNavHealth = el("config-nav-health");
-const configPainelHealth = el("config-painel-health");
-const configPainelContatos = el("config-painel-contatos");
-const configNavAtualizacoes = el("config-nav-atualizacoes");
-const configPainelAtualizacoes = el("config-painel-atualizacoes");
-
-// Painéis de Configurações navegáveis por URL (/configuracoes/<sub>) — mesmo
-// padrão de prefixo usado por Ferramentas Auxiliares (ver FERRAMENTAS_SUBTELAS
-// e resolverCaminho). "inicio" (cards Usuários/Templates/Integrações) é o
-// padrão, sem sufixo na URL; "admin" é o painel de Usuários.
-const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
-let configPainelAtual = "inicio";
 
 function mostrarConfigPainel(painel, sub2 = null, sub3 = null) {
   configPainelAtual = painel;
-  configPainelInicio.classList.toggle("hidden", painel !== "inicio");
-  configNavAdmin.classList.toggle("ativo", painel === "admin");
-  configNavIntegracoes.classList.toggle("ativo", painel === "integracoes");
-  configNavTemplates.classList.toggle("ativo", painel === "templates");
+  configIntegracoesSubAtual = painel === "integracoes" ? sub2 : null;
+  CONFIG_NAV.forEach((p) => el(`config-nav-${p}`)?.classList.toggle("ativo", painel === p));
   configPainelAdmin.classList.toggle("hidden", painel !== "admin");
-  configPainelIntegracoes.classList.toggle("hidden", painel !== "integracoes");
   configPainelTemplates.classList.toggle("hidden", painel !== "templates");
-  configNavContatos.classList.toggle("ativo", painel === "contatos");
-  configPainelContatos.classList.toggle("hidden", painel !== "contatos");
-  if (painel === "contatos") carregarConfigContatos();
-  configNavHealth.classList.toggle("ativo", painel === "health");
-  configPainelHealth.classList.toggle("hidden", painel !== "health");
-  if (painel === "health") carregarConfigHealth();
-  configNavAtualizacoes.classList.toggle("ativo", painel === "atualizacoes");
-  configPainelAtualizacoes.classList.toggle("hidden", painel !== "atualizacoes");
-  if (painel === "atualizacoes") carregarAtualizacoes();
   if (painel === "admin") { resetFormUsuario(); mostrarErroUsuarios(""); carregarAppUsuarios(); }
   // Templates tem sub-abas (2026-12-09): objetivos | perfis-acesso.
   if (painel === "templates") mostrarSubTemplates(sub2);
-  // Integrações também tem tela de escolha + áreas (2026-12-09):
-  // urs | bases-sem-cliente | api (ver config-integracoes.js).
-  if (painel === "integracoes") mostrarSubIntegracoes(sub2, sub3);
-  else esconderChaveNovaApi();
+  quandoIlhasReactProntas(() => window.montarTelaConfiguracoes(el("config-react-raiz"), { painel, sub2, sub3 }));
 }
-if (configNavAdmin) {
-  configNavAdmin.addEventListener("click", () => irParaTela("configuracoes", { sub: "admin" }));
-  configNavIntegracoes.addEventListener("click", () => irParaTela("configuracoes", { sub: "integracoes" }));
-  configNavTemplates.addEventListener("click", () => irParaTela("configuracoes", { sub: "templates" }));
-  el("card-config-usuarios").addEventListener("click", () => irParaTela("configuracoes", { sub: "admin" }));
-  el("card-config-templates").addEventListener("click", () => irParaTela("configuracoes", { sub: "templates" }));
-  el("card-config-integracoes").addEventListener("click", () => irParaTela("configuracoes", { sub: "integracoes" }));
-  configNavContatos.addEventListener("click", () => irParaTela("configuracoes", { sub: "contatos" }));
-  el("card-config-contatos").addEventListener("click", () => irParaTela("configuracoes", { sub: "contatos" }));
-  configNavHealth.addEventListener("click", () => irParaTela("configuracoes", { sub: "health" }));
-  el("card-config-health").addEventListener("click", () => irParaTela("configuracoes", { sub: "health" }));
-  configNavAtualizacoes.addEventListener("click", () => irParaTela("configuracoes", { sub: "atualizacoes" }));
-  el("card-config-atualizacoes").addEventListener("click", () => irParaTela("configuracoes", { sub: "atualizacoes" }));
-}
-
-// Configurações > Últimas atualizações: lista de atualizacoes.json (GET /api/atualizacoes).
-async function carregarAtualizacoes() {
-  const lista = el("atualizacoes-lista");
-  const status = el("atualizacoes-status");
-  status.textContent = "Carregando…";
-  lista.innerHTML = "";
-  try {
-    const data = await parseJsonResponse(await fetch("/api/atualizacoes"));
-    if (!data.ok) throw new Error(data.error || "Falha ao carregar.");
-    status.textContent = data.atualizacoes.length ? "" : "Nenhuma atualização registrada.";
-    data.atualizacoes.forEach((a) => {
-      const item = document.createElement("li");
-      item.className = "atualizacao-item";
-      const topo = document.createElement("div");
-      topo.className = "atualizacao-topo";
-      const quando = document.createElement("time");
-      quando.className = "atualizacao-data";
-      quando.dateTime = a.data;
-      quando.textContent = formatarDataBRSimples(a.data) || a.data;
-      const titulo = document.createElement("h4");
-      titulo.className = "atualizacao-titulo";
-      titulo.textContent = a.titulo;
-      topo.append(quando, titulo);
-      item.appendChild(topo);
-      if (a.itens.length) {
-        const ul = document.createElement("ul");
-        ul.className = "atualizacao-itens";
-        a.itens.forEach((t) => {
-          const li = document.createElement("li");
-          li.textContent = t;
-          ul.appendChild(li);
-        });
-        item.appendChild(ul);
-      }
-      lista.appendChild(item);
-    });
-  } catch (e) {
-    status.textContent = e.message || "Falha ao carregar.";
-  }
-}
+CONFIG_NAV.forEach((p) => el(`config-nav-${p}`)?.addEventListener("click", () => irParaTela("configuracoes", { sub: p })));
 
 const formObjetivoTemplate = el("form-objetivo-template");
 const inputObjetivoTemplateNome = el("objetivo-template-nome");

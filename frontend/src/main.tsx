@@ -16,6 +16,7 @@ import type { OpcoesPainelTarefas } from "./tarefas/PainelTarefas";
 import type { Tarefa } from "./tarefas/tipos";
 import type { OpcoesChurn } from "./telas/churn/ModalRegistrarChurn";
 import type { OpcoesNovaFlag } from "./telas/flags/nova/ModalNovaFlag";
+import type { PropsConfiguracoes } from "./telas/configuracoes/TelaConfiguracoes";
 
 type MontarTela = (container: Element) => Promise<void>;
 
@@ -42,13 +43,14 @@ declare global {
     montarTelaFeed?: MontarTela;
     montarTelaEquipe?: (container: Element, usuarioId?: string) => Promise<void>;
     montarTelaNotificacoes?: MontarTela;
+    montarTelaConfiguracoes?: (container: Element, props: PropsConfiguracoes) => Promise<void>;
+    desmontarTelaConfiguracoes?: (container: Element) => Promise<void>;
     montarPainelContatos?: MontarTela;
     montarBotaoContato?: (container: Element, opcoes: OpcoesBotaoContato) => Promise<void>;
     montarPainelUrsQueda?: MontarTela;
     montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
     montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
     montarTagsRadar?: (container: Element, clienteId: number) => Promise<void>;
-    montarPainelRadar?: MontarTela;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
   }
@@ -147,6 +149,16 @@ window.montarTelaNotificacoes = async (container) => {
   montarNotificacoes(container);
 };
 
+// Configurações (painel, área e aba vêm do roteador, já validados).
+window.montarTelaConfiguracoes = async (container, props) => {
+  const { montarConfiguracoes } = await import("./telas/configuracoes/TelaConfiguracoes.montar");
+  montarConfiguracoes(container, props);
+};
+window.desmontarTelaConfiguracoes = async (container) => {
+  const { desmontarConfiguracoes } = await import("./telas/configuracoes/TelaConfiguracoes.montar");
+  desmontarConfiguracoes(container);
+};
+
 // Botão de contato no cabeçalho da Ficha (static/js/ficha.js) — o mesmo
 // componente das telas React.
 window.montarBotaoContato = async (container, opcoes) => {
@@ -202,11 +214,6 @@ window.montarTagsRadar = async (container, clienteId) => {
   montarTagsRadar(container, clienteId);
 };
 
-// Configurações → Integrações → Radar (static/js/config-integracoes.js).
-window.montarPainelRadar = async (container) => {
-  const { montarPainelRadar } = await import("./telas/radar/PainelRadar.montar");
-  montarPainelRadar(container);
-};
 
 // Histórico → Detalhado da Ficha: "Ver e comentar" numa ocorrência do Radar.
 window.abrirOcorrenciaRadar = async (clienteId, ocorrenciaId, aoMudar) => {
