@@ -577,3 +577,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [x] Fase 4: CRM → Projetos em React *(17/12; `frontend/src/telas/projetos-crm/`;
       o modal "Novo projeto" segue no `crm.js` porque a Ficha também usa).
       Com isso, todas as páginas do CRM são React.*
+- [x] Fase 4: Equipe e Notificações em React, com a @menção e a presença
+      *(17/12; `frontend/src/telas/equipe/`, `telas/notificacoes/`,
+      `src/mencao.tsx`, `src/presenca.ts`; o `equipe.js` foi apagado e o
+      item 2 da lista — Equipe, Feed e Notificações — está completo)*

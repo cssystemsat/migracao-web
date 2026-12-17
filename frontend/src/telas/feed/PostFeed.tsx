@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
-import { anexarMencao, idsMencionados, limparMencoes } from "../../mencao";
+import { idsMencionados, limparMencoes, MenuMencao } from "../../mencao";
 import { comentar, curtir, excluirComentario, excluirPost, listarComentarios } from "./api";
-import { Avatar, mensagem, NomeAutor, pintarPresenca, TextoComMencoes, useFeed } from "./comum";
+import { Avatar, mensagem, NomeAutor, TextoComMencoes, useFeed } from "./comum";
 import { formatarData, rotuloComentarios, tempoRelativo, TEXTO_MAX, type Comentario, type Post } from "./dados";
 
 // Pedido de destaque vindo de uma notificação (sininho): `n` muda a cada
@@ -143,8 +143,6 @@ function Comentarios({ post, versao, campo, onContagem }: {
     return () => { vivo = false; };
   }, [post.id, versao, recarga, mostrarErro]);
 
-  useEffect(() => { pintarPresenca(); }, [lista]);
-  useEffect(() => { anexarMencao(campo.current); }, [campo]);
 
   const enviar = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -205,6 +203,7 @@ function Comentarios({ post, versao, campo, onContagem }: {
         <div className="mention-campo feed-comentario-campo">
           <input ref={campo} type="text" className="feed-comentario-input" maxLength={TEXTO_MAX} aria-label="Escreva um comentário"
             placeholder="Escreva um comentário… (use @ pra marcar alguém)" />
+          <MenuMencao campo={campo} />
         </div>
         <button type="submit" className="feed-comentario-enviar" title="Enviar comentário" disabled={enviando}>
           <span className="material-symbols-outlined">send</span>

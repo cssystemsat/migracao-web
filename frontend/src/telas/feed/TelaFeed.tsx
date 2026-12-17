@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { buscarPost, carregarComFoto, carregarUsuarios, listarPosts } from "./api";
-import { FeedCtx, mensagem, pintarPresenca, type ContextoFeed } from "./comum";
+import { usePresenca } from "../../presenca";
+import { FeedCtx, mensagem, type ContextoFeed } from "./comum";
 import { Composer } from "./Composer";
 import { comSeparadores, PAGINA, type Post, type Usuario } from "./dados";
 import { PostFeed, type Foco } from "./PostFeed";
@@ -8,7 +9,7 @@ import { PostFeed, type Foco } from "./PostFeed";
 // Feed / Mural da equipe (React desde 2026-12-10; antes em static/js/equipe.js).
 // Sem atualização automática: a lista só recarrega ao abrir a tela ou no
 // botão Atualizar. `postParaFocar` vem de uma notificação do sininho
-// (feedIrParaPost no equipe.js).
+// (abrirNotificacao em telas/notificacoes/dados.ts).
 export type PostParaFocar = { postId: number; abrirComentarios: boolean };
 
 const lerBody = () => ({
@@ -92,8 +93,6 @@ export function TelaFeed({ postParaFocar = null }: { postParaFocar?: PostParaFoc
     return () => { vivo = false; };
   }, [postParaFocar]);
 
-  useEffect(() => { pintarPresenca(); }, [posts]);
-
   const carregarMais = async () => {
     const ultimo = postsRef.current[postsRef.current.length - 1];
     if (ocupado.current || !ultimo) return;
@@ -133,8 +132,7 @@ export function TelaFeed({ postParaFocar = null }: { postParaFocar?: PostParaFoc
             <h2 className="feed-canal-titulo">Mural da equipe</h2>
             <p className="feed-canal-desc">Avisos, alinhamentos e conversas do time</p>
           </div>
-          {/* Preenchido pelo presencaPintar (equipe.js): "N online". */}
-          <span id="feed-online" className="feed-online hidden" />
+          <ContadorOnline usuarios={usuarios} />
           <button type="button" className="feed-canal-atualizar" title="Buscar publicações novas" onClick={() => recarregar()}>
             <span className="material-symbols-outlined">refresh</span>
           </button>
@@ -162,5 +160,17 @@ export function TelaFeed({ postParaFocar = null }: { postParaFocar?: PostParaFoc
         ) : null}
       </div>
     </FeedCtx.Provider>
+  );
+}
+
+// "N online" no cabeçalho; os nomes aparecem ao passar o mouse.
+function ContadorOnline({ usuarios }: { usuarios: Usuario[] }) {
+  const online = usePresenca();
+  if (!online.size) return null;
+  const nomes = usuarios.filter((u) => online.has(u.id)).map((u) => u.nome);
+  return (
+    <span id="feed-online" className="feed-online" title={nomes.length ? `Online agora: ${nomes.join(", ")}` : undefined}>
+      {online.size} online
+    </span>
   );
 }

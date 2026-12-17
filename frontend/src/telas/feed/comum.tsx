@@ -1,16 +1,14 @@
 import { createContext, useContext, useState, type MouseEvent } from "react";
+import { usePresenca } from "../../presenca";
 import { corAvatar, iniciais, partesComMencoes, type Usuario } from "./dados";
 
-// Pontes para o lado antigo (static/js/equipe.js), listadas em "Telas React"
-// na DOCUMENTACAO_TECNICA.md. Ausentes em teste: a tela segue sem elas.
+// Ponte para o roteador antigo (static/js/navegacao.js), listada em "Telas
+// React" na DOCUMENTACAO_TECNICA.md. Ausente em teste: a tela segue sem ela.
 declare global {
   interface Window {
     irParaPerfilEquipe?: (usuarioId: string) => void;
-    presencaPintar?: () => void;
   }
 }
-
-export const pintarPresenca = () => window.presencaPintar?.();
 
 // Dados que todos os cards usam, carregados uma vez por abertura da tela.
 export type ContextoFeed = {
@@ -38,15 +36,16 @@ function abrirPerfil(ev: MouseEvent, usuarioId: string) {
 }
 
 // Iniciais coloridas; com foto, a foto cobre as iniciais (que voltam se a
-// imagem falhar). `presenca` liga a bolinha verde de online (presencaPintar).
+// imagem falhar). `presenca` liga a bolinha verde de online (usePresenca).
 export function Avatar({ nome, usuarioId, classe = "", presenca = false }: {
   nome: string; usuarioId?: string; classe?: string; presenca?: boolean;
 }) {
   const { comFoto } = useFeed();
   const [falhou, setFalhou] = useState(false);
+  const online = usePresenca();
   const foto = !!usuarioId && comFoto.has(usuarioId) && !falhou;
   return (
-    <div className={`feed-avatar${classe ? ` ${classe}` : ""}`} style={{ background: corAvatar(nome) }}
+    <div className={`feed-avatar${classe ? ` ${classe}` : ""}${presenca && usuarioId && online.has(usuarioId) ? " esta-online" : ""}`} style={{ background: corAvatar(nome) }}
       data-presenca-id={presenca && usuarioId ? usuarioId : undefined}>
       {iniciais(nome)}
       {foto ? (

@@ -609,7 +609,7 @@ def _feed_imagens_validas(data):
 def _feed_notificar_mencionados(data, entidade_id, origem_usuario_id, origem_usuario_nome):
     """`mencionados` vem do autocomplete do @ no Feed (lista de ids de
     usuário escolhidos ao digitar, não um parse do texto livre — ver
-    static/js/equipe.js, attachMentionAutocomplete). Ids inválidos ou repetidos
+    frontend/src/mencao.tsx, MenuMencao). Ids inválidos ou repetidos
     são só ignorados, nunca erro — a publicação não deve falhar por isso."""
     ids = data.get("mencionados") or []
     if not isinstance(ids, list):

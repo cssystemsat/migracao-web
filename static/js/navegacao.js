@@ -809,11 +809,12 @@ function irParaTela(tela, opcoes) {
   if (tela === "projetos-crm") montarIlhaReact("ProjetosCrm", "projetos-crm-raiz");
   if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
   if (tela === "feed") montarIlhaReact("Feed", "feed-raiz");
-  if (tela === "equipe") carregarEquipe(opcoes.usuarioId);
+  // Equipe (React): grade ou, com usuarioId, a página da pessoa.
+  if (tela === "equipe") quandoIlhasReactProntas(() => window.montarTelaEquipe(el("equipe-raiz"), opcoes.usuarioId));
   if (tela === "quadro-tarefas") quandoIlhasReactProntas(() => window.montarQuadroTarefas(el("tela-quadro-tarefas")));
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
   if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
-  if (tela === "notificacoes") carregarPaginaNotificacoes();
+  if (tela === "notificacoes") montarIlhaReact("Notificacoes", "notificacoes-raiz");
   if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config, novoSub3Config);
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
 }
@@ -923,6 +924,15 @@ NAV_BOTOES["churn-crm"]?.addEventListener("click", () => irParaTela("churn-crm")
 NAV_BOTOES["contatos-crm"]?.addEventListener("click", () => irParaTela("contatos-crm"));
 NAV_BOTOES["nps-crm"]?.addEventListener("click", () => irParaTela("nps-crm"));
 NAV_BOTOES["flags-crm"]?.addEventListener("click", () => irParaTela("flags-crm"));
+NAV_BOTOES.feed?.addEventListener("click", () => irParaTela("feed"));
+NAV_BOTOES.equipe?.addEventListener("click", () => irParaTela("equipe"));
+NAV_BOTOES["quadro-tarefas"]?.addEventListener("click", () => irParaTela("quadro-tarefas"));
+
+// Página de uma pessoa da Equipe (/equipe/<id>). Ponte usada pelo Feed e pela
+// Equipe (React).
+function irParaPerfilEquipe(usuarioId) {
+  if (usuarioId) irParaTela("equipe", { usuarioId });
+}
 
 // Abre uma tela do app a partir de um caminho ("/cliente/123/churn",
 // "/crm/flags"...) — usado pelas telas React (ex.: ações da fila do Meu

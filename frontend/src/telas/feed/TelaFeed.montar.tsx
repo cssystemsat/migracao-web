@@ -4,7 +4,8 @@ import { TelaFeed, type PostParaFocar } from "./TelaFeed";
 // Chamado pelo roteador (static/js/navegacao.js) toda vez que a tela abre:
 // `key` novo recarrega tudo, como a tela antiga fazia. A publicação a
 // destacar (clique numa notificação) vem de window.feedPostParaFocar,
-// gravada pelo feedIrParaPost do equipe.js, e é consumida aqui.
+// gravada pelo clique na notificação (telas/notificacoes/dados.ts) e
+// consumida aqui.
 declare global {
   interface Window {
     feedPostParaFocar?: PostParaFocar | null;

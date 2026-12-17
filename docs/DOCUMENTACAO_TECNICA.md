@@ -443,8 +443,8 @@
   repetir legitimamente pra mesma entidade; só os tipos de job periódico
   precisam de dedup, feito em código (ver docstring de `models.Notificacao`).
 
-  @ menção no Feed usa autocomplete no frontend (`attachMentionAutocomplete`
-  em `js/equipe.js`, reaproveita `/api/app-usuarios/opcoes`) — a publicação manda
+  @ menção no Feed usa autocomplete no frontend (`MenuMencao` em
+  `frontend/src/mencao.tsx`, reaproveita `/api/app-usuarios/opcoes`) — a publicação manda
   os ids escolhidos em `mencionados`, backend só valida que cada id existe
   (`_feed_notificar_mencionados`). Na exibição, o `@nome` vira link
   pra `/equipe/<id>` reconhecendo o texto contra a mesma lista de
@@ -760,9 +760,11 @@ aplicação.
     Migração, CRM, Ongoing, Churn, NPS, Flags) e o `popstate`
     (Voltar/Avançar do navegador) e o toggle `.menu-cabecalho` (sem uso
     hoje, ver histórico). Botões de uma área só
-    ficam no arquivo da área (Projetos no `crm.js`, Equipe e Quadro de
-    tarefas no `equipe.js`; o conteúdo do Quadro é React, montado pelo
-    roteador com `window.montarQuadroTarefas`). As telas e o início do app usam esses nomes
+    ficam no arquivo da área (Projetos no `crm.js`). Feed, Equipe e Quadro
+    de tarefas ficam aqui desde que o `equipe.js` foi apagado (2026-12-17),
+    junto com a ponte `irParaPerfilEquipe(id)` usada pelo Feed e pela Equipe
+    (React); o conteúdo do Quadro é React, montado pelo roteador com
+    `window.montarQuadroTarefas`). As telas e o início do app usam esses nomes
     no carregamento, por isso este arquivo vem antes delas.
   - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
     estado), as pontes da CRM → Clientes (a tabela é React desde
@@ -796,15 +798,12 @@ aplicação.
     cliente em migração, sincronização com SSX e verificação de
     comunicação, busca/filtro por status dos veículos e o modal "+
     Adicionar migração".
-  - `static/js/equipe.js` — autocomplete de @menção, pontes do Feed,
-    Equipe (lista e perfil; o bloco de tarefas do perfil monta o painel
-    React) e Presença (heartbeat e bolinha de online). Tarefas saíram daqui
-    (2026-12-10): ver "Módulo de tarefas" na seção do frontend React. A
-    tela do Feed também saiu (2026-12-10): ver "Feed / Mural da equipe" na
-    mesma seção.
+  - `static/js/equipe.js` — **apagado em 2026-12-17**: @menção, Presença,
+    Equipe e as pontes do Feed foram para o React (ver "Equipe,
+    Notificações, @menção e presença" na seção do frontend React).
   - `static/js/usuarios.js` — usuários da ferramenta (lista, edição,
     carteira e supervisão, transferir carteira, cadastro em massa), menu
-    da engrenagem, sininho e página Notificações, Configurações
+    da engrenagem, Configurações
     (Administração de Usuários, Integrações, Templates de objetivos),
     Minha senha, Minha Conta (o painel de tarefas é React) e ajuste da
     foto de perfil. A partida do app usa `configPainelAtual` daqui (via
@@ -860,7 +859,7 @@ aplicação.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
-    `js/implantacao.js`, `js/migracao.js`, `js/equipe.js`,
+    `js/implantacao.js`, `js/migracao.js`,
     `js/usuarios.js`, `js/quebra-string.js`,
     `js/quebra-string-suntech.js`, os 8 de `js/conversores/`,
     `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
@@ -1543,9 +1542,9 @@ de variável (hover, selos).
     `comentarios_qtd` por tarefa numa consulta agregada
     (`contar_por_tarefa`). Front: `TarefaComentarios.tsx` no fim do
     `TarefaDetalhesModal` (Modal com `focarCampo={false}`), textarea não
-    controlado com `window.attachMentionAutocomplete(campo, {carregarUsuarios,
-    dica})` do `equipe.js` (opções novas; sem opções = Feed) e
-    `mentionColetarIds`/`mentionLimparCampo`. `buscarTarefa(id)` procura
+    controlado com `<MenuMencao campo carregarUsuarios dica>` de
+    `src/mencao.tsx` (sem opções = todos, como no Feed) e
+    `idsMencionados`/`limparMencoes`. `buscarTarefa(id)` procura
     também nas públicas.
   - **Evento `tarefas:mudou`** (`window`): toda mudança dispara
     (`avisarTarefasMudou`); `useTarefas` (painéis, Central, Quadro, Visão
@@ -1580,19 +1579,46 @@ de variável (hover, selos).
   `comum.tsx` contexto, Avatar e TextoComMencoes, `PostFeed.tsx` o card com
   curtidas e comentários e `Composer.tsx` a caixa de publicar (textarea não
   controlado, por causa do autocomplete). Pontes:
-  - **antigo → React:** `feedIrParaPost(postId, abrirComentarios)` (no
-    `equipe.js`, chamado pela notificação) grava
+  - **notificação → Feed:** o clique numa notificação de post
+    (`abrirAlvo` em `src/telas/notificacoes/dados.ts`) grava
     `window.feedPostParaFocar` e abre a tela; o `TelaFeed.montar.tsx` lê e
     limpa. Post fora da lista vem de `GET /api/feed/<id>` e entra no topo.
-  - **React → antigo:** `irParaPerfilEquipe(id)` (autor e @menção),
-    `presencaPintar()` (depois de cada render; pinta `[data-presenca-id]` e
-    o `#feed-online`), `mentionCarregarUsuarios()` (mesmo cache do
-    autocomplete e do contador online) e a @menção por
-    `src/mencao.ts` (`anexarMencao`, uma vez por elemento por causa do
-    StrictMode; `idsMencionados`, `limparMencoes`), que os comentários de
-    tarefa também usam.
-  - Ficaram no `equipe.js`: `feedIniciais` (Equipe) e `feedFormatarData`
-    (Usuários).
+  - **React → antigo:** só `irParaPerfilEquipe(id)` (autor e @menção, no
+    `navegacao.js`). Presença (`usePresenca`, contador "N online") e
+    @menção (`MenuMencao`, mesmo cache de usuários) vêm de módulos React
+    (2026-12-17).
+- **Equipe, Notificações, @menção e presença (2026-12-17):** saíram do
+  `equipe.js` (apagado) e do `usuarios.js` sem mudar comportamento, rotas
+  nem classes CSS.
+  - `src/presenca.ts`: heartbeat `/api/presenca` a cada 60s com a aba
+    visível (401 manda para `/login-app`), store com `useSyncExternalStore`;
+    `usePresenca()` devolve o Set de ids online e o avatar põe
+    `esta-online` no elemento com `data-presenca-id`. Iniciado pelo
+    `main.tsx` em toda página (import dinâmico). Ponte
+    `window.presencaEstaOnline(id)` para a tabela de Usuários.
+  - `src/mencao.tsx`: `<MenuMencao campo={ref} carregarUsuarios? dica?>`
+    dentro do `.mention-campo`. O campo continua não controlado; o menu
+    ouve `input`/`keydown`/`blur` no próprio elemento (antes do
+    `onKeyDown` do React: Enter/Tab escolhe sem enviar o formulário, Esc
+    fecha só o menu). Mapa "@Nome " → id por campo (`idsMencionados`
+    re-varre o texto no envio; `limparMencoes`). Cache de
+    `/api/app-usuarios/opcoes` compartilhado com o Feed; ponte
+    `window.limparCacheMencao()` chamada pelo `usuarios.js` ao salvar
+    usuário.
+  - `src/telas/notificacoes/`: `estado.ts` (store do sininho: total de não
+    lidas + 10 recentes, polling de 60s, `abrirNotificacao` marca como lida
+    e navega, `lerTodas`), `dados.ts` (rotas, `rotuloDia`,
+    `agruparPorDia`, `abrirAlvo` com o destino por `entidade_tipo`),
+    `ItemNotificacao`, `Sininho` (montado pelo `main.tsx` em
+    `#notif-menu-raiz` da topbar) e `TelaNotificacoes` (`#notificacoes-raiz`,
+    `montarIlhaReact("Notificacoes", …)`; cache por filtro guardado no
+    módulo e `seq` contra resposta atrasada, como antes). A página atualiza
+    o contador do sininho ao carregar.
+  - `src/telas/equipe/`: `dados.ts` (setores na ordem fixa, aniversário,
+    WhatsApp, subtítulo da carteira) e `TelaEquipe` (grade ou página da
+    pessoa). O roteador chama `window.montarTelaEquipe(el("equipe-raiz"),
+    usuarioId)` a cada abertura; a página põe o nome no `#topbar-titulo` e
+    usa o `PainelTarefas` (modo `equipe`) direto, sem ponte.
 - **Pontes do Radar (2026-12-14):** `window.montarTagsRadar(container,
   clienteId)` (cabeçalho da Ficha, `ficha.js`) e
   `window.montarPainelRadar(container)` (Configurações → Integrações →

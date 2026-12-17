@@ -1626,6 +1626,8 @@ específico. Publicação e comentário podem marcar outro usuário com `@`
 
 ## Notificações (sininho)
 
+Sininho e página são React desde 2026-12-17, com o mesmo comportamento.
+
 Sem pop-up/toast — só um contador de não lidas no sininho da topbar. O
 painel do sininho mostra só as 10 mais recentes, numa lista de altura fixa
 com rolagem. Embaixo fica sempre visível o "Ver todas as notificações", que
@@ -1664,6 +1666,9 @@ existe mais (ou não está mais com você), aparece "Essa tarefa não existe
 mais ou não está com você." e a Central de tarefas abre.
 
 ## Equipe → Pessoas (página de cada funcionário)
+
+Tela em React desde 2026-12-17, com o mesmo comportamento (inclusive a
+bolinha de online e a @menção, que também viraram React).
 
 Grupo "Equipe" do menu lateral, página "Pessoas" (`/equipe`): grade com todos os usuários (foto ou
 iniciais, nome, cargo e área/subárea), com busca por nome, área, subárea

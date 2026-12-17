@@ -1,6 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Post } from "./dados";
+import { limparCacheMencao } from "../../mencao";
+import { definirOnlineParaTeste } from "../../presenca";
 import { TelaFeed } from "./TelaFeed";
 
 function json(corpo: unknown, status = 200) {
@@ -38,10 +40,21 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.irParaPerfilEquipe;
-  delete window.presencaPintar;
+  limparCacheMencao();
+  definirOnlineParaTeste([]);
 });
 
 describe("TelaFeed", () => {
+  it("presença: contador N online com os nomes e bolinha no avatar do autor", async () => {
+    simular([post(1)]);
+    render(<TelaFeed />);
+    expect(await screen.findByText("Post 1")).toBeTruthy();
+    expect(screen.queryByText(/online$/)).toBeNull();
+    act(() => definirOnlineParaTeste(["u1", "u2"]));
+    expect(screen.getByText("2 online")).toHaveAttribute("title", "Online agora: Ana Lima, Bruno");
+    expect(document.querySelector('[data-presenca-id="u1"]')).toHaveClass("esta-online");
+  });
+
   it("lista os posts com separador de dia e @menção como link", async () => {
     simular([post(2, { texto: "Oi @Bruno, veja isso" }), post(1)]);
     render(<TelaFeed />);

@@ -5,6 +5,7 @@ import { abrirDetalhesTarefa } from "./acoes";
 import { EVENTO_TAREFAS_MUDOU } from "./api";
 import { limparPilha } from "./modais";
 import { ModaisTarefas } from "./ModaisTarefas";
+import { limparCacheMencao } from "../mencao";
 import { DICA_MENCAO_PRIVADA, mencionaveisDaTarefa } from "./TarefaComentarios";
 import type { ComentarioTarefa } from "./tipos";
 
@@ -35,9 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => limparPilha());
   vi.unstubAllGlobals();
-  delete window.attachMentionAutocomplete;
-  delete window.mentionColetarIds;
-  delete window.mentionLimparCampo;
+  limparCacheMencao();
 });
 
 const abrir = async (t = tarefaFalsa()) => {
@@ -62,25 +61,28 @@ describe("Comentários da tarefa", () => {
   it("comenta com as menções coletadas, limpa o campo e avisa tarefas:mudou", async () => {
     rotas["GET /api/tarefas/1/comentarios"] = () => ({ ok: true, comentarios: [] });
     rotas["POST /api/tarefas/1/comentarios"] = (corpo) => ({ ok: true, comentario: comentario({ id: 9, texto: (corpo as { texto: string }).texto, autor_id: "u1", autor_nome: "Ana Souza", pode_editar: true, pode_excluir: true }) });
-    window.attachMentionAutocomplete = vi.fn();
-    window.mentionColetarIds = vi.fn(() => ["u2"]);
-    window.mentionLimparCampo = vi.fn();
+    rotas["GET /api/app-usuarios/opcoes"] = () => ({ ok: true, usuarios: [{ id: "u1", nome: "Ana Souza" }, { id: "u2", nome: "Bruno Lima" }] });
     const evento = vi.fn();
     window.addEventListener(EVENTO_TAREFAS_MUDOU, evento);
     const bloco = await abrir();
     expect(await within(bloco).findByText("Nenhum comentário ainda.")).toBeTruthy();
-    expect(window.attachMentionAutocomplete).toHaveBeenCalledOnce();
 
     const campo = within(bloco).getByRole("textbox", { name: "Novo comentário" }) as HTMLTextAreaElement;
     const botao = within(bloco).getByRole("button", { name: "Comentar" });
     expect(botao).toBeDisabled();
+    // "@Bru" abre o menu (sem eu mesma); escolher insere o nome completo.
+    fireEvent.input(campo, { target: { value: "  @Bru" } });
+    const opcao = await within(bloco).findByRole("button", { name: "Bruno Lima" });
+    expect(within(bloco).queryByRole("button", { name: "Ana Souza" })).toBeNull();
+    fireEvent.mouseDown(opcao);
+    expect(campo.value).toBe("  @Bruno Lima ");
+    expect(within(bloco).queryByRole("button", { name: "Bruno Lima" })).toBeNull();
     fireEvent.input(campo, { target: { value: "  @Bruno Lima pode ver?  " } });
     fireEvent.click(botao);
     expect(await within(bloco).findByText("@Bruno Lima pode ver?")).toBeTruthy();
     expect(chamadas.find((c) => c.chave === "POST /api/tarefas/1/comentarios")?.corpo)
       .toEqual({ texto: "@Bruno Lima pode ver?", mencionados: ["u2"] });
     expect(campo.value).toBe("");
-    expect(window.mentionLimparCampo).toHaveBeenCalledWith(campo);
     expect(evento).toHaveBeenCalledOnce();
     window.removeEventListener(EVENTO_TAREFAS_MUDOU, evento);
   });
@@ -113,13 +115,16 @@ describe("Comentários da tarefa", () => {
 
   it("tarefa privada: @ só com quem criou e o responsável, com a dica", async () => {
     rotas["GET /api/tarefas/1/comentarios"] = () => ({ ok: true, comentarios: [] });
-    window.attachMentionAutocomplete = vi.fn();
-    await abrir(tarefaFalsa({ publica: false }));
-    await waitFor(() => expect(window.attachMentionAutocomplete).toHaveBeenCalled());
-    const opcoes = vi.mocked(window.attachMentionAutocomplete!).mock.calls[0][1]!;
-    expect(opcoes.dica).toBe(DICA_MENCAO_PRIVADA);
+    const bloco = await abrir(tarefaFalsa({ publica: false }));
+    const campo = within(bloco).getByRole("textbox", { name: "Novo comentário" });
+    fireEvent.input(campo, { target: { value: "@" } });
     // Eu (u1) sou a responsável: sobra quem criou.
-    expect(await opcoes.carregarUsuarios!()).toEqual([{ id: "u2", nome: "Bruno Lima" }]);
+    expect(await within(bloco).findByRole("button", { name: "Bruno Lima" })).toBeTruthy();
+    expect(within(bloco).getByText(DICA_MENCAO_PRIVADA)).toBeTruthy();
+    // Esc fecha só o menu, não o modal.
+    fireEvent.keyDown(campo, { key: "Escape" });
+    await waitFor(() => expect(within(bloco).queryByText(DICA_MENCAO_PRIVADA)).toBeNull());
+    expect(screen.getByRole("dialog", { name: "Ligar para o cliente" })).toBeInTheDocument();
   });
 
   it("tarefa pública: @ com todos menos eu, sem dica", async () => {

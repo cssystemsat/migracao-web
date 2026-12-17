@@ -21,20 +21,9 @@
       <button type="button" class="topbar-icone-btn" id="topbar-tema-toggle" title="Alternar tema escuro" aria-label="Alternar tema escuro">
         <span class="material-symbols-outlined" id="topbar-tema-icone">dark_mode</span>
       </button>
-      <div class="notif-menu">
-        <button type="button" class="topbar-icone-btn" id="topbar-notificacoes" title="Notificações" aria-label="Notificações">
-          <span class="material-symbols-outlined">notifications</span>
-          <span id="notif-badge" class="notif-badge hidden">0</span>
-        </button>
-        <div id="notif-dropdown" class="app-menu-dropdown notif-dropdown hidden">
-          <div class="notif-dropdown-topo">
-            <span>Notificações</span>
-            <button type="button" id="notif-ler-todas" class="notif-ler-todas">Marcar todas como lidas</button>
-          </div>
-          <div id="notif-lista" class="notif-lista"></div>
-          <button type="button" id="notif-ver-todas" class="notif-ver-todas">Ver todas as notificações</button>
-        </div>
-      </div>
+      <!-- Sininho de notificações (React, frontend/src/telas/notificacoes/Sininho.tsx),
+           montado pelo main.tsx ao carregar a página. -->
+      <div id="notif-menu-raiz"></div>
       <span class="topbar-divisor"></span>
       <div class="app-usuario-menu">
         <button type="button" id="btn-app-menu" class="topbar-usuario-btn" title="Perfil e configurações">

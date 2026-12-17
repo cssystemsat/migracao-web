@@ -3616,3 +3616,23 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
   consulta.
 - Gráficos travados no quadro em qualquer zoom; Modo TV (camada fixa + tela
   cheia do navegador) e Modo noturno usando o mesmo `aplicarTema` da topbar.
+
+## 2026-12-17 — Equipe, Notificações, @menção e presença em React; equipe.js apagado
+
+- Fecha o item 2 da Fase 4 do `PLANO_MIGRACAO_REACT.md` (Equipe, Feed e
+  Notificações). A @menção e a presença tinham ficado no `equipe.js` em
+  10/12 porque a Equipe ainda era vanilla; com a Equipe em React, viraram
+  módulos (`src/mencao.tsx`, `src/presenca.ts`) e o arquivo foi apagado.
+- **Comportamento igual**, de propósito: mesmas rotas, classes CSS, polling
+  de 60s (sem tempo real), sininho sem pop-up, cache por filtro na página.
+- **@menção continua num campo não controlado:** o menu ouve os eventos no
+  próprio elemento, como o autocomplete antigo. Assim o Enter/Tab que
+  escolhe alguém não envia o formulário e o Esc não fecha o modal. Virar
+  campo controlado mudaria o Feed e os comentários de tarefa sem ganho.
+- **Sininho e presença rodam em toda página** a partir do `main.tsx`
+  (import dinâmico). Com isso o React passa a ser baixado em toda página,
+  não só quando uma tela React abre. Sem o build do frontend, o sininho não
+  aparece (antes aparecia), mas o build sempre roda no deploy.
+- Pontes que sobraram para o JS antigo: `irParaPerfilEquipe` (agora no
+  `navegacao.js`), `window.presencaEstaOnline` e
+  `window.limparCacheMencao` (tabela e formulário de Usuários).

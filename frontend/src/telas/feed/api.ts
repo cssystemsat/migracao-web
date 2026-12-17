@@ -1,4 +1,5 @@
 import { api } from "../../api";
+import { carregarUsuariosMencao } from "../../mencao";
 import type { Comentario, Post, Usuario } from "./dados";
 
 // Rotas do Feed (rotas/equipe.py), as mesmas que a tela antiga usava.
@@ -46,17 +47,9 @@ export const comentar = async (postId: number, texto: string, mencionados: strin
 export const excluirComentario = (comentarioId: number) =>
   pedir(`/api/feed/comentarios/${id(comentarioId)}`, { method: "DELETE" });
 
-// Usuários para reconhecer as @menções. Usa o cache do equipe.js quando ele
-// existe: é a mesma lista do autocomplete e do contador "online".
-export async function carregarUsuarios(): Promise<Usuario[]> {
-  try {
-    if (window.mentionCarregarUsuarios) return await window.mentionCarregarUsuarios();
-    const data = await api<Resposta<{ usuarios?: Usuario[] }>>("/api/app-usuarios/opcoes");
-    return data.ok ? data.usuarios || [] : [];
-  } catch {
-    return [];
-  }
-}
+// Usuários para reconhecer as @menções: a mesma lista (e o mesmo cache) do
+// menu de @menção.
+export const carregarUsuarios = (): Promise<Usuario[]> => carregarUsuariosMencao();
 
 // Ids de quem tem foto de perfil: só pede a imagem de quem tem (sem 404).
 export async function carregarComFoto(): Promise<Set<string>> {

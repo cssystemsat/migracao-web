@@ -1,20 +1,18 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
-import { anexarMencao, idsMencionados, limparMencoes } from "../../mencao";
+import { useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { idsMencionados, limparMencoes, MenuMencao } from "../../mencao";
 import { publicar } from "./api";
 import { Avatar, mensagem, useFeed } from "./comum";
 import { IMAGEM_MAX_CHARS, IMAGENS_MAX, TEXTO_MAX, type Post } from "./dados";
 import { prepararImagem } from "./imagens";
 
 // Caixa "Escreva algo para a equipe…". O texto é um textarea não controlado
-// porque o autocomplete de @menção (equipe.js) escreve direto no campo.
+// porque o menu de @menção (MenuMencao) escreve direto no campo.
 export function Composer({ onPublicado }: { onPublicado: (post: Post) => void }) {
   const { meuId, meuNome, mostrarErro } = useFeed();
   const campo = useRef<HTMLTextAreaElement>(null);
   const seletor = useRef<HTMLInputElement>(null);
   const [imagens, setImagens] = useState<string[]>([]);
   const [publicando, setPublicando] = useState(false);
-
-  useEffect(() => { anexarMencao(campo.current); }, []);
 
   const adicionarArquivos = async (arquivos: FileList | File[] | null) => {
     const escolhidas = Array.from(arquivos || []).filter((a) => a.type.startsWith("image/"));
@@ -83,6 +81,7 @@ export function Composer({ onPublicado }: { onPublicado: (post: Post) => void })
             onKeyDown={(ev) => {
               if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); enviar(); }
             }} />
+          <MenuMencao campo={campo} />
         </div>
       </div>
       {imagens.length ? (

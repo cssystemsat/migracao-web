@@ -5,9 +5,8 @@ import { mostrarAviso } from "./aviso";
 import type { ComentarioTarefa, Tarefa } from "./tipos";
 import { podeOperar, usuarioAtualId } from "./usuario";
 
-// @menção do Feed (static/js/equipe.js), reaproveitada num textarea não
-// controlado; as pontes pelo window estão declaradas em ../mencao.ts.
-import "../mencao";
+// @menção do Feed (../mencao.tsx), num textarea não controlado.
+import { idsMencionados, limparMencoes, MenuMencao } from "../mencao";
 
 export const DICA_MENCAO_PRIVADA = "Torne a tarefa pública para chamar outras pessoas";
 
@@ -39,7 +38,6 @@ export function TarefaComentarios({ tarefa: t }: { tarefa: Tarefa }) {
   const [vazio, setVazio] = useState(true);
   const [editando, setEditando] = useState<{ id: number; texto: string } | null>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
-  const mencaoAnexada = useRef(false);
   const operar = podeOperar();
 
   useEffect(() => {
@@ -50,17 +48,6 @@ export function TarefaComentarios({ tarefa: t }: { tarefa: Tarefa }) {
     return () => { vivo = false; };
   }, [t.id]);
 
-  useEffect(() => {
-    const el = campo.current;
-    if (!el || !window.attachMentionAutocomplete || mencaoAnexada.current) return;
-    mencaoAnexada.current = true;
-    window.attachMentionAutocomplete(el, {
-      carregarUsuarios: mencionaveisDaTarefa(t, listarResponsaveis),
-      dica: t.publica ? undefined : DICA_MENCAO_PRIVADA,
-    });
-    // Anexa uma vez por campo (o dropdown fica no wrapper .mention-campo).
-  }, [t]);
-
   const trocar = (novo: ComentarioTarefa) =>
     setLista((atual) => (atual ?? []).map((c) => (c.id === novo.id ? novo : c)));
 
@@ -70,10 +57,10 @@ export function TarefaComentarios({ tarefa: t }: { tarefa: Tarefa }) {
     if (!el || !texto || enviando) return;
     setEnviando(true);
     try {
-      const novo = await criarComentario(t.id, texto, window.mentionColetarIds?.(el) ?? []);
+      const novo = await criarComentario(t.id, texto, idsMencionados(el));
       setLista((atual) => [...(atual ?? []), novo]);
       el.value = "";
-      window.mentionLimparCampo?.(el);
+      limparMencoes(el);
       setVazio(true);
       avisarTarefasMudou();
     } catch (e) {
@@ -156,6 +143,8 @@ export function TarefaComentarios({ tarefa: t }: { tarefa: Tarefa }) {
               placeholder="Escreva um comentário… Use @ para chamar alguém"
               onInput={(e) => setVazio(!e.currentTarget.value.trim())}
               onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); enviar(); } }} />
+            <MenuMencao campo={campo} carregarUsuarios={mencionaveisDaTarefa(t, listarResponsaveis)}
+              dica={t.publica ? undefined : DICA_MENCAO_PRIVADA} />
           </div>
           <Botao tamanho="sm" papel="primary" carregando={enviando} disabled={vazio} onClick={enviar}>Comentar</Botao>
         </div>

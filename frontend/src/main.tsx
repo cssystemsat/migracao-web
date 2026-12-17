@@ -40,6 +40,8 @@ declare global {
     montarTelaAppPersonalizado?: MontarTela;
     montarTelaMeuPainel?: MontarTela;
     montarTelaFeed?: MontarTela;
+    montarTelaEquipe?: (container: Element, usuarioId?: string) => Promise<void>;
+    montarTelaNotificacoes?: MontarTela;
     montarPainelContatos?: MontarTela;
     montarBotaoContato?: (container: Element, opcoes: OpcoesBotaoContato) => Promise<void>;
     montarPainelUrsQueda?: MontarTela;
@@ -133,6 +135,18 @@ window.montarTelaFeed = async (container) => {
   montarFeed(container);
 };
 
+// Equipe: grade por setor ou, com usuarioId, a página da pessoa.
+window.montarTelaEquipe = async (container, usuarioId) => {
+  const { montarEquipe } = await import("./telas/equipe/TelaEquipe.montar");
+  montarEquipe(container, usuarioId);
+};
+
+// Página Notificações (/notificacoes).
+window.montarTelaNotificacoes = async (container) => {
+  const { montarNotificacoes } = await import("./telas/notificacoes/Notificacoes.montar");
+  montarNotificacoes(container);
+};
+
 // Botão de contato no cabeçalho da Ficha (static/js/ficha.js) — o mesmo
 // componente das telas React.
 window.montarBotaoContato = async (container, opcoes) => {
@@ -199,6 +213,15 @@ window.abrirOcorrenciaRadar = async (clienteId, ocorrenciaId, aoMudar) => {
   const { abrirOcorrenciaRadar } = await import("./telas/radar/ponte");
   abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar);
 };
+
+// Em toda página: o sininho da topbar e a presença (quem está online), que
+// antes rodavam no usuarios.js e no equipe.js. Import dinâmico para este
+// arquivo continuar mínimo.
+const raizSininho = document.getElementById("notif-menu-raiz");
+if (raizSininho) {
+  void import("./telas/notificacoes/Notificacoes.montar").then(({ montarSininho }) => montarSininho(raizSininho));
+}
+void import("./presenca").then(({ iniciarPresenca }) => iniciarPresenca());
 
 window.ilhasReactProntas = true;
 window.dispatchEvent(new Event("ilhas-react-prontas"));

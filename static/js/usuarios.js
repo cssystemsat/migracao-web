@@ -427,6 +427,12 @@ function selecaoTransferencia(chave, corpo, ancora, aoConcluir, alternar = null)
 }
 
 // Rótulo de área (a subárea saiu em 2026-12-05).
+// Data e hora completas (title do "último acesso").
+function usuarioFormatarDataHora(iso) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 function rotuloAreaUsuario(u) {
   return u.area || "";
 }
@@ -715,8 +721,8 @@ function renderListaUsuarios() {
       tdUltimoAcesso.className = "usuario-ultimo-acesso";
       if (u.ultimo_acesso) {
         tdUltimoAcesso.textContent = usuarioRotuloUltimoAcesso(u.ultimo_acesso);
-        tdUltimoAcesso.title = feedFormatarData(u.ultimo_acesso);
-        if (presencaOnline.has(u.id) && u.ativo !== false) tdUltimoAcesso.classList.add("online");
+        tdUltimoAcesso.title = usuarioFormatarDataHora(u.ultimo_acesso);
+        if (window.presencaEstaOnline?.(u.id) && u.ativo !== false) tdUltimoAcesso.classList.add("online");
       } else {
         tdUltimoAcesso.textContent = "Nunca acessou";
         tdUltimoAcesso.classList.add("nunca");
@@ -797,7 +803,7 @@ async function alternarAtivoUsuario(u, input) {
     }
     if (!data.ok) throw new Error(data.error || "Falha ao alterar o status.");
     u.ativo = ativo;
-    mentionUsuariosCache = null;
+    window.limparCacheMencao?.();
     mostrarErroUsuarios("");
     renderListaUsuarios();
   } catch (e) {
@@ -957,7 +963,7 @@ formNovoUsuario.addEventListener("submit", async (e) => {
         await carregarAppUsuarios();
         return alert(dAtivo.error || "Dados salvos, mas falhou ao alterar o status.");
       }
-      mentionUsuariosCache = null;
+      window.limparCacheMencao?.();
     }
     mostrarErroUsuarios("");
     resetFormUsuario();
@@ -1066,280 +1072,8 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// --- NOTIFICAÇÕES (sininho) ---
-// Sem pop-up (decisão do usuário) — só o contador de não lidas no botão e a
-// lista ao abrir o painel. Atualiza por polling (mesmo padrão de status de
-// job longo já usado no resto do projeto), nunca em tempo real.
-const NOTIF_POLL_INTERVALO_MS = 60000;
-const btnNotificacoes = el("topbar-notificacoes");
-const notifDropdown = el("notif-dropdown");
-const notifBadge = el("notif-badge");
-const notifLista = el("notif-lista");
-const btnNotifLerTodas = el("notif-ler-todas");
-const btnNotifVerTodas = el("notif-ver-todas");
-// O sininho mostra só as mais recentes; o resto fica na página Notificações
-// ("Ver todas"), que carrega NOTIF_PAGINA_LIMITE por vez.
-const NOTIF_DROPDOWN_LIMITE = 10;
-const NOTIF_PAGINA_LIMITE = 30;
-
-const NOTIF_ENTIDADE_TELA = { tarefa: "minha-conta", post: "feed" };
-
-function notifFormatarData(iso) {
-  if (!iso) return "";
-  return new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-}
-
-function notifAtualizarBadge(total) {
-  notifBadge.textContent = total > 99 ? "99+" : String(total);
-  notifBadge.classList.toggle("hidden", !total);
-}
-
-async function notifPolling() {
-  try {
-    const r = await fetch(`/api/notificacoes?limite=${NOTIF_DROPDOWN_LIMITE}`);
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return;
-    notifAtualizarBadge(data.total_nao_lidas || 0);
-    notifRenderizarLista(data.notificacoes || []);
-  } catch (e) {
-    // Silencioso de propósito — sininho não deve incomodar com erro de rede.
-  }
-}
-
-function notifRenderizarLista(notificacoes) {
-  notifLista.innerHTML = "";
-  if (!notificacoes.length) {
-    const vazio = document.createElement("p");
-    vazio.className = "notif-vazio";
-    vazio.textContent = "Nenhuma notificação ainda.";
-    notifLista.appendChild(vazio);
-    return;
-  }
-  notificacoes.forEach((n) => notifLista.appendChild(notifConstruirItem(n)));
-}
-
-// Mesmo item no sininho e na página Notificações.
-function notifConstruirItem(n) {
-  const item = document.createElement("button");
-  item.type = "button";
-  item.className = "notif-item" + (n.lida ? "" : " notif-item-nao-lida");
-  const dot = document.createElement("span");
-  dot.className = "notif-item-dot";
-  const corpo = document.createElement("span");
-  corpo.className = "notif-item-corpo";
-  const texto = document.createElement("span");
-  texto.className = "notif-item-texto";
-  texto.textContent = n.texto;
-  const quando = document.createElement("span");
-  quando.className = "notif-item-quando";
-  quando.textContent = notifFormatarData(n.criado_em);
-  corpo.appendChild(texto);
-  corpo.appendChild(quando);
-  item.appendChild(dot);
-  item.appendChild(corpo);
-  item.addEventListener("click", () => notifClicarItem(n));
-  return item;
-}
-
-async function notifClicarItem(n) {
-  notifDropdown.classList.add("hidden");
-  if (!n.lida) {
-    try { await fetch(`/api/notificacoes/${encodeURIComponent(n.id)}/ler`, { method: "POST" }); } catch (e) { /* não bloqueia navegação */ }
-    n.lida = true;
-    notifPolling();
-  }
-  if (n.entidade_tipo === "post" && n.entidade_id) {
-    // Leva direto pra publicação em questão (não só pra tela do Feed) — pede
-    // comentários abertos quando o motivo foi comentário/menção, já que é
-    // provavelmente o que a pessoa quer ver.
-    feedIrParaPost(n.entidade_id, n.tipo === "comentario" || n.tipo === "mencao");
-    return;
-  }
-  if (n.entidade_tipo === "flag" && n.entidade_id) {
-    abrirOcorrenciaFlag(Number(n.entidade_id));
-    return;
-  }
-  // Tarefa abre direto no modal de detalhes (módulo React de tarefas). Se a
-  // tarefa não existe mais, o próprio modal avisa e abre a Central.
-  if (n.entidade_tipo === "tarefa" && n.entidade_id) {
-    quandoIlhasReactProntas(() => window.abrirDetalhesTarefa(Number(n.entidade_id)));
-    return;
-  }
-  // Cliente (NPS, avisos do Radar): abre a Ficha — que é aberta pelo
-  // IdCentral, então busca ele pelo id.
-  if (n.entidade_tipo === "cliente" && n.entidade_id) {
-    try {
-      const r = await fetch(`/api/clientes/${encodeURIComponent(n.entidade_id)}/identificacao`);
-      const dados = await r.json();
-      if (dados.ok && dados.idcentral) {
-        irParaFicha(dados.idcentral);
-        return;
-      }
-    } catch (e) { /* cai no padrão abaixo */ }
-  }
-  const tela = NOTIF_ENTIDADE_TELA[n.entidade_tipo];
-  if (tela) irParaTela(tela);
-}
-
-btnNotificacoes.addEventListener("click", (e) => {
-  e.stopPropagation();
-  const abrindo = notifDropdown.classList.contains("hidden");
-  notifDropdown.classList.toggle("hidden");
-  if (abrindo) notifPolling();
-});
-document.addEventListener("click", (e) => {
-  if (!notifDropdown.classList.contains("hidden") && !notifDropdown.contains(e.target) && e.target !== btnNotificacoes) {
-    notifDropdown.classList.add("hidden");
-  }
-});
-btnNotifLerTodas.addEventListener("click", async (e) => {
-  e.stopPropagation();
-  try {
-    await fetch("/api/notificacoes/ler-todas", { method: "POST" });
-    notifPolling();
-  } catch (err) { /* ignora — próximo polling tenta de novo */ }
-});
-
-notifPolling();
-setInterval(notifPolling, NOTIF_POLL_INTERVALO_MS);
-
-btnNotifVerTodas.addEventListener("click", (e) => {
-  e.stopPropagation();
-  notifDropdown.classList.add("hidden");
-  irParaTela("notificacoes");
-});
-
-// --- PÁGINA NOTIFICAÇÕES (/notificacoes) ---
-// Lista completa, agrupada por dia, com filtro Todas/Não lidas e "Carregar
-// mais" por cursor (antes_de_id = id da última já exibida).
-//
-// Trocar de filtro não espera o servidor: cada filtro guarda em cache o que
-// já carregou e mostra na hora ("Não lidas" sem cache sai da lista de
-// "Todas"); a busca no servidor roda por trás e só substitui a lista se
-// ainda for a mais recente (notifPaginaSeq) — clique rápido no meio de uma
-// busca não fica mais ignorado, e resposta atrasada não sobrescreve o filtro
-// atual. Os objetos são os mesmos nos dois caches, então marcar uma como lida
-// (notifClicarItem faz n.lida = true) já reflete nos dois.
-const notifPaginaLista = el("notif-pagina-lista");
-const btnNotifPaginaMais = el("notif-pagina-mais");
-const notifPaginaErro = el("notif-pagina-erro");
-let notifPaginaFiltro = "todas";
-let notifPaginaCache = { todas: null, nao_lidas: null };
-let notifPaginaSeq = 0;
-
-function notifRotuloDia(iso) {
-  const data = new Date(iso);
-  const hoje = new Date();
-  const ontem = new Date();
-  ontem.setDate(hoje.getDate() - 1);
-  const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
-  if (mesmoDia(data, hoje)) return "Hoje";
-  if (mesmoDia(data, ontem)) return "Ontem";
-  return data.toLocaleDateString("pt-BR", {
-    weekday: "long", day: "2-digit", month: "long",
-    year: data.getFullYear() === hoje.getFullYear() ? undefined : "numeric",
-  });
-}
-
-function notifPaginaEstado(filtro) {
-  if (notifPaginaCache[filtro]) return notifPaginaCache[filtro];
-  if (filtro === "nao_lidas" && notifPaginaCache.todas) {
-    // Ainda sem resposta do servidor pra "Não lidas": mostra as não lidas
-    // que já estão na lista de "Todas". "Carregar mais" fica escondido até
-    // o servidor responder (não dá pra saber se tem mais).
-    return { itens: notifPaginaCache.todas.itens, temMais: false };
-  }
-  return null;
-}
-
-function notifPaginaRenderizar() {
-  notifPaginaLista.innerHTML = "";
-  const estado = notifPaginaEstado(notifPaginaFiltro);
-  if (!estado) {
-    const carregando = document.createElement("p");
-    carregando.className = "placeholder";
-    carregando.textContent = "Carregando notificações...";
-    notifPaginaLista.appendChild(carregando);
-    btnNotifPaginaMais.classList.add("hidden");
-    return;
-  }
-  const itens = notifPaginaFiltro === "nao_lidas" ? estado.itens.filter((n) => !n.lida) : estado.itens;
-  if (!itens.length) {
-    notifPaginaLista.appendChild(construirFichaHistoricoVazio(
-      notifPaginaFiltro === "nao_lidas" ? "Nenhuma notificação não lida" : "Nenhuma notificação ainda",
-      notifPaginaFiltro === "nao_lidas" ? "Você está em dia." : "",
-    ));
-  }
-  let grupoAtual = null;
-  let rotuloAtual = "";
-  itens.forEach((n) => {
-    const rotulo = notifRotuloDia(n.criado_em);
-    if (rotulo !== rotuloAtual) {
-      rotuloAtual = rotulo;
-      grupoAtual = document.createElement("div");
-      grupoAtual.className = "notif-pagina-grupo";
-      const titulo = document.createElement("div");
-      titulo.className = "notif-pagina-grupo-titulo";
-      titulo.textContent = rotulo;
-      grupoAtual.appendChild(titulo);
-      notifPaginaLista.appendChild(grupoAtual);
-    }
-    grupoAtual.appendChild(notifConstruirItem(n));
-  });
-  btnNotifPaginaMais.classList.toggle("hidden", !estado.temMais);
-}
-
-async function carregarPaginaNotificacoes(continuar = false) {
-  const seq = ++notifPaginaSeq;
-  const filtro = notifPaginaFiltro;
-  notifPaginaErro.classList.add("hidden");
-  if (!continuar) notifPaginaRenderizar();
-  const params = new URLSearchParams({ limite: String(NOTIF_PAGINA_LIMITE) });
-  if (filtro === "nao_lidas") params.set("somente_nao_lidas", "1");
-  const anterior = notifPaginaCache[filtro];
-  const ultimo = continuar && anterior ? anterior.itens[anterior.itens.length - 1] : null;
-  if (ultimo) params.set("antes_de_id", String(ultimo.id));
-  btnNotifPaginaMais.disabled = continuar;
-  try {
-    const data = await parseJsonResponse(await fetch(`/api/notificacoes?${params.toString()}`));
-    if (seq !== notifPaginaSeq) return; // chegou outra busca depois desta
-    if (!data.ok) throw new Error(data.error || "Falha ao carregar notificações.");
-    const novos = data.notificacoes || [];
-    notifPaginaCache[filtro] = {
-      itens: ultimo ? anterior.itens.concat(novos) : novos,
-      temMais: Boolean(data.tem_mais),
-    };
-    notifAtualizarBadge(data.total_nao_lidas || 0);
-    if (filtro === notifPaginaFiltro) notifPaginaRenderizar();
-  } catch (e) {
-    if (seq !== notifPaginaSeq) return;
-    notifPaginaErro.textContent = e.message;
-    notifPaginaErro.classList.remove("hidden");
-  } finally {
-    if (seq === notifPaginaSeq) btnNotifPaginaMais.disabled = false;
-  }
-}
-
-document.querySelectorAll(".notif-pagina-filtro").forEach((botao) => {
-  botao.addEventListener("click", () => {
-    if (botao.dataset.filtro === notifPaginaFiltro) return;
-    notifPaginaFiltro = botao.dataset.filtro;
-    document.querySelectorAll(".notif-pagina-filtro").forEach((b) => b.classList.toggle("ativo", b === botao));
-    carregarPaginaNotificacoes();
-  });
-});
-btnNotifPaginaMais.addEventListener("click", () => carregarPaginaNotificacoes(true));
-el("notif-pagina-ler-todas").addEventListener("click", async () => {
-  // Marca na tela antes da resposta, igual à troca de filtro.
-  Object.values(notifPaginaCache).forEach((c) => c && c.itens.forEach((n) => { n.lida = true; }));
-  notifAtualizarBadge(0);
-  notifPaginaRenderizar();
-  try {
-    await fetch("/api/notificacoes/ler-todas", { method: "POST" });
-  } catch (e) { /* recarrega igual, mostra o estado real */ }
-  notifPolling();
-  carregarPaginaNotificacoes();
-});
+// Notificações (sininho e página /notificacoes): React desde 2026-12-17
+// (frontend/src/telas/notificacoes/).
 
 const btnConfiguracoes = el("btn-configuracoes");
 if (btnConfiguracoes) {
