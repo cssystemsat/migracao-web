@@ -3636,3 +3636,25 @@ Detalhado guarda tudo com filtros que fechem. Visual evoluído, sem redesenho.
 - Pontes que sobraram para o JS antigo: `irParaPerfilEquipe` (agora no
   `navegacao.js`), `window.presencaEstaOnline` e
   `window.limparCacheMencao` (tabela e formulário de Usuários).
+
+## 2026-12-17 — Configurações e Minha conta em React
+
+- Fecha o item 3 da Fase 4 do `PLANO_MIGRACAO_REACT.md` (Configurações,
+  usuários e Minha Conta), em quatro etapas (um commit cada): casca +
+  Integrações + Contatos ativos + Health Score + Últimas atualizações;
+  Templates (objetivos e perfis de acesso); Usuários (lista, modal,
+  transferir carteira, cadastro em massa); Minha conta (dados, foto, senha).
+- **O roteador continua dono da URL e das permissões.** O `navegacao.js`
+  valida `/configuracoes/<painel>/<área>/<aba>` contra `CONFIG_PODE` e só
+  passa o resultado para a tela React. Mover o roteamento agora mexeria em
+  todas as telas.
+- **Transferir carteira virou componente único** (`FormTransferir`), com a
+  ponte `window.abrirTransferirCarteira`, porque as listas de clientes da
+  fase (`implantacao.js`) ainda são JS antigo. O `selecaoTransferencia`
+  ficou no `usuarios.js` até essas listas migrarem.
+- Apagados: `perfis-acesso.js`, `config-integracoes.js`, `contatos.js`,
+  os modais de usuário, transferir, cadastro em massa, template de
+  objetivo, perfil de acesso, minha conta, minha senha e ajuste de foto.
+  O `usuarios.js` caiu de ~1.500 para 145 linhas.
+- Erros do modal de usuário passaram a aparecer no próprio modal, como nos
+  outros modais React, em vez de `alert`.

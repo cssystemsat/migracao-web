@@ -1722,6 +1722,13 @@ cliente. Ligado, aparece também no Quadro da Equipe. As tarefas criadas antes d
 
 ## Minha conta / Gerenciar usuários
 
+Configurações (usuários, perfis de acesso, templates, integrações, contatos
+ativos, Health Score, últimas atualizações) e Minha conta são React desde
+2026-12-17, com o mesmo comportamento. Diferenças pequenas: erros de
+validação do modal de usuário aparecem dentro do modal (antes era um
+alerta), e "Transferir carteira" fora do modal de usuário abre num modal
+com o X de fechar.
+
 - Tela de login (`/login-app`, redesenhada em 2026-12-11): fundo azul com a
   chamada "Painel de Controle do CS", foto do mapa do Brasil com o caminhão e
   cartão "Bem-vindo(a)!" à direita, com a logo oficial da Systemsat. O acesso é

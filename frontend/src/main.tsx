@@ -43,6 +43,7 @@ declare global {
     montarTelaFeed?: MontarTela;
     montarTelaEquipe?: (container: Element, usuarioId?: string) => Promise<void>;
     montarTelaNotificacoes?: MontarTela;
+    montarTelaMinhaConta?: MontarTela;
     montarTelaConfiguracoes?: (container: Element, props: PropsConfiguracoes) => Promise<void>;
     desmontarTelaConfiguracoes?: (container: Element) => Promise<void>;
     montarPainelContatos?: MontarTela;
@@ -148,6 +149,12 @@ window.montarTelaEquipe = async (container, usuarioId) => {
 // clientes da fase e pela CRM → Clientes): abrirTransferirCarteira(opcoes).
 window.abrirTransferirCarteira = (opcoes) => {
   void import("./telas/configuracoes/usuarios/TransferirCarteira").then((m) => m.abrirTransferirCarteira(opcoes));
+};
+
+// Minha conta (/minha-conta).
+window.montarTelaMinhaConta = async (container) => {
+  const { montarMinhaConta } = await import("./telas/minha-conta/TelaMinhaConta.montar");
+  montarMinhaConta(container);
 };
 
 window.montarTelaNotificacoes = async (container) => {

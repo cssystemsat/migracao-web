@@ -581,3 +581,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       *(17/12; `frontend/src/telas/equipe/`, `telas/notificacoes/`,
       `src/mencao.tsx`, `src/presenca.ts`; o `equipe.js` foi apagado e o
       item 2 da lista — Equipe, Feed e Notificações — está completo)*
+- [x] Fase 4: Configurações (usuários, perfis de acesso, templates,
+      integrações, contatos ativos, Health Score, últimas atualizações) e
+      Minha Conta em React *(17/12; `frontend/src/telas/configuracoes/` e
+      `telas/minha-conta/`; item 3 da lista completo)*

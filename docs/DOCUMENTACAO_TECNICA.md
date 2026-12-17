@@ -214,7 +214,7 @@
    é o que controla permissão, e três colunas separadas: `area`, `subarea`
    (opcional) e `cargo` (só informativo por enquanto). Os valores válidos
    ficam em `AREAS_USUARIO` (área → subáreas) e `CARGOS_USUARIO` no
-   `rotas/comum.py`, com cópia igual no `static/js/usuarios.js`. A validação passa por
+   `rotas/comum.py` (chegam ao frontend por `window.EQUIPE_REGRAS`). A validação passa por
    `_ler_area_subarea_cargo`: valor antigo fora da lista é mantido enquanto
    ninguém o troca, e subárea que não pertence à área é descartada.
    **Carteira e supervisão (2026-12-05):** `usuarios.tem_carteira` +
@@ -801,13 +801,17 @@ aplicação.
   - `static/js/equipe.js` — **apagado em 2026-12-17**: @menção, Presença,
     Equipe e as pontes do Feed foram para o React (ver "Equipe,
     Notificações, @menção e presença" na seção do frontend React).
-  - `static/js/usuarios.js` — usuários da ferramenta (lista, edição,
-    carteira e supervisão, transferir carteira, cadastro em massa), menu
-    da engrenagem, Configurações
-    (Administração de Usuários, Integrações, Templates de objetivos),
-    Minha senha, Minha Conta (o painel de tarefas é React) e ajuste da
-    foto de perfil. A partida do app usa `configPainelAtual` daqui (via
+  - `static/js/usuarios.js` — sobrou pouco (2026-12-17): menu da
+    engrenagem do topbar, `mostrarConfigPainel` (sidebar de Configurações
+    + montagem da tela React), item "Minha conta" do menu, cargo curto do
+    topbar e `selecaoTransferencia` (seleção de clientes nas listas da
+    fase, que abre `window.abrirTransferirCarteira`). Usuários, Templates,
+    Integrações, Contatos ativos, Health Score, Últimas atualizações e
+    Minha conta são React (ver "Configurações e Minha conta" na seção do
+    frontend React). A partida do app usa `configPainelAtual` (via
     `destinoVoltar`).
+  - `static/js/perfis-acesso.js`, `config-integracoes.js` e
+    `contatos.js` — **apagados em 2026-12-17** (React).
   - `static/js/config-integracoes.js` — Configurações → Integrações: tela
     de escolha e áreas (urs | bases-sem-cliente | api, ver
     `CONFIG_INTEGRACOES_SUBABAS`) e o painel de documentação da API
@@ -1595,7 +1599,8 @@ de variável (hover, selos).
     `usePresenca()` devolve o Set de ids online e o avatar põe
     `esta-online` no elemento com `data-presenca-id`. Iniciado pelo
     `main.tsx` em toda página (import dinâmico). Ponte
-    `window.presencaEstaOnline(id)` para a tabela de Usuários.
+    `window.presencaEstaOnline(id)` (a tabela de Usuários, já React, usa
+    `usePresenca` direto).
   - `src/mencao.tsx`: `<MenuMencao campo={ref} carregarUsuarios? dica?>`
     dentro do `.mention-campo`. O campo continua não controlado; o menu
     ouve `input`/`keydown`/`blur` no próprio elemento (antes do
@@ -1603,8 +1608,8 @@ de variável (hover, selos).
     fecha só o menu). Mapa "@Nome " → id por campo (`idsMencionados`
     re-varre o texto no envio; `limparMencoes`). Cache de
     `/api/app-usuarios/opcoes` compartilhado com o Feed; ponte
-    `window.limparCacheMencao()` chamada pelo `usuarios.js` ao salvar
-    usuário.
+    `window.limparCacheMencao()`; a tela de Usuários (React) chama
+    `limparCacheMencao` direto ao salvar ou desativar.
   - `src/telas/notificacoes/`: `estado.ts` (store do sininho: total de não
     lidas + 10 recentes, polling de 60s, `abrirNotificacao` marca como lida
     e navega, `lerTodas`), `dados.ts` (rotas, `rotuloDia`,
@@ -1619,6 +1624,47 @@ de variável (hover, selos).
     pessoa). O roteador chama `window.montarTelaEquipe(el("equipe-raiz"),
     usuarioId)` a cada abertura; a página põe o nome no `#topbar-titulo` e
     usa o `PainelTarefas` (modo `equipe`) direto, sem ponte.
+- **Configurações e Minha conta (2026-12-17):** `src/telas/configuracoes/`
+  e `src/telas/minha-conta/`. Mesmas rotas e classes CSS de antes.
+  - O roteador continua dono da URL e das permissões
+    (`/configuracoes/<painel>/<área>/<aba>`, `window.CONFIG_PODE`):
+    `mostrarConfigPainel` (usuarios.js) chama
+    `window.montarTelaConfiguracoes(el("config-react-raiz"), {painel,
+    sub2, sub3})` a cada navegação; ao sair da tela,
+    `window.desmontarTelaConfiguracoes`.
+  - `TelaConfiguracoes`: cards de escolha (`AreaCard`/`GradeAreaCards`,
+    `src/componentes/AreaCard.tsx`) e um componente por painel:
+    `usuarios/Usuarios` (admin), `templates/Templates` (objetivos +
+    perfis de acesso), `integracoes/Integracoes` (URs, bases SSX sem
+    cliente, API documentação/chaves, Radar), `ConfigContatos`,
+    `ConfigHealth` (os dois sobre `FormularioNumerico`) e
+    `Atualizacoes`.
+  - `permissoes.ts` (catálogo `window.PERMISSOES_CATALOGO`,
+    `abasDePermissoes`/`permissoesDeAbas`/`abasPadrao`) e `ArvoreAbas`
+    (componente único da árvore de abas, controlado) servem o modal de
+    template e o de usuário.
+  - `usuarios/`: `regras.ts` (áreas, cargos e fases de
+    `window.EQUIPE_REGRAS`, `atribuicoes` = payload de carteira e
+    supervisão), `CamposEquipe` (select com valor "(antiga)",
+    `GrupoFases`, `CampoCarteira`), `ModalUsuario` (dados + perfil de
+    acesso no mesmo form; `personalizadas` null ≠ {}), `ClientesPendentes`
+    (409), `ModalUsuariosLote` e `TransferirCarteira` (`FormTransferir`,
+    componente único: painel do modal de usuário e modal avulso).
+  - Ponte `window.abrirTransferirCarteira(opcoes)` (registrada no
+    `main.tsx`, import dinâmico): usada pela CRM → Clientes e pelo
+    `selecaoTransferencia` das listas da fase. Depois de transferir limpa
+    o cache de responsáveis do React e o do `crm.js`
+    (`window.limparCacheResponsaveisFiltro`).
+  - Ponte `window.limparCacheObjetivosTemplates()` (implantacao.js):
+    chamada ao salvar/excluir template de objetivos.
+  - `minha-conta/`: `TelaMinhaConta` (`#minha-conta-raiz`,
+    `montarIlhaReact("MinhaConta", …)`; usa o `PainelTarefas` modo
+    `minha-conta` direto), `ModalMinhaConta`, `ModalMinhaSenha`,
+    `CorteFoto` (arrastar + zoom num visor de 260px, JPEG 200px; grava na
+    hora em `PUT /api/app-usuario/foto`) e `dados.ts`
+    (`aplicarFotoNoTopbar`/`aplicarNomeNoTopbar` mexem no topbar do
+    Flask, fora do React). Ícone da engrenagem: `IconeEngrenagem`
+    (`src/componentes`), o mesmo SVG do `nucleo.js`.
 - **Pontes do Radar (2026-12-14):** `window.montarTagsRadar(container,
   clienteId)` (cabeçalho da Ficha, `ficha.js`) e
   `window.montarPainelRadar(container)` (Configurações → Integrações →
@@ -1792,7 +1838,8 @@ de variável (hover, selos).
 - **Código:** `rotas/atualizacoes.py` (`GET /api/atualizacoes`, só admin; lê
   `atualizacoes.json` da raiz a cada chamada, sem cache), painel
   `#config-painel-atualizacoes` em `templates/telas/configuracoes.html`,
-  `carregarAtualizacoes()` em `static/js/usuarios.js`, estilos
+  tela em `frontend/src/telas/configuracoes/Atualizacoes.tsx` (React desde
+  2026-12-17; antes `carregarAtualizacoes()` no `usuarios.js`), estilos
   `.atualizacao-*` em `static/css/usuarios.css`. Teste:
   `tests/test_atualizacoes.py` (inclui validar o arquivo real: id único, data
   ISO, itens não vazios).
@@ -1934,7 +1981,10 @@ de variável (hover, selos).
   `usuarios`). `POST/PUT /api/app-usuarios` aceitam `perfil_acesso_id` e
   `permissoes_personalizadas` (PUT: só os campos presentes; erro de
   validação volta com `painel: "acesso"` para o modal abrir o painel certo).
-- **Front:** `static/js/perfis-acesso.js` — `criarArvoreAbas` (componente
+- **Front (React desde 2026-12-17:** `ArvoreAbas`, `permissoes.ts`,
+  `templates/PerfisAcesso` e `usuarios/ModalUsuario` em
+  `frontend/src/telas/configuracoes/`; o texto abaixo descreve a versão
+  antiga, mesma regra**): `static/js/perfis-acesso.js` — `criarArvoreAbas` (componente
   único da árvore, usado no modal de usuário e no modal de template),
   `abasDePermissoes`/`permissoesDeAbas`, a escolha de Configurações →
   Templates (cards `data-sub-templates`; `CONFIG_TEMPLATES_SUBABAS`,

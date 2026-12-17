@@ -828,7 +828,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "equipe") quandoIlhasReactProntas(() => window.montarTelaEquipe(el("equipe-raiz"), opcoes.usuarioId));
   if (tela === "quadro-tarefas") quandoIlhasReactProntas(() => window.montarQuadroTarefas(el("tela-quadro-tarefas")));
   if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
-  if (tela === "minha-conta") { carregarMinhaConta(); carregarMinhasTarefas(); }
+  if (tela === "minha-conta") montarIlhaReact("MinhaConta", "minha-conta-raiz");
   if (tela === "notificacoes") montarIlhaReact("Notificacoes", "notificacoes-raiz");
   if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config, novoSub3Config);
   if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }

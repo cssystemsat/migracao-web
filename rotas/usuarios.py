@@ -452,7 +452,7 @@ def _perfil_pessoal(usuario_doc):
 
 
 # Folga confortável abaixo do limite de ~1MB por documento do Firestore — a foto
-# já chega redimensionada/comprimida pelo navegador (ver o recorte, fotoCorteCanvas, em static/js/usuarios.js), isso aqui é
+# já chega redimensionada/comprimida pelo navegador (ver o recorte em frontend/src/telas/minha-conta/CorteFoto.tsx), isso aqui é
 # só um teto de segurança contra um upload gigante escapar do redimensionamento.
 FOTO_PERFIL_MAX_CHARS = 700_000
 
