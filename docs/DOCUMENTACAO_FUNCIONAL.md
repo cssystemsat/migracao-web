@@ -267,6 +267,57 @@ Acesso rápido às três grandes áreas: Controle de Implantação, Controle de
 Migração e Ferramentas Auxiliares. Desde 2026-12-08 fica em `/dashboard`
 (a tela inicial passou a ser o Meu painel).
 
+**Indicadores (2026-12-16, primeira versão, vai sendo ajustada):** seis
+cards no topo, no lugar dos 4 tiles antigos (implantação/migração ativos,
+veículos migrados, marco atrasado). Cada card: título com a meta, número
+grande, variação %, linha de evolução com a meta tracejada (passar o mouse
+mostra o ponto) e mini-indicadores. Faixa no topo: verde bate a meta,
+laranja não bate. Dado de `GET /api/dashboard/indicadores`
+(`indicadores_dashboard.py`, cache de 5 min); um card com erro não derruba
+os outros. Só lê o que já existe — nada novo é gravado.
+
+| Card | Valor | Meta | Evolução | Mini-indicadores |
+|---|---|---|---|---|
+| Cobertura de base mensal | % dos clientes ativos com contato "falei" no mês até hoje | Configurações de contatos (cobertura mensal) | dia a dia no mês | Hoje; Semana (meta semanal) |
+| TTFV médio | média dos últimos 12 meses (regra do Dashboard de Implantação) | 14 dias | média de 12 meses no fim de cada mês | Dentro da meta (%); Clientes medidos |
+| Health score médio | média dos scores calculados pelo sistema no dia mais recente completo | verde do Health Score (80) | dia a dia, 90 dias | média por fase (com a meta da fase, se houver) |
+| Red flags | red flags abertas agora (clientes ativos) | < 10 | degraus: um ponto só quando o total muda (ver abaixo) | Yellow e Black abertas, com % |
+| Tempo de migração | média (fim − início) das migrações finalizadas nos últimos 12 meses | < 90 dias | média de 12 meses no fim de cada mês | veículos confirmados no SSX hoje / no mês / no ano |
+| Tempo de implantação | média (entrada → switch "Implantado") dos últimos 12 meses | < 60 dias | média de 12 meses no fim de cada mês | Em implantação; Implantados no mês / no ano |
+
+- Variação: contra 30 dias atrás; na cobertura, contra o mesmo dia do mês
+  anterior; nos mini-indicadores de período, contra o período anterior igual
+  (ontem, mês passado até o mesmo dia, ano passado até o mesmo dia). Verde =
+  melhorou (para tempos e flags, cair é melhorar).
+- **Red flags (regras do João, 2026-12-16):** a linha não repete valor por
+  dia: ganha um ponto só quando entra ou sai uma red flag (abertura,
+  encerramento ou mudança de nível) e o último valor segue até "agora".
+  Começa em 16/12/2026 14:45 (reset; antes disso não aparece). A % do número
+  e a de Yellow/Black comparam com o início do mês; no mês do reset, com o
+  valor do reset (por isso começou em 0%). Sem base (começou com 0), mostra
+  "—". Tudo sai dos eventos das flags (`flag_eventos`, com data e hora); flag
+  nunca é apagada, então dá pra reconstruir qualquer momento a partir de
+  agora. Clicar no número (red) ou nos quadros Yellow/Black abre na hora a
+  lista dos clientes (as listas já vêm na resposta da API): cliente,
+  IdCentral, aberta em, há quantos dias, responsável, status e problema;
+  clicar na linha abre a Ficha (sai do Modo TV, se estiver nele).
+- Dia de health com menos da metade do volume normal (rotina diária não
+  rodou inteira, só fichas abertas) fica fora da linha e do valor.
+- Metas de red flags, migração e implantação ainda são fixas no código
+  (`META_*` em `indicadores_dashboard.py`); as outras vêm das Configurações.
+- Cliente cancelado (churn) não entra em cobertura nem em flags.
+- Embaixo continuam "Flags de atenção · sua carteira", "Veículos por status"
+  e a coluna lateral.
+- O gráfico fica sempre dentro do quadro, em qualquer zoom do navegador (a
+  altura é travada pela grade; o que passar da borda é cortado, e a dica do
+  ponto não sai do quadro).
+- **Modo TV** (botão no topo da tela): só os seis cards, em tela cheia do
+  navegador e por cima de tudo (menu lateral e barra do topo somem), numa
+  grade 3×2 que cresce com a janela. Atualiza sozinho a cada 5 min. Esc ou
+  "Sair do Modo TV" (aparece ao mexer o mouse; parado, o cursor some) voltam.
+- **Modo noturno** (botão ao lado do Modo TV e na barra do Modo TV): alterna
+  o tema claro/escuro do app inteiro, o mesmo da barra do topo.
+
 ## CRM
 
 Novo grupo no sidebar, com 3 sub-telas (`/crm/dashboard`, `/crm/clientes`,
@@ -1016,6 +1067,8 @@ conclusão de objetivo.
   do Kanban mostra "CSM: ..." e "Responsável: ..." (ou "Sem responsável pela
   migração"); a Lista ganhou a coluna. No Controle, o filtro "Responsável"
   passou a ser esse (com a opção "Sem responsável") e o do CSM virou "CSM".
+  Desde 2026-12-16 o filtro lista só os nomes já vinculados a alguma
+  migração (não todos os usuários ativos).
 - **Empresa fora do CRM** (2026-12-15): migração sem cliente (`cliente_id`
   nulo, nome em `nome_empresa`) — histórico importado de empresas que não
   estão mais no CRM. Aparece no Controle (card com o selo "Fora do CRM", sem

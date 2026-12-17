@@ -523,11 +523,11 @@ def contar_clientes_implantacao_iniciados(data_de=None, data_ate=None):
         return consulta.scalar() or 0
 
 
-def tempo_medio_implantacao():
-    """Dias corridos entre `data_entrada` e `implantado_em` (data do switch
-    "Implantado"), só dos clientes já implantados (os dois campos são "AAAA-MM-DD" — ver Cliente). Clientes sem
+def tempos_implantacao():
+    """[(data do switch "Implantado", dias desde a entrada)] dos clientes já
+    implantados (os dois campos são "AAAA-MM-DD" — ver Cliente). Clientes sem
     uma das duas datas (implantados antes de `concluido_em` existir, ver
-    salvar_marcos_cliente em app.py) ficam fora da média, não zerados."""
+    salvar_marcos_cliente em app.py) ficam fora, não zerados."""
     from datetime import date
 
     with obter_sessao_leitura() as sessao:
@@ -536,7 +536,7 @@ def tempo_medio_implantacao():
             .filter(Cliente.tem_implantacao.is_(True), Cliente.implantado.is_(True))
             .all()
         )
-    dias = []
+    itens = []
     for data_entrada, concluido_em in linhas:
         if not data_entrada or not concluido_em:
             continue
@@ -545,9 +545,14 @@ def tempo_medio_implantacao():
             d2 = date.fromisoformat(concluido_em)
         except ValueError:
             continue
-        diferenca = (d2 - d1).days
-        if diferenca >= 0:
-            dias.append(diferenca)
+        if d2 >= d1:
+            itens.append((d2, (d2 - d1).days))
+    return itens
+
+
+def tempo_medio_implantacao():
+    """Média de tempos_implantacao() (Dashboard de Implantação)."""
+    dias = [d for _, d in tempos_implantacao()]
     if not dias:
         return None, 0
     return round(sum(dias) / len(dias)), len(dias)

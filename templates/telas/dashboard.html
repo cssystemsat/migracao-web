@@ -1,25 +1,32 @@
       <section id="tela-dashboard" class="panel hidden">
-        <div class="conteudo-header">
+        <div class="conteudo-header conteudo-header-com-acao">
           <div>
           </div>
+          <div class="kpi-acoes">
+            <button type="button" class="btn-secondary kpi-btn-tv kpi-btn-noturno" title="Alternar entre modo noturno e claro" aria-pressed="false">
+              <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+              <span class="kpi-btn-noturno-texto">Modo noturno</span>
+            </button>
+            <button type="button" class="btn-secondary kpi-btn-tv" id="dashboard-modo-tv" title="Indicadores em tela cheia, sem menus (Esc para sair)">
+              <span class="material-symbols-outlined" aria-hidden="true">tv</span>
+              Modo TV
+            </button>
+          </div>
         </div>
-        <div class="dashboard-tiles">
-          <div class="stat-tile" style="--tile-accent: var(--amarelo-escuro);">
-            <div class="stat-tile-label">Clientes em implantação (ativos)</div>
-            <div class="stat-tile-valor" id="tile-implantacao-ativos">–</div>
-          </div>
-          <div class="stat-tile" style="--tile-accent: var(--violeta);">
-            <div class="stat-tile-label">Clientes em migração (ativos)</div>
-            <div class="stat-tile-valor" id="tile-migracao-ativos">–</div>
-          </div>
-          <div class="stat-tile" style="--tile-accent: var(--verde);">
-            <div class="stat-tile-label">Veículos migrados</div>
-            <div class="stat-tile-valor" id="tile-veiculos-migrados">–</div>
-          </div>
-          <div class="stat-tile" style="--tile-accent: var(--vermelho);">
-            <div class="stat-tile-label">Clientes com marco atrasado</div>
-            <div class="stat-tile-valor" id="tile-clientes-atrasados">–</div>
-          </div>
+        <!-- Barra do Modo TV: só aparece nele, quando o mouse se mexe. -->
+        <div class="kpi-tv-barra">
+          <button type="button" class="kpi-tv-botao kpi-btn-noturno" title="Alternar entre modo noturno e claro" aria-pressed="false">
+            <span class="material-symbols-outlined" aria-hidden="true">dark_mode</span>
+            <span class="kpi-btn-noturno-texto">Modo noturno</span>
+          </button>
+          <button type="button" class="kpi-tv-botao" id="dashboard-modo-tv-sair" title="Sair do Modo TV (Esc)">
+            <span class="material-symbols-outlined" aria-hidden="true">close_fullscreen</span>
+            Sair do Modo TV
+          </button>
+        </div>
+        <!-- Indicadores (2026-12-16): cards montados por kpiCard (dashboard.js). -->
+        <div id="dashboard-kpis" class="kpi-grid" aria-live="polite">
+          <p class="placeholder">Carregando indicadores...</p>
         </div>
         <div class="dashboard-colunas">
           <div id="dashboard-insights" class="dashboard-insights"></div>

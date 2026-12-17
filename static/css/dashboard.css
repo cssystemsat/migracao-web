@@ -152,6 +152,7 @@
   font-weight: 700;
 }
 .modal-implantados { max-width: 608px; }
+.modal-implantados.modal-kpi-lista { max-width: min(1100px, 94vw); }
 .tabela-implantados-linha { cursor: pointer; }
 
 .lista-atrasados-motivo { font-size: 0.74rem; font-weight: 500; color: var(--azul-escuro); margin-left: 6px; }
@@ -299,3 +300,301 @@
 .skeleton-linha { height: 36px; }
 @keyframes skeleton-pulso { 50% { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* --- Indicadores do Dashboard inicial (2026-12-16) --------------------------
+   Cards no formato "número grande + meta + evolução + mini-indicadores"
+   (dashboard.js: kpiCard). Faixa no topo: verde bate a meta, laranja não
+   bate, cinza sem meta/sem dado. */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-5);
+}
+@media (max-width: 1280px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .kpi-grid { grid-template-columns: minmax(0, 1fr); } }
+.kpi-grid > .placeholder { grid-column: 1 / -1; }
+
+.kpi-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-3);
+  min-width: 0;
+  padding: var(--esp-4);
+  padding-top: calc(var(--esp-4) + 4px);
+  background: var(--painel);
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+.kpi-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: var(--cinza-300);
+}
+.kpi-card[data-status="ok"]::before { background: var(--verde); }
+.kpi-card[data-status="fora"]::before { background: var(--laranja); }
+:root[data-theme="dark"] .kpi-card[data-status="ok"]::before { background: var(--verde-escuro); }
+
+.kpi-card-titulo {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cinza-900);
+}
+.kpi-card-meta { font-weight: 500; font-size: 0.85rem; color: var(--cinza-500); }
+
+.kpi-card-numero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--esp-2);
+  min-height: 64px;
+}
+.kpi-card-valor {
+  font-size: 3.6rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--cinza-900);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-card-lado {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--esp-2);
+  max-width: 45%;
+  padding-bottom: 6px;
+  font-size: 0.8rem;
+  color: var(--cinza-500);
+}
+.kpi-card-complemento { font-weight: 700; color: var(--cinza-900); }
+
+.kpi-variacao { font-size: 0.75rem; font-weight: 700; color: var(--cinza-500); white-space: nowrap; }
+.kpi-variacao.bom { color: var(--verde); }
+.kpi-variacao.ruim { color: var(--vermelho); }
+:root[data-theme="dark"] .kpi-variacao.bom { color: var(--verde-escuro); }
+
+.kpi-grafico {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--cinza-200);
+  border-radius: var(--radius);
+  background: var(--fundo-pagina);
+  padding: 6px var(--esp-2) var(--esp-2);
+}
+.kpi-grafico-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--esp-2);
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cinza-500);
+}
+.kpi-grafico-vazio {
+  display: grid;
+  place-items: center;
+  height: 90px;
+  font-size: 0.8rem;
+  color: var(--cinza-500);
+}
+/* Altura travada pela grade (minmax(0, 1fr)): sem isso o SVG crescia pela
+   proporção do viewBox quando o card ficava largo (zoom -) e a linha saía
+   do quadro. overflow: hidden garante que nada (linha, ponto, dica) escape. */
+.kpi-grafico-area {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px;
+  height: 90px;
+  min-height: 0;
+  margin-top: 4px;
+  overflow: hidden;
+}
+.kpi-grafico-eixo {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 0;
+  font-size: 0.6rem;
+  color: var(--cinza-500);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.kpi-grafico-plot { position: relative; min-width: 0; min-height: 0; height: 100%; }
+.kpi-grafico-area svg { display: block; width: 100%; height: 100%; min-height: 0; overflow: hidden; cursor: crosshair; }
+.kpi-linha {
+  fill: none;
+  stroke: var(--cinza-900);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.kpi-linha-meta {
+  stroke: var(--cinza-500);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.kpi-guia { stroke: var(--cinza-300); stroke-width: 1; vector-effect: non-scaling-stroke; display: none; }
+.kpi-grafico-area.hover .kpi-guia { display: block; }
+.kpi-ponto {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--cinza-900);
+  box-shadow: 0 0 0 2px var(--fundo-pagina);
+  pointer-events: none;
+  display: none;
+}
+.kpi-grafico-area.hover .kpi-ponto { display: block; }
+.kpi-dica {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: var(--btn-radius);
+  background: var(--cinza-900);
+  color: var(--painel);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  display: none;
+  z-index: 2;
+}
+.kpi-grafico-area.hover .kpi-dica { display: block; }
+
+.kpi-subs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--esp-2);
+  padding-top: var(--esp-3);
+  border-top: 1px solid var(--cinza-200);
+}
+.kpi-sub {
+  padding: var(--esp-2);
+  border-radius: var(--radius);
+  background: var(--cinza-100);
+  text-align: center;
+  min-width: 0;
+}
+.kpi-sub-rotulo {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cinza-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kpi-sub-valor {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 0.95rem;
+  color: var(--cinza-900);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub-valor .kpi-variacao { font-size: 0.65rem; }
+.kpi-card-detalhe { margin: 0; font-size: 0.7rem; color: var(--cinza-500); text-align: center; }
+/* --- Modo TV (2026-12-16) ----------------------------------------------------
+   Só os seis indicadores, ocupando a tela inteira: a tela do Dashboard vira
+   uma camada fixa por cima de tudo (menu lateral e barra do topo somem), o
+   resto da tela é escondido e os cards crescem com a altura da janela. */
+#tela-dashboard .conteudo-header { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-2); }
+.kpi-btn-tv { display: inline-flex; align-items: center; gap: var(--btn-gap); }
+.kpi-btn-tv .material-symbols-outlined { font-size: var(--btn-icone); }
+.kpi-acoes { display: flex; align-items: center; gap: var(--esp-2); }
+.kpi-tv-barra { display: none; }
+
+/* Número e quadros que abrem a lista de clientes. */
+.kpi-clicavel { cursor: pointer; border-radius: var(--radius); transition: background 0.15s ease, box-shadow 0.15s ease; }
+.kpi-clicavel:hover { background: color-mix(in srgb, var(--cinza-500) 12%, transparent); }
+.kpi-clicavel:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.kpi-sub.kpi-clicavel:hover { background: var(--cinza-200); }
+
+body.modo-tv { overflow: hidden; }
+body.modo-tv #tela-dashboard {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  padding: var(--esp-4);
+  margin: 0;
+  max-width: none;
+  background: var(--fundo-pagina);
+  overflow: hidden;
+}
+body.modo-tv #tela-dashboard > :not(#dashboard-kpis):not(.kpi-tv-barra) { display: none !important; }
+body.modo-tv:not(.modo-tv-mouse) { cursor: none; }
+/* A lista de clientes abre por cima do Modo TV. */
+body.modo-tv #overlay-objetivo-clientes { z-index: 6000; }
+body.modo-tv .kpi-tv-barra {
+  position: fixed;
+  top: var(--esp-3);
+  right: var(--esp-3);
+  z-index: 5001;
+  display: flex;
+  gap: var(--esp-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+body.modo-tv.modo-tv-mouse .kpi-tv-barra { opacity: 1; pointer-events: auto; }
+.kpi-tv-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--btn-gap);
+  height: var(--btn-h);
+  padding: 0 var(--btn-px);
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--btn-radius);
+  background: var(--painel);
+  color: var(--cinza-900);
+  font: inherit;
+  font-size: var(--btn-fs);
+  cursor: pointer;
+}
+.kpi-tv-botao:hover { background: var(--cinza-100); }
+.kpi-tv-botao .material-symbols-outlined { font-size: var(--btn-icone); }
+body.modo-tv .kpi-grid {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+body.modo-tv .kpi-card { min-height: 0; gap: clamp(6px, 1.2vh, 16px); }
+body.modo-tv .kpi-card-titulo { font-size: clamp(1rem, 2.2vh, 1.6rem); }
+body.modo-tv .kpi-card-meta { font-size: 0.8em; }
+body.modo-tv .kpi-card-numero { min-height: 0; }
+body.modo-tv .kpi-card-valor { font-size: clamp(2.6rem, 8.5vh, 7rem); }
+body.modo-tv .kpi-card-lado { font-size: clamp(0.8rem, 1.6vh, 1.15rem); }
+body.modo-tv .kpi-variacao { font-size: 0.95em; }
+body.modo-tv .kpi-grafico { flex: 1; }
+body.modo-tv .kpi-grafico-area,
+body.modo-tv .kpi-grafico-vazio { flex: 1; height: auto; min-height: 40px; }
+body.modo-tv .kpi-grafico-vazio { font-size: clamp(0.8rem, 1.6vh, 1.1rem); }
+body.modo-tv .kpi-grafico-cab,
+body.modo-tv .kpi-grafico-eixo { font-size: clamp(0.6rem, 1.2vh, 0.85rem); }
+body.modo-tv .kpi-sub-rotulo { font-size: clamp(0.62rem, 1.2vh, 0.85rem); }
+body.modo-tv .kpi-sub-valor { font-size: clamp(0.95rem, 2vh, 1.4rem); }
+body.modo-tv .kpi-card-detalhe { display: none; }

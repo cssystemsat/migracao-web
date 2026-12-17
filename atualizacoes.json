@@ -2,6 +2,21 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-16-dashboard-indicadores",
+      "data": "2026-12-16",
+      "titulo": "Dashboard: novos indicadores com meta e evolução",
+      "itens": [
+        "O topo do Dashboard ganhou seis indicadores: Cobertura de base mensal, TTFV médio, Health score médio, Red flags, Tempo de migração e Tempo de implantação.",
+        "Cada um mostra a meta, o número atual, quanto variou e uma linha de evolução com a meta tracejada. Passe o mouse na linha para ver o valor de cada ponto.",
+        "A faixa colorida no topo do card fica verde quando a meta está batida e laranja quando não está.",
+        "Embaixo de cada indicador há números de apoio, como veículos migrados hoje, no mês e no ano, ou o health score por fase.",
+        "Botão Modo TV: mostra só os indicadores em tela cheia, sem os menus, e atualiza sozinho a cada 5 minutos. Para sair, aperte Esc ou mexa o mouse e clique em Sair do Modo TV.",
+        "Botão Modo noturno ao lado do Modo TV (e também dentro do Modo TV) para trocar entre tema escuro e claro.",
+        "Red flags: clique no número ou nos quadros Yellow e Black para ver na hora a lista de clientes com a flag aberta. O gráfico só muda quando uma red flag entra ou sai, e a % compara com o início do mês.",
+        "No Controle de Migração, o filtro Responsável agora lista só quem está vinculado a alguma migração."
+      ]
+    },
+    {
       "id": "2026-12-15-flags-anexos",
       "data": "2026-12-15",
       "titulo": "Flags: anexar arquivos e imagens",
