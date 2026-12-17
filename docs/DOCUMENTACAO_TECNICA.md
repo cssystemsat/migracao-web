@@ -765,7 +765,8 @@ aplicação.
     roteador com `window.montarQuadroTarefas`). As telas e o início do app usam esses nomes
     no carregamento, por isso este arquivo vem antes delas.
   - `static/js/crm.js` — telas do CRM: Dashboard CRM (com o mapa por
-    estado), CRM → Clientes, os componentes de flag (modal da
+    estado), as pontes da CRM → Clientes (a tabela é React desde
+    2026-12-17), os componentes de flag (modal da
     ocorrência, encerrar, nova flag, retirar do quadro; o quadro de Flags
     em si é React desde 2026-12-16), formulário de churn/cancelamento (usado também pela Ficha e pelo
     "Virou churn"), página CRM → Churn e CRM → Projetos (lista, "escolher
@@ -1307,7 +1308,10 @@ aplicado aparece no `FiltrosAtivos` do topo.
   chegam à linha); `ferramentas` (bloco no topo da moldura: barra de filtros,
   filtros ativos e contagem); `contagem` (`aria-live="polite"`); `vazio`;
   `densa`; `className`; `idBase` (prefixo dos ids do detalhe); `linhaTotal`
-  (`tr.total` no fim, fora da ordenação, só com linhas).
+  (`tr.total` no fim, fora da ordenação, só com linhas); `selecao`
+  (`{marcados, aoAlternar, rotulo?}`, controlada: checkbox na 1ª coluna,
+  `th.th-selecao`/`td.td-selecao` de `usuarios.css`; a célula inteira
+  alterna e o clique não chega à linha; 2026-12-17, CRM → Clientes).
 - Cabeçalho: `CabecalhoOrdenavel` (`th[aria-sort]` + botão). O conteúdo do
   `th` é um flex: botão (`flex: 1`) + `extra?` à direita, reservado para o
   funil de filtro por coluna (Etapa 2).
@@ -1404,6 +1408,21 @@ de variável (hover, selos).
   montada, a tela registra `window.recarregarQuadroFlags`, que o
   `aposChurnVindoDaFlag` chama. Nomes dos filtros de responsável:
   `src/responsaveis.ts` (`buscarNomesResponsaveis`, compartilhado com a NPS).
+  CRM → Clientes (`src/telas/clientes-crm/`, desde 17/12/2026): `dados.ts`
+  tem fase/responsável exibidos (espelho de `chaveFaseExibida`/
+  `responsavelExibido` do `nucleo.js`), boleto da planilha e o filtro; lê
+  `GET /api/clientes` (fora os em churn) e os nomes de
+  `GET /api/responsaveis-filtro`. Container `#clientes-crm-raiz`; o
+  roteador monta com `montarIlhaReact("ClientesCrm", …)` a cada entrada.
+  Filtros num objeto do módulo (`filtrosGuardados`). Pontes:
+  `abrirClientesCrmFiltrados` (Dashboard CRM) grava
+  `window.clientesCrmFiltrosIniciais` e navega; a tela registra
+  `window.recarregarClientesCrm` (o `carregarClientesCrm` do `crm.js` chama
+  depois de salvar o modal de cliente, mantendo os filtros) e devolve a
+  lista por `window.guardarClientesCrmCache` (`abasFichaConhecidas`). Ficam
+  no JS antigo: `abrirModalNovoCliente(estagio)` e
+  `abrirTransferirCarteira({tipo, clienteIds, aoConcluir})`. Perfil vem de
+  `body[data-usuario-perfil]` (admin = `adm`, padrão igual ao `nucleo.js`).
 - **Gráfico de rosca e linha de meta (2026-12-16):** `Rosca` (fatias com
   cor por variável CSS, legenda com contagem e %, classes
   `.grafico-rosca-*` em `crm.css`) e, em `LinhaMensal`, `referencia`

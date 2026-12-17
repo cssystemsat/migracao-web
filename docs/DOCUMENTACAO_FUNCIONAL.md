@@ -355,6 +355,13 @@ contrário de Implantação/Migração, que olham só o processo específico).
   Onboarding e ongoing aparecem aqui só como o nome da etapa — ainda não têm
   um controle próprio (equivalente ao Controle de Implantação) por trás; ver
   decisão acima e `docs/HISTORICO_DECISOES.md`.
+  Em React desde 17/12/2026, com os mesmos filtros, colunas e ordenação
+  (clicar no cabeçalho; sem coluna escolhida, a ordem que vem da API). Os
+  filtros ficam guardados ao sair e voltar, até recarregar a página. A
+  tabela passou a mostrar a contagem ("N de M clientes"), como as outras
+  tabelas padrão. O "+ Adicionar cliente" não aparece para o perfil
+  Visualização (que não pode salvar o cliente). O modo "Transferir
+  responsável" continua só para admin.
 - **Churn** (`/crm/churn`): lê só do banco (tabela `cliente_churn`, sem
   cache) desde 06/12/2026. Até essa data juntava também a aba "CHURNS" da
   planilha de CS; a aba foi importada uma vez para o banco, cada linha como

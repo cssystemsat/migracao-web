@@ -11,7 +11,9 @@ import { ordenarLinhas, type OrdemTabela, type SentidoOrdem, type ValorOrdenavel
 // por `aoOrdenar`; o componente só ordena as linhas para exibir. Recursos
 // opcionais: linha clicável, detalhe expansível, ação na última coluna,
 // ferramentas (filtros + contagem) no topo da moldura, contagem, vazio e
-// paginação (controlada, desligada por padrão; tabela/Paginacao.tsx).
+// paginação (controlada, desligada por padrão; tabela/Paginacao.tsx) e
+// seleção por checkbox na 1ª coluna (controlada; ex.: Transferir responsável
+// da CRM → Clientes).
 
 export type Coluna<T> = {
   id: string;
@@ -32,6 +34,14 @@ export type FiltrosColunas<T> = {
   valores: ValoresFiltro;
   aoMudar: (chave: string, valores: string[]) => void;
   linhas?: readonly T[];
+};
+
+// Seleção controlada: quem usa guarda os ids marcados (os de `chave`). A
+// célula inteira do checkbox marca/desmarca sem disparar o clique da linha.
+export type SelecaoTabela<T> = {
+  marcados: ReadonlySet<string>;
+  aoAlternar: (linha: T, marcado: boolean) => void;
+  rotulo?: (linha: T) => string; // aria-label do checkbox
 };
 
 export type TabelaProps<T> = {
@@ -57,13 +67,14 @@ export type TabelaProps<T> = {
   className?: string;
   idBase?: string; // prefixo dos ids das linhas de detalhe
   paginacao?: OpcoesPaginacao; // corta as linhas já ordenadas e mostra o rodapé de páginas
+  selecao?: SelecaoTabela<T>;
 };
 
 const juntar = (...c: (string | false | undefined)[]) => c.filter(Boolean).join(" ");
 
 export function Tabela<T>({
   linhas, colunas, chave, ordem, aoOrdenar, desempate, aoClicarLinha, tituloLinha, detalhe, rotuloDetalhe,
-  expandirAoClicar, classeLinha, acao, ferramentas, filtros, linhaTotal, contagem, vazio = "Nenhum registro encontrado.", densa, className, idBase = "tabela", paginacao,
+  expandirAoClicar, classeLinha, acao, ferramentas, filtros, linhaTotal, contagem, vazio = "Nenhum registro encontrado.", densa, className, idBase = "tabela", paginacao, selecao,
 }: TabelaProps<T>) {
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const ordenadas = useMemo(() => ordenarLinhas(linhas, colunas, ordem, desempate), [linhas, colunas, ordem, desempate]);
@@ -87,6 +98,7 @@ export function Tabela<T>({
       <table className={juntar("tabela", densa && "tabela-densa", className)}>
         <thead>
           <tr>
+            {selecao && <th className="th-selecao"><span className="sr-only">Selecionar</span></th>}
             {detalhe && <th className="tabela-col-expandir"><span className="sr-only">Detalhes</span></th>}
             {colunas.map((c) => {
               const classe = juntar(c.num && "num", c.className);
@@ -132,6 +144,17 @@ export function Tabela<T>({
                 <tr className={juntar(clicar && "linha-clicavel", aberto && "aberta", classeLinha?.(linha)) || undefined}
                   tabIndex={clicar ? 0 : undefined} title={titulo} onClick={clicar}
                   onKeyDown={clicar && ((e) => { if (e.key === "Enter" && e.target === e.currentTarget) clicar(); })}>
+                  {selecao && (
+                    <td className="td-selecao"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (e.target === e.currentTarget) selecao.aoAlternar(linha, !selecao.marcados.has(id));
+                      }}
+                      onKeyDown={(e) => e.stopPropagation()}>
+                      <input type="checkbox" checked={selecao.marcados.has(id)} aria-label={selecao.rotulo?.(linha) ?? "Selecionar"}
+                        onChange={(e) => selecao.aoAlternar(linha, e.target.checked)} />
+                    </td>
+                  )}
                   {detalhe && (
                     <td className="tabela-col-expandir">
                       <button type="button" className="tabela-expandir" aria-expanded={aberto} aria-controls={idDetalhe}
@@ -155,6 +178,7 @@ export function Tabela<T>({
                 </tr>
                 {detalhe && aberto && (
                   <tr className="tabela-detalhe" id={idDetalhe}>
+                    {selecao && <td />}
                     <td />
                     <td colSpan={totalColunas - 1}>{detalhe(linha)}</td>
                   </tr>
@@ -164,6 +188,7 @@ export function Tabela<T>({
           })}
           {linhaTotal !== undefined && linhas.length > 0 && (
             <tr className="total">
+              {selecao && <td />}
               {detalhe && <td />}
               {colunas.map((c) => (
                 <td key={c.id} className={juntar(c.num && "num", c.className) || undefined}>

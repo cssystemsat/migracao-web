@@ -793,7 +793,9 @@ function irParaTela(tela, opcoes) {
   if (tela === "dashboard-onboarding") carregarDashboardOnboarding();
   if (tela === "dashboard-migracao") carregarDashboardMigracao();
   if (tela === "dashboard-crm") montarIlhaReact("DashboardCrm", "dashboard-crm-raiz");
-  if (tela === "clientes-crm") carregarClientesCrm();
+  // CRM → Clientes (React): filtros do Dashboard CRM chegam em
+  // window.clientesCrmFiltrosIniciais (ponte abrirClientesCrmFiltrados, crm.js).
+  if (tela === "clientes-crm") montarIlhaReact("ClientesCrm", "clientes-crm-raiz");
   if (tela === "churn-crm") montarIlhaReact("Churn", "churn-raiz");
   if (tela === "app-personalizado") montarIlhaReact("AppPersonalizado", "app-personalizado-raiz");
   // Contatos (React): filtros iniciais vêm do card do Dashboard ("ver todos")

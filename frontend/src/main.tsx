@@ -34,6 +34,7 @@ declare global {
     montarTelaDashboardCrm?: MontarTela;
     montarTelaNps?: MontarTela;
     montarTelaFlags?: MontarTela;
+    montarTelaClientesCrm?: MontarTela;
     montarTelaContatos?: MontarTela;
     montarTelaAppPersonalizado?: MontarTela;
     montarTelaMeuPainel?: MontarTela;
@@ -58,6 +59,12 @@ window.montarTelaChurn = async (container) => {
 window.montarTelaDashboardCrm = async (container) => {
   const { montarDashboardCrm } = await import("./telas/dashboard-crm/TelaDashboardCrm.montar");
   montarDashboardCrm(container);
+};
+
+// CRM → Clientes.
+window.montarTelaClientesCrm = async (container) => {
+  const { montarClientesCrm } = await import("./telas/clientes-crm/TelaClientesCrm.montar");
+  montarClientesCrm(container);
 };
 
 // CRM → NPS.

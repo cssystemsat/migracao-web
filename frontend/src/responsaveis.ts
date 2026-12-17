@@ -17,6 +17,11 @@ export function buscarNomesResponsaveis(tipo = "cs"): Promise<string[]> {
   return cache[tipo]!;
 }
 
+// Depois de transferir carteira os nomes mudam: a próxima busca vai ao servidor.
+export function limparCacheResponsaveis() {
+  Object.keys(cache).forEach((tipo) => delete cache[tipo]);
+}
+
 // Valores da lista + nomes com carteira, sem repetir, em ordem alfabética.
 export function opcoesDistintas(valores: (string | null | undefined)[], extras: string[] = []) {
   return [...new Set([...valores, ...extras].filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, "pt-BR"));

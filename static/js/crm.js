@@ -160,7 +160,6 @@ function aposChurnVindoDaFlag(clienteId) {
 // O Dashboard CRM é React (frontend/src/telas/dashboard-crm/).
 
 let crmClientesCache = [];
-let crmClientesFiltrosPreparados = false;
 
 // Filtros por responsável (2026-12-05): além dos valores da própria tela,
 // entram quem tem carteira hoje e quem já foi responsável (auditoria).
@@ -185,39 +184,6 @@ async function popularFiltroResponsaveis(selectEl, tipo, valores, placeholder) {
   crmPopularSelectDistinto(selectEl, [...valores, ...nomes], placeholder);
 }
 
-// "Sem CSM" só aparece quando existe cliente nessa situação (pendente depois
-// de mudar de fase, por exemplo).
-const CRM_FILTRO_SEM_CSM = "__sem_csm__";
-function adicionarOpcaoSemCsm(selectEl) {
-  const atual = selectEl.value;
-  selectEl.querySelector(`option[value="${CRM_FILTRO_SEM_CSM}"]`)?.remove();
-  if (!crmClientesCache.some((c) => !c.csm)) {
-    if (atual === CRM_FILTRO_SEM_CSM) selectEl.value = "";
-    return;
-  }
-  const opt = document.createElement("option");
-  opt.value = CRM_FILTRO_SEM_CSM;
-  opt.textContent = "Sem CSM";
-  selectEl.insertBefore(opt, selectEl.options[1] || null);
-  selectEl.value = atual;
-}
-
-// "Sem comercial": mesmo esquema do "Sem CSM", pro filtro de Comercial.
-const CRM_FILTRO_SEM_VENDEDOR = "__sem_vendedor__";
-function adicionarOpcaoSemVendedor(selectEl) {
-  const atual = selectEl.value;
-  selectEl.querySelector(`option[value="${CRM_FILTRO_SEM_VENDEDOR}"]`)?.remove();
-  if (!crmClientesCache.some((c) => !c.vendedor)) {
-    if (atual === CRM_FILTRO_SEM_VENDEDOR) selectEl.value = "";
-    return;
-  }
-  const opt = document.createElement("option");
-  opt.value = CRM_FILTRO_SEM_VENDEDOR;
-  opt.textContent = "Sem comercial";
-  selectEl.insertBefore(opt, selectEl.options[1] || null);
-  selectEl.value = atual;
-}
-
 function crmPopularSelectDistinto(selectEl, valores, placeholder) {
   const atual = selectEl.value;
   selectEl.innerHTML = "";
@@ -234,197 +200,33 @@ function crmPopularSelectDistinto(selectEl, valores, placeholder) {
   if ([...selectEl.options].some((o) => o.value === atual)) selectEl.value = atual;
 }
 
-// Ordenação por coluna da tabela CRM → Clientes: clicar no cabeçalho ordena
-// A→Z; clicar de novo inverte. Sem coluna escolhida, segue a ordem da API.
-let crmClientesOrdem = { coluna: "", dir: 1 };
-const CRM_ORDEM_ETAPA = { implantacao: 0, onboarding: 1, ongoing: 2 };
-function crmBoletoNumero(c) {
-  const bruto = ((c.dados_planilha || {})["6 - Ultimo boleto"] || "").trim();
-  if (!bruto || bruto === "-") return null;
-  const n = Number(bruto.replace(/[^\d,-]/g, "").replace(",", "."));
-  return Number.isFinite(n) ? n : null;
-}
-const CRM_ORDEM_VALOR = {
-  cliente: (c) => c.cliente || "",
-  idcentral: (c) => c.idcentral || "",
-  data_entrada: (c) => c.data_entrada || "", // ISO AAAA-MM-DD: ordena certo como texto
-  responsavel: (c) => responsavelExibido(c),
-  vendedor: (c) => c.vendedor || "",
-  etapa: (c) => CRM_ORDEM_ETAPA[chaveFaseExibida(c)],
-  estado: (c) => c.estado || "",
-  boleto: crmBoletoNumero,
-};
-function compararCrmClientes(a, b) {
-  const { coluna, dir } = crmClientesOrdem;
-  const va = CRM_ORDEM_VALOR[coluna](a);
-  const vb = CRM_ORDEM_VALOR[coluna](b);
-  const vazioA = va === null || va === undefined || va === "";
-  const vazioB = vb === null || vb === undefined || vb === "";
-  if (vazioA || vazioB) return vazioA === vazioB ? 0 : (vazioA ? 1 : -1); // vazio sempre no fim
-  const r = typeof va === "number" && typeof vb === "number"
-    ? va - vb
-    : String(va).localeCompare(String(vb), "pt-BR", { numeric: true, sensitivity: "base" });
-  return r * dir;
-}
-document.querySelectorAll("[data-crm-ordem]").forEach((th) => {
-  th.addEventListener("click", () => {
-    const coluna = th.dataset.crmOrdem;
-    crmClientesOrdem = crmClientesOrdem.coluna === coluna
-      ? { coluna, dir: -crmClientesOrdem.dir }
-      : { coluna, dir: 1 };
-    renderClientesCrmTabela();
-  });
-});
-function atualizarSetasCrmClientes() {
-  document.querySelectorAll("[data-crm-ordem]").forEach((th) => {
-    aplicarSetaOrdenacao(th, th.dataset.crmOrdem === crmClientesOrdem.coluna ? crmClientesOrdem.dir : null);
-  });
-}
-
-// Filtros vindos de fora (ponte do Dashboard CRM): ficam pendentes até a
-// lista preencher as opções de cada select (Estado na hora; CS e Comercial
-// depois de buscar os nomes). undefined = nada pendente; "" = limpar.
-const crmFiltrosPendentes = { estado: undefined, csm: undefined, vendedor: undefined };
-const CRM_FILTRO_SELECT = { estado: "crm-clientes-filtro-estado", csm: "crm-clientes-filtro-csm", vendedor: "crm-clientes-filtro-vendedor" };
-const CRM_FILTRO_ROTULO_ESPECIAL = { [CRM_FILTRO_SEM_CSM]: "Sem CSM", [CRM_FILTRO_SEM_VENDEDOR]: "Sem comercial" };
-function aplicarFiltroPendenteCrm(campo, consumir) {
-  const valor = crmFiltrosPendentes[campo];
-  if (valor === undefined) return;
-  const sel = el(CRM_FILTRO_SELECT[campo]);
-  if (valor && ![...sel.options].some((o) => o.value === valor)) {
-    const opt = document.createElement("option");
-    opt.value = valor;
-    opt.textContent = CRM_FILTRO_ROTULO_ESPECIAL[valor] || valor;
-    sel.appendChild(opt);
-  }
-  sel.value = valor;
-  if (consumir) crmFiltrosPendentes[campo] = undefined;
-}
+// A tabela é React (frontend/src/telas/clientes-crm/, 2026-12-17). Aqui
+// ficam as pontes que o JS antigo usa.
 
 // Ponte React -> antigo: cliques do Dashboard CRM (React) abrem CRM > Clientes
 // filtrada. Tudo opcional; o que não vier limpa o filtro. `estagio` vazio =
-// todas as etapas; `csm`/`vendedor` aceitam CRM_FILTRO_SEM_CSM /
-// CRM_FILTRO_SEM_VENDEDOR (o React repete os valores em
-// frontend/src/telas/dashboard-crm/dados.ts). O estado vai pro filtro próprio de Estado (não pra
-// busca livre, que também casava nome de cliente — ex.: "MG" em "MG SETEL").
+// todas as etapas; `csm`/`vendedor` aceitam "__sem_csm__" / "__sem_vendedor__"
+// (FILTRO_SEM_CSM / FILTRO_SEM_VENDEDOR em frontend/src/telas/dashboard-crm/dados.ts).
+// O estado vai pro filtro próprio de Estado (não pra busca livre, que também
+// casava nome de cliente — ex.: "MG" em "MG SETEL").
 window.abrirClientesCrmFiltrados = ({ uf = "", estagio = "", csm = "", vendedor = "" } = {}) => {
+  window.clientesCrmFiltrosIniciais = { busca: "", etapa: estagio || "", estado: uf, csm, vendedor };
   irParaTela("clientes-crm");
-  Object.assign(crmFiltrosPendentes, { estado: uf, csm, vendedor });
-  setTimeout(() => {
-    el("crm-clientes-filtro-etapa").value = estagio || "";
-    el("crm-clientes-busca").value = "";
-    ["estado", "csm", "vendedor"].forEach((campo) => aplicarFiltroPendenteCrm(campo, false));
-    renderClientesCrmTabela();
-  }, 0);
 };
 
-function renderClientesCrmTabela() {
-  const busca = el("crm-clientes-busca").value.trim().toLowerCase();
-  const estado = el("crm-clientes-filtro-estado").value;
-  const etapa = el("crm-clientes-filtro-etapa").value;
-  const csm = el("crm-clientes-filtro-csm").value;
-  const vendedor = el("crm-clientes-filtro-vendedor").value;
+// A tela React guarda aqui a lista carregada: abasFichaConhecidas (ficha.js)
+// usa para mostrar as abas da Ficha sem esperar a API.
+window.guardarClientesCrmCache = (lista) => { crmClientesCache = lista || []; };
 
-  const filtrados = crmClientesCache.filter((c) => {
-    if (etapa && chaveFaseExibida(c) !== etapa) return false;
-    if (estado && (c.estado || "") !== estado) return false;
-    if (csm === CRM_FILTRO_SEM_CSM) { if (c.csm) return false; }
-    else if (csm && responsavelExibido(c) !== csm) return false;
-    if (vendedor === CRM_FILTRO_SEM_VENDEDOR) { if (c.vendedor) return false; }
-    else if (vendedor && (c.vendedor || "") !== vendedor) return false;
-    if (busca) {
-      const alvo = `${c.cliente || ""} ${c.idcentral || ""} ${c.estado || ""}`.toLowerCase();
-      if (!alvo.includes(busca)) return false;
-    }
-    return true;
-  });
-  if (crmClientesOrdem.coluna) filtrados.sort(compararCrmClientes);
-  atualizarSetasCrmClientes();
-
-  const corpo = el("crm-clientes-corpo");
-  corpo.innerHTML = "";
-  const selecao = selecaoTransferencia("crm", corpo, el("crm-clientes-transferir-modo"), carregarClientesCrm,
-    el("crm-clientes-transferir-modo"));
-  filtrados.forEach((c) => {
-    const tr = document.createElement("tr");
-    tr.className = "crm-clientes-linha";
-    tr.tabIndex = 0;
-    tr.addEventListener("click", () => irParaFicha(c.idcentral));
-    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") irParaFicha(c.idcentral); });
-
-    const tdCliente = document.createElement("td");
-    tdCliente.textContent = c.cliente || "—";
-    const tdIdcentral = document.createElement("td");
-    tdIdcentral.textContent = c.idcentral || "—";
-    const tdEntrada = document.createElement("td");
-    tdEntrada.textContent = c.data_entrada ? formatarDataBRSimples(c.data_entrada) : "—";
-    const tdCsm = document.createElement("td");
-    tdCsm.textContent = responsavelExibido(c) || "—";
-    const tdVendedor = document.createElement("td");
-    tdVendedor.textContent = c.vendedor || "—";
-    const tdEtapa = document.createElement("td");
-    const tagEtapa = document.createElement("span");
-    tagEtapa.className = `tag-resumo tag-estagio-${chaveFaseExibida(c)}`;
-    tagEtapa.textContent = faseExibida(c);
-    tdEtapa.appendChild(tagEtapa);
-    const tdEstado = document.createElement("td");
-    tdEstado.textContent = c.estado || "—";
-    // Boleto = "Último boleto" da planilha de CS (dados_planilha, só existe
-    // depois de uma Sincronizar Planilha) — "-" da planilha conta como vazio,
-    // mesma regra dos Indicadores da Ficha.
-    const tdBoleto = document.createElement("td");
-    const boleto = ((c.dados_planilha || {})["6 - Ultimo boleto"] || "").trim();
-    tdBoleto.textContent = boleto && boleto !== "-" ? boleto : "—";
-
-    tr.append(tdCliente, tdIdcentral, tdEntrada, tdCsm, tdVendedor, tdEtapa, tdEstado, tdBoleto);
-    if (selecao) selecao.linha(tr, c);
-    corpo.appendChild(tr);
-  });
-
-  el("crm-clientes-vazio").classList.toggle("hidden", filtrados.length > 0);
-}
-
-// "+ Adicionar cliente" da CRM > Clientes: fase = filtro de etapa escolhido
-// na lista (sem filtro, Implantação, o padrão).
-el("crm-clientes-adicionar").addEventListener("click", () => {
-  abrirModalNovoCliente(el("crm-clientes-filtro-etapa").value || "onboarding");
-});
-
-async function carregarClientesCrm() {
-  try {
-    const r = await fetch("/api/clientes");
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return;
-    // Cliente com churn não entra na lista de clientes ativos da CRM (ele
-    // aparece na página Churn).
-    crmClientesCache = (data.clientes || []).filter((c) => !c.em_churn);
-
-    crmPopularSelectDistinto(el("crm-clientes-filtro-estado"), crmClientesCache.map((c) => c.estado), "Todos os estados");
-    aplicarFiltroPendenteCrm("estado", true);
-    popularFiltroResponsaveis(el("crm-clientes-filtro-csm"), "cs", crmClientesCache.map(responsavelExibido), "Todos os responsáveis")
-      .then(() => {
-        adicionarOpcaoSemCsm(el("crm-clientes-filtro-csm"));
-        if (crmFiltrosPendentes.csm !== undefined) { aplicarFiltroPendenteCrm("csm", true); renderClientesCrmTabela(); }
-      });
-    popularFiltroResponsaveis(el("crm-clientes-filtro-vendedor"), "comercial", crmClientesCache.map((c) => c.vendedor), "Todos os comerciais")
-      .then(() => {
-        adicionarOpcaoSemVendedor(el("crm-clientes-filtro-vendedor"));
-        if (crmFiltrosPendentes.vendedor !== undefined) { aplicarFiltroPendenteCrm("vendedor", true); renderClientesCrmTabela(); }
-      });
-
-    if (!crmClientesFiltrosPreparados) {
-      crmClientesFiltrosPreparados = true;
-      el("crm-clientes-busca").addEventListener("input", renderClientesCrmTabela);
-      el("crm-clientes-filtro-etapa").addEventListener("change", renderClientesCrmTabela);
-      el("crm-clientes-filtro-estado").addEventListener("change", renderClientesCrmTabela);
-      el("crm-clientes-filtro-csm").addEventListener("change", renderClientesCrmTabela);
-      el("crm-clientes-filtro-vendedor").addEventListener("change", renderClientesCrmTabela);
-    }
-
-    renderClientesCrmTabela();
-  } catch (err) {
-    console.error(err);
+// Abre/recarrega a tela (roteador) ou só recarrega a lista mantendo os
+// filtros, quando ela já está aberta (ex.: depois de salvar o modal de
+// cliente, recarregarListaClientesTelaAtual).
+function carregarClientesCrm() {
+  if (window.recarregarClientesCrm && el("clientes-crm-raiz").hasAttribute("data-ilha-react")) {
+    window.recarregarClientesCrm();
+    return;
   }
+  montarIlhaReact("ClientesCrm", "clientes-crm-raiz");
 }
 
 // --- CRM: Churn --- virou tela React (frontend/src/telas/churn/, Fase 3 do
