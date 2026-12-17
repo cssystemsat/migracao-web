@@ -2,6 +2,17 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-17-telas-react",
+      "data": "2026-12-17",
+      "titulo": "Clientes, Projetos, Equipe, Notificações, Configurações e Minha conta refeitos",
+      "itens": [
+        "As páginas Clientes e Projetos do CRM, Equipe, Notificações (o sininho e a página), Configurações e Minha conta foram refeitas por dentro. O uso continua o mesmo.",
+        "Em Clientes, a contagem mostra quantos clientes aparecem do total (ex.: 40 de 250 clientes), e o botão Adicionar não aparece para quem tem acesso de Visualização.",
+        "Em Configurações > Usuários, erros ao salvar um usuário aparecem dentro da própria janela, sem caixa de alerta.",
+        "Transferir carteira, aberto pelas listas de clientes, agora vem numa janela com o X de fechar."
+      ]
+    },
+    {
       "id": "2026-12-17-crm-nps-flags",
       "data": "2026-12-17",
       "titulo": "CRM: NPS com Indicadores e Flags refeitas",
