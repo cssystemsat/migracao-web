@@ -824,14 +824,8 @@ aplicação.
     `CONFIG_INTEGRACOES_SUBABAS`) e o painel de documentação da API
     externa. `subAreaConfigValida` (navegacao.js) valida a área de
     Templates e de Integrações em `/configuracoes/<painel>/<área>`.
-  - `static/js/quebra-string.js` — tela do Quebra-String (decodificação
-    de pacotes de rastreador) e os protocolos GT06, J-R12 (String, Zip,
-    JSON) e Suntech Normal (texto); `formatarNumeroBR` e
-    `formatarCoordenada` ficam aqui (só o Quebra-String usa).
-  - `static/js/quebra-string-suntech.js` — Suntech Zip (hex) e, no fim, a
-    ligação da tela (render inicial e listeners do botão, do campo e do
-    modal "Protocolos disponíveis"). Usa elementos e constantes do
-    `quebra-string.js` no carregamento, por isso vem depois dele.
+  - `static/js/quebra-string.js` e `quebra-string-suntech.js` — **apagados
+    em 21/12/2026**: o Quebra-String é React (ver "Telas React").
   - `static/js/conversores/` — **vazia desde 21/12/2026**: o Conversor KML
     e os 7 conversores de planilha são React (ver "Telas React").
   - `static/js/ferramentas.js` — Ferramentas Auxiliares e Central de
@@ -867,8 +861,7 @@ aplicação.
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`,
-    `js/usuarios.js`, `js/quebra-string.js`,
-    `js/quebra-string-suntech.js`, `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
+    `js/usuarios.js`, `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
     `js/ficha-churn.js`, `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
     do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
@@ -1801,6 +1794,23 @@ de variável (hover, selos).
   - Container `#conversor-kml-raiz`. Roteador:
     `window.montarTelaConversorKml(container)`. O card chama
     `window.limparConversorKml()` antes de abrir.
+- **Quebra-String (2026-12-21):** `src/telas/ferramentas/quebra-string/`.
+  - `motor.js`: os decodificadores (GT06/CRX, X3Tech, E3, J-R12, Suntech,
+    ST310U/ST340UR, RST, MT2000, Teltonika). É cópia literal do antigo
+    `quebra-string.js` + `quebra-string-suntech.js`, só com os exports, e
+    fica em **JS de propósito**: são ~3.800 linhas de regra de protocolo e
+    reescrever em TS arriscaria mudar a decodificação. Os tipos ficam em
+    `motor.d.ts`. O `tsc` do projeto não checa o `.js`.
+  - `QuebraString.tsx`: entrada, protocolo (automático ou forçado), faixa de
+    bytes, `<Tabela>` dos campos ligada aos bytes (clique e hover), link do
+    mapa e o modal "Equipamentos disponíveis".
+  - Protocolo novo: parser e perfil (`QUEBRA_STRING_PERFIS`) no `motor.js`;
+    nome do "Auto:" (`PERFIL_NOME`), opção do select (`PROTOCOLOS`) e lista
+    de equipamentos (`EQUIPAMENTOS`) no `QuebraString.tsx`.
+  - Pacote próprio no build (`QuebraString.montar.tsx`), para o motor não
+    pesar em Comandos/Sincronizar Planilha. Container `#quebra-string-raiz`.
+    Roteador: `window.montarTelaQuebraString(container)`. O texto colado
+    continua ao sair e voltar para a sub-tela.
 - **Clientes em Ongoing (2026-12-21):** `src/telas/clientes-fase/`,
   `TelaClientesFase` com a fase por parâmetro (hoje só `ongoing`).
   - Container `#clientes-ongoing-raiz` (`templates/telas/clientes-fase.html`,

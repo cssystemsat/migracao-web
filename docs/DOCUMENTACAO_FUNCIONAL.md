@@ -1504,7 +1504,8 @@ GPS+LBS do 0x22 e os mesmos campos ACC/modo de envio/reenvio/odômetro, mas
 com três campos a mais no fim: tensão principal, tensão da bateria interna
 e soma de minutos com ACC ligado — exibido como horímetro).
 A cada novo protocolo adicionado, atualizar também a lista "Equipamentos
-disponíveis" em `templates/index.html` (modal do Quebra-String).
+disponíveis" (`EQUIPAMENTOS` em
+`frontend/src/telas/ferramentas/quebra-string/QuebraString.tsx`).
 Inclui também o protocolo AVL da Teltonika (famílias FMB9XX/FMB130/FMM130/
 FMC130): pacote de login (IMEI em ASCII, sem preamble) e pacote AVL em
 Codec 8/Codec 8 Extended (preamble, CRC-16/IBM, data/hora, GPS, bloco de
@@ -1527,10 +1528,10 @@ X3Tech reaproveita o mesmo formato de pacote do GT06/Concox (78 78/79 79 +
 CRC-ITU, inclusive os mesmos números de protocolo 0x01/0x12/0x13/0x16/0x94),
 mas com tabela de alarmes e, nos frames 0x22/0x25, layout de campos
 totalmente diferentes — não dá pra diferenciar os dois fabricantes só pelo
-conteúdo do pacote. Por isso o Quebra-String tem o botão "Escolher
-protocolo" (menu suspenso, oculto até o clique) que força a decodificação
-por um protocolo específico em vez da detecção automática; é obrigatório
-usá-lo pra ler corretamente um pacote X3Tech (a detecção automática sempre
+conteúdo do pacote. Por isso o Quebra-String tem o campo "Protocolo"
+(padrão "Automático"), que força a decodificação por um protocolo
+específico em vez da detecção automática; é obrigatório escolher "X3Tech"
+nele pra ler corretamente um pacote X3Tech (a detecção automática sempre
 tenta GT06/Concox primeiro nesse formato de pacote).
 
 ### Área de Importação e Consulta

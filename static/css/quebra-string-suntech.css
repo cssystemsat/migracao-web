@@ -1,4 +1,5 @@
-/* quebra-string-suntech.css — Quebra-String Suntech (static/js/quebra-string-suntech.js).
+/* quebra-string-suntech.css — Quebra-String: resultado (tela React em
+   frontend/src/telas/ferramentas/quebra-string/ desde 2026-12-21).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
 /* "Ver posição no mapa": barra fina colada no topo da tabela (ação do resultado), link pequeno à direita. */
@@ -106,6 +107,7 @@ table.quebra-string-tabela tbody tr.qs-linha-selecionada td:first-child {
   box-shadow: inset 4px 0 #60a5fa;
   color: #bfdbfe;
 }
+table.quebra-string-tabela tr.qs-sem-faixa { cursor: default; }
 .quebra-string-bruto-ativo { cursor: help; text-decoration: underline dotted var(--cinza-300); text-underline-offset: 3px; }
-table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #fef3c7; }
-:root[data-theme="dark"] table.quebra-string-tabela td.quebra-string-bruto-ativo:hover { background: #4a3b12; }
+table.quebra-string-tabela .quebra-string-bruto-ativo:hover { background: #fef3c7; }
+:root[data-theme="dark"] table.quebra-string-tabela .quebra-string-bruto-ativo:hover { background: #4a3b12; }

@@ -608,6 +608,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         por tipo.
   - [x] Etapa 3 *(21/12; `frontend/src/telas/ferramentas/kml/`)*: Conversor
         KML (motor, tela e Edição manual).
-  - [ ] Quebra-String (genérico e Suntech).
+  - [x] Etapa 4 *(21/12; `frontend/src/telas/ferramentas/quebra-string/`)*:
+        Quebra-String (genérico e Suntech).
   - [ ] Central de Importação, Importação/Consulta (login SSX e painel de
         Saída) e Atalhos (operações em massa na SSX).

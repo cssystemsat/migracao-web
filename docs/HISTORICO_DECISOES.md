@@ -41,6 +41,20 @@ Etapa 1: Envio de Comandos, Sincronizar Planilha e Validador.
     `conversor-baixar-erro` e o `CORES_SSX` do `nucleo.js`. Com isso a pasta
     `static/js/conversores/` ficou vazia. O CSS `conversores/kml.css`
     continua em uso.
+- **Quebra-String** (etapa 4): o motor continua em **JavaScript**
+  (`quebra-string/motor.js`, cópia literal dos dois arquivos antigos, com
+  `motor.d.ts` para os tipos). Reescrever ~3.800 linhas de regra de
+  protocolo em TS arriscaria mudar a decodificação sem ganho para quem usa.
+  Ele usava `formatarDataBR`/`formatarHoraBR` do `nucleo.js` como globais:
+  as duas foram copiadas para dentro dele.
+  - A tabela de campos virou `<Tabela>` (regra de que toda tabela React usa
+    o componente), então dá para ordenar. Sem ordem escolhida, segue a ordem
+    do esquema, como antes. O clique no byte e o hover no dado bruto
+    continuam iguais.
+  - O modal "Equipamentos disponíveis" usa o `Modal` padrão (X no topo, Esc
+    fecha). Clicar fora não fecha mais.
+  - Se um parser der erro inesperado, a tela mostra um aviso em vez de não
+    fazer nada.
 
 ## Migração e Clientes em Ongoing em React (2026-12-21)
 

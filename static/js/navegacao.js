@@ -364,6 +364,7 @@ function mostrarFerramentasSub(sub) {
 const ILHAS_REACT_POR_SUB = {
   comandos: ["Comandos", "comandos-raiz"],
   "sync-planilha": ["SyncPlanilha", "sync-planilha-raiz"],
+  "quebra-string": ["QuebraString", "quebra-string-raiz"],
   "conversor-kml": ["ConversorKml", "conversor-kml-raiz"],
   ...Object.fromEntries(
     ["clientes", "veiculos", "rastreadores", "simcards", "colaboradores", "uo", "areas"]

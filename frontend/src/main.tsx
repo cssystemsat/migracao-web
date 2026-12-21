@@ -46,6 +46,7 @@ declare global {
     montarTelaClientesOngoing?: MontarTela;
     montarTelaComandos?: MontarTela;
     montarTelaSyncPlanilha?: MontarTela;
+    montarTelaQuebraString?: MontarTela;
     abrirValidadorPlanilha?: () => Promise<void>;
     montarTelaConversorPlanilha?: (container: Element, tipo: TipoConversor) => Promise<void>;
     limparConversorPlanilha?: (tipo: TipoConversor) => void;
@@ -128,6 +129,10 @@ window.montarTelaComandos = async (container) => {
 window.montarTelaSyncPlanilha = async (container) => {
   const { montarSyncPlanilha } = await import("./telas/ferramentas/Ferramentas.montar");
   montarSyncPlanilha(container);
+};
+window.montarTelaQuebraString = async (container) => {
+  const { montarQuebraString } = await import("./telas/ferramentas/quebra-string/QuebraString.montar");
+  montarQuebraString(container);
 };
 window.abrirValidadorPlanilha = async () => {
   const { abrirValidadorPlanilha } = await import("./telas/ferramentas/Validador");
