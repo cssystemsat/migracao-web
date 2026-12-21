@@ -21,7 +21,12 @@ const ICONE_FEEDBACK = { erro: "⚠️", info: "↺", sucesso: "✔️" };
 
 function CelulaTexto({ valor, rotulo, estreito, aoMudar }: { valor: string; rotulo: string; estreito?: boolean; aoMudar: (v: string) => void }) {
   const [texto, setTexto] = useState(valor);
-  useEffect(() => setTexto(valor), [valor]);
+  // Valor novo (Reverter, revalidação) entra no mesmo render, não num efeito depois.
+  const [anterior, setAnterior] = useState(valor);
+  if (valor !== anterior) {
+    setAnterior(valor);
+    setTexto(valor);
+  }
   return (
     <input type="text" value={texto} aria-label={rotulo} className={estreito ? "conversor-edicao-estreito" : undefined}
       onChange={(e) => setTexto(e.target.value)}

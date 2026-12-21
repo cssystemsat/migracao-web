@@ -607,9 +607,11 @@ mais de um worker do gunicorn). Migração `c7e2a9f4d1b8`.
   topo; 404 se o job é de outro tipo. `?logs_desde=N` (opcional) devolve só
   os logs de posição >= N; `logs_total` diz a próxima posição. A rota de URs
   mantém o formato próprio (`inicio`, `fim`, `resumo`, erro em `error`).
-- **Front:** os pollings de `static/js/ferramentas.js` usam o componente
-  único `acompanharJob` (logs_desde, para em `concluido`/`erro`/`interrompido`
-  e deixa a mensagem no fim do log). `migracao.js` e `urs.js` tratam
+- **Front:** os pollings das Ferramentas usam o `acompanharJob` de
+  `frontend/src/telas/ferramentas/jobs.ts` (logs_desde, para em
+  `concluido`/`erro`/`interrompido`), com o `useJobMassa` de
+  `importacao/Progresso.tsx` para barra e log (deixa a mensagem de erro no
+  fim do log). `migracao.js` e `urs.js` tratam
   `interrompido` como erro.
 - **Uploads temporários** (`models.UploadTemporario`, `uploads_sql.py`):
   id, tipo, conteudo (bytea: arquivo original) ou dados (JSON já extraído),
@@ -725,8 +727,7 @@ aplicação.
   `templates/telas/<tela>.html` (uma por `<section id="tela-…">`; as
   subtelas de Ferramentas em `telas/ferramentas/<sub>.html`) e
   `templates/modais/<modal>.html` (um por `overlay-…`, com o nome sem o
-  prefixo; o `#overlay` genérico da Importação SSX é
-  `modais/importacao-ssx.html`). O include enxerga as mesmas variáveis
+  prefixo). O include enxerga as mesmas variáveis
   (perfil, `fase` do `{% for %}`), então os `{% if %}` por perfil continuam
   dentro de cada arquivo. Tela ou modal novo: arquivo novo + uma linha de
   include na posição certa.
@@ -737,15 +738,16 @@ aplicação.
   - `static/js/nucleo.js` — base usada por todas as telas: `el`,
     `escalaUi`, `parseJsonResponse`, `USUARIO_PERFIL_ATUAL`/
     `USUARIO_ID_ATUAL`, ícone da engrenagem, colar data em
-    `input[type=date]`; painel de Saída (`setSaida`, `mostrarErro`,
-    `mostrarPlaceholder`, `mostrarTabela`, Exportar Excel, Limpar);
-    `criarComboboxPesquisavel`; `formatarMoedaBRL`/`formatarDataBRSimples`;
+    `input[type=date]`; `criarComboboxPesquisavel`; `formatarMoedaBRL`/`formatarDataBRSimples`;
     barra de filtros padrão; fase e responsável exibidos do cliente
     (`CRM_ESTAGIO_ORDEM`, `CRM_ESTAGIO_LABELS`, `normalizarFase`,
     `emImplantacao`, `chaveFaseExibida`, `faseExibida`,
     `responsavelExibido`); `normalizarBusca` (minúsculo e sem acento) e
     `criarCampoFiltroLista` (campo "Filtrar" das barras de
-    Implantação/Migração); `estado` (sessão SSX e Importação/Consulta
+    Implantação/Migração); `estado` (só a sessão avulsa da SSX:
+    `autenticado` e `idcentralAutenticado`, com as pontes
+    `aplicarEstadoAuth`/`window.lerEstadoAuth`, que disparam o evento
+    `ssx-auth` para o React, e `atualizarStatus`, chamado na partida do app
     — não pendurar estado novo de tela nele); situação do
     cliente (`clienteUsaMarcos`, `clienteCancelado`, `diasSemAtividade`,
     `diasEntre`, `diasDesdeEntrada`); datas (`formatarDataBR`,
@@ -779,10 +781,8 @@ aplicação.
     (`construirCardProjeto`, `requisicaoProjeto`), os dashboards de
     Implantação/Onboarding e a lista Onboarding/Ongoing.
   - `static/js/dashboard.js` — dashboards: Dashboard inicial
-    (`carregarDashboardNovo`), `STATUS_COR`/`construirBarraDistribuicao`
-    e o antigo "Ver indicadores" no painel de Saída (`carregarDashboard`,
-    hoje sem chamador, junto com `renderDashboardVeiculosStatus`) e o
-    modal genérico de lista (`overlayObjetivoClientes` +
+    (`carregarDashboardNovo`, com `renderDashboardVeiculosStatus`),
+    `STATUS_COR`/`construirBarraDistribuicao` e o modal genérico de lista (`overlayObjetivoClientes` +
     `renderizarTabelaDrillDownGenerica`) usado pelos KPIs do Dashboard
     inicial. Os dashboards de Implantação e Onboarding são React desde
     21/12/2026 (ver "Telas React"). O Dashboard CRM é React.
@@ -828,15 +828,11 @@ aplicação.
     em 21/12/2026**: o Quebra-String é React (ver "Telas React").
   - `static/js/conversores/` — **vazia desde 21/12/2026**: o Conversor KML
     e os 7 conversores de planilha são React (ver "Telas React").
-  - `static/js/ferramentas.js` — Ferramentas Auxiliares e Central de
-    Importação SSX: login SSX e Logins salvos, modal de importação SSX
-    (com `window.abrirModalImportDeConversor`, o "usar como upload" dos
-    conversores de planilha), deletar veículos e associar rastreadores em
-    massa, operações em massa (Atalhos), botões e cards de Ferramentas
-    (`PREPARAR_FERRAMENTA_PARA_ABRIR`). A partida do app usa
-    `atualizarStatus` daqui. Envio de Comandos, Sincronizar Planilha, o
-    Validador e os conversores de planilha são React desde 21/12/2026 (ver
-    "Telas React").
+  - `static/js/ferramentas.js` — só a navegação de Ferramentas: cards da
+    tela raiz e itens da sidebar (`PREPARAR_FERRAMENTA_PARA_ABRIR`, que
+    limpa conversor/Atalhos ao abrir pelo menu). Todas as sub-telas são
+    React desde 21/12/2026 (ver "Telas React"); Viagens e Abastecimento
+    ainda são só o aviso "Em construção" do template.
   - `static/js/ficha.js` — estrutura da Ficha do Cliente: abrir
     (`carregarFichaCliente`/`fichaClienteAtual`), cabeçalho, abas
     (`mostrarFichaAba`, `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão
@@ -1307,9 +1303,12 @@ aplicado aparece no `FiltrosAtivos` do topo.
   filtros ativos e contagem); `contagem` (`aria-live="polite"`); `vazio`;
   `densa`; `className`; `idBase` (prefixo dos ids do detalhe); `linhaTotal`
   (`tr.total` no fim, fora da ordenação, só com linhas); `selecao`
-  (`{marcados, aoAlternar, rotulo?}`, controlada: checkbox na 1ª coluna,
-  `th.th-selecao`/`td.td-selecao` de `usuarios.css`; a célula inteira
-  alterna e o clique não chega à linha; 2026-12-17, CRM → Clientes).
+  (`{marcados, aoAlternar, rotulo?, desabilitada?}`, controlada: checkbox na
+  1ª coluna, `th.th-selecao`/`td.td-selecao` de `usuarios.css`; a célula
+  inteira alterna e o clique não chega à linha; 2026-12-17, CRM → Clientes.
+  Desde 21/12: `desabilitada(linha)` desliga o checkbox e o 3º argumento de
+  `aoAlternar` diz se veio com Shift, para quem quer marcar intervalo, como
+  os Atalhos).
 - Cabeçalho: `CabecalhoOrdenavel` (`th[aria-sort]` + botão). O conteúdo do
   `th` é um flex: botão (`flex: 1`) + `extra?` à direita, reservado para o
   funil de filtro por coluna (Etapa 2).
@@ -1712,9 +1711,8 @@ de variável (hover, selos).
   - `ControleMigracao.tsx` + `KanbanMigracao.tsx`: Controle de Migração.
     - Montagem: o container `#controle-migracao-raiz` fica numa section
       própria, `#tela-migracao` (`templates/telas/controle-migracao.html`).
-      O painel de Saída (`#tela-saida-wrapper`) ficou só com as Consultas
-      de Ferramentas; no roteador ele é o `PAINEL_SAIDA`, fora do
-      `TELAS_NAV`.
+      (O painel de Saída global, `#tela-saida-wrapper`, saiu em
+      21/12/2026: a Importação e Consulta mostra a Saída dentro da tela.)
     - Dados: `GET /api/migracao/clientes`.
     - Kanban: arrastar e soltar nativo do HTML grava a etapa
       (`POST .../etapa`); soltar em Paralisada abre o modal do motivo.
@@ -1753,8 +1751,7 @@ de variável (hover, selos).
     `window.abrirValidadorPlanilha()`; o template `modais/validador.html`
     foi apagado.
   - `jobs.ts`: `acompanharJob` (polling de job longo com `?logs_desde=N`),
-    o mesmo contrato do `acompanharJob` do `ferramentas.js`, que segue
-    para a Importação e os Atalhos.
+    usado também pela Importação e pelos Atalhos (`importacao/`).
 - **Conversores de planilha (2026-12-21):**
   `src/telas/ferramentas/conversores/`, um componente para os 7 tipos.
   - `Conversor.tsx` (`ConversorPlanilha`): carregar, mapear pela ordem do
@@ -1778,9 +1775,10 @@ de variável (hover, selos).
   - O card chama `window.limparConversorPlanilha(tipo)` antes de abrir,
     e o conversor começa limpo. Voltar e avançar no navegador mantém o
     que estava.
-  - "Importar via API" abre o modal antigo de importação por
-    `window.abrirModalImportDeConversor({ tipoImportacao, rota, nome,
-    fileId, aoErro })` (`ferramentas.js`).
+  - "Importar via API" abre o `ModalImportacao` (`importacao/`) com a
+    `origem` do conversor (`rota`, `nome`, `fileId`): usa os registros já
+    carregados (`/api/<rota>/usar-como-upload`) e erros antes de o modal
+    ficar pronto voltam para o conversor.
 - **Conversor KML (2026-12-21):** `src/telas/ferramentas/kml/`.
   - `motor.ts`: leitura do KML/KMZ (o KMZ é aberto no navegador, com
     `DecompressionStream`), validação, KML/CSV de saída e partes de 1000
@@ -1794,6 +1792,31 @@ de variável (hover, selos).
   - Container `#conversor-kml-raiz`. Roteador:
     `window.montarTelaConversorKml(container)`. O card chama
     `window.limparConversorKml()` antes de abrir.
+- **Central de Importação, Importação e Consulta e Atalhos (2026-12-21):**
+  `src/telas/ferramentas/importacao/`, montados por `Importacao.montar.tsx`
+  (`#central-importacao-raiz`, `#importacao-consulta-raiz`, `#atalhos-raiz`).
+  - `CentralImportacao.tsx`: os cards; cada um limpa o conversor (ou os
+    Atalhos) e chama `window.irParaTela`.
+  - `ImportacaoConsulta.tsx`: login avulso na SSX (sessão no `estado` do
+    `nucleo.js`, lida por `useSessaoSsx` em `sessaoSsx.ts`), importação,
+    deletar/associar em massa e consultas. A Saída fica dentro da tela,
+    com `<Tabela>` paginada (100 por página), Exportar Excel e Limpar; volta
+    ao texto inicial a cada entrada na sub-tela. A navegação continua
+    encerrando a sessão avulsa ao sair (`limparAuthSeSaiuDaTela`). Perfil
+    pelo `data-usuario-perfil` do `<body>`: visualização não vê a
+    importação; só admin vê "Gerenciar logins" (`Credenciais.tsx`).
+  - `ModalImportacao.tsx`: importação genérica (`/api/import/*`), com a
+    sugestão de mapeamento de `mapeamento.ts`; também usado pelo "Importar
+    via API" dos conversores.
+  - `ModaisMassa.tsx`: Deletar veículos e Associar rastreadores (uma config
+    por operação).
+  - `Atalhos.tsx`: login próprio (`ModalLoginSsx`), lista da SSX em
+    `<Tabela>` com funil por coluna e seleção (checkbox desligado para quem
+    não tem código de integração; Shift marca o intervalo) e o modal de
+    exclusão com progresso. O polling fica no componente da tela: fechar o
+    modal no meio não para o acompanhamento. `window.limparAtalhos()` (card
+    e menu) faz a tela começar limpa.
+  - `Progresso.tsx`: `BarraProgresso`, `LogMassa` e `useJobMassa`.
 - **Quebra-String (2026-12-21):** `src/telas/ferramentas/quebra-string/`.
   - `motor.js`: os decodificadores (GT06/CRX, X3Tech, E3, J-R12, Suntech,
     ST310U/ST340UR, RST, MT2000, Teltonika). É cópia literal do antigo

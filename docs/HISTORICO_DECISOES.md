@@ -55,6 +55,33 @@ Etapa 1: Envio de Comandos, Sincronizar Planilha e Validador.
     fecha). Clicar fora não fecha mais.
   - Se um parser der erro inesperado, a tela mostra um aviso em vez de não
     fazer nada.
+- **Central de Importação, Importação e Consulta e Atalhos** (etapa 5,
+  fecha o item):
+  - **O painel de Saída global saiu.** A Importação e Consulta mostra a
+    Saída dentro da própria tela, em `<Tabela>` ordenável e paginada (100
+    por página; antes a tabela vinha inteira). Saíram junto, do
+    `nucleo.js`, `setSaida`/`mostrarErro`/`mostrarPlaceholder`/
+    `mostrarTabela` e o `estado` da importação. O `carregarDashboard` do
+    `dashboard.js`, sem chamador desde que "Ver indicadores" saiu do menu
+    e que só escrevia nesse painel, foi apagado (fica no histórico do git).
+  - **Erros nos modais**, não mais em `alert` nem no painel de Saída (que
+    nem aparecia quando o modal vinha de um conversor). Ex.: falha ao
+    iniciar a importação deixa o modal aberto com a mensagem.
+  - **Fechar Deletar veículos/Associar rastreadores no meio** para de
+    acompanhar o job na tela (o job continua no servidor). Na exclusão dos
+    Atalhos o acompanhamento continua mesmo com o modal fechado e a lista
+    recarrega no fim, como antes.
+  - **Atalhos:** os filtros por coluna viraram o funil padrão da `<Tabela>`
+    (valores com busca), no lugar da caixa de texto por coluna. O botão
+    "Entrar na SSX" some depois de entrar (antes ficava e não fazia nada).
+  - **Perfil:** esconder a importação (visualização) e "Gerenciar logins"
+    (só admin) passou do `{% if %}` do template para o React, pelo
+    `data-usuario-perfil`. As rotas continuam checando no servidor.
+  - A seleção da `<Tabela>` ganhou `desabilitada` e o aviso de Shift no
+    `aoAlternar` (usados pelos Atalhos).
+  - Correção de passagem: as células editáveis dos conversores e da Edição
+    manual do KML recebiam o valor novo do servidor num efeito, um render
+    depois; agora entra no mesmo render (deixava um teste instável).
 
 ## Migração e Clientes em Ongoing em React (2026-12-21)
 

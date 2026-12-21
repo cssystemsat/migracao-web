@@ -40,8 +40,10 @@ export type FiltrosColunas<T> = {
 // célula inteira do checkbox marca/desmarca sem disparar o clique da linha.
 export type SelecaoTabela<T> = {
   marcados: ReadonlySet<string>;
-  aoAlternar: (linha: T, marcado: boolean) => void;
+  // `shift`: o clique veio com Shift (quem usa pode marcar um intervalo).
+  aoAlternar: (linha: T, marcado: boolean, evento: { shift: boolean }) => void;
   rotulo?: (linha: T) => string; // aria-label do checkbox
+  desabilitada?: (linha: T) => boolean; // checkbox desligado (linha que não pode ser marcada)
 };
 
 export type TabelaProps<T> = {
@@ -144,17 +146,20 @@ export function Tabela<T>({
                 <tr className={juntar(clicar && "linha-clicavel", aberto && "aberta", classeLinha?.(linha)) || undefined}
                   tabIndex={clicar ? 0 : undefined} title={titulo} onClick={clicar}
                   onKeyDown={clicar && ((e) => { if (e.key === "Enter" && e.target === e.currentTarget) clicar(); })}>
-                  {selecao && (
-                    <td className="td-selecao"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        if (e.target === e.currentTarget) selecao.aoAlternar(linha, !selecao.marcados.has(id));
-                      }}
-                      onKeyDown={(e) => e.stopPropagation()}>
-                      <input type="checkbox" checked={selecao.marcados.has(id)} aria-label={selecao.rotulo?.(linha) ?? "Selecionar"}
-                        onChange={(e) => selecao.aoAlternar(linha, e.target.checked)} />
-                    </td>
-                  )}
+                  {selecao && (() => {
+                    const desligada = !!selecao.desabilitada?.(linha);
+                    return (
+                      <td className="td-selecao"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (e.target === e.currentTarget && !desligada) selecao.aoAlternar(linha, !selecao.marcados.has(id), { shift: e.shiftKey });
+                        }}
+                        onKeyDown={(e) => e.stopPropagation()}>
+                        <input type="checkbox" checked={selecao.marcados.has(id)} disabled={desligada} aria-label={selecao.rotulo?.(linha) ?? "Selecionar"}
+                          onChange={(e) => selecao.aoAlternar(linha, e.target.checked, { shift: !!(e.nativeEvent as MouseEvent).shiftKey })} />
+                      </td>
+                    );
+                  })()}
                   {detalhe && (
                     <td className="tabela-col-expandir">
                       <button type="button" className="tabela-expandir" aria-expanded={aberto} aria-controls={idDetalhe}

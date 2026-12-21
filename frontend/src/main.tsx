@@ -52,6 +52,9 @@ declare global {
     limparConversorPlanilha?: (tipo: TipoConversor) => void;
     montarTelaConversorKml?: MontarTela;
     limparConversorKml?: () => void;
+    montarTelaCentralImportacao?: MontarTela;
+    montarTelaImportacaoConsulta?: MontarTela;
+    montarTelaAtalhos?: MontarTela;
     montarTelaContatos?: MontarTela;
     montarTelaAppPersonalizado?: MontarTela;
     montarTelaMeuPainel?: MontarTela;
@@ -157,6 +160,24 @@ window.montarTelaConversorPlanilha = async (container, tipo) => {
 window.montarTelaConversorKml = async (container) => {
   const { montarConversorKml } = await import("./telas/ferramentas/conversores/Conversores.montar");
   montarConversorKml(container, versaoConversor.kml || 0);
+};
+
+// Central de Importação, Área de Importação e Consulta e Operações em massa
+// (telas/ferramentas/importacao/). Os Atalhos começam limpos quando abertos
+// pelo card (window.limparAtalhos), como os conversores.
+let versaoAtalhos = 0;
+window.limparAtalhos = () => { versaoAtalhos += 1; };
+window.montarTelaCentralImportacao = async (container) => {
+  const { montarCentralImportacao } = await import("./telas/ferramentas/importacao/Importacao.montar");
+  montarCentralImportacao(container);
+};
+window.montarTelaImportacaoConsulta = async (container) => {
+  const { montarImportacaoConsulta } = await import("./telas/ferramentas/importacao/Importacao.montar");
+  montarImportacaoConsulta(container);
+};
+window.montarTelaAtalhos = async (container) => {
+  const { montarAtalhos } = await import("./telas/ferramentas/importacao/Importacao.montar");
+  montarAtalhos(container, versaoAtalhos);
 };
 
 // Ongoing → Clientes em Ongoing (lista da fase de vida).

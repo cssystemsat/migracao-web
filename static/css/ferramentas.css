@@ -882,7 +882,7 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
 .kanban-card-conteudo .progresso-bar-bg { margin-top: 2px; }
 
 /* Fim de job com "erro" ou "interrompido" (servidor reiniciou no meio) — ver
-   acompanharJob em static/js/ferramentas.js. */
+   useJobMassa em frontend/src/telas/ferramentas/importacao/Progresso.tsx. */
 .resumo-final-erro {
   background: #fef2f2;
   border-color: #fecaca;

@@ -80,65 +80,6 @@ async function parseJsonResponse(resp) {
   }
 }
 
-const saida = el("saida");
-const btnExportarExcel = el("btn-exportar-excel");
-const saidaTitulo = el("saida-titulo");
-const btnLimpar = el("btn-limpar");
-
-// O painel de Saída é compartilhado por 3 contextos (Kanban de Implantação,
-// Kanban de Migração, resultado de Consultas em Ferramentas) — título e botão
-// Limpar mudam conforme quem está usando o painel no momento.
-function atualizarSaidaHeader(titulo, mostrarLimpar) {
-  saidaTitulo.textContent = titulo;
-  // Implantação/Migração: o título já está na topbar, então esconde aqui
-  // (sem Limpar/Exportar visíveis, o cabeçalho inteiro some — ver CSS).
-  // "Saída" (Ferramentas) continua, é rótulo da área de resultado.
-  saidaTitulo.classList.toggle("oculto-topbar", !mostrarLimpar);
-  btnLimpar.classList.toggle("hidden", !mostrarLimpar);
-}
-
-function setSaida(node) {
-  saida.innerHTML = "";
-  saida.appendChild(node);
-  estado.ultimaConsulta = null;
-  btnExportarExcel.classList.add("hidden");
-}
-
-function mostrarPlaceholder(msg) {
-  const p = document.createElement("p");
-  p.className = "placeholder";
-  p.textContent = msg;
-  setSaida(p);
-}
-
-function mostrarErro(msg) {
-  const p = document.createElement("p");
-  p.className = "placeholder";
-  p.style.color = "#b91c1c";
-  p.textContent = "Erro: " + msg;
-  setSaida(p);
-}
-
-// null/"" sempre vão pro fim, independente da direção; números comparam como número
-// e o resto vira texto (localeCompare com "numeric" pra ordenar "2" antes de "10").
-function valorOrdenavel(v) {
-  if (v === null || v === undefined || v === "") return null;
-  if (typeof v === "boolean") return v ? 1 : 0;
-  return v;
-}
-
-function ordenarLinhas(rows, coluna, direcao) {
-  return rows.slice().sort((a, b) => {
-    const va = valorOrdenavel(a[coluna]);
-    const vb = valorOrdenavel(b[coluna]);
-    if (va === null && vb === null) return 0;
-    if (va === null) return 1;
-    if (vb === null) return -1;
-    if (typeof va === "number" && typeof vb === "number") return (va - vb) * direcao;
-    return String(va).localeCompare(String(vb), "pt-BR", { numeric: true, sensitivity: "base" }) * direcao;
-  });
-}
-
 // Seta de ordenação das tabelas antigas (th.th-ordenavel), igual à do
 // componente React CabecalhoOrdenavel: ⌃⌄ nas colunas paradas, ↑/↓ azul na
 // ordenada. direcao: 1 = crescente, -1 = decrescente, null = não ordenada.
@@ -155,83 +96,6 @@ function aplicarSetaOrdenacao(th, direcao) {
   seta.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${caminho}"/></svg>`;
   th.appendChild(seta);
 }
-
-function mostrarTabela(headers, rows, tipoExport, sortState) {
-  const table = document.createElement("table");
-  table.className = "tabela-saida";
-  const thead = document.createElement("thead");
-  const trHead = document.createElement("tr");
-  headers.forEach((h, i) => {
-    const th = document.createElement("th");
-    th.className = "th-ordenavel";
-    th.textContent = h;
-    aplicarSetaOrdenacao(th, sortState && sortState.coluna === i ? sortState.direcao : null);
-    th.addEventListener("click", () => {
-      const direcao = sortState && sortState.coluna === i ? -sortState.direcao : 1;
-      mostrarTabela(headers, ordenarLinhas(rows, i, direcao), tipoExport, { coluna: i, direcao });
-    });
-    trHead.appendChild(th);
-  });
-  thead.appendChild(trHead);
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-  if (rows.length === 0) {
-    const tr = document.createElement("tr");
-    const td = document.createElement("td");
-    td.colSpan = headers.length;
-    td.textContent = "Nenhum registro encontrado.";
-    td.style.color = "#6b7280";
-    tr.appendChild(td);
-    tbody.appendChild(tr);
-  }
-  rows.forEach((row) => {
-    const tr = document.createElement("tr");
-    row.forEach((v) => {
-      const td = document.createElement("td");
-      td.textContent = v === null || v === undefined ? "" : String(v);
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-  setSaida(table);
-
-  if (tipoExport) {
-    estado.ultimaConsulta = { tipo: tipoExport, headers, rows };
-    btnExportarExcel.classList.remove("hidden");
-  }
-}
-
-btnExportarExcel.addEventListener("click", async () => {
-  if (!estado.ultimaConsulta) return;
-  btnExportarExcel.disabled = true;
-  try {
-    const r = await fetch("/api/exportar-excel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(estado.ultimaConsulta),
-    });
-    if (!r.ok) throw new Error("Falha ao gerar a planilha.");
-    const blob = await r.blob();
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${estado.ultimaConsulta.tipo}.xlsx`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  } catch (err) {
-    alert(`Erro ao exportar: ${String(err)}`);
-  } finally {
-    btnExportarExcel.disabled = false;
-  }
-});
-
-el("btn-limpar").addEventListener("click", () => {
-  mostrarPlaceholder("Saída limpa.");
-});
 
 // --- COMBOBOX PESQUISÁVEL (genérico) ---
 // Input de texto que filtra uma lista de opções {value, label} conforme
@@ -465,27 +329,31 @@ function criarCampoFiltroLista(valorInicial, aoMudar) {
   return campo;
 }
 
-// Estado global da sessão SSX e da Importação/Consulta (inclui a importação
-// aberta pelos conversores React). Não pendurar estado novo de tela aqui.
+// Sessão avulsa da SSX da Área de Importação e Consulta (tela React em
+// frontend/src/telas/ferramentas/importacao/). Fica aqui porque a navegação
+// (limparAuthSeSaiuDaTela) encerra a sessão ao sair da sub-tela e o início do
+// app lê o /api/status (atualizarStatus). Não pendurar estado novo de tela aqui.
 const estado = {
   autenticado: false,
   // idcentral do cliente ao qual a sessão está vinculada (autenticação pela
-  // Ficha) — null = autenticação avulsa (Ferramentas Auxiliares).
+  // Ficha) — null = autenticação avulsa.
   idcentralAutenticado: null,
-  importTipo: null,
-  // idcentral da Ficha que abriu o modal de importação, se veio de lá — null
-  // quando o modal é aberto de Ferramentas Auxiliares (uso avulso).
-  importIdcentral: null,
-  fileId: null,
-  colunas: [],
-  campos: [],
-  // Só setado por abrirModalImportDeConversor (mapeamento de significado
-  // conhecido, ver CONVERSOR_CLIENTES_PARA_API em app.py) — null = usa o
-  // auto-mapeamento por texto normal de renderMapaCampos().
-  mapeamentoSugerido: null,
-  credencialAtualNome: null,
-  ultimaConsulta: null,
 };
+
+// Pontes com o React: cada mudança dispara "ssx-auth" (useSessaoSsx).
+function aplicarEstadoAuth(autenticado, idcentral) {
+  estado.autenticado = !!autenticado;
+  estado.idcentralAutenticado = idcentral || null;
+  window.dispatchEvent(new CustomEvent("ssx-auth"));
+}
+window.aplicarEstadoAuth = aplicarEstadoAuth;
+window.lerEstadoAuth = () => ({ autenticado: estado.autenticado, idcentral: estado.idcentralAutenticado });
+
+async function atualizarStatus() {
+  const r = await fetch("/api/status");
+  const data = await parseJsonResponse(r);
+  aplicarEstadoAuth(data.authenticated, data.idcentral || null);
+}
 
 // Quem usa o plano de marcos (Marco 1 a 5): cliente que passou pela
 // Implantação, ou que ENTROU DIRETO em Onboarding (usa os 5 marcos, com prazo

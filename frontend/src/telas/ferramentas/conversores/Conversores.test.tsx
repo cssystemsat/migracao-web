@@ -64,7 +64,6 @@ async function entrarNaSsx() {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.abrirModalImportDeConversor;
 });
 
 describe("dados dos conversores", () => {
@@ -203,18 +202,34 @@ describe("Conversor de planilha", () => {
   });
 
   it("Importar via API entra na SSX e abre o modal de importação com o arquivo do conversor", async () => {
-    servidor(rotasSimcards({ "/api/login": () => ({ ok: true }) }));
-    const abrir = vi.fn();
-    window.abrirModalImportDeConversor = abrir;
+    servidor(rotasSimcards({
+      "/api/login": () => ({ ok: true }),
+      "/api/import/params/simcard": () => ({ ok: true, titulo: "SIM Cards", campos: [{ nome: "Iccid", rotulo: "ICCID" }] }),
+      "/api/conversor-simcards/usar-como-upload": () => ({ ok: true, file_id: "u9", colunas: ["ICCID"], total_linhas: 2, mapeamento_sugerido: { Iccid: "ICCID" } }),
+    }));
     render(<ConversorPlanilha config={CONVERSORES.simcards} />);
     await carregarEMapear();
     fireEvent.click(screen.getByRole("button", { name: "Importar via API" }));
     await entrarNaSsx();
-    await waitFor(() => expect(abrir).toHaveBeenCalledTimes(1));
-    expect(abrir.mock.calls[0][0]).toMatchObject({
-      tipoImportacao: "simcard", rota: "conversor-simcards", nome: "Conversor de SIM Cards", fileId: "f1",
-    });
+    const modal = await screen.findByRole("dialog", { name: "Mapeamento: SIM Cards" });
+    await within(modal).findByText("Usando a planilha do Conversor de SIM Cards (2 linha(s))");
+    expect(chamadas("/usar-como-upload")).toEqual([{ file_id: "f1" }]);
+    expect((within(modal).getByLabelText("ICCID") as HTMLSelectElement).value).toBe("ICCID");
     expect(chamadas("/verificar-duplicidade")).toEqual([]);
+  });
+
+  it("Importar via API: erro ao preparar volta para o conversor e fecha o modal", async () => {
+    servidor(rotasSimcards({
+      "/api/login": () => ({ ok: true }),
+      "/api/import/params/simcard": () => ({ ok: true, titulo: "SIM Cards", campos: [] }),
+      "/api/conversor-simcards/usar-como-upload": () => ({ ok: false, error: "Planilha expirou." }),
+    }));
+    render(<ConversorPlanilha config={CONVERSORES.simcards} />);
+    await carregarEMapear();
+    fireEvent.click(screen.getByRole("button", { name: "Importar via API" }));
+    await entrarNaSsx();
+    await screen.findByText(/Planilha expirou\./);
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Mapeamento: SIM Cards" })).toBeNull());
   });
 
   it("Unidade Organizacional não tem arquivo para baixar", async () => {

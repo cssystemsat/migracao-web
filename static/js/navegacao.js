@@ -130,8 +130,8 @@ const TELAS_NAV = {
   "dashboard-implantacao": el("tela-dashboard-implantacao"),
   "dashboard-onboarding": el("tela-dashboard-onboarding"),
   // Controle de Marcos e Controle de Migração são React (2026-12-21), cada um
-  // com tela própria; o painel de Saída ficou só com as Consultas de
-  // Ferramentas (PAINEL_SAIDA, abaixo).
+  // com tela própria. O painel de Saída global saiu junto com a Importação e
+  // Consulta (React, com a Saída dentro da tela).
   implantacao: el("tela-implantacao"),
   migracao: el("tela-migracao"),
   "dashboard-crm": el("tela-dashboard-crm"),
@@ -154,9 +154,6 @@ const TELAS_NAV = {
   "quadro-tarefas": el("tela-quadro-tarefas"),
   configuracoes: el("tela-configuracoes"),
 };
-// Painel de Saída (resultado das Consultas): aparece junto da sub-tela de
-// Importação/Consulta de Ferramentas e some em todas as outras.
-const PAINEL_SAIDA = el("tela-saida-wrapper");
 const NAV_BOTOES = {
   "meu-painel": el("nav-meu-painel"),
   dashboard: el("nav-dashboard"),
@@ -365,6 +362,9 @@ const ILHAS_REACT_POR_SUB = {
   comandos: ["Comandos", "comandos-raiz"],
   "sync-planilha": ["SyncPlanilha", "sync-planilha-raiz"],
   "quebra-string": ["QuebraString", "quebra-string-raiz"],
+  "central-importacao": ["CentralImportacao", "central-importacao-raiz"],
+  "importacao-consulta": ["ImportacaoConsulta", "importacao-consulta-raiz"],
+  atalhos: ["Atalhos", "atalhos-raiz"],
   "conversor-kml": ["ConversorKml", "conversor-kml-raiz"],
   ...Object.fromEntries(
     ["clientes", "veiculos", "rastreadores", "simcards", "colaboradores", "uo", "areas"]
@@ -719,12 +719,6 @@ function irParaTela(tela, opcoes) {
     "/api/logout-avulso"
   );
 
-  // Consultas de Ferramentas escrevem no mesmo #saida do Kanban/Lista (setSaida
-  // é compartilhado) — ao ENTRAR de novo na sub-tela de Importação/Consulta,
-  // limpa o que sobrou de uma consulta/tela anterior em vez de mostrar lixo.
-  const entrandoNaImportacaoConsulta = tela === "ferramentas" && novoSub === "importacao-consulta"
-    && !(telaNavAtual === "ferramentas" && ferramentasSubAtual === "importacao-consulta");
-
   if (tela === "ficha") {
     fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
     if (typeof opcoes.origemBusca === "string") fichaOrigemBusca = opcoes.origemBusca;
@@ -736,16 +730,10 @@ function irParaTela(tela, opcoes) {
   telaNavAtual = tela;
   ferramentasSubAtual = novoSub;
 
-  const telasUnicas = new Set([...Object.values(TELAS_NAV), PAINEL_SAIDA]);
+  const telasUnicas = new Set(Object.values(TELAS_NAV));
   telasUnicas.forEach((elemento) => elemento && elemento.classList.add("hidden"));
   const alvo = TELAS_NAV[tela];
   if (alvo) alvo.classList.remove("hidden");
-  // A sub-tela de Importação/Consulta precisa do painel de Saída visível
-  // JUNTO (ele mostra o resultado das Consultas) — os dois ficam empilhados
-  // porque .conteudo é flex-column.
-  if (tela === "ferramentas" && novoSub === "importacao-consulta") {
-    PAINEL_SAIDA.classList.remove("hidden");
-  }
   if (tela === "ferramentas") mostrarFerramentasSub(novoSub);
   // Na Ficha, a lateral não muda: fica destacada a lista de onde a Ficha foi
   // aberta (ver telaNavDestacadaNaFicha).
@@ -851,7 +839,6 @@ function irParaTela(tela, opcoes) {
   if (tela === "minha-conta") montarIlhaReact("MinhaConta", "minha-conta-raiz");
   if (tela === "notificacoes") montarIlhaReact("Notificacoes", "notificacoes-raiz");
   if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config, novoSub3Config);
-  if (entrandoNaImportacaoConsulta) { atualizarSaidaHeader("Saída", true); mostrarPlaceholder("Autentique-se e escolha uma consulta ou importação."); }
 }
 
 // `aba` (opcional, uma de FICHA_ABAS): abre a Ficha direto nela — ex.: o

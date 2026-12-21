@@ -13,6 +13,7 @@ import {
   textoProblemas, valoresDistintos,
   type Campo, type Problema, type ProblemasPorIndice, type Registro, type RespostaTransformar, type ResultadoValidacao,
 } from "./dados";
+import { ModalImportacao, type OrigemConversor } from "../importacao/ModalImportacao";
 import { AvisoBaixarComErro, ModalLoginSsx, ModalReferencias, type EscolhaBaixar, type ItemReferencia } from "./Modais";
 
 // Conversor de planilha → layout da SSX (um componente para os 7 tipos,
@@ -24,11 +25,6 @@ import { AvisoBaixarComErro, ModalLoginSsx, ModalReferencias, type EscolhaBaixar
 
 declare global {
   interface Window {
-    // Modal de importação da SSX (static/js/ferramentas.js), usando os
-    // registros já carregados aqui em vez de pedir upload de novo.
-    abrirModalImportDeConversor?: (opcoes: {
-      tipoImportacao: string; rota: string; nome: string; fileId: string; aoErro: (mensagem: string) => void;
-    }) => void;
     tornarColunasRedimensionaveis?: (tabela: HTMLTableElement, chave: string, larguraFixa?: Record<number, number>) => void;
   }
 }
@@ -55,7 +51,13 @@ function CelulaEditavel({ valor, rotulo, destaque, aoSalvar }: {
   valor: string; rotulo: string; destaque?: Problema; aoSalvar: (v: string) => void;
 }) {
   const [texto, setTexto] = useState(valor);
-  useEffect(() => setTexto(valor), [valor]);
+  // Valor novo do servidor (ajuste em massa, revalidação) entra no mesmo
+  // render, não num efeito depois: sem um instante mostrando o valor antigo.
+  const [anterior, setAnterior] = useState(valor);
+  if (valor !== anterior) {
+    setAnterior(valor);
+    setTexto(valor);
+  }
   return (
     <input type="text" value={texto} aria-label={rotulo} title={destaque?.mensagem}
       className={destaque ? classeDestaque(destaque) : undefined}
@@ -103,6 +105,7 @@ export function ConversorPlanilha({ config }: { config: ConfigConversor }) {
   const [ssx, setSsx] = useState<Ssx | null>(null);
   // Login aberto; `depois` roda uma vez ao entrar (sem ele, "Verificar na SSX").
   const [login, setLogin] = useState<{ depois: (() => void) | null } | null>(null);
+  const [importando, setImportando] = useState<OrigemConversor | null>(null);
   const [verificando, setVerificando] = useState(false);
   const [refAberto, setRefAberto] = useState(false);
   const [refResultado, setRefResultado] = useState<ItemReferencia[][] | null>(null);
@@ -354,11 +357,11 @@ export function ConversorPlanilha({ config }: { config: ConfigConversor }) {
     if (escolha !== "cancelar") baixarArquivo(escolha === "com-erros" ? "todos" : "validos");
   };
 
+  // Modal de importação da SSX (importacao/ModalImportacao.tsx) com os
+  // registros já carregados aqui, sem pedir upload de novo.
   const abrirImportacao = () => {
     const id = fileRef.current;
-    if (!id) return;
-    if (!window.abrirModalImportDeConversor) return erro("A importação pela API não está disponível nesta página.");
-    window.abrirModalImportDeConversor({ tipoImportacao: config.tipoImportacao, rota: `conversor-${config.tipo}`, nome: config.nome, fileId: id, aoErro: erro });
+    if (id) setImportando({ rota: `conversor-${config.tipo}`, nome: config.nome, fileId: id });
   };
   const importar = () => {
     if (!fileRef.current) return erro(`Carregue e mapeie uma planilha no ${config.nome} antes.`);
@@ -561,6 +564,9 @@ export function ConversorPlanilha({ config }: { config: ConfigConversor }) {
         </div>
       )}
 
+      {importando && (
+        <ModalImportacao tipo={config.tipoImportacao} origem={importando} aoFechar={() => setImportando(null)} aoErroOrigem={erro} />
+      )}
       {login && <ModalLoginSsx texto={config.textoLogin} aoFechar={() => setLogin(null)} aoEntrar={entrouNaSsx} />}
       {refAberto && ref && (
         <ModalReferencias config={ref} listas={listasReferencia} verificado={!!refResultado} verificando={refVerificando}

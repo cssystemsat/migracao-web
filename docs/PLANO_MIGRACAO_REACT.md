@@ -597,7 +597,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       O modal de configuração (engrenagem), a tela de veículos e a
       sincronização SSX seguem no `migracao.js`, porque a Ficha também usa;
       eles migram com a aba Migração da Ficha (item 7).*
-- [ ] Fase 4: Ferramentas e conversores (item 6). Antecipado a pedido da
+- [x] Fase 4: Ferramentas e conversores (item 6). Antecipado a pedido da
       usuária em 21/12, mesmo sem mudança pendente nessas telas. Vai em
       etapas:
   - [x] Etapa 1 *(21/12; `frontend/src/telas/ferramentas/`)*: Envio de
@@ -610,5 +610,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         KML (motor, tela e Edição manual).
   - [x] Etapa 4 *(21/12; `frontend/src/telas/ferramentas/quebra-string/`)*:
         Quebra-String (genérico e Suntech).
-  - [ ] Central de Importação, Importação/Consulta (login SSX e painel de
-        Saída) e Atalhos (operações em massa na SSX).
+  - [x] Etapa 5 *(21/12; `frontend/src/telas/ferramentas/importacao/`)*:
+        Central de Importação, Importação/Consulta (login SSX, importação,
+        deletar/associar em massa, consultas com a Saída) e Atalhos
+        (operações em massa na SSX). Viagens e Abastecimento seguem como
+        aviso "Em construção" no template (não há tela para migrar).
