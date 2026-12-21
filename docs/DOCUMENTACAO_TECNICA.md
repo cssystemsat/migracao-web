@@ -745,12 +745,13 @@ aplicação.
     `emImplantacao`, `chaveFaseExibida`, `faseExibida`,
     `responsavelExibido`); `normalizarBusca` (minúsculo e sem acento) e
     `criarCampoFiltroLista` (campo "Filtrar" das barras de
-    Implantação/Migração); `estado` (sessão SSX, Importação/Consulta e
-    conversores — não pendurar estado novo de tela nele); situação do
+    Implantação/Migração); `estado` (sessão SSX e Importação/Consulta
+    — não pendurar estado novo de tela nele); situação do
     cliente (`clienteUsaMarcos`, `clienteCancelado`, `diasSemAtividade`,
     `diasEntre`, `diasDesdeEntrada`); datas (`formatarDataBR`,
-    `formatarHoraBR`, `dataLocalIsoDe`, `horaLocalDe`); `CORES_SSX`
-    (cores do manual SSX) e `elConteudoPrincipal` (`main.conteudo`).
+    `formatarHoraBR`, `dataLocalIsoDe`, `horaLocalDe`) e
+    `elConteudoPrincipal` (`main.conteudo`). As cores do manual SSX
+    (`CORES_SSX`) ficam no React (`conversores/dados.ts`).
   - `static/js/navegacao.js` — tema escuro (`aplicarTema`), sidebar
     minimizável e grupos da sidebar, navegação principal (`TELAS_NAV`,
     `NAV_BOTOES`, `resolverCaminho`, `irParaTela`, `CAMINHO_POR_TELA`,
@@ -831,12 +832,8 @@ aplicação.
     ligação da tela (render inicial e listeners do botão, do campo e do
     modal "Protocolos disponíveis"). Usa elementos e constantes do
     `quebra-string.js` no carregamento, por isso vem depois dele.
-  - `static/js/conversores/kml.js` — Conversor KML (Áreas/Rotas de
-    KML/KMZ, processado no navegador). Os 7 conversores de planilha
-    (clientes, veículos, rastreadores, SIM cards, colaboradores, UO e
-    áreas) são React desde 21/12/2026 (ver "Telas React"). O
-    `ferramentas.js` usa o `limparConversor` do KML no carregamento, por
-    isso vem depois dele.
+  - `static/js/conversores/` — **vazia desde 21/12/2026**: o Conversor KML
+    e os 7 conversores de planilha são React (ver "Telas React").
   - `static/js/ferramentas.js` — Ferramentas Auxiliares e Central de
     Importação SSX: login SSX e Logins salvos, modal de importação SSX
     (com `window.abrirModalImportDeConversor`, o "usar como upload" dos
@@ -871,8 +868,7 @@ aplicação.
     `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`,
     `js/usuarios.js`, `js/quebra-string.js`,
-    `js/quebra-string-suntech.js`, `js/conversores/kml.js`,
-    `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
+    `js/quebra-string-suntech.js`, `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
     `js/ficha-churn.js`, `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
     do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
@@ -1792,6 +1788,19 @@ de variável (hover, selos).
   - "Importar via API" abre o modal antigo de importação por
     `window.abrirModalImportDeConversor({ tipoImportacao, rota, nome,
     fileId, aoErro })` (`ferramentas.js`).
+- **Conversor KML (2026-12-21):** `src/telas/ferramentas/kml/`.
+  - `motor.ts`: leitura do KML/KMZ (o KMZ é aberto no navegador, com
+    `DecompressionStream`), validação, KML/CSV de saída e partes de 1000
+    registros. Tudo roda no navegador. As regras são as mesmas do
+    `conversorkml.py` e do conversor da Universidade Systemsat: mudou uma,
+    muda nos três.
+  - `ConversorKml.tsx`: formulário, resumo, downloads por parte (com o aviso
+    de baixar com erro de `conversores/Modais.tsx`) e a lista de registros
+    com problema em `<Tabela>`.
+  - `EdicaoManual.tsx`: modal de edição com Aplicar e Reverter.
+  - Container `#conversor-kml-raiz`. Roteador:
+    `window.montarTelaConversorKml(container)`. O card chama
+    `window.limparConversorKml()` antes de abrir.
 - **Clientes em Ongoing (2026-12-21):** `src/telas/clientes-fase/`,
   `TelaClientesFase` com a fase por parâmetro (hoje só `ongoing`).
   - Container `#clientes-ongoing-raiz` (`templates/telas/clientes-fase.html`,

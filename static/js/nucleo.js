@@ -465,9 +465,8 @@ function criarCampoFiltroLista(valorInicial, aoMudar) {
   return campo;
 }
 
-// Estado global da sessão SSX, da Importação/Consulta e dos conversores.
-// Fica no núcleo pela ordem de carregamento: o conversor KML já usa no
-// carregamento. Não pendurar estado novo de tela aqui.
+// Estado global da sessão SSX e da Importação/Consulta (inclui a importação
+// aberta pelos conversores React). Não pendurar estado novo de tela aqui.
 const estado = {
   autenticado: false,
   // idcentral do cliente ao qual a sessão está vinculada (autenticação pela
@@ -480,13 +479,11 @@ const estado = {
   fileId: null,
   colunas: [],
   campos: [],
-  // Só setado por abrirModalImportDeConvcli (mapeamento de significado
+  // Só setado por abrirModalImportDeConversor (mapeamento de significado
   // conhecido, ver CONVERSOR_CLIENTES_PARA_API em app.py) — null = usa o
   // auto-mapeamento por texto normal de renderMapaCampos().
   mapeamentoSugerido: null,
   credencialAtualNome: null,
-  conversorArquivo: null,
-  conversorCor: null,
   ultimaConsulta: null,
 };
 
@@ -565,22 +562,6 @@ function horaLocalDe(iso) {
   return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-// Tabela de cores do manual de importação SSX (pág. 8).
-const CORES_SSX = [
-  { codigo: 1, hex: "#988383" },
-  { codigo: 2, hex: "#D65E5E" },
-  { codigo: 3, hex: "#D97B4C" },
-  { codigo: 4, hex: "#D66B98" },
-  { codigo: 5, hex: "#936BD6" },
-  { codigo: 6, hex: "#608CE0" },
-  { codigo: 7, hex: "#65D6B7" },
-  { codigo: 8, hex: "#9FD96D" },
-  { codigo: 9, hex: "#F0B132" },
-  { codigo: 10, hex: "#949191" },
-  { codigo: 11, hex: "#C2C0C0" },
-  { codigo: 12, hex: "#555555" },
-  { codigo: 13, hex: "#F6F6F6" },
-];
 const elConteudoPrincipal = document.querySelector("main.conteudo");
 
 // --- Ordenação automática das tabelas antigas (2026-12-15) ---

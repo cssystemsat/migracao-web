@@ -106,8 +106,8 @@ export type EscolhaBaixar = "sem-erros" | "com-erros" | "cancelar";
 
 // Aviso antes de baixar quando há linha com erro. Mesmo visual do pop-up
 // antigo (.modal-aviso-erro, static/css), que o Conversor KML também usa.
-export function AvisoBaixarComErro({ titulo, texto, aoEscolher }: {
-  titulo: string; texto: string; aoEscolher: (e: EscolhaBaixar) => void;
+export function AvisoBaixarComErro({ titulo, texto, aoEscolher, rotuloValidos = "Baixar só os válidos" }: {
+  titulo: string; texto: string; aoEscolher: (e: EscolhaBaixar) => void; rotuloValidos?: string;
 }) {
   const id = useId();
   const principal = useRef<HTMLButtonElement>(null);
@@ -130,7 +130,7 @@ export function AvisoBaixarComErro({ titulo, texto, aoEscolher }: {
           </div>
         </div>
         <div className="modal-aviso-erro-acoes">
-          <button ref={principal} type="button" className="btn-primary" onClick={() => aoEscolher("sem-erros")}>Baixar só os válidos</button>
+          <button ref={principal} type="button" className="btn-primary" onClick={() => aoEscolher("sem-erros")}>{rotuloValidos}</button>
           <button type="button" className="btn-danger-outline" onClick={() => aoEscolher("com-erros")}>Baixar tudo mesmo assim</button>
           <button type="button" className="btn-secondary" onClick={() => aoEscolher("cancelar")}>Cancelar</button>
         </div>

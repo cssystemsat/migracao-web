@@ -1560,7 +1560,7 @@ btnAtalhosExcluirConfirmar.addEventListener("click", async () => {
 el("card-ferramentas-validador")?.addEventListener("click", () => window.abrirValidadorPlanilha?.());
 
 const PREPARAR_FERRAMENTA_PARA_ABRIR = {
-  "conversor-kml": limparConversor,
+  "conversor-kml": () => window.limparConversorKml?.(),
   "conversor-clientes": () => window.limparConversorPlanilha?.("clientes"),
   "conversor-veiculos": () => window.limparConversorPlanilha?.("veiculos"),
   "conversor-rastreadores": () => window.limparConversorPlanilha?.("rastreadores"),
@@ -1598,7 +1598,7 @@ el("card-ferramentas-central-importacao")?.addEventListener("click", () => irPar
 // Importação, não mais soltos no grid raiz de Ferramentas Auxiliares — ver
 // SUBTELAS_FILHAS_DA_CENTRAL_IMPORTACAO.
 el("card-central-areas-kml").addEventListener("click", () => {
-  limparConversor();
+  window.limparConversorKml?.();
   irParaTela("ferramentas", { sub: "conversor-kml" });
 });
 el("card-central-areas-planilha").addEventListener("click", () => {

@@ -32,6 +32,15 @@ Etapa 1: Envio de Comandos, Sincronizar Planilha e Validador.
     para a área de resultado, atrás do modal.
   - A paginação usa o rodapé padrão das tabelas, mas com as opções de 25
     a 500 por página.
+- **Conversor KML** (etapa 3): o motor (`kml/motor.ts`) é uma tradução fiel
+  do `kml.js`, com as mesmas regras do conversor da Universidade Systemsat e
+  do `conversorkml.py`. Regra de conversão muda nos três juntos.
+  - A lista de registros com erro/aviso virou `<Tabela>` ordenável.
+  - A Edição manual usa o rodapé padrão de paginação (10 a 500 por página).
+  - Saíram o `kml.js`, os modais `conversor-edicao` e
+    `conversor-baixar-erro` e o `CORES_SSX` do `nucleo.js`. Com isso a pasta
+    `static/js/conversores/` ficou vazia. O CSS `conversores/kml.css`
+    continua em uso.
 
 ## Migração e Clientes em Ongoing em React (2026-12-21)
 

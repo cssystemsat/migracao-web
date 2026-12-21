@@ -15,7 +15,7 @@ export type ResultadoValidacao = { n_ok: number; n_erro: number; total: number; 
 export type RespostaTransformar = Record<string, unknown> & { registros: Registro[]; total_alterados?: number };
 
 // Cores de ícone/área da SSX (tabela "Cores de Ícones do Mapa" do manual).
-// Mesma lista do CORES_SSX do static/js/nucleo.js, que o Conversor KML usa.
+// Cores do manual SSX (conversores de planilha e Conversor KML).
 export const CORES_SSX = [
   { codigo: 1, hex: "#988383" }, { codigo: 2, hex: "#D65E5E" }, { codigo: 3, hex: "#D97B4C" },
   { codigo: 4, hex: "#D66B98" }, { codigo: 5, hex: "#936BD6" }, { codigo: 6, hex: "#608CE0" },

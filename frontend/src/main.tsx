@@ -49,6 +49,8 @@ declare global {
     abrirValidadorPlanilha?: () => Promise<void>;
     montarTelaConversorPlanilha?: (container: Element, tipo: TipoConversor) => Promise<void>;
     limparConversorPlanilha?: (tipo: TipoConversor) => void;
+    montarTelaConversorKml?: MontarTela;
+    limparConversorKml?: () => void;
     montarTelaContatos?: MontarTela;
     montarTelaAppPersonalizado?: MontarTela;
     montarTelaMeuPainel?: MontarTela;
@@ -136,13 +138,20 @@ window.abrirValidadorPlanilha = async () => {
 // (frontend/src/telas/ferramentas/conversores/). O card chama
 // limparConversorPlanilha(tipo) antes de abrir: a versão nova faz o
 // conversor começar limpo.
-const versaoConversor: Partial<Record<TipoConversor, number>> = {};
-window.limparConversorPlanilha = (tipo) => {
+// O Conversor KML (telas/ferramentas/kml/) segue a mesma ideia, com a chave "kml".
+const versaoConversor: Partial<Record<TipoConversor | "kml", number>> = {};
+const limparConversor = (tipo: TipoConversor | "kml") => {
   versaoConversor[tipo] = (versaoConversor[tipo] || 0) + 1;
 };
+window.limparConversorPlanilha = limparConversor;
+window.limparConversorKml = () => limparConversor("kml");
 window.montarTelaConversorPlanilha = async (container, tipo) => {
   const { montarConversorPlanilha } = await import("./telas/ferramentas/conversores/Conversores.montar");
   montarConversorPlanilha(container, tipo, versaoConversor[tipo] || 0);
+};
+window.montarTelaConversorKml = async (container) => {
+  const { montarConversorKml } = await import("./telas/ferramentas/conversores/Conversores.montar");
+  montarConversorKml(container, versaoConversor.kml || 0);
 };
 
 // Ongoing → Clientes em Ongoing (lista da fase de vida).

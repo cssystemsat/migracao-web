@@ -631,8 +631,8 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
 .conversor-resultado table.tabela-saida tr:last-child td { border-bottom: none; }
 .conversor-resultado table.tabela-saida td:first-child, .conversor-resultado table.tabela-saida th:first-child { width: 1%; text-align: center; }
 .conversor-resultado table.tabela-saida td { vertical-align: top; }
-.conversor-resultado table.tabela-saida td.conversor-mensagens { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 208px; }
-.conversor-resultado table.tabela-saida td.conversor-codigo { white-space: normal; overflow-wrap: anywhere; min-width: 120px; max-width: 192px; }
+.conversor-resultado table:is(.tabela-saida, .tabela) td.conversor-mensagens { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 208px; }
+.conversor-resultado table:is(.tabela-saida, .tabela) td.conversor-codigo { white-space: normal; overflow-wrap: anywhere; min-width: 120px; max-width: 192px; }
 .conversor-cor-swatch.selecionada {
   border-color: var(--azul);
   box-shadow: 0 0 0 2px var(--branco) inset, 0 0 0 3px var(--azul);

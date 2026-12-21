@@ -606,7 +606,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         os 7 conversores de planilha (clientes, veículos, rastreadores, SIM
         cards, colaboradores, UO, áreas), num componente só configurado
         por tipo.
-  - [ ] Conversor KML.
+  - [x] Etapa 3 *(21/12; `frontend/src/telas/ferramentas/kml/`)*: Conversor
+        KML (motor, tela e Edição manual).
   - [ ] Quebra-String (genérico e Suntech).
   - [ ] Central de Importação, Importação/Consulta (login SSX e painel de
         Saída) e Atalhos (operações em massa na SSX).
