@@ -1,4 +1,4 @@
-"""Conversor de planilha: simcards (static/js/conversores/simcards.js).
+"""Conversor de planilha: simcards (tela: frontend/src/telas/ferramentas/conversores/).
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """

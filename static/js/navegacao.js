@@ -129,8 +129,11 @@ const TELAS_NAV = {
   dashboard: el("tela-dashboard"),
   "dashboard-implantacao": el("tela-dashboard-implantacao"),
   "dashboard-onboarding": el("tela-dashboard-onboarding"),
-  implantacao: el("tela-saida-wrapper"),
-  migracao: el("tela-saida-wrapper"),
+  // Controle de Marcos e Controle de Migração são React (2026-12-21), cada um
+  // com tela própria; o painel de Saída ficou só com as Consultas de
+  // Ferramentas (PAINEL_SAIDA, abaixo).
+  implantacao: el("tela-implantacao"),
+  migracao: el("tela-migracao"),
   "dashboard-crm": el("tela-dashboard-crm"),
   "clientes-crm": el("tela-clientes-crm"),
   "churn-crm": el("tela-churn-crm"),
@@ -151,6 +154,9 @@ const TELAS_NAV = {
   "quadro-tarefas": el("tela-quadro-tarefas"),
   configuracoes: el("tela-configuracoes"),
 };
+// Painel de Saída (resultado das Consultas): aparece junto da sub-tela de
+// Importação/Consulta de Ferramentas e some em todas as outras.
+const PAINEL_SAIDA = el("tela-saida-wrapper");
 const NAV_BOTOES = {
   "meu-painel": el("nav-meu-painel"),
   dashboard: el("nav-dashboard"),
@@ -353,10 +359,19 @@ function mostrarFerramentasSub(sub) {
 // (ex.: a página abriu direto nessa URL), monta quando o frontend avisar com o
 // evento "ilhas-react-prontas". Sem build, o aviso do index.html continua no
 // container.
-const ILHAS_REACT_POR_SUB = {};
+// Itens depois do container vão como argumentos extras (ex.: o tipo do
+// conversor de planilha).
+const ILHAS_REACT_POR_SUB = {
+  comandos: ["Comandos", "comandos-raiz"],
+  "sync-planilha": ["SyncPlanilha", "sync-planilha-raiz"],
+  ...Object.fromEntries(
+    ["clientes", "veiculos", "rastreadores", "simcards", "colaboradores", "uo", "areas"]
+      .map((tipo) => [`conversor-${tipo}`, ["ConversorPlanilha", `conversor-${tipo}-raiz`, tipo]]),
+  ),
+};
 
-function montarIlhaReact(nome, idContainer) {
-  const montar = () => window[`montarTela${nome}`](el(idContainer));
+function montarIlhaReact(nome, idContainer, ...extras) {
+  const montar = () => window[`montarTela${nome}`](el(idContainer), ...extras);
   if (typeof window[`montarTela${nome}`] === "function") montar();
   else window.addEventListener("ilhas-react-prontas", montar, { once: true });
 }
@@ -719,7 +734,7 @@ function irParaTela(tela, opcoes) {
   telaNavAtual = tela;
   ferramentasSubAtual = novoSub;
 
-  const telasUnicas = new Set(Object.values(TELAS_NAV));
+  const telasUnicas = new Set([...Object.values(TELAS_NAV), PAINEL_SAIDA]);
   telasUnicas.forEach((elemento) => elemento && elemento.classList.add("hidden"));
   const alvo = TELAS_NAV[tela];
   if (alvo) alvo.classList.remove("hidden");
@@ -727,7 +742,7 @@ function irParaTela(tela, opcoes) {
   // JUNTO (ele mostra o resultado das Consultas) — os dois ficam empilhados
   // porque .conteudo é flex-column.
   if (tela === "ferramentas" && novoSub === "importacao-consulta") {
-    TELAS_NAV.implantacao.classList.remove("hidden");
+    PAINEL_SAIDA.classList.remove("hidden");
   }
   if (tela === "ferramentas") mostrarFerramentasSub(novoSub);
   // Na Ficha, a lateral não muda: fica destacada a lista de onde a Ficha foi
@@ -803,13 +818,13 @@ function irParaTela(tela, opcoes) {
   marcarTelaListaCompacta(tela === "implantacao" || tela === "migracao");
   atualizarTituloTopbar(tela, novoSub);
   atualizarSidebarVoltar();
-  if (tela === "implantacao") { atualizarSaidaHeader("Controle de Marcos", false); carregarImplantacaoClientes(); }
-  if (tela === "migracao") { atualizarSaidaHeader("Controle de Migração", false); carregarClientesMigracao(); }
+  if (tela === "implantacao") montarIlhaReact("ControleMarcos", "controle-marcos-raiz");
+  if (tela === "migracao") montarIlhaReact("ControleMigracao", "controle-migracao-raiz");
   if (tela === "meu-painel") montarIlhaReact("MeuPainel", "meu-painel-raiz");
   if (tela === "dashboard") carregarDashboardNovo();
-  if (tela === "dashboard-implantacao") carregarDashboardImplantacao();
-  if (tela === "dashboard-onboarding") carregarDashboardOnboarding();
-  if (tela === "dashboard-migracao") carregarDashboardMigracao();
+  if (tela === "dashboard-implantacao") montarIlhaReact("DashboardImplantacao", "dashboard-implantacao-raiz");
+  if (tela === "dashboard-onboarding") montarIlhaReact("DashboardOnboarding", "dashboard-onboarding-raiz");
+  if (tela === "dashboard-migracao") montarIlhaReact("DashboardMigracao", "dashboard-migracao-raiz");
   if (tela === "dashboard-crm") montarIlhaReact("DashboardCrm", "dashboard-crm-raiz");
   // CRM → Clientes (React): filtros do Dashboard CRM chegam em
   // window.clientesCrmFiltrosIniciais (ponte abrirClientesCrmFiltrados, crm.js).
@@ -825,7 +840,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "nps-crm") montarIlhaReact("Nps", "nps-raiz");
   if (tela === "flags-crm") montarIlhaReact("Flags", "tela-flags-crm");
   if (tela === "projetos-crm") montarIlhaReact("ProjetosCrm", "projetos-crm-raiz");
-  if (tela === "clientes-ongoing") carregarClientesFase("ongoing");
+  if (tela === "clientes-ongoing") montarIlhaReact("ClientesOngoing", "clientes-ongoing-raiz");
   if (tela === "feed") montarIlhaReact("Feed", "feed-raiz");
   // Equipe (React): grade ou, com usuarioId, a página da pessoa.
   if (tela === "equipe") quandoIlhasReactProntas(() => window.montarTelaEquipe(el("equipe-raiz"), opcoes.usuarioId));

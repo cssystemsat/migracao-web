@@ -367,8 +367,8 @@
    Kanban. As duas telas compartilham a classe base .migracao-toolbar, então
    as regras abaixo valem pras duas (implantacao-toolbar só soma ajustes
    extras específicos da Implantação). */
-.tela-lista-compacta #tela-saida-wrapper .saida-corpo { border: none; padding: 0; background: transparent; }
-.tela-lista-compacta #tela-saida-wrapper { min-height: 0; }
+.tela-lista-compacta :is(#tela-migracao, #tela-implantacao) .saida-corpo { border: none; padding: 0; background: transparent; }
+.tela-lista-compacta :is(#tela-migracao, #tela-implantacao) { min-height: 0; }
 
 /* Versão do sistema (2026-12-15, versao.py): rodapé do menu, canto inferior
    esquerdo. margin-top:auto empurra pro fim da coluna do menu. */

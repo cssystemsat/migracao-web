@@ -6,6 +6,72 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Ferramentas e conversores antecipados (2026-12-21)
+
+O plano dizia que ferramentas e conversores só migrariam quando
+precisassem de mudança. A usuária pediu para migrar agora. Vai em etapas
+(lista no `PLANO_MIGRACAO_REACT.md`), cada uma testada antes da próxima.
+Etapa 1: Envio de Comandos, Sincronizar Planilha e Validador.
+
+- **Envio de Comandos:** os erros aparecem na própria tela. Antes iam para
+  o painel de Saída, escondido nessa sub-tela, e não apareciam para
+  ninguém.
+- **"Enviar" sem comando gerado** pede para gerar o comando. Antes mandava
+  o texto de instrução da caixa ("Escolha o modelo...") como SMS.
+- **Os 7 conversores de planilha viraram um componente só** (etapa 2),
+  configurado por tipo. As rotas do back-end já eram padronizadas ("Padrão
+  dos Conversores" na documentação técnica). Assim a interface fica igual
+  entre eles e uma correção vale para os sete. Saíram cerca de 6.300
+  linhas de JS e 17 modais.
+  - O Conversor de Clientes ganhou as colunas "Linha" e "Prob." separadas,
+    como os outros seis. Antes ele juntava ícone e número numa coluna "#".
+  - O resumo (Válidos / Com erro) continua na tela depois de um ajuste em
+    massa, com a mensagem abaixo. Antes a mensagem tomava o lugar dos
+    números.
+  - O erro do login da SSX aparece no próprio modal de login. Antes ia
+    para a área de resultado, atrás do modal.
+  - A paginação usa o rodapé padrão das tabelas, mas com as opções de 25
+    a 500 por página.
+
+## Migração e Clientes em Ongoing em React (2026-12-21)
+
+O Controle de Migração, o Dashboard de Migração e a lista Ongoing →
+Clientes em Ongoing passaram para React (`frontend/src/telas/migracao/` e
+`telas/clientes-fase/`). Escolhas tomadas na migração, no mesmo sentido da
+Implantação:
+
+- **O Controle de Migração ganhou uma section própria** (`#tela-migracao`).
+  O painel de Saída ficou só com as Consultas de Ferramentas.
+- **Perfil Visualização:** não vê "+ Adicionar migração", a engrenagem, a
+  lixeira, os botões de finalizar/cancelar da empresa fora do CRM nem o
+  "+ Adicionar cliente" de Ongoing, e não arrasta cards. Antes via e
+  conseguia usar.
+- **Listas em `<Tabela>`, ordenáveis.** Vale para a Lista do Controle e para
+  a lista de cada card do Dashboard.
+- **Ficaram no JS antigo** o modal de configuração (engrenagem), a tela de
+  veículos e a sincronização SSX, porque a Ficha também usa. Eles migram
+  com a aba Migração da Ficha.
+
+## Implantação em React (2026-12-21)
+
+O Controle de Marcos e os Dashboards de Implantação e Onboarding passaram
+para React (`frontend/src/telas/implantacao/`). Escolhas tomadas na
+migração:
+
+- **Lista em `<Tabela>`**, pela regra de que toda tabela React usa o
+  componente. Com isso saiu o arraste para mudar a largura da coluna
+  Objetivo; o texto quebra em linhas.
+- **Botões de escrita** (adicionar, importar, editar, excluir) ficam
+  escondidos para o perfil Visualização, como nas outras telas React.
+- **O modal "Implantados" foi removido**: não havia mais botão que o
+  abrisse desde 2026-12-01.
+- **O Controle de Marcos ganhou uma section própria** (`#tela-implantacao`)
+  e deixou de dividir o painel `#saida` com a Migração.
+- **Regras dos marcos em dois lugares** (`marcos.ts` e `implantacao.js`)
+  até a Ficha migrar. Os valores (prazos, metas) vêm de um só lugar, o
+  `marcos_implantacao.py`. Mudança de regra precisa ser feita nos dois
+  arquivos.
+
 ## Dois estilos de abas, escolhidos por tela (2026-12-16)
 
 A usuária definiu dois padrões de abas (arquivos de referência "Abas Simples

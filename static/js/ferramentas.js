@@ -392,15 +392,15 @@ async function abrirModalImport(tipo, idcentral) {
   overlay.classList.remove("hidden");
 }
 
-// Variante usada pelo botão "Importar via API" do Conversor de Clientes:
-// em vez do passo 1 pedir upload de um Excel novo, reaproveita os registros
-// JÁ carregados/mapeados/editados na própria tela (convcliFileId), convertidos
-// no servidor pra um "upload" do modal genérico (ver
-// /api/conversor-clientes/usar-como-upload). O resto do fluxo (passo 2 em
-// diante) é idêntico ao abrirModalImport — mesmo mapeamento, mesma
-// importação, mesmo polling.
-async function abrirModalImportDeConvcli() {
-  estado.importTipo = "cliente";
+// Variante usada pelo "Importar via API" dos conversores de planilha (React,
+// frontend/src/telas/ferramentas/conversores/): em vez do passo 1 pedir
+// upload de um Excel novo, reaproveita os registros JÁ carregados/mapeados/
+// editados no conversor (fileId), convertidos no servidor pra um "upload" do
+// modal genérico (/api/conversor-<tipo>/usar-como-upload). O resto do fluxo
+// (passo 2 em diante) é idêntico ao abrirModalImport — mesmo mapeamento,
+// mesma importação, mesmo polling. Erros voltam para o conversor (aoErro).
+async function abrirModalImportDeConversor({ tipoImportacao, rota, nome, fileId, aoErro }) {
+  estado.importTipo = tipoImportacao;
   estado.importIdcentral = null;
   estado.fileId = null;
   estado.colunas = [];
@@ -414,343 +414,39 @@ async function abrirModalImportDeConvcli() {
   btnIniciarImport.disabled = true;
   btnIniciarImport.textContent = "Iniciar Importação";
 
-  const rParams = await fetch("/api/import/params/cliente");
-  const dataParams = await parseJsonResponse(rParams);
-  if (!dataParams.ok) return mostrarErroConvcli(dataParams.error || "Tipo desconhecido.");
-  modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
-  estado.campos = dataParams.campos;
-
-  importOrigemConvcliTexto.textContent = "Carregando a planilha do Conversor de Clientes...";
-  overlay.classList.remove("hidden");
-
   try {
-    const rUsar = await fetch("/api/conversor-clientes/usar-como-upload", {
+    const rParams = await fetch(`/api/import/params/${tipoImportacao}`);
+    const dataParams = await parseJsonResponse(rParams);
+    if (!dataParams.ok) return aoErro(dataParams.error || "Tipo desconhecido.");
+    modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
+    estado.campos = dataParams.campos;
+
+    importOrigemConvcliTexto.textContent = `Carregando a planilha do ${nome}...`;
+    overlay.classList.remove("hidden");
+
+    const rUsar = await fetch(`/api/${rota}/usar-como-upload`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: convcliFileId }),
+      body: JSON.stringify({ file_id: fileId }),
     });
     const dataUsar = await parseJsonResponse(rUsar);
     if (!dataUsar.ok) {
       overlay.classList.add("hidden");
-      return mostrarErroConvcli(dataUsar.error || "Falha ao preparar os dados pra importação.");
+      return aoErro(dataUsar.error || "Falha ao preparar os dados pra importação.");
     }
     estado.fileId = dataUsar.file_id;
     estado.colunas = dataUsar.colunas;
     estado.mapeamentoSugerido = dataUsar.mapeamento_sugerido || null;
-    importOrigemConvcliTexto.textContent = `Usando a planilha do Conversor de Clientes (${dataUsar.total_linhas} linha(s))`;
+    importOrigemConvcliTexto.textContent = `Usando a planilha do ${nome} (${dataUsar.total_linhas} linha(s))`;
     btnIniciarImport.disabled = false;
   } catch (err) {
     overlay.classList.add("hidden");
-    return mostrarErroConvcli(String(err));
+    return aoErro(err.message || String(err));
   }
 
   renderMapaCampos();
 }
-
-// Mesma ideia de abrirModalImportDeConvcli, mas pro Conversor de Veículos:
-// reaproveita os registros já carregados/mapeados em convveiFileId (ver
-// /api/conversor-veiculos/usar-como-upload) em vez de pedir upload de novo.
-async function abrirModalImportDeConvvei() {
-  estado.importTipo = "veiculo";
-  estado.importIdcentral = null;
-  estado.fileId = null;
-  estado.colunas = [];
-  estado.mapeamentoSugerido = null;
-  importPassoUpload.classList.add("hidden");
-  importPassoOrigemConvcli.classList.remove("hidden");
-  progressoContainer.classList.add("hidden");
-  progressoBar.style.width = "0%";
-  progressoPct.textContent = "0%";
-  importLog.innerHTML = "";
-  btnIniciarImport.disabled = true;
-  btnIniciarImport.textContent = "Iniciar Importação";
-
-  const rParams = await fetch("/api/import/params/veiculo");
-  const dataParams = await parseJsonResponse(rParams);
-  if (!dataParams.ok) return mostrarErroConvvei(dataParams.error || "Tipo desconhecido.");
-  modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
-  estado.campos = dataParams.campos;
-
-  importOrigemConvcliTexto.textContent = "Carregando a planilha do Conversor de Veículos...";
-  overlay.classList.remove("hidden");
-
-  try {
-    const rUsar = await fetch("/api/conversor-veiculos/usar-como-upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: convveiFileId }),
-    });
-    const dataUsar = await parseJsonResponse(rUsar);
-    if (!dataUsar.ok) {
-      overlay.classList.add("hidden");
-      return mostrarErroConvvei(dataUsar.error || "Falha ao preparar os dados pra importação.");
-    }
-    estado.fileId = dataUsar.file_id;
-    estado.colunas = dataUsar.colunas;
-    estado.mapeamentoSugerido = dataUsar.mapeamento_sugerido || null;
-    importOrigemConvcliTexto.textContent = `Usando a planilha do Conversor de Veículos (${dataUsar.total_linhas} linha(s))`;
-    btnIniciarImport.disabled = false;
-  } catch (err) {
-    overlay.classList.add("hidden");
-    return mostrarErroConvvei(String(err));
-  }
-
-  renderMapaCampos();
-}
-
-// Mesma ideia de abrirModalImportDeConvvei, mas pro Conversor de
-// Rastreadores: reaproveita os registros já carregados/mapeados em
-// convrstFileId (ver /api/conversor-rastreadores/usar-como-upload).
-async function abrirModalImportDeConvrst() {
-  estado.importTipo = "rastreador";
-  estado.importIdcentral = null;
-  estado.fileId = null;
-  estado.colunas = [];
-  estado.mapeamentoSugerido = null;
-  importPassoUpload.classList.add("hidden");
-  importPassoOrigemConvcli.classList.remove("hidden");
-  progressoContainer.classList.add("hidden");
-  progressoBar.style.width = "0%";
-  progressoPct.textContent = "0%";
-  importLog.innerHTML = "";
-  btnIniciarImport.disabled = true;
-  btnIniciarImport.textContent = "Iniciar Importação";
-
-  const rParams = await fetch("/api/import/params/rastreador");
-  const dataParams = await parseJsonResponse(rParams);
-  if (!dataParams.ok) return mostrarErroConvrst(dataParams.error || "Tipo desconhecido.");
-  modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
-  estado.campos = dataParams.campos;
-
-  importOrigemConvcliTexto.textContent = "Carregando a planilha do Conversor de Rastreadores...";
-  overlay.classList.remove("hidden");
-
-  try {
-    const rUsar = await fetch("/api/conversor-rastreadores/usar-como-upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: convrstFileId }),
-    });
-    const dataUsar = await parseJsonResponse(rUsar);
-    if (!dataUsar.ok) {
-      overlay.classList.add("hidden");
-      return mostrarErroConvrst(dataUsar.error || "Falha ao preparar os dados pra importação.");
-    }
-    estado.fileId = dataUsar.file_id;
-    estado.colunas = dataUsar.colunas;
-    estado.mapeamentoSugerido = dataUsar.mapeamento_sugerido || null;
-    importOrigemConvcliTexto.textContent = `Usando a planilha do Conversor de Rastreadores (${dataUsar.total_linhas} linha(s))`;
-    btnIniciarImport.disabled = false;
-  } catch (err) {
-    overlay.classList.add("hidden");
-    return mostrarErroConvrst(String(err));
-  }
-
-  renderMapaCampos();
-}
-
-// Mesma ideia de abrirModalImportDeConvvei, mas pro Conversor de SIM Cards:
-// reaproveita os registros já carregados/mapeados em convsimFileId (ver
-// /api/conversor-simcards/usar-como-upload).
-async function abrirModalImportDeConvsim() {
-  estado.importTipo = "simcard";
-  estado.importIdcentral = null;
-  estado.fileId = null;
-  estado.colunas = [];
-  estado.mapeamentoSugerido = null;
-  importPassoUpload.classList.add("hidden");
-  importPassoOrigemConvcli.classList.remove("hidden");
-  progressoContainer.classList.add("hidden");
-  progressoBar.style.width = "0%";
-  progressoPct.textContent = "0%";
-  importLog.innerHTML = "";
-  btnIniciarImport.disabled = true;
-  btnIniciarImport.textContent = "Iniciar Importação";
-
-  const rParams = await fetch("/api/import/params/simcard");
-  const dataParams = await parseJsonResponse(rParams);
-  if (!dataParams.ok) return mostrarErroConvsim(dataParams.error || "Tipo desconhecido.");
-  modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
-  estado.campos = dataParams.campos;
-
-  importOrigemConvcliTexto.textContent = "Carregando a planilha do Conversor de SIM Cards...";
-  overlay.classList.remove("hidden");
-
-  try {
-    const rUsar = await fetch("/api/conversor-simcards/usar-como-upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: convsimFileId }),
-    });
-    const dataUsar = await parseJsonResponse(rUsar);
-    if (!dataUsar.ok) {
-      overlay.classList.add("hidden");
-      return mostrarErroConvsim(dataUsar.error || "Falha ao preparar os dados pra importação.");
-    }
-    estado.fileId = dataUsar.file_id;
-    estado.colunas = dataUsar.colunas;
-    estado.mapeamentoSugerido = dataUsar.mapeamento_sugerido || null;
-    importOrigemConvcliTexto.textContent = `Usando a planilha do Conversor de SIM Cards (${dataUsar.total_linhas} linha(s))`;
-    btnIniciarImport.disabled = false;
-  } catch (err) {
-    overlay.classList.add("hidden");
-    return mostrarErroConvsim(String(err));
-  }
-
-  renderMapaCampos();
-}
-
-// Mesma ideia de abrirModalImportDeConvvei, mas pro Conversor de Unidades
-// Organizacionais: reaproveita os registros já carregados/mapeados em
-// convuoFileId (ver /api/conversor-uo/usar-como-upload). Único Conversor
-// onde este É o único caminho de conclusão (sem "Baixar arquivo" — a SSX
-// não tem layout de arquivo pra Unidade Organizacional, só API).
-// Mesma ideia de abrirModalImportDeConvrst, mas pro Conversor de
-// Colaboradores: reaproveita os registros já carregados/mapeados em
-// convcolFileId (ver /api/conversor-colaboradores/usar-como-upload).
-async function abrirModalImportDeConvcol() {
-  estado.importTipo = "colaborador";
-  estado.importIdcentral = null;
-  estado.fileId = null;
-  estado.colunas = [];
-  estado.mapeamentoSugerido = null;
-  importPassoUpload.classList.add("hidden");
-  importPassoOrigemConvcli.classList.remove("hidden");
-  progressoContainer.classList.add("hidden");
-  progressoBar.style.width = "0%";
-  progressoPct.textContent = "0%";
-  importLog.innerHTML = "";
-  btnIniciarImport.disabled = true;
-  btnIniciarImport.textContent = "Iniciar Importação";
-
-  const rParams = await fetch("/api/import/params/colaborador");
-  const dataParams = await parseJsonResponse(rParams);
-  if (!dataParams.ok) return mostrarErroConvcol(dataParams.error || "Tipo desconhecido.");
-  modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
-  estado.campos = dataParams.campos;
-
-  importOrigemConvcliTexto.textContent = "Carregando a planilha do Conversor de Colaboradores...";
-  overlay.classList.remove("hidden");
-
-  try {
-    const rUsar = await fetch("/api/conversor-colaboradores/usar-como-upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: convcolFileId }),
-    });
-    const dataUsar = await parseJsonResponse(rUsar);
-    if (!dataUsar.ok) {
-      overlay.classList.add("hidden");
-      return mostrarErroConvcol(dataUsar.error || "Falha ao preparar os dados pra importação.");
-    }
-    estado.fileId = dataUsar.file_id;
-    estado.colunas = dataUsar.colunas;
-    estado.mapeamentoSugerido = dataUsar.mapeamento_sugerido || null;
-    importOrigemConvcliTexto.textContent = `Usando a planilha do Conversor de Colaboradores (${dataUsar.total_linhas} linha(s))`;
-    btnIniciarImport.disabled = false;
-  } catch (err) {
-    overlay.classList.add("hidden");
-    return mostrarErroConvcol(String(err));
-  }
-
-  renderMapaCampos();
-}
-
-async function abrirModalImportDeConvuo() {
-  estado.importTipo = "uo";
-  estado.importIdcentral = null;
-  estado.fileId = null;
-  estado.colunas = [];
-  estado.mapeamentoSugerido = null;
-  importPassoUpload.classList.add("hidden");
-  importPassoOrigemConvcli.classList.remove("hidden");
-  progressoContainer.classList.add("hidden");
-  progressoBar.style.width = "0%";
-  progressoPct.textContent = "0%";
-  importLog.innerHTML = "";
-  btnIniciarImport.disabled = true;
-  btnIniciarImport.textContent = "Iniciar Importação";
-
-  const rParams = await fetch("/api/import/params/uo");
-  const dataParams = await parseJsonResponse(rParams);
-  if (!dataParams.ok) return mostrarErroConvuo(dataParams.error || "Tipo desconhecido.");
-  modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
-  estado.campos = dataParams.campos;
-
-  importOrigemConvcliTexto.textContent = "Carregando a planilha do Conversor de Unidades Organizacionais...";
-  overlay.classList.remove("hidden");
-
-  try {
-    const rUsar = await fetch("/api/conversor-uo/usar-como-upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: convuoFileId }),
-    });
-    const dataUsar = await parseJsonResponse(rUsar);
-    if (!dataUsar.ok) {
-      overlay.classList.add("hidden");
-      return mostrarErroConvuo(dataUsar.error || "Falha ao preparar os dados pra importação.");
-    }
-    estado.fileId = dataUsar.file_id;
-    estado.colunas = dataUsar.colunas;
-    estado.mapeamentoSugerido = dataUsar.mapeamento_sugerido || null;
-    importOrigemConvcliTexto.textContent = `Usando a planilha do Conversor de Unidades Organizacionais (${dataUsar.total_linhas} linha(s))`;
-    btnIniciarImport.disabled = false;
-  } catch (err) {
-    overlay.classList.add("hidden");
-    return mostrarErroConvuo(String(err));
-  }
-
-  renderMapaCampos();
-}
-
-async function abrirModalImportDeConvare() {
-  estado.importTipo = "area";
-  estado.importIdcentral = null;
-  estado.fileId = null;
-  estado.colunas = [];
-  estado.mapeamentoSugerido = null;
-  importPassoUpload.classList.add("hidden");
-  importPassoOrigemConvcli.classList.remove("hidden");
-  progressoContainer.classList.add("hidden");
-  progressoBar.style.width = "0%";
-  progressoPct.textContent = "0%";
-  importLog.innerHTML = "";
-  btnIniciarImport.disabled = true;
-  btnIniciarImport.textContent = "Iniciar Importação";
-
-  const rParams = await fetch("/api/import/params/area");
-  const dataParams = await parseJsonResponse(rParams);
-  if (!dataParams.ok) return mostrarErroConvare(dataParams.error || "Tipo desconhecido.");
-  modalTitulo.textContent = `Mapeamento: ${dataParams.titulo}`;
-  estado.campos = dataParams.campos;
-
-  importOrigemConvcliTexto.textContent = "Carregando a planilha do Conversor de Áreas...";
-  overlay.classList.remove("hidden");
-
-  try {
-    const rUsar = await fetch("/api/conversor-areas/usar-como-upload", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: convareFileId }),
-    });
-    const dataUsar = await parseJsonResponse(rUsar);
-    if (!dataUsar.ok) {
-      overlay.classList.add("hidden");
-      return mostrarErroConvare(dataUsar.error || "Falha ao preparar os dados pra importação.");
-    }
-    estado.fileId = dataUsar.file_id;
-    estado.colunas = dataUsar.colunas;
-    estado.mapeamentoSugerido = dataUsar.mapeamento_sugerido || null;
-    importOrigemConvcliTexto.textContent = `Usando a planilha do Conversor de Áreas (${dataUsar.total_linhas} linha(s))`;
-    btnIniciarImport.disabled = false;
-  } catch (err) {
-    overlay.classList.add("hidden");
-    return mostrarErroConvare(String(err));
-  }
-
-  renderMapaCampos();
-}
+window.abrirModalImportDeConversor = abrirModalImportDeConversor;
 
 // Normaliza pra comparação de nomes: sem acento, minúsculo, só letras/dígitos
 // (espaço, pontuação etc. somem) — "Nome do Cliente" e "nome_cliente" batem igual.
@@ -1032,266 +728,10 @@ btnIniciarImport.addEventListener("click", async () => {
   }
 });
 
-// --- ENVIO DE COMANDO (SMS Market) ---
-// Formulário fica direto na sub-tela "/ferramentas/comandos". (O modal "Gerenciar
-// modelos de comando" da engrenagem saiu em 06/12/2026: as rotas dele não existem
-// desde a v4.0; o catálogo hoje é o de catalogo_comandos, ver app.py.)
-const comandoModelo = el("comando-modelo");
-const comandoTipo = el("comando-tipo");
-const comandoOperadora = el("comando-operadora");
-const comandoIdInput = el("comando-id");
-const comandoApnInput = el("comando-apn");
-const comandoLoginApnInput = el("comando-loginapn");
-const comandoPortaInput = el("comando-porta");
-const comandoPreview = el("comando-preview");
-const comandoSaldo = el("comando-saldo");
-const comandoResposta = el("comando-resposta");
-const comandoArquivoNome = el("comando-arquivo-nome");
-const btnComandoEnviarMassa = el("btn-comando-enviar-massa");
-const comandoMassaProgresso = el("comando-massa-progresso");
-const comandoMassaBar = el("comando-massa-bar");
-const comandoMassaStatus = el("comando-massa-status");
-const comandoMassaPct = el("comando-massa-pct");
-const comandoMassaLog = el("comando-massa-log");
-
-const MODELOS_RASTREADOR = [
-  "E3/E3+", "F1/M1", "GTK LW", "GV-50", "GV-55", "GV-75", "ITR-120/155", "J16",
-  "JC181", "JC400D", "JC400AD", "JC450", "VL01/02/03", "LV12", "MXT-140", "N4",
-  "NT20", "Oneblock", "ST3XX", "ST40XX", "ST80XX", "TK311", "TR05",
-];
-
-const COMANDOS_POR_MODELO = {
-  "E3/E3+": ["REG000000#", "SMS1", "IP/Porta1", "IP/Porta2", "SMS0"],
-  "F1/M1": ["IP/Porta", "APN", "Reset"],
-  "GTK LW": ["IP/Porta", "APN", "Reset"],
-  "GV-50": ["IP/Porta", "APN", "Reset"],
-  "GV-55": ["IP/Porta", "APN", "Reset"],
-  "GV-75": ["IP/Porta", "APN", "Reset"],
-  "ITR-120/155": ["IP/Porta", "APN", "Reset"],
-  "J16": ["IP/Porta", "APN", "Reset"],
-  "JC181": ["COREKITSW,0", "APN", "URLTYPE,2", "SERVER"],
-  "JC400D": ["APN", "SERVER", "RSERVICE", "UPLOAD", "RESET"],
-  "JC400AD": ["COREKITSW", "APN", "SERVER", "RSERVICE", "UPLOAD", "FILELIST", "Reset"],
-  "JC450": ["URLTYPE,2", "APN", "SERVER", "LOCATEREP", "SHUTDOWNTIME", "WAKEMODE"],
-  "VL01/02/03": ["IP/Porta", "APN", "Reset"],
-  "LV12": ["IP/Porta", "APN", "Reset"],
-  "MXT-140": ["IP/Porta"],
-  "N4": ["IP/Porta", "APN", "Reset"],
-  "NT20": ["IP/Porta", "APN", "Reset"],
-  "Oneblock": ["IP/Porta", "APN", "Reset"],
-  "ST3XX": ["IP/Porta", "Rede zip", "Reset"],
-  "ST40XX": ["IP/Porta", "APN", "Rede zip", "IG Física", "Reset"],
-  "ST80XX": ["IP/Porta", "APN", "Rede zip", "IG Física", "Reset"],
-  "TK311": ["IP/Porta", "Reset"],
-  "TR05": ["IP/Porta", "APN", "Reset"],
-};
-
-function popularSelect(select, opcoes, placeholder) {
-  select.innerHTML = "";
-  const optVazio = document.createElement("option");
-  optVazio.value = "";
-  optVazio.textContent = placeholder;
-  select.appendChild(optVazio);
-  opcoes.forEach((o) => {
-    const opt = document.createElement("option");
-    opt.value = o;
-    opt.textContent = o;
-    select.appendChild(opt);
-  });
-}
-
-popularSelect(comandoModelo, MODELOS_RASTREADOR, "Selecione o modelo...");
-
-comandoModelo.addEventListener("change", () => {
-  popularSelect(comandoTipo, COMANDOS_POR_MODELO[comandoModelo.value] || [], "Selecione o comando...");
-});
-
-el("form-comando-auth").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const usuario = el("comando-usuario").value.trim();
-  const senha = el("comando-senha").value;
-  if (!usuario || !senha) return;
-  try {
-    const r = await fetch("/api/comando/autenticar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ usuario, senha }),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      comandoSaldo.textContent = "Saldo: -";
-      comandoSaldo.className = "status-pill status-off";
-      return mostrarErro(data.error || "Falha ao autenticar na SMS Market.");
-    }
-    comandoSaldo.textContent = `Saldo: ${data.saldo}`;
-    comandoSaldo.className = "status-pill status-on";
-  } catch (err) {
-    mostrarErro(String(err));
-  }
-});
-
-el("btn-comando-gerar").addEventListener("click", async () => {
-  const payload = {
-    modelo: comandoModelo.value,
-    comando: comandoTipo.value,
-    id: comandoIdInput.value,
-    apn: comandoApnInput.value,
-    loginapn: comandoLoginApnInput.value,
-    porta: comandoPortaInput.value,
-    operadora: comandoOperadora.value,
-  };
-  try {
-    const r = await fetch("/api/comando/gerar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonResponse(r);
-    comandoPreview.textContent = data.ok ? data.texto : (data.error || "Comando não implementado para este modelo.");
-  } catch (err) {
-    mostrarErro(String(err));
-  }
-});
-
-el("btn-comando-limpar").addEventListener("click", () => {
-  comandoIdInput.value = "";
-  comandoApnInput.value = "";
-  comandoLoginApnInput.value = "";
-  comandoPortaInput.value = "";
-  comandoPreview.textContent = "Escolha o modelo, um comando e clique em Gerar";
-});
-
-el("btn-comando-copiar").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(comandoPreview.textContent);
-    comandoResposta.textContent = "Comando copiado para a área de transferência.";
-  } catch (err) {
-    mostrarErro("Não foi possível copiar: " + String(err));
-  }
-});
-
-async function enviarComandoSms(numero, conteudo, campaignId) {
-  try {
-    const r = await fetch("/api/comando/enviar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ numero, conteudo, campaign_id: campaignId }),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return mostrarErro(data.error || "Falha ao enviar SMS.");
-    if (data.saldo !== undefined && data.saldo !== null) {
-      comandoSaldo.textContent = `Saldo: ${data.saldo}`;
-    }
-    comandoResposta.textContent = `Resposta: ${data.resposta}`;
-  } catch (err) {
-    mostrarErro(String(err));
-  }
-}
-
-el("btn-comando-enviar-gerado").addEventListener("click", () => {
-  const numero = el("comando-numero").value.trim();
-  const conteudo = comandoPreview.textContent;
-  if (!numero || !conteudo) return mostrarErro("Gere o comando e informe o N° linha.");
-  enviarComandoSms(numero, conteudo, "Envio de comando pronto");
-});
-
-el("btn-comando-enviar-livre").addEventListener("click", () => {
-  const numero = el("comando-numero").value.trim();
-  const conteudo = el("comando-texto-livre").value;
-  if (!numero || !conteudo) return mostrarErro("Informe o texto e o N° linha.");
-  enviarComandoSms(numero, conteudo, "Envio de comando livre");
-});
-
-let comandoMassaFileId = null;
-
-el("comando-input-arquivo").addEventListener("change", async () => {
-  const file = el("comando-input-arquivo").files[0];
-  if (!file) return;
-  comandoArquivoNome.textContent = "Enviando...";
-  const formData = new FormData();
-  formData.append("arquivo", file);
-  try {
-    const r = await fetch("/api/comando/upload-massa", { method: "POST", body: formData });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      comandoArquivoNome.textContent = "Nenhum arquivo selecionado";
-      return mostrarErro(data.error || "Falha ao enviar arquivo.");
-    }
-    comandoMassaFileId = data.file_id;
-    comandoArquivoNome.textContent = `${file.name} (~${data.total_linhas} linhas)`;
-    btnComandoEnviarMassa.disabled = false;
-  } catch (err) {
-    comandoArquivoNome.textContent = "Nenhum arquivo selecionado";
-    mostrarErro(String(err));
-  }
-});
-
-let comandoMassaPollTimer = null;
-
-function pararPollingMassa() {
-  if (comandoMassaPollTimer) {
-    clearInterval(comandoMassaPollTimer);
-    comandoMassaPollTimer = null;
-  }
-}
-
-function iniciarPollingMassa(jobId) {
-  comandoMassaPollTimer = acompanharJob(`/api/comando/enviar-massa/status/${jobId}`, {
-    logEl: comandoMassaLog,
-    aoProgresso: (job) => {
-      const pct = job.total ? Math.min(Math.round((job.atual / job.total) * 100), 100) : 0;
-      comandoMassaBar.style.width = pct + "%";
-      comandoMassaPct.textContent = pct + "%";
-      comandoMassaStatus.textContent = `Linha ${job.atual} de ${job.total} (sucessos: ${job.sucessos}, erros: ${job.erros})`;
-    },
-    aoTerminar: (job) => {
-      if (job.status === "concluido") {
-        const div = document.createElement("div");
-        div.className = "resumo-final";
-        div.textContent = `Concluído! Sucessos: ${job.sucessos} | Erros: ${job.erros}`;
-        comandoMassaLog.appendChild(div);
-        if (job.saldo !== undefined && job.saldo !== null) {
-          comandoSaldo.textContent = `Saldo: ${job.saldo}`;
-        }
-      } else {
-        comandoMassaStatus.textContent = textoFimJob(job);
-      }
-      // O arquivo já foi consumido pelo servidor: para enviar de novo, novo upload.
-      btnComandoEnviarMassa.disabled = false;
-      btnComandoEnviarMassa.textContent = "Enviar";
-      comandoMassaFileId = null;
-      comandoArquivoNome.textContent = "Nenhum arquivo selecionado";
-      el("comando-input-arquivo").value = "";
-    },
-    aoFalharConsulta: (mensagem) => mostrarErro(mensagem),
-  });
-}
-
-btnComandoEnviarMassa.addEventListener("click", async () => {
-  if (!comandoMassaFileId) return;
-  const intervalo = el("comando-intervalo").value || "5";
-  btnComandoEnviarMassa.disabled = true;
-  btnComandoEnviarMassa.textContent = "Enviando...";
-  comandoMassaProgresso.classList.remove("hidden");
-  comandoMassaBar.style.width = "0%";
-  comandoMassaPct.textContent = "0%";
-  comandoMassaLog.innerHTML = "";
-
-  try {
-    const resp = await fetch("/api/comando/enviar-massa", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file_id: comandoMassaFileId, intervalo }),
-    });
-    const data = await parseJsonResponse(resp);
-    if (!data.ok) throw new Error(data.error || "Falha ao iniciar envio em massa.");
-    iniciarPollingMassa(data.job_id);
-  } catch (err) {
-    mostrarErro(String(err));
-    btnComandoEnviarMassa.disabled = false;
-    btnComandoEnviarMassa.textContent = "Enviar";
-  }
-});
+// Envio de Comandos (SMS Market) e Sincronizar Planilha: React desde
+// 2026-12-21 (frontend/src/telas/ferramentas/), montados pelo roteador
+// (ILHAS_REACT_POR_SUB no navegacao.js). O Validador de Planilha também,
+// como modal (window.abrirValidadorPlanilha, chamado pelo card abaixo).
 
 // --- DELETAR VEÍCULOS EM MASSA ---
 const overlayDeletarVeiculos = el("overlay-deletar-veiculos");
@@ -1535,7 +975,7 @@ btnAssociarRastreadoresIniciar.addEventListener("click", async () => {
 // padrão dos Conversores — flag de autenticação PRÓPRIA desta tela (nunca
 // estado.autenticado de outra tela, ver gotcha nº1 do Conversor de
 // Clientes), reseta sempre que a pessoa entra nesta tela de novo (mesma
-// ideia de limparConvcli/limparConvcol, chamada no clique do card).
+// ideia de limpar o conversor ao abrir pelo card, chamada no clique do card).
 let atalhosSsxOk = false;
 let atalhosSsxLogin = "";
 let atalhosSsxBase = "";
@@ -1617,7 +1057,8 @@ selectAtalhosCredencial.addEventListener("change", () => {
 
 // Callback setado antes de abrir o login, executado 1x depois de autenticar
 // e resetado pra null em todo caminho que fecha/reabre o modal — mesmo
-// padrão de convcliLoginAoEntrar (ver gotcha nº3 do Conversor de Clientes).
+// padrão do `depois` do login nos conversores de planilha
+// (frontend/src/telas/ferramentas/conversores/Conversor.tsx).
 // Ainda sem nenhum botão de ação ligado (os 3 continuam disabled), mas já
 // preparado pra quando entrarem em funcionamento.
 let atalhosLoginAoEntrar = null;
@@ -2114,247 +1555,19 @@ btnAtalhosExcluirConfirmar.addEventListener("click", async () => {
   }
 });
 
-// --- VALIDADOR DE PLANILHA DE IMPORTAÇÃO (Ferramentas Auxiliares) ---
-// A importação da SSX é posicional (a planilha tem que seguir a ORDEM oficial
-// do layout do manual, com todas as posições presentes mesmo quando o campo
-// não é obrigatório) — por isso o mapeamento aqui é por ORDEM da coluna, não
-// pelo nome do cabeçalho.
-const overlayValidador = el("overlay-validador");
-const validadorTipoSelect = el("validador-tipo");
-const validadorInputArquivo = el("validador-input-arquivo");
-const validadorArquivoNome = el("validador-arquivo-nome");
-const validadorContagemColunas = el("validador-contagem-colunas");
-const validadorMapaCampos = el("validador-mapa-campos");
-const btnValidadorRodar = el("btn-validador-rodar");
-const validadorResultado = el("validador-resultado");
-
-const VALIDADOR_CATEGORIA_LABEL = {
-  campo_nao_informado: "Campo não informado",
-  tamanho_incorreto: "Tamanho incorreto",
-  formato_incorreto: "Formato incorreto",
-  inconsistencia: "Inconsistência",
-  duplicidade: "Duplicidade",
-  digito_verificador: "Dígito verificador inválido",
-  atencao: "Atenção",
-};
-
-let validadorTiposCarregados = false;
-let validadorCamposAtuais = [];
-let validadorColunas = [];
-let validadorFileId = null;
-
-function mostrarErroValidador(msg) {
-  validadorResultado.innerHTML = "";
-  const p = document.createElement("p");
-  p.className = "placeholder";
-  p.style.color = "#b91c1c";
-  p.textContent = "Erro: " + msg;
-  validadorResultado.appendChild(p);
-}
-
-async function carregarValidadorTipos() {
-  const r = await fetch("/api/validador/tipos");
-  const data = await parseJsonResponse(r);
-  if (!data.ok) return mostrarErroValidador(data.error || "Falha ao carregar tipos.");
-  validadorTipoSelect.innerHTML = "";
-  (data.tipos || []).forEach((t) => {
-    const opt = document.createElement("option");
-    opt.value = t.chave;
-    opt.textContent = t.titulo;
-    validadorTipoSelect.appendChild(opt);
-  });
-  validadorTiposCarregados = true;
-}
-
-function renderValidadorMapaCampos() {
-  validadorMapaCampos.innerHTML = "";
-  validadorCamposAtuais.forEach((campo, indice) => {
-    const linha = document.createElement("div");
-    linha.className = "mapa-linha";
-
-    const posicao = document.createElement("span");
-    posicao.className = "campo-nome";
-    posicao.style.flex = "0 0 34px";
-    posicao.textContent = indice + 1;
-
-    const nome = document.createElement("span");
-    nome.className = "campo-nome";
-    const marcador = campo.obrigatorio === true ? " *" : campo.obrigatorio === "condicional" ? " (condicional)" : "";
-    nome.textContent = campo.rotulo + marcador;
-    nome.title = campo.chave;
-
-    const coluna = document.createElement("span");
-    coluna.className = "campo-nome";
-    coluna.textContent = validadorColunas[indice] !== undefined
-      ? `→ ${validadorColunas[indice]}`
-      : "→ (sem coluna nessa posição)";
-    if (validadorColunas[indice] === undefined) coluna.style.color = "#b91c1c";
-
-    linha.appendChild(posicao);
-    linha.appendChild(nome);
-    linha.appendChild(coluna);
-    validadorMapaCampos.appendChild(linha);
-  });
-}
-
-function atualizarContagemColunas() {
-  if (validadorColunas.length === 0 || validadorCamposAtuais.length === 0) {
-    validadorContagemColunas.classList.add("hidden");
-    return;
-  }
-  const esperado = validadorCamposAtuais.length;
-  const recebido = validadorColunas.length;
-  validadorContagemColunas.classList.remove("hidden");
-  validadorContagemColunas.textContent = `Sua planilha tem ${recebido} coluna(s); o layout de ${validadorTipoSelect.selectedOptions[0]?.textContent || "importação"} tem ${esperado}.`;
-  validadorContagemColunas.style.color = recebido === esperado ? "" : "#b91c1c";
-}
-
-async function carregarValidadorCampos(tipo) {
-  const r = await fetch(`/api/validador/campos/${tipo}`);
-  const data = await parseJsonResponse(r);
-  if (!data.ok) return mostrarErroValidador(data.error || "Tipo desconhecido.");
-  validadorCamposAtuais = data.campos;
-  renderValidadorMapaCampos();
-  atualizarContagemColunas();
-}
-
-async function abrirModalValidador() {
-  validadorFileId = null;
-  validadorColunas = [];
-  validadorInputArquivo.value = "";
-  validadorArquivoNome.textContent = "Nenhum arquivo selecionado";
-  validadorResultado.innerHTML = "";
-  validadorContagemColunas.classList.add("hidden");
-  btnValidadorRodar.disabled = true;
-  btnValidadorRodar.textContent = "Validar planilha";
-  overlayValidador.classList.remove("hidden");
-
-  if (!validadorTiposCarregados) await carregarValidadorTipos();
-  if (validadorTipoSelect.value) await carregarValidadorCampos(validadorTipoSelect.value);
-}
-
-el("card-ferramentas-validador")?.addEventListener("click", () => {
-  abrirModalValidador();
-});
-
-el("validador-modal-fechar").addEventListener("click", () => overlayValidador.classList.add("hidden"));
-
-validadorTipoSelect.addEventListener("change", () => {
-  if (validadorTipoSelect.value) carregarValidadorCampos(validadorTipoSelect.value);
-});
-
-validadorInputArquivo.addEventListener("change", async () => {
-  const file = validadorInputArquivo.files[0];
-  if (!file) return;
-  validadorArquivoNome.textContent = "Enviando...";
-  const formData = new FormData();
-  formData.append("arquivo", file);
-  try {
-    const r = await fetch("/api/validador/upload", { method: "POST", body: formData });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      validadorArquivoNome.textContent = "Nenhum arquivo selecionado";
-      return mostrarErroValidador(data.error || "Falha ao enviar arquivo.");
-    }
-    validadorFileId = data.file_id;
-    validadorColunas = data.colunas;
-    validadorArquivoNome.textContent = `${file.name} (${data.total_linhas} linhas)`;
-    renderValidadorMapaCampos();
-    atualizarContagemColunas();
-    btnValidadorRodar.disabled = false;
-  } catch (err) {
-    validadorArquivoNome.textContent = "Nenhum arquivo selecionado";
-    mostrarErroValidador(String(err));
-  }
-});
-
-function renderValidadorResultado(data) {
-  validadorResultado.innerHTML = "";
-
-  const tiles = document.createElement("div");
-  tiles.className = "dashboard-tiles";
-  [
-    { valor: data.total_linhas, label: "Linhas na planilha" },
-    { valor: data.linhas_com_erro, label: "Linhas com problema" },
-    { valor: data.total_erros, label: "Problemas encontrados" },
-  ].forEach(({ valor, label }) => {
-    const tile = document.createElement("div");
-    tile.className = "stat-tile";
-    const tileLabel = document.createElement("div");
-    tileLabel.className = "stat-tile-label";
-    tileLabel.textContent = label;
-    const tileValor = document.createElement("div");
-    tileValor.className = "stat-tile-valor";
-    tileValor.textContent = valor;
-    tile.appendChild(tileLabel);
-    tile.appendChild(tileValor);
-    tiles.appendChild(tile);
-  });
-  validadorResultado.appendChild(tiles);
-
-  if (data.erros.length === 0) {
-    const ok = document.createElement("p");
-    ok.className = "resumo-final";
-    ok.textContent = "Nenhum problema encontrado.";
-    validadorResultado.appendChild(ok);
-    return;
-  }
-
-  const titulo = document.createElement("h4");
-  titulo.textContent = `Problemas encontrados (${data.erros.length})`;
-  validadorResultado.appendChild(titulo);
-
-  const table = document.createElement("table");
-  table.className = "tabela-saida";
-  const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Linha</th><th>Campo</th><th>Tipo</th><th>Mensagem</th></tr>";
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-  data.erros.forEach((erro) => {
-    const tr = document.createElement("tr");
-    [erro.linha, erro.campo, VALIDADOR_CATEGORIA_LABEL[erro.categoria] || erro.categoria, erro.mensagem].forEach((texto) => {
-      const td = document.createElement("td");
-      td.textContent = texto;
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-  validadorResultado.appendChild(table);
-}
-
-btnValidadorRodar.addEventListener("click", async () => {
-  btnValidadorRodar.disabled = true;
-  btnValidadorRodar.textContent = "Validando...";
-  validadorResultado.innerHTML = "";
-
-  try {
-    const r = await fetch("/api/validador/rodar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tipo: validadorTipoSelect.value, file_id: validadorFileId }),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) throw new Error(data.error || "Falha ao validar planilha.");
-    renderValidadorResultado(data);
-  } catch (err) {
-    mostrarErroValidador(String(err));
-  } finally {
-    btnValidadorRodar.disabled = false;
-    btnValidadorRodar.textContent = "Validar planilha";
-  }
-});
+// Validador de Planilha de Importação: modal React (ver o comentário do
+// Envio de Comandos acima).
+el("card-ferramentas-validador")?.addEventListener("click", () => window.abrirValidadorPlanilha?.());
 
 const PREPARAR_FERRAMENTA_PARA_ABRIR = {
   "conversor-kml": limparConversor,
-  "conversor-clientes": limparConvcli,
-  "conversor-veiculos": limparConvvei,
-  "conversor-rastreadores": limparConvrst,
-  "conversor-simcards": limparConvsim,
-  "conversor-areas": limparConvare,
-  "conversor-uo": limparConvuo,
-  "conversor-colaboradores": limparConvcol,
+  "conversor-clientes": () => window.limparConversorPlanilha?.("clientes"),
+  "conversor-veiculos": () => window.limparConversorPlanilha?.("veiculos"),
+  "conversor-rastreadores": () => window.limparConversorPlanilha?.("rastreadores"),
+  "conversor-simcards": () => window.limparConversorPlanilha?.("simcards"),
+  "conversor-areas": () => window.limparConversorPlanilha?.("areas"),
+  "conversor-uo": () => window.limparConversorPlanilha?.("uo"),
+  "conversor-colaboradores": () => window.limparConversorPlanilha?.("colaboradores"),
   atalhos: limparAtalhos,
 };
 
@@ -2389,31 +1602,31 @@ el("card-central-areas-kml").addEventListener("click", () => {
   irParaTela("ferramentas", { sub: "conversor-kml" });
 });
 el("card-central-areas-planilha").addEventListener("click", () => {
-  limparConvare();
+  window.limparConversorPlanilha?.("areas");
   irParaTela("ferramentas", { sub: "conversor-areas" });
 });
 el("card-central-clientes").addEventListener("click", () => {
-  limparConvcli();
+  window.limparConversorPlanilha?.("clientes");
   irParaTela("ferramentas", { sub: "conversor-clientes" });
 });
 el("card-central-veiculos").addEventListener("click", () => {
-  limparConvvei();
+  window.limparConversorPlanilha?.("veiculos");
   irParaTela("ferramentas", { sub: "conversor-veiculos" });
 });
 el("card-central-rastreadores").addEventListener("click", () => {
-  limparConvrst();
+  window.limparConversorPlanilha?.("rastreadores");
   irParaTela("ferramentas", { sub: "conversor-rastreadores" });
 });
 el("card-central-simcards").addEventListener("click", () => {
-  limparConvsim();
+  window.limparConversorPlanilha?.("simcards");
   irParaTela("ferramentas", { sub: "conversor-simcards" });
 });
 el("card-central-uo").addEventListener("click", () => {
-  limparConvuo();
+  window.limparConversorPlanilha?.("uo");
   irParaTela("ferramentas", { sub: "conversor-uo" });
 });
 el("card-central-colaboradores").addEventListener("click", () => {
-  limparConvcol();
+  window.limparConversorPlanilha?.("colaboradores");
   irParaTela("ferramentas", { sub: "conversor-colaboradores" });
 });
 el("card-central-viagens").addEventListener("click", () => {
@@ -2425,132 +1638,4 @@ el("card-central-abastecimento").addEventListener("click", () => {
 el("card-central-atalhos").addEventListener("click", () => {
   limparAtalhos();
   irParaTela("ferramentas", { sub: "atalhos" });
-});
-
-// --- SINCRONIZAR PLANILHA (planilha de CS -> cadastro de cliente do app) ---
-// Fluxo em 2 passos, mesmo racional do preview/confirmar da Importação de
-// Clientes: 1) busca a planilha e mostra o que mudaria (nada é gravado ainda,
-// sync_id fica guardado no backend); 2) só grava de fato quando confirma no
-// botão "Aplicar sincronização".
-let syncPlanilhaIdAtual = null;
-
-function formatarValorMudanca(campo, valor) {
-  if (campo === "valor_contrato") return formatarMoedaBRL(valor);
-  const texto = String(valor ?? "").trim();
-  return texto || "(vazio)";
-}
-
-function renderSyncPlanilhaResultado(data) {
-  const container = el("sync-planilha-resultado");
-  container.innerHTML = "";
-
-  const resumo = document.createElement("p");
-  resumo.className = "placeholder";
-  resumo.textContent = `${data.total_linhas} linhas na planilha — `
-    + `${data.resumo.criar} cliente${data.resumo.criar === 1 ? "" : "s"} novo${data.resumo.criar === 1 ? "" : "s"}, `
-    + `${data.resumo.atualizar} pra atualizar, `
-    + `${data.resumo.sem_idcentral} sem Id central (ignorado${data.resumo.sem_idcentral === 1 ? "" : "s"}).`;
-  container.appendChild(resumo);
-
-  if (data.sem_idcentral && data.sem_idcentral.length) {
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = `Sem Id central na planilha: ${data.sem_idcentral.join(", ")}`;
-    container.appendChild(p);
-  }
-
-  if (!data.itens.length) {
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Nada pra sincronizar — o app já está igual à planilha.";
-    container.appendChild(p);
-    return;
-  }
-
-  const table = document.createElement("table");
-  table.className = "tabela-saida";
-  const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Cliente</th><th>Ação</th><th>Campo</th><th>De</th><th>Para</th></tr>";
-  table.appendChild(thead);
-  const tbody = document.createElement("tbody");
-
-  data.itens.forEach((item) => {
-    item.mudancas.forEach((m, idx) => {
-      const tr = document.createElement("tr");
-      const tdCliente = document.createElement("td");
-      tdCliente.textContent = idx === 0 ? (item.cliente || item.idcentral) : "";
-      const tdAcao = document.createElement("td");
-      tdAcao.textContent = idx === 0 ? (item.acao === "criar" ? "Criar cliente" : "Atualizar") : "";
-      const tdCampo = document.createElement("td");
-      tdCampo.textContent = m.rotulo;
-      const tdDe = document.createElement("td");
-      tdDe.textContent = formatarValorMudanca(m.campo, m.de);
-      const tdPara = document.createElement("td");
-      tdPara.textContent = formatarValorMudanca(m.campo, m.para);
-      tr.appendChild(tdCliente);
-      tr.appendChild(tdAcao);
-      tr.appendChild(tdCampo);
-      tr.appendChild(tdDe);
-      tr.appendChild(tdPara);
-      tbody.appendChild(tr);
-    });
-  });
-  table.appendChild(tbody);
-  container.appendChild(table);
-}
-
-el("btn-buscar-sync-planilha").addEventListener("click", async () => {
-  const status = el("sync-planilha-status");
-  const btnAplicar = el("btn-aplicar-sync-planilha");
-  btnAplicar.classList.add("hidden");
-  syncPlanilhaIdAtual = null;
-  status.textContent = "Buscando planilha...";
-  el("sync-planilha-resultado").innerHTML = "";
-  try {
-    const r = await fetch("/api/clientes/sync-planilha/preview");
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      status.textContent = `Erro: ${data.error || "falha desconhecida"}`;
-      return;
-    }
-    status.textContent = "";
-    syncPlanilhaIdAtual = data.sync_id;
-    renderSyncPlanilhaResultado(data);
-    if (data.itens.length) btnAplicar.classList.remove("hidden");
-  } catch (err) {
-    status.textContent = `Erro: ${String(err)}`;
-  }
-});
-
-el("btn-aplicar-sync-planilha").addEventListener("click", async () => {
-  if (!syncPlanilhaIdAtual) return;
-  const status = el("sync-planilha-status");
-  const btnAplicar = el("btn-aplicar-sync-planilha");
-  btnAplicar.disabled = true;
-  status.textContent = "Aplicando...";
-  try {
-    const r = await fetch("/api/clientes/sync-planilha/aplicar", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sync_id: syncPlanilhaIdAtual }),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      status.textContent = `Erro: ${data.error || "falha desconhecida"}`;
-      btnAplicar.disabled = false;
-      return;
-    }
-    let texto = `Aplicado: ${data.criados} criado${data.criados === 1 ? "" : "s"}, `
-      + `${data.atualizados} atualizado${data.atualizados === 1 ? "" : "s"}.`;
-    if (data.ignorados && data.ignorados.length) {
-      texto += ` ${data.ignorados.length} ignorado${data.ignorados.length === 1 ? "" : "s"} (mudou nesse meio tempo).`;
-    }
-    status.textContent = texto;
-    btnAplicar.classList.add("hidden");
-    syncPlanilhaIdAtual = null;
-    el("sync-planilha-resultado").innerHTML = "";
-  } catch (err) {
-    status.textContent = `Erro: ${String(err)}`;
-    btnAplicar.disabled = false;
-  }
 });

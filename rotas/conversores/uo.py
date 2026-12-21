@@ -1,4 +1,4 @@
-"""Conversor de planilha: uo (static/js/conversores/uo.js).
+"""Conversor de planilha: uo (tela: frontend/src/telas/ferramentas/conversores/).
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """

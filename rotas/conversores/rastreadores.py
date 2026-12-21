@@ -1,4 +1,4 @@
-"""Conversor de planilha: rastreadores (static/js/conversores/rastreadores.js).
+"""Conversor de planilha: rastreadores (tela: frontend/src/telas/ferramentas/conversores/).
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """

@@ -585,3 +585,28 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       integrações, contatos ativos, Health Score, últimas atualizações) e
       Minha Conta em React *(17/12; `frontend/src/telas/configuracoes/` e
       `telas/minha-conta/`; item 3 da lista completo)*
+- [x] Fase 4: Implantação em React: Controle de Marcos (kanban e lista),
+      Dashboard de Implantação e Dashboard de Onboarding *(21/12;
+      `frontend/src/telas/implantacao/`). O modal do cliente, o checklist
+      de marcos, a importação e a linha do tempo seguem no
+      `implantacao.js` como pontes, porque a Ficha também usa. Item 4 da
+      lista completo.*
+- [x] Fase 4: Migração em React: Controle de Migração (Kanban e lista),
+      Dashboard de Migração e, junto, Ongoing → Clientes em Ongoing
+      *(21/12; `frontend/src/telas/migracao/` e `telas/clientes-fase/`).
+      O modal de configuração (engrenagem), a tela de veículos e a
+      sincronização SSX seguem no `migracao.js`, porque a Ficha também usa;
+      eles migram com a aba Migração da Ficha (item 7).*
+- [ ] Fase 4: Ferramentas e conversores (item 6). Antecipado a pedido da
+      usuária em 21/12, mesmo sem mudança pendente nessas telas. Vai em
+      etapas:
+  - [x] Etapa 1 *(21/12; `frontend/src/telas/ferramentas/`)*: Envio de
+        Comandos, Sincronizar Planilha e o modal do Validador de Planilha.
+  - [x] Etapa 2 *(21/12; `frontend/src/telas/ferramentas/conversores/`)*:
+        os 7 conversores de planilha (clientes, veículos, rastreadores, SIM
+        cards, colaboradores, UO, áreas), num componente só configurado
+        por tipo.
+  - [ ] Conversor KML.
+  - [ ] Quebra-String (genérico e Suntech).
+  - [ ] Central de Importação, Importação/Consulta (login SSX e painel de
+        Saída) e Atalhos (operações em massa na SSX).

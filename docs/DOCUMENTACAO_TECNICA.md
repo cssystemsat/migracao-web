@@ -780,24 +780,30 @@ aplicação.
   - `static/js/dashboard.js` — dashboards: Dashboard inicial
     (`carregarDashboardNovo`), `STATUS_COR`/`construirBarraDistribuicao`
     e o antigo "Ver indicadores" no painel de Saída (`carregarDashboard`,
-    hoje sem chamador),
-    Dashboard de Implantação (KPIs, rankings, impedimentos, ativação,
-    envelhecimento da carteira) com os modais "Clientes por objetivo" e
-    "Impedimentos filtrados", e os dashboards de Implantação/Onboarding
-    (`carregarDashboardImplantacao` até `renderDashboardVeiculosStatus`).
-    O Dashboard CRM fica no `crm.js`.
-  - `static/js/implantacao.js` — Clientes em Implantação: modal do cliente
-    (cadastro, UF/município), Kanban e lista, modal "Implantados", Marcos
-    da Implantação (checklist com prazo/atrasado), importação de clientes
-    por planilha, linha do tempo e a lista de clientes por fase (Ongoing).
+    hoje sem chamador, junto com `renderDashboardVeiculosStatus`) e o
+    modal genérico de lista (`overlayObjetivoClientes` +
+    `renderizarTabelaDrillDownGenerica`) usado pelos KPIs do Dashboard
+    inicial. Os dashboards de Implantação e Onboarding são React desde
+    21/12/2026 (ver "Telas React"). O Dashboard CRM é React.
+  - `static/js/implantacao.js` — o que a Ficha e outras telas ainda usam:
+    modal do cliente (cadastro, UF/município), Marcos da Implantação
+    (checklist com prazo/atrasado), regras de atraso/parado usadas pela
+    Ficha (`clienteAtrasadoNoMarco`, `motivoAtrasoAtual`, `clienteParado`),
+    importação de clientes por planilha, linha do tempo e a lista de
+    clientes por fase (Ongoing). O Controle de Marcos (kanban e lista) é
+    React desde 21/12/2026.
     Também as regras de Implantação usadas pela Ficha e pelos dashboards
     (`IMPLANTACAO_SETORES`, `EVENTO_TAG_*`, `IMPLANTACAO_MARCOS`,
     `clienteAtrasadoNoMarco`); por isso carrega antes da Ficha.
-  - `static/js/migracao.js` — Clientes em Migração (lista/Kanban, modal
-    da migração por etapa), modelos de rastreador por cliente, veículos do
-    cliente em migração, sincronização com SSX e verificação de
-    comunicação, busca/filtro por status dos veículos e o modal "+
-    Adicionar migração".
+  - `static/js/migracao.js` — o que a Ficha também usa: modal de
+    configuração da migração (engrenagem; `abrirModalMigracao`,
+    `abrirConfigMigracaoCliente`), modelos de rastreador por cliente,
+    veículos do cliente em migração (`abrirVeiculosMigracao`,
+    `abrirVeiculosCliente`), sincronização com SSX e verificação de
+    comunicação, busca/filtro por status dos veículos. O Controle de
+    Migração (Kanban/lista, paralisar, adicionar, cancelar, empresa fora do
+    CRM) e o Dashboard de Migração são React desde 21/12/2026 (ver "Telas
+    React").
   - `static/js/equipe.js` — **apagado em 2026-12-17**: @menção, Presença,
     Equipe e as pontes do Feed foram para o React (ver "Equipe,
     Notificações, @menção e presença" na seção do frontend React).
@@ -825,21 +831,21 @@ aplicação.
     ligação da tela (render inicial e listeners do botão, do campo e do
     modal "Protocolos disponíveis"). Usa elementos e constantes do
     `quebra-string.js` no carregamento, por isso vem depois dele.
-  - `static/js/conversores/` — um arquivo por conversor, como os
-    `conversor_<tipo>.py` do backend: `kml.js` (Áreas/Rotas de KML/KMZ),
-    `clientes.js`, `veiculos.js`, `rastreadores.js`, `simcards.js`,
-    `colaboradores.js`, `uo.js` e `areas.js` (de planilha). Cada um tem
-    upload, mapeamento de colunas, tabela editável, exclusão/adição de
-    linha e verificação de duplicidade/referências na SSX. Independentes
-    entre si; o `ferramentas.js` (Central de Importação) usa as funções
-    de limpar de todos no carregamento, por isso vem depois deles.
+  - `static/js/conversores/kml.js` — Conversor KML (Áreas/Rotas de
+    KML/KMZ, processado no navegador). Os 7 conversores de planilha
+    (clientes, veículos, rastreadores, SIM cards, colaboradores, UO e
+    áreas) são React desde 21/12/2026 (ver "Telas React"). O
+    `ferramentas.js` usa o `limparConversor` do KML no carregamento, por
+    isso vem depois dele.
   - `static/js/ferramentas.js` — Ferramentas Auxiliares e Central de
     Importação SSX: login SSX e Logins salvos, modal de importação SSX
-    (com o "usar como upload" de cada conversor), envio de comando (SMS
-    Market), deletar veículos e associar rastreadores em massa, operações
-    em massa (Atalhos), validador de planilha, Comandos de rastreadores,
-    botões e cards de Ferramentas (`PREPARAR_FERRAMENTA_PARA_ABRIR`) e
-    Sincronizar planilha. A partida do app usa `atualizarStatus` daqui.
+    (com `window.abrirModalImportDeConversor`, o "usar como upload" dos
+    conversores de planilha), deletar veículos e associar rastreadores em
+    massa, operações em massa (Atalhos), botões e cards de Ferramentas
+    (`PREPARAR_FERRAMENTA_PARA_ABRIR`). A partida do app usa
+    `atualizarStatus` daqui. Envio de Comandos, Sincronizar Planilha, o
+    Validador e os conversores de planilha são React desde 21/12/2026 (ver
+    "Telas React").
   - `static/js/ficha.js` — estrutura da Ficha do Cliente: abrir
     (`carregarFichaCliente`/`fichaClienteAtual`), cabeçalho, abas
     (`mostrarFichaAba`, `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão
@@ -865,7 +871,7 @@ aplicação.
     `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`,
     `js/usuarios.js`, `js/quebra-string.js`,
-    `js/quebra-string-suntech.js`, os 8 de `js/conversores/`,
+    `js/quebra-string-suntech.js`, `js/conversores/kml.js`,
     `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
     `js/ficha-churn.js`, `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
     do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
@@ -1665,6 +1671,139 @@ de variável (hover, selos).
     (`aplicarFotoNoTopbar`/`aplicarNomeNoTopbar` mexem no topbar do
     Flask, fora do React). Ícone da engrenagem: `IconeEngrenagem`
     (`src/componentes`), o mesmo SVG do `nucleo.js`.
+- **Implantação (2026-12-21):** `src/telas/implantacao/`.
+  - `marcos.ts`: regras dos marcos, com espelho das regras do
+    `implantacao.js`, que a Ficha continua usando. As regras vêm de
+    `window.IMPLANTACAO_MARCOS_REGRAS` (`marcos_implantacao.py`), e há
+    uma cópia de reserva com os mesmos valores.
+    - Etapas e os motivos de atraso.
+    - Atrasado no marco, dias de atraso, parado (15 dias sem atividade) e
+      possível risco.
+    - Placas.
+  - `controle.ts` + `ControleMarcos.tsx` / `KanbanMarcos.tsx`: Controle de
+    Marcos.
+    - Montagem: o container `#controle-marcos-raiz` fica numa section
+      própria, `#tela-implantacao` (`templates/telas/controle-marcos.html`);
+      antes ela dividia o painel `#saida` com a Migração. O roteador chama
+      `montarIlhaReact("ControleMarcos", …)`.
+    - Dados: lê `GET /api/clientes`, sem os clientes sem implantação e os
+      em churn.
+    - Kanban por etapa com os números clicáveis (no prazo, atrasados,
+      parados, flags).
+    - Lista em `<Tabela>`.
+    - Filtros e visão ficam guardados no módulo entre aberturas.
+    - Botões de escrita só com `podeOperar()`.
+  - Pontes:
+    - Vindas do JS antigo: `window.abrirModalImplantacaoCliente`,
+      `abrirModalImportarClientes`, `abrirTimelineImplantacao`,
+      `abrirModalNovoCliente("onboarding")`.
+    - Expostas pelo React: `window.recarregarControleMarcos()`. O
+      `carregarImplantacaoClientes()` do JS antigo chama essa ponte depois
+      de salvar ou importar.
+    - Para o JS antigo: `window.guardarImplantacaoClientesCache(lista)`,
+      que preenche o cache que a linha do tempo e a busca global usam.
+  - Dashboards:
+    - `dadosDashboardImplantacao.ts` + `DashboardImplantacao.tsx`
+      (`#dashboard-implantacao-raiz`, `GET /api/dashboard-implantacao` com
+      o período).
+    - `dadosDashboardOnboarding.ts` + `DashboardOnboarding.tsx`
+      (`#dashboard-onboarding-raiz`: atrasados por motivo, parados, tempo
+      nos marcos e funil).
+    - Os nomes `dados*` evitam colidir com os `.tsx` no Windows, que não
+      diferencia maiúsculas de minúsculas.
+    - `ModalLista.tsx` substitui os modais "Impedimentos filtrados" e
+      "Clientes por objetivo". Os templates
+      `modais/impedimentos-lista.html` e `modais/implantados.html` foram
+      apagados.
+- **Migração (2026-12-21):** `src/telas/migracao/`.
+  - `dados.ts`: etapas do Kanban (espelho do `MIGRACAO_ETAPA_LABELS` do
+    `migracao.js`, que a Ficha usa, e do `migracao_etapas.py`), filtros,
+    números da barra, placas migradas, dias na etapa e a rota das ações
+    (`urlAcao`: empresa fora do CRM usa `/api/migracoes/<id>/<acao>`).
+  - `ControleMigracao.tsx` + `KanbanMigracao.tsx`: Controle de Migração.
+    - Montagem: o container `#controle-migracao-raiz` fica numa section
+      própria, `#tela-migracao` (`templates/telas/controle-migracao.html`).
+      O painel de Saída (`#tela-saida-wrapper`) ficou só com as Consultas
+      de Ferramentas; no roteador ele é o `PAINEL_SAIDA`, fora do
+      `TELAS_NAV`.
+    - Dados: `GET /api/migracao/clientes`.
+    - Kanban: arrastar e soltar nativo do HTML grava a etapa
+      (`POST .../etapa`); soltar em Paralisada abre o modal do motivo.
+    - Lista em `<Tabela>`, com a engrenagem e a lixeira (cancela a
+      migração; não apaga o cliente).
+    - Filtros e visão ficam guardados no módulo entre aberturas.
+    - Escrita (adicionar, arrastar, engrenagem, lixeira) só com
+      `podeOperar()`.
+  - `ModaisControle.tsx` (paralisar e "+ Adicionar migração") e
+    `ModalForaCrm.tsx` (resumo da empresa fora do CRM, com finalizar e
+    cancelar; usado pelo Controle e pelo Dashboard). Os templates
+    `modais/paralisar-migracao.html`, `adicionar-migracao.html`,
+    `migracao-fora-crm.html` e `migracao-dashboard-lista.html` foram
+    apagados.
+  - `dadosDashboard.ts` + `DashboardMigracao.tsx`
+    (`#dashboard-migracao-raiz`, `GET /api/migracao/dashboard`): cards
+    por situação, tempo médio do ano, rosca por plataforma de origem
+    (SVG próprio com as classes `.mig-graf-*`; as cores `--mig-serie-*`
+    vêm da `#tela-dashboard-migracao`) e a lista de cada card em
+    `<Tabela>` com busca.
+  - Pontes (`ponte.ts`):
+    - Vindas do JS antigo: `window.abrirModalMigracao(c)` (engrenagem) e
+      `window.abrirVeiculosMigracao(c)` (cliente sem IdCentral).
+    - Expostas pelo React: `window.recarregarControleMigracao()`. O
+      `carregarClientesMigracao()` do JS antigo chama essa ponte depois de
+      salvar a configuração ou criar a planilha.
+    - A Ficha abre na aba Migração por `irParaFicha(idcentral, "migracao")`.
+- **Ferramentas (2026-12-21, etapa 1):** `src/telas/ferramentas/`.
+  - Sub-telas montadas pelo `ILHAS_REACT_POR_SUB` do `navegacao.js`, sem
+    `key` nova: o estado continua ao voltar para a sub-tela.
+    - `Comandos.tsx` (`#comandos-raiz`): SMS Market (autenticar, gerar,
+      enviar, envio em massa). Os erros aparecem na própria tela; antes iam
+      para o painel de Saída, escondido nessa sub-tela.
+    - `SyncPlanilha.tsx` (`#sync-planilha-raiz`): prévia e aplicar.
+  - `Validador.tsx`: modal avulso. O card chama
+    `window.abrirValidadorPlanilha()`; o template `modais/validador.html`
+    foi apagado.
+  - `jobs.ts`: `acompanharJob` (polling de job longo com `?logs_desde=N`),
+    o mesmo contrato do `acompanharJob` do `ferramentas.js`, que segue
+    para a Importação e os Atalhos.
+- **Conversores de planilha (2026-12-21):**
+  `src/telas/ferramentas/conversores/`, um componente para os 7 tipos.
+  - `Conversor.tsx` (`ConversorPlanilha`): carregar, mapear pela ordem do
+    layout, ajustar, validar, verificar na SSX, baixar e importar pela API.
+  - `configs.tsx` (`CONVERSORES`): o que muda por tipo (textos, tipo de
+    importação, aviso de baixar, modal de referências, barra de ajustes).
+    Conversor novo: um item aqui e a barra em `Ajustes.tsx`. As rotas do
+    back-end seguem o "Padrão dos Conversores".
+  - `Ajustes.tsx`: a barra de cada tipo, com peças comuns
+    (`PreencherTodas`, `PreencherCor`, `PadraoGt06`, senhas, DDD).
+  - `Modais.tsx`: login da SSX (com os logins salvos de
+    `/api/credenciais`), Templates/Categorias e o aviso de baixar com erro.
+  - Tabela: `<Tabela>` (tipo B) com células editáveis, a `Paginacao`
+    no rodapé (25 a 500 por página) e as colunas "Linha" e "Prob."
+    congeladas. A largura por arrasto continua com o
+    `tornarColunasRedimensionaveis` do `migracao.js`, com as mesmas chaves
+    no localStorage.
+  - Containers `#conversor-<tipo>-raiz` (`templates/telas/ferramentas/`).
+    Roteador: `ILHAS_REACT_POR_SUB` monta com
+    `window.montarTelaConversorPlanilha(container, tipo)`.
+  - O card chama `window.limparConversorPlanilha(tipo)` antes de abrir,
+    e o conversor começa limpo. Voltar e avançar no navegador mantém o
+    que estava.
+  - "Importar via API" abre o modal antigo de importação por
+    `window.abrirModalImportDeConversor({ tipoImportacao, rota, nome,
+    fileId, aoErro })` (`ferramentas.js`).
+- **Clientes em Ongoing (2026-12-21):** `src/telas/clientes-fase/`,
+  `TelaClientesFase` com a fase por parâmetro (hoje só `ongoing`).
+  - Container `#clientes-ongoing-raiz` (`templates/telas/clientes-fase.html`,
+    ainda dentro do `{% for %}`); roteador
+    `montarIlhaReact("ClientesOngoing", …)`.
+  - Mesmo formato da CRM → Clientes: busca, CS e Comercial, `<Tabela>`
+    (ordem padrão Cliente A→Z) e, só para admin, a seleção para
+    transferir responsável (`abrirTransferirCarteira`).
+  - Pontes: `window.recarregarClientesFase()`, que o
+    `recarregarListaClientesTelaAtual` do JS antigo chama depois de salvar
+    o modal de cliente, e `window.guardarClientesFaseCache(lista)`, que
+    preenche o `clientesFaseCache` do `implantacao.js`, usado pela Ficha.
 - **Pontes do Radar (2026-12-14):** `window.montarTagsRadar(container,
   clienteId)` (cabeçalho da Ficha, `ficha.js`) e
   `window.montarPainelRadar(container)` (Configurações → Integrações →

@@ -1,4 +1,4 @@
-"""Conversor de planilha: areas (static/js/conversores/areas.js).
+"""Conversor de planilha: areas (tela: frontend/src/telas/ferramentas/conversores/).
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """

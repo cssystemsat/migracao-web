@@ -557,6 +557,21 @@ table.convcli-tabela th.convvei-th-problema { z-index: 3; }
 table.convcli-tabela td.convvei-td-linha,
 table.convcli-tabela td.convvei-td-problema { z-index: 1; background: var(--painel); }
 
+/* Conversores de planilha em React (2026-12-21,
+   frontend/src/telas/ferramentas/conversores/): a <Tabela> padrão dentro da
+   .convcli-tabela-wrap, que já tem borda e rola. "Linha" (1ª coluna, já
+   congelada pela regra de :first-child acima) e "Prob." ficam congeladas com
+   largura fixa; o left da 2ª é a largura da 1ª. */
+.convcli-tabela-wrap > .tabela-moldura { border: 0; border-radius: 0; }
+table.tabela.convcli-tabela th, table.tabela.convcli-tabela td { padding: 4px 6px; }
+table.convcli-tabela .conv-col-linha { width: 52px; text-align: center; }
+table.convcli-tabela .conv-col-problema { position: sticky; left: 52px; width: 40px; text-align: center; }
+table.convcli-tabela th.conv-col-problema { z-index: 3; }
+table.convcli-tabela td.conv-col-problema { z-index: 1; background: var(--painel); }
+table.convcli-tabela .conv-col-campo { min-width: 140px; }
+.convcli-tabela-cabecalho .tabela-paginacao { border: 0; padding: 0; }
+.conv-tile-botao { font: inherit; color: inherit; text-align: left; }
+
 /* Coluna de ações (excluir linha): botão pequeno, só ícone. */
 table.convcli-tabela td.convcli-td-acoes { text-align: center; }
 .convcli-btn-excluir-linha {

@@ -1,0 +1,137 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ControleMarcos } from "./ControleMarcos";
+import type { ClienteMarcos } from "./marcos";
+
+const CLIENTES: ClienteMarcos[] = [
+  { id: 1, cliente: "Acme", idcentral: "10", data_entrada: "2020-01-01", etapa: "marco-1", flag: "Red Flag",
+    implantador: "Caio", ultima_acao_data: "2099-01-01", objetivo: "Telemetria", valor_contrato: 1500 },
+  { id: 2, cliente: "Beta", idcentral: "9", data_entrada: "2099-01-01", etapa: "marco-2", csm: "Ana",
+    ultima_acao_data: "2099-01-01", valor_contrato: 0 },
+  { id: 3, cliente: "Sem ID", data_entrada: "2099-01-01", etapa: "concluido", ultima_acao_data: "2099-01-01", valor_contrato: 0 },
+  { id: 4, cliente: "Só migração", tem_implantacao: false },
+  { id: 5, cliente: "Churn", em_churn: true, etapa: "marco-1" },
+];
+
+function resposta(corpo: unknown) {
+  return new Response(JSON.stringify(corpo), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
+const coluna = (titulo: string) => screen.getByRole("region", { name: titulo });
+
+beforeEach(() => {
+  document.body.dataset.usuarioPerfil = "operacao";
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+    const u = String(url);
+    if (u.startsWith("/api/responsaveis-filtro")) return resposta({ ok: true, nomes: ["Ana", "Caio"] });
+    if (init?.method === "DELETE") return resposta({ ok: true });
+    return resposta({ ok: true, clientes: CLIENTES });
+  });
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete window.irParaFicha;
+  delete window.abrirTimelineImplantacao;
+  delete window.abrirModalNovoCliente;
+  delete window.abrirModalImplantacaoCliente;
+  delete window.guardarImplantacaoClientesCache;
+});
+
+describe("ControleMarcos", () => {
+  it("Kanban: cada cliente na coluna do marco; sem só-Migração e churn; devolve a lista ao JS antigo", async () => {
+    const guardar = vi.fn();
+    window.guardarImplantacaoClientesCache = guardar;
+    render(<ControleMarcos />);
+    await screen.findByText("Acme");
+    expect(within(coluna("Marco 1 (7 dias)")).getByText("Acme")).toBeTruthy();
+    expect(within(coluna("Marco 2 (21 dias)")).getByText("Beta")).toBeTruthy();
+    expect(within(coluna("Concluídos")).getByText("Sem ID")).toBeTruthy();
+    expect(screen.queryByText("Só migração")).toBeNull();
+    expect(screen.queryByText("Churn")).toBeNull();
+    expect(guardar).toHaveBeenCalledWith(CLIENTES);
+    // Card: selo, flag e responsável exibido (implantador em implantação).
+    const card = screen.getByRole("button", { name: "Abrir Acme" });
+    expect(within(card).getByText("Atrasado")).toBeTruthy();
+    expect(within(card).getByText("Red Flag")).toBeTruthy();
+    expect(within(card).getByText("Caio")).toBeTruthy();
+  });
+
+  it("barra de números filtra o board e mostra o filtro ativo", async () => {
+    render(<ControleMarcos />);
+    await screen.findByText("Acme");
+    expect(screen.getByRole("button", { name: "Atrasados: 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Atrasados: 1" }));
+    expect(screen.getByRole("button", { name: "Atrasados: 1" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("Beta")).toBeNull();
+    expect(screen.getByText("Acme")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Atrasados: 1" }));
+    expect(screen.getByText("Beta")).toBeTruthy();
+  });
+
+  it("card abre a Ficha; sem IdCentral abre a linha do tempo", async () => {
+    const ficha = vi.fn();
+    const timeline = vi.fn();
+    window.irParaFicha = ficha;
+    window.abrirTimelineImplantacao = timeline;
+    render(<ControleMarcos />);
+    await screen.findByText("Acme");
+    fireEvent.click(screen.getByRole("button", { name: "Abrir Acme" }));
+    expect(ficha).toHaveBeenCalledWith("10");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Abrir Sem ID" }), { key: "Enter" });
+    expect(timeline).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+  });
+
+  it("Lista: colunas, IdCentral ordena como número, editar chama o modal antigo", async () => {
+    const editar = vi.fn();
+    window.abrirModalImplantacaoCliente = editar;
+    render(<ControleMarcos />);
+    await screen.findByText("Acme");
+    fireEvent.click(screen.getByRole("button", { name: "Lista" }));
+    const acme = screen.getByText("Acme").closest("tr")!;
+    expect(within(acme).getByText("Telemetria")).toBeTruthy();
+    expect(within(acme).getByText("Marco 1 (7 dias)")).toBeTruthy();
+    expect(within(acme).getByText("Em andamento")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /IdCentral/ }));
+    const nomes = screen.getAllByRole("row").slice(1).map((tr) => within(tr).getAllByRole("cell")[1].textContent);
+    expect(nomes).toEqual(["Beta", "Acme", "Sem ID"]);
+    fireEvent.click(within(acme).getByRole("button", { name: "Editar Acme" }));
+    expect(editar).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
+    // A visão escolhida continua na próxima abertura (guardada no módulo).
+    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
+  });
+
+  it("filtro de responsável aceita CS ou implantador; Adicionar abre o modal em Onboarding", async () => {
+    const novo = vi.fn();
+    window.abrirModalNovoCliente = novo;
+    render(<ControleMarcos />);
+    await screen.findByText("Acme");
+    await screen.findByRole("option", { name: "Caio" });
+    const select = screen.getByText("Responsável", { selector: ".filtro-rotulo" }).parentElement!.querySelector("select")!;
+    fireEvent.change(select, { target: { value: "Caio" } });
+    expect(screen.queryByText("Beta")).toBeNull();
+    fireEvent.change(select, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar cliente" }));
+    expect(novo).toHaveBeenCalledWith("onboarding");
+  });
+
+  it("Visualização não vê Adicionar, Importar, editar nem excluir", async () => {
+    document.body.dataset.usuarioPerfil = "visualizacao";
+    render(<ControleMarcos />);
+    await screen.findByText("Acme");
+    expect(screen.queryByRole("button", { name: "+ Adicionar cliente" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Importar planilha" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Lista" }));
+    expect(screen.queryByRole("button", { name: /Editar/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
+  });
+
+  it("recarregar pelo JS antigo busca a lista de novo", async () => {
+    render(<ControleMarcos />);
+    await screen.findByText("Acme");
+    const antes = vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === "/api/clientes").length;
+    window.recarregarControleMarcos?.();
+    await vi.waitFor(() => {
+      expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === "/api/clientes").length).toBe(antes + 1);
+    });
+  });
+});

@@ -1,44 +1,10 @@
       <section id="tela-dashboard-migracao" class="panel hidden">
-        <h2 class="mig-dash-titulo">Quantidade de migrações</h2>
-        <div class="dashboard-tiles mig-dash-tiles">
-          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="em_andamento" style="--tile-accent: var(--azul);">
-            <span class="stat-tile-label">Em andamento</span>
-            <span class="stat-tile-valor" id="mig-dash-em_andamento">–</span>
-            <span class="stat-tile-sub">Ativas, fora de Paralisada</span>
-          </button>
-          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="paralisadas" style="--tile-accent: var(--amarelo-escuro);">
-            <span class="stat-tile-label">Paralisadas</span>
-            <span class="stat-tile-valor" id="mig-dash-paralisadas">–</span>
-            <span class="stat-tile-sub">Na coluna Paralisada do Kanban</span>
-          </button>
-          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="canceladas" style="--tile-accent: var(--vermelho);">
-            <span class="stat-tile-label">Canceladas</span>
-            <span class="stat-tile-valor" id="mig-dash-canceladas">–</span>
-            <span class="stat-tile-sub">Encerradas como canceladas</span>
-          </button>
-          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="finalizadas" style="--tile-accent: var(--verde);">
-            <span class="stat-tile-label">Finalizadas</span>
-            <span class="stat-tile-valor" id="mig-dash-finalizadas">–</span>
-            <span class="stat-tile-sub">Concluídas (com ou sem pendências)</span>
-          </button>
+        <!-- Migração → Dashboard de Migração, tela em React
+             (frontend/src/telas/migracao/, 2026-12-21): o roteador chama
+             window.montarTelaDashboardMigracao, que substitui o aviso abaixo.
+             As cores do gráfico (--mig-serie-*) vêm desta section
+             (static/css/migracao.css). -->
+        <div id="dashboard-migracao-raiz">
+          <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
         </div>
-        <h2 class="mig-dash-titulo">Tempo médio de migração</h2>
-        <div class="dashboard-tiles mig-dash-tiles mig-dash-tiles-unico">
-          <button type="button" class="stat-tile stat-tile-clicavel mig-dash-tile" data-grupo="tempo_medio" style="--tile-accent: var(--azul);">
-            <span class="stat-tile-label" id="mig-dash-tempo-label">Tempo médio</span>
-            <span class="stat-tile-valor" id="mig-dash-tempo-valor">–</span>
-            <span class="stat-tile-sub" id="mig-dash-tempo-sub">Data final − data inicial das finalizadas no ano</span>
-          </button>
-        </div>
-        {# Gráficos (2026-12-15): área própria do dashboard; os próximos
-           gráficos entram como mais um .mig-graf-card dentro de .mig-dash-graficos. #}
-        <h2 class="mig-dash-titulo mig-dash-titulo-secao">Gráficos</h2>
-        <div class="mig-dash-graficos">
-          <div class="mig-graf-card">
-            <h3 class="mig-graf-titulo">Migrações por plataforma de origem</h3>
-            <p class="mig-graf-sub" id="mig-graf-plataforma-sub">Todas as tentativas (em andamento, paralisadas, canceladas e finalizadas)</p>
-            <div class="mig-graf-pizza" id="mig-graf-plataforma"></div>
-          </div>
-        </div>
-        <p class="mig-dash-erro placeholder hidden" id="mig-dash-erro"></p>
       </section>

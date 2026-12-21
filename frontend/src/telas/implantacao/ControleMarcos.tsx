@@ -1,0 +1,178 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { api, ErroApi } from "../../api";
+import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { IconeEngrenagem } from "../../componentes/IconeEngrenagem";
+import { Segmentado } from "../../componentes/Segmentado";
+import { Tabela, type Coluna } from "../../componentes/Tabela";
+import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
+import { buscarNomesResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
+import {
+  clientesDoControle, ESTADO_INICIAL, filtrarBoard, moeda, ordemEtapa, rotuloEtapaLista, situacaoImplantacao,
+  valorIdcentral, type EstadoControle, type Visao,
+} from "./controle";
+import { abrirCliente } from "./comum";
+import { BarraNumeros, QuadroMarcos } from "./KanbanMarcos";
+import { dataBr, type ClienteMarcos } from "./marcos";
+
+// Onboarding → Controle de Marcos (React desde 2026-12-21; antes
+// static/js/implantacao.js, mostrarTabelaImplantacaoClientes). Kanban dos 5
+// marcos com a barra de números, ou Lista. Seguem no JS antigo, chamados pelo
+// window: modal de cliente (novo/editar), importar planilha, a Ficha e a
+// linha do tempo (cliente sem IdCentral).
+
+type Resposta = { ok: boolean; error?: string; clientes?: ClienteMarcos[] };
+
+// Filtros, visão e ordem ficam guardados enquanto a página está aberta (como
+// as variáveis do implantacao.js antigo).
+let estadoGuardado: EstadoControle = { ...ESTADO_INICIAL };
+let ordemGuardada: OrdemTabela | null = null;
+
+const mensagemDeErro = (e: unknown) => (e instanceof ErroApi || e instanceof Error ? e.message : String(e));
+
+const traco = (v?: string | null) => (v ? v : "-");
+
+// Coluna "Implantador" (2026-12-09): sempre o implantador, mesmo depois de
+// implantado (não cai para o CS atual).
+const COLUNAS: Coluna<ClienteMarcos>[] = [
+  { id: "idcentral", rotulo: "IdCentral", valor: valorIdcentral, celula: (c) => traco(c.idcentral) },
+  { id: "cliente", rotulo: "Cliente", valor: (c) => c.cliente, celula: (c) => traco(c.cliente) },
+  { id: "implantacao", rotulo: "Implantação", valor: situacaoImplantacao },
+  { id: "data_entrada", rotulo: "Data de entrada", valor: (c) => c.data_entrada, celula: (c) => traco(dataBr(c.data_entrada)) },
+  { id: "objetivo", rotulo: "Objetivo", valor: (c) => c.objetivo, celula: (c) => traco(c.objetivo), className: "td-objetivo-implantacao" },
+  { id: "valor_contrato", rotulo: "Valor de contrato", valor: (c) => (c.valor_contrato == null ? null : Number(c.valor_contrato)), celula: (c) => moeda(c.valor_contrato) },
+  { id: "ultima_acao", rotulo: "Última ação", valor: (c) => c.ultima_acao_data, celula: (c) => traco(c.ultima_acao) },
+  { id: "etapa", rotulo: "Etapa", valor: ordemEtapa, celula: rotuloEtapaLista },
+  { id: "implantador", rotulo: "Implantador", valor: (c) => c.implantador, celula: (c) => traco(c.implantador) },
+];
+
+export function ControleMarcos() {
+  const [clientes, setClientes] = useState<ClienteMarcos[]>([]);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  const [estado, setEstado] = useState<EstadoControle>(estadoGuardado);
+  const [ordem, setOrdem] = useState<OrdemTabela | null>(ordemGuardada);
+  const [nomesCs, setNomesCs] = useState<string[]>([]);
+  const hoje = useMemo(() => new Date(), [clientes]);
+  const operar = podeOperar();
+
+  useEffect(() => { estadoGuardado = estado; }, [estado]);
+  useEffect(() => { ordemGuardada = ordem; }, [ordem]);
+
+  const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
+  useEffect(() => {
+    window.recarregarControleMarcos = recarregar;
+    return () => { if (window.recarregarControleMarcos === recarregar) delete window.recarregarControleMarcos; };
+  }, [recarregar]);
+
+  useEffect(() => {
+    let vivo = true;
+    api<Resposta>("/api/clientes")
+      .then((r) => {
+        if (!vivo) return;
+        if (!r.ok) throw new Error(r.error || "Falha ao carregar.");
+        const lista = r.clientes || [];
+        setClientes(lista);
+        setErro("");
+        // Lista completa (inclusive só-Migração e churn): a busca da topbar acha todos.
+        window.guardarImplantacaoClientesCache?.(lista);
+      })
+      .catch((e) => vivo && setErro(mensagemDeErro(e)))
+      .finally(() => vivo && setCarregando(false));
+    buscarNomesResponsaveis("cs").then((n) => vivo && setNomesCs(n));
+    return () => { vivo = false; };
+  }, [tentativa]);
+
+  const mudar = (parcial: Partial<EstadoControle>) => setEstado((e) => ({ ...e, ...parcial }));
+  const doControle = useMemo(() => clientesDoControle(clientes, estado), [clientes, estado]);
+  const noBoard = useMemo(() => filtrarBoard(doControle, estado, hoje), [doControle, estado, hoje]);
+  // CS com carteira + quem já foi responsável; valor escolhido que sumiu continua na lista.
+  const opcoesResponsavel = opcoesDistintas(estado.responsavel ? [estado.responsavel] : [], nomesCs);
+
+  // 1º clique: crescente; 2º: decrescente; 3º: volta à ordem da API (Última ação).
+  const ordenar = (nova: OrdemTabela) => setOrdem((atual) =>
+    (atual && atual.campo === nova.campo && atual.sentido === "desc" ? null : nova));
+
+  const excluir = async (c: ClienteMarcos) => {
+    if (!window.confirm(`Excluir o cliente "${c.cliente}" da implantação?`)) return;
+    try {
+      const r = await api<{ ok: boolean; error?: string }>(`/api/clientes/${c.id}`, { method: "DELETE" });
+      if (!r.ok) throw new Error(r.error || "Falha ao excluir.");
+      recarregar();
+    } catch (e) {
+      window.alert(`Erro: ${mensagemDeErro(e)}`);
+    }
+  };
+
+  let corpo;
+  if (carregando && !clientes.length) corpo = <p className="placeholder">Carregando clientes em implantação...</p>;
+  else if (erro && !clientes.length) corpo = <p className="placeholder erro">Erro: {erro}</p>;
+  else if (estado.visao === "kanban") {
+    corpo = (
+      <div className="kmarcos-wrap">
+        <BarraNumeros clientes={doControle} estado={estado} mudar={mudar} hoje={hoje} />
+        <QuadroMarcos clientes={noBoard} hoje={hoje} aoAbrir={abrirCliente} />
+      </div>
+    );
+  } else {
+    corpo = (
+      <Tabela
+        linhas={doControle}
+        colunas={COLUNAS}
+        chave={(c) => String(c.id)}
+        ordem={ordem}
+        aoOrdenar={ordenar}
+        aoClicarLinha={abrirCliente}
+        tituloLinha="Abrir a ficha do cliente"
+        className="tabela-implantacao-clientes"
+        vazio={clientes.some((c) => c.tem_implantacao !== false && !c.em_churn)
+          ? "Nenhum cliente encontrado com esse filtro." : "Nenhum cliente em implantação ainda."}
+        acao={operar ? (c) => (
+          <span className="acoes-credencial">
+            <button type="button" className="btn-engrenagem btn-engrenagem-icone" title="Editar cliente"
+              aria-label={`Editar ${c.cliente || c.idcentral || "cliente"}`}
+              onClick={() => window.abrirModalImplantacaoCliente?.(c)}>
+              <IconeEngrenagem />
+            </button>
+            <button type="button" className="btn-engrenagem btn-excluir" title="Excluir cliente"
+              aria-label={`Excluir ${c.cliente || c.idcentral || "cliente"}`} onClick={() => excluir(c)}>
+              <span aria-hidden="true">🗑</span>
+            </button>
+          </span>
+        ) : undefined}
+      />
+    );
+  }
+
+  return (
+    <div className="saida-view">
+      <BarraFiltros className="migracao-toolbar implantacao-toolbar saida-view-toolbar">
+        {/* Só filtra esta tela; a busca da topbar é "ir para o cliente". */}
+        <CampoFiltro rotulo="Filtrar" className="filtro-busca">
+          <input type="search" placeholder="Nome ou IdCentral…" value={estado.busca}
+            onChange={(e) => mudar({ busca: e.target.value })} />
+        </CampoFiltro>
+        <CampoFiltro rotulo="Responsável">
+          <SelectFiltro valor={estado.responsavel} aoMudar={(v) => mudar({ responsavel: v })} placeholder="Todos"
+            opcoes={opcoesResponsavel} />
+        </CampoFiltro>
+        <CampoFiltro rotulo="Visualização" comoLabel={false}>
+          <Segmentado<Visao> rotulo="Visualização" valor={estado.visao} aoMudar={(v) => mudar({ visao: v })}
+            opcoes={[{ valor: "kanban", rotulo: "Kanban" }, { valor: "lista", rotulo: "Lista" }]} />
+        </CampoFiltro>
+        {operar && (
+          <div className="filtros-acoes">
+            <button type="button" className="btn-primary" onClick={() => window.abrirModalNovoCliente?.("onboarding")}>
+              + Adicionar cliente
+            </button>
+            <button type="button" className="btn-secondary" onClick={() => window.abrirModalImportarClientes?.()}>
+              Importar planilha
+            </button>
+          </div>
+        )}
+      </BarraFiltros>
+      {erro && clientes.length > 0 && <p className="placeholder erro">Erro: {erro}</p>}
+      <div className="saida-view-corpo">{corpo}</div>
+    </div>
+  );
+}

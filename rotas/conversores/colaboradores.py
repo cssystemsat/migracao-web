@@ -1,5 +1,5 @@
 """Conversor de planilha: colaboradores
-(static/js/conversores/colaboradores.js).
+(tela: frontend/src/telas/ferramentas/conversores/).
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """

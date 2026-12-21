@@ -17,6 +17,7 @@ import type { Tarefa } from "./tarefas/tipos";
 import type { OpcoesChurn } from "./telas/churn/ModalRegistrarChurn";
 import type { OpcoesNovaFlag } from "./telas/flags/nova/ModalNovaFlag";
 import type { PropsConfiguracoes } from "./telas/configuracoes/TelaConfiguracoes";
+import type { TipoConversor } from "./telas/ferramentas/conversores/configs";
 
 type MontarTela = (container: Element) => Promise<void>;
 
@@ -37,6 +38,17 @@ declare global {
     montarTelaFlags?: MontarTela;
     montarTelaClientesCrm?: MontarTela;
     montarTelaProjetosCrm?: MontarTela;
+    montarTelaControleMarcos?: MontarTela;
+    montarTelaDashboardImplantacao?: MontarTela;
+    montarTelaDashboardOnboarding?: MontarTela;
+    montarTelaControleMigracao?: MontarTela;
+    montarTelaDashboardMigracao?: MontarTela;
+    montarTelaClientesOngoing?: MontarTela;
+    montarTelaComandos?: MontarTela;
+    montarTelaSyncPlanilha?: MontarTela;
+    abrirValidadorPlanilha?: () => Promise<void>;
+    montarTelaConversorPlanilha?: (container: Element, tipo: TipoConversor) => Promise<void>;
+    limparConversorPlanilha?: (tipo: TipoConversor) => void;
     montarTelaContatos?: MontarTela;
     montarTelaAppPersonalizado?: MontarTela;
     montarTelaMeuPainel?: MontarTela;
@@ -77,6 +89,66 @@ window.montarTelaClientesCrm = async (container) => {
 window.montarTelaProjetosCrm = async (container) => {
   const { montarProjetosCrm } = await import("./telas/projetos-crm/TelaProjetosCrm.montar");
   montarProjetosCrm(container);
+};
+
+// Onboarding → Controle de Marcos, Dashboard de Implantação e Dashboard de
+// Onboarding (frontend/src/telas/implantacao/).
+window.montarTelaControleMarcos = async (container) => {
+  const { montarControleMarcos } = await import("./telas/implantacao/ControleMarcos.montar");
+  montarControleMarcos(container);
+};
+window.montarTelaDashboardImplantacao = async (container) => {
+  const { montarDashboardImplantacao } = await import("./telas/implantacao/Dashboards.montar");
+  montarDashboardImplantacao(container);
+};
+window.montarTelaDashboardOnboarding = async (container) => {
+  const { montarDashboardOnboarding } = await import("./telas/implantacao/Dashboards.montar");
+  montarDashboardOnboarding(container);
+};
+
+// Migração → Controle de Migração e Dashboard de Migração
+// (frontend/src/telas/migracao/).
+window.montarTelaControleMigracao = async (container) => {
+  const { montarControleMigracao } = await import("./telas/migracao/Migracao.montar");
+  montarControleMigracao(container);
+};
+window.montarTelaDashboardMigracao = async (container) => {
+  const { montarDashboardMigracao } = await import("./telas/migracao/Migracao.montar");
+  montarDashboardMigracao(container);
+};
+
+// Ferramentas → Envio de Comandos, Sincronizar Planilha e o modal do
+// Validador de Planilha (frontend/src/telas/ferramentas/).
+window.montarTelaComandos = async (container) => {
+  const { montarComandos } = await import("./telas/ferramentas/Ferramentas.montar");
+  montarComandos(container);
+};
+window.montarTelaSyncPlanilha = async (container) => {
+  const { montarSyncPlanilha } = await import("./telas/ferramentas/Ferramentas.montar");
+  montarSyncPlanilha(container);
+};
+window.abrirValidadorPlanilha = async () => {
+  const { abrirValidadorPlanilha } = await import("./telas/ferramentas/Validador");
+  abrirValidadorPlanilha();
+};
+
+// Central de Importação → os 7 conversores de planilha
+// (frontend/src/telas/ferramentas/conversores/). O card chama
+// limparConversorPlanilha(tipo) antes de abrir: a versão nova faz o
+// conversor começar limpo.
+const versaoConversor: Partial<Record<TipoConversor, number>> = {};
+window.limparConversorPlanilha = (tipo) => {
+  versaoConversor[tipo] = (versaoConversor[tipo] || 0) + 1;
+};
+window.montarTelaConversorPlanilha = async (container, tipo) => {
+  const { montarConversorPlanilha } = await import("./telas/ferramentas/conversores/Conversores.montar");
+  montarConversorPlanilha(container, tipo, versaoConversor[tipo] || 0);
+};
+
+// Ongoing → Clientes em Ongoing (lista da fase de vida).
+window.montarTelaClientesOngoing = async (container) => {
+  const { montarClientesFase } = await import("./telas/clientes-fase/TelaClientesFase.montar");
+  montarClientesFase(container, "ongoing");
 };
 
 // CRM → NPS.

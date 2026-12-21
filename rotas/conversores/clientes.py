@@ -1,4 +1,4 @@
-"""Conversor de planilha: clientes (static/js/conversores/clientes.js).
+"""Conversor de planilha: clientes (tela: frontend/src/telas/ferramentas/conversores/).
 
 Saiu do app.py (docs/MAPA_FASE1.md, seção 3).
 """

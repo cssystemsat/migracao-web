@@ -63,6 +63,10 @@
 
 {% include "telas/saida.html" %}
 
+{% include "telas/controle-marcos.html" %}
+
+{% include "telas/controle-migracao.html" %}
+
 {% include "telas/ficha-cliente.html" %}
 
 {% include "telas/feed.html" %}
@@ -111,10 +115,6 @@
 
 {% include "modais/email-boas-vindas.html" %}
 
-{% include "modais/implantados.html" %}
-
-{% include "modais/impedimentos-lista.html" %}
-
 {% include "modais/objetivo-clientes.html" %}
 
 {% include "modais/ficha-chat-evento.html" %}
@@ -124,21 +124,12 @@
 {% include "modais/migracao.html" %}
 
 {% include "modais/liberar-planilha.html" %}
-{% include "modais/paralisar-migracao.html" %}
-{% include "modais/migracao-dashboard-lista.html" %}
-{% include "modais/migracao-fora-crm.html" %}
 
 {% include "modais/veiculos-migracao.html" %}
 
 {% include "modais/conversor-baixar-erro.html" %}
 
-{% include "modais/convcli-baixar-erro.html" %}
-
-{% include "modais/convcol-baixar-erro.html" %}
-
 {% include "modais/atalhos-excluir.html" %}
-
-{% include "modais/adicionar-migracao.html" %}
 
 {% include "modais/novo-projeto.html" %}
 
@@ -146,41 +137,10 @@
 
 {% include "modais/atalhos-login.html" %}
 
-{% include "modais/convcol-login.html" %}
-
-{% include "modais/convcli-login.html" %}
-
-{% include "modais/convvei-baixar-erro.html" %}
-
-{% include "modais/convvei-login.html" %}
-
-{% include "modais/convvei-templates.html" %}
-
-{% include "modais/convcli-templates.html" %}
-
-{% include "modais/convrst-baixar-erro.html" %}
-
-{% include "modais/convrst-login.html" %}
-
-{% include "modais/convrst-templates.html" %}
-
-{% include "modais/convare-categorias.html" %}
-
-{% include "modais/convare-baixar-erro.html" %}
-
-{% include "modais/convare-login.html" %}
-
-{% include "modais/convsim-baixar-erro.html" %}
-
-{% include "modais/convsim-login.html" %}
-
-{% include "modais/convuo-login.html" %}
-
 {% include "modais/conversor-edicao.html" %}
 
 {% include "modais/quebra-string-disponiveis.html" %}
 
-{% include "modais/validador.html" %}
 
 
   <script src="{{ url_for('static', filename='js/nucleo.js') }}"></script>
@@ -193,13 +153,6 @@
   <script src="{{ url_for('static', filename='js/quebra-string.js') }}"></script>
   <script src="{{ url_for('static', filename='js/quebra-string-suntech.js') }}"></script>
   <script src="{{ url_for('static', filename='js/conversores/kml.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/conversores/clientes.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/conversores/veiculos.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/conversores/rastreadores.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/conversores/simcards.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/conversores/colaboradores.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/conversores/uo.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/conversores/areas.js') }}"></script>
   <script src="{{ url_for('static', filename='js/ferramentas.js') }}"></script>
   <script src="{{ url_for('static', filename='js/ficha.js') }}"></script>
   <script src="{{ url_for('static', filename='js/ficha-historico-dados.js') }}"></script>
