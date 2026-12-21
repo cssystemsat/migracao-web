@@ -621,5 +621,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         Histórico (Timeline e Detalhado), painel Anotações e o modal "Novo
         acontecimento". Saíram `ficha-historico.js`,
         `ficha-historico-dados.js` e `modais/ficha-chat-evento.html`.
-  - [ ] Implantação, Onboarding, Ongoing, Migração, Projetos, Financeiro e
-        Informações.
+  - [x] Etapa 2 *(21/12; `frontend/src/telas/ficha/implantacao/`)*: aba
+        Implantação (resumo, descrição, diagnóstico de prontidão, objetivos
+        com impedimentos e o modal "Adicionar objetivo"). Saiu
+        `modais/objetivo-adicionar.html`.
+  - [ ] Onboarding, Ongoing, Migração, Projetos, Financeiro e Informações.

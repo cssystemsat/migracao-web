@@ -850,10 +850,10 @@ aplicação.
   - `static/js/ficha-churn.js` — aba Churn da Ficha (2026-12-07): resumo,
     motivo, visão por área, edição inline com rascunho
     (`fichaChurnEdicao`) e desfazer. CSS em `static/css/ficha-churn.css`.
-  - `static/js/ficha-abas.js` — aba Projetos da Ficha, objetivos de
-    implantação, diagnóstico de prontidão, impedimentos, e-mail de
-    boas-vindas, acessos e aba Migração. Usa os elementos do modal
-    "Adicionar objetivo" do `implantacao.js` no carregamento.
+  - `static/js/ficha-abas.js` — aba Projetos da Ficha, e-mail de
+    boas-vindas, acessos e aba Migração. Objetivos de implantação,
+    diagnóstico de prontidão e impedimentos (aba Implantação) são React
+    desde 21/12/2026 (`frontend/src/telas/ficha/implantacao/`).
   - `static/js/inicio.js` — a partida do app: rota inicial
     (`resolverCaminho` + `irParaTela`), `history.replaceState`,
     `atualizarSidebarVoltar()` e `atualizarStatus()`. Carregado por último;
@@ -1598,6 +1598,28 @@ de variável (hover, selos).
   - As cores de tag/setor (`EVENTO_TAG_COR`, `IMPLANTACAO_SETOR_COR`)
     estão copiadas do `implantacao.js` em `historicoDados.ts`; um teste
     confere que as duas listas batem.
+- **Ficha do cliente: aba Implantação (`src/telas/ficha/implantacao/`,
+  2026-12-21, item 7 etapa 2):** ponte `window.montarImplantacaoFicha(
+  container, props)` (`#ficha-implantacao-raiz`, criado pelo
+  `mostrarFichaAba`). Props de `propsImplantacaoReact(implantacao)` no
+  `ficha.js`: o resumo já calculado (status pelo `statusImplantacaoCard`,
+  etapa, atalho para o Onboarding, implantador) e as ações que atualizam o
+  objeto da Ficha depois de salvar (`descricaoSalva`, `objetivosSalvos`).
+  - `AbaImplantacao.tsx`: resumo com o score, descrição (PUT
+    `.../descricao-implantacao`) e o Diagnóstico de prontidão (um GET só
+    alimenta o score e o formulário).
+  - `PainelObjetivos.tsx`: objetivos, sub-atividades, modo de edição e
+    impedimentos por objetivo. `ModalAdicionarObjetivo.tsx`: templates ou
+    do zero.
+  - `objetivos.ts`: regras puras e o store do rascunho do cliente aberto
+    (sobrevive à troca de aba; só reinicia ao trocar de cliente).
+    Auto-save com 600 ms de pausa e um PUT por vez; ids temporários
+    (`x-…`) trocados pelos reais na resposta, com chave estável no React.
+    `window.objetivosFicha = { podeSair, limparTemplates }`, usada pelos
+    shims `confirmarDescartarObjetivosImplantacao` e
+    `limparCacheObjetivosTemplates` do `ficha.js`.
+  - Saíram `templates/modais/objetivo-adicionar.html` e o estado dos
+    objetivos do `implantacao.js`.
 - **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
   `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
   classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em
@@ -1681,8 +1703,9 @@ de variável (hover, selos).
     `selecaoTransferencia` das listas da fase. Depois de transferir limpa
     o cache de responsáveis do React e o do `crm.js`
     (`window.limparCacheResponsaveisFiltro`).
-  - Ponte `window.limparCacheObjetivosTemplates()` (implantacao.js):
-    chamada ao salvar/excluir template de objetivos.
+  - Ponte `window.limparCacheObjetivosTemplates()` (shim no `ficha.js`,
+    que repassa a `window.objetivosFicha.limparTemplates`): chamada ao
+    salvar/excluir template de objetivos.
   - `minha-conta/`: `TelaMinhaConta` (`#minha-conta-raiz`,
     `montarIlhaReact("MinhaConta", …)`; usa o `PainelTarefas` modo
     `minha-conta` direto), `ModalMinhaConta`, `ModalMinhaSenha`,

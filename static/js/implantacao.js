@@ -511,73 +511,8 @@ let marcosRascunhoAlterado = false;
 let marcoAberto = null;
 // Cliente (registro de Implantação da Ficha) cujos marcos estão na tela.
 let marcosCliente = null;
-let objetivosImplantacaoCliente = null;
-let objetivosImplantacaoRascunho = [];
-let objetivosImplantacaoAlterado = false;
-let objetivosImplantacaoSalvando = false;
-// Auto-save: qualquer alteração agenda um salvamento silencioso (debounce,
-// ver marcarObjetivosImplantacaoAlterados) — não precisa mais clicar em
-// "Salvar". Se uma mudança nova chega enquanto o PUT anterior ainda está no
-// ar, marca pra salvar de novo assim que ele terminar (nunca perde a última
-// versão, mas também nunca deixa dois PUTs correndo ao mesmo tempo).
-let objetivosImplantacaoAutoSalvarTimer = null;
-let objetivosImplantacaoReSalvarPendente = false;
-let objetivosImplantacaoReSalvarFecharEdicaoId = null;
-const objetivosImplantacaoEmEdicao = new Set();
-// Objetivos com o painel de impedimentos expandido na tela (sobrevive ao
-// re-render do cartão, ex. ao marcar sub-atividade) — cache local por
-// objetivo.id das listas já carregadas da API, pra não refazer a requisição
-// a cada re-render enquanto o painel estiver aberto.
-const objetivosImpedimentosAbertos = new Set();
-const objetivosImpedimentosCache = new Map();
-const RESPONSABILIDADE_ROTULOS = { cliente: "Cliente", systemsat: "Systemsat", terceiro: "Terceiro" };
-let objetivosTemplatesCache = null;
-// Ponte para Configurações → Templates (React): depois de mudar um template,
-// a Ficha busca a lista de novo.
-function limparCacheObjetivosTemplates() { objetivosTemplatesCache = null; }
-let objetivosTemplatesRequisicao = null;
-const overlayAdicionarObjetivo = el("overlay-objetivo-adicionar");
-const gridTemplatesAdicionarObjetivo = el("objetivo-adicionar-grid-templates");
-const estadoTemplatesAdicionarObjetivo = el("objetivo-adicionar-templates-estado");
-const botaoAplicarTemplatesAdicionarObjetivo = el("objetivo-adicionar-aplicar-templates");
-const formularioObjetivoPersonalizado = el("objetivo-adicionar-painel-zero");
-const inputNomeObjetivoPersonalizado = el("objetivo-adicionar-zero-titulo");
-const inputPrazoObjetivoPersonalizado = el("objetivo-adicionar-zero-prazo");
-const previsaoObjetivoPersonalizado = el("objetivo-adicionar-zero-previsao");
-let objetivosAdicionarTemplatesSelecionados = new Set();
-let objetivoAdicionarElementoOrigem = null;
-
-function iniciarRascunhoObjetivosImplantacao(cliente) {
-  if (!cliente) return;
-  objetivosImplantacaoCliente = cliente;
-  const detalhados = cliente.objetivos_implantacao_detalhados;
-  objetivosImplantacaoRascunho = Array.isArray(detalhados)
-    ? detalhados.map((item) => ({
-      ...item,
-      itens: (item.itens || []).map((subatividade) => ({ ...subatividade })),
-    }))
-    : (cliente.objetivos_implantacao || []).map((item, ordem) => ({
-      id: item.id || novoIdItemMarco(),
-      nome: item.texto || "",
-      ordem,
-      feito: item.feito === true,
-      origem_template_id: null,
-      itens: [],
-    }));
-  objetivosImplantacaoEmEdicao.clear();
-  objetivosImplantacaoAlterado = false;
-}
-
-function confirmarDescartarObjetivosImplantacao() {
-  if (objetivosImplantacaoSalvando) {
-    alert("Aguarde o salvamento dos objetivos de Implantação terminar.");
-    return false;
-  }
-  if (!objetivosImplantacaoAlterado) return true;
-  if (!confirm("Há alterações nos objetivos de Implantação que ainda não foram salvas. Descartar?")) return false;
-  iniciarRascunhoObjetivosImplantacao(fichaClienteAtual?.implantacao);
-  return true;
-}
+// Objetivos de Implantação da Ficha: React desde 2026-12-21
+// (frontend/src/telas/ficha/implantacao/objetivos.ts).
 
 function iniciarRascunhoMarcos(cliente) {
   marcosRascunhoAlterado = false;

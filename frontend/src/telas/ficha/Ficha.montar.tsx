@@ -1,12 +1,15 @@
 import { desmontarIlha, montarIlha } from "../../ilhas";
 import { Cabecalho, type PropsCabecalho } from "./Cabecalho";
 import { Historico, type PropsHistorico } from "./Historico";
+import { AbaImplantacao, type PropsImplantacao } from "./implantacao/AbaImplantacao";
+import { iniciarObjetivos } from "./implantacao/objetivos";
 
 // Chamados por static/js/ficha.js (montarCabecalhoFichaReact,
-// montarHistoricoFichaReact). O cabeçalho mora sempre no mesmo container
+// montarHistoricoFichaReact, montarImplantacaoFichaReact). O cabeçalho mora sempre no mesmo container
 // (#ficha-cliente-cabecalho); a `key` por cliente zera o estado (menus,
 // painel de Anotações) ao trocar de cliente. O Histórico é redesenhado a
 // cada troca de aba num container novo: a raiz do anterior é desmontada.
+// O mesmo vale para as outras abas (uma aba aberta por vez).
 
 export function montarCabecalhoFicha(container: Element, props: PropsCabecalho | null) {
   if (!props) { montarIlha(container, null); return; }
@@ -14,9 +17,20 @@ export function montarCabecalhoFicha(container: Element, props: PropsCabecalho |
   montarIlha(container, <Cabecalho key={String(chave)} {...props} />);
 }
 
-let historicoAtual: Element | null = null;
+let abaAtual: Element | null = null;
+function montarAba(container: Element, conteudo: Parameters<typeof montarIlha>[1]) {
+  if (abaAtual && abaAtual !== container) desmontarIlha(abaAtual);
+  abaAtual = container;
+  montarIlha(container, conteudo);
+}
+
 export function montarHistoricoFicha(container: Element, props: PropsHistorico) {
-  if (historicoAtual && historicoAtual !== container) desmontarIlha(historicoAtual);
-  historicoAtual = container;
-  montarIlha(container, <Historico {...props} />);
+  montarAba(container, <Historico {...props} />);
+}
+
+// O rascunho dos objetivos começa antes de desenhar (só reinicia ao trocar
+// de cliente).
+export function montarImplantacaoFicha(container: Element, props: PropsImplantacao) {
+  if (props.implantacao) iniciarObjetivos(props.implantacao, props.acoes.objetivosSalvos);
+  montarAba(container, <AbaImplantacao key={props.implantacao?.id ?? "sem"} {...props} />);
 }

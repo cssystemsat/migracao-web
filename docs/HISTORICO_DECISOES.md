@@ -36,6 +36,22 @@ Anotações e o modal "Novo acontecimento".
   `flag-lista.html` e `.ficha-historico-*` do CSS continuam (Visão Geral e
   Projetos usam).
 
+Etapa 2: aba Implantação. Mesmo modelo (o `ficha.js` calcula o resumo e
+recebe de volta o que foi salvo). Regras mantidas: auto-save com pausa de
+600 ms, um PUT por vez, conclusão do objetivo manual e independente das
+sub-atividades, Universal sem excluir, confirmação ao sair da aba com
+alteração pendente. Mudanças pequenas:
+
+- **"Concluído em" usa a data local.** Antes vinha do relógio em UTC e, à
+  noite (depois das 21h), carimbava o dia seguinte.
+- **O score do resumo acompanha o diagnóstico.** Antes eram dois GETs e o
+  score só mudava ao reabrir a aba; agora é um GET e salvar o diagnóstico
+  atualiza os dois.
+- **Erro ao salvar fica visível no rodapé** ("Erro ao salvar — tente de
+  novo") até a próxima alteração, além do `alert`.
+- O modal "Adicionar objetivo" abre sempre limpo (antes o título digitado
+  e não enviado ficava para a próxima vez).
+
 ## Ferramentas e conversores antecipados (2026-12-21)
 
 O plano dizia que ferramentas e conversores só migrariam quando

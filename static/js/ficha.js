@@ -384,27 +384,6 @@ function statusImplantacaoCard(implantacao) {
   return temProgresso ? { label: "Em andamento", cor: "amarelo" } : { label: "Iniciar", cor: "azul" };
 }
 
-function criarInfoItemStatusImplantacao(implantacao) {
-  const status = statusImplantacaoCard(implantacao);
-  const item = document.createElement("div");
-  item.className = `info-item info-item-status info-item-status-${status.cor}`;
-  const l = document.createElement("div");
-  l.className = "info-item-label";
-  l.textContent = "Status de Implantação";
-  const v = document.createElement("div");
-  v.className = "info-item-valor";
-  v.textContent = status.label;
-  item.appendChild(l);
-  item.appendChild(v);
-  if (status.label === "Concluído" && implantacao.implantado_em) {
-    const sub = document.createElement("div");
-    sub.className = "info-item-subtitulo";
-    sub.textContent = `desde ${formatarDataBRSimples(implantacao.implantado_em)}`;
-    item.appendChild(sub);
-  }
-  return item;
-}
-
 // Número do decisor é texto livre (ex.: "(21) 99999-8888") — só extrai os
 // dígitos e garante o DDI 55 na frente, senão o link do WhatsApp não abre.
 function linkWhatsapp(numero) {
@@ -2573,64 +2552,50 @@ function dadosCadastraisVisaoGeralVM(implantacao, migracao) {
   return grupos;
 }
 
-function construirFichaImplantacao(implantacao, migracao) {
-  const wrap = document.createElement("div");
+// Aba Implantação (React desde 2026-12-21, telas/ficha/implantacao/). Aqui
+// ficam só as regras que dão os textos do resumo e o que o resto da Ficha
+// precisa saber depois de salvar.
+function propsImplantacaoReact(implantacao) {
+  if (!implantacao) return { implantacao: null, resumo: null, acoes: {} };
+  const status = statusImplantacaoCard(implantacao);
+  return {
+    implantacao,
+    resumo: {
+      status: {
+        ...status,
+        desde: status.label === "Concluído" && implantacao.implantado_em ? formatarDataBRSimples(implantacao.implantado_em) : "",
+      },
+      // Etapa só com o número do marco ("Marco 1"), sem o nome.
+      etapa: implantacao.etapa === "concluido"
+        ? IMPLANTACAO_ETAPA_LABELS.concluido : String(implantacao.etapa || "").replace("marco-", "Marco "),
+      linkOnboarding: clienteUsaMarcos(implantacao),
+      // Sempre o implantador, mesmo depois de implantado (2026-12-09).
+      implantador: implantacao.implantador || "",
+    },
+    acoes: {
+      irParaOnboarding: () => { if (podeSairDaAbaFicha()) mostrarFichaAba("marcos"); },
+      descricaoSalva: (texto) => {
+        implantacao.descricao_implantacao = texto;
+        const noCache = implantacaoClientesCache.find((c) => c.id === implantacao.id);
+        if (noCache) noCache.descricao_implantacao = texto;
+      },
+      objetivosSalvos: (lista) => { implantacao.objetivos_implantacao_detalhados = lista; },
+    },
+  };
+}
 
-  if (!implantacao) {
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Esse cliente não tem registro em Implantação.";
-    wrap.appendChild(p);
-    return wrap;
-  }
-  if (objetivosImplantacaoCliente?.id !== implantacao.id) iniciarRascunhoObjetivosImplantacao(implantacao);
+function montarImplantacaoFichaReact(container) {
+  const props = propsImplantacaoReact(fichaClienteAtual?.implantacao);
+  quandoIlhasReactProntas(() => window.montarImplantacaoFicha(container, props));
+}
 
-  const sec = document.createElement("div");
-  sec.className = "ficha-secao";
-  const grid = document.createElement("div");
-  grid.className = "info-grid";
-  grid.appendChild(criarInfoItemStatusImplantacao(implantacao));
-  // IdCentral já aparece na tag do cabeçalho da Ficha; Etapa só com o número
-  // do marco ("Marco 1"), sem o nome — pedido da usuária pra enxugar os cards.
-  const itemEtapa = criarInfoItem("Etapa", implantacao.etapa === "concluido"
-    ? IMPLANTACAO_ETAPA_LABELS.concluido : String(implantacao.etapa || "").replace("marco-", "Marco "));
-  // Os marcos moram na aba Onboarding — atalho direto pra ela.
-  const valorEtapa = itemEtapa.querySelector(".info-item-valor");
-  if (valorEtapa && clienteUsaMarcos(implantacao)) {
-    const linkOnboarding = document.createElement("button");
-    linkOnboarding.type = "button";
-    linkOnboarding.className = "btn-link-inline";
-    linkOnboarding.textContent = "Ver onboarding →";
-    linkOnboarding.addEventListener("click", () => {
-      if (podeSairDaAbaFicha()) mostrarFichaAba("marcos");
-    });
-    valorEtapa.append(" ", linkOnboarding);
-  }
-  grid.appendChild(itemEtapa);
-  // Aba Implantação mostra sempre o implantador, mesmo depois de implantado —
-  // não troca para o CS atual (2026-12-09).
-  grid.appendChild(criarInfoItem("Implantador", implantacao.implantador || "-"));
-  const itemScore = criarInfoItem("Score de implantação", "Carregando...");
-  grid.appendChild(itemScore);
-  fetch(`/api/clientes/${implantacao.id}/diagnostico-prontidao`)
-    .then(parseJsonResponse)
-    .then((data) => {
-      const valor = itemScore.querySelector(".info-item-valor");
-      if (!valor) return;
-      valor.textContent = data.ok ? textoResumoDiagnostico(data.diagnostico) : "-";
-    })
-    .catch(() => {
-      const valor = itemScore.querySelector(".info-item-valor");
-      if (valor) valor.textContent = "-";
-    });
-  sec.appendChild(grid);
-
-  // "Gerar e-mail de boas-vindas" saiu daqui (2026-12-08): agora fica na aba Ações.
-  wrap.appendChild(sec);
-  wrap.appendChild(construirFichaDescricaoImplantacaoCard(implantacao));
-  wrap.appendChild(construirPainelDiagnosticoProntidao());
-  wrap.appendChild(construirPainelObjetivosImplantacao());
-  return wrap;
+// Shims com os nomes antigos: sair da aba (podeSairDaAbaFicha) e
+// Configurações → Templates, que avisa quando um template muda.
+function confirmarDescartarObjetivosImplantacao() {
+  return window.objetivosFicha ? window.objetivosFicha.podeSair() : true;
+}
+function limparCacheObjetivosTemplates() {
+  window.objetivosFicha?.limparTemplates();
 }
 
 // "Ativo" + aria-current="page" (só nav-semântica: diz pra leitor de tela
@@ -2691,7 +2656,12 @@ function mostrarFichaAba(aba, opcoes = {}) {
   // Visão geral e Informações usam a mesma função (eram sub-abas dela).
   if (aba === "churn") corpo.appendChild(construirFichaChurn(implantacao));
   if (aba === "geral" || aba === "informacoes") corpo.appendChild(construirFichaVisaoGeral(idcentral, implantacao, migracao, credencial_configurada, credencial_login, aba, documentos, migracoes));
-  if (aba === "implantacao") corpo.appendChild(construirFichaImplantacao(implantacao, migracao));
+  if (aba === "implantacao") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-implantacao-raiz";
+    corpo.appendChild(raiz);
+    montarImplantacaoFichaReact(raiz);
+  }
   if (aba === "marcos") corpo.appendChild(construirFichaMarcos(implantacao, migracao));
   if (aba === "migracao") corpo.appendChild(construirFichaMigracao(implantacao, migracao, migracoes));
   if (aba === "projetos") corpo.appendChild(construirFichaProjetos(implantacao, fichaClienteAtual.projetos));
