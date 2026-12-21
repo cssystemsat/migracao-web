@@ -1159,7 +1159,7 @@ const IMPLANTACAO_SETORES = ["Implantação", "CS", "Migração", "Suporte", "Co
 // manual (ver template ficha-chat-evento-tag, lista fixa própria) — só
 // existem aqui pra dar cor/legenda ao vínculo automático setor->tag dos
 // eventos sintéticos (chamados do ssxdesk/avaliações da Wootric — ver
-// construirEventosSinteticosChamados/construirEventosSinteticosWootric). Por
+// sinteticosChamados/sinteticosWootric em telas/ficha/historicoDados.ts). Por
 // isso NÃO precisam entrar também no EVENTO_TAGS de app.py (que só valida
 // tag de evento manual).
 const EVENTO_TAGS = [
@@ -1186,7 +1186,7 @@ const EVENTO_TAG_COR = Object.fromEntries(EVENTO_TAGS);
 const EVENTO_TAG_COR_PADRAO = "#94A3B8"; // acontecimento sem tag
 
 // Tags que existem só pra dar cor ao vínculo automático setor<->tag
-// (ver IMPLANTACAO_SETOR_COR/construirEventosSinteticosChamados) — já
+// (ver IMPLANTACAO_SETOR_COR/sinteticosChamados) — já
 // aparecem no filtro de Setor da Timeline, então repetir como Tag na
 // legenda/filtro de Tags é redundante. Continuam valendo pra tudo o resto
 // (cor, EVENTO_TAG_COR, seleção manual no formulário de acontecimento) —

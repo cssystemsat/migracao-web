@@ -1,18 +1,12 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import * as dados from "./historicoDados";
 
-// Funções puras do Histórico da Ficha (static/js/ficha-historico-dados.js,
-// JS antigo sem módulos): o arquivo inteiro é carregado e as funções
-// devolvidas por um `return` no fim.
-const FONTE = readFileSync(resolve(__dirname, "../../../../static/js/ficha-historico-dados.js"), "utf8");
-const NOMES = FONTE.match(/^function (\w+)/gm)!.map((l) => l.replace("function ", ""));
-
+// Regras puras do Histórico da Ficha (historicoDados.ts; antes em
+// static/js/ficha-historico-dados.js).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Fn = (...args: any[]) => any;
-function carregar(): Record<string, Fn> {
-  return new Function(`${FONTE}\nreturn { ${NOMES.join(", ")} };`)();
-}
+const carregar = () => dados as unknown as Record<string, (...args: any[]) => any>;
 
 // Data local "AAAA-MM-DD" (igual a dataLocalIsoDe do nucleo.js).
 const dataLocal = (v: string) => {
@@ -221,5 +215,22 @@ describe("Histórico > Detalhado", () => {
     expect(f.numeroOcorrenciaRadar("##17508")).toBe("17508");
     expect(f.numeroOcorrenciaRadar(17508)).toBe("17508");
     expect(f.numeroOcorrenciaRadar(null)).toBe("");
+  });
+});
+
+describe("cores de setor e tag", () => {
+  it("são as mesmas do static/js/implantacao.js (a Linha do tempo da Implantação usa as de lá)", () => {
+    const fonte = readFileSync(resolve(__dirname, "../../../../static/js/implantacao.js"), "utf8");
+    const trecho = (inicio: string) => {
+      const i = fonte.indexOf(inicio);
+      return fonte.slice(i, fonte.indexOf("};", i) + 2).replace(/^const \w+ = /, "return ");
+    };
+    const tags = fonte.slice(fonte.indexOf("const EVENTO_TAGS = ["), fonte.indexOf("];", fonte.indexOf("const EVENTO_TAGS = [")) + 2)
+      .replace("const EVENTO_TAGS = ", "return ");
+    expect(new Function(tags)()).toEqual(dados.EVENTO_TAGS);
+    expect(new Function(trecho("const EVENTO_TAG_CHIP = {"))()).toEqual(dados.EVENTO_TAG_CHIP);
+    expect(fonte).toContain(`const EVENTO_TAG_COR_PADRAO = "${dados.EVENTO_TAG_COR_PADRAO}"`);
+    expect(fonte).toContain('"Implantação": "var(--amarelo-escuro)"');
+    expect(fonte).toContain('"CS": "var(--violeta)"');
   });
 });

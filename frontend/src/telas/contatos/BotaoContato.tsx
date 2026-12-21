@@ -10,8 +10,7 @@ import { dataBr, type ItemContato, type RegistroContato } from "./dados";
 
 // Componente único "botão de contato" (React desde 2026-12-15; antes em
 // static/js/contatos.js). Usado na página Contatos, no painel do Dashboard,
-// na carteira do Meu painel e — pela ponte window.montarBotaoContato
-// (BotaoContato.montar.tsx) — no cabeçalho da Ficha.
+// na carteira do Meu painel e no cabeçalho da Ficha (telas/ficha/Cabecalho.tsx).
 //
 // - Clique: abre o modal "Registrar contato" (canal, resultado, data, nota).
 //   O caso comum (hoje, falei, último canal) é abrir e dar Enter.

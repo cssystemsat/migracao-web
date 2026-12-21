@@ -536,6 +536,14 @@
   flex-direction: column;
   overflow: hidden;
 }
+/* Container onde o React monta o Histórico (telas/ficha/Historico.tsx). */
+#tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-historico-raiz {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 #tela-ficha-cliente.ficha-historico-detalhado-ativo .ficha-historico-wrap {
   flex: 1;
   min-height: 0;

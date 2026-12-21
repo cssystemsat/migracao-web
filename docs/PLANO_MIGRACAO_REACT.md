@@ -615,3 +615,11 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         deletar/associar em massa, consultas com a Saída) e Atalhos
         (operações em massa na SSX). Viagens e Abastecimento seguem como
         aviso "Em construção" no template (não há tela para migrar).
+- [ ] Fase 4: Ficha do cliente (item 7), uma aba por vez. A Visão geral já
+      era React (09/12).
+  - [x] Etapa 1 *(21/12; `frontend/src/telas/ficha/`)*: cabeçalho, aba
+        Histórico (Timeline e Detalhado), painel Anotações e o modal "Novo
+        acontecimento". Saíram `ficha-historico.js`,
+        `ficha-historico-dados.js` e `modais/ficha-chat-evento.html`.
+  - [ ] Implantação, Onboarding, Ongoing, Migração, Projetos, Financeiro e
+        Informações.

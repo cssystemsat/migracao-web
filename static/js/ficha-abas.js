@@ -2225,9 +2225,7 @@ async function recarregarFichaNaMigracao(idcentral, subAba) {
   fichaClienteCache.set(idcentral, dataFicha);
   aplicarVisibilidadeAbasFicha(dataFicha);
   // Cabeçalho também muda (tag "Migração" some quando não há mais ativa).
-  const cabecalho = el("ficha-cliente-cabecalho");
-  cabecalho.innerHTML = "";
-  cabecalho.appendChild(construirFichaHeader(dataFicha.implantacao, dataFicha.migracao, true));
+  montarCabecalhoFichaReact(dataFicha);
   fichaMigracaoSubAba = subAba;
   mostrarFichaAba("migracao");
 }
@@ -2592,3 +2590,46 @@ formFinalizarMigracao.addEventListener("submit", async (e) => {
   }
 });
 
+// Estado vazio com ícone (mesmo visual do EstadoVazio das telas React,
+// frontend/src/componentes/EstadoVazio.tsx). Usado pela aba Projetos.
+function construirFichaHistoricoVazio(titulo, texto) {
+  const vazio = document.createElement("div");
+  vazio.className = "ficha-historico-vazio";
+  vazio.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>';
+  const h4 = document.createElement("p");
+  h4.className = "ficha-historico-vazio-titulo";
+  h4.textContent = titulo;
+  vazio.appendChild(h4);
+  if (texto) {
+    const p = document.createElement("p");
+    p.className = "ficha-historico-vazio-texto";
+    p.textContent = texto;
+    vazio.appendChild(p);
+  }
+  return vazio;
+}
+
+// Controle segmentado (mesmo visual do filtro de tipo do Histórico →
+// Detalhado, .ficha-detalhado-filtros). Usado pela aba Projetos.
+function construirSeletorSegmentadoFicha(opcoes, ativa, aoTrocar, rotuloAria) {
+  const grupo = document.createElement("div");
+  grupo.className = "ficha-detalhado-filtros";
+  grupo.setAttribute("role", "tablist");
+  if (rotuloAria) grupo.setAttribute("aria-label", rotuloAria);
+  const botoes = {};
+  opcoes.forEach(([chave, rotulo]) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ficha-detalhado-filtro" + (chave === ativa ? " ativo" : "");
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(chave === ativa));
+    const texto = document.createElement("span");
+    texto.textContent = rotulo;
+    btn.appendChild(texto);
+    btn.addEventListener("click", () => { if (chave !== ativa) aoTrocar(chave); });
+    botoes[chave] = btn;
+    grupo.appendChild(btn);
+  });
+  grupo._botoes = botoes;
+  return grupo;
+}

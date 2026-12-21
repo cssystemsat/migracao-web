@@ -62,7 +62,7 @@
     `log_auditoria.entidade_nome`, se excluída, com `tarefa_existe=false`)
     e `criado_em` ISO em UTC, mais `pode_abrir` por item (tarefa vinculada
     a este cliente, pública, ou a pessoa da sessão criou/é responsável). Consumida pelo Histórico > Detalhado da
-    Ficha (`ficha-historico.js`, `construirEventosSinteticosTarefas`).
+    Ficha (`sinteticosTarefas` em `frontend/src/telas/ficha/historicoDados.ts`).
     Concluir/cancelar grava a descrição/motivo em `descricao`; trocar o
     cliente na edição grava "Desvinculada do cliente" sob o antigo e
     "Vinculada ao cliente" sob o novo (`_registrar_troca_de_cliente`,
@@ -199,13 +199,15 @@
     vínculo explicitamente (além do `SET NULL`). `cliente_eventos.registrado_em`
     (migração `d5b9f2a7c3e1`, default `_agora`, nulo nos antigos) sai em
     `/eventos`; o front usa em `horaOrdemEventoChat`.
-  - **Front:** funções puras (filtro por tipo/setor/tag/período, painel
-    Hoje/7 dias, agrupamento de atendimentos, leitura do texto do Radar,
-    estado dos filtros por cliente) em `static/js/ficha-historico-dados.js`,
-    carregado antes de `ficha-historico.js`; testes em
-    `frontend/src/telas/ficha/historicoDados.test.ts`. Mudança de nota ou
-    acontecimento passa por `fichaRegistrosMudaram(clienteId)` (recarrega
-    eventos e avisa painel, contador, Detalhado e Timeline).
+  - **Front (React desde 2026-12-21, ver "Ficha do cliente" em "Telas
+    React"):** funções puras (eventos sintéticos, filtro por
+    tipo/setor/tag/período, painel Hoje/7 dias, agrupamento de
+    atendimentos, leitura do texto do Radar, estado dos filtros por
+    cliente, layout da Timeline) em `frontend/src/telas/ficha/historicoDados.ts`;
+    testes em `historicoDados.test.ts`. Notas e acontecimentos ficam no
+    store `registros.ts`; mudança passa por `registrosMudaram(clienteId)`
+    (no JS antigo, o shim `fichaRegistrosMudaram`), que recarrega e avisa
+    painel, contador, Detalhado e Timeline.
 
 ## Autenticação (duas camadas, não confundir)
 
@@ -377,7 +379,7 @@
 - **API REST da Wootric** (`wootric_api.py` + `wootric_sql.py`) — avaliações
   de NPS do cliente (bloco "Avaliações NPS" na Visão Geral da Ficha +
   eventos sintéticos de setor "NPS" na Timeline/Detalhado do Histórico, ver
-  `construirEventosSinteticosWootric` em `js/ficha-historico.js`). Autenticação OAuth
+  `sinteticosWootric` em `frontend/src/telas/ficha/historicoDados.ts`). Autenticação OAuth
   `client_credentials` (`WOOTRIC_CLIENT_ID`/`WOOTRIC_CLIENT_SECRET`, token
   Bearer cacheado em processo, ~2h de validade).
 
@@ -525,10 +527,10 @@
     status em 14 dias e IdCentral sem vínculo (de `radar_clientes` sem
     `cliente_id`, conferindo de novo contra o cadastro).
   - **Frontend:** `frontend/src/telas/radar/` — `CardRadar` (Visão Geral),
-    `ModalOcorrencias`, `TagsRadar` (cabeçalho da Ficha, ponte
-    `window.montarTagsRadar(container, clienteId)`) e `PainelRadar`
+    `ModalOcorrencias`, `TagsRadar` (cabeçalho da Ficha, usado direto pelo
+    `telas/ficha/Cabecalho.tsx`) e `PainelRadar`
     (ponte `window.montarPainelRadar(container)`). No Histórico → Detalhado
-    (`ficha-historico.js`, `construirEventosSinteticosRadar`) as ocorrências
+    (`sinteticosRadar` em `telas/ficha/historicoDados.ts`) as ocorrências
     viram itens de leitura `sintetico-radar-<id>` (externos: fora de
     "Acontecimentos" e da Timeline); "Ver e comentar" chama
     `window.abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar)`
@@ -834,14 +836,17 @@ aplicação.
     React desde 21/12/2026 (ver "Telas React"); Viagens e Abastecimento
     ainda são só o aviso "Em construção" do template.
   - `static/js/ficha.js` — estrutura da Ficha do Cliente: abrir
-    (`carregarFichaCliente`/`fichaClienteAtual`), cabeçalho, abas
-    (`mostrarFichaAba`, `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão
-    geral e seus slots, documentos, ficha cadastral (Informações do
-    Cliente) e credencial SSX da Ficha.
-  - `static/js/ficha-historico.js` — Flag na Ficha, aba Histórico
-    (Timeline e Detalhado em formato de chat), Notas e o modal "Novo
-    acontecimento". Usa `EVENTO_TAG_COR` e `IMPLANTACAO_SETOR_COR` do
-    `implantacao.js` no carregamento.
+    (`carregarFichaCliente`/`fichaClienteAtual`), abas (`mostrarFichaAba`,
+    `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão geral e seus slots,
+    documentos, ficha cadastral (Informações do Cliente) e credencial SSX
+    da Ficha. O cabeçalho e o Histórico são React desde 21/12/2026: aqui
+    ficam só os props e as ações (`propsCabecalhoReact`,
+    `montarCabecalhoFichaReact`, `montarHistoricoFichaReact`), os
+    utilitários de flag (`fichaFlagAberta`, `fichaFlagsAtualizar`,
+    `fichaAbrirTratativa`, `abrirListaFlagsFicha`) e os shims com os nomes
+    antigos (`fichaRegistrosMudaram`, `invalidarCacheFichaTimeline`,
+    `abrirModalFichaChatEvento`, `fecharPainelNotas`), que repassam ao
+    React. `ficha-historico.js` e `ficha-historico-dados.js` foram apagados.
   - `static/js/ficha-churn.js` — aba Churn da Ficha (2026-12-07): resumo,
     motivo, visão por área, edição inline com rascunho
     (`fichaChurnEdicao`) e desfazer. CSS em `static/css/ficha-churn.css`.
@@ -857,7 +862,7 @@ aplicação.
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`,
-    `js/usuarios.js`, `js/ferramentas.js`, `js/ficha.js`, `js/ficha-historico.js`,
+    `js/usuarios.js`, `js/ferramentas.js`, `js/ficha.js`,
     `js/ficha-churn.js`, `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
     do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
@@ -1069,7 +1074,7 @@ mudar a escala, alterar só essa variável.
 - Supervisor por fase: `flags_sql.sugerir_acompanhantes(estagio)` lê
   `usuario_supervisao_fases` (usuários ativos) — independente da carteira.
 - Timeline e Detalhado da Ficha mostram a flag como eventos SINTÉTICOS
-  (`construirEventosSinteticosFlags` no `js/ficha-historico.js`), montados de
+  (`sinteticosFlags` em `frontend/src/telas/ficha/historicoDados.ts`), montados de
   `implantacao.flags[].eventos` (`listar_do_cliente` já traz os eventos).
   Timeline: só marcos (abertura, mudou_nivel, encerramento); Detalhado:
   todos. Nada é gravado em `cliente_eventos` — fonte única é `flag_eventos`.
@@ -1566,6 +1571,33 @@ de variável (hover, selos).
   Todo cliente passa por aqui, inclusive o que só tem Migração: o
   `/api/ficha` responde 404 sem registro de cliente, então o caminho antigo
   em vanilla do `construirFichaVisaoGeral` não é mais alcançado.
+- **Ficha do cliente: cabeçalho e Histórico (`src/telas/ficha/`,
+  2026-12-21, item 7 etapa 1):** mesmo modelo da Visão Geral. O `ficha.js`
+  segue dono da barra de abas, das outras abas e das regras (flags,
+  migração, cancelamento); o React desenha.
+  - `Cabecalho.tsx`: título, IdCentral, engrenagem, `BotaoContato`, botão
+    Anotações (com contador), menus "⋯" e "Adicionar" e as tags (Cancelado,
+    Momento, Persona, Flag com Sinalizar/Escalar/Rebaixar/Encerrar,
+    Atrasado, Migração, `TagsRadar`). Props de `propsCabecalhoReact(data)`;
+    ponte `window.montarCabecalhoFicha(container, props|null)`
+    (`#ficha-cliente-cabecalho`, `key` = cliente; `null` limpa).
+  - `Historico.tsx`: Timeline (`Timeline.tsx`, caminho em SVG medido com
+    `ResizeObserver`) e Detalhado em chat (`Chat.tsx`), filtros no estilo
+    Excel (`FiltroExcel.tsx`). Ponte `window.montarHistoricoFicha(container,
+    props)`; o `mostrarFichaAba` cria `#ficha-historico-raiz` e liga a
+    classe `ficha-historico-detalhado-ativo` (CSS em `ficha.css`).
+  - `PainelAnotacoes.tsx`: painel lateral "Anotações" (Hoje/7 dias). Fecha
+    pelo evento `ficha:fechar-anotacoes` (shim `fecharPainelNotas`).
+  - `ModalAcontecimento.tsx`: "Novo acontecimento"/editar/transformar nota.
+    Ponte `window.abrirModalAcontecimento(cliente, evento, opcoes)` (o
+    shim `abrirModalFichaChatEvento` chama).
+  - `registros.ts`: store único (notas, eventos, histórico de tarefas,
+    Radar) do cliente aberto, com `useSyncExternalStore`. Expõe
+    `window.registrosFicha = { invalidar, mudaram }` para o JS antigo e
+    recarrega tarefas ao ouvir `tarefas:mudou`.
+  - As cores de tag/setor (`EVENTO_TAG_COR`, `IMPLANTACAO_SETOR_COR`)
+    estão copiadas do `implantacao.js` em `historicoDados.ts`; um teste
+    confere que as duas listas batem.
 - **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
   `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
   classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em
@@ -1846,11 +1878,12 @@ de variável (hover, selos).
     `recarregarListaClientesTelaAtual` do JS antigo chama depois de salvar
     o modal de cliente, e `window.guardarClientesFaseCache(lista)`, que
     preenche o `clientesFaseCache` do `implantacao.js`, usado pela Ficha.
-- **Pontes do Radar (2026-12-14):** `window.montarTagsRadar(container,
-  clienteId)` (cabeçalho da Ficha, `ficha.js`) e
-  `window.montarPainelRadar(container)` (Configurações → Integrações →
-  Radar, `config-integracoes.js`) e `window.abrirOcorrenciaRadar(clienteId,
-  ocorrenciaId, aoMudar)` (Histórico → Detalhado, `ficha-historico.js`).
+- **Pontes do Radar (2026-12-14):** `window.montarPainelRadar(container)`
+  (Configurações → Integrações → Radar, `config-integracoes.js`) e
+  `window.abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar)`
+  (Histórico → Detalhado, `telas/ficha/Chat.tsx`). A ponte
+  `window.montarTagsRadar` saiu em 21/12/2026: o cabeçalho React usa o
+  `TagsRadar` direto.
 - **Pontes React → antigo:** `window.irParaFicha(idcentral)` (clique na
   linha da Churn); `window.abrirClientesCrmFiltrados({ uf, estagio, csm, vendedor })`
   (`crm.js`; cliques do Dashboard CRM: abre CRM → Clientes filtrada; tudo
@@ -2056,9 +2089,9 @@ de variável (hover, selos).
 - **Botão de contato (React desde 2026-12-15):** componente único
   `frontend/src/telas/contatos/BotaoContato.tsx` (botão, modal "Registrar
   contato" no `Modal` padrão e popover "Últimos contatos"); regras puras em
-  `botaoContatoDados.ts`. As telas React usam direto; a Ficha (JS comum)
-  usa a ponte `window.montarBotaoContato(container, { clienteId, variante,
-  aoMudar })` (`BotaoContato.montar.tsx`, desmonta o container anterior).
+  `botaoContatoDados.ts`. As telas React usam direto, inclusive o
+  cabeçalho da Ficha (`telas/ficha/Cabecalho.tsx`, desde 21/12/2026; a ponte
+  `window.montarBotaoContato` saiu).
   Ao abrir, o modal busca `GET /api/clientes/<id>/contatos?limite=1` para
   saber `meu_contato_hoje`/`outros_hoje` (os itens da lista não trazem
   isso). Último canal usado: localStorage `contatoUltimoCanal:<usuario_id>`.

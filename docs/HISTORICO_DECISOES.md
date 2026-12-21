@@ -6,6 +6,36 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Ficha do cliente em React, uma aba por vez (2026-12-21)
+
+Item 7 do plano. Etapa 1: cabeçalho + Histórico, junto com o painel
+Anotações e o modal "Novo acontecimento".
+
+- **O JS antigo continua dono das regras; o React desenha.** Mesmo modelo
+  da Visão Geral: o `ficha.js` monta os props e as ações e chama as pontes
+  (`montarCabecalhoFicha`, `montarHistoricoFicha`,
+  `abrirModalAcontecimento`). As outras abas seguem em JS comum até a vez
+  delas.
+- **Shims com os nomes antigos** (`fichaRegistrosMudaram`,
+  `invalidarCacheFichaTimeline`, `abrirModalFichaChatEvento`,
+  `fecharPainelNotas`) ficam no `ficha.js` e repassam ao React. Assim as
+  abas ainda antigas (Projetos, Migração, Churn) não precisaram mudar. Saem
+  quando o último chamador migrar.
+- **Um store só para notas e acontecimentos** (`registros.ts`). Painel,
+  contador do botão, Timeline e Detalhado leem dele; salvar ou excluir
+  atualiza tudo sem redesenhar a aba inteira, como fazia o
+  `fichaRegistrosMudaram` antigo.
+- **Cores duplicadas de propósito.** `EVENTO_TAG_COR` e
+  `IMPLANTACAO_SETOR_COR` continuam no `implantacao.js` (outras telas
+  antigas usam) e foram copiadas para `historicoDados.ts`. Um teste falha
+  se as duas divergirem. A cópia do JS sai quando a Implantação da Ficha
+  migrar.
+- **Pontes que ficaram sem uso foram apagadas:** `window.montarBotaoContato`
+  e `window.montarTagsRadar` (o cabeçalho React usa os componentes direto).
+- Textos, confirmações e estados vazios são os mesmos de antes; os
+  `flag-lista.html` e `.ficha-historico-*` do CSS continuam (Visão Geral e
+  Projetos usam).
+
 ## Ferramentas e conversores antecipados (2026-12-21)
 
 O plano dizia que ferramentas e conversores só migrariam quando

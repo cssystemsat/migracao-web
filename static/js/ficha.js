@@ -58,26 +58,9 @@ async function carregarChamadosFicha(clienteId) {
   // Só redesenha se a pessoa ainda estiver numa aba que mostra chamados —
   // evita re-render brusco se ela já foi pra Implantação/Marcos/Migração.
   // "timeline"/"detalhado" também dependem (chamados concluídos entram
-  // misturados nos acontecimentos, ver construirEventosSinteticosChamados).
+  // misturados nos acontecimentos, ver sinteticosChamados em frontend/src/telas/ficha/historicoDados.ts).
   const AREAS_HISTORICO_COM_CHAMADOS = ["suporte", "timeline", "detalhado"];
   if (fichaChamadosClienteId === clienteId) atualizarFichaAposSegundoPlano("chamados", AREAS_HISTORICO_COM_CHAMADOS);
-}
-
-// Chamados CONCLUÍDOS já carregados pra esse cliente, ou [] se ainda não
-// chegaram/falharam — usado por quem mistura chamados nos acontecimentos
-// (Timeline, Detalhado). "Chamados abertos" (Visão Geral) é tratado à parte,
-// direto por fichaChamadosAtual (ver construirFichaChamadosAbertosCard).
-function fichaChamadosConcluidosAtuais(clienteId) {
-  if (fichaChamadosClienteId !== clienteId || !fichaChamadosAtual || fichaChamadosAtual === "erro") return [];
-  return fichaChamadosAtual.concluidos || [];
-}
-
-// A Timeline ("Caminho do cliente") só recebe chamados "Geral" — "Atendimento
-// Chat" é registro automático de conversa, não um acontecimento no sentido
-// de marco/caminho do cliente; esses só entram no Detalhado (ver
-// CHAMADO_CATEGORIA_GERAL/CHAMADO_CATEGORIA_ATENDIMENTO_CHAT).
-function fichaChamadosConcluidosGeralAtuais(clienteId) {
-  return fichaChamadosConcluidosAtuais(clienteId).filter((c) => c.category === CHAMADO_CATEGORIA_GERAL);
 }
 
 // Avaliações de NPS (Wootric), buscadas pelo IdCentral — mesmo padrão de
@@ -102,299 +85,173 @@ async function carregarWootricFicha(clienteId) {
     fichaWootricAtual = "erro";
   }
   // "timeline"/"detalhado" também dependem (avaliações entram misturadas
-  // nos acontecimentos, ver construirEventosSinteticosWootric).
+  // nos acontecimentos, ver sinteticosWootric em frontend/src/telas/ficha/historicoDados.ts).
   const AREAS_HISTORICO_COM_WOOTRIC = ["timeline", "detalhado", "nps"];
   if (fichaWootricClienteId === clienteId) atualizarFichaAposSegundoPlano("wootric", AREAS_HISTORICO_COM_WOOTRIC);
 }
 
-// Avaliações de NPS já carregadas pra esse cliente, ou [] se ainda não
-// chegaram/falharam — usado por quem mistura avaliações nos acontecimentos
-// (Timeline, Detalhado), mesmo racional de fichaChamadosConcluidosAtuais.
-function fichaWootricAtuaisValidas(clienteId) {
-  if (fichaWootricClienteId !== clienteId || !fichaWootricAtual || fichaWootricAtual === "erro") return [];
-  return fichaWootricAtual;
+// --- Cabeçalho da Ficha em React (frontend/src/telas/ficha/Cabecalho.tsx) ---
+// O JS continua dono das regras de marco/atraso e das ações que abrem telas
+// antigas (configuração, migração, projeto, churn); o React desenha.
+function montarCabecalhoFichaReact(data) {
+  const container = el("ficha-cliente-cabecalho");
+  const props = data ? propsCabecalhoReact(data) : null;
+  quandoIlhasReactProntas(() => window.montarCabecalhoFicha(container, props));
 }
 
-// Chips de diagnóstico (Momento/Persona/Flag/Atrasado) — ficam no
-// cabeçalho (persistente entre as sub-abas da Ficha, igual ao mockup), não
-// só na Visão Geral. Todas são da jornada de Implantação — não fazem
-// sentido pra um cliente que só tem Migração. "Marco atual" não vira tag
-// aqui: o card de Progresso já mostra isso com muito mais clareza (stepper).
-// "Implantado" também não — virou o card de Status na aba Implantação
-// (construirInfoItemStatusImplantacao), não é mais badge/tag em lugar nenhum.
-function construirFichaTagsResumo(implantacao) {
-  if (!implantacao) return null;
-  // Momento/Persona/Atraso são da jornada de Implantação; a flag (ou o
-  // "Sinalizar") vale pra qualquer cliente cadastrado.
+function propsCabecalhoReact(data) {
+  const { implantacao, migracao } = data;
   const usaMarcos = clienteUsaMarcos(implantacao);
-  const tags = document.createElement("div");
-  tags.className = "ficha-tags-resumo";
-  // Cancelado vem primeiro: é o estado que mais importa sobre o cliente.
-  const churnCabecalho = construirFichaChurnCabecalho(implantacao);
-  if (churnCabecalho) tags.appendChild(churnCabecalho);
-  if (usaMarcos && implantacao.momento) {
-    const classeMomento = FICHA_MOMENTOS_CRITICOS.includes(implantacao.momento) ? "tag-momento-critico" : "tag-momento";
-    const tagMomento = criarTagResumo(implantacao.momento, classeMomento);
-    tagMomento.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>');
-    tags.appendChild(tagMomento);
-  }
-  if (usaMarcos && implantacao.persona) {
-    const tagPersona = criarTagResumo(implantacao.persona, "tag-persona");
-    tagPersona.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"></path></svg>');
-    tags.appendChild(tagPersona);
-  }
-  const flagCabecalho = construirFichaFlagCabecalho(implantacao);
-  if (flagCabecalho) tags.appendChild(flagCabecalho);
-  if (usaMarcos && implantacaoAtrasada(implantacao)) {
-    const diasAtraso = diasAtrasoImplantacao(implantacao);
-    const tagAtraso = criarTagResumo(
-      diasAtraso !== null ? `Atrasado há ${diasAtraso} dia${diasAtraso === 1 ? "" : "s"}` : "Atrasado",
-      "tag-atrasado-solido",
-    );
-    tagAtraso.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path><path d="M9 3h6"></path></svg>');
-    tags.appendChild(tagAtraso);
-  }
-  return tags.children.length ? tags : null;
-}
-
-// Botão "Nova Tarefa" do cabeçalho da Ficha (aparece em todas as abas) virou
-// um dropdown: mesma cor/posição de sempre, com seta pra baixo, abrindo duas
-// opções — Nova tarefa (modal de tarefa) e Registrar evento (abre a mesma
-// Linha do tempo de Implantação usada em abrirTimelineImplantacao, pra não
-// duplicar a lógica de acontecimentos por setor).
-// Liga um botão a um menu suspenso do cabeçalho da Ficha: clique abre/fecha,
-// clique fora fecha. O listener do documento se desliga sozinho quando o
-// cabeçalho é redesenhado (wrap saiu da página).
-function ligarMenuCabecalhoFicha(wrap, btn, menu) {
-  btn.setAttribute("aria-haspopup", "menu");
-  btn.setAttribute("aria-expanded", "false");
-  const definirAberto = (aberto) => {
-    menu.classList.toggle("hidden", !aberto);
-    btn.setAttribute("aria-expanded", String(aberto));
-  };
-  btn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    definirAberto(menu.classList.contains("hidden"));
-  });
-  const aoClicarFora = (e) => {
-    if (!wrap.isConnected) { document.removeEventListener("click", aoClicarFora); return; }
-    if (!menu.classList.contains("hidden") && !wrap.contains(e.target)) definirAberto(false);
-  };
-  document.addEventListener("click", aoClicarFora);
-  return () => definirAberto(false);
-}
-
-function criarItemMenuCabecalhoFicha(rotulo, aoClicar, classeExtra = "") {
-  const item = document.createElement("button");
-  item.type = "button";
-  item.className = `app-menu-item ${classeExtra}`.trim();
-  item.setAttribute("role", "menuitem");
-  item.textContent = rotulo;
-  item.addEventListener("click", aoClicar);
-  return item;
-}
-
-// "Adicionar" do cabeçalho da Ficha — o lugar de CRIAR coisas pro cliente
-// (2026-12-04). Itens que ainda não funcionam (Novo projeto) não aparecem.
-function construirFichaNovaTarefaDropdown(implantacao, migracaoAtiva) {
-  const wrap = document.createElement("div");
-  wrap.className = "ficha-header-nova-tarefa-wrap";
-
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "btn-primary ficha-header-nova-tarefa";
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg><span>Adicionar</span><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="ficha-header-nova-tarefa-seta"><path d="M6 9l6 6 6-6"></path></svg>';
-
-  const menu = document.createElement("div");
-  menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";
-  menu.setAttribute("role", "menu");
-  const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
-
-  menu.appendChild(criarItemMenuCabecalhoFicha("Nova tarefa", () => {
-    fechar();
-    window.abrirModalTarefa({
-      clienteId: implantacao.id,
-      clienteNome: implantacao.cliente || "",
-      aoSalvar: () => mostrarFichaAba(fichaAbaAtual),
-    });
-  }));
-
-  // Mesma janela "Novo acontecimento" do Histórico (antes este item abria a
-  // janela antiga da linha do tempo de Implantação — unificado em 2026-12-04).
-  menu.appendChild(criarItemMenuCabecalhoFicha("Adicionar acontecimento", () => {
-    fechar();
-    abrirModalFichaChatEvento(implantacao);
-  }));
-
-  // Só uma migração ativa por cliente — com uma em andamento, o item some.
-  // Mesmo fluxo do botão "Iniciar migração" da aba Migração.
-  if (!migracaoAtiva) {
-    menu.appendChild(criarItemMenuCabecalhoFicha("Iniciar migração", async () => {
-      fechar();
-      if (!confirm(`Iniciar uma nova migração para "${implantacao.cliente}"?`)) return;
-      try {
-        await iniciarMigracaoParaCliente(implantacao.id);
-        await recarregarFichaNaMigracao(implantacao.idcentral, "ativa");
-      } catch (err) {
-        alert(`Erro ao iniciar migração: ${String(err.message || err)}`);
-      }
-    }));
-  }
-
-  // Projetos: vários ativos ao mesmo tempo — sempre disponível.
-  menu.appendChild(criarItemMenuCabecalhoFicha("Novo projeto", () => {
-    fechar();
-    abrirModalNovoProjeto(implantacao);
-  }));
-
-  wrap.appendChild(btn);
-  wrap.appendChild(menu);
-  return wrap;
-}
-
-// O "+ Tarefa" do cabeçalho saiu em 2026-12-15 (pedido da usuária): repetia
-// o "Adicionar > Nova tarefa", que continua abrindo o modal completo.
-
-// "⋯" (mais ações) do cabeçalho da Ficha, ao lado do lápis (2026-12-04).
-// Ações de uso comum; "Registrar cancelamento" é o último item (vermelho,
-// depois de um divisor), só pra quem opera e só pra cliente ativo — o
-// cancelado usa a tag "Cancelado em …" (2026-12-05).
-function construirFichaMaisAcoes(idcentral, implantacao) {
-  const wrap = document.createElement("div");
-  wrap.className = "ficha-header-nova-tarefa-wrap";
-
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "btn-engrenagem-pagina ficha-engrenagem";
-  btn.title = "Mais ações";
-  btn.setAttribute("aria-label", btn.title);
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>';
-
-  const menu = document.createElement("div");
-  menu.className = "app-menu-dropdown ficha-header-nova-tarefa-menu hidden";
-  menu.setAttribute("role", "menu");
-  const fechar = ligarMenuCabecalhoFicha(wrap, btn, menu);
-
-  // Confirma no próprio item ("Copiado") e fecha o menu logo depois.
-  const itemCopiar = (rotulo, obterTexto) => {
-    const item = criarItemMenuCabecalhoFicha(rotulo, async () => {
-      try {
-        await navigator.clipboard.writeText(obterTexto());
-        item.textContent = "Copiado";
-        setTimeout(() => { fechar(); item.textContent = rotulo; }, 700);
-      } catch (err) {
-        fechar();
-        alert(`Não foi possível copiar: ${String(err.message || err)}`);
-      }
-    });
-    return item;
-  };
-  menu.appendChild(itemCopiar("Copiar link da ficha", () => window.location.href));
-  menu.appendChild(itemCopiar("Copiar IdCentral", () => String(idcentral)));
-  if (implantacao && implantacao.id && !implantacao.churn && podeOperarFicha()) {
-    menu.appendChild(criarItemMenuCabecalhoFicha("Registrar cancelamento", () => {
-      fechar();
+  const atrasado = !!implantacao && usaMarcos && implantacaoAtrasada(implantacao);
+  return {
+    implantacao: implantacao || null,
+    migracao: migracao || null,
+    usaMarcos,
+    atrasado,
+    diasAtraso: atrasado ? diasAtrasoImplantacao(implantacao) : null,
+    momentoCritico: !!implantacao && FICHA_MOMENTOS_CRITICOS.includes(implantacao.momento),
+    cancelado: clienteCancelado(implantacao),
+    painelNotas: painelNotasHabilitado(),
+    acoes: {
+      abrirConfig: () => abrirConfigFicha(implantacao, migracao),
+      irParaAba: (aba) => {
+        if (fichaAbaAtual === aba || !podeSairDaAbaFicha()) return;
+        mostrarFichaAba(aba);
+      },
+      iniciarMigracao: async () => {
+        if (!confirm(`Iniciar uma nova migração para "${implantacao.cliente}"?`)) return;
+        try {
+          await iniciarMigracaoParaCliente(implantacao.id);
+          await recarregarFichaNaMigracao(implantacao.idcentral, "ativa");
+        } catch (err) {
+          alert(`Erro ao iniciar migração: ${String(err.message || err)}`);
+        }
+      },
+      novoProjeto: () => abrirModalNovoProjeto(implantacao),
       // Sem repassar o churn salvo: o 1º parâmetro de fichaRecarregarAposChurn é a aba.
-      abrirFormularioChurn(implantacao.id, { aoSalvar: () => fichaRecarregarAposChurn() });
-    }, "app-menu-perigo"));
-  }
-
-  wrap.appendChild(btn);
-  wrap.appendChild(menu);
-  return wrap;
+      registrarCancelamento: () => abrirFormularioChurn(implantacao.id, { aoSalvar: () => fichaRecarregarAposChurn() }),
+      flagsMudaram: () => fichaFlagsAtualizar(),
+      tarefaSalva: () => mostrarFichaAba(fichaAbaAtual),
+    },
+  };
 }
 
-function construirFichaHeader(implantacao, migracao, comEngrenagem) {
-  const header = document.createElement("div");
-  header.className = "ficha-header";
+// --- Flag na Ficha (fase 4, 2026-12-05) ---
+// As ocorrências vêm junto com /api/ficha (implantacao.flags, mais recente
+// primeiro). A tag do cabeçalho é React; aqui ficam o que a Visão Geral e
+// as Informações usam e o fichaFlagsAtualizar, que rebusca só as flags e
+// redesenha cabeçalho + aba aberta.
+const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-  // Topo: título + IdCentral alinhados com os botões de edição/adicionar,
-  // tudo na mesma linha (quebra só se não couber). As tags/badges vão numa
-  // linha própria, abaixo, ocupando a largura toda do cabeçalho.
-  const topo = document.createElement("div");
-  topo.className = "ficha-header-topo";
-
-  // Nome + IdCentral na mesma linha.
-  const linhaTitulo = document.createElement("div");
-  linhaTitulo.className = "ficha-header-titulo";
-  const titulo = document.createElement("h2");
-  titulo.textContent = (implantacao && implantacao.cliente) || (migracao && migracao.nome) || "Cliente";
-  linhaTitulo.appendChild(titulo);
-  const idcentral = (implantacao && implantacao.idcentral) || (migracao && migracao.idcentral);
-  if (idcentral) {
-    const badgeId = document.createElement("span");
-    badgeId.className = "ficha-header-idcentral";
-    badgeId.textContent = `IdCentral: ${idcentral}`;
-    linhaTitulo.appendChild(badgeId);
-  }
-  topo.appendChild(linhaTitulo);
-
-  if (comEngrenagem) {
-    const acoes = document.createElement("div");
-    acoes.className = "ficha-header-acoes";
-    acoes.appendChild(construirFichaEngrenagem(implantacao, migracao));
-    // Botão de contato ativo (só cliente ativo): componente React
-    // (frontend/src/telas/contatos/BotaoContato.tsx) montado pela ponte.
-    if (implantacao && implantacao.id && !clienteCancelado(implantacao)) {
-      const vagaContato = document.createElement("span");
-      vagaContato.className = "ficha-header-contato";
-      acoes.appendChild(vagaContato);
-      quandoIlhasReactProntas(() => window.montarBotaoContato?.(vagaContato, {
-        clienteId: implantacao.id,
-        variante: "completo",
-        // Contato com comentário entra como nota no Detalhado/painel.
-        aoMudar: () => obterFichaComentarios(implantacao.id, true)
-          .then(() => fichaNotasMudaram(implantacao.id)).catch(() => {}),
-      }));
-    }
-    if (implantacao && painelNotasHabilitado()) acoes.appendChild(construirBotaoNotasCabecalho(implantacao));
-    if (idcentral) acoes.appendChild(construirFichaMaisAcoes(idcentral, implantacao));
-    // "Adicionar" cria coisas — não aparece pro perfil Visualização.
-    if (implantacao && podeOperarFicha()) {
-      acoes.appendChild(construirFichaNovaTarefaDropdown(implantacao, migracao));
-    }
-    topo.appendChild(acoes);
-  }
-  header.appendChild(topo);
-
-  // Tags/badges (Migração, Momento, Persona, Flag, Atraso) ficam todas numa
-  // linha só, abaixo da linha título+botões.
-  const linhaBadges = document.createElement("div");
-  linhaBadges.className = "ficha-header-badges";
-  if (migracao) {
-    const badge = document.createElement("span");
-    badge.className = "badge-tipo com-migracao";
-    badge.textContent = "Migração";
-    linhaBadges.appendChild(badge);
-  }
-  const tags = construirFichaTagsResumo(implantacao);
-  if (tags) linhaBadges.appendChild(tags);
-  // Tags do Radar (Treinamento): ilha React (telas/radar/TagsRadar.tsx).
-  // Sem tag, o span fica vazio e a linha some pelo CSS (ficha.css).
-  const tagsRadar = document.createElement("span");
-  tagsRadar.className = "ficha-tags-resumo ficha-tags-radar";
-  quandoIlhasReactProntas(() => window.montarTagsRadar?.(tagsRadar, implantacao.id));
-  linhaBadges.appendChild(tagsRadar);
-  header.appendChild(linhaBadges);
-
-  return header;
+function fichaFlagAberta(implantacao) {
+  return ((implantacao && implantacao.flags) || []).find((f) => f.aberta) || null;
 }
 
-// Engrenagem de edição da Ficha — aparece em todas as abas (Visão Geral,
-// Implantação, Marcos, Migração). Clica e já abre
-// direto a janela de configuração (abrirConfigFicha) — se o cliente só tem
-// Implantação ou só Migração, ela mesma decide qual modal mostrar.
-function construirFichaEngrenagem(implantacao, migracao) {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "btn-engrenagem-pagina ficha-engrenagem";
-  btn.title = "Editar dados do cliente";
-  // Lápis em vez da engrenagem padrão — só aqui, no cabeçalho da Ficha (o
-  // ícone de engrenagem compartilhado continua igual no resto do app).
-  btn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"></path></svg>';
-  btn.setAttribute("aria-label", btn.title);
-  btn.addEventListener("click", () => abrirConfigFicha(implantacao, migracao));
-  return btn;
+function fichaFlagTextoResumo(implantacao) {
+  const f = fichaFlagAberta(implantacao);
+  return f ? `${f.flag} · ${flagDiasTexto(f)}` : "Sem flag";
+}
+
+async function fichaFlagsAtualizar() {
+  const atual = fichaClienteAtual;
+  if (!atual || !atual.implantacao) return;
+  try {
+    const { flags } = await flagApi(`/api/clientes/${atual.implantacao.id}/flags`);
+    if (fichaClienteAtual !== atual) return; // trocou de cliente nesse meio tempo
+    atual.implantacao.flags = flags;
+    const aberta = flags.find((f) => f.aberta);
+    atual.implantacao.flag = aberta ? aberta.flag : "";
+    fichaClienteCache.delete(atual.idcentral);
+    montarCabecalhoFichaReact(atual);
+    if (fichaAbaAtual === "geral" || fichaAbaAtual === "historico") mostrarFichaAba(fichaAbaAtual, { semHistorico: true });
+  } catch (e) {
+    // Silencioso: a ação em si já deu certo; o F5 mostra o estado novo.
+  }
+}
+
+function fichaAbrirTratativa(f) {
+  abrirOcorrenciaFlag(f.id, { aoMudar: fichaFlagsAtualizar });
+}
+
+function flagMesAno(iso) {
+  const d = new Date(iso);
+  return `${MESES_CURTOS[d.getMonth()]}/${d.getFullYear()}`;
+}
+
+// Várias ocorrências -> lista primeiro, depois o detalhe; uma só -> direto.
+function abrirListaFlagsFicha(implantacao) {
+  const flags = (implantacao && implantacao.flags) || [];
+  if (flags.length === 1) return fichaAbrirTratativa(flags[0]);
+  el("flag-lista-titulo").textContent = `Flags · ${implantacao.cliente}`;
+  const lista = el("flag-lista");
+  lista.innerHTML = "";
+  flags.forEach((f) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "flag-lista-item";
+    const info = document.createElement("span");
+    info.className = "flag-lista-info";
+    const periodo = f.aberta
+      ? `Aberta desde ${f.data_aproximada ? "~" : ""}${flagDataBR(f.aberta_em)} · ${flagDiasTexto(f)}`
+      : `${f.data_aproximada ? "~" : ""}${flagDataBR(f.aberta_em)} → ${flagDataBR(f.encerrada_em)} · ${flagDiasTexto(f)}`;
+    const estado = f.aberta ? (FLAGS_STATUS_ROTULO[f.status] || f.status) : (FLAGS_DESFECHO_ROTULO[f.desfecho] || f.desfecho);
+    info.innerHTML = "<strong></strong><small></small>";
+    info.firstChild.textContent = f.problema;
+    info.lastChild.textContent = `${periodo} · ${estado}`;
+    b.append(flagBadge(f.nivel), info);
+    b.addEventListener("click", () => {
+      el("overlay-flag-lista").classList.add("hidden");
+      fichaAbrirTratativa(f);
+    });
+    li.appendChild(b);
+    lista.appendChild(li);
+  });
+  el("overlay-flag-lista").classList.remove("hidden");
+}
+
+el("flag-lista-fechar").addEventListener("click", () => el("overlay-flag-lista").classList.add("hidden"));
+el("overlay-flag-lista").addEventListener("keydown", (e) => { if (e.key === "Escape") el("overlay-flag-lista").classList.add("hidden"); });
+
+function podeOperarFicha() {
+  return document.body.dataset.usuarioPerfil !== "visualizacao";
+}
+
+// Painel de Anotações (React, no cabeçalho). Desligável em produção:
+// NOTAS_PAINEL_ATIVO=0 (app.py) esconde o botão.
+function painelNotasHabilitado() {
+  return document.body.dataset.painelNotas === "1";
+}
+
+// --- Pontes para o Histórico em React (frontend/src/telas/ficha/) ---
+// Mesmos nomes de antes, chamados pela Linha do tempo da Implantação, pelos
+// Projetos, pelo App Personalizado e pelo roteador.
+function invalidarCacheFichaTimeline(clienteId) {
+  window.registrosFicha?.invalidar(clienteId);
+}
+function fichaRegistrosMudaram(clienteId, opcoes) {
+  return window.registrosFicha?.mudaram(clienteId, opcoes);
+}
+function abrirModalFichaChatEvento(cliente, evento = null, opcoes = {}) {
+  quandoIlhasReactProntas(() => window.abrirModalAcontecimento(cliente, evento, opcoes));
+}
+function fecharPainelNotas() {
+  window.dispatchEvent(new Event("ficha:fechar-anotacoes"));
+}
+
+// Aba Histórico (Timeline e Detalhado) em React. Chamados e NPS vão juntos
+// (carregados aqui em segundo plano); só os deste cliente.
+function montarHistoricoFichaReact(container) {
+  const { implantacao, migracoes } = fichaClienteAtual;
+  const deste = (id) => !!implantacao && id === implantacao.id;
+  const props = {
+    implantacao: implantacao || null,
+    migracoes: migracoes || [],
+    chamados: deste(fichaChamadosClienteId) ? fichaChamadosAtual : null,
+    chamadosErro: deste(fichaChamadosClienteId) ? fichaChamadosErro : null,
+    wootric: deste(fichaWootricClienteId) ? fichaWootricAtual : null,
+  };
+  quandoIlhasReactProntas(() => window.montarHistoricoFicha(container, props));
 }
 
 // Contexto ativo quando a janela de configuração foi aberta pela engrenagem
@@ -546,20 +403,6 @@ function criarInfoItemStatusImplantacao(implantacao) {
     item.appendChild(sub);
   }
   return item;
-}
-
-function classeFlagTag(flag) {
-  if (flag === "Yellow Flag") return "tag-flag-yellow";
-  if (flag === "Red Flag") return "tag-flag-red";
-  if (flag === "Black Flag") return "tag-flag-black";
-  return "tag-momento";
-}
-
-function criarTagResumo(texto, classeExtra) {
-  const tag = document.createElement("span");
-  tag.className = `tag-resumo ${classeExtra || ""}`;
-  tag.textContent = texto;
-  return tag;
 }
 
 // Número do decisor é texto livre (ex.: "(21) 99999-8888") — só extrai os
@@ -2464,9 +2307,9 @@ function atualizarFichaAposSegundoPlano(tipo, areasHistorico) {
     if (slot && fichaClienteAtual) preencherSlotFicha(slot, tipo, fichaClienteAtual.implantacao);
     return;
   }
-  if (fichaAbaAtual === "historico" && areasHistorico.includes(fichaHistoricoVisao)) {
-    mostrarFichaAba(fichaAbaAtual);
-  }
+  // Histórico (React): só repassa os dados novos, sem redesenhar a aba.
+  const historico = el("ficha-historico-raiz");
+  if (fichaAbaAtual === "historico" && historico && fichaClienteAtual) montarHistoricoFichaReact(historico);
 }
 
 function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialConfigurada, credencialLogin, subAba = "geral", documentos, migracoes) {
@@ -2498,16 +2341,11 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
   // Essenciais (grade cheia) → Progresso (stepper, cheio) → duas colunas
   // [Tarefas/NPS/Chamados | Dados cadastrais/Operacional]. As tags de
   // diagnóstico (Momento/Flag/Atrasado) agora moraram pro cabeçalho
-  // (construirFichaTagsResumo), persistente entre as sub-abas.
+  // (telas/ficha/Cabecalho.tsx), persistente entre as sub-abas.
 
   // Atenção/Pendências — concentra tudo que precisa de ação num só lugar, em
   // vez de espalhado pela tela. Sem nenhuma pendência, o card nem aparece.
   // Card "Atenção" removido da Visão Geral a pedido da usuária (2026-12-01).
-
-  // Painel de flags (fase 4): aberta -> card na cor do nível; só histórico
-  // -> linha discreta; nunca teve -> nada.
-  const painelFlags = construirFichaFlagsPainel(implantacao);
-  if (painelFlags) wrap.appendChild(painelFlags);
 
   if (implantacao) {
     wrap.appendChild(construirFichaContatosSecao(implantacao));
@@ -2649,7 +2487,8 @@ function propsVisaoGeralReact() {
   };
 }
 
-// Mesmas regras de construirFichaFlagsPainel (ficha-historico.js).
+// Painel de flags da Visão Geral (React): aberta -> card na cor do nível;
+// só histórico -> linha discreta; nunca teve -> nada.
 function flagVisaoGeralVM(implantacao) {
   const flags = implantacao.flags || [];
   if (!flags.length) return null;
@@ -2845,10 +2684,8 @@ function mostrarFichaAba(aba, opcoes = {}) {
   // Timeline é um board de colunas, com scroll próprio, não entra aqui.
   // Ver regras em "Aba Detalhado (Histórico)" em static/css/ficha-historico.css.
   el("tela-ficha-cliente").classList.toggle("ficha-na-aba-historico", aba === "historico");
-  el("tela-ficha-cliente").classList.toggle(
-    "ficha-historico-detalhado-ativo",
-    aba === "historico" && fichaHistoricoVisao !== "timeline",
-  );
+  // No Detalhado quem liga essa classe é o próprio Histórico (React).
+  if (aba !== "historico") el("tela-ficha-cliente").classList.remove("ficha-historico-detalhado-ativo");
   if (!fichaClienteAtual) return;
   const { idcentral, implantacao, migracao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
   // Visão geral e Informações usam a mesma função (eram sub-abas dela).
@@ -2859,7 +2696,13 @@ function mostrarFichaAba(aba, opcoes = {}) {
   if (aba === "migracao") corpo.appendChild(construirFichaMigracao(implantacao, migracao, migracoes));
   if (aba === "projetos") corpo.appendChild(construirFichaProjetos(implantacao, fichaClienteAtual.projetos));
   if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));
-  if (aba === "historico") corpo.appendChild(construirFichaHistorico(implantacao, migracao));
+  if (aba === "historico") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-historico-raiz";
+    raiz.className = "ficha-historico-raiz";
+    corpo.appendChild(raiz);
+    montarHistoricoFichaReact(raiz);
+  }
   if (aba === "acoes") corpo.appendChild(construirFichaAcoes(implantacao));
 }
 
@@ -3083,8 +2926,7 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
   const carregamentoToken = ++fichaClienteCarregamentoToken;
   if (String(fichaClienteAtual?.idcentral ?? "") !== String(idcentral)) fecharPainelNotas();
   fichaClienteAtual = null;
-  const cabecalho = el("ficha-cliente-cabecalho");
-  cabecalho.innerHTML = "";
+  montarCabecalhoFichaReact(null);
   const corpo = el("ficha-cliente-corpo");
   corpo.innerHTML = '<p class="placeholder">Carregando...</p>';
   // Lateral certa desde o 1º quadro (antes de /api/ficha responder): abas
@@ -3111,11 +2953,8 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     fichaClienteCache.set(idcentral, data);
     const nome = (data.implantacao && data.implantacao.cliente) || (data.migracao && data.migracao.nome) || idcentral;
     topbarTitulo.textContent = `${nome} (#${idcentral})`;
-    // Nome do cliente + engrenagem fica fora do conteúdo que troca a cada aba
-    // (não é mais reconstruído em toda mostrarFichaAba) — menos repetição,
-    // menos espaço de título ocupado em cada aba.
-    cabecalho.innerHTML = "";
-    cabecalho.appendChild(construirFichaHeader(data.implantacao, data.migracao, true));
+    // Cabeçalho (React) fica fora do conteúdo que troca a cada aba.
+    montarCabecalhoFichaReact(data);
     const abasDoCliente = aplicarVisibilidadeAbasFicha(data);
     const rotaAtual = resolverCaminho(window.location.pathname);
     const abaPedida = rotaAtual.tela === "ficha" && rotaAtual.idcentral === String(idcentral)
