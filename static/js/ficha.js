@@ -2589,6 +2589,23 @@ function montarImplantacaoFichaReact(container) {
   quandoIlhasReactProntas(() => window.montarImplantacaoFicha(container, props));
 }
 
+// Aba Onboarding (checklist dos marcos; React desde 2026-12-21,
+// telas/ficha/onboarding/). Salvar recarrega a Ficha e volta para a aba, no
+// mesmo marco.
+function montarOnboardingFichaReact(container) {
+  const implantacao = fichaClienteAtual?.implantacao || null;
+  const props = {
+    implantacao,
+    cancelado: clienteCancelado(implantacao),
+    acoes: { recarregar: () => carregarFichaCliente(implantacao.idcentral, "marcos") },
+  };
+  quandoIlhasReactProntas(() => window.montarOnboardingFicha(container, props));
+}
+
+function confirmarDescartarMarcos() {
+  return window.marcosFicha ? window.marcosFicha.podeSair() : true;
+}
+
 // Shims com os nomes antigos: sair da aba (podeSairDaAbaFicha) e
 // Configurações → Templates, que avisa quando um template muda.
 function confirmarDescartarObjetivosImplantacao() {
@@ -2662,7 +2679,12 @@ function mostrarFichaAba(aba, opcoes = {}) {
     corpo.appendChild(raiz);
     montarImplantacaoFichaReact(raiz);
   }
-  if (aba === "marcos") corpo.appendChild(construirFichaMarcos(implantacao, migracao));
+  if (aba === "marcos") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-onboarding-raiz";
+    corpo.appendChild(raiz);
+    montarOnboardingFichaReact(raiz);
+  }
   if (aba === "migracao") corpo.appendChild(construirFichaMigracao(implantacao, migracao, migracoes));
   if (aba === "projetos") corpo.appendChild(construirFichaProjetos(implantacao, fichaClienteAtual.projetos));
   if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));

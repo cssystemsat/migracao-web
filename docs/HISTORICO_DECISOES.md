@@ -52,6 +52,15 @@ alteração pendente. Mudanças pequenas:
 - O modal "Adicionar objetivo" abre sempre limpo (antes o título digitado
   e não enviado ficava para a próxima vez).
 
+Etapa 3: aba Onboarding (checklist dos marcos). Regras mantidas: rascunho
+salvo só no "Salvar marcos", conclusão automática com todos os itens ou
+manual, itens extras só do cliente, cliente cancelado sem prazo/atraso,
+conversão do progresso antigo em conclusão manual, confirmação ao sair com
+rascunho alterado, recarregar a Ficha depois de salvar voltando ao mesmo
+marco. Mudança pequena: **a data de finalização do item usa a data local**
+(antes UTC, mesmo caso dos objetivos na etapa 2). A aba **Ongoing** ficou
+de fora: está sempre oculta e não tem conteúdo.
+
 ## Ferramentas e conversores antecipados (2026-12-21)
 
 O plano dizia que ferramentas e conversores só migrariam quando

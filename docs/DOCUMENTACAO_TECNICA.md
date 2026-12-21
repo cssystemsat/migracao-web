@@ -789,8 +789,9 @@ aplicação.
     inicial. Os dashboards de Implantação e Onboarding são React desde
     21/12/2026 (ver "Telas React"). O Dashboard CRM é React.
   - `static/js/implantacao.js` — o que a Ficha e outras telas ainda usam:
-    modal do cliente (cadastro, UF/município), Marcos da Implantação
-    (checklist com prazo/atrasado), regras de atraso/parado usadas pela
+    modal do cliente (cadastro, UF/município), regras dos marcos
+    (`IMPLANTACAO_MARCOS*`, `nomeCompletoMarco`, `marcoAtrasado`; o
+    checklist da aba Onboarding da Ficha é React desde 21/12/2026), regras de atraso/parado usadas pela
     Ficha (`clienteAtrasadoNoMarco`, `motivoAtrasoAtual`, `clienteParado`),
     importação de clientes por planilha, linha do tempo e a lista de
     clientes por fase (Ongoing). O Controle de Marcos (kanban e lista) é
@@ -1620,6 +1621,26 @@ de variável (hover, selos).
     `limparCacheObjetivosTemplates` do `ficha.js`.
   - Saíram `templates/modais/objetivo-adicionar.html` e o estado dos
     objetivos do `implantacao.js`.
+- **Ficha do cliente: aba Onboarding (`src/telas/ficha/onboarding/`,
+  2026-12-21, item 7 etapa 3):** checklist dos 5 marcos. Ponte
+  `window.montarOnboardingFicha(container, props)` (`#ficha-onboarding-raiz`);
+  props de `montarOnboardingFichaReact` no `ficha.js`: `implantacao`,
+  `cancelado` (pelo `clienteCancelado` do `nucleo.js`) e
+  `acoes.recarregar` (`carregarFichaCliente(idcentral, "marcos")`, chamado
+  depois de salvar).
+  - `marcosFicha.ts`: regras puras (rascunho inicial com a mesma conversão
+    do backend para clientes antigos, progresso, conclusão, prazos) e o
+    store do rascunho. Reinicia a cada montagem da aba, mantendo o marco
+    aberto se for o mesmo cliente. Usa `regrasMarcos()` e `marcoAtrasado`
+    de `telas/implantacao/marcos.ts` e o checklist padrão de
+    `window.CHECKLIST_MARCOS_PADRAO`.
+  - `AbaOnboarding.tsx`: lista dos marcos e painel do marco (mesmas
+    classes de `implantacao.css`). "Salvar marcos" faz `PUT
+    .../marcos`, invalida os eventos do Histórico e recarrega a Ficha.
+  - `window.marcosFicha = { podeSair }`, usada pelo shim
+    `confirmarDescartarMarcos` do `ficha.js`.
+  - Saiu `templates/telas/ficha-marcos-reserva.html` (os nós fixos que o
+    JS antigo movia para a aba).
 - **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
   `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
   classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em

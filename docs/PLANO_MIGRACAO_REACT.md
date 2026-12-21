@@ -625,4 +625,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         Implantação (resumo, descrição, diagnóstico de prontidão, objetivos
         com impedimentos e o modal "Adicionar objetivo"). Saiu
         `modais/objetivo-adicionar.html`.
-  - [ ] Onboarding, Ongoing, Migração, Projetos, Financeiro e Informações.
+  - [x] Etapa 3 *(21/12; `frontend/src/telas/ficha/onboarding/`)*: aba
+        Onboarding (checklist dos marcos). Saiu
+        `telas/ficha-marcos-reserva.html`. A aba Ongoing não tem conteúdo
+        (fica sempre oculta, "ainda não existe"), então não há o que migrar.
+  - [ ] Migração, Projetos, Financeiro e Informações.

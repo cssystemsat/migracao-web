@@ -20,6 +20,7 @@ import type { TipoConversor } from "./telas/ferramentas/conversores/configs";
 import type { PropsCabecalho } from "./telas/ficha/Cabecalho";
 import type { PropsHistorico } from "./telas/ficha/Historico";
 import type { PropsImplantacao } from "./telas/ficha/implantacao/AbaImplantacao";
+import type { PropsOnboarding } from "./telas/ficha/onboarding/AbaOnboarding";
 import type { ClienteAcontecimento, OpcoesAcontecimento } from "./telas/ficha/ModalAcontecimento";
 import type { Evento } from "./telas/ficha/historicoDados";
 
@@ -75,6 +76,7 @@ declare global {
     montarCabecalhoFicha?: (container: Element, props: PropsCabecalho | null) => Promise<void>;
     montarHistoricoFicha?: (container: Element, props: PropsHistorico) => Promise<void>;
     montarImplantacaoFicha?: (container: Element, props: PropsImplantacao) => Promise<void>;
+    montarOnboardingFicha?: (container: Element, props: PropsOnboarding) => Promise<void>;
     abrirModalAcontecimento?: (cliente: ClienteAcontecimento, evento?: Evento | null, opcoes?: OpcoesAcontecimento) => Promise<void>;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
@@ -308,7 +310,7 @@ window.montarVisaoGeral = async (container, props) => {
   montarVisaoGeral(container, props);
 };
 
-// Ficha do cliente: cabeçalho e abas Histórico e Implantação (static/js/ficha.js).
+// Ficha do cliente: cabeçalho e abas Histórico, Implantação e Onboarding (static/js/ficha.js).
 window.montarCabecalhoFicha = async (container, props) => {
   const { montarCabecalhoFicha } = await import("./telas/ficha/Ficha.montar");
   montarCabecalhoFicha(container, props);
@@ -320,6 +322,10 @@ window.montarHistoricoFicha = async (container, props) => {
 window.montarImplantacaoFicha = async (container, props) => {
   const { montarImplantacaoFicha } = await import("./telas/ficha/Ficha.montar");
   montarImplantacaoFicha(container, props);
+};
+window.montarOnboardingFicha = async (container, props) => {
+  const { montarOnboardingFicha } = await import("./telas/ficha/Ficha.montar");
+  montarOnboardingFicha(container, props);
 };
 // Modal "Novo acontecimento" (Ficha e Linha do tempo da Implantação, pela
 // função abrirModalFichaChatEvento do ficha.js).
