@@ -779,8 +779,8 @@ aplicação.
     "Virou churn"), o modal "Novo projeto" (Ficha e CRM → Projetos), a ponte
     `abrirProjetoDoCrm` e o clique do botão Projetos da sidebar (a página
     CRM → Projetos é React desde 2026-12-17). Ficam fora: Flag na Ficha e a tag
-    "Cancelado em" (vão para o `ficha.js`), a aba Projetos da Ficha
-    (`construirCardProjeto`, `requisicaoProjeto`), os dashboards de
+    "Cancelado em" (vão para o `ficha.js`), o estado da aba Projetos da
+    Ficha (`requisicaoProjeto`, `ficha-abas.js`), os dashboards de
     Implantação/Onboarding e a lista Onboarding/Ongoing.
   - `static/js/dashboard.js` — dashboards: Dashboard inicial
     (`carregarDashboardNovo`, com `renderDashboardVeiculosStatus`),
@@ -851,12 +851,13 @@ aplicação.
   - `static/js/ficha-churn.js` — aba Churn da Ficha (2026-12-07): resumo,
     motivo, visão por área, edição inline com rascunho
     (`fichaChurnEdicao`) e desfazer. CSS em `static/css/ficha-churn.css`.
-  - `static/js/ficha-abas.js` — aba Projetos da Ficha, e-mail de
-    boas-vindas e o que sobrou da aba Migração (sub-aba aberta, iniciar
-    migração, recarregar a Ficha na aba). Objetivos de implantação,
-    diagnóstico de prontidão e impedimentos (aba Implantação) e o desenho
-    da aba Migração são React desde 21/12/2026
-    (`frontend/src/telas/ficha/implantacao/` e `.../migracao/`).
+  - `static/js/ficha-abas.js` — e-mail de boas-vindas e o estado que
+    sobrou das abas Projetos (visão, projeto aberto, `requisicaoProjeto`,
+    recarregar depois de uma escrita) e Migração (sub-aba aberta, iniciar
+    migração, recarregar a Ficha na aba). O desenho das abas Implantação,
+    Migração e Projetos é React desde 21/12/2026
+    (`frontend/src/telas/ficha/implantacao/`, `.../migracao/` e
+    `.../projetos/`).
   - `static/js/inicio.js` — a partida do app: rota inicial
     (`resolverCaminho` + `irParaTela`), `history.replaceState`,
     `atualizarSidebarVoltar()` e `atualizarStatus()`. Carregado por último;
@@ -1432,9 +1433,8 @@ de variável (hover, selos).
   tem filtro, KPIs e a lista do "escolher cliente" (fase e responsável vêm
   do `clientes-crm/dados.ts`); lê `GET /api/projetos`. Container
   `#projetos-crm-raiz` dentro da `<section class="churn-panel">`. O cartão
-  (`CardProjeto.tsx`) repete as classes e o conteúdo do
-  `construirCardProjeto` (`ficha-abas.js`), que segue desenhando o cartão
-  da aba Projetos da Ficha: mudar um = mudar o outro. O "escolher cliente"
+  (`CardProjeto.tsx`) é o mesmo da aba Projetos da Ficha (sem `cliente`,
+  mostra só prazo, placas e progresso). O "escolher cliente"
   é React (`ModalEscolherCliente.tsx`, o HTML
   `modais/escolher-cliente-projeto.html` saiu); depois dele, pontes do
   `crm.js`: `abrirModalNovoProjeto(cliente, aoCriar)` (modal antigo, a
@@ -1662,6 +1662,23 @@ de variável (hover, selos).
     padrão, `POST .../finalizar`).
   - Saiu `templates/modais/finalizar-migracao.html` e o desenho da aba do
     `ficha-abas.js`.
+- **Ficha do cliente: aba Projetos (`src/telas/ficha/projetos/`,
+  2026-12-21, item 7 etapa 5):** seletor [Ativos | Histórico (N)], cartões
+  (`CardProjeto` do CRM → Projetos) e o detalhe do projeto. Ponte
+  `window.montarProjetosFicha(container, props)` (`#ficha-projetos-raiz`);
+  props de `montarProjetosFichaReact` no `ficha.js`: `implantacao`,
+  `projetos`, `visao`, `abertoId` e as ações `navegou` (guarda
+  `fichaProjetosVisao`/`fichaProjetoAbertoId` e atualiza a URL
+  `?projeto=<id>`), `recarregar` (`recarregarProjetosFicha`) e
+  `novoProjeto` (modal antigo do `crm.js`). O "Novo projeto" e o
+  CRM → Projetos continuam abrindo um projeto por aquelas variáveis.
+  - `DetalheProjeto.tsx`: ações (concluir, cancelar, reabrir, excluir só
+    para `adm`), KPIs, Dados (motivo obrigatório quando paralisado),
+    Etapas e o Histórico do projeto (`GET .../historico`). Encerrado é só
+    leitura. Cada escrita chama `recarregar`, que redesenha a aba.
+  - `projetosFicha.ts`: tipos, `requisicaoProjeto` (mesma regra do JS) e
+    helpers. O controle segmentado é o `Segmentado` exportado de
+    `Historico.tsx`.
 - **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
   `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
   classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em

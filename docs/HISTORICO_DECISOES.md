@@ -73,6 +73,13 @@ validações do formulário de finalização são os mesmos. Mudanças pequenas:
 - **"Dias em migração" e as datas aceitam data com hora** (antes, com
   `data_inicio` em data-hora, os dias apareciam como "-").
 
+Etapa 5: aba Projetos. O cartão é um só para a Ficha e o CRM → Projetos
+(antes havia uma cópia em JS e outra em React). Continuam no JS antigo a
+visão e o projeto aberto (o "Novo projeto" e o CRM → Projetos abrem um
+projeto por elas), a URL `?projeto=` e o recarregar depois de cada
+escrita. Textos, confirmações, perfis (visualização só lê, `adm` exclui) e
+validações são os mesmos; não há mudança de comportamento.
+
 ## Ferramentas e conversores antecipados (2026-12-21)
 
 O plano dizia que ferramentas e conversores só migrariam quando

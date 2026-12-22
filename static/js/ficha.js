@@ -2619,6 +2619,42 @@ function montarMigracaoFichaReact(container) {
   quandoIlhasReactProntas(() => window.montarMigracaoFicha(container, props));
 }
 
+// Aba Projetos (React desde 2026-12-21, telas/ficha/projetos/). A visão e o
+// projeto aberto ficam em fichaProjetosVisao/fichaProjetoAbertoId
+// (ficha-abas.js): trocar de cliente volta para a lista de ativos, e um
+// projeto pendente (URL ?projeto= ou CRM → Projetos) abre direto.
+function montarProjetosFichaReact(container) {
+  const { implantacao } = fichaClienteAtual;
+  const projetos = fichaClienteAtual.projetos || [];
+  if (implantacao && fichaProjetosClienteId !== implantacao.id) {
+    fichaProjetosClienteId = implantacao.id;
+    fichaProjetosVisao = "ativos";
+    fichaProjetoAbertoId = null;
+  }
+  if (implantacao && fichaProjetoPendente) {
+    fichaProjetoAbertoId = fichaProjetoPendente;
+    fichaProjetoPendente = null;
+  }
+  if (fichaProjetoAbertoId && !projetos.some((p) => p.id === fichaProjetoAbertoId)) fichaProjetoAbertoId = null;
+  queueMicrotask(sincronizarUrlProjetoFicha);
+  const props = {
+    implantacao: implantacao || null,
+    projetos,
+    visao: fichaProjetosVisao,
+    abertoId: fichaProjetoAbertoId,
+    acoes: {
+      navegou: ({ visao, abertoId }) => {
+        fichaProjetosVisao = visao;
+        fichaProjetoAbertoId = abertoId;
+        sincronizarUrlProjetoFicha();
+      },
+      recarregar: () => recarregarProjetosFicha(implantacao.id),
+      novoProjeto: () => abrirModalNovoProjeto(implantacao),
+    },
+  };
+  quandoIlhasReactProntas(() => window.montarProjetosFicha(container, props));
+}
+
 function confirmarDescartarMarcos() {
   return window.marcosFicha ? window.marcosFicha.podeSair() : true;
 }
@@ -2708,7 +2744,12 @@ function mostrarFichaAba(aba, opcoes = {}) {
     corpo.appendChild(raiz);
     montarMigracaoFichaReact(raiz);
   }
-  if (aba === "projetos") corpo.appendChild(construirFichaProjetos(implantacao, fichaClienteAtual.projetos));
+  if (aba === "projetos") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-projetos-raiz";
+    corpo.appendChild(raiz);
+    montarProjetosFichaReact(raiz);
+  }
   if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));
   if (aba === "historico") {
     const raiz = document.createElement("div");

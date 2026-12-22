@@ -42,8 +42,8 @@ export type PropsHistorico = {
 
 const VISOES: [VisaoHistorico, string][] = [["timeline", "Timeline"], ["detalhado", "Detalhado"]];
 
-// Controle segmentado da Ficha (.ficha-detalhado-filtros).
-function Segmentado<T extends string>({ opcoes, ativa, aoTrocar, rotulo, contadores }: {
+// Controle segmentado da Ficha (.ficha-detalhado-filtros); a aba Projetos também usa.
+export function Segmentado<T extends string>({ opcoes, ativa, aoTrocar, rotulo, contadores }: {
   opcoes: [T, string][]; ativa: T; aoTrocar: (v: T) => void; rotulo: string; contadores?: Partial<Record<T, number>>;
 }) {
   return (

@@ -632,4 +632,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
   - [x] Etapa 4 *(21/12; `frontend/src/telas/ficha/migracao/`)*: aba
         Migração (Ativa, Histórico e o formulário de finalização). Saiu
         `modais/finalizar-migracao.html`.
-  - [ ] Projetos, Financeiro e Informações.
+  - [x] Etapa 5 *(21/12; `frontend/src/telas/ficha/projetos/`)*: aba
+        Projetos (lista, detalhe com dados, etapas e histórico do projeto).
+        O cartão passou a ser o `CardProjeto` do CRM → Projetos.
+  - [ ] Financeiro e Informações.

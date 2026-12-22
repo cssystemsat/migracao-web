@@ -1,5 +1,5 @@
-// Estado vazio (ícone de relógio + título + texto opcional), mesmas classes
-// do construirFichaHistoricoVazio (static/js/ficha-historico.js).
+// Estado vazio (ícone de relógio + título + texto opcional), classes
+// .ficha-historico-vazio* (static/css/dashboard.css).
 export function EstadoVazio({ titulo, texto }: { titulo: string; texto?: string }) {
   return (
     <div className="ficha-historico-vazio">

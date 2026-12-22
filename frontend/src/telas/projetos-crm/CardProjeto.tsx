@@ -1,9 +1,8 @@
 import { dataBr } from "../clientes-crm/dados";
 import { faseDoProjeto, responsavelDoProjeto, ROTULO_STATUS, type Projeto } from "./dados";
 
-// Cartão de projeto do CRM → Projetos (com os dados do cliente). Mesmas
-// classes e conteúdo do construirCardProjeto (static/js/ficha-abas.js), que
-// segue desenhando o cartão da aba Projetos da Ficha: mudar um = mudar o outro.
+// Cartão de projeto: CRM → Projetos (com os dados do cliente) e aba Projetos
+// da Ficha (telas/ficha/projetos, sem `cliente`: só prazo, placas e progresso).
 
 const vazio = (v: unknown) => (v === null || v === undefined || v === "" ? "—" : String(v));
 
