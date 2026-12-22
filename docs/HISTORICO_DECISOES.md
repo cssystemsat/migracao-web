@@ -61,6 +61,18 @@ marco. Mudança pequena: **a data de finalização do item usa a data local**
 (antes UTC, mesmo caso dos objetivos na etapa 2). A aba **Ongoing** ficou
 de fora: está sempre oculta e não tem conteúdo.
 
+Etapa 4: aba Migração. O desenho foi para o React; continuam no JS antigo
+a sub-aba aberta, iniciar a migração (agora uma função só,
+`iniciarMigracaoNaFicha`, para o cabeçalho e a aba), recarregar a Ficha e
+os modais de veículos e de informações da migração. Textos, confirmações e
+validações do formulário de finalização são os mesmos. Mudanças pequenas:
+
+- **"Importar da planilha" não é mais desfeito pelo resumo inicial.** Se a
+  importação terminasse antes do resumo carregado ao abrir a aba, o resumo
+  velho sobrescrevia o novo.
+- **"Dias em migração" e as datas aceitam data com hora** (antes, com
+  `data_inicio` em data-hora, os dias apareciam como "-").
+
 ## Ferramentas e conversores antecipados (2026-12-21)
 
 O plano dizia que ferramentas e conversores só migrariam quando

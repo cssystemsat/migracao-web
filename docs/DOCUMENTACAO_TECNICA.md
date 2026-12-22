@@ -852,9 +852,11 @@ aplicação.
     motivo, visão por área, edição inline com rascunho
     (`fichaChurnEdicao`) e desfazer. CSS em `static/css/ficha-churn.css`.
   - `static/js/ficha-abas.js` — aba Projetos da Ficha, e-mail de
-    boas-vindas, acessos e aba Migração. Objetivos de implantação,
-    diagnóstico de prontidão e impedimentos (aba Implantação) são React
-    desde 21/12/2026 (`frontend/src/telas/ficha/implantacao/`).
+    boas-vindas e o que sobrou da aba Migração (sub-aba aberta, iniciar
+    migração, recarregar a Ficha na aba). Objetivos de implantação,
+    diagnóstico de prontidão e impedimentos (aba Implantação) e o desenho
+    da aba Migração são React desde 21/12/2026
+    (`frontend/src/telas/ficha/implantacao/` e `.../migracao/`).
   - `static/js/inicio.js` — a partida do app: rota inicial
     (`resolverCaminho` + `irParaTela`), `history.replaceState`,
     `atualizarSidebarVoltar()` e `atualizarStatus()`. Carregado por último;
@@ -1641,6 +1643,25 @@ de variável (hover, selos).
     `confirmarDescartarMarcos` do `ficha.js`.
   - Saiu `templates/telas/ficha-marcos-reserva.html` (os nós fixos que o
     JS antigo movia para a aba).
+- **Ficha do cliente: aba Migração (`src/telas/ficha/migracao/`,
+  2026-12-21, item 7 etapa 4):** sub-abas Ativa | Histórico. Ponte
+  `window.montarMigracaoFicha(container, props)` (`#ficha-migracao-raiz`);
+  props de `montarMigracaoFichaReact` no `ficha.js`: `implantacao`,
+  `migracoes` (lista de `/api/ficha`), `subAba` e as ações
+  `subAbaMudou` (guarda em `fichaMigracaoSubAba`, que volta para "Ativa"
+  ao trocar de cliente), `iniciarMigracao` (`iniciarMigracaoNaFicha`, a
+  mesma do cabeçalho), `recarregar(subAba)` (`recarregarFichaNaMigracao`),
+  `verVeiculos` (`abrirVeiculosCliente` do `migracao.js`) e
+  `abrirInformacoes` (`abrirConfigMigracaoCliente`).
+  - `AbaMigracao.tsx`: migração ativa (dados, resumo por modelo via `GET
+    .../resumo-planilha`, "Importar da planilha", cancelar com motivo,
+    acesso à plataforma de origem com senha mascarada) e os cards do
+    Histórico (números de `snapshot_encerramento`). Etapa e datas usam
+    `ETAPA_ROTULO`/`dataMigracao`/`diasNaEtapa` de `telas/migracao/dados.ts`.
+  - `ModalFinalizarMigracao.tsx`: formulário de finalização (`Modal`
+    padrão, `POST .../finalizar`).
+  - Saiu `templates/modais/finalizar-migracao.html` e o desenho da aba do
+    `ficha-abas.js`.
 - **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
   `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
   classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em

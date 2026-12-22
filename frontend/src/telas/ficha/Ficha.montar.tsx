@@ -3,12 +3,13 @@ import { Cabecalho, type PropsCabecalho } from "./Cabecalho";
 import { Historico, type PropsHistorico } from "./Historico";
 import { AbaImplantacao, type PropsImplantacao } from "./implantacao/AbaImplantacao";
 import { iniciarObjetivos } from "./implantacao/objetivos";
+import { AbaMigracao, type PropsMigracao } from "./migracao/AbaMigracao";
 import { AbaOnboarding, type PropsOnboarding } from "./onboarding/AbaOnboarding";
 import { iniciarMarcos } from "./onboarding/marcosFicha";
 
 // Chamados por static/js/ficha.js (montarCabecalhoFichaReact,
 // montarHistoricoFichaReact, montarImplantacaoFichaReact,
-// montarOnboardingFichaReact). O cabeçalho mora sempre no mesmo container
+// montarOnboardingFichaReact, montarMigracaoFichaReact). O cabeçalho mora sempre no mesmo container
 // (#ficha-cliente-cabecalho); a `key` por cliente zera o estado (menus,
 // painel de Anotações) ao trocar de cliente. O Histórico é redesenhado a
 // cada troca de aba num container novo: a raiz do anterior é desmontada.
@@ -43,4 +44,8 @@ export function montarImplantacaoFicha(container: Element, props: PropsImplantac
 export function montarOnboardingFicha(container: Element, props: PropsOnboarding) {
   if (props.implantacao) iniciarMarcos(props.implantacao);
   montarAba(container, <AbaOnboarding {...props} />);
+}
+
+export function montarMigracaoFicha(container: Element, props: PropsMigracao) {
+  montarAba(container, <AbaMigracao key={props.implantacao?.id ?? "sem"} {...props} />);
 }

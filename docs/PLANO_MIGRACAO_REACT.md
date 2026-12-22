@@ -629,4 +629,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         Onboarding (checklist dos marcos). Saiu
         `telas/ficha-marcos-reserva.html`. A aba Ongoing não tem conteúdo
         (fica sempre oculta, "ainda não existe"), então não há o que migrar.
-  - [ ] Migração, Projetos, Financeiro e Informações.
+  - [x] Etapa 4 *(21/12; `frontend/src/telas/ficha/migracao/`)*: aba
+        Migração (Ativa, Histórico e o formulário de finalização). Saiu
+        `modais/finalizar-migracao.html`.
+  - [ ] Projetos, Financeiro e Informações.

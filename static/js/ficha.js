@@ -118,15 +118,7 @@ function propsCabecalhoReact(data) {
         if (fichaAbaAtual === aba || !podeSairDaAbaFicha()) return;
         mostrarFichaAba(aba);
       },
-      iniciarMigracao: async () => {
-        if (!confirm(`Iniciar uma nova migração para "${implantacao.cliente}"?`)) return;
-        try {
-          await iniciarMigracaoParaCliente(implantacao.id);
-          await recarregarFichaNaMigracao(implantacao.idcentral, "ativa");
-        } catch (err) {
-          alert(`Erro ao iniciar migração: ${String(err.message || err)}`);
-        }
-      },
+      iniciarMigracao: () => iniciarMigracaoNaFicha(implantacao),
       novoProjeto: () => abrirModalNovoProjeto(implantacao),
       // Sem repassar o churn salvo: o 1º parâmetro de fichaRecarregarAposChurn é a aba.
       registrarCancelamento: () => abrirFormularioChurn(implantacao.id, { aoSalvar: () => fichaRecarregarAposChurn() }),
@@ -2602,6 +2594,31 @@ function montarOnboardingFichaReact(container) {
   quandoIlhasReactProntas(() => window.montarOnboardingFicha(container, props));
 }
 
+// Aba Migração (React desde 2026-12-21, telas/ficha/migracao/). A sub-aba
+// aberta fica em fichaMigracaoSubAba (ficha-abas.js) pra sobreviver ao
+// recarregar depois de iniciar/finalizar/cancelar; veículos e "Informações
+// da migração" continuam nos modais do migracao.js.
+function montarMigracaoFichaReact(container) {
+  const { implantacao, migracoes } = fichaClienteAtual;
+  if (implantacao && fichaMigracaoSubAbaClienteId !== implantacao.id) {
+    fichaMigracaoSubAbaClienteId = implantacao.id;
+    fichaMigracaoSubAba = "ativa";
+  }
+  const props = {
+    implantacao: implantacao || null,
+    migracoes: migracoes || [],
+    subAba: fichaMigracaoSubAba,
+    acoes: {
+      subAbaMudou: (aba) => { fichaMigracaoSubAba = aba; },
+      iniciarMigracao: () => iniciarMigracaoNaFicha(implantacao),
+      recarregar: (subAba) => recarregarFichaNaMigracao(implantacao.idcentral, subAba),
+      verVeiculos: (migracaoId, titulo, somenteLeitura) => abrirVeiculosCliente(implantacao.id, migracaoId, titulo, !!somenteLeitura),
+      abrirInformacoes: (migracao) => abrirConfigMigracaoCliente(implantacao, migracao),
+    },
+  };
+  quandoIlhasReactProntas(() => window.montarMigracaoFicha(container, props));
+}
+
 function confirmarDescartarMarcos() {
   return window.marcosFicha ? window.marcosFicha.podeSair() : true;
 }
@@ -2685,7 +2702,12 @@ function mostrarFichaAba(aba, opcoes = {}) {
     corpo.appendChild(raiz);
     montarOnboardingFichaReact(raiz);
   }
-  if (aba === "migracao") corpo.appendChild(construirFichaMigracao(implantacao, migracao, migracoes));
+  if (aba === "migracao") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-migracao-raiz";
+    corpo.appendChild(raiz);
+    montarMigracaoFichaReact(raiz);
+  }
   if (aba === "projetos") corpo.appendChild(construirFichaProjetos(implantacao, fichaClienteAtual.projetos));
   if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));
   if (aba === "historico") {
