@@ -105,6 +105,12 @@ JS lia a lista de motivos do `<select>` do modal antigo de registro, que
 sumiu quando o modal foi para o React (16/12), e a edição dava erro. A
 lista agora vem do `GET /api/clientes/<id>/churn`, a mesma do modal React.
 
+Aba Ações (2026-12-22): a lista de ações e o modal do e-mail de
+boas-vindas foram juntos para o React (o modal só era usado ali). Texto,
+marcador "EMAIL DO CLIENTE", troca só das linhas de login e o "Copiar" são
+os mesmos. Mudança pequena: o modal passa a fechar também com Esc, como os
+outros modais React.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

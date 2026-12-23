@@ -1954,55 +1954,19 @@ function mostrarFichaAba(aba, opcoes = {}) {
     corpo.appendChild(raiz);
     montarHistoricoFichaReact(raiz);
   }
-  if (aba === "acoes") corpo.appendChild(construirFichaAcoes(implantacao));
+  if (aba === "acoes") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-acoes-raiz";
+    corpo.appendChild(raiz);
+    montarAcoesFichaReact(raiz);
+  }
 }
 
-// Aba Ações (2026-12-08): concentra mensagens automáticas, e-mails etc. do
-// cliente. Cada ação = uma linha (título, descrição curta, botão). Por
-// enquanto só o e-mail de boas-vindas (abrirEmailBoasVindas, ficha-abas.js).
-const FICHA_ACOES = [
-  {
-    titulo: "E-mail de boas-vindas",
-    descricao: "Texto padrão da Systemsat com os dados de acesso, pronto para copiar e enviar.",
-    botao: "Gerar e-mail",
-    executar: () => abrirEmailBoasVindas(),
-  },
-];
-
-function construirFichaAcoes() {
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-acoes-painel";
-  const h = document.createElement("h3");
-  h.textContent = "Ações";
-  card.appendChild(h);
-  const sub = document.createElement("p");
-  sub.className = "ficha-acoes-sub";
-  sub.textContent = "Mensagens e e-mails para o cliente.";
-  card.appendChild(sub);
-  const lista = document.createElement("div");
-  lista.className = "ficha-acoes-lista";
-  FICHA_ACOES.forEach((acao) => {
-    const linha = document.createElement("div");
-    linha.className = "ficha-acoes-item";
-    const textos = document.createElement("div");
-    textos.className = "ficha-acoes-textos";
-    const t = document.createElement("span");
-    t.className = "ficha-acoes-titulo";
-    t.textContent = acao.titulo;
-    const d = document.createElement("span");
-    d.className = "ficha-acoes-descricao";
-    d.textContent = acao.descricao;
-    textos.append(t, d);
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn-secondary";
-    btn.textContent = acao.botao;
-    btn.addEventListener("click", acao.executar);
-    linha.append(textos, btn);
-    lista.appendChild(linha);
-  });
-  card.appendChild(lista);
-  return card;
+// Aba Ações (2026-12-08; React desde 2026-12-22, frontend/src/telas/ficha/
+// acoes/): mensagens e e-mails para o cliente. Por enquanto só o e-mail de
+// boas-vindas, com o modal também em React.
+function montarAcoesFichaReact(container) {
+  quandoIlhasReactProntas(() => window.montarAcoesFicha(container));
 }
 
 // Só toca na visibilidade das abas da sidebar da Ficha — usada tanto pro

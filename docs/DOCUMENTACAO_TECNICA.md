@@ -860,13 +860,14 @@ aplicação.
     lista de motivos vem do `GET /api/clientes/<id>/churn` (o `<select>` do
     modal antigo, de onde o JS lia, não existia mais). CSS continua em
     `static/css/ficha-churn.css`. `static/js/ficha-churn.js` foi apagado.
-  - `static/js/ficha-abas.js` — e-mail de boas-vindas e o estado que
-    sobrou das abas Projetos (visão, projeto aberto, `requisicaoProjeto`,
+  - `static/js/ficha-abas.js` — o estado que sobrou das abas Projetos (visão, projeto aberto, `requisicaoProjeto`,
     recarregar depois de uma escrita) e Migração (sub-aba aberta, iniciar
     migração, recarregar a Ficha na aba). O desenho das abas Implantação,
     Migração e Projetos é React desde 21/12/2026
     (`frontend/src/telas/ficha/implantacao/`, `.../migracao/` e
-    `.../projetos/`).
+    `.../projetos/`). A aba Ações e o modal do e-mail de boas-vindas são
+    React desde 22/12/2026 (`frontend/src/telas/ficha/acoes/`); saiu
+    `templates/modais/email-boas-vindas.html`.
   - `static/js/inicio.js` — a partida do app: rota inicial
     (`resolverCaminho` + `irParaTela`), `history.replaceState`,
     `atualizarSidebarVoltar()` e `atualizarStatus()`. Carregado por último;

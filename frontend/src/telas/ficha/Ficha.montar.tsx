@@ -9,6 +9,7 @@ import { AbaFinanceiro, type PropsFinanceiro } from "./financeiro/AbaFinanceiro"
 import { AbaInformacoes, type PropsInformacoes } from "./informacoes/AbaInformacoes";
 import { descartarSeOutroCliente } from "./informacoes/cadastro";
 import { AbaChurn, type PropsChurn } from "./churn/AbaChurn";
+import { AbaAcoes } from "./acoes/AbaAcoes";
 import { descartarSeOutroCliente as descartarChurnDeOutroCliente } from "./churn/rascunhoChurn";
 import { AbaOnboarding, type PropsOnboarding } from "./onboarding/AbaOnboarding";
 import { iniciarMarcos } from "./onboarding/marcosFicha";
@@ -16,7 +17,8 @@ import { iniciarMarcos } from "./onboarding/marcosFicha";
 // Chamados por static/js/ficha.js (montarCabecalhoFichaReact,
 // montarHistoricoFichaReact, montarImplantacaoFichaReact,
 // montarOnboardingFichaReact, montarMigracaoFichaReact, montarProjetosFichaReact,
-// montarFinanceiroFichaReact, montarInformacoesFichaReact, montarChurnFichaReact). O cabeçalho mora sempre no mesmo container
+// montarFinanceiroFichaReact, montarInformacoesFichaReact, montarChurnFichaReact,
+// montarAcoesFichaReact). O cabeçalho mora sempre no mesmo container
 // (#ficha-cliente-cabecalho); a `key` por cliente zera o estado (menus,
 // painel de Anotações) ao trocar de cliente. O Histórico é redesenhado a
 // cada troca de aba num container novo: a raiz do anterior é desmontada.
@@ -75,4 +77,8 @@ export function montarInformacoesFicha(container: Element, props: PropsInformaco
 export function montarChurnFicha(container: Element, props: PropsChurn) {
   if (props.implantacao) descartarChurnDeOutroCliente(props.implantacao.id);
   montarAba(container, <AbaChurn key={props.implantacao?.id ?? "sem"} {...props} />);
+}
+
+export function montarAcoesFicha(container: Element) {
+  montarAba(container, <AbaAcoes />);
 }

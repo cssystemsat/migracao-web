@@ -87,6 +87,7 @@ declare global {
     montarFinanceiroFicha?: (container: Element, props: PropsFinanceiro) => Promise<void>;
     montarInformacoesFicha?: (container: Element, props: PropsInformacoes) => Promise<void>;
     montarChurnFicha?: (container: Element, props: PropsChurn) => Promise<void>;
+    montarAcoesFicha?: (container: Element) => Promise<void>;
     abrirModalAcontecimento?: (cliente: ClienteAcontecimento, evento?: Evento | null, opcoes?: OpcoesAcontecimento) => Promise<void>;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
@@ -356,6 +357,10 @@ window.montarInformacoesFicha = async (container, props) => {
 window.montarChurnFicha = async (container, props) => {
   const { montarChurnFicha } = await import("./telas/ficha/Ficha.montar");
   montarChurnFicha(container, props);
+};
+window.montarAcoesFicha = async (container) => {
+  const { montarAcoesFicha } = await import("./telas/ficha/Ficha.montar");
+  montarAcoesFicha(container);
 };
 // Modal "Novo acontecimento" (Ficha e Linha do tempo da Implantação, pela
 // função abrirModalFichaChatEvento do ficha.js).

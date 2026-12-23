@@ -914,8 +914,8 @@ não significa implantado; a passagem pra Ongoing é manual).
   visível, última aba. Concentra mensagens automáticas, e-mails etc. do
   cliente, uma linha por ação (título, descrição curta e botão). Por
   enquanto só tem o **E-mail de boas-vindas** ("Gerar e-mail"), que saiu da
-  aba Implantação. Novas ações entram na lista `FICHA_ACOES`
-  (static/js/ficha.js).
+  aba Implantação. Novas ações entram na lista `ACOES`
+  (`frontend/src/telas/ficha/acoes/AbaAcoes.tsx`; React desde 2026-12-22).
 - Sincronizar Planilha lê as abas **Onboarding** e **ongoing** (Onboarding tem
   prioridade; ongoing cria clientes em Ongoing, já implantados, sem trilha de
   implantação). Ver HISTORICO_DECISOES.md.
