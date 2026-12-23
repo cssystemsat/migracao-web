@@ -543,10 +543,12 @@ body.modo-tv #tela-dashboard {
   background: var(--fundo-pagina);
   overflow: hidden;
 }
-body.modo-tv #tela-dashboard > :not(#dashboard-kpis):not(.kpi-tv-barra) { display: none !important; }
+/* A tela é React (#dashboard-raiz): ela vira a coluna que ocupa a camada. */
+body.modo-tv #dashboard-raiz { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+body.modo-tv #dashboard-raiz > :not(.kpi-grid):not(.kpi-tv-barra) { display: none !important; }
 body.modo-tv:not(.modo-tv-mouse) { cursor: none; }
 /* A lista de clientes abre por cima do Modo TV. */
-body.modo-tv #overlay-objetivo-clientes { z-index: 6000; }
+body.modo-tv .overlay-kpi-lista { z-index: 6000; }
 body.modo-tv .kpi-tv-barra {
   position: fixed;
   top: var(--esp-3);

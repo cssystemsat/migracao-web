@@ -12,7 +12,7 @@ import { BadgeUrgencia, ChipsFatores, SwitchOrdem } from "../contatos/Urgencia";
 
 // Painel "Seus clientes sem contato" da coluna lateral do Dashboard inicial
 // (2026-12-08). Resumo do usuário logado; a fila completa é a página
-// Contatos. Montado por static/js/dashboard.js (window.montarPainelContatos).
+// Contatos. Fica na coluna lateral do Dashboard inicial (telas/dashboard/).
 // Não aparece para quem não tem carteira.
 
 declare global {

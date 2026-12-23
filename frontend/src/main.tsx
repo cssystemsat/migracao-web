@@ -77,8 +77,7 @@ declare global {
     montarTelaMinhaConta?: MontarTela;
     montarTelaConfiguracoes?: (container: Element, props: PropsConfiguracoes) => Promise<void>;
     desmontarTelaConfiguracoes?: (container: Element) => Promise<void>;
-    montarPainelContatos?: MontarTela;
-    montarPainelUrsQueda?: MontarTela;
+    montarTelaDashboard?: MontarTela;
     montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
     montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
     montarCabecalhoFicha?: (container: Element, props: PropsCabecalho | null) => Promise<void>;
@@ -305,15 +304,11 @@ window.desmontarTelaConfiguracoes = async (container) => {
   desmontarConfiguracoes(container);
 };
 
-// Painel da coluna lateral do Dashboard inicial (static/js/dashboard.js).
-window.montarPainelContatos = async (container) => {
-  const { montarPainelContatos } = await import("./telas/painel-contatos/PainelContatos.montar");
-  montarPainelContatos(container);
-};
-
-window.montarPainelUrsQueda = async (container) => {
-  const { montarPainelUrsQueda } = await import("./telas/painel-urs/PainelUrsQueda.montar");
-  montarPainelUrsQueda(container);
+// Dashboard inicial (indicadores, Modo TV e a coluna lateral com os painéis
+// de contatos e URs em queda).
+window.montarTelaDashboard = async (container) => {
+  const { montarDashboard } = await import("./telas/dashboard/TelaDashboard.montar");
+  montarDashboard(container);
 };
 
 // Seção "Evolução" da Visão Geral da Ficha (static/js/ficha.js).

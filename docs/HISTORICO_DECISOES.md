@@ -181,6 +181,16 @@ Conversor e pelos Atalhos. Mudanças pequenas:
   clique era bloqueado, e dava para digitar pelo teclado; o servidor
   recusava).
 
+Dashboard inicial em React (2026-12-23, `frontend/src/telas/dashboard/`):
+saiu o `static/js/dashboard.js` inteiro. Mesmos cards, rotas, Modo TV e
+modo noturno. Os painéis da coluna lateral (contatos e URs em queda)
+passaram a ser componentes da própria tela (saíram as pontes
+`window.montarPainelContatos`/`montarPainelUrsQueda`). Mudanças pequenas:
+- A lista aberta pelos KPIs ordena por coluna (componente `Tabela` padrão)
+  e fecha com Esc, como as outras listas React.
+- A coluna lateral aparece mesmo se `/api/dashboard` falhar (antes só era
+  montada depois dessa resposta).
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

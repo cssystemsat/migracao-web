@@ -673,3 +673,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       Saiu `templates/modais/veiculos-migracao.html`; o `migracao.js` caiu
       de 1.197 para cerca de 90 linhas (rótulos de etapa e as pontes do
       modal de configuração).
+- [x] Dashboard inicial *(23/12; `frontend/src/telas/dashboard/`)*:
+      indicadores, Modo TV, modo noturno, flags da carteira, veículos por
+      status, coluna lateral e a lista dos KPIs. Saíram o
+      `static/js/dashboard.js` inteiro e `templates/modais/objetivo-clientes.html`.

@@ -491,6 +491,10 @@ function marcarTelaListaCompacta(naListaCompacta) {
 const topbarBuscaInput = el("topbar-busca-input");
 const topbarBuscaResultados = el("topbar-busca-resultados");
 let buscaGlobalClientes = null; // null = ainda não carregou
+// O Dashboard (React) já busca /api/clientes: guarda para a busca não reler.
+function guardarBuscaGlobalClientes(lista) {
+  buscaGlobalClientes = lista;
+}
 let buscaGlobalCarregando = null;
 let buscaGlobalItens = [];
 let buscaGlobalIndice = -1;
@@ -811,7 +815,7 @@ function irParaTela(tela, opcoes) {
   if (tela === "implantacao") montarIlhaReact("ControleMarcos", "controle-marcos-raiz");
   if (tela === "migracao") montarIlhaReact("ControleMigracao", "controle-migracao-raiz");
   if (tela === "meu-painel") montarIlhaReact("MeuPainel", "meu-painel-raiz");
-  if (tela === "dashboard") carregarDashboardNovo();
+  if (tela === "dashboard") montarIlhaReact("Dashboard", "dashboard-raiz");
   if (tela === "dashboard-implantacao") montarIlhaReact("DashboardImplantacao", "dashboard-implantacao-raiz");
   if (tela === "dashboard-onboarding") montarIlhaReact("DashboardOnboarding", "dashboard-onboarding-raiz");
   if (tela === "dashboard-migracao") montarIlhaReact("DashboardMigracao", "dashboard-migracao-raiz");

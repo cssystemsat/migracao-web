@@ -101,7 +101,7 @@ export function AvisoPainel({ children, acao, aoClicar }: { children: ReactNode;
   );
 }
 
-// Barra segmentada + legenda "qtd (x.x%)" (igual a construirBarraDistribuicao do dashboard.js).
+// Barra segmentada + legenda "qtd (x.x%)" (antes construirBarraDistribuicao do static/js/dashboard.js).
 export function BarraDistribuicao({ ordem, cores, contagens, total, rotulos }: {
   ordem: string[]; cores: Record<string, string>; contagens: Record<string, number>; total: number;
   rotulos?: Record<string, string>;

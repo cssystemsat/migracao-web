@@ -782,12 +782,11 @@ aplicação.
     "Cancelado em" (vão para o `ficha.js`), o estado da aba Projetos da
     Ficha (`requisicaoProjeto`, `ficha-abas.js`), os dashboards de
     Implantação/Onboarding e a lista Onboarding/Ongoing.
-  - `static/js/dashboard.js` — dashboards: Dashboard inicial
-    (`carregarDashboardNovo`, com `renderDashboardVeiculosStatus`),
-    `STATUS_COR`/`construirBarraDistribuicao` e o modal genérico de lista (`overlayObjetivoClientes` +
-    `renderizarTabelaDrillDownGenerica`) usado pelos KPIs do Dashboard
-    inicial. Os dashboards de Implantação e Onboarding são React desde
-    21/12/2026 (ver "Telas React"). O Dashboard CRM é React.
+  - `static/js/dashboard.js` — **apagado em 2026-12-23**: o Dashboard
+    inicial (indicadores, Modo TV, flags da carteira, veículos por status,
+    coluna lateral e a lista dos KPIs) é React em
+    `frontend/src/telas/dashboard/` (ver "Telas React"). Os dashboards de
+    Implantação, Onboarding e CRM já eram React.
   - `static/js/implantacao.js` — o que a Ficha e outras telas ainda usam:
     a ponte do modal do cliente (`abrirModalImplantacaoCliente` monta os
     props do modal React, `frontend/src/telas/cadastro-cliente/`, desde
@@ -881,7 +880,7 @@ aplicação.
     nada mais entra aqui.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
-    `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
+    `js/navegacao.js`, arquivos de tela (`js/crm.js`,
     `js/implantacao.js`, `js/migracao.js`,
     `js/usuarios.js`, `js/ferramentas.js`, `js/ficha.js`,
     `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
@@ -1512,7 +1511,7 @@ de variável (hover, selos).
   cores e textos por variável CSS, então o tema escuro funciona sozinho).
   `Painel.tsx` (do Dashboard CRM, para os dashboards): `StatTile`
   (`.stat-tile`, `moeda` usa `.stat-tile-valor-moeda` com `--chars` e
-  `title`), `BarraDistribuicao` (`.status-bar`/`.status-legenda`, igual ao
+  `title`), `BarraDistribuicao` (`.status-bar`/`.status-legenda`, antes o
   `construirBarraDistribuicao` do `dashboard.js`), `RankingSimples`,
   `FaixaFases`, `BarrasRanking`, `LegendaFases` e `AvisoPainel` (classes
   `.painel-*` no `dashboard.css`; a cor vem de `--fase-cor`, definida por
@@ -2076,6 +2075,29 @@ de variável (hover, selos).
     pesar em Comandos/Sincronizar Planilha. Container `#quebra-string-raiz`.
     Roteador: `window.montarTelaQuebraString(container)`. O texto colado
     continua ao sair e voltar para a sub-tela.
+- **Dashboard inicial (2026-12-23):** `src/telas/dashboard/` (antes
+  `static/js/dashboard.js` e o modal `objetivo-clientes`). O roteador chama
+  `window.montarTelaDashboard` no `#dashboard-raiz` a cada abertura (key
+  nova).
+  - `indicadores.ts`: tipos dos cards de `/api/dashboard/indicadores`,
+    número/variação, curva suave, escala do gráfico (degraus para contagem
+    por evento), carteira do usuário (mesma regra de
+    `contatos_sql.responsaveis_do_cliente`) e contagem de flags.
+  - `CardIndicador.tsx`: número, meta, variação, gráfico de evolução com a
+    meta tracejada e dica ao passar o mouse, mini-indicadores. Número e
+    mini-indicadores com `lista` abrem `ModalListaKpi` (dados de
+    `card.listas`, sem nova consulta); a linha abre a Ficha.
+  - `TelaDashboard.tsx`: Modo TV (classe `body.modo-tv`, tela cheia do
+    navegador, Esc/voltar/sair da tela cheia saem, atualiza a cada 5 min),
+    botão de modo noturno (usa `window.aplicarTema` do `navegacao.js`),
+    cards "Flags de atenção · sua carteira" e "Veículos por status"
+    (`/api/dashboard` + `/api/clientes`, que também alimenta a busca global
+    por `window.guardarBuscaGlobalClientes`) e a coluna lateral com
+    `PainelContatos` e `PainelUrsQueda` (sticky quando cabe; a tela registra
+    `window.atualizarStickyLateral`).
+  - CSS do Modo TV em `dashboard.css`: `#dashboard-raiz` vira a coluna da
+    camada e só ficam `.kpi-grid` e `.kpi-tv-barra`; a lista abre por cima
+    (`.overlay-kpi-lista`).
 - **Clientes em Ongoing (2026-12-21):** `src/telas/clientes-fase/`,
   `TelaClientesFase` com a fase por parâmetro (hoje só `ongoing`).
   - Container `#clientes-ongoing-raiz` (`templates/telas/clientes-fase.html`,
@@ -2279,18 +2301,18 @@ de variável (hover, selos).
   vêm de `irParaTela("contatos-crm", { filtros })` →
   `window.contatosFiltrosIniciais`.
 - **Painel do Dashboard (2026-12-08):** ilha React
-  `frontend/src/telas/painel-contatos/` (`window.montarPainelContatos`),
-  montada por `static/js/dashboard.js` num container dentro da coluna lateral
-  `#dashboard-lateral` (espera `ilhas-react-prontas` se preciso). O painel
-  chama `window.atualizarStickyLateral()` ao mudar de altura. Peças
+  `frontend/src/telas/painel-contatos/`, renderizado pelo Dashboard React
+  (`telas/dashboard/TelaDashboard.tsx`) dentro da coluna lateral. O painel
+  chama `window.atualizarStickyLateral()` ao mudar de altura (a função é
+  registrada pelo Dashboard enquanto ele está montado). Peças
   compartilhadas com a página: `telas/contatos/api.ts`, `Urgencia.tsx`
   (switch, badge, chips), `Adiar.tsx` (Adiar, Adiados, popover).
 - **Painéis da coluna lateral:** componente comum
   `frontend/src/componentes/PainelLateral.tsx` (título, resumo, recolher com
-  localStorage por painel, aviso ao sticky). Painel novo = ilha React +
-  entrada em `PAINEIS_LATERAIS_DASHBOARD` (`static/js/dashboard.js`) +
-  registro em `main.tsx`. Hoje: `painel-contatos` e `painel-urs`
-  (`window.montarPainelUrsQueda`, rota `/api/contatos/urs-queda`,
+  localStorage por painel, aviso ao sticky). Painel novo = componente React
+  dentro do `<aside className="dashboard-lateral">` do
+  `TelaDashboard.tsx`, num `<div>` próprio. Hoje: `painel-contatos` e
+  `painel-urs` (rota `/api/contatos/urs-queda`,
   `contatos_sql.urs_em_queda_do_responsavel`).
 - **Urgência:** `contatos_sql.FATORES` + `contexto_urgencia` (uma consulta
   por fonte para a lista toda: flags abertas, URs da janela) +
