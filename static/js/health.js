@@ -1,11 +1,11 @@
 // Health Score (2026-12-08) — regras em health_sql.py.
-//  1. Ficha > Visão Geral: card com o score do dia, cor por faixa e o "por que"
-//     (fatores que descontaram; "sem dados" em cinza no final).
+//  1. Ficha > Visão Geral: carrega o score do dia do cliente. O card (cor por
+//     faixa e o "por que") é React (frontend/src/telas/visao-geral/).
 //  2. Configurações > Health Score (só admin): faixas, descontos, máximos,
 //     cores e meta por fase.
 
 // ---------------------------------------------------------------------------
-// 1. Card da Visão Geral
+// 1. Dados do card da Visão Geral
 // ---------------------------------------------------------------------------
 // Mesmo padrão de carregarUrsFicha: null = carregando, "erro" = falhou.
 let fichaHealthAtual = null;
@@ -42,71 +42,6 @@ function aoChegaremChamadosHealth(clienteId, qtdAbertos) {
   const contados = fator && !fator.sem_dados ? parseInt(fator.valor, 10) : null;
   if (contados === qtdAbertos) return;
   carregarHealthFicha(clienteId);
-}
-
-function construirFichaHealthCard(estado) {
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-health";
-  const topo = document.createElement("div");
-  topo.className = "ficha-health-topo";
-  const h = document.createElement("h3");
-  h.textContent = "Health Score";
-  topo.appendChild(h);
-  card.appendChild(topo);
-  const placeholder = (texto) => {
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = texto;
-    card.appendChild(p);
-    return card;
-  };
-  if (estado === null) return placeholder("Calculando...");
-  if (estado === "erro") return placeholder("Não foi possível calcular o Health Score agora.");
-
-  const sub = document.createElement("span");
-  sub.className = "ficha-health-fase";
-  sub.textContent = estado.meta !== null && estado.meta !== undefined
-    ? `${estado.fase_rotulo} · meta ${estado.meta} pts` : estado.fase_rotulo;
-  topo.appendChild(sub);
-
-  const linha = document.createElement("div");
-  linha.className = "ficha-health-linha";
-  const score = document.createElement("span");
-  score.className = `ficha-health-score ${estado.cor}`;
-  score.textContent = estado.score;
-  const de = document.createElement("span");
-  de.className = "ficha-health-de";
-  de.textContent = "/ 100 pts";
-  linha.append(score, de);
-  card.appendChild(linha);
-
-  // "Por que": só o que descontou, do maior desconto para o menor.
-  const descontos = estado.fatores.filter((f) => !f.sem_dados && f.desconto > 0)
-    .sort((a, b) => b.desconto - a.desconto);
-  const porque = document.createElement("p");
-  porque.className = "ficha-health-porque";
-  if (descontos.length) {
-    descontos.forEach((f, i) => {
-      if (i) porque.append(" · ");
-      const item = document.createElement("span");
-      const pts = document.createElement("strong");
-      pts.textContent = `−${f.desconto}`;
-      item.append(pts, ` ${f.texto}`);
-      porque.appendChild(item);
-    });
-  } else {
-    porque.textContent = "Nenhum fator descontou pontos.";
-  }
-  card.appendChild(porque);
-
-  const semDados = estado.fatores.filter((f) => f.sem_dados);
-  if (semDados.length) {
-    const p = document.createElement("p");
-    p.className = "ficha-health-sem-dados";
-    p.textContent = `Sem dados: ${semDados.map((f) => f.texto.replace(/^[^:]+:\s*/, `${f.nome} (`) + ")").join(" · ")}`;
-    card.appendChild(p);
-  }
-  return card;
 }
 
 // 2. Configurações > Health Score: React desde 2026-12-17

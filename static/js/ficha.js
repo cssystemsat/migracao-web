@@ -301,60 +301,6 @@ function ativarSidebarConfig(sidebarEl, modalEl, abaAtiva, implantacao, migracao
   });
 }
 
-function construirStepper(etapasOrdem, etapaLabels, etapaAtual, ativaAtrasada = false) {
-  const stepper = document.createElement("div");
-  stepper.className = "stepper";
-  const idxAtual = etapasOrdem.indexOf(etapaAtual);
-  etapasOrdem.forEach((etapaId, idx) => {
-    const item = document.createElement("div");
-    const concluida = idxAtual > -1 && idx < idxAtual;
-    const ativa = idx === idxAtual;
-    item.className = "stepper-etapa" + (concluida ? " concluida" : "") + (ativa ? " ativa" : "") + (ativa && ativaAtrasada ? " atrasada" : "");
-    const bolha = document.createElement("div");
-    bolha.className = "stepper-bolha";
-    bolha.textContent = String(idx + 1);
-    const nome = document.createElement("div");
-    nome.className = "stepper-nome";
-    nome.textContent = etapaLabels[etapaId] || etapaId;
-    item.appendChild(bolha);
-    item.appendChild(nome);
-    stepper.appendChild(item);
-  });
-  return stepper;
-}
-
-// Legenda de prazo mostrada logo abaixo do stepper de Implantação — o stepper
-// sozinho só diz EM QUE marco o cliente está, não se está no prazo. Mesma
-// tabela de prazos (IMPLANTACAO_MARCO_PRAZOS) usada por marcoAtrasado.
-function legendaProgressoImplantacao(implantacao) {
-  if (implantacao.etapa === "concluido") {
-    return { texto: "Todos os marcos concluídos.", classe: "concluido" };
-  }
-  const dias = diasDesdeEntrada(implantacao.data_entrada);
-  const prazo = IMPLANTACAO_MARCO_PRAZOS[implantacao.etapa];
-  if (dias === null || prazo === undefined) return null;
-
-  const label = IMPLANTACAO_ETAPA_LABELS[implantacao.etapa] || implantacao.etapa;
-  const diff = prazo - dias;
-  if (diff < 0) return { texto: `${label} — venceu há ${Math.abs(diff)} dia${Math.abs(diff) === 1 ? "" : "s"}.`, classe: "atrasado" };
-  if (diff === 0) return { texto: `${label} — vence hoje.`, classe: "atrasado" };
-  return { texto: `${label} — vence em ${diff} dia${diff === 1 ? "" : "s"}.`, classe: "ok" };
-}
-
-function criarInfoItem(label, valor) {
-  const item = document.createElement("div");
-  item.className = "info-item";
-  const l = document.createElement("div");
-  l.className = "info-item-label";
-  l.textContent = label;
-  const v = document.createElement("div");
-  v.className = "info-item-valor";
-  v.textContent = valor === null || valor === undefined || valor === "" ? "-" : String(valor);
-  item.appendChild(l);
-  item.appendChild(v);
-  return item;
-}
-
 // Status da Implantação (substitui o antigo card "Implantado: Sim/Não") —
 // 4 estados com sinalização colorida (barra à esquerda do card, igual aos
 // stat-tiles do Dashboard): Iniciar (azul, nenhum marco concluído ainda),
@@ -530,671 +476,11 @@ function construirFichaLinhaContato(implantacao) {
   return linha;
 }
 
-// Seção "Contatos Essenciais da Conta" — título + contagem de quantos dos 4
-// canais (CSM/Comercial/Decisor/Região) estão de fato preenchidos, acima da
-// grade de cards.
-function construirFichaContatosSecao(implantacao) {
-  const secao = document.createElement("div");
-  secao.className = "ficha-contatos-secao";
-  const titulo = document.createElement("div");
-  titulo.className = "ficha-contatos-secao-titulo";
-  const h3 = document.createElement("h3");
-  h3.textContent = "Contatos Essenciais da Conta";
-  titulo.appendChild(h3);
-  const preenchidos = [implantacao.csm, implantacao.vendedor, implantacao.decisor_nome, implantacao.cidade]
-    .filter(Boolean).length;
-  const contagem = document.createElement("span");
-  contagem.textContent = `${preenchidos} canal${preenchidos === 1 ? "" : "is"} vinculado${preenchidos === 1 ? "" : "s"}`;
-  titulo.appendChild(contagem);
-  secao.appendChild(titulo);
-  secao.appendChild(construirFichaLinhaContato(implantacao));
-  return secao;
-}
-
-// Junta num só lugar tudo que precisa da atenção do usuário — sem isso, cada
-// sinal (atraso, momento crítico etc.) ficava espalhado pela tela e
-// competindo com o resto da informação. Credencial SSX NÃO entra aqui: ela é
-// só uma condição operacional (já mostrada, discreta, em Informações
-// Operacionais) — vira alerta de verdade só nas abas Consulta e Importação,
-// onde a falta dela realmente bloqueia a ação (ver construirFichaAvisoCredencial).
-function coletarFichaAlertas(implantacao, migracao) {
-  const alertas = [];
-  if (implantacao) {
-    if (implantacaoAtrasada(implantacao)) {
-      const label = nomeCurtoEtapaImplantacao(implantacao.etapa);
-      const diasAtraso = diasAtrasoImplantacao(implantacao);
-      alertas.push({
-        rotulo: "Marco atrasado",
-        texto: diasAtraso !== null
-          ? `${label} atrasado há ${diasAtraso} dia${diasAtraso === 1 ? "" : "s"}`
-          : `${label} está atrasado`,
-        severidade: "vermelho",
-      });
-    }
-    // Mesma regra do selo "Parado" do Kanban (clienteParado).
-    if (clienteParado(implantacao)) {
-      alertas.push({
-        rotulo: "Onboarding parado",
-        texto: `Sem atividade há ${diasSemAtividade(implantacao)} dias`,
-        severidade: "amarelo",
-      });
-    }
-    if (FICHA_MOMENTOS_CRITICOS.includes(implantacao.momento)) {
-      alertas.push({ rotulo: "Momento do cliente", texto: implantacao.momento, severidade: "neutro" });
-    }
-  }
-  return alertas;
-}
-
-// Classe de cor da bolinha de prioridade do chamado — mesma lógica de
-// "quanto mais urgente, mais vermelho" das flags do cliente.
-const CLASSE_PRIORIDADE_CHAMADO = {
-  Urgente: "chamado-prioridade-urgente",
-  Alta: "chamado-prioridade-alta",
-  Média: "chamado-prioridade-media",
-  Baixa: "chamado-prioridade-baixa",
-};
-
-function formatarDataHoraChamado(iso) {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return `${formatarDataBR(d)} às ${formatarHoraBR(d).slice(0, 5)}`;
-}
-
-// Um chamado por linha: título + status + prioridade, clicável pra
-// expandir/recolher a descrição inline (sem link pra fora — a API de
-// integração não expõe uma URL de abrir o chamado no ssxdesk).
-function construirLinhaChamado(chamado) {
-  const linha = document.createElement("div");
-  linha.className = "ficha-chamado-item";
-
-  const cabecalho = document.createElement("button");
-  cabecalho.type = "button";
-  cabecalho.className = "ficha-chamado-cabecalho";
-
-  const titulo = document.createElement("span");
-  titulo.className = "ficha-chamado-titulo";
-  titulo.textContent = chamado.title || "(sem título)";
-  cabecalho.appendChild(titulo);
-
-  const meta = document.createElement("span");
-  meta.className = "ficha-chamado-meta";
-  if (chamado.priority) {
-    const bolinha = document.createElement("span");
-    bolinha.className = `ficha-chamado-prioridade ${CLASSE_PRIORIDADE_CHAMADO[chamado.priority] || ""}`;
-    bolinha.title = `Prioridade: ${chamado.priority}`;
-    meta.appendChild(bolinha);
-  }
-  const status = document.createElement("span");
-  status.className = "ficha-chamado-status";
-  status.textContent = chamado.status || "";
-  meta.appendChild(status);
-  cabecalho.appendChild(meta);
-
-  const detalhe = document.createElement("div");
-  detalhe.className = "ficha-chamado-detalhe hidden";
-  const info = document.createElement("div");
-  info.className = "ficha-chamado-info";
-  info.textContent = [
-    chamado.category, chamado.ticketNumber ? `#${chamado.ticketNumber}` : null, formatarDataHoraChamado(chamado.createdAt),
-  ].filter(Boolean).join(" · ");
-  detalhe.appendChild(info);
-  if (chamado.description) {
-    const desc = document.createElement("p");
-    desc.className = "ficha-chamado-descricao";
-    desc.textContent = chamado.description;
-    detalhe.appendChild(desc);
-  }
-
-  cabecalho.addEventListener("click", () => detalhe.classList.toggle("hidden"));
-  linha.appendChild(cabecalho);
-  linha.appendChild(detalhe);
-  return linha;
-}
-
-function construirListaChamados(chamados, textoVazio) {
-  const lista = document.createElement("div");
-  lista.className = "ficha-chamados-lista";
-  if (!chamados.length) {
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = textoVazio;
-    lista.appendChild(p);
-    return lista;
-  }
-  chamados.forEach((c) => lista.appendChild(construirLinhaChamado(c)));
-  return lista;
-}
-
-// "Chamados abertos" da Visão Geral — null enquanto carrega (chega em
-// segundo plano, ver carregarChamadosFicha), "erro" se a API do ssxdesk
-// falhou. Card simplesmente não aparece se não há nada e não está carregando
-// nem com erro (cliente sem chamado algum não precisa de bloco vazio).
-function construirFichaChamadosAbertosCard(chamadosState) {
-  if (chamadosState === null) {
-    const card = document.createElement("div");
-    card.className = "ficha-painel ficha-chamados";
-    const h = document.createElement("h3");
-    h.textContent = "Chamados abertos";
-    card.appendChild(h);
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Carregando...";
-    card.appendChild(p);
-    return card;
-  }
-  if (chamadosState === "erro") {
-    const card = document.createElement("div");
-    card.className = "ficha-painel ficha-chamados";
-    const h = document.createElement("h3");
-    h.textContent = "Chamados abertos";
-    card.appendChild(h);
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Não foi possível carregar os chamados do ssxdesk agora.";
-    card.appendChild(p);
-    return card;
-  }
-  if (!chamadosState.abertos.length) return null;
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-chamados";
-  const h = document.createElement("h3");
-  h.textContent = `Chamados abertos (${chamadosState.abertos.length})`;
-  card.appendChild(h);
-  card.appendChild(construirListaChamados(chamadosState.abertos, "Nenhum chamado em aberto."));
-  return card;
-}
-
-// Faixa de cor do score NPS: 0-5 detrator, 6-8 neutro, 9-10 promotor (faixas
-// do sistema desde 2026-12-16, ver HISTORICO_DECISOES.md).
-const FICHA_WOOTRIC_POR_PAGINA = 5;
-
-function classeScoreWootric(score) {
-  if (score <= 5) return "wootric-score-detrator";
-  if (score <= 8) return "wootric-score-neutro";
-  return "wootric-score-promotor";
-}
-
-function construirLinhaAvaliacaoWootric(avaliacao) {
-  const classeScore = classeScoreWootric(avaliacao.score);
-  const linha = document.createElement("div");
-  linha.className = `ficha-wootric-item ${classeScore}`;
-
-  const topo = document.createElement("div");
-  topo.className = "ficha-wootric-topo";
-  const score = document.createElement("span");
-  score.className = `ficha-wootric-score ${classeScore}`;
-  score.textContent = avaliacao.score;
-  const unidade = document.createElement("span");
-  unidade.className = "ficha-wootric-score-unidade";
-  unidade.textContent = "/10";
-  score.appendChild(unidade);
-  topo.appendChild(score);
-  const data = document.createElement("span");
-  data.className = "ficha-wootric-data";
-  data.textContent = formatarDataHoraChamado(avaliacao.created_at) || "Data não informada";
-  topo.appendChild(data);
-  linha.appendChild(topo);
-
-  const texto = document.createElement("p");
-  texto.className = "ficha-wootric-comentario";
-  texto.textContent = (avaliacao.text || "").trim() || "O cliente não deixou comentário.";
-  linha.appendChild(texto);
-
-  return linha;
-}
-
-// "Avaliações NPS" da Visão Geral — null enquanto carrega (chega em segundo
-// plano, ver carregarWootricFicha), "erro" se a API da Wootric falhou. Sem
-// nenhuma avaliação o card aparece mesmo assim, com "Cliente nunca avaliou"
-// (decisão da usuária, 2026-12-08).
-function construirFichaWootricCard(wootricState) {
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-wootric";
-  const h = document.createElement("h3");
-
-  if (wootricState === null) {
-    h.textContent = "Avaliações NPS";
-    card.appendChild(h);
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Carregando...";
-    card.appendChild(p);
-    return card;
-  }
-  if (wootricState === "erro") {
-    h.textContent = "Avaliações NPS";
-    card.appendChild(h);
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Não foi possível carregar as avaliações da Wootric agora.";
-    card.appendChild(p);
-    return card;
-  }
-  if (!wootricState.length) {
-    h.textContent = "Avaliações NPS";
-    card.appendChild(h);
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Cliente nunca avaliou";
-    card.appendChild(p);
-    return card;
-  }
-  h.textContent = `Avaliações NPS (${wootricState.length})`;
-  card.appendChild(h);
-
-  const totalPaginas = Math.max(1, Math.ceil(wootricState.length / FICHA_WOOTRIC_POR_PAGINA));
-  fichaWootricPagina = Math.min(Math.max(0, fichaWootricPagina), totalPaginas - 1);
-  const inicio = fichaWootricPagina * FICHA_WOOTRIC_POR_PAGINA;
-  const pagina = wootricState.slice(inicio, inicio + FICHA_WOOTRIC_POR_PAGINA);
-
-  const lista = document.createElement("div");
-  lista.className = "ficha-wootric-lista";
-  pagina.forEach((a) => lista.appendChild(construirLinhaAvaliacaoWootric(a)));
-  card.appendChild(lista);
-
-  if (totalPaginas > 1) {
-    const paginacao = document.createElement("div");
-    paginacao.className = "conversor-edicao-paginacao";
-    const anterior = document.createElement("button");
-    anterior.className = "btn-secondary";
-    anterior.textContent = "← Anterior";
-    anterior.disabled = fichaWootricPagina === 0;
-    anterior.addEventListener("click", () => {
-      fichaWootricPagina -= 1;
-      mostrarFichaAba(fichaAbaAtual);
-    });
-    paginacao.appendChild(anterior);
-    const info = document.createElement("span");
-    info.textContent = `Página ${fichaWootricPagina + 1} de ${totalPaginas}`;
-    paginacao.appendChild(info);
-    const proxima = document.createElement("button");
-    proxima.className = "btn-secondary";
-    proxima.textContent = "Próxima →";
-    proxima.disabled = fichaWootricPagina + 1 >= totalPaginas;
-    proxima.addEventListener("click", () => {
-      fichaWootricPagina += 1;
-      mostrarFichaAba(fichaAbaAtual);
-    });
-    paginacao.appendChild(proxima);
-    card.appendChild(paginacao);
-  }
-
-  return card;
-}
-
-// Ícone por tipo de alerta (mesmo "rotulo" usado em coletarFichaAlertas) —
-// só decoração, não é dado novo: ajuda a reconhecer o tipo de pendência de
-// longe, igual aos ícones dos cards de contato.
-const ICONES_ALERTA = {
-  "Marco atrasado": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path><path d="M9 3h6"></path></svg>',
-  "Implantação parada": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M10 9v6"></path><path d="M14 9v6"></path></svg>',
-  "Momento do cliente": '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="4"></circle><path d="M4 21v-1a7 7 0 0 1 10-6.33"></path><path d="M16 15l5 5M21 15l-5 5"></path></svg>',
-};
-
-// Sem pendência nenhuma, o painel inteiro some da Visão Geral — não faz
-// sentido ocupar espaço só pra dizer que está tudo bem.
-function construirFichaAlertasCard(implantacao, migracao) {
-  const alertas = coletarFichaAlertas(implantacao, migracao);
-  if (!alertas.length) return null;
-
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-alertas";
-  const h = document.createElement("h3");
-  h.innerHTML = '<span class="ficha-alertas-icone"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path></svg></span>';
-  const hTexto = document.createElement("span");
-  hTexto.textContent = "Atenção";
-  h.appendChild(hTexto);
-  card.appendChild(h);
-  // Cada alerta vira um card no mesmo padrão dos contatos da Visão Geral.
-  const grade = document.createElement("div");
-  grade.className = "ficha-alertas-grade";
-  alertas.forEach(({ rotulo, texto, severidade }) => {
-    const item = document.createElement("div");
-    item.className = `ficha-contato-card ficha-alerta-card ficha-alerta-card-${severidade || "vermelho"}`;
-    const r = document.createElement("div");
-    r.className = "ficha-contato-rotulo";
-    r.innerHTML = `<span class="ficha-alerta-rotulo-icone">${ICONES_ALERTA[rotulo] || ""}</span>`;
-    const rTexto = document.createElement("span");
-    rTexto.textContent = rotulo;
-    r.appendChild(rTexto);
-    const t = document.createElement("div");
-    t.className = "ficha-alerta-texto";
-    t.textContent = texto;
-    item.appendChild(r);
-    item.appendChild(t);
-    grade.appendChild(item);
-  });
-  card.appendChild(grade);
-  if (implantacaoAtrasada(implantacao)) card.appendChild(construirBlocoMotivoAtraso(implantacao));
-  return card;
-}
-
-// Motivo do atraso (árvore de decisão do Playbook): mostra o motivo + ação
-// sugerida quando já tem; senão (ou ao clicar em Alterar) pede o motivo.
-function construirBlocoMotivoAtraso(implantacao) {
-  const bloco = document.createElement("div");
-  bloco.className = "motivo-atraso";
-  const atual = motivoAtrasoAtual(implantacao);
-
-  function mostrarResumo(m) {
-    bloco.innerHTML = "";
-    const info = MOTIVOS_ATRASO[m.motivo];
-    const linha = document.createElement("div");
-    linha.className = "motivo-atraso-linha";
-    linha.innerHTML = "<strong>Motivo do atraso:</strong> ";
-    linha.appendChild(document.createTextNode(info.rotulo));
-    const btnAlterar = document.createElement("button");
-    btnAlterar.type = "button";
-    btnAlterar.className = "btn-link-inline";
-    btnAlterar.textContent = "Alterar";
-    btnAlterar.addEventListener("click", () => mostrarFormulario(m));
-    linha.appendChild(btnAlterar);
-    bloco.appendChild(linha);
-    const acao = document.createElement("div");
-    acao.className = "motivo-atraso-acao";
-    acao.textContent = `Ação sugerida: ${info.acao}`;
-    bloco.appendChild(acao);
-    if (m.obs) {
-      const obs = document.createElement("div");
-      obs.className = "motivo-atraso-meta";
-      obs.textContent = `Obs.: ${m.obs}`;
-      bloco.appendChild(obs);
-    }
-    const meta = document.createElement("div");
-    meta.className = "motivo-atraso-meta";
-    meta.textContent = `Registrado${m.por ? ` por ${m.por}` : ""} em ${formatarDataBRSimples(m.em) || m.em}`;
-    bloco.appendChild(meta);
-  }
-
-  function mostrarFormulario(m) {
-    bloco.innerHTML = "";
-    const rotulo = document.createElement("div");
-    rotulo.className = "motivo-atraso-linha";
-    rotulo.innerHTML = "<strong>Por que o cliente não está avançando?</strong>";
-    bloco.appendChild(rotulo);
-    const form = document.createElement("div");
-    form.className = "motivo-atraso-form";
-    const select = document.createElement("select");
-    select.innerHTML = '<option value="">Escolha o motivo...</option>';
-    Object.entries(MOTIVOS_ATRASO).forEach(([valor, info]) => {
-      const opt = document.createElement("option");
-      opt.value = valor;
-      opt.textContent = info.rotulo;
-      select.appendChild(opt);
-    });
-    select.value = m ? m.motivo : "";
-    const obs = document.createElement("input");
-    obs.type = "text";
-    obs.placeholder = "Observação (opcional)";
-    obs.maxLength = 300;
-    obs.value = m ? (m.obs || "") : "";
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn-primary";
-    btn.textContent = "Salvar";
-    const dica = document.createElement("div");
-    dica.className = "motivo-atraso-acao";
-    const atualizarDica = () => {
-      const info = MOTIVOS_ATRASO[select.value];
-      dica.textContent = info ? `Ação sugerida: ${info.acao}` : "";
-    };
-    select.addEventListener("change", atualizarDica);
-    atualizarDica();
-    btn.addEventListener("click", async () => {
-      if (!select.value) return alert("Escolha o motivo.");
-      btn.disabled = true;
-      try {
-        const r = await fetch(`/api/clientes/${implantacao.id}/motivo-atraso`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ motivo: select.value, obs: obs.value }),
-        });
-        const data = await parseJsonResponse(r);
-        if (!data.ok) return alert(`Erro ao salvar: ${data.error || "falha desconhecida"}`);
-        implantacao.motivo_atraso = data.motivo_atraso;
-        // Mantém a lista da Implantação/busca em dia sem reler do servidor.
-        const noCache = implantacaoClientesCache.find((c) => c.id === implantacao.id);
-        if (noCache) noCache.motivo_atraso = data.motivo_atraso;
-        mostrarResumo(data.motivo_atraso);
-      } catch (err) {
-        alert(`Erro ao salvar: ${String(err)}`);
-      } finally {
-        btn.disabled = false;
-      }
-    });
-    form.appendChild(select);
-    form.appendChild(obs);
-    form.appendChild(btn);
-    bloco.appendChild(form);
-    bloco.appendChild(dica);
-    if (m) {
-      const cancelar = document.createElement("button");
-      cancelar.type = "button";
-      cancelar.className = "btn-link-inline";
-      cancelar.textContent = "Cancelar";
-      cancelar.addEventListener("click", () => mostrarResumo(m));
-      bloco.appendChild(cancelar);
-    }
-  }
-
-  if (atual) mostrarResumo(atual); else mostrarFormulario(null);
-  return bloco;
-}
-
-// "Resumo do cliente" — mesmos dados do grid antigo, só que agora com título
-// próprio.
-// Agrupado em seções com subtítulo (em vez de um info-grid só) — dá a
-// hierarquia de formulário/ficha de ERP que o dado pede: identificação
-// separada de comercial, sem misturar tudo num grid só.
-function construirFichaResumoCard(implantacao, migracao) {
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-dados-cadastrais";
-  const h = document.createElement("h3");
-  h.textContent = "Dados cadastrais";
-  card.appendChild(h);
-
-  if (implantacao) {
-    const gridId = document.createElement("div");
-    gridId.className = "info-grid";
-    gridId.appendChild(criarInfoItem("IdCentral", implantacao.idcentral));
-    gridId.appendChild(criarInfoItem(emImplantacao(implantacao) ? "Implantador" : "CS de onboarding", responsavelExibido(implantacao)));
-    card.appendChild(gridId);
-
-    // Resto é da jornada de Implantação (data de entrada, objetivo, valor de
-    // contrato...) — não existe pra um cliente que só tem Migração.
-    if (implantacao.tem_implantacao !== false) {
-      const h4 = document.createElement("h4");
-      h4.textContent = "Comercial";
-      card.appendChild(h4);
-      const gridComercial = document.createElement("div");
-      gridComercial.className = "info-grid";
-      gridComercial.appendChild(criarInfoItem("Vendedor", implantacao.vendedor));
-      gridComercial.appendChild(criarInfoItem("Data de entrada", implantacao.data_entrada));
-      const dias = diasDesdeEntrada(implantacao.data_entrada);
-      gridComercial.appendChild(criarInfoItem("Dias desde a entrada", dias === null ? "" : `${dias} dia${dias === 1 ? "" : "s"}`));
-      const diasSemAcao = diasSemAtividade(implantacao);
-      gridComercial.appendChild(criarInfoItem("Dias sem atividade", diasSemAcao === null ? "Sem registro" : `${diasSemAcao} dia${diasSemAcao === 1 ? "" : "s"}`));
-      gridComercial.appendChild(criarInfoItem("Valor de contrato", formatarMoeda(implantacao.valor_contrato)));
-      gridComercial.appendChild(criarInfoItem("Objetivos de implantação", textoObjetivosImplantacao(implantacao)));
-      card.appendChild(gridComercial);
-    }
-  }
-  if (migracao) {
-    const h4 = document.createElement("h4");
-    h4.textContent = "Migração";
-    card.appendChild(h4);
-    const gridMigracao = document.createElement("div");
-    gridMigracao.className = "info-grid";
-    gridMigracao.appendChild(criarInfoItem("Plataforma de origem", migracao.plataforma_origem));
-    card.appendChild(gridMigracao);
-  }
-  return card;
-}
-
 // Progresso — Marcos (compacto: barra de 5 segmentos + uma linha de texto)
 // só em Implantação e Onboarding; em Ongoing os marcos não aparecem mais na
 // Visão Geral (decisão da usuária, 2026-12-08). Migração segue com o stepper.
 function marcosVisiveisNaVisaoGeral(implantacao) {
   return clienteUsaMarcos(implantacao) && chaveFaseExibida(implantacao) !== "ongoing";
-}
-
-function construirMarcosCompacto(implantacao) {
-  const marcos = IMPLANTACAO_ETAPAS_ORDEM.filter((e) => e !== "concluido");
-  const concluido = implantacao.etapa === "concluido";
-  const idxAtual = concluido ? marcos.length : marcos.indexOf(implantacao.etapa);
-  const atrasado = !concluido && implantacaoAtrasada(implantacao);
-
-  const bloco = document.createElement("div");
-  bloco.className = "ficha-progresso-bloco marcos-compacto";
-
-  const topo = document.createElement("div");
-  topo.className = "marcos-compacto-topo";
-  const titulo = document.createElement("span");
-  titulo.className = "marcos-compacto-titulo";
-  titulo.textContent = "Marcos";
-  const contagem = document.createElement("span");
-  contagem.className = "marcos-compacto-contagem";
-  contagem.textContent = concluido ? `${marcos.length} de ${marcos.length}` : `${Math.max(idxAtual, 0) + 1} de ${marcos.length}`;
-  topo.append(titulo, contagem);
-
-  const barra = document.createElement("div");
-  barra.className = "marcos-compacto-barra";
-  barra.setAttribute("role", "img");
-  marcos.forEach((etapa, idx) => {
-    const seg = document.createElement("span");
-    seg.className = "marcos-compacto-seg"
-      + (idx < idxAtual ? " feito" : "")
-      + (idx === idxAtual ? (atrasado ? " atual atrasado" : " atual") : "");
-    seg.title = nomeCompletoMarco(etapa);
-    barra.appendChild(seg);
-  });
-
-  const linha = document.createElement("div");
-  linha.className = "marcos-compacto-linha";
-  const texto = document.createElement("span");
-  if (concluido) {
-    texto.textContent = "Todos os marcos concluídos";
-  } else {
-    const info = IMPLANTACAO_MARCOS_INFO[implantacao.etapa];
-    const partes = [info ? info.nome : nomeCurtoEtapaImplantacao(implantacao.etapa)];
-    const diff = diasAtrasoImplantacao(implantacao);
-    if (diff !== null) {
-      if (diff > 0) partes.push(`atrasado há ${diff} dia${diff === 1 ? "" : "s"}`);
-      else if (diff === 0) partes.push("vence hoje");
-      else partes.push(`vence em ${-diff} dia${diff === -1 ? "" : "s"}`);
-    }
-    texto.textContent = partes.join(" · ");
-    if (atrasado) texto.className = "atrasado";
-  }
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "btn-link-inline";
-  btn.textContent = "Abrir →";
-  btn.addEventListener("click", () => mostrarFichaAba("marcos"));
-  linha.append(texto, btn);
-
-  barra.setAttribute("aria-label", `Marcos: ${contagem.textContent}. ${texto.textContent}`);
-  bloco.append(topo, barra, linha);
-  return bloco;
-}
-
-function construirFichaProgressoCard(implantacao, migracao) {
-  const temMarcos = marcosVisiveisNaVisaoGeral(implantacao);
-  if (!temMarcos && !migracao) return null;
-  const card = document.createElement("div");
-  card.className = "ficha-painel";
-  const h = document.createElement("h3");
-  h.textContent = "Progresso";
-  card.appendChild(h);
-
-  if (temMarcos) card.appendChild(construirMarcosCompacto(implantacao));
-
-  if (migracao) {
-    const bloco = document.createElement("div");
-    bloco.className = "ficha-progresso-bloco";
-    const titulo = document.createElement("div");
-    titulo.className = "ficha-progresso-titulo";
-    const h4 = document.createElement("h4");
-    h4.textContent = "Migração";
-    titulo.appendChild(h4);
-    if (migracao.percentual_migracao) {
-      const pct = document.createElement("span");
-      pct.className = "ficha-progresso-pct";
-      pct.textContent = `${migracao.percentual_migracao}%`;
-      titulo.appendChild(pct);
-    }
-    bloco.appendChild(titulo);
-    // "Paralisada" não é passo da sequência — fica fora do stepper.
-    bloco.appendChild(construirStepper(MIGRACAO_ETAPAS_ORDEM.filter((e) => e !== MIGRACAO_ETAPA_PARALISADA), MIGRACAO_ETAPA_LABELS, migracao.etapa));
-    card.appendChild(bloco);
-  }
-
-  return card;
-}
-
-// Status compacto da Credencial SSX, na Visão Geral (uma linha, sem cartão
-// grande) — só cadastro (admin-only); autenticar e usar a credencial (Consulta,
-// Importação) saíram da Ficha e agora vivem na Central de Importação SSX, que
-// lê esse mesmo cadastro pelos Logins salvos.
-function construirFichaCredencialCompacta(idcentral, credencialConfigurada, credencialLogin) {
-  const wrap = document.createElement("div");
-  wrap.className = "ficha-operacional-bloco";
-
-  const linha = document.createElement("div");
-  linha.className = "credencial-compacta";
-
-  const status = document.createElement("span");
-  if (!credencialConfigurada) {
-    status.className = "credencial-compacta-erro";
-    status.textContent = "🔴 Credencial SSX — Não cadastrada";
-  } else {
-    status.className = "credencial-compacta-ok";
-    status.textContent = "🟢 Credencial SSX — Cadastrada";
-  }
-  linha.appendChild(status);
-
-  if (USUARIO_PERFIL_ATUAL === "adm" && credencialLogin) {
-    const loginTxt = document.createElement("span");
-    loginTxt.className = "ficha-credencial-login";
-    loginTxt.textContent = credencialLogin;
-    linha.appendChild(loginTxt);
-  }
-
-  if (USUARIO_PERFIL_ATUAL === "adm") {
-    const btnEditar = document.createElement("button");
-    btnEditar.type = "button";
-    btnEditar.className = "btn-secondary";
-    btnEditar.textContent = credencialConfigurada ? "Editar credencial" : "Cadastrar credencial";
-    btnEditar.addEventListener("click", () => abrirModalFichaCredencial(idcentral, credencialLogin || ""));
-    linha.appendChild(btnEditar);
-  }
-
-  wrap.appendChild(linha);
-  return wrap;
-}
-
-// Bloco de menor prioridade visual (recolhível) com credencial + indicadores
-// da planilha de CS — informação técnica/operacional que nem sempre precisa
-// estar aberta, mas continua disponível sem sumir da tela.
-// `incluirCredencial` = false na Visão Geral: a credencial SSX fica só na
-// sub-aba Informações do Cliente (ficha cadastral). Sem credencial e sem
-// indicadores da planilha, o card não tem conteúdo e volta null.
-function construirFichaOperacionalCard(idcentral, implantacao, credencialConfigurada, credencialLogin, incluirCredencial = true) {
-  const indicadores = construirFichaIndicadoresPlanilha(implantacao, true);
-  if (!incluirCredencial && !indicadores) return null;
-  const det = document.createElement("details");
-  det.className = "ficha-painel ficha-operacional";
-  det.open = true;
-  const summary = document.createElement("summary");
-  summary.textContent = "Informações operacionais";
-  det.appendChild(summary);
-
-  if (incluirCredencial) det.appendChild(construirFichaCredencialCompacta(idcentral, credencialConfigurada, credencialLogin));
-  if (indicadores) det.appendChild(indicadores);
-
-  return det;
 }
 
 // Indicadores que só existem depois de uma Sincronizar Planilha (Ferramentas
@@ -1222,22 +508,6 @@ function itensIndicadoresPlanilha(implantacao, incluirLocalizacao) {
     })()],
   ].filter(([, valor]) => valor !== null);
   return itensIndicadores.length ? itensIndicadores : null;
-}
-
-function construirFichaIndicadoresPlanilha(implantacao, incluirLocalizacao) {
-  const itensIndicadores = itensIndicadoresPlanilha(implantacao, incluirLocalizacao);
-  if (!itensIndicadores) return null;
-
-  const secIndicadores = document.createElement("div");
-  secIndicadores.className = "ficha-operacional-bloco";
-  const hInd = document.createElement("h4");
-  hInd.textContent = "Indicadores (planilha de CS)";
-  secIndicadores.appendChild(hInd);
-  const gridInd = document.createElement("div");
-  gridInd.className = "info-grid";
-  itensIndicadores.forEach(([label, valor]) => gridInd.appendChild(criarInfoItem(label, valor)));
-  secIndicadores.appendChild(gridInd);
-  return secIndicadores;
 }
 
 // --- FICHA CADASTRAL (aba Informações) ---
@@ -1426,30 +696,6 @@ function montarFinanceiroFichaReact(container) {
   quandoIlhasReactProntas(() => window.montarFinanceiroFicha(container, props));
 }
 
-// Preenche (ou re-preenche) o cartão de NPS/Chamados da Visão Geral — chamado
-// no render e de novo quando os dados chegam em segundo plano, trocando só
-// esse cartão em vez de redesenhar a página inteira (era isso que fazia a
-// Ficha "pular" ~1s depois de abrir).
-function preencherSlotFicha(slot, tipo, implantacao) {
-  slot.innerHTML = "";
-  let card = null;
-  if (tipo === "wootric" && fichaWootricClienteId === implantacao?.id) {
-    card = construirFichaWootricCard(fichaWootricAtual);
-  }
-  if (tipo === "chamados" && fichaChamadosClienteId === implantacao?.id) {
-    card = construirFichaChamadosAbertosCard(fichaChamadosAtual);
-  }
-  // URs (ver static/js/urs.js).
-  if (tipo === "urs" && fichaUrsClienteId === implantacao?.id) {
-    card = construirFichaUrsCard(fichaUrsAtual);
-  }
-  // Health Score (ver static/js/health.js).
-  if (tipo === "health" && fichaHealthClienteId === implantacao?.id) {
-    card = construirFichaHealthCard(fichaHealthAtual);
-  }
-  if (card) slot.appendChild(card);
-}
-
 // Dados de chamados/NPS chegaram: na Visão Geral, só o cartão muda; no
 // Histórico (Timeline/Detalhado/Suporte/NPS, que misturam esses dados nos
 // acontecimentos) a aba é redesenhada como antes.
@@ -1458,115 +704,27 @@ function atualizarFichaAposSegundoPlano(tipo, areasHistorico) {
     montarVisaoGeralReact(el("ficha-visao-geral"));
     return;
   }
-  if (fichaAbaAtual === "geral") {
-    const slot = el(`ficha-slot-${tipo}`);
-    if (slot && fichaClienteAtual) preencherSlotFicha(slot, tipo, fichaClienteAtual.implantacao);
-    return;
-  }
   // Histórico (React): só repassa os dados novos, sem redesenhar a aba.
   const historico = el("ficha-historico-raiz");
   if (fichaAbaAtual === "historico" && historico && fichaClienteAtual) montarHistoricoFichaReact(historico);
 }
 
-function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialConfigurada, credencialLogin, subAba = "geral", documentos, migracoes) {
+function construirFichaVisaoGeral(implantacao, subAba = "geral") {
   const wrap = document.createElement("div");
-
+  // A /api/ficha só responde com o cliente cadastrado (sem cadastro é 404,
+  // desde a v4.0), então sempre há implantacao aqui.
+  if (!implantacao) return wrap;
+  // Informações: ficha cadastral (CRM/ERP) com modo edição, em React — ver
+  // montarInformacoesFichaReact.
   if (subAba === "informacoes") {
-    // Ficha cadastral (CRM/ERP) com modo edição, em React — ver
-    // montarInformacoesFichaReact. Sem registro de cliente (só Migração
-    // órfã) não há o que editar: cai no resumo antigo, só leitura.
-    if (implantacao) {
-      wrap.id = "ficha-informacoes-raiz";
-      montarInformacoesFichaReact(wrap);
-      return wrap;
-    }
-    wrap.appendChild(construirFichaResumoCard(implantacao, migracao));
-    wrap.appendChild(construirFichaOperacionalCard(idcentral, implantacao, credencialConfigurada, credencialLogin));
+    wrap.id = "ficha-informacoes-raiz";
+    montarInformacoesFichaReact(wrap);
     return wrap;
   }
-
   // Visão Geral em React (2026-12-08, padronização dos cards): ver
-  // montarVisaoGeralReact abaixo. O caminho em JS daqui pra baixo só sobra
-  // para a ficha sem registro de cliente (Migração órfã).
-  if (implantacao) {
-    wrap.id = "ficha-visao-geral";
-    montarVisaoGeralReact(wrap);
-    return wrap;
-  }
-
-  // Ordem da Visão Geral (mesma do mockup): Atenção (banner cheio) → Contatos
-  // Essenciais (grade cheia) → Progresso (stepper, cheio) → duas colunas
-  // [Tarefas/NPS/Chamados | Dados cadastrais/Operacional]. As tags de
-  // diagnóstico (Momento/Flag/Atrasado) agora moraram pro cabeçalho
-  // (telas/ficha/Cabecalho.tsx), persistente entre as sub-abas.
-
-  // Atenção/Pendências — concentra tudo que precisa de ação num só lugar, em
-  // vez de espalhado pela tela. Sem nenhuma pendência, o card nem aparece.
-  // Card "Atenção" removido da Visão Geral a pedido da usuária (2026-12-01).
-
-  if (implantacao) {
-    wrap.appendChild(construirFichaContatosSecao(implantacao));
-  }
-
-  const progresso = construirFichaProgressoCard(implantacao, migracao);
-  if (progresso) wrap.appendChild(progresso);
-
-  const colunas = document.createElement("div");
-  colunas.className = "ficha-colunas";
-
-  const colEsquerda = document.createElement("div");
-  colEsquerda.className = "ficha-coluna";
-  // Cada um num "slot" próprio (display: contents) que é preenchido de novo
-  // sozinho quando os dados chegam — ver preencherSlotFicha.
-  // Chamados de suporte abertos (ssxdesk, buscados pelo IdCentral) — antes do NPS;
-  // carregamento em segundo plano (ver carregarChamadosFicha).
-  const slotChamados = document.createElement("div");
-  slotChamados.id = "ficha-slot-chamados";
-  slotChamados.className = "ficha-slot";
-  preencherSlotFicha(slotChamados, "chamados", implantacao);
-  colEsquerda.appendChild(slotChamados);
-  // Avaliações de NPS (Wootric, buscadas pelo IdCentral) — carrega em segundo
-  // plano (ver carregarWootricFicha); fichaWootricAtual só tem dado de
-  // verdade se for deste mesmo cliente.
-  const slotWootric = document.createElement("div");
-  slotWootric.id = "ficha-slot-wootric";
-  slotWootric.className = "ficha-slot";
-  preencherSlotFicha(slotWootric, "wootric", implantacao);
-  colEsquerda.appendChild(slotWootric);
-
-  const colDireita = document.createElement("div");
-  colDireita.className = "ficha-coluna";
-  // Card "URs" (planilha de log de URs, ver static/js/urs.js) — mesmo
-  // carregamento em segundo plano dos cartões de NPS/Chamados.
-  if (implantacao) {
-    // Health Score em destaque, no topo da coluna (ver static/js/health.js).
-    const slotHealth = document.createElement("div");
-    slotHealth.id = "ficha-slot-health";
-    slotHealth.className = "ficha-slot";
-    preencherSlotFicha(slotHealth, "health", implantacao);
-    colDireita.appendChild(slotHealth);
-    const slotUrs = document.createElement("div");
-    slotUrs.id = "ficha-slot-urs";
-    slotUrs.className = "ficha-slot";
-    preencherSlotFicha(slotUrs, "urs", implantacao);
-    colDireita.appendChild(slotUrs);
-  }
-  colDireita.appendChild(construirFichaResumoCard(implantacao, migracao));
-  const operacional = construirFichaOperacionalCard(idcentral, implantacao, credencialConfigurada, credencialLogin, false);
-  if (operacional) colDireita.appendChild(operacional);
-
-  colunas.appendChild(colEsquerda);
-  colunas.appendChild(colDireita);
-  wrap.appendChild(colunas);
-
-  // Seção "Evolução" (gráficos, ilha React — ver frontend/src/telas/evolucao-ficha).
-  if (implantacao) {
-    const evolucao = document.createElement("div");
-    evolucao.id = "ficha-evolucao";
-    wrap.appendChild(evolucao);
-    montarFichaEvolucao(evolucao, implantacao.id);
-  }
-
+  // montarVisaoGeralReact abaixo.
+  wrap.id = "ficha-visao-geral";
+  montarVisaoGeralReact(wrap);
   return wrap;
 }
 
@@ -1684,7 +842,7 @@ function contatosVisaoGeralVM(implantacao) {
   ];
 }
 
-// Mesmas regras de construirMarcosCompacto.
+// Marcos compactos da Visão Geral (barra de segmentos + uma linha de texto).
 function marcosVisaoGeralVM(implantacao) {
   const marcos = IMPLANTACAO_ETAPAS_ORDEM.filter((e) => e !== "concluido");
   const concluido = implantacao.etapa === "concluido";
@@ -1708,7 +866,7 @@ function marcosVisaoGeralVM(implantacao) {
   };
 }
 
-// Mesmos campos de construirFichaResumoCard.
+// Card "Dados cadastrais" da Visão Geral.
 function dadosCadastraisVisaoGeralVM(implantacao, migracao) {
   const grupos = [{ itens: [
     { rotulo: "IdCentral", valor: implantacao.idcentral || "" },
@@ -1908,7 +1066,7 @@ function mostrarFichaAba(aba, opcoes = {}) {
   // No Detalhado quem liga essa classe é o próprio Histórico (React).
   if (aba !== "historico") el("tela-ficha-cliente").classList.remove("ficha-historico-detalhado-ativo");
   if (!fichaClienteAtual) return;
-  const { idcentral, implantacao, migracao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
+  const { implantacao } = fichaClienteAtual;
   // Visão geral e Informações usam a mesma função (eram sub-abas dela).
   if (aba === "churn") {
     const raiz = document.createElement("div");
@@ -1916,7 +1074,7 @@ function mostrarFichaAba(aba, opcoes = {}) {
     corpo.appendChild(raiz);
     montarChurnFichaReact(raiz, implantacao);
   }
-  if (aba === "geral" || aba === "informacoes") corpo.appendChild(construirFichaVisaoGeral(idcentral, implantacao, migracao, credencial_configurada, credencial_login, aba, documentos, migracoes));
+  if (aba === "geral" || aba === "informacoes") corpo.appendChild(construirFichaVisaoGeral(implantacao, aba));
   if (aba === "implantacao") {
     const raiz = document.createElement("div");
     raiz.id = "ficha-implantacao-raiz";
@@ -2181,8 +1339,8 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
     const abaFinal = abasEscondidas.includes(abaAtual) ? "geral" : abaAtual;
     // Chamados (ssxdesk) e NPS (Wootric) em segundo plano, disparados ANTES
     // do render: assim a Visão Geral já nasce com os cartões em "Carregando..."
-    // no lugar certo, e quando os dados chegam só o conteúdo do cartão é
-    // trocado (ver preencherSlotFicha) — a página não é redesenhada.
+    // no lugar certo, e quando os dados chegam só os props do React mudam
+    // (ver atualizarFichaAposSegundoPlano) — a página não é redesenhada.
     if (data.implantacao) carregarChamadosFicha(data.implantacao.id);
     if (data.implantacao) carregarWootricFicha(data.implantacao.id);
     if (data.implantacao) carregarUrsFicha(data.implantacao.id);

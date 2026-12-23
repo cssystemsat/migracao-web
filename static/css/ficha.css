@@ -264,7 +264,7 @@
 .ficha-contato-rotulo { display: flex; align-items: center; gap: 6px; font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); }
 .ficha-alerta-rotulo-icone { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 7px; background: #fee2e2; color: #ba1a1a; flex-shrink: 0; }
 :root[data-theme="dark"] .ficha-alerta-rotulo-icone { background: rgba(185, 28, 28, 0.25); }
-/* Severidade por tipo de alerta (ver "severidade" em coletarFichaAlertas):
+/* Severidade por tipo de alerta (card de alertas antigo, já removido do JS):
    Marco atrasado = vermelho, Implantação parada = âmbar, Momento crítico =
    neutro — mesma distinção do mockup, em vez de tudo vermelho igual antes. */
 .ficha-alerta-card-amarelo .ficha-alerta-rotulo-icone { background: #fffbeb; color: #b45309; }
@@ -303,7 +303,7 @@
 }
 
 /* Seção "Contatos Essenciais da Conta" — título + contagem acima da grade de
-   cards (ver construirFichaContatosSecao). */
+   cards (seção antiga em JS, já removida). */
 .ficha-contatos-secao-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .ficha-contatos-secao-titulo h3 { margin: 0; font-size: 1rem; font-weight: 700; }
 .ficha-contatos-secao-titulo span { font-size: 0.8rem; color: var(--cinza-500); }
@@ -312,7 +312,7 @@
 .ficha-alertas .alerta-item:last-child { border-bottom: none; }
 
 /* Chamados de suporte (ssxdesk) — bloco "Chamados abertos" da Visão Geral e
-   sub-aba "Suporte" do Histórico (ver construirLinhaChamado em static/js/ficha.js). */
+   sub-aba "Suporte" do Histórico (cards em React: frontend/src/telas/visao-geral/ e .../ficha/). */
 .ficha-chamados-lista { display: flex; flex-direction: column; gap: 6px; }
 .ficha-chamado-item { border: 1px solid var(--cinza-200); border-radius: 10px; overflow: hidden; }
 .ficha-chamado-cabecalho {
@@ -334,7 +334,7 @@
 .ficha-chamado-descricao { margin: 6px 0 0; font-size: 0.85rem; white-space: pre-wrap; }
 
 /* Avaliações de NPS (Wootric) — bloco "Avaliações NPS" da Visão Geral (ver
-   construirFichaWootricCard em static/js/ficha.js). Mesma família visual do
+   card em React, frontend/src/telas/visao-geral/). Mesma família visual do
    .stat-tile/.info-item (cantos arredondados, sombra leve, barra de
    destaque à esquerda) — aqui a cor da barra e do score vêm da faixa NPS
    (detrator/neutro/promotor) em vez de --tile-accent fixo. */
@@ -381,7 +381,7 @@
 
 /* Cartões de NPS/Chamados da Visão Geral: o slot não gera caixa própria
    (os cartões continuam filhos diretos da coluna, mesmo espaçamento) e
-   vazio não ocupa espaço. Ver preencherSlotFicha. */
+   vazio não ocupa espaço. (Slots do JS antigo, já removidos.) */
 .ficha-slot { display: contents; }
 .ficha-painel .ficha-migracao-iniciar { width: auto; margin: 0; padding: 8px 18px; }
 .ficha-acoes .ficha-migracao-finalizar { width: auto; margin: 0; padding: 6px 14px; }

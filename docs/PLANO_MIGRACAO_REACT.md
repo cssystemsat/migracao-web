@@ -616,9 +616,10 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         (operações em massa na SSX). Viagens e Abastecimento seguem como
         aviso "Em construção" no template (não há tela para migrar).
 - [x] Fase 4: Ficha do cliente (item 7), uma aba por vez. A Visão geral já
-      era React (09/12). Fica fora da lista do item 7, ainda em JS, a
-      Visão geral/Informações da ficha sem cadastro (só Migração). As abas
-      Churn e Ações, também fora da lista, migraram em 22/12.
+      era React (09/12). As abas Churn e Ações, fora da lista do item 7,
+      migraram em 22/12. A Visão geral/Informações da ficha sem cadastro
+      era código inalcançável (o `/api/ficha` dá 404 sem cadastro desde a
+      v4.0) e foi apagada em 22/12.
   - [x] Etapa 1 *(21/12; `frontend/src/telas/ficha/`)*: cabeçalho, aba
         Histórico (Timeline e Detalhado), painel Anotações e o modal "Novo
         acontecimento". Saíram `ficha-historico.js`,

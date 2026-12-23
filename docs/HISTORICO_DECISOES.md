@@ -111,6 +111,14 @@ marcador "EMAIL DO CLIENTE", troca só das linhas de login e o "Copiar" são
 os mesmos. Mudança pequena: o modal passa a fechar também com Esc, como os
 outros modais React.
 
+Ficha sem cadastro (2026-12-22): não havia o que migrar. Desde a v4.0
+("Lista única de clientes") o `/api/ficha` responde 404 quando o cliente
+não tem cadastro, então a Visão Geral e o Informações antigos em JS, que
+só rodavam nesse caso, nunca eram alcançados. Foram apagados (~1.100
+linhas no `ficha.js`, `health.js` e `urs.js`), junto com os cards e
+funções que só eles usavam (inclusive o card de alertas, já fora de uso
+desde 01/12). Nenhuma mudança na tela.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

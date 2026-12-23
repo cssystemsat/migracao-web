@@ -1586,8 +1586,12 @@ de variável (hover, selos).
   `tipos.ts`, textos/formatos puros em `dados.ts`, cards em `CardsTopo.tsx`,
   `CardsDados.tsx`; o card de tarefas é o `PainelTarefas` modo `ficha`.
   Todo cliente passa por aqui, inclusive o que só tem Migração: o
-  `/api/ficha` responde 404 sem registro de cliente, então o caminho antigo
-  em vanilla do `construirFichaVisaoGeral` não é mais alcançado.
+  `/api/ficha` responde 404 sem registro de cliente. O caminho antigo em
+  vanilla da Visão Geral e do Informações (cards de contatos, chamados, NPS,
+  dados cadastrais, progresso, operacional, Health e URs), que só servia
+  para a ficha sem cadastro, foi apagado em 22/12/2026; o `health.js` e o
+  `urs.js` ficaram só com a carga dos dados. O CSS desses cards continua
+  (parte das classes é usada pelo React).
 - **Ficha do cliente: cabeçalho e Histórico (`src/telas/ficha/`,
   2026-12-21, item 7 etapa 1):** mesmo modelo da Visão Geral. O `ficha.js`
   segue dono da barra de abas, das outras abas e das regras (flags,
