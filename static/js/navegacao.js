@@ -758,7 +758,10 @@ function irParaTela(tela, opcoes) {
   // A lateral só tem navegação global e não muda ao entrar num cliente — as
   // seções da Ficha são abas dentro dela (#ficha-abas, 2026-12-04). Em
   // Configurações continua o bloco "Administração do sistema / Integrações".
-  sidebarConfig.classList.toggle("hidden", tela !== "configuracoes");
+  // Buscado aqui (não numa const global): a const ficava no usuarios.js e foi
+  // apagada na migração de Configurações para React (2026-12-17), o que
+  // quebrava irParaTela em toda tela.
+  el("sidebar-config")?.classList.toggle("hidden", tela !== "configuracoes");
 
   if (!opcoes.semHistorico) {
     const caminho = naFicha
