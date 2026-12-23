@@ -1,6 +1,23 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { spawnSync } from "node:child_process";
+
+// Windows: a mesma pasta pode chegar como "c:\..." (VS Code, cmd) ou
+// "C:\..." (PowerShell). Com a letra minúscula o npx carrega o Vitest por
+// "c:\...\vitest.mjs", mas o Vitest normaliza a raiz para "C:/": o setup.ts
+// importa uma segunda cópia do Vitest e TODOS os testes falham com "Vitest
+// failed to find the current suite". Como o Vitest já foi carregado quando
+// esta config roda, a saída é reiniciá-lo uma vez com a letra maiúscula.
+const comUnidadeMaiuscula = (caminho: string) => caminho.replace(/^[a-z]:/, (u) => u.toUpperCase());
+const entrada = process.argv[1] ?? "";
+if (process.platform === "win32" && /[\\/]vitest[\\/]/.test(entrada) && /^[a-z]:/.test(entrada)) {
+  const r = spawnSync(process.execPath, [...process.execArgv, comUnidadeMaiuscula(entrada), ...process.argv.slice(2)], {
+    cwd: comUnidadeMaiuscula(process.cwd()),
+    stdio: "inherit",
+  });
+  process.exit(r.status ?? 1);
+}
 
 // Flask local (servidor isolado: scripts/dev/servidor_local.py). Dá pra trocar
 // com FLASK_URL=http://127.0.0.1:5000 npm run dev.

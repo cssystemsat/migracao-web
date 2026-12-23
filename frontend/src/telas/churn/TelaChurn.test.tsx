@@ -226,7 +226,8 @@ describe("TelaChurn", () => {
     simularApi((url, init) => {
       if (url !== "/api/churn/exportar") return undefined;
       corpo = JSON.parse(String(init?.body));
-      return new Response(new Blob(["xlsx"]), { status: 200 });
+      // Texto, não Blob: o Response do Node não aceita o Blob do jsdom.
+      return new Response("xlsx", { status: 200 });
     });
     URL.createObjectURL = vi.fn(() => "blob:x");
     URL.revokeObjectURL = vi.fn();
