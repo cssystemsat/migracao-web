@@ -6,18 +6,8 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { createBrowserRouter, Navigate, useLocation, useParams, type RouteObject } from "react-router";
 import { Casca } from "../casca/Casca";
-import type { FiltrosClientes } from "../telas/clientes-crm/dados";
-import type { PostParaFocar } from "../telas/feed/TelaFeed";
 import { resolverConfig, telaLiberada } from "./regras";
-
-declare global {
-  interface Window {
-    // Pontes de filtros/foco iniciais: quem abre a tela preenche, a rota lê e limpa.
-    clientesCrmFiltrosIniciais?: Partial<FiltrosClientes> | null;
-    contatosFiltrosIniciais?: { responsavel?: string; grupo?: string; status?: string } | null;
-    feedPostParaFocar?: PostParaFocar | null;
-  }
-}
+import { definirValorInicial, espiarValorInicial, type ValoresIniciais } from "./valoresIniciais";
 
 const TelaMeuPainel = lazy(() => import("../telas/meu-painel/TelaMeuPainel").then((m) => ({ default: m.TelaMeuPainel })));
 const TelaDashboard = lazy(() => import("../telas/dashboard/TelaDashboard").then((m) => ({ default: m.TelaDashboard })));
@@ -66,9 +56,11 @@ function PorNavegacao({ children }: { children: ReactNode }) {
 }
 
 // Ponte antiga -> tela: o valor é lido uma vez, ao montar, e limpo depois.
-function useValorDaPonte<T>(ler: () => T | null | undefined, limpar: () => void): T | null {
-  const [valor] = useState(() => ler() ?? null);
-  useEffect(() => { limpar(); }, [limpar]);
+// Valor guardado por quem abriu a tela (roteador/valoresIniciais.ts): lido
+// ao montar e limpo no efeito (o StrictMode chama o inicializador duas vezes).
+function useValorInicial<K extends keyof ValoresIniciais>(chave: K): ValoresIniciais[K] | null {
+  const [valor] = useState(() => espiarValorInicial(chave));
+  useEffect(() => { definirValorInicial(chave, null); }, [chave]);
   return valor;
 }
 
@@ -89,21 +81,18 @@ function tela(caminho: string | string[], nome: string, conteudo: ReactNode, cha
 
 // --- Telas que recebem algo da URL ou das pontes ------------------------------------
 
-const limparFiltrosCrm = () => { window.clientesCrmFiltrosIniciais = null; };
 function RotaClientesCrm() {
-  const filtros = useValorDaPonte(() => window.clientesCrmFiltrosIniciais, limparFiltrosCrm);
+  const filtros = useValorInicial("clientesCrm");
   return <TelaClientesCrm filtrosIniciais={filtros} />;
 }
 
-const limparFiltrosContatos = () => { window.contatosFiltrosIniciais = null; };
 function RotaContatos() {
-  const filtros = useValorDaPonte(() => window.contatosFiltrosIniciais, limparFiltrosContatos);
+  const filtros = useValorInicial("contatos");
   return <TelaContatos filtrosIniciais={filtros} />;
 }
 
-const limparFocoFeed = () => { window.feedPostParaFocar = null; };
 function RotaFeed() {
-  const foco = useValorDaPonte(() => window.feedPostParaFocar, limparFocoFeed);
+  const foco = useValorInicial("focoFeed");
   return <TelaFeed postParaFocar={foco} />;
 }
 

@@ -1,7 +1,7 @@
 // Itens da lateral (antes templates/partes/sidebar.html). Cada item só
 // aparece se a aba estiver liberada para o usuário (perfil de acesso,
-// window.ABAS_LIBERADAS); grupo sem item liberado some inteiro (o servidor
-// manda quais grupos aparecem em window.CASCA.gruposVisiveis, mesma regra de
+// dadosApp().abasLiberadas); grupo sem item liberado some inteiro (o servidor
+// manda quais grupos aparecem em dadosApp().casca.gruposVisiveis, mesma regra de
 // permissoes.grupos_sidebar_visiveis). Meu painel é sempre liberado.
 
 export type ItemLateral = {

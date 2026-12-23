@@ -734,7 +734,7 @@ Rodadas:
       `window.CASCA`. Saíram também `crm.js` e `implantacao.js` (só tinham
       os caches das listas, que foram para `casca/listasClientes.ts`). Em
       `static/js/` sobra só o `nucleo.js`.
-- [ ] 3. Limpeza: sai o `nucleo.js`, as pontes `window.*` viram imports, os
+- [x] 3. Limpeza: sai o `nucleo.js`, as pontes `window.*` viram imports, os
       dados injetados pelo servidor viram um bloco só e o `index.html` fica
       só com a casca. Em duas partes:
   - [x] 3a. Sai o `nucleo.js` (23/12/2026). Colar data e barras de filtro
@@ -743,5 +743,9 @@ Rodadas:
         `aplicarEstadoAuth`/`atualizarStatus`); saíram a ordenação
         automática de tabelas, o `data-ilha-react` e o evento
         `ilhas-react-prontas`. `static/js/` ficou vazio.
-  - [ ] 3b. Pontes `window.*` viram imports e os dados injetados viram um
-        bloco só.
+  - [x] 3b. Pontes `window.*` viram imports e os dados injetados viram um
+        bloco só (23/12/2026). Ações entre telas em `acoesApp.ts`,
+        recargas em `recargas.ts`, valores iniciais em
+        `roteador/valoresIniciais.ts`, dados do servidor em `dadosApp.ts`
+        (`<script id="dados-app" type="application/json">`). Nenhuma
+        função do app fica no `window`.

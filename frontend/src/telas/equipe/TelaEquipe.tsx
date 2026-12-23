@@ -9,17 +9,10 @@ import {
   agruparPorSetor, filtrarEquipe, formatarAniversario, linkTelefone, linkWhatsapp, rotuloCargoArea, subtituloCliente,
   type MembroEquipe, type RespostaPerfil,
 } from "./dados";
+import { irParaFicha, irParaPerfilEquipe, irParaTela } from "../../acoesApp";
 
 // Tela Equipe: sem usuarioId, a grade por setor; com, a página da pessoa.
 // O roteador (roteador/rotas.tsx) monta de novo a cada abertura.
-
-declare global {
-  interface Window {
-    irParaTela?: (tela: string, opcoes?: unknown) => void;
-    irParaFicha?: (idcentral: string) => void;
-    irParaPerfilEquipe?: (usuarioId: string) => void;
-  }
-}
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -83,7 +76,7 @@ function ListaEquipe() {
             <h3 className="equipe-setor-titulo"><span>{setor}</span><small>{doSetor.length}</small></h3>
             <div className="equipe-grid">
               {doSetor.map((u) => (
-                <button key={u.id} type="button" className="equipe-card" onClick={() => window.irParaPerfilEquipe?.(u.id)}>
+                <button key={u.id} type="button" className="equipe-card" onClick={() => irParaPerfilEquipe(u.id)}>
                   <AvatarEquipe membro={u} presenca />
                   <div className="equipe-card-info">
                     <strong>{u.nome || "Usuário"}</strong>
@@ -132,7 +125,7 @@ function PerfilEquipe({ usuarioId }: { usuarioId: string }) {
     return () => { vivo = false; };
   }, [usuarioId]);
 
-  const voltar = <button type="button" className="equipe-voltar" onClick={() => window.irParaTela?.("equipe")}>← Equipe</button>;
+  const voltar = <button type="button" className="equipe-voltar" onClick={() => irParaTela("equipe")}>← Equipe</button>;
   if (!dados) {
     return (
       <>
@@ -171,7 +164,7 @@ function PerfilEquipe({ usuarioId }: { usuarioId: string }) {
           <div className="equipe-perfil-clientes">
             {!clientes.length ? <p className="placeholder">Nenhum cliente na carteira.</p> : null}
             {clientes.map((c) => (
-              <button key={c.id} type="button" className="equipe-cliente" onClick={() => window.irParaFicha?.(c.idcentral)}>
+              <button key={c.id} type="button" className="equipe-cliente" onClick={() => irParaFicha(c.idcentral)}>
                 <strong>{c.cliente || c.idcentral}</strong>
                 <span>{subtituloCliente(c)}</span>
               </button>

@@ -6,6 +6,7 @@ import { ImportacaoConsulta } from "./ImportacaoConsulta";
 import { pontuarPar, sugerirMapeamento } from "./mapeamento";
 import { aplicarSessaoSsx } from "./sessaoSsx";
 import { ModalImportacao } from "./ModalImportacao";
+import { irParaTela, limparConversorPlanilha } from "../../../acoesApp";
 
 function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -32,8 +33,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
-  delete window.irParaTela;
-  delete window.limparConversorPlanilha;
 });
 
 const CREDENCIAIS = { credenciais: [{ id: "c1", nome: "Cliente A", login: "joao", senha: "s1" }, { id: "c2", nome: "Da Ficha", login: "f", senha: "x", origem: "cliente" }] };
@@ -168,8 +167,8 @@ describe("Central de Importação", () => {
   it("o card limpa o conversor e abre a sub-tela", () => {
     const ir = vi.fn();
     const limpar = vi.fn();
-    window.irParaTela = ir;
-    window.limparConversorPlanilha = limpar;
+    vi.mocked(irParaTela).mockImplementation(ir as never);
+    vi.mocked(limparConversorPlanilha).mockImplementation(limpar as never);
     render(<CentralImportacao />);
     fireEvent.click(screen.getByRole("button", { name: /Veículos/ }));
     expect(limpar).toHaveBeenCalledWith("veiculos");

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { abrirFormularioChurn, ModalRegistrarChurn } from "../../churn/ModalRegistrarChurn";
 import { ModalEncerrar } from "./ModalEncerrar";
 import { irParaAbaChurn } from "../../ficha/tela/estadoFicha";
+import { guardarImplantacaoClientesCache, listasClientesConhecidas } from "../../../casca/listasClientes";
 
 vi.mock("../../ficha/tela/estadoFicha", () => ({ irParaAbaChurn: vi.fn(), aposChurnVindoDaFlag: vi.fn() }));
 
@@ -77,7 +78,7 @@ describe("registro de churn", () => {
   it("registra com data de hoje, fase do servidor e motivo; marca o cache e avisa", async () => {
     const aoSalvar = vi.fn();
     const aoFechar = vi.fn();
-    window.churnMarcarNoCache = vi.fn();
+    guardarImplantacaoClientesCache([{ id: 9, em_churn: false }]);
     render(<ModalRegistrarChurn dados={DADOS_CHURN} aoSalvar={aoSalvar} aoFechar={aoFechar} />);
     expect((screen.getByLabelText("Fase (automática)") as HTMLInputElement).value).toBe("Ongoing");
     expect((screen.getByLabelText("Data de saída") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -86,7 +87,7 @@ describe("registro de churn", () => {
     fireEvent.click(screen.getByRole("button", { name: "Registrar cancelamento" }));
     await waitFor(() => expect(aoSalvar).toHaveBeenCalledWith({ tipo: "Ongoing" }));
     expect(aoFechar).toHaveBeenCalled();
-    expect(window.churnMarcarNoCache).toHaveBeenCalledWith(9, true);
+    expect(listasClientesConhecidas()[1]).toEqual([{ id: 9, em_churn: true }]);
     expect(chamadas[0]).toMatchObject({ metodo: "PUT", corpo: { motivo_cancelamento: "Preço", motivo_detalhe: "Achou caro" } });
   });
 

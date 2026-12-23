@@ -2,16 +2,11 @@
 // (telaLiberada, configLiberada, subAreaConfigValida, abaApiValida), que
 // continua com a casca (lateral, título, Voltar) até a rodada 2b: mudar um =
 // mudar o outro. Fonte das permissões: permissoes.py, injetadas no index.html
-// (window.PERMISSOES_CATALOGO, window.ABAS_LIBERADAS, window.CONFIG_PODE). É
+// (dadosApp().permissoesCatalogo, dadosApp().abasLiberadas, dadosApp().configPode). É
 // só a camada de interface: o backend também barra as rotas.
 
-import "../telas/configuracoes/permissoes";
+import { dadosApp } from "../dadosApp";
 
-declare global {
-  interface Window {
-    ABAS_LIBERADAS?: string[];
-  }
-}
 
 export const TELA_INICIAL_CAMINHO = "/";
 
@@ -31,8 +26,8 @@ export function subFerramentaValida(sub: string | undefined): sub is SubFerramen
 // Aba do perfil de acesso. Tela fora do catálogo (Meu painel, Ficha, Minha
 // conta, Notificações, Configurações) é sempre liberada aqui.
 export function telaLiberada(tela: string, sub?: string) {
-  const catalogo = window.PERMISSOES_CATALOGO || { grupos: [], abas: [] };
-  const liberadas = new Set(window.ABAS_LIBERADAS || []);
+  const catalogo = dadosApp().permissoesCatalogo || { grupos: [], abas: [] };
+  const liberadas = new Set(dadosApp().abasLiberadas || []);
   if (tela === "ferramentas") {
     const aba = sub && (catalogo.ferramentas_por_sub || {})[sub];
     return aba ? liberadas.has(aba) : (catalogo.ferramentas_abas || []).some((a) => liberadas.has(a));
@@ -42,7 +37,7 @@ export function telaLiberada(tela: string, sub?: string) {
 }
 
 export function abaLiberada(aba: string) {
-  return (window.ABAS_LIBERADAS || []).includes(aba);
+  return (dadosApp().abasLiberadas || []).includes(aba);
 }
 
 // --- Configurações (/configuracoes/<painel>/<área>/<aba>) ------------------------
@@ -54,7 +49,7 @@ const CONFIG_API_ABAS = ["documentacao", "chaves"];
 const CONFIG_TEMPLATES_AREAS = ["objetivos", "perfis-acesso"];
 
 function configPode(): Record<string, boolean | undefined> {
-  return (window.CONFIG_PODE || {}) as Record<string, boolean | undefined>;
+  return (dadosApp().configPode || {}) as Record<string, boolean | undefined>;
 }
 
 export function configLiberada(painel?: string | null, area?: string | null) {

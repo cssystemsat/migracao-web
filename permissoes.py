@@ -4,7 +4,7 @@ Fonte única do catálogo de abas do menu lateral e da regra que decide quais
 abas um usuário vê. Quem usa:
 - rotas/paginas.py: dados da lateral (grupos visíveis) e o decorator
   `requer_aba` nas rotas de página;
-- frontend React (via window.PERMISSOES_CATALOGO / window.ABAS_LIBERADAS):
+- frontend React (via dados-app.permissoesCatalogo / dados-app.abasLiberadas):
   lateral, rotas, irParaTela e a árvore de checkboxes (modal de usuário e
   Configurações → Templates → Perfis de acesso);
 - rotas/usuarios.py e rotas/perfis_acesso.py: validação do que é salvo.

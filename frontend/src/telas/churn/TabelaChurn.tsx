@@ -7,6 +7,7 @@ import {
   categoriaMotivo, desempateChurn, detalhesDoRegistro, faltaNoRegistro, formatarMoeda, importado, saidaFutura,
   defsFiltroChurn, valoresDeOrdem, type CampoOrdem, type ColunaFiltroChurn, type FiltrosCliente, type Ordem, type RegistroChurn,
 } from "./dados";
+import { abrirCaminhoApp, irParaFicha } from "../../acoesApp";
 
 // Tabela "Clientes cancelados" do CRM → Churn, sobre a <Tabela> padrão.
 // Linha clicável abre a Ficha; a seta expande os detalhes sem sair da tela.
@@ -99,7 +100,7 @@ export function TabelaChurn({
       ordem={ordem}
       aoOrdenar={(o) => aoOrdenar(o as Ordem)}
       desempate={desempateChurn}
-      aoClicarLinha={(r) => window.irParaFicha?.(r.idcentral)}
+      aoClicarLinha={(r) => irParaFicha(r.idcentral)}
       tituloLinha="Abrir a Ficha do cliente"
       idBase="churn"
       className="churn-tabela"
@@ -119,7 +120,7 @@ export function TabelaChurn({
       }}
       acao={(r) => (!importado(r) && faltaNoRegistro(r, motivos).length > 0 && operar ? (
         <Botao papel="secondary" tamanho="sm"
-          onClick={() => window.abrirCaminhoApp?.(`/cliente/${encodeURIComponent(r.idcentral)}/churn`)}>
+          onClick={() => abrirCaminhoApp(`/cliente/${encodeURIComponent(r.idcentral)}/churn`)}>
           Completar
         </Botao>
       ) : <span className="churn-linha-seta" aria-hidden="true">›</span>)}

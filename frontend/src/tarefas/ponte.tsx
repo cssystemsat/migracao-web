@@ -1,4 +1,4 @@
-// Carregada sob demanda pelo main.tsx (window.abrirModalTarefa etc.). A
+// Carregada sob demanda (acoesApp.ts: abrirModalTarefa etc.). A
 // raiz dos modais é montada pela própria pilha (modais.ts) no 1º pedido.
 export {
   abrirCentralTarefas as ponteAbrirCentralTarefas,

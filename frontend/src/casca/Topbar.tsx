@@ -10,6 +10,7 @@ import { dadosCasca, tituloPedido, useEstadoCasca } from "./estadoCasca";
 import { FICHA_ORIGEM_PADRAO, irParaTela, useNavegacao } from "./navegacao";
 import { aplicarTema, useTemaEscuro } from "./tema";
 import { TELA_INICIAL, tituloDaRota } from "./telas";
+import { dadosApp } from "../dadosApp";
 
 const Sininho = lazy(() => import("../telas/notificacoes/Sininho").then((m) => ({ default: m.Sininho })));
 
@@ -25,7 +26,7 @@ function MenuUsuario() {
   const raiz = useRef<HTMLDivElement>(null);
   const nomeUsuario = nome ?? casca.usuario.nome;
   const fotoUrl = foto ?? (casca.usuario.temFoto ? casca.usuario.foto : "");
-  const configInicio = !!(window.CONFIG_PODE as Record<string, boolean> | undefined)?.inicio;
+  const configInicio = !!(dadosApp().configPode as Record<string, boolean> | undefined)?.inicio;
 
   useEffect(() => {
     if (!aberto) return;

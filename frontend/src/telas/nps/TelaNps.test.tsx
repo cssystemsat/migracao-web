@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaNps } from "./TelaNps";
+import { irParaFicha } from "../../acoesApp";
 
 const cliente = (nome: string, csm: string) => ({
   nome, idcentral: nome.toLowerCase(), csm, implantador: "", tem_implantacao: true, implantado: true,
@@ -43,8 +44,6 @@ const cartao = (rotulo: string) => screen.getByText(rotulo, { selector: ".nps-ca
 
 describe("TelaNps", () => {
   it("mostra cartões com variação, lista e abre a Ficha", async () => {
-    const irParaFicha = vi.fn();
-    window.irParaFicha = irParaFicha;
     render(<TelaNps />);
     await screen.findByText("Acme");
     expect(screen.getByText("3 avaliações exibidas · mais recentes primeiro.")).toBeTruthy();
@@ -99,8 +98,6 @@ describe("TelaNps", () => {
     const menores = screen.getByRole("region", { name: "Menores médias de nota" });
     expect(menores.querySelector("strong")!.textContent).toBe("Beta");
     // Clique num cliente do ranking abre o modal com as avaliações dele.
-    const irParaFicha = vi.fn();
-    window.irParaFicha = irParaFicha;
     const mais = screen.getByRole("region", { name: "Clientes que mais avaliam" });
     fireEvent.click(within(mais).getByText("Acme"));
     const modal = screen.getByRole("dialog");

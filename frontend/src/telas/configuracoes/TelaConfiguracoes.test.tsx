@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaConfiguracoes } from "./TelaConfiguracoes";
 import { Urs } from "./integracoes/Urs";
+import { irParaTela } from "../../acoesApp";
 
 type Rota = (corpo: unknown) => unknown;
 let rotas: Record<string, Rota>;
@@ -10,7 +11,6 @@ let chamadas: { chave: string; corpo: unknown }[];
 beforeEach(() => {
   rotas = {};
   chamadas = [];
-  window.irParaTela = vi.fn();
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const chave = `${init?.method || "GET"} ${String(url)}`;
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -22,7 +22,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaTela;
 });
 
 describe("Configurações — início", () => {
@@ -32,7 +31,7 @@ describe("Configurações — início", () => {
     expect(screen.getByRole("button", { name: /Health Score/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Integrações/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Usuários/ }));
-    expect(window.irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "admin", sub2: undefined, sub3: undefined });
+    expect(irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "admin", sub2: undefined, sub3: undefined });
   });
 
 });
@@ -80,7 +79,7 @@ describe("Integrações", () => {
   it("cards de escolha levam à área", () => {
     render(<TelaConfiguracoes painel="integracoes" />);
     fireEvent.click(screen.getByRole("button", { name: /Bases SSX sem cliente/ }));
-    expect(window.irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "integracoes", sub2: "bases-sem-cliente", sub3: undefined });
+    expect(irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "integracoes", sub2: "bases-sem-cliente", sub3: undefined });
   });
 
   it("API → Documentação: estado ligada e campos; abas navegam", async () => {
@@ -91,7 +90,7 @@ describe("Integrações", () => {
     expect(screen.getByText(/sistemas com acesso: treino/)).toBeTruthy();
     expect(screen.getByText("idcentral")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: /Chaves/ }));
-    expect(window.irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "integracoes", sub2: "api", sub3: "chaves" });
+    expect(irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "integracoes", sub2: "api", sub3: "chaves" });
   });
 
   it("API → Chaves: cria (mostra uma vez), revoga com confirmação", async () => {
@@ -152,6 +151,6 @@ describe("Integrações", () => {
     expect(await screen.findByText(/Importação concluída: 1\.500 linha\(s\)/)).toBeTruthy();
     expect(screen.getByText(/2 base\(s\) SSX sem cliente/)).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Ver lista" }));
-    expect(window.irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "integracoes", sub2: "bases-sem-cliente", sub3: undefined });
+    expect(irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "integracoes", sub2: "bases-sem-cliente", sub3: undefined });
   });
 });

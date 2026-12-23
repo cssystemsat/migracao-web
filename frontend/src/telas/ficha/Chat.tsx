@@ -10,6 +10,7 @@ import { abrirModalAcontecimento, type ClienteAcontecimento } from "./ModalAcont
 import {
   editarNota, excluirEvento, excluirNota, gravarRascunho, lerRascunho, radarMudou, salvarNota, voltarEventoANota,
 } from "./registros";
+import { abrirDetalhesTarefa, abrirOcorrenciaRadar } from "../../acoesApp";
 
 // Lista em formato de chat (Histórico → Detalhado e painel de Anotações):
 // mais antigo em cima, mais recente embaixo, um divisor por dia. Mesmas
@@ -55,7 +56,6 @@ export type AcoesChat = {
 // Abre a tarefa onde a pessoa a vê: na lista do cliente e, se ela saiu do
 // cliente, entre as públicas; senão pelo id. Só com pode_abrir.
 async function abrirTarefaDoHistorico(clienteId: number, tarefaId: number) {
-  if (typeof window.abrirDetalhesTarefa !== "function") return;
   let tarefa = null;
   for (const url of [`/api/tarefas?cliente_id=${encodeURIComponent(clienteId)}`, "/api/tarefas?publicas=1"]) {
     try {
@@ -64,11 +64,11 @@ async function abrirTarefaDoHistorico(clienteId: number, tarefaId: number) {
     } catch { tarefa = null; }
     if (tarefa) break;
   }
-  void window.abrirDetalhesTarefa(tarefa as never || tarefaId);
+  void abrirDetalhesTarefa(tarefa as never || tarefaId);
 }
 
 function abrirRadar(clienteId: number, ocorrenciaId: string) {
-  void window.abrirOcorrenciaRadar?.(clienteId, ocorrenciaId, () => radarMudou(clienteId));
+  void abrirOcorrenciaRadar(clienteId, ocorrenciaId, () => radarMudou(clienteId));
 }
 
 function ChipTag({ ev }: { ev: Evento }) {

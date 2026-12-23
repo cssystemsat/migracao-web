@@ -26,6 +26,11 @@ import {
   ABA_PADRAO, ABA_POR_SEGMENTO, abaInicial, abasDoCliente, caminhoFicha, SEGMENTO_POR_ABA,
   type AbaFicha, type AbasDoCliente, type ClienteFicha,
 } from "../dadosFicha";
+import { irParaTela } from "../../../acoesApp";
+import { churnMarcarNoCache, listasClientesConhecidas } from "../../../casca/listasClientes";
+import { estadoNavegacao, informarAbaFicha } from "../../../casca/navegacao";
+import { recarregar } from "../../../recargas";
+import { dadosApp } from "../../../dadosApp";
 
 export type Assinc<T> = T | null | "erro";
 
@@ -103,19 +108,6 @@ let projetoPendente: number | null = (() => {
   return Number(new URLSearchParams(window.location.search).get("projeto")) || null;
 })();
 
-declare global {
-  interface Window {
-    // Listas de clientes já carregadas pelo JS antigo (implantacao.js).
-    listasClientesConhecidas?: () => (Omit<Partial<ClienteFicha>, "idcentral"> & { idcentral?: string | number | null; tem_migracoes?: boolean })[][];
-    FICHA_ABAS_INICIAIS?: (AbasDoCliente & { idcentral?: string | number }) | null;
-    origemFichaAtual?: () => string | undefined;
-    irParaTela?: (tela: string, opcoes?: unknown) => void;
-    churnMarcarNoCache?: (clienteId: number, emChurn: boolean) => void;
-    recarregarQuadroFlags?: () => void;
-    fichaReact?: { aba: () => AbaFicha };
-  }
-}
-
 // --- URL -----------------------------------------------------------------------
 
 export function rotaFichaDaUrl(caminho = window.location.pathname): { idcentral: string; sub: string } | null {
@@ -127,7 +119,7 @@ export function rotaFichaDaUrl(caminho = window.location.pathname): { idcentral:
 // Estado das entradas que a própria Ficha cria no histórico: `interna` diz à
 // rota que é troca de aba (não recarrega); a origem segue para o Voltar da casca.
 function estadoInterno() {
-  return { ...estadoDaEntrada(), origem: window.origemFichaAtual?.(), interna: true };
+  return { ...estadoDaEntrada(), origem: estadoNavegacao().origem, interna: true };
 }
 
 // Troca de aba vira uma entrada no histórico do navegador (ou substitui a atual).
@@ -152,11 +144,11 @@ function sincronizarUrlProjeto() {
 export function abasConhecidas(idcentral: string): AbasDoCliente | null {
   const cacheado = cache.get(idcentral);
   if (cacheado?.implantacao) return abasDoCliente(cacheado.implantacao, (cacheado.migracoes || []).length > 0);
-  for (const lista of window.listasClientesConhecidas?.() || []) {
+  for (const lista of listasClientesConhecidas() || []) {
     const c = (lista || []).find((x) => String(x.idcentral) === idcentral);
     if (c) return abasDoCliente(c as ClienteFicha, c.tem_migracoes === true);
   }
-  const iniciais = window.FICHA_ABAS_INICIAIS;
+  const iniciais = dadosApp().fichaAbasIniciais;
   if (iniciais && String(iniciais.idcentral) === idcentral) return iniciais;
   return null;
 }
@@ -413,7 +405,7 @@ export function novoProjeto(cliente: ClienteNovoProjeto) {
 export function abrirProjetoNaFicha(p: { id: number; cliente?: { idcentral?: string | null } | null }) {
   if (!p.cliente) return;
   projetoPendente = p.id;
-  window.irParaTela?.("ficha", { idcentral: p.cliente.idcentral, origem: "projetos-crm", sub: "projetos" });
+  irParaTela("ficha", { idcentral: p.cliente.idcentral, origem: "projetos-crm", sub: "projetos" });
 }
 
 // --- Migração --------------------------------------------------------------------------
@@ -479,7 +471,7 @@ export async function desfazerChurn(clienteId: number, nomeCliente: string, aoDe
   if (!confirm(`Desfazer o cancelamento de "${nomeCliente}"?\n\nO cliente volta a ser ativo. A flag encerrada como "virou churn" não reabre.`)) return;
   try {
     await flagApi(`/api/clientes/${clienteId}/churn`, "DELETE");
-    window.churnMarcarNoCache?.(clienteId, false);
+    churnMarcarNoCache(clienteId, false);
     aoDesfazer?.();
   } catch (e) {
     alert(e instanceof Error ? e.message : String(e));
@@ -499,17 +491,17 @@ export function irParaAbaChurn(idcentral: string | number | null | undefined) {
     mostrarAba("churn");
     return;
   }
-  window.irParaTela?.("ficha", { idcentral: String(idcentral), sub: "churn" });
+  irParaTela("ficha", { idcentral: String(idcentral), sub: "churn" });
 }
 
 // Churn vindo da flag (quadro de Flags ou Ficha): recarrega só a tela aberta.
 export function aposChurnVindoDaFlag(clienteId: number) {
   if (telaVisivel("tela-flags-crm")) {
-    window.recarregarQuadroFlags?.();
+    void recarregar("quadro-flags");
     return;
   }
   if (telaVisivel("tela-ficha-cliente") && estado.dados?.implantacao?.id === clienteId) recarregarAposChurn();
 }
 
-// Ponte para o JS antigo (navegacao.js): a aba aberta, para irParaTela("ficha").
-window.fichaReact = { aba: () => estado.aba };
+// A casca usa a aba aberta para irParaTela("ficha") sem aba pedida.
+informarAbaFicha(() => estado.aba);

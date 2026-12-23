@@ -1,14 +1,7 @@
 import { createContext, useContext, useState, type MouseEvent } from "react";
 import { usePresenca } from "../../presenca";
 import { corAvatar, iniciais, partesComMencoes, type Usuario } from "./dados";
-
-// Ponte da casca (casca/navegacao.ts) até a rodada 3b. Ausente em teste: a
-// tela segue sem ela.
-declare global {
-  interface Window {
-    irParaPerfilEquipe?: (usuarioId: string) => void;
-  }
-}
+import { irParaPerfilEquipe } from "../../acoesApp";
 
 // Dados que todos os cards usam, carregados uma vez por abertura da tela.
 export type ContextoFeed = {
@@ -30,9 +23,9 @@ export const mensagem = (e: unknown) => (e instanceof Error ? e.message : String
 // Clique simples abre a página da pessoa pelo roteador; Ctrl/⌘/Shift+clique
 // segue o href e abre em outra aba.
 function abrirPerfil(ev: MouseEvent, usuarioId: string) {
-  if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0 || !window.irParaPerfilEquipe) return;
+  if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button !== 0) return;
   ev.preventDefault();
-  window.irParaPerfilEquipe(usuarioId);
+  irParaPerfilEquipe(usuarioId);
 }
 
 // Iniciais coloridas; com foto, a foto cobre as iniciais (que voltam se a
@@ -60,7 +53,7 @@ export function NomeAutor({ nome, usuarioId }: { nome: string; usuarioId?: strin
   const rotulo = nome || "Usuário";
   if (!usuarioId) return <strong>{rotulo}</strong>;
   return (
-    <strong className="equipe-link" title={`Ver página de ${rotulo}`} onClick={() => window.irParaPerfilEquipe?.(usuarioId)}>
+    <strong className="equipe-link" title={`Ver página de ${rotulo}`} onClick={() => irParaPerfilEquipe(usuarioId)}>
       {rotulo}
     </strong>
   );

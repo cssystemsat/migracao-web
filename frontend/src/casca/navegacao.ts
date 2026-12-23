@@ -1,25 +1,22 @@
 // Navegação do app pela casca (rodada 2b; antes static/js/navegacao.js).
 // irParaTela / irParaFicha / abrirCaminhoApp / irParaPerfilEquipe calculam a
-// URL e pedem ao React Router; continuam no window porque as telas chamam
-// por lá (viram imports na rodada 3). Guarda também de onde a Ficha foi
+// URL e pedem ao React Router; as telas chamam pelo acoesApp.ts. Guarda
+// também de onde a Ficha foi
 // aberta: é o item destacado na lateral e o destino do breadcrumb
 // "Clientes" e do Voltar. A origem vai no state da entrada do histórico, para
 // sobreviver ao Voltar/Avançar do navegador.
 import { useSyncExternalStore } from "react";
 import { ABA_PADRAO, ABAS_FICHA, type AbaFicha } from "../telas/ficha/dadosFicha";
 import { navegar } from "../roteador/navegar";
+import { definirValorInicial, type ValoresIniciais } from "../roteador/valoresIniciais";
 import { caminhoDaTela, resolverCaminho, type OpcoesTela, type RotaCasca } from "./telas";
 import { TELAS_DA_LATERAL } from "./itensLateral";
 
-declare global {
-  interface Window {
-    irParaTela?: (tela: string, opcoes?: unknown) => void;
-    abrirCaminhoApp?: (caminho: string) => void;
-    irParaPerfilEquipe?: (usuarioId: string) => void;
-    origemFichaAtual?: () => string | undefined;
-    fichaReact?: { aba: () => AbaFicha };
-    contatosFiltrosIniciais?: { responsavel?: string; grupo?: string; status?: string } | null;
-  }
+// Aba aberta da Ficha (a Ficha informa: estadoFicha.ts). Abrir a Ficha sem
+// aba pedida mantém a aba em que estava.
+let abaFichaAtual: () => AbaFicha | undefined = () => undefined;
+export function informarAbaFicha(ler: () => AbaFicha) {
+  abaFichaAtual = ler;
 }
 
 // Ficha aberta por link direto (sem tela anterior no app) conta como vinda
@@ -63,10 +60,10 @@ export function rotaMudou(caminho: string, dadosEntrada: unknown) {
   definir(novo);
 }
 
-export type OpcoesIrParaTela = OpcoesTela & Origem & { filtros?: Window["contatosFiltrosIniciais"]; semHistorico?: boolean };
+export type OpcoesIrParaTela = OpcoesTela & Origem & { filtros?: ValoresIniciais["contatos"] | null; semHistorico?: boolean };
 
 export function irParaTela(tela: string, opcoes: OpcoesIrParaTela = {}) {
-  const { tela: destino, caminho } = caminhoDaTela(tela, opcoes, window.fichaReact?.aba());
+  const { tela: destino, caminho } = caminhoDaTela(tela, opcoes, abaFichaAtual());
   let estadoEntrada: Origem | null = null;
   if (destino === "ficha") {
     const origem = opcoes.origem || estado.origem || FICHA_ORIGEM_PADRAO;
@@ -75,7 +72,7 @@ export function irParaTela(tela: string, opcoes: OpcoesIrParaTela = {}) {
     estadoEntrada = { origem, origemBusca };
   }
   // Contatos: filtros iniciais vêm do card do Dashboard ("ver todos"); a rota lê e limpa.
-  if (destino === "contatos-crm") window.contatosFiltrosIniciais = opcoes.filtros || null;
+  if (destino === "contatos-crm") definirValorInicial("contatos", opcoes.filtros || null);
   // A mesma URL de novo (clique no item da tela aberta) reabre a tela do zero.
   navegar(caminho, { replace: !!opcoes.semHistorico, state: estadoEntrada });
 }
@@ -110,10 +107,3 @@ export function abrirCaminhoApp(caminho: string) {
 export function irParaPerfilEquipe(usuarioId: string | number | null | undefined) {
   if (usuarioId) irParaTela("equipe", { usuarioId });
 }
-
-window.irParaTela = (tela, opcoes) => irParaTela(tela, (opcoes || {}) as OpcoesIrParaTela);
-window.irParaFicha = (idcentral: string, aba?: string) => irParaFicha(idcentral, aba);
-window.abrirCaminhoApp = abrirCaminhoApp;
-window.irParaPerfilEquipe = irParaPerfilEquipe;
-// A Ficha grava a origem nas entradas de troca de aba.
-window.origemFichaAtual = () => estado.origem;

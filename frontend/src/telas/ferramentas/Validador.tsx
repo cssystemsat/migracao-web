@@ -182,7 +182,7 @@ export function ModalValidador({ aoFechar }: { aoFechar: () => void }) {
   );
 }
 
-// Ponte do card (static/js/ferramentas.js): window.abrirValidadorPlanilha().
+// Aberto pelo card de Ferramentas (roteador/TelaFerramentas.tsx).
 export function abrirValidadorPlanilha() {
   abrirAvulso((fechar) => <ModalValidador aoFechar={fechar} />);
 }

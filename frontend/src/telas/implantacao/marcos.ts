@@ -3,9 +3,10 @@
 // marcos.test.ts. Antes espelho do static/js/implantacao.js e nucleo.js; a
 // Ficha (ficha/dadosFicha.ts) tem as regras dela de atraso e cancelamento.
 // Ids, prazos e nomes dos marcos vêm do backend (marcos_implantacao.py,
-// window.IMPLANTACAO_MARCOS_REGRAS no index.html).
+// dadosApp().implantacaoMarcosRegras no index.html).
 
 import { responsavelExibido, type ClienteCrm } from "../clientes-crm/dados";
+import { dadosApp } from "../../dadosApp";
 
 export { responsavelExibido };
 
@@ -18,11 +19,6 @@ export type RegrasMarcos = {
   info: Record<Marco, { nome: string; dono: string; inicio: number }>;
 };
 
-declare global {
-  interface Window {
-    IMPLANTACAO_MARCOS_REGRAS?: RegrasMarcos;
-  }
-}
 
 // Só para quando a página não injetou as regras (testes). Mesmos valores de
 // marcos_implantacao.py.
@@ -38,7 +34,7 @@ const REGRAS_PADRAO: RegrasMarcos = {
   },
 };
 
-export const regrasMarcos = (): RegrasMarcos => window.IMPLANTACAO_MARCOS_REGRAS ?? REGRAS_PADRAO;
+export const regrasMarcos = (): RegrasMarcos => dadosApp().implantacaoMarcosRegras ?? REGRAS_PADRAO;
 
 // Colunas oficiais do Kanban (IMPLANTACAO_ETAPA_LABELS do implantacao.js).
 export const ETAPA_ROTULO: Record<Etapa, string> = {

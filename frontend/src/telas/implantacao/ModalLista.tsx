@@ -3,6 +3,7 @@ import { api, ErroApi } from "../../api";
 import { Modal } from "../../componentes/Modal";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
+import { irParaFicha } from "../../acoesApp";
 
 // Lista de detalhamento dos Dashboards de Implantação (antes os modais
 // "objetivo-clientes" e "impedimentos-lista" do static/js/dashboard.js): busca
@@ -39,7 +40,7 @@ export function ModalLista<T extends Linha>({ def, aoFechar }: { def: DefLista<T
   const abrir = (l: T) => {
     if (!l.idcentral) return;
     aoFechar();
-    window.irParaFicha?.(l.idcentral);
+    irParaFicha(l.idcentral);
   };
 
   return (

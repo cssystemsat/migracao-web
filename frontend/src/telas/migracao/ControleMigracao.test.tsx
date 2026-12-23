@@ -4,6 +4,8 @@ import { ControleMigracao } from "./ControleMigracao";
 import type { MigracaoControle } from "./dados";
 import { abrirTelaVeiculos } from "./veiculos/TelaVeiculos";
 import { abrirModalMigracaoControle } from "../config-ficha/abrirConfig";
+import { irParaFicha } from "../../acoesApp";
+import { recarregar } from "../../recargas";
 
 vi.mock("./veiculos/TelaVeiculos", () => ({ abrirTelaVeiculos: vi.fn() }));
 vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
@@ -42,7 +44,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaFicha;
 });
 
 describe("ControleMigracao", () => {
@@ -63,7 +64,7 @@ describe("ControleMigracao", () => {
 
   it("clique: Ficha na aba Migração; sem IdCentral, veículos; fora do CRM, o resumo", async () => {
     const ficha = vi.fn();
-    window.irParaFicha = ficha;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<ControleMigracao />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByRole("button", { name: "Abrir Acme" }));
@@ -180,7 +181,7 @@ describe("ControleMigracao", () => {
     render(<ControleMigracao />);
     await screen.findByText("Acme");
     const antes = chamadas((u) => u === "/api/migracao/clientes").length;
-    window.recarregarControleMigracao?.();
+    void recarregar("controle-migracao");
     await vi.waitFor(() => expect(chamadas((u) => u === "/api/migracao/clientes").length).toBe(antes + 1));
   });
 });

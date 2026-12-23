@@ -1,8 +1,9 @@
 import type { Permissoes } from "../permissoes";
+import { dadosApp } from "../../../dadosApp";
 
 // Regras de equipe dos usuários (carteira, supervisão, áreas e cargos). A
 // fonte é o backend (app.AREAS_USUARIO, CARGOS_USUARIO, fases via
-// window.EQUIPE_REGRAS); a validação final é usuarios_sql.validar_atribuicoes.
+// dadosApp().equipeRegras); a validação final é usuarios_sql.validar_atribuicoes.
 
 export type FaseEquipe = { valor: string; rotulo: string };
 export type RegrasEquipe = {
@@ -13,11 +14,6 @@ export type RegrasEquipe = {
   area_carteira_sem_fases?: string;
 };
 
-declare global {
-  interface Window {
-    EQUIPE_REGRAS?: RegrasEquipe;
-  }
-}
 
 export type Vinculo = "csm" | "implantador" | "comercial";
 
@@ -45,7 +41,7 @@ export type Usuario = {
 export type ClientePendente = { cliente_id: number; cliente: string; idcentral?: string; vinculo: Vinculo; fase?: string };
 export type RespostaPendentes = { error?: string; codigo?: string; clientes?: ClientePendente[] };
 
-export const regras = (): RegrasEquipe => window.EQUIPE_REGRAS || {};
+export const regras = (): RegrasEquipe => dadosApp().equipeRegras || {};
 export const areasUsuario = () => regras().areas || [];
 export const cargosUsuario = () => regras().cargos || [];
 export const fasesEquipe = () => regras().fases || [];

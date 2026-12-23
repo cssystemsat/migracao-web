@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TelaChurn } from "./TelaChurn";
+import { abrirCaminhoApp, irParaFicha } from "../../acoesApp";
 
 // Cada teste renderiza a tela inteira (KPIs, sete gráficos Recharts e a
 // tabela). Sozinho leva menos de 2 s, mas com a suíte toda rodando em paralelo
@@ -213,12 +214,9 @@ describe("TelaChurn", () => {
 
   it("clicar na linha abre a Ficha", async () => {
     simularApi();
-    const irParaFicha = vi.fn();
-    window.irParaFicha = irParaFicha;
     render(<TelaChurn hoje={HOJE} />);
     fireEvent.click(await screen.findByText("Alfa"));
     expect(irParaFicha).toHaveBeenCalledWith("id-Alfa");
-    delete window.irParaFicha;
   });
 
   it("exportar manda os registros filtrados para /api/churn/exportar", async () => {
@@ -355,10 +353,6 @@ describe("TelaChurn", () => {
   });
 
   it("aviso de pendências: só os da Ficha acendem; os antigos ficam no ⓘ; Ver na tabela e Completar", async () => {
-    const abrirCaminhoApp = vi.fn();
-    const irParaFicha = vi.fn();
-    window.abrirCaminhoApp = abrirCaminhoApp;
-    window.irParaFicha = irParaFicha;
     simularApi((url) => (url === "/api/churn" ? json({
       ...CHURN,
       registros: [
@@ -384,8 +378,6 @@ describe("TelaChurn", () => {
     fireEvent.click(screen.getByRole("button", { name: "Completar" }));
     expect(abrirCaminhoApp).toHaveBeenCalledWith("/cliente/id-Gama/churn");
     expect(irParaFicha).not.toHaveBeenCalled();
-    delete window.abrirCaminhoApp;
-    delete window.irParaFicha;
   });
 
   it("Completar aparece sempre nas linhas da Ficha com pendência; importados têm selo cinza e só a ›", async () => {
@@ -411,8 +403,6 @@ describe("TelaChurn", () => {
   });
 
   it("expandir mostra os detalhes sem abrir a Ficha", async () => {
-    const irParaFicha = vi.fn();
-    window.irParaFicha = irParaFicha;
     simularApi((url) => (url === "/api/churn" ? json({
       ...CHURN, registros: [registro("Gama", "2026-06-01", { registrado_por: "Ana", motivo_csm: "Sem uso" })],
     }) : undefined));
@@ -423,7 +413,6 @@ describe("TelaChurn", () => {
     expect(screen.getByText("Sem uso")).toBeInTheDocument();
     expect(screen.getByText("Registrado por")).toBeInTheDocument();
     expect(irParaFicha).not.toHaveBeenCalled();
-    delete window.irParaFicha;
   });
 
   it("ordenar pelo cabeçalho muda a ordem, o aria-sort e a URL", async () => {

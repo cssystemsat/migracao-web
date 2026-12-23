@@ -6,6 +6,7 @@ import { aplicarSessaoSsx, lerSessaoSsx } from "../telas/ferramentas/importacao/
 import { Casca } from "./Casca";
 import { definirTituloTela, definirUsuarioNaCasca } from "./estadoCasca";
 import { irParaFicha, reiniciarNavegacaoParaTeste } from "./navegacao";
+import { definirDadosApp } from "../dadosApp";
 
 vi.mock("../telas/notificacoes/Sininho", () => ({ Sininho: () => <button type="button">sininho</button> }));
 vi.mock("../telas/notificacoes/estado", () => ({ iniciarSininho: vi.fn() }));
@@ -32,20 +33,20 @@ function abrir(caminho: string, state?: unknown) {
 }
 
 beforeEach(() => {
-  window.PERMISSOES_CATALOGO = {
+  definirDadosApp({ permissoesCatalogo: {
     grupos: [],
     abas: [{ chave: "clientes-crm", rotulo: "Clientes" }, { chave: "nps-crm", rotulo: "NPS" }, { chave: "flags-crm", rotulo: "Flags" }],
     ferramentas_por_sub: { "quebra-string": "ferramentas-quebra-string", "importacao-consulta": "ferramentas-central-importacao" },
     ferramentas_abas: ["ferramentas-quebra-string", "ferramentas-central-importacao"],
-  };
-  window.ABAS_LIBERADAS = ["clientes-crm", "nps-crm", "implantacao", "ferramentas-quebra-string", "ferramentas-central-importacao"];
-  window.CONFIG_PODE = { inicio: true, integracoes: true };
-  window.CASCA = {
+  } });
+  definirDadosApp({ abasLiberadas: ["clientes-crm", "nps-crm", "implantacao", "ferramentas-quebra-string", "ferramentas-central-importacao"] });
+  definirDadosApp({ configPode: { inicio: true, integracoes: true } });
+  definirDadosApp({ casca: {
     usuario: { nome: "duda", perfil: "analista", temFoto: false, foto: "/foto" },
     gruposVisiveis: { crm: true, onboarding: true, ferramentas: true },
     versao: "1.4.43",
     sair: "/logout-app",
-  };
+  } });
   document.body.dataset.usuarioPerfil = "analista";
   localStorage.clear();
   reiniciarNavegacaoParaTeste();

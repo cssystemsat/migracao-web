@@ -24,10 +24,11 @@ from models import Base, PerfilAcesso, Usuario
 
 
 def dados_injetados(html, nome):
-    """Valor de `window.<nome> = ...;` do index.html (a lateral e a topbar são
-    React desde a rodada 2b e se desenham a partir desses dados)."""
-    inicio = html.index(f"window.{nome} = ") + len(f"window.{nome} = ")
-    return json.loads(html[inicio:html.index(";</script>", inicio)])
+    """Valor `nome` do bloco <script id="dados-app"> do index.html (lido por
+    frontend/src/dadosApp.ts; a lateral e a topbar se desenham a partir dele)."""
+    marca = '<script id="dados-app" type="application/json">'
+    inicio = html.index(marca) + len(marca)
+    return json.loads(html[inicio:html.index("</script>", inicio)])[nome]
 
 TODAS = set(permissoes.CHAVES_ABAS)
 # Sem template nem personalização: tudo menos as áreas de Configurações.
@@ -247,8 +248,8 @@ class RotasDePaginaTest(_BaseSql):
         self.criar_usuario("ana", perfil_acesso_id=t["id"])
         self.logar("ana", "analista")
         html = self.client.get("/").get_data(as_text=True)
-        self.assertEqual(dados_injetados(html, "ABAS_LIBERADAS"), ["clientes-crm"])
-        casca = dados_injetados(html, "CASCA")
+        self.assertEqual(dados_injetados(html, "abasLiberadas"), ["clientes-crm"])
+        casca = dados_injetados(html, "casca")
         self.assertEqual((casca["usuario"]["nome"], casca["usuario"]["perfil"]), ("ana", "analista"))
         self.assertTrue(casca["versao"])
         self.assertTrue(casca["sair"].startswith("/"))
@@ -270,8 +271,8 @@ class RotasDePaginaTest(_BaseSql):
         html = self.client.get("/").get_data(as_text=True)
         # Lateral e cards de Ferramentas são React e seguem as abas liberadas
         # injetadas na página.
-        self.assertTrue(dados_injetados(html, "CASCA")["gruposVisiveis"]["ferramentas"])
-        self.assertEqual(dados_injetados(html, "ABAS_LIBERADAS"), ["ferramentas-quebra-string"])
+        self.assertTrue(dados_injetados(html, "casca")["gruposVisiveis"]["ferramentas"])
+        self.assertEqual(dados_injetados(html, "abasLiberadas"), ["ferramentas-quebra-string"])
 
     def test_sem_nenhuma_ferramenta_some_o_grupo(self):
         t = self.criar_template(perms={"feed": ["ver"]})
@@ -280,7 +281,7 @@ class RotasDePaginaTest(_BaseSql):
         with patch("rotas.paginas.render_template", return_value="ok"):
             self.assertEqual(self.client.get("/ferramentas").status_code, 302)
         html = self.client.get("/").get_data(as_text=True)
-        self.assertFalse(dados_injetados(html, "CASCA")["gruposVisiveis"]["ferramentas"])
+        self.assertFalse(dados_injetados(html, "casca")["gruposVisiveis"]["ferramentas"])
 
     def test_configuracoes_templates_urls(self):
         with patch("rotas.paginas.render_template", return_value="ok"):
@@ -311,7 +312,7 @@ class ConfiguracoesPorAreaTest(_BaseSql):
         self.assertEqual(self.client.get("/api/health/config").status_code, 403)
         html = self.client.get("/").get_data(as_text=True)
         # "Configurações" no menu do usuário só com CONFIG_PODE.inicio.
-        self.assertFalse(dados_injetados(html, "CONFIG_PODE")["inicio"])
+        self.assertFalse(dados_injetados(html, "configPode")["inicio"])
 
     def test_area_marcada_entra_e_as_outras_voltam_pra_escolha(self):
         self._ana_com({"config-health": ["ver"], "config-templates-objetivos": ["ver"]})
@@ -323,7 +324,7 @@ class ConfiguracoesPorAreaTest(_BaseSql):
                         "/configuracoes/integracoes/api/chaves", "/configuracoes/templates/perfis-acesso"):
                 r = self.client.get(url)
                 self.assertEqual((r.status_code, r.headers["Location"]), (302, "/configuracoes"), url)
-        pode = dados_injetados(self.client.get("/").get_data(as_text=True), "CONFIG_PODE")
+        pode = dados_injetados(self.client.get("/").get_data(as_text=True), "configPode")
         self.assertTrue(pode["inicio"])
         self.assertTrue(pode["health"])
         self.assertFalse(pode["admin"])

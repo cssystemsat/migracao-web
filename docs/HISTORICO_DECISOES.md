@@ -305,6 +305,31 @@ JS antigo. Decisões:
   ordenação por clique. Saíram junto o `data-ilha-react` e o evento
   `ilhas-react-prontas`.
 
+Rodada 3b (2026-12-23): nenhuma função do app fica mais no `window`, e os
+dados do servidor chegam num bloco só. Decisões:
+- **Uma fachada, `acoesApp.ts`, para o que uma tela pede a outra**, em vez
+  de cada tela importar a casca ou o modal da outra. Ela só repassa (a
+  navegação para `casca/navegacao.ts`, os modais por import dinâmico, como
+  as pontes faziam), e nos testes é trocada inteira por `vi.fn()` no
+  `setup.ts`: o teste confere a chamada como antes conferia
+  `window.irParaFicha = vi.fn()`, sem montar a casca.
+- **Recargas por registro** (`recargas.ts`): a tela aberta registra a
+  própria função ao montar e tira ao desmontar; quem salva chama
+  `recarregar(chave)`. É o mesmo que o `window.recarregarX?.()` fazia (não
+  faz nada com a tela fechada), sem a tela que salva conhecer a outra.
+- **Valores iniciais num módulo** (`roteador/valoresIniciais.ts`), lidos uma
+  vez pela rota, como as globais `clientesCrmFiltrosIniciais`,
+  `contatosFiltrosIniciais` e `feedPostParaFocar`.
+- **A aba aberta da Ficha** chega à casca por `informarAbaFicha` (antes
+  `window.fichaReact.aba`), e a origem do Voltar vem de `estadoNavegacao()`
+  (antes `window.origemFichaAtual`).
+- **Dados do servidor num `<script type="application/json">`** (`dadosApp.ts`):
+  um bloco tipado em vez de oito `<script>window.X = ...</script>`. Os
+  `data-*` do `<body>` ficam (o CSS depende de `body[data-usuario-perfil]`).
+- Saíram sem substituto, por não terem mais quem chamasse:
+  `window.presencaEstaOnline`, `window.limparCacheMencao` e
+  `montarPainelTarefas` (`tarefas/PainelTarefas.montar.tsx`).
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

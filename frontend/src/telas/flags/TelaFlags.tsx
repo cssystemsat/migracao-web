@@ -5,27 +5,19 @@ import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtr
 import { buscarNomesResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import {
   colunaDe, COLUNAS, dataBR, dataSimplesBR, DESFECHO_ROTULO, diasTexto, FASES, filtrar, FILTROS_VAZIOS, FLAGS, NIVEL_ROTULO,
-  ordenarColuna, prazoVencido, type Filtros, type FlagPonte, type FlagQuadro,
+  ordenarColuna, prazoVencido, type Filtros, type FlagQuadro,
 } from "./dados";
+import { abrirEncerrarFlag, abrirNovaFlag, abrirOcorrenciaFlag, irParaFicha } from "../../acoesApp";
+import { useRecarga } from "../../recargas";
 
 // Página CRM → Flags em React (Fase 4 do docs/PLANO_MIGRACAO_REACT.md,
 // 2026-12-16): o QUADRO de ocorrências. Lê GET /api/flags; arrastar o cartão
 // muda o status (PUT /api/flags/<id>/status); soltar em Resolvida abre o
 // encerramento. Os modais (também React: detalhe/, encerrar/, nova/) são
-// abertos pelas funções do window, as mesmas que a Ficha, o Histórico e o
-// Meu painel usam: abrirOcorrenciaFlag, abrirEncerrarFlag, abrirNovaFlag.
-// Enquanto montada, a tela registra window.recarregarQuadroFlags (usado pelo
+// abertos pelo acoesApp.ts, os mesmos que a Ficha, o Histórico e o Meu
+// painel usam: abrirOcorrenciaFlag, abrirEncerrarFlag, abrirNovaFlag.
+// Enquanto montada, a tela registra a recarga "quadro-flags" (usada pelo
 // aposChurnVindoDaFlag, telas/ficha/tela/estadoFicha.ts).
-
-declare global {
-  interface Window {
-    irParaFicha?: (idcentral: string) => void;
-    abrirOcorrenciaFlag?: (flagId: number, opcoes?: { aoMudar?: () => void }) => void;
-    abrirEncerrarFlag?: (flag: FlagPonte, aoEncerrar?: () => void) => void;
-    abrirNovaFlag?: (opcoes?: { aoCriar?: () => void }) => void;
-    recarregarQuadroFlags?: () => void;
-  }
-}
 
 type Resposta = { ok: boolean; flags?: FlagQuadro[]; usuario_id?: string | null; dias_resolvida?: number; error?: string };
 
@@ -62,14 +54,11 @@ export function TelaFlags() {
 
   useEffect(() => {
     recarregar();
-    window.recarregarQuadroFlags = recarregar;
     let vivo = true;
     buscarNomesResponsaveis("cs").then((n) => vivo && setNomesCs(n));
-    return () => {
-      vivo = false;
-      if (window.recarregarQuadroFlags === recarregar) delete window.recarregarQuadroFlags;
-    };
+    return () => { vivo = false; };
   }, [recarregar]);
+  useRecarga("quadro-flags", recarregar);
 
   useEffect(() => { filtrosGuardados = filtros; }, [filtros]);
   const mudar = <K extends keyof Filtros>(campo: K, valor: Filtros[K]) => setFiltros((f) => ({ ...f, [campo]: valor }));
@@ -99,7 +88,7 @@ export function TelaFlags() {
     setAlvo(null);
     const f = flags.find((x) => String(x.id) === e.dataTransfer.getData("text/plain"));
     if (!f || !f.aberta || f.status === chave) return;
-    if (chave === "resolvida") window.abrirEncerrarFlag?.(f, recarregar);
+    if (chave === "resolvida") abrirEncerrarFlag(f, recarregar);
     else mudarStatus(f, chave);
   }
 
@@ -140,7 +129,7 @@ export function TelaFlags() {
               <span className="material-symbols-outlined" aria-hidden="true">sync</span>
             </button>
             {opera && (
-              <button type="button" className="btn-primary flags-atualizar" onClick={() => window.abrirNovaFlag?.({ aoCriar: recarregar })}>
+              <button type="button" className="btn-primary flags-atualizar" onClick={() => abrirNovaFlag({ aoCriar: recarregar })}>
                 <span className="material-symbols-outlined" aria-hidden="true">add</span>Nova flag
               </button>
             )}
@@ -168,7 +157,7 @@ export function TelaFlags() {
                 {doStatus.length
                   ? doStatus.map((f) => (
                     <CartaoFlag key={f.id} f={f} opera={opera} arrastando={arrastando === f.id}
-                      aoArrastar={setArrastando} aoAbrir={() => window.abrirOcorrenciaFlag?.(f.id, { aoMudar: recarregar })}
+                      aoArrastar={setArrastando} aoAbrir={() => abrirOcorrenciaFlag(f.id, { aoMudar: recarregar })}
                       aoRetirar={() => retirar(f)} />
                   ))
                   : <p className="flags-vazio">Nenhuma flag</p>}
@@ -206,7 +195,7 @@ function CartaoFlag({ f, opera, arrastando, aoArrastar, aoAbrir, aoRetirar }: {
       onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); aoAbrir(); } }}>
       <div className="flags-card-topo">
         <button type="button" className="flags-card-nome" title="Abrir a Ficha do cliente"
-          onClick={(e) => { e.stopPropagation(); window.irParaFicha?.(f.cliente.idcentral); }}>
+          onClick={(e) => { e.stopPropagation(); irParaFicha(f.cliente.idcentral); }}>
           {f.cliente.nome}
         </button>
         <span className={`flags-badge flags-badge-${f.nivel}`}>{NIVEL_ROTULO[f.nivel] || f.nivel}</span>

@@ -29,7 +29,7 @@ const DIMENSOES = ["motivo", "tempo", "tipo", "persona", "vendedor", "csm"] as c
 // Página CRM → Churn em React (Fase 3 do docs/PLANO_MIGRACAO_REACT.md).
 // Lê /api/churn (cancelamentos, só do banco) e /api/churn/base-mensal (base
 // ativa no início de cada mês, para a taxa). Busca de novo toda vez que a
-// tela monta. Clique numa linha abre a Ficha (window.irParaFicha).
+// tela monta. Clique numa linha abre a Ficha (irParaFicha).
 // Período e filtros ficam na query string (dados.ts, filtrosParaUrl): ao
 // abrir, a tela lê de lá; ao mudar, regrava com replaceState (o Voltar não
 // passa por cada clique). Assim um link traz a mesma visão e voltar da Ficha

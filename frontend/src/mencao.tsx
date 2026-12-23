@@ -20,8 +20,6 @@ export type OpcoesMencao = { carregarUsuarios?: () => Promise<UsuarioMencao[]>; 
 declare global {
   interface Window {
     // Ponte para o JS antigo (usuarios.js): limpa a lista depois de criar ou
-    // editar um usuário.
-    limparCacheMencao?: () => void;
   }
 }
 
@@ -44,7 +42,6 @@ export function carregarUsuariosMencao(): Promise<UsuarioMencao[]> {
 export function limparCacheMencao() {
   cacheUsuarios = null;
 }
-window.limparCacheMencao = limparCacheMencao;
 
 // "@Nome Completo " -> id, por campo.
 const mapas = new WeakMap<CampoMencao, Map<string, string>>();

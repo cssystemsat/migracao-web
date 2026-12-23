@@ -7,7 +7,7 @@ import { BarraConfigFicha, CLASSE_COM_BARRA, type AbaConfigFicha, type LateralCo
 // "Configurações de Migração" em React (antes templates/modais/migracao.html
 // + liberar-planilha.html + migracao.js). Edita a migração ativa do cliente
 // (PUT /api/clientes/<id>/migracoes/<id>) e os modelos de rastreador dela.
-// Aberto pela engrenagem do Controle de Migração (window.abrirModalMigracao),
+// Aberto pela engrenagem do Controle de Migração (abrirModalMigracaoControle),
 // pela engrenagem da Ficha (com a barra lateral) e pela aba Migração da
 // Ficha ("Informações da migração").
 //

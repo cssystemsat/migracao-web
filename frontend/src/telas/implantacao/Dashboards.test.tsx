@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardImplantacao } from "./DashboardImplantacao";
 import { DashboardOnboarding } from "./DashboardOnboarding";
 import type { ClienteMarcos } from "./marcos";
+import { irParaFicha } from "../../acoesApp";
 
 function resposta(corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -48,7 +49,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaFicha;
 });
 
 describe("DashboardImplantacao", () => {
@@ -72,7 +72,7 @@ describe("DashboardImplantacao", () => {
 
   it("ranking abre a lista do objetivo; clicar no cliente fecha e abre a Ficha", async () => {
     const ficha = vi.fn();
-    window.irParaFicha = ficha;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<DashboardImplantacao />);
     fireEvent.click(await screen.findByRole("button", { name: "Ver clientes com o objetivo Telemetria" }));
     const dialogo = await screen.findByRole("dialog", { name: 'Clientes com o objetivo "Telemetria"' });
@@ -101,7 +101,7 @@ describe("DashboardOnboarding", () => {
       ] as ClienteMarcos[],
     }));
     const ficha = vi.fn();
-    window.irParaFicha = ficha;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<DashboardOnboarding />);
     await screen.findByText("Problema técnico: 1");
     expect(screen.getByText("Nenhum cliente parado no onboarding no momento.")).toBeTruthy();

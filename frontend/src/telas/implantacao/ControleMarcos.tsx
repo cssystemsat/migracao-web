@@ -15,6 +15,8 @@ import { abrirCliente } from "./comum";
 import { abrirModalImplantacaoCliente, abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 import { BarraNumeros, QuadroMarcos } from "./KanbanMarcos";
 import { dataBr, type ClienteMarcos } from "./marcos";
+import { guardarImplantacaoClientesCache } from "../../casca/listasClientes";
+import { useRecarga } from "../../recargas";
 
 // Onboarding → Controle de Marcos (React desde 2026-12-21; antes
 // static/js/implantacao.js, mostrarTabelaImplantacaoClientes). Kanban dos 5
@@ -62,10 +64,7 @@ export function ControleMarcos() {
   useEffect(() => { ordemGuardada = ordem; }, [ordem]);
 
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
-  useEffect(() => {
-    window.recarregarControleMarcos = recarregar;
-    return () => { if (window.recarregarControleMarcos === recarregar) delete window.recarregarControleMarcos; };
-  }, [recarregar]);
+  useRecarga("controle-marcos", recarregar);
 
   useEffect(() => {
     let vivo = true;
@@ -77,7 +76,7 @@ export function ControleMarcos() {
         setClientes(lista);
         setErro("");
         // Lista completa (inclusive só-Migração e churn): a busca da topbar acha todos.
-        window.guardarImplantacaoClientesCache?.(lista);
+        guardarImplantacaoClientesCache(lista);
       })
       .catch((e) => vivo && setErro(mensagemDeErro(e)))
       .finally(() => vivo && setCarregando(false));

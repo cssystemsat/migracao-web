@@ -7,6 +7,7 @@ import {
   agruparPorCliente, categoria, faseNuncaAvaliou, filtrarNuncaAvaliaram, formatarNumero, maisAvaliam, menoresMedias,
   META_NPS, rotuloMes, type Avaliacao, type GrupoCliente, type Metricas, type MesNps, type NuncaAvaliou,
 } from "./dados";
+import { irParaFicha } from "../../acoesApp";
 
 // Aba Dashboard da página CRM → NPS (2026-12-16). Usa as avaliações do
 // período que a tela já carregou (com busca e responsável aplicados) para a
@@ -166,7 +167,7 @@ function ItemNunca({ c }: { c: NuncaAvaliou }) {
     <li>
       {c.idcentral
         ? <button type="button" className="nps-dash-item" title="Abrir a Ficha do cliente"
-            onClick={() => window.irParaFicha?.(c.idcentral)}>{texto}</button>
+            onClick={() => irParaFicha(c.idcentral)}>{texto}</button>
         : <div className="nps-dash-item">{texto}</div>}
     </li>
   );
@@ -193,7 +194,7 @@ export function ModalAvaliacoesCliente({ g, aoFechar }: { g: GrupoCliente; aoFec
     <Modal aoFechar={aoFechar} focarCampo={false} className="nps-modal-cliente" classeCorpo="nps-modal-cliente-corpo"
       titulo={<>{g.nome}<span className="nps-modal-cliente-resumo">{resumo}</span></>}
       rodape={idcentral
-        ? <Botao papel="secondary" onClick={() => { aoFechar(); window.irParaFicha?.(idcentral); }}>Abrir a Ficha do cliente</Botao>
+        ? <Botao papel="secondary" onClick={() => { aoFechar(); irParaFicha(idcentral); }}>Abrir a Ficha do cliente</Botao>
         : undefined}>
       <ul className="nps-modal-cliente-lista">
         {g.avaliacoes.map((a) => (

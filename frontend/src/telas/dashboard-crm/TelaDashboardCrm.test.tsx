@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { TelaDashboardCrm } from "./TelaDashboardCrm";
+import { abrirClientesCrmFiltrados } from "../../acoesApp";
 
 const DADOS = {
   ok: true, total: 20, em_implantacao: 3, por_estagio: { onboarding: 8, ongoing: 12 }, valor_contrato_total: 2000,
@@ -18,7 +19,7 @@ beforeEach(() => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
     new Response(JSON.stringify(DADOS), { status: 200, headers: { "Content-Type": "application/json" } }));
   ponte = vi.fn<(filtro: object) => void>();
-  window.abrirClientesCrmFiltrados = ponte;
+  vi.mocked(abrirClientesCrmFiltrados).mockImplementation(ponte as never);
 });
 afterEach(() => vi.restoreAllMocks());
 

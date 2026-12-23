@@ -2,16 +2,11 @@ import type { DragEvent, MouseEvent, ReactNode } from "react";
 import { formatarData, hojeSP, statusTarefa } from "./status";
 import type { Tarefa } from "./tipos";
 import { SeloUrgencia } from "./urgencia";
+import { irParaFicha } from "../acoesApp";
 
 // Card único de tarefa (Visão Geral, Meu painel, Minha Conta, Equipe, Central
 // e Quadro). Classes em static/css/tarefas.css. A barra lateral e a pill usam
 // a cor do status (tarefa-st-<chave>).
-
-declare global {
-  interface Window {
-    irParaFicha?: (idcentral: string) => void;
-  }
-}
 
 export type PropsTarefaCard = {
   tarefa: Tarefa;
@@ -70,9 +65,9 @@ export function TarefaCard({
         {!compacto && t.descricao ? <p className="tarefa-card-descricao">{t.descricao}</p> : null}
         <div className="tarefa-card-meta">
           {mostrarCliente && t.cliente_nome ? (
-            t.idcentral && window.irParaFicha
+            t.idcentral
               ? <button type="button" className="tarefa-card-cliente"
-                  onClick={(e) => { parar(e); window.irParaFicha?.(t.idcentral); }}>{t.cliente_nome}</button>
+                  onClick={(e) => { parar(e); irParaFicha(t.idcentral); }}>{t.cliente_nome}</button>
               : <span className="tarefa-card-cliente">{t.cliente_nome}</span>
           ) : null}
           {mostrarResponsavel && t.responsavel_nome ? <span>{t.responsavel_nome}</span> : null}

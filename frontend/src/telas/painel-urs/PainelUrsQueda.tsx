@@ -3,6 +3,7 @@ import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
 import { PainelLateral } from "../../componentes/PainelLateral";
 import { dataBr, ROTULO_GRUPO, type Grupo } from "../contatos/dados";
+import { irParaFicha } from "../../acoesApp";
 
 // Painel "Seus clientes com queda de URs" da coluna lateral do Dashboard
 // inicial (2026-12-08). Carteira do usuário logado; queda = variação das URs
@@ -74,7 +75,7 @@ export function PainelUrsQueda({ responsavel }: { responsavel: string }) {
             <li key={c.cliente_id} className="urs-queda-item" data-cliente={c.cliente}>
               <div className="contatos-painel-linha1">
                 <button type="button" className="contatos-painel-nome" title={c.cliente}
-                  onClick={() => window.irParaFicha?.(c.idcentral)}>{c.cliente}</button>
+                  onClick={() => irParaFicha(c.idcentral)}>{c.cliente}</button>
                 <span className={`urs-queda-pct queda-${tomQueda(c.pct)}`}>{pctTexto(c.pct)}</span>
               </div>
               <div className="contatos-painel-linha2">

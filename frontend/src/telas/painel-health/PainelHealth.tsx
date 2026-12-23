@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
 import { PainelLateral } from "../../componentes/PainelLateral";
+import { irParaFicha } from "../../acoesApp";
 
 // Painel "Health Score da sua carteira" da coluna lateral do Meu painel
 // (2026-12-09). Média = último score de origem "sistema" de cada cliente
@@ -86,7 +87,7 @@ export function PainelHealth() {
               <li key={c.cliente_id} className="urs-queda-item" data-cliente={c.cliente}>
                 <div className="contatos-painel-linha1">
                   <button type="button" className="contatos-painel-nome" title={c.cliente}
-                    onClick={() => window.irParaFicha?.(c.idcentral)}>{c.cliente}</button>
+                    onClick={() => irParaFicha(c.idcentral)}>{c.cliente}</button>
                   <span className={`health-painel-selo ${c.cor}`} title={`Health Score de ${c.data}`}>{c.score}</span>
                 </div>
                 <div className="contatos-painel-linha2">

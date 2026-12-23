@@ -9,7 +9,7 @@ import type { FlagDetalhe, UsuarioOpcao } from "../detalhe/tipos";
 import { NIVEIS } from "../detalhe/regras";
 import { carregarPessoas, ListaPessoas } from "../pessoas";
 
-// Nova flag em React (2026-12-16). window.abrirNovaFlag({ cliente?, aoCriar? })
+// Nova flag em React (2026-12-16). abrirNovaFlag({ cliente?, aoCriar? }) (acoesApp.ts)
 // tem a mesma assinatura da função antiga do crm.js. Sem `cliente`, escolhe
 // na lista de clientes ativos (fora os em churn); com `cliente`
 // ({id, cliente, idcentral}), o campo some e os acompanhantes sugeridos já

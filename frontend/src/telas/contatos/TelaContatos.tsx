@@ -16,6 +16,7 @@ import {
   type Cobertura, type Filtros, type Grupo, type ItemContato, type LinhaMetrica, type OrdemTabelaContatos,
 } from "./dados";
 import { BadgeUrgencia, ChipsFatores, SwitchOrdem } from "./Urgencia";
+import { irParaFicha } from "../../acoesApp";
 
 // Página CRM → Contatos (controle de contatos ativos, 2026-12-07).
 // Aba Lista: todos os clientes ativos na Tabela padrão (tipo A: ordenação,
@@ -23,12 +24,6 @@ import { BadgeUrgencia, ChipsFatores, SwitchOrdem } from "./Urgencia";
 // cada linha. Filtros na barra antiga acima da tabela (Buscar, Responsável,
 // Grupo, Status; um valor cada). Aba Cobertura de
 // Base (todos, desde 2026-12-15): métricas por grupo e responsável (tipo C).
-
-declare global {
-  interface Window {
-    irParaFicha?: (idcentral: string) => void;
-  }
-}
 
 type RespostaLista = {
   ok: boolean; error?: string; contatos?: ItemContato[]; eu?: string; responsaveis?: string[];
@@ -166,7 +161,7 @@ function Lista({ visiveis, filtros, responsaveis, aoMudar, ordem, aoMudarOrdem, 
       id: "cliente", rotulo: "Cliente", valor: (i) => i.cliente,
       celula: (i) => (
         <>
-          <button type="button" className="contatos-link" onClick={() => window.irParaFicha?.(i.idcentral)}>
+          <button type="button" className="contatos-link" onClick={() => irParaFicha(i.idcentral)}>
             {i.cliente}
           </button>
           <span className="contatos-sub">{i.idcentral}</span>
@@ -197,7 +192,6 @@ function Lista({ visiveis, filtros, responsaveis, aoMudar, ordem, aoMudarOrdem, 
     { id: "nota", rotulo: "Última nota", ordenavel: false, className: "contatos-nota",
       celula: (i) => <span title={i.ultima_nota}>{i.ultima_nota}</span> },
   ];
-
 
   return (
     <>

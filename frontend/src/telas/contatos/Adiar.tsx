@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Botao } from "../../componentes/Botao";
 import { adiarCliente, cancelarAdiamento, listarAdiados } from "./api";
 import { dataBr, somarDias, type ItemContato } from "./dados";
+import { irParaFicha } from "../../acoesApp";
 
 // "Adiar" (soneca) e lista de adiados — painel do Dashboard e página
 // Contatos. O adiado sai da fila até a data e volta sozinho; continua nas
@@ -147,7 +148,7 @@ export function LinkAdiados({ quantos, responsavel, aoMudar, alinhar = "direita"
             {itens.map((i) => (
               <li key={i.cliente_id}>
                 <div className="contatos-adiados-topo">
-                  <button type="button" className="contatos-link" onClick={() => window.irParaFicha?.(i.idcentral)}>
+                  <button type="button" className="contatos-link" onClick={() => irParaFicha(i.idcentral)}>
                     {i.cliente}
                   </button>
                   <span>volta {dataBr(i.adiamento!.ate)}</span>

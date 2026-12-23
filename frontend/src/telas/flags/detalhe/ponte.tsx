@@ -3,7 +3,7 @@ import { flagApi } from "../api";
 import { ModalFlag } from "./ModalFlag";
 import type { FlagDetalhe } from "./tipos";
 
-// window.abrirOcorrenciaFlag(flagId, { aoMudar }) — mesma assinatura da
+// abrirOcorrenciaFlag(flagId, { aoMudar }) (acoesApp.ts) — mesma assinatura da
 // função antiga do static/js/crm.js. Chamado pelo quadro de Flags, pela
 // Ficha (Histórico, aba Churn), pelo Meu painel e pelo sininho
 // (usuarios.js). Busca a flag antes de abrir (erro → alert, como antes);

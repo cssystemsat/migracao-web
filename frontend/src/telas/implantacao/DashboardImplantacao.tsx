@@ -9,6 +9,8 @@ import {
 } from "./dadosDashboardImplantacao";
 import { dataBr, type ClienteMarcos } from "./marcos";
 import { ModalLista, type DefLista } from "./ModalLista";
+import { irParaFicha } from "../../acoesApp";
+import { guardarImplantacaoClientesCache } from "../../casca/listasClientes";
 
 // Onboarding → Dashboard de Implantação (React desde 2026-12-21; antes
 // static/js/dashboard.js, carregarDashboardImplantacao). Mesmas rotas e
@@ -85,7 +87,7 @@ function ListaClientes({ itens, vazio }: { itens: { chave: string; idcentral?: s
     <div className="lista-atrasados">
       {itens.map((i) => (
         <LinhaClicavel key={i.chave} className="lista-atrasados-item" rotulo={`Abrir ${i.nome}`}
-          aoClicar={i.idcentral ? () => window.irParaFicha?.(i.idcentral!) : undefined}>
+          aoClicar={i.idcentral ? () => irParaFicha(i.idcentral!) : undefined}>
           <span className="lista-atrasados-nome">{i.nome}</span>
           <span className="lista-atrasados-dias">{i.dias}</span>
         </LinhaClicavel>
@@ -190,7 +192,7 @@ export function DashboardImplantacao() {
       .then((r) => {
         if (!vivo || !r.ok) return;
         setClientes(r.clientes || []);
-        window.guardarImplantacaoClientesCache?.(r.clientes || []);
+        guardarImplantacaoClientesCache(r.clientes || []);
       })
       .catch(() => {});
     return () => { vivo = false; };

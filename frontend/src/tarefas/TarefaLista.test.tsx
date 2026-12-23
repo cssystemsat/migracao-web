@@ -3,12 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import { tarefaFalsa } from "../testes/tarefa";
 import { TarefaCard } from "./TarefaCard";
 import { TarefaLista } from "./TarefaLista";
+import { irParaFicha } from "../acoesApp";
 
 const HOJE = "2026-12-10";
 
 describe("TarefaCard", () => {
   it("mostra título, pill do status, cliente, responsável, prazo e Privada", () => {
-    window.irParaFicha = vi.fn();
     const t = tarefaFalsa({ data_limite: "2026-12-08", cliente_nome: "Rastro Sul", idcentral: "123", publica: false });
     const { container } = render(<TarefaCard tarefa={t} hoje={HOJE} mostrarCliente mostrarResponsavel />);
     const card = container.querySelector(".tarefa-card")!;
@@ -18,8 +18,7 @@ describe("TarefaCard", () => {
     expect(screen.getByText("Prazo 08/12/2026")).toBeTruthy();
     expect(screen.getByText("Privada")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Rastro Sul" }));
-    expect(window.irParaFicha).toHaveBeenCalledWith("123");
-    delete window.irParaFicha;
+    expect(irParaFicha).toHaveBeenCalledWith("123");
   });
 
   it("sem as flags não mostra cliente nem responsável; pública não diz Privada", () => {

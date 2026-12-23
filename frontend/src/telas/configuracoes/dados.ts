@@ -1,4 +1,5 @@
 import { api } from "../../api";
+import { irParaTela } from "../../acoesApp";
 
 // Configurações (React desde 2026-12-17; antes em static/js/usuarios.js,
 // config-integracoes.js, contatos.js, health.js e urs.js). A URL e as
@@ -8,18 +9,12 @@ import { api } from "../../api";
 
 export type Painel = "inicio" | "admin" | "integracoes" | "templates" | "contatos" | "health" | "atualizacoes";
 
-// window.CONFIG_PODE (rotas/paginas.py, _config_pode): o que o usuário pode.
+// dadosApp().configPode (rotas/paginas.py, _config_pode): o que o usuário pode.
 export type ConfigPode = Partial<Record<Painel | "perfis-acesso", boolean>>;
 
-declare global {
-  interface Window {
-    CONFIG_PODE?: ConfigPode;
-    irParaTela?: (tela: string, opcoes?: unknown) => void;
-  }
-}
 
 export const irParaConfig = (sub: string, sub2?: string, sub3?: string) =>
-  window.irParaTela?.("configuracoes", { sub, sub2, sub3 });
+  irParaTela("configuracoes", { sub, sub2, sub3 });
 
 export type Resposta<T> = T & { ok: boolean; error?: string };
 

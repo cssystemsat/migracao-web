@@ -1,4 +1,6 @@
 import { api } from "../../api";
+import { abrirDetalhesTarefa, abrirOcorrenciaFlag, irParaFicha, irParaTela } from "../../acoesApp";
+import { definirValorInicial } from "../../roteador/valoresIniciais";
 
 // Notificações (sininho da topbar + página /notificacoes). React desde
 // 2026-12-17; antes em static/js/usuarios.js. Sem pop-up (decisão da
@@ -32,8 +34,6 @@ export const LIMITE_PAGINA = 30;
 
 declare global {
   interface Window {
-    irParaTela?: (tela: string, opcoes?: unknown) => void;
-    irParaFicha?: (idcentral: string) => void;
     // feedPostParaFocar: declarado em telas/feed/TelaFeed.montar.tsx.
   }
 }
@@ -89,18 +89,18 @@ export async function abrirAlvo(n: Notificacao) {
   if (n.entidade_tipo === "post" && id) {
     // Direto na publicação (não só na tela do Feed), com os comentários
     // abertos quando o motivo foi comentário/menção.
-    window.feedPostParaFocar = { postId: Number(id), abrirComentarios: n.tipo === "comentario" || n.tipo === "mencao" };
-    window.irParaTela?.("feed");
+    definirValorInicial("focoFeed", { postId: Number(id), abrirComentarios: n.tipo === "comentario" || n.tipo === "mencao" });
+    irParaTela("feed");
     return;
   }
   if (n.entidade_tipo === "flag" && id) {
-    window.abrirOcorrenciaFlag?.(Number(id));
+    abrirOcorrenciaFlag(Number(id));
     return;
   }
   // Tarefa abre no modal de detalhes; se não existe mais, o próprio modal
   // avisa e abre a Central.
   if (n.entidade_tipo === "tarefa" && id) {
-    void window.abrirDetalhesTarefa?.(Number(id));
+    void abrirDetalhesTarefa(Number(id));
     return;
   }
   // Cliente (NPS, avisos do Radar): a Ficha abre pelo IdCentral.
@@ -108,7 +108,7 @@ export async function abrirAlvo(n: Notificacao) {
     try {
       const dados = await api<{ ok: boolean; idcentral?: string }>(`/api/clientes/${encodeURIComponent(id)}/identificacao`);
       if (dados.ok && dados.idcentral) {
-        window.irParaFicha?.(dados.idcentral);
+        irParaFicha(dados.idcentral);
         return;
       }
     } catch {
@@ -116,5 +116,5 @@ export async function abrirAlvo(n: Notificacao) {
     }
   }
   const tela = TELA_POR_ENTIDADE[n.entidade_tipo || ""];
-  if (tela) window.irParaTela?.(tela);
+  if (tela) irParaTela(tela);
 }

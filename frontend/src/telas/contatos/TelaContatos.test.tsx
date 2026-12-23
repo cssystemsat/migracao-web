@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaContatos } from "./TelaContatos";
+import { irParaFicha } from "../../acoesApp";
 
 function json(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -122,8 +123,6 @@ describe("TelaContatos", () => {
   });
 
   it("nome abre a Ficha; Adiar abre o próprio popover", async () => {
-    const irParaFicha = vi.fn();
-    window.irParaFicha = irParaFicha;
     simular(LISTA());
     render(<TelaContatos />);
     fireEvent.click(await screen.findByRole("button", { name: "Alfa" }));
@@ -132,7 +131,6 @@ describe("TelaContatos", () => {
     fireEvent.click(adiar);
     expect(adiar).toHaveAttribute("aria-expanded", "true");
     expect(irParaFicha).toHaveBeenCalledTimes(1);
-    delete window.irParaFicha;
   });
 
   it("Adiados: com um responsável, só os dele", async () => {

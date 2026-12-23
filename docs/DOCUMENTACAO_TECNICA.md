@@ -218,7 +218,7 @@
    é o que controla permissão, e três colunas separadas: `area`, `subarea`
    (opcional) e `cargo` (só informativo por enquanto). Os valores válidos
    ficam em `AREAS_USUARIO` (área → subáreas) e `CARGOS_USUARIO` no
-   `rotas/comum.py` (chegam ao frontend por `window.EQUIPE_REGRAS`). A validação passa por
+   `rotas/comum.py` (chegam ao frontend por `dadosApp().equipeRegras`). A validação passa por
    `_ler_area_subarea_cargo`: valor antigo fora da lista é mantido enquanto
    ninguém o troca, e subárea que não pertence à área é descartada.
    **Carteira e supervisão (2026-12-05):** `usuarios.tem_carteira` +
@@ -735,7 +735,7 @@ aplicação.
   mais template: `templates/telas/` saiu em 23/12/2026 (rodada 2a). O
   `<body>` tem só o `<div id="app-casca">` (com o aviso de build ausente,
   trocado pelo React) e os dados injetados para o frontend, entre eles
-  `window.CASCA` (usuário, grupos visíveis da lateral, versão, link de
+  `dadosApp().casca` (usuário, grupos visíveis da lateral, versão, link de
   sair, logos). O `#app-casca` tem `display: contents` (`base.css`): a
   lateral, a topbar e o `.app-body` continuam na grade do `<body>`. O
   login do usuário vai em `data-usuario-login` no `<body>` (Minha conta).
@@ -1466,11 +1466,39 @@ de variável (hover, selos).
   enquanto se está em Ferramentas, para não perder um conversor). Aba não
   liberada e URL desconhecida caem em `/` (`Navigate replace`);
   Configurações valida painel/área/aba (`regras.ts`, `resolverConfig`).
-  Quem não é componente navega por `navegar()` (`navegar.ts`). Pontes de
-  valor inicial (`clientesCrmFiltrosIniciais`, `contatosFiltrosIniciais`,
-  `feedPostParaFocar`) são lidas uma vez pela rota e limpas. As descrições
+  Quem não é componente navega por `navegar()` (`navegar.ts`). Valores
+  iniciais de uma tela (filtros da CRM → Clientes e de Contatos, post do
+  Feed a focar) passam por `roteador/valoresIniciais.ts`
+  (`definirValorInicial`); a rota lê uma vez e limpa. As descrições
   de "montar"/`montarIlhaReact` nas seções de cada tela abaixo contam como
   era antes da rodada 2a.
+- **Sem pontes no `window` desde a rodada 3b (23/12/2026).** As menções a
+  `window.abrir*`, `window.recarregar*`, `window.guardar*Cache` etc. nas
+  seções de cada tela abaixo contam como era antes. Hoje:
+  - `src/acoesApp.ts`: o que uma tela pede a outra (navegar, abrir os
+    modais de flag/churn/tarefa/radar/transferir carteira, limpar
+    ferramentas, aplicar tema). Os modais carregam por import dinâmico,
+    como antes.
+  - `src/recargas.ts`: "recarregue a lista aberta". A tela registra a
+    própria recarga com `useRecarga(chave, fn)` enquanto está montada
+    (`clientes-crm`, `clientes-fase`, `controle-marcos`,
+    `controle-migracao`, `quadro-flags`, `lateral-dashboard`); quem salva
+    chama `recarregar(chave)`, que não faz nada se a tela estiver fechada.
+  - `casca/listasClientes.ts`: as listas já carregadas (busca global e
+    abas da Ficha) por import (`guardar*Cache`, `listasClientesConhecidas`).
+  - `casca/navegacao.ts`: a Ficha informa a aba aberta por
+    `informarAbaFicha`.
+  - `src/dadosApp.ts`: os dados que o servidor injeta vêm num bloco só,
+    `<script id="dados-app" type="application/json">` no `index.html`
+    (`casca`, `permissoesCatalogo`, `abasLiberadas`, `configPode`,
+    `equipeRegras`, `implantacaoMarcosRegras`, `checklistMarcosPadrao`,
+    `fichaAbasIniciais`), lido uma vez por `dadosApp()`. Os `data-*` do
+    `<body>` continuam: o CSS usa `body[data-usuario-perfil]`. No Python,
+    `tests/test_perfis_acesso.dados_injetados(html, chave)` lê o bloco.
+  - Testes: `src/testes/setup.ts` troca o `acoesApp` inteiro por `vi.fn()`
+    (cada teste confere a chamada com `vi.mocked(irParaFicha)` e afins; o
+    estado é zerado depois de cada teste) e zera o `dadosApp`; o teste
+    põe dados com `definirDadosApp({...})`.
 - **Casca (lateral, topbar) desde 23/12/2026, rodada 2b:**
   `src/casca/`. `Casca.tsx` é o elemento raiz das rotas: desenha
   `Lateral`, `Topbar` e `div.app-body > main.conteudo` (com o `Outlet`) e,
@@ -1498,7 +1526,7 @@ de variável (hover, selos).
     (Ctrl+K, lista de clientes carregada uma vez no primeiro foco), tema,
     sininho e menu do usuário (Minha conta, tema, Configurações se
     `CONFIG_PODE.inicio`, Sair).
-  - `estadoCasca.ts` — `window.CASCA` e o que as telas mudam na casca:
+  - `estadoCasca.ts` — `dadosApp().casca` e o que as telas mudam na casca:
     `definirTituloTela(texto, prefixo)` (Ficha e Equipe) e
     `definirUsuarioNaCasca` (Minha conta).
   - `listasClientes.ts` — caches das listas de clientes (busca global,
@@ -1683,7 +1711,8 @@ de variável (hover, selos).
     encerrada sem reabrir; `moverTarefa`/`motivoBloqueioMover` do Quadro).
   - `PainelTarefas` (modos `minha-conta`, `equipe`, `ficha`) e
     `QuadroTarefas` (kanban das públicas, visual `flags-*`).
-  - **Ponte `window.*`** (registrada no `main.tsx`, import dinâmico):
+  - **Ponte `window.*`** (até a rodada 3b; hoje `acoesApp.ts`, sem o
+    `montarPainelTarefas`, que saiu sem uso):
     `abrirModalTarefa({tarefa?, clienteId?, clienteNome?, responsavelId?,
     aoSalvar?})`, `abrirDetalhesTarefa(tarefa|id, aoMudar?)`,
     `abrirCentralTarefas({visao?, status?, clienteId?, clienteNome?,
@@ -1797,7 +1826,7 @@ de variável (hover, selos).
     store do rascunho. Reinicia a cada montagem da aba, mantendo o marco
     aberto se for o mesmo cliente. Usa `regrasMarcos()` e `marcoAtrasado`
     de `telas/implantacao/marcos.ts` e o checklist padrão de
-    `window.CHECKLIST_MARCOS_PADRAO`.
+    `dadosApp().checklistMarcosPadrao`.
   - `AbaOnboarding.tsx`: lista dos marcos e painel do marco (mesmas
     classes de `implantacao.css`). "Salvar marcos" faz `PUT
     .../marcos`, invalida os eventos do Histórico e recarrega a Ficha.
@@ -1973,7 +2002,7 @@ de variável (hover, selos).
 - **Configurações e Minha conta (2026-12-17):** `src/telas/configuracoes/`
   e `src/telas/minha-conta/`. Mesmas rotas e classes CSS de antes.
   - O roteador continua dono da URL e das permissões
-    (`/configuracoes/<painel>/<área>/<aba>`, `window.CONFIG_PODE`):
+    (`/configuracoes/<painel>/<área>/<aba>`, `dadosApp().configPode`):
     `mostrarConfigPainel` (usuarios.js) chama
     `window.montarTelaConfiguracoes(el("config-react-raiz"), {painel,
     sub2, sub3})` a cada navegação; ao sair da tela,
@@ -1985,12 +2014,12 @@ de variável (hover, selos).
     cliente, API documentação/chaves, Radar), `ConfigContatos`,
     `ConfigHealth` (os dois sobre `FormularioNumerico`) e
     `Atualizacoes`.
-  - `permissoes.ts` (catálogo `window.PERMISSOES_CATALOGO`,
+  - `permissoes.ts` (catálogo `dadosApp().permissoesCatalogo`,
     `abasDePermissoes`/`permissoesDeAbas`/`abasPadrao`) e `ArvoreAbas`
     (componente único da árvore de abas, controlado) servem o modal de
     template e o de usuário.
   - `usuarios/`: `regras.ts` (áreas, cargos e fases de
-    `window.EQUIPE_REGRAS`, `atribuicoes` = payload de carteira e
+    `dadosApp().equipeRegras`, `atribuicoes` = payload de carteira e
     supervisão), `CamposEquipe` (select com valor "(antiga)",
     `GrupoFases`, `CampoCarteira`), `ModalUsuario` (dados + perfil de
     acesso no mesmo form; `personalizadas` null ≠ {}), `ClientesPendentes`
@@ -2015,7 +2044,7 @@ de variável (hover, selos).
 - **Implantação (2026-12-21):** `src/telas/implantacao/`.
   - `marcos.ts`: regras dos marcos, com espelho das regras do
     `implantacao.js`, que a Ficha continua usando. As regras vêm de
-    `window.IMPLANTACAO_MARCOS_REGRAS` (`marcos_implantacao.py`), e há
+    `dadosApp().implantacaoMarcosRegras` (`marcos_implantacao.py`), e há
     uma cópia de reserva com os mesmos valores.
     - Etapas e os motivos de atraso.
     - Atrasado no marco, dias de atraso, parado (15 dias sem atividade) e
@@ -2393,7 +2422,7 @@ de variável (hover, selos).
   (thread, para não estourar o tempo limite).
 - **Marcos — fonte única:** `marcos_implantacao.py` (ids, prazos, nomes,
   `marcos_vencidos`). O front recebe os mesmos valores em
-  `window.IMPLANTACAO_MARCOS_REGRAS` (`rotas/paginas.py`), e
+  `dadosApp().implantacaoMarcosRegras` (`rotas/paginas.py`), e
   `static/js/implantacao.js` não tem mais a tabela própria.
 - **Rotina diária:** sem agendador no Render (mesmo racional da importação de
   URs). Abrir a Ficha (`GET .../health`) dispara, em thread, se ainda faltar
@@ -2539,7 +2568,7 @@ de variável (hover, selos).
 - **Barreiras:** `_renderizar_shell` (rotas/paginas.py) passa
   `abas_liberadas`, `grupos_sidebar_visiveis` e `permissoes_catalogo` ao
   template; a lateral (React, `casca/itensLateral.ts`) mostra só os itens de
-  `window.ABAS_LIBERADAS` e os grupos de `window.CASCA.gruposVisiveis`;
+  `dadosApp().abasLiberadas` e os grupos de `dadosApp().casca.gruposVisiveis`;
   `@requer_aba("<chave>")` nas rotas de página redireciona pra `/`
   (`/equipe/tarefas` → `quadro-tarefas` e `/onboarding` → `implantacao` são
   tratados à parte); Ferramentas Auxiliares é por página: chaves
@@ -2550,7 +2579,7 @@ de variável (hover, selos).
   `telaLiberada("ferramentas", sub)` no front (mapa vai em
   `PERMISSOES_CATALOGO.ferramentas_por_sub`); cards da visão geral e itens do
   sidebar com `{% if %}`; `irParaTela` (navegacao.js) troca tela não liberada por
-  `TELA_INICIAL` usando `window.ABAS_LIBERADAS`. Listeners dos botões do
+  `TELA_INICIAL` usando `dadosApp().abasLiberadas`. Listeners dos botões do
   sidebar usam `?.` porque o item pode não existir no HTML.
 - **APIs NÃO barradas por aba** nesta etapa (pendência da etapa 2), com uma
   exceção: as áreas de Configurações. Grupo `configuracoes` do catálogo
@@ -2558,7 +2587,7 @@ de variável (hover, selos).
   painel → aba em `CONFIG_ABA_POR_PAINEL`. `config_liberada(painel, sub2)`
   decide a página `/configuracoes[/...]` (sem área nenhuma → `/`; área não
   liberada → `/configuracoes`; `admin` e `templates/perfis-acesso` só adm) e
-  vai pronto ao front em `window.CONFIG_PODE` (`_config_pode` em
+  vai pronto ao front em `dadosApp().configPode` (`_config_pode` em
   rotas/paginas.py; `configLiberada` em navegacao.js; topbar, sidebar de
   Configurações e cards com `hidden`). As APIs das áreas trocaram
   `_sou_admin()` por `pode_area_config("<chave>")`: `/api/contatos/config`,

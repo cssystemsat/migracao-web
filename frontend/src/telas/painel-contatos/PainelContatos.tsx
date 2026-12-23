@@ -9,17 +9,12 @@ import {
   type FilaGrupo, type ItemContato, type ItemFila, type Ordem, type Painel,
 } from "../contatos/dados";
 import { BadgeUrgencia, ChipsFatores, SwitchOrdem } from "../contatos/Urgencia";
+import { irParaFicha, irParaTela } from "../../acoesApp";
 
 // Painel "Seus clientes sem contato" da coluna lateral do Dashboard inicial
 // (2026-12-08). Resumo do usuário logado; a fila completa é a página
 // Contatos. Fica na coluna lateral do Dashboard inicial (telas/dashboard/).
 // Não aparece para quem não tem carteira.
-
-declare global {
-  interface Window {
-    irParaTela?: (tela: string, opcoes?: unknown) => void;
-  }
-}
 
 const CHAVE_RECOLHIDO = "contatosPainelRecolhido";
 const GRUPOS_FILA: [FilaGrupo, string, string][] = [
@@ -179,7 +174,7 @@ function Conteudo({ painel: p, ordem, aoMudarOrdem, responsavel, feitos, setFeit
 
       <div className="contatos-painel-rodape">
         <Botao papel="secondary" tamanho="sm" className="btn-block"
-          onClick={() => window.irParaTela?.("contatos-crm", { filtros: { responsavel, status: "atrasados" } })}>
+          onClick={() => irParaTela("contatos-crm", { filtros: { responsavel, status: "atrasados" } })}>
           Ver fila completa ({p.total_fila}) →
         </Botao>
         {p.adiados > 0 && <LinkAdiados quantos={p.adiados} responsavel={responsavel} aoMudar={recarregar} />}
@@ -228,7 +223,7 @@ function Linha({ c, ordem, hoje, feito, aoContato, aoAdiar }: {
     <li className={`contatos-painel-item${feito ? " feito" : ""}`} data-cliente={c.cliente}>
       <div className="contatos-painel-linha1">
         <button type="button" className="contatos-painel-nome" title={c.cliente}
-          onClick={() => window.irParaFicha?.(c.idcentral)}>{c.cliente}</button>
+          onClick={() => irParaFicha(c.idcentral)}>{c.cliente}</button>
         {urgencia && c.urgencia && <BadgeUrgencia urgencia={c.urgencia} />}
         <span className={`contatos-painel-dias dias-${c.fila}`}>{textoDiasFila(c)}</span>
       </div>

@@ -1,15 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { recarregar } from "../recargas";
 
 // Painel da coluna lateral do Dashboard inicial (2026-12-08): título, resumo
 // à direita e botão de recolher (estado no localStorage, por painel). Classes
-// em static/css/dashboard.css (.painel-lateral*). Avisa a coluna
-// (window.atualizarStickyLateral) quando muda de altura.
-
-declare global {
-  interface Window {
-    atualizarStickyLateral?: () => void;
-  }
-}
+// em static/css/dashboard.css (.painel-lateral*). Avisa a coluna (recarga
+// "lateral-dashboard", recargas.ts) quando muda de altura.
 
 function lerRecolhido(chave: string) {
   try { return localStorage.getItem(chave) === "1"; } catch { return false; }
@@ -27,7 +22,7 @@ export function PainelLateral({ titulo, chaveRecolhido, resumo, className, child
   children: ReactNode;
 }) {
   const [recolhido, setRecolhido] = useState(() => lerRecolhido(chaveRecolhido));
-  useEffect(() => { window.atualizarStickyLateral?.(); });
+  useEffect(() => { void recarregar("lateral-dashboard"); });
   const alternar = () => { gravarRecolhido(chaveRecolhido, !recolhido); setRecolhido(!recolhido); };
   const rotulo = recolhido ? "Expandir painel" : "Recolher painel";
   return (

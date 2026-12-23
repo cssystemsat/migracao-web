@@ -3,12 +3,7 @@ import {
   diasDesde, dataBr, ETAPA_ENTREGUE, ETAPA_FORMULARIO, ETAPA_PRIORIDADE, ETAPA_RECUSADO, tituloCard,
   type Card, type Dados,
 } from "./dados";
-
-declare global {
-  interface Window {
-    irParaFicha?: (idcentral: string) => void;
-  }
-}
+import { irParaFicha } from "../../acoesApp";
 
 // Um card do kanban. O que muda por coluna: Formulário (comentário), Em
 // desenvolvimento (prioridade do cliente), Recusado (motivo + check), App
@@ -38,7 +33,7 @@ type Props = {
 const INTERATIVOS = "button, a, input, select, textarea, label";
 
 export function abrirCliente(card: Card, acoes: AcoesCard, podeEditar: boolean) {
-  if (card.idcentral && window.irParaFicha) window.irParaFicha(card.idcentral);
+  if (card.idcentral) irParaFicha(card.idcentral);
   else if (podeEditar) acoes.vincular(card);
 }
 

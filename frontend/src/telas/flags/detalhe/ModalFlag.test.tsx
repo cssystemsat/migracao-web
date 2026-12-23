@@ -4,6 +4,7 @@ import { limparCachePessoas } from "../pessoas";
 import { ModalFlag } from "./ModalFlag";
 import { abrirOcorrenciaFlag } from "./ponte";
 import type { FlagDetalhe } from "./tipos";
+import { abrirEncerrarFlag, irParaFicha } from "../../../acoesApp";
 
 function detalhe(extra: Partial<FlagDetalhe> = {}): FlagDetalhe {
   return {
@@ -119,14 +120,12 @@ describe("ModalFlag", () => {
 
   it("encerrar e abrir a Ficha usam as pontes do JS antigo", () => {
     const aoFechar = vi.fn();
-    window.abrirEncerrarFlag = vi.fn();
-    window.irParaFicha = vi.fn();
     render(<ModalFlag inicial={atual} aoFechar={aoFechar} />);
     fireEvent.click(screen.getByRole("button", { name: "Encerrar flag" }));
-    expect(window.abrirEncerrarFlag).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }), expect.any(Function));
+    expect(abrirEncerrarFlag).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }), expect.any(Function));
     fireEvent.click(screen.getByRole("button", { name: "Abrir ficha do cliente" }));
     expect(aoFechar).toHaveBeenCalled();
-    expect(window.irParaFicha).toHaveBeenCalledWith("123");
+    expect(irParaFicha).toHaveBeenCalledWith("123");
   });
 
   it("flag encerrada: só leitura, mostra a resolução e o 'Retirar do quadro'", () => {

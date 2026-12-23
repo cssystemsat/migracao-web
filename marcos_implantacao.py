@@ -2,7 +2,7 @@
 ÚNICA (2026-12-08). Antes os prazos viviam só no front
 (static/js/implantacao.js); agora o backend precisa deles (fator "marcos
 atrasados" do Health Score, health_sql.py) e o front recebe estes mesmos
-valores pelo template (window.IMPLANTACAO_MARCOS_REGRAS, rotas/paginas.py).
+valores pelo template (dados-app.implantacaoMarcosRegras, rotas/paginas.py).
 
 Sem dependência de Flask/Firestore: pode ser importado de qualquer módulo.
 """

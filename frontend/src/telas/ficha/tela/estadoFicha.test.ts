@@ -4,6 +4,10 @@ import {
   abasConhecidas, abrirProjetoNaFicha, carregarFicha, cliqueAba, estadoFicha, flagsAtualizar, irParaAbaChurn,
   mostrarAba, recarregarAposChurn, recarregarProjetos, rotaFichaDaUrl, trocarPeriodoUrs, zerarFicha,
 } from "./estadoFicha";
+import { irParaTela } from "../../../acoesApp";
+import { guardarClientesCrmCache, guardarClientesFaseCache, guardarImplantacaoClientesCache } from "../../../casca/listasClientes";
+import { irParaTela as irParaTelaCasca } from "../../../casca/navegacao";
+import { definirDadosApp } from "../../../dadosApp";
 
 type Rotas = Record<string, (corpo: unknown, metodo: string) => unknown>;
 
@@ -43,8 +47,10 @@ const esperar = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   zerarFicha();
   history.replaceState(null, "", "/cliente/123");
-  window.FICHA_ABAS_INICIAIS = null;
-  window.listasClientesConhecidas = undefined;
+  definirDadosApp({ fichaAbasIniciais: null });
+  guardarImplantacaoClientesCache([]);
+  guardarClientesCrmCache([]);
+  guardarClientesFaseCache([]);
 });
 
 afterEach(() => {
@@ -89,7 +95,7 @@ describe("carregar", () => {
   });
 
   it("antes da API responder usa as abas que o servidor mandou na página", async () => {
-    window.FICHA_ABAS_INICIAIS = { idcentral: "123", implantacao: false, marcos: false, ongoing: false, migracao: true, projetos: true, projetos_ativos: 0, churn: false };
+    definirDadosApp({ fichaAbasIniciais: { idcentral: "123", implantacao: false, marcos: false, ongoing: false, migracao: true, projetos: true, projetos_ativos: 0, churn: false } });
     let responder: (r: Response) => void = () => {};
     vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise((r) => { responder = r; }));
     const carga = carregarFicha("123", "migracao");
@@ -102,8 +108,8 @@ describe("carregar", () => {
     expect(estadoFicha().abas.migracao).toBe(false);
   });
 
-  it("abas conhecidas pelas listas do JS antigo", () => {
-    window.listasClientesConhecidas = () => [[{ idcentral: 123, tem_implantacao: false, fase_entrada: "ongoing", tem_migracoes: true }]];
+  it("abas conhecidas pelas listas já carregadas", () => {
+    guardarClientesFaseCache([{ idcentral: 123, tem_implantacao: false, fase_entrada: "ongoing", tem_migracoes: true }]);
     expect(abasConhecidas("123")).toMatchObject({ implantacao: false, marcos: false, migracao: true });
     expect(abasConhecidas("999")).toBeNull();
   });
@@ -142,8 +148,6 @@ describe("abas", () => {
 
 describe("projetos", () => {
   it("projeto vindo do CRM abre direto; recarregar atualiza a contagem e as abas", async () => {
-    const irParaTela = vi.fn();
-    window.irParaTela = irParaTela;
     let projetos = [{ id: 5, ativo: true }];
     servidor({
       "/api/ficha/123": () => ficha({ projetos }),
@@ -187,8 +191,6 @@ describe("flags e churn", () => {
   });
 
   it("ir para a aba Churn com a Ficha fechada passa pelo roteador", () => {
-    const irParaTela = vi.fn();
-    window.irParaTela = irParaTela;
     irParaAbaChurn("123");
     expect(irParaTela).toHaveBeenCalledWith("ficha", { idcentral: "123", sub: "churn" });
     irParaAbaChurn(null);
@@ -196,12 +198,13 @@ describe("flags e churn", () => {
   });
 });
 
-describe("pontes para o JS antigo", () => {
-  it("window.fichaReact expõe a aba aberta", async () => {
+describe("casca", () => {
+  it("abrir a Ficha sem aba pedida mantém a aba aberta", async () => {
     servidor({ "/api/ficha/123": () => ficha(), ...ROTAS_FUNDO });
     // A aba da URL vale mais que a pedida (F5, link direto).
     history.replaceState(null, "", "/cliente/123/historico");
     await carregarFicha("123", "geral");
-    expect(window.fichaReact?.aba()).toBe("historico");
+    irParaTelaCasca("ficha", { idcentral: "123" });
+    expect(location.pathname).toBe("/cliente/123/historico");
   });
 });

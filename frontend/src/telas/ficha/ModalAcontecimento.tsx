@@ -197,7 +197,7 @@ export function ModalAcontecimento({ cliente, evento = null, opcoes = {}, aoFech
   );
 }
 
-// Abre o modal (também é a ponte window.abrirModalFichaChatEvento, com a
+// Abre o modal (antes a ponte window.abrirModalFichaChatEvento, com a
 // mesma assinatura da função antiga).
 export function abrirModalAcontecimento(cliente: ClienteAcontecimento, evento: Evento | null = null, opcoes: OpcoesAcontecimento = {}) {
   abrirAvulso((fechar) => <ModalAcontecimento cliente={cliente} evento={evento} opcoes={opcoes} aoFechar={fechar} />);

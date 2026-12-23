@@ -1,19 +1,11 @@
 import type { CSSProperties, KeyboardEvent, ReactNode } from "react";
 import type { ClienteMarcos } from "./marcos";
-
-declare global {
-  interface Window {
-    // O JS antigo chama depois de salvar o modal de cliente, importar etc.
-    recarregarControleMarcos?: () => void;
-    // Cache da lista no JS antigo (Ficha e busca global da topbar).
-    guardarImplantacaoClientesCache?: (lista: ClienteMarcos[]) => void;
-  }
-}
+import { irParaFicha } from "../../acoesApp";
 
 // Abre a Ficha do cliente (todo cliente tem IdCentral; ver
 // docs/HISTORICO_DECISOES.md, 2026-12-22).
 export function abrirCliente(c: ClienteMarcos) {
-  if (c.idcentral) window.irParaFicha?.(c.idcentral);
+  if (c.idcentral) irParaFicha(c.idcentral);
 }
 
 // Linha/tile clicável dos dashboards de Implantação e Onboarding: div com

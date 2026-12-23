@@ -9,6 +9,8 @@ import { dadosCasca } from "./estadoCasca";
 import { ITENS_CONFIG, LATERAL, GRUPO_DA_TELA, type GrupoLateral, type ItemLateral } from "./itensLateral";
 import { irParaTela, telaDestacada, useNavegacao } from "./navegacao";
 import { destinoVoltar, TELA_INICIAL, tituloDoDestino, voltarEscondido } from "./telas";
+import { limparAtalhos, limparConversorKml, limparConversorPlanilha } from "../acoesApp";
+import { dadosApp } from "../dadosApp";
 
 const CHAVE_RECOLHIDA = "sidebar_state";
 
@@ -19,7 +21,7 @@ function lerRecolhida() {
 function itemVisivel(i: ItemLateral) {
   if (i.soPerfilQueEdita && dadosCasca().usuario.perfil === "visualizacao") return false;
   if (!i.aba) return i.tela !== "ferramentas" || telaLiberada("ferramentas");
-  return (window.ABAS_LIBERADAS || []).includes(i.aba);
+  return (dadosApp().abasLiberadas || []).includes(i.aba);
 }
 
 function Item({ item, ativo, sub, aoClicar }: { item: ItemLateral; ativo: boolean; sub?: boolean; aoClicar: () => void }) {
@@ -36,9 +38,9 @@ function Item({ item, ativo, sub, aoClicar }: { item: ItemLateral; ativo: boolea
 // Pelo menu, o conversor (e os Atalhos) começa limpo; Voltar e Avançar do
 // navegador mantêm o que estava.
 function limparAoAbrir(sub: string) {
-  if (sub === "conversor-kml") window.limparConversorKml?.();
-  else if (sub.startsWith("conversor-")) window.limparConversorPlanilha?.(sub.replace("conversor-", "") as never);
-  else if (sub === "atalhos") window.limparAtalhos?.();
+  if (sub === "conversor-kml") limparConversorKml();
+  else if (sub.startsWith("conversor-")) limparConversorPlanilha(sub.replace("conversor-", "") as never);
+  else if (sub === "atalhos") limparAtalhos();
 }
 
 function abrirItem(i: ItemLateral) {
@@ -95,7 +97,7 @@ export function Lateral() {
     irParaTela(destino?.tela || TELA_INICIAL, { sub: destino?.sub, busca: destino?.busca });
   }
 
-  const pode = (window.CONFIG_PODE || {}) as Record<string, boolean | undefined>;
+  const pode = (dadosApp().configPode || {}) as Record<string, boolean | undefined>;
   const emConfig = rota.tela === "configuracoes";
 
   return (

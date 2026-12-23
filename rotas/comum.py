@@ -56,7 +56,7 @@ db = firestore.client()
 PERFIS_USUARIO = ["adm", "analista", "visualizacao"]
 PERFIL_PADRAO = "analista"
 # Áreas válidas (a subárea saiu em 2026-12-05). Vai pro front via
-# window.EQUIPE_REGRAS.areas.
+# dados-app.equipeRegras.areas.
 AREAS_USUARIO = ["Comercial", "Suporte", "Treinamento", "CS", "Financeiro"]
 CARGOS_USUARIO = ["Analista", "Supervisor", "Gestor"]
 

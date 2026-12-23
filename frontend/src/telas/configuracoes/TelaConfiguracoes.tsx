@@ -7,6 +7,7 @@ import { irParaConfig, type ConfigPode, type Painel } from "./dados";
 import { Integracoes } from "./integracoes/Integracoes";
 import { Templates } from "./templates/Templates";
 import { Usuarios } from "./usuarios/Usuarios";
+import { dadosApp } from "../../dadosApp";
 
 // Tela Configurações. O roteador (navegacao.js) monta de novo a cada
 // navegação dentro dela, com o painel, a área (sub2) e a aba (sub3) já
@@ -30,7 +31,7 @@ const CARDS: { painel: Painel; titulo: string; descricao: string; icone: string 
 
 export type PropsConfiguracoes = { painel: Painel; sub2?: string | null; sub3?: string | null; pode?: ConfigPode };
 
-export function TelaConfiguracoes({ painel, sub2, sub3, pode = window.CONFIG_PODE || {} }: PropsConfiguracoes) {
+export function TelaConfiguracoes({ painel, sub2, sub3, pode = dadosApp().configPode || {} }: PropsConfiguracoes) {
   if (painel === "integracoes") return <Integracoes area={sub2} aba={sub3} />;
   if (painel === "templates") return <Templates area={sub2} pode={pode} />;
   if (painel === "contatos") return <ConfigContatos />;

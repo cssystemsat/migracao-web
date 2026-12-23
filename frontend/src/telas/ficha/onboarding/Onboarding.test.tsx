@@ -5,6 +5,7 @@ import { AbaOnboarding, type PropsOnboarding } from "./AbaOnboarding";
 import {
   concluidosNoRascunho, estadoMarcos, iniciarMarcos, podeSairMarcos, rascunhoInicial, zerarMarcos, type ClienteMarcosFicha,
 } from "./marcosFicha";
+import { definirDadosApp } from "../../../dadosApp";
 
 const CHECKLIST = {
   "marco-1": [{ id: "m1-a", texto: "Criar acesso" }],
@@ -37,11 +38,10 @@ const botaoMarco = (n: number) => screen.getAllByRole("button").find((b) => b.cl
 
 beforeEach(() => {
   zerarMarcos();
-  window.CHECKLIST_MARCOS_PADRAO = CHECKLIST;
+  definirDadosApp({ checklistMarcosPadrao: CHECKLIST });
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.CHECKLIST_MARCOS_PADRAO;
   document.body.innerHTML = "";
 });
 

@@ -6,7 +6,7 @@ import { carregarRadar } from "./dados";
 import { ModalOcorrenciasRadar } from "./ModalOcorrencias";
 import type { DadosRadar } from "./tipos";
 
-// window.abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar?) — chamado
+// abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar?) (acoesApp.ts) — chamado
 // pelo Histórico → Detalhado (static/js/ficha-historico.js, "Ver e
 // comentar"). Abre o modal só dessa ocorrência; `aoMudar` avisa o JS antigo
 // quando uma atualização foi registrada, pra ele recarregar a lista.

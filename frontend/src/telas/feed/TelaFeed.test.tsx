@@ -4,6 +4,7 @@ import type { Post } from "./dados";
 import { limparCacheMencao } from "../../mencao";
 import { definirOnlineParaTeste } from "../../presenca";
 import { TelaFeed } from "./TelaFeed";
+import { irParaPerfilEquipe } from "../../acoesApp";
 
 function json(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -39,7 +40,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaPerfilEquipe;
   limparCacheMencao();
   definirOnlineParaTeste([]);
 });
@@ -159,11 +159,10 @@ describe("TelaFeed", () => {
   });
 
   it("clique no autor abre a página da pessoa pela ponte", async () => {
-    window.irParaPerfilEquipe = vi.fn();
     simular([post(1)]);
     render(<TelaFeed />);
     await screen.findByText("Post 1");
     fireEvent.click(screen.getByText("Ana Lima"));
-    expect(window.irParaPerfilEquipe).toHaveBeenCalledWith("u1");
+    expect(irParaPerfilEquipe).toHaveBeenCalledWith("u1");
   });
 });

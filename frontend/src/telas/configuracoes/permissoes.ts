@@ -1,5 +1,6 @@
+import { dadosApp } from "../../dadosApp";
 // Perfis de acesso por aba (2026-12-09). Catálogo e regra moram em
-// permissoes.py (backend, window.PERMISSOES_CATALOGO); aqui só a conversão
+// permissoes.py (backend, dadosApp().permissoesCatalogo); aqui só a conversão
 // entre o formato salvo e o conjunto de abas marcadas.
 // Formato das permissões: {"clientes-crm": ["ver"], ...}.
 
@@ -12,15 +13,10 @@ export type Catalogo = {
 };
 export type Permissoes = Record<string, string[]>;
 
-declare global {
-  interface Window {
-    PERMISSOES_CATALOGO?: Catalogo;
-  }
-}
 
 const ACAO_VER = "ver";
 
-export const catalogo = (): Catalogo => window.PERMISSOES_CATALOGO || { grupos: [], abas: [] };
+export const catalogo = (): Catalogo => dadosApp().permissoesCatalogo || { grupos: [], abas: [] };
 
 export function abasDePermissoes(permissoes: Permissoes | null | undefined, cat = catalogo()) {
   const chaves = new Set<string>();

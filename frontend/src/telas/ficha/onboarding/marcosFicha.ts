@@ -3,11 +3,12 @@ import { lerRespostaJson } from "../../../api";
 import { diasDesde, diasEntre, marcoAtrasado, regrasMarcos, type Marco } from "../../implantacao/marcos";
 import { dataLocalIso } from "../historicoDados";
 import { invalidarEventos } from "../registros";
+import { dadosApp } from "../../../dadosApp";
 
 // Aba Onboarding da Ficha: checklist dos 5 marcos (antes construirFichaMarcos
 // e companhia no static/js/implantacao.js).
 //
-// Checklist de cada marco = itens padrão (window.CHECKLIST_MARCOS_PADRAO, do
+// Checklist de cada marco = itens padrão (dadosApp().checklistMarcosPadrao, do
 // backend) + itens extras só deste cliente. O marco conclui sozinho com todos
 // os itens feitos, ou marcado manualmente. Tudo fica num rascunho e só vai
 // para o servidor no "Salvar marcos" (dá para passar por vários marcos e
@@ -35,13 +36,8 @@ export type Rascunho = {
   manual: ReadonlySet<string>;
 };
 
-declare global {
-  interface Window {
-    CHECKLIST_MARCOS_PADRAO?: Record<string, ItemMarco[]>;
-  }
-}
 
-export const checklistPadrao = () => window.CHECKLIST_MARCOS_PADRAO || {};
+export const checklistPadrao = () => dadosApp().checklistMarcosPadrao || {};
 export const marcosOrdem = () => regrasMarcos().marcos as string[];
 
 export function nomeCompletoMarco(marco: string) {

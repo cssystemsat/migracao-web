@@ -11,19 +11,13 @@ import {
   contarFlagsCarteira, dataSimples, FLAGS_RESUMO, ROTULO_LISTA_FLAG, rotuloStatusFlag, STATUS_VEICULO_COR,
   STATUS_VEICULO_ORDEM, type CardIndicador, type ClienteDashboard, type LinhaLista,
 } from "./indicadores";
+import { aplicarTema, irParaFicha } from "../../acoesApp";
+import { guardarBuscaGlobalClientes } from "../../casca/listasClientes";
+import { useRecarga } from "../../recargas";
 
 // Dashboard inicial (antes static/js/dashboard.js + templates/telas/
 // dashboard.html montado à mão). Indicadores, Modo TV, modo noturno, flags da
 // carteira, veículos por status e a coluna lateral (contatos e URs em queda).
-
-declare global {
-  interface Window {
-    aplicarTema?: (escuro: boolean) => void;
-    // Cache da busca global da topbar (navegacao.js): reaproveita a lista de clientes.
-    guardarBuscaGlobalClientes?: (lista: unknown[]) => void;
-    atualizarStickyLateral?: () => void;
-  }
-}
 
 // O Modo TV atualiza os números a cada 5 min (mesmo tempo do cache da API).
 const MODO_TV_ATUALIZAR_MS = 5 * 60 * 1000;
@@ -45,7 +39,7 @@ function BotaoNoturno({ className }: { className: string }) {
   const escuro = useTemaEscuro();
   return (
     <button type="button" className={className} title="Alternar entre modo noturno e claro" aria-pressed={escuro}
-      onClick={() => window.aplicarTema?.(!escuro)}>
+      onClick={() => aplicarTema(!escuro)}>
       <span className="material-symbols-outlined" aria-hidden="true">{escuro ? "light_mode" : "dark_mode"}</span>
       <span className="kpi-btn-noturno-texto">{escuro ? "Modo claro" : "Modo noturno"}</span>
     </button>
@@ -136,7 +130,7 @@ export function TelaDashboard() {
         if (!data.ok) return;
         const dataClientes = await api<{ ok: boolean; clientes?: ClienteDashboard[] }>("/api/clientes");
         const clientes = dataClientes.ok ? dataClientes.clientes || [] : [];
-        if (dataClientes.ok) window.guardarBuscaGlobalClientes?.(clientes);
+        if (dataClientes.ok) guardarBuscaGlobalClientes(clientes);
         setResumo({ totalVeiculos: data.total_veiculos || 0, porStatus: data.por_status || {}, clientes });
       } catch {
         // Silencioso: os cards de baixo não aparecem e o resto do app segue normal.
@@ -145,7 +139,7 @@ export function TelaDashboard() {
   }, [carregarIndicadores]);
 
   // Coluna lateral: some sem painel visível; sticky só quando cabe na janela.
-  // Os painéis avisam (window.atualizarStickyLateral) quando mudam de altura.
+  // Os painéis avisam (recarga "lateral-dashboard") quando mudam de altura.
   const atualizarLateral = useCallback(() => {
     const lateral = lateralRef.current;
     if (!lateral) return;
@@ -156,13 +150,10 @@ export function TelaDashboard() {
   }, []);
   useLayoutEffect(() => { atualizarLateral(); });
   useEffect(() => {
-    window.atualizarStickyLateral = atualizarLateral;
     window.addEventListener("resize", atualizarLateral);
-    return () => {
-      window.removeEventListener("resize", atualizarLateral);
-      if (window.atualizarStickyLateral === atualizarLateral) delete window.atualizarStickyLateral;
-    };
+    return () => window.removeEventListener("resize", atualizarLateral);
   }, [atualizarLateral]);
+  useRecarga("lateral-dashboard", atualizarLateral);
 
   // Modo TV: só os indicadores, em tela cheia e sem menus (CSS body.modo-tv).
   // Tenta a tela cheia do navegador; se ele negar, a camada fixa já ocupa a
@@ -205,7 +196,7 @@ export function TelaDashboard() {
 
   const abrirFicha = (idcentral: string) => {
     sairTv(); // a Ficha não aparece por baixo da camada do Modo TV
-    window.irParaFicha?.(idcentral);
+    irParaFicha(idcentral);
   };
 
   return (

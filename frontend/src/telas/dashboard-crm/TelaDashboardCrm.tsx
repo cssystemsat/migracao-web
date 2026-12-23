@@ -6,20 +6,15 @@ import {
   formatarPct, pct, ranking, rankingCsm, resumoMapa, SEM_COMERCIAL, SEM_CS, separarSem, ticketMedio, topEstados,
   type AbaMapa, type RespostaDashboardCrm,
 } from "./dados";
+import { abrirClientesCrmFiltrados } from "../../acoesApp";
 
 // CRM → Dashboard CRM em React. Lê /api/dashboard-crm toda vez que a tela
 // monta. Os cliques (fase, CS, comercial, avisos, estado) abrem CRM → Clientes
-// filtrada pela ponte window.abrirClientesCrmFiltrados (static/js/crm.js).
+// filtrada (abrirClientesCrmFiltrados, acoesApp.ts).
 
 type FiltroClientes = { uf?: string; estagio?: string; csm?: string; vendedor?: string };
 
-declare global {
-  interface Window {
-    abrirClientesCrmFiltrados?: (filtro: FiltroClientes) => void;
-  }
-}
-
-const abrirClientes = (filtro: FiltroClientes) => window.abrirClientesCrmFiltrados?.(filtro);
+const abrirClientes = (filtro: FiltroClientes) => abrirClientesCrmFiltrados(filtro);
 
 // A aba do mapa é lembrada entre aberturas da tela.
 let abaLembrada: AbaMapa = "geral";

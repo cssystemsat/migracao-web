@@ -1,6 +1,6 @@
 // Navegação do app pelo React Router (rodada 2a). O roteador é criado no
 // main.tsx (criarRoteador, rotas.tsx) e guardado aqui para quem não é
-// componente (stores como o da Ficha, o JS antigo pela ponte window.navegarApp).
+// componente (stores como o da Ficha, a casca).
 // Sem roteador (testes de unidade), escreve direto no history, no mesmo
 // formato que o React Router usa ({ usr: estado }).
 

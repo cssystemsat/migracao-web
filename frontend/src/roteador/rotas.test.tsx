@@ -3,6 +3,8 @@ import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROTAS } from "./rotas";
 import { limparFerramenta } from "./versoesFerramentas";
+import { definirValorInicial, espiarValorInicial } from "./valoresIniciais";
+import { definirDadosApp } from "../dadosApp";
 
 // A casca (lateral, topbar) tem testes próprios (casca/Casca.test.tsx).
 vi.mock("../casca/Casca", async () => {
@@ -60,14 +62,14 @@ function abrir(caminho: string) {
 }
 
 beforeEach(() => {
-  window.PERMISSOES_CATALOGO = {
+  definirDadosApp({ permissoesCatalogo: {
     grupos: [],
     abas: [{ chave: "clientes-crm", rotulo: "Clientes" }, { chave: "flags-crm", rotulo: "Flags" }],
     ferramentas_por_sub: { "quebra-string": "ferramentas-quebra-string", "conversor-clientes": "ferramentas-central-importacao", comandos: "ferramentas-comandos" },
     ferramentas_abas: ["ferramentas-quebra-string", "ferramentas-central-importacao"],
-  };
-  window.ABAS_LIBERADAS = ["clientes-crm", "ferramentas-quebra-string", "ferramentas-central-importacao"];
-  window.CONFIG_PODE = { inicio: true };
+  } });
+  definirDadosApp({ abasLiberadas: ["clientes-crm", "ferramentas-quebra-string", "ferramentas-central-importacao"] });
+  definirDadosApp({ configPode: { inicio: true } });
   document.body.dataset.usuarioPerfil = "analista";
   estadoFicha.idcentral = null;
   estadoFicha.dados = null;
@@ -78,7 +80,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete window.clientesCrmFiltrosIniciais;
+  definirValorInicial("clientesCrm", null);
 });
 
 describe("rotas", () => {
@@ -97,15 +99,15 @@ describe("rotas", () => {
     expect(r.state.location.pathname).toBe("/");
   });
 
-  it("filtros da ponte chegam uma vez e são limpos", async () => {
-    window.clientesCrmFiltrosIniciais = { estado: "MG" };
+  it("filtros iniciais chegam uma vez e são limpos", async () => {
+    definirValorInicial("clientesCrm", { estado: "MG" });
     abrir("/crm/clientes");
     expect(await screen.findByText('Clientes {"estado":"MG"}')).toBeTruthy();
-    expect(window.clientesCrmFiltrosIniciais).toBeNull();
+    expect(espiarValorInicial("clientesCrm")).toBeNull();
   });
 
   it("Configurações: URL validada; área não liberada volta para a escolha", async () => {
-    window.CONFIG_PODE = { inicio: true, admin: false };
+    definirDadosApp({ configPode: { inicio: true, admin: false } });
     const r = abrir("/configuracoes/integracoes/api");
     expect(await screen.findByText("Config integracoes api documentacao")).toBeTruthy();
     act(() => { void r.navigate("/configuracoes/admin"); });

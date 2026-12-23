@@ -27,30 +27,33 @@
     <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
   </div>
 
-  <script>window.CHECKLIST_MARCOS_PADRAO = {{ checklist_marcos_padrao | tojson }};</script>
-  <script>window.IMPLANTACAO_MARCOS_REGRAS = {{ marcos_implantacao | tojson }};</script>
-  <script>window.EQUIPE_REGRAS = {{ equipe_regras | tojson }};</script>
-  <script>window.FICHA_ABAS_INICIAIS = {{ ficha_abas_iniciais | tojson }};</script>
-  {# Perfis de acesso por aba (permissoes.py): catálogo e abas liberadas pro usuário logado. #}
-  <script>window.PERMISSOES_CATALOGO = {{ permissoes_catalogo | tojson }};</script>
-  <script>window.CONFIG_PODE = {{ config_pode | tojson }};</script>
-  <script>window.ABAS_LIBERADAS = {{ abas_liberadas | sort | list | tojson }};</script>
-  {# Dados da casca (lateral e topbar, frontend/src/casca/estadoCasca.ts). #}
-  <script>window.CASCA = {{ {
-    "usuario": {
-      "nome": app_usuario,
-      "perfil": app_usuario_perfil,
-      "temFoto": app_usuario_tem_foto,
-      "foto": url_for('usuarios.foto_meu_perfil', v=app_usuario_foto_versao),
+  {# Dados do servidor para o frontend, num bloco só (rodada 3b), lido por
+     frontend/src/dadosApp.ts. tojson escapa <, > e &, então o JSON não fecha
+     a tag. Perfis de acesso: permissoes.py; casca: lateral e topbar. #}
+  <script id="dados-app" type="application/json">{{ {
+    "casca": {
+      "usuario": {
+        "nome": app_usuario,
+        "perfil": app_usuario_perfil,
+        "temFoto": app_usuario_tem_foto,
+        "foto": url_for('usuarios.foto_meu_perfil', v=app_usuario_foto_versao),
+      },
+      "gruposVisiveis": grupos_sidebar_visiveis,
+      "versao": versao_sistema(),
+      "sair": url_for('logout_app'),
+      "logos": {
+        "claro": url_for('static', filename='systemsat-logo-claro.png'),
+        "escuro": url_for('static', filename='systemsat-logo-escuro.png'),
+      },
     },
-    "gruposVisiveis": grupos_sidebar_visiveis,
-    "versao": versao_sistema(),
-    "sair": url_for('logout_app'),
-    "logos": {
-      "claro": url_for('static', filename='systemsat-logo-claro.png'),
-      "escuro": url_for('static', filename='systemsat-logo-escuro.png'),
-    },
-  } | tojson }};</script>
+    "permissoesCatalogo": permissoes_catalogo,
+    "abasLiberadas": abas_liberadas | sort | list,
+    "configPode": config_pode,
+    "equipeRegras": equipe_regras,
+    "implantacaoMarcosRegras": marcos_implantacao,
+    "checklistMarcosPadrao": checklist_marcos_padrao,
+    "fichaAbasIniciais": ficha_abas_iniciais,
+  } | tojson }}</script>
 
   {# Telas React (frontend/, Vite). Vazio se o build não rodou. #}
   {{ vite_tags() }}

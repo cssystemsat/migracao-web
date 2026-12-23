@@ -1,20 +1,18 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { configLiberada, resolverConfig, subFerramentaValida, telaLiberada } from "./regras";
+import { definirDadosApp } from "../dadosApp";
 
 afterEach(() => {
-  delete window.PERMISSOES_CATALOGO;
-  delete window.ABAS_LIBERADAS;
-  delete window.CONFIG_PODE;
 });
 
 function permissoes(liberadas: string[]) {
-  window.PERMISSOES_CATALOGO = {
+  definirDadosApp({ permissoesCatalogo: {
     grupos: [],
     abas: [{ chave: "clientes-crm", rotulo: "Clientes" }, { chave: "flags-crm", rotulo: "Flags" }],
     ferramentas_por_sub: { comandos: "ferramentas-comandos", "quebra-string": "ferramentas-quebra-string" },
     ferramentas_abas: ["ferramentas-comandos", "ferramentas-quebra-string"],
-  };
-  window.ABAS_LIBERADAS = liberadas;
+  } });
+  definirDadosApp({ abasLiberadas: liberadas });
 }
 
 describe("telaLiberada", () => {
@@ -43,13 +41,13 @@ describe("telaLiberada", () => {
 
 describe("Configurações", () => {
   it("sem início liberado, nada abre", () => {
-    window.CONFIG_PODE = { inicio: false };
+    definirDadosApp({ configPode: { inicio: false } });
     expect(configLiberada("health")).toBe(false);
     expect(resolverConfig("health")).toEqual({ redirecionar: "/" });
   });
 
   it("painel, área e aba válidos abrem; inválidos redirecionam como antes", () => {
-    window.CONFIG_PODE = { inicio: true, admin: false, "perfis-acesso": false };
+    definirDadosApp({ configPode: { inicio: true, admin: false, "perfis-acesso": false } });
     expect(resolverConfig()).toEqual({ painel: "inicio", sub2: null, sub3: null });
     expect(resolverConfig("templates", "objetivos")).toEqual({ painel: "templates", sub2: "objetivos", sub3: null });
     expect(resolverConfig("integracoes", "api")).toEqual({ painel: "integracoes", sub2: "api", sub3: "documentacao" });

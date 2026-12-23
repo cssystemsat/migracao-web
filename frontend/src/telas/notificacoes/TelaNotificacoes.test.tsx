@@ -4,6 +4,7 @@ import type { Notificacao } from "./dados";
 import { reiniciarSininhoParaTeste } from "./estado";
 import { Sininho } from "./Sininho";
 import { reiniciarNotificacoesParaTeste, TelaNotificacoes } from "./TelaNotificacoes";
+import { irParaTela } from "../../acoesApp";
 
 const agora = new Date().toISOString();
 const n = (id: number, lida = false): Notificacao => ({ id, tipo: "x", texto: `Aviso ${id}`, lida, criado_em: agora, entidade_tipo: null, entidade_id: null });
@@ -41,7 +42,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   reiniciarNotificacoesParaTeste();
   reiniciarSininhoParaTeste();
-  delete window.irParaTela;
 });
 
 describe("Página Notificações", () => {
@@ -70,21 +70,19 @@ describe("Página Notificações", () => {
   });
 
   it("clique marca como lida e navega", async () => {
-    window.irParaTela = vi.fn();
     todas = [{ ...n(5), entidade_tipo: "tarefa" }];
     render(<TelaNotificacoes />);
     const item = await screen.findByRole("button", { name: /Aviso 5/ });
     expect(item).toHaveClass("notif-item-nao-lida");
     fireEvent.click(item);
     expect(item).not.toHaveClass("notif-item-nao-lida");
-    await waitFor(() => expect(window.irParaTela).toHaveBeenCalledWith("minha-conta"));
+    await waitFor(() => expect(irParaTela).toHaveBeenCalledWith("minha-conta"));
     expect(chamadas).toContain("POST /api/notificacoes/5/ler");
   });
 });
 
 describe("Sininho", () => {
   it("abre com as recentes, Ver todas vai para a página e clique fora fecha", async () => {
-    window.irParaTela = vi.fn();
     render(<div><Sininho /><p>fora</p></div>);
     const botao = screen.getByRole("button", { name: "Notificações" });
     fireEvent.click(botao);
@@ -97,7 +95,7 @@ describe("Sininho", () => {
 
     fireEvent.click(botao);
     fireEvent.click(await screen.findByRole("button", { name: "Ver todas as notificações" }));
-    expect(window.irParaTela).toHaveBeenCalledWith("notificacoes");
+    expect(irParaTela).toHaveBeenCalledWith("notificacoes");
     expect(screen.queryByText("Aviso 3")).toBeNull();
   });
 

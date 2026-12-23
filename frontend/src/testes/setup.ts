@@ -1,10 +1,23 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, vi } from "vitest";
+import * as acoesApp from "../acoesApp";
+import { reiniciarDadosApp } from "../dadosApp";
+
+// O que uma tela pede a outra (abrir Ficha, ir para tela, abrir modal) vira
+// função vazia em todos os testes, como quando era ponte do window e o teste
+// não a definia. O teste importa a função para conferir a chamada ou dar uma
+// implementação (vi.mocked(irParaFicha).mockImplementation(...)).
+vi.mock("../acoesApp", async (importOriginal) => {
+  const real = await importOriginal<Record<string, unknown>>();
+  return Object.fromEntries(Object.keys(real).map((nome) => [nome, vi.fn()]));
+});
 
 afterEach(() => {
   cleanup();
+  reiniciarDadosApp();
   vi.restoreAllMocks();
+  for (const f of Object.values(acoesApp)) if (vi.isMockFunction(f)) f.mockReset();
 });
 
 // Recharts (ResponsiveContainer) usa ResizeObserver, que o jsdom não tem.

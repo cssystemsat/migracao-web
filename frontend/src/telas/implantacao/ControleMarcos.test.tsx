@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ControleMarcos } from "./ControleMarcos";
 import type { ClienteMarcos } from "./marcos";
 import { abrirModalImplantacaoCliente, abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+import { irParaFicha } from "../../acoesApp";
+import { listasClientesConhecidas } from "../../casca/listasClientes";
+import { recarregar } from "../../recargas";
 
 vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
 
@@ -33,14 +36,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaFicha;
-  delete window.guardarImplantacaoClientesCache;
 });
 
 describe("ControleMarcos", () => {
-  it("Kanban: cada cliente na coluna do marco; sem só-Migração e churn; devolve a lista ao JS antigo", async () => {
-    const guardar = vi.fn();
-    window.guardarImplantacaoClientesCache = guardar;
+  it("Kanban: cada cliente na coluna do marco; sem só-Migração e churn; guarda a lista (busca global e Ficha)", async () => {
     render(<ControleMarcos />);
     await screen.findByText("Acme");
     expect(within(coluna("Marco 1 (7 dias)")).getByText("Acme")).toBeTruthy();
@@ -48,7 +47,7 @@ describe("ControleMarcos", () => {
     expect(within(coluna("Concluídos")).getByText("Sem ID")).toBeTruthy();
     expect(screen.queryByText("Só migração")).toBeNull();
     expect(screen.queryByText("Churn")).toBeNull();
-    expect(guardar).toHaveBeenCalledWith(CLIENTES);
+    expect(listasClientesConhecidas()[1]).toEqual(CLIENTES);
     // Card: selo, flag e responsável exibido (implantador em implantação).
     const card = screen.getByRole("button", { name: "Abrir Acme" });
     expect(within(card).getByText("Atrasado")).toBeTruthy();
@@ -70,7 +69,7 @@ describe("ControleMarcos", () => {
 
   it("card abre a Ficha; sem IdCentral não faz nada", async () => {
     const ficha = vi.fn();
-    window.irParaFicha = ficha;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<ControleMarcos />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByRole("button", { name: "Abrir Acme" }));
@@ -123,11 +122,11 @@ describe("ControleMarcos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
   });
 
-  it("recarregar pelo JS antigo busca a lista de novo", async () => {
+  it("recarregar (salvar o cliente, importar planilha) busca a lista de novo", async () => {
     render(<ControleMarcos />);
     await screen.findByText("Acme");
     const antes = vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === "/api/clientes").length;
-    window.recarregarControleMarcos?.();
+    void recarregar("controle-marcos");
     await vi.waitFor(() => {
       expect(vi.mocked(fetch).mock.calls.filter(([u]) => String(u) === "/api/clientes").length).toBe(antes + 1);
     });

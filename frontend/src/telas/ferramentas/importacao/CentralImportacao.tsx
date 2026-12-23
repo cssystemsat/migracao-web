@@ -1,20 +1,12 @@
 import type { ReactNode } from "react";
 import type { TipoConversor } from "../conversores/configs";
+import { irParaTela, limparAtalhos, limparConversorKml, limparConversorPlanilha } from "../../../acoesApp";
 
 // Ferramentas → Central de Importação SSX: os cards que abrem os conversores,
 // a Área de Importação e Consulta e as Operações em massa. Pelo card, o
 // conversor (e os Atalhos) começa limpo; Voltar/Avançar do navegador mantém
 // o que estava. React desde 2026-12-21 (antes, HTML + cliques no
 // static/js/ferramentas.js).
-
-declare global {
-  interface Window {
-    irParaTela?: (tela: string, opcoes?: unknown) => void;
-    limparConversorPlanilha?: (tipo: TipoConversor) => void;
-    limparConversorKml?: () => void;
-    limparAtalhos?: () => void;
-  }
-}
 
 const icone = (...filhos: ReactNode[]) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">{filhos}</svg>
@@ -32,7 +24,7 @@ type Card = {
   limpar?: () => void;
 };
 
-const conversor = (tipo: TipoConversor) => () => window.limparConversorPlanilha?.(tipo);
+const conversor = (tipo: TipoConversor) => () => limparConversorPlanilha(tipo);
 
 const CADASTROS: Card[] = [
   {
@@ -75,7 +67,7 @@ const AREAS: Card[] = [
     icone: icone(<path key="a" d="M9 11l3 3L22 4" />, <path key="b" d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />),
   },
   {
-    id: "card-central-areas-kml", classe: "card-central-areas-kml", titulo: "Áreas - KML", sub: "conversor-kml", limpar: () => window.limparConversorKml?.(),
+    id: "card-central-areas-kml", classe: "card-central-areas-kml", titulo: "Áreas - KML", sub: "conversor-kml", limpar: () => limparConversorKml(),
     desc: "Desenhou as áreas no Google Earth/My Maps? Converte o arquivo .kml ou .kmz direto pro padrão da SSX.",
     icone: icone(<path key="a" d="M12 21s-7-5.686-7-11a7 7 0 0 1 14 0c0 5.314-7 11-7 11z" />, <circle key="b" cx="12" cy="10" r="2.5" />),
   },
@@ -94,7 +86,7 @@ const OUTROS: Card[] = [
   },
   {
     id: "card-central-atalhos", classe: "card-central-atalhos", titulo: "Operações em massa", sub: "atalhos", api: true,
-    dica: "Só é possível concluir via API", limpar: () => window.limparAtalhos?.(),
+    dica: "Só é possível concluir via API", limpar: () => limparAtalhos(),
     desc: "Exclusão em massa, Associação e Desassociação de Rastreadores.",
     icone: icone(<path key="a" d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />),
   },
@@ -111,7 +103,7 @@ function CardArea({ card }: { card: Card }) {
     <button type="button" className={`area-card ${card.classe}`} id={card.id} title={card.dica}
       onClick={() => {
         card.limpar?.();
-        window.irParaTela?.("ferramentas", { sub: card.sub });
+        irParaTela("ferramentas", { sub: card.sub });
       }}>
       <div className="area-card-topo">
         <span className="area-card-icone">{card.icone}</span>

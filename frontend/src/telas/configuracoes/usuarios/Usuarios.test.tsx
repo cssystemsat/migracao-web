@@ -4,6 +4,7 @@ import { definirOnlineParaTeste } from "../../../presenca";
 import type { Catalogo } from "../permissoes";
 import { TelaConfiguracoes } from "../TelaConfiguracoes";
 import { atribuicoes, chipsAtribuicoes, rotuloUltimoAcesso, type Usuario } from "./regras";
+import { definirDadosApp } from "../../../dadosApp";
 
 const CATALOGO: Catalogo = {
   grupos: [],
@@ -28,12 +29,12 @@ beforeEach(() => {
     "GET /api/perfis-acesso": () => ({ ok: true, templates: [{ id: 7, nome: "Time CS", area: "CS", permissoes: { "nps-crm": ["ver"] }, n_abas: 1, n_usuarios: 1 }] }),
   };
   chamadas = [];
-  window.PERMISSOES_CATALOGO = CATALOGO;
-  window.EQUIPE_REGRAS = {
+  definirDadosApp({ permissoesCatalogo: CATALOGO });
+  definirDadosApp({ equipeRegras: {
     areas: ["CS", "Comercial", "Financeiro"], cargos: ["Analista", "Supervisor"],
     fases: [{ valor: "implantacao", rotulo: "Implantação" }, { valor: "onboarding", rotulo: "Onboarding" }],
     area_carteira_com_fases: "CS", area_carteira_sem_fases: "Comercial",
-  };
+  } });
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const chave = `${init?.method || "GET"} ${String(url)}`;
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -46,13 +47,11 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   definirOnlineParaTeste([]);
-  delete window.PERMISSOES_CATALOGO;
-  delete window.EQUIPE_REGRAS;
 });
 
 describe("regras de usuário", () => {
   it("carteira de CS exige fase; supervisão só para Supervisor de CS", () => {
-    window.EQUIPE_REGRAS = { area_carteira_com_fases: "CS", area_carteira_sem_fases: "Comercial" };
+    definirDadosApp({ equipeRegras: { area_carteira_com_fases: "CS", area_carteira_sem_fases: "Comercial" } });
     expect(atribuicoes({ area: "CS", cargo: "", temCarteira: true, fases: [] })).toEqual({ erro: "Marque pelo menos uma fase da carteira." });
     expect(atribuicoes({ area: "Comercial", cargo: "", temCarteira: true, fases: ["x"], supervisiona: ["x"] }))
       .toEqual({ payload: { tem_carteira: true, carteira_fases: [], supervisiona: [] } });

@@ -16,6 +16,7 @@ import { ModalAdicionarMigracao, ModalParalisar } from "./ModaisControle";
 import { ModalForaCrm } from "./ModalForaCrm";
 import { abrirFichaNaMigracao } from "./ponte";
 import { abrirModalMigracaoControle } from "../config-ficha/abrirConfig";
+import { useRecarga } from "../../recargas";
 
 // Migração → Controle de Migração (React desde 2026-12-21; antes
 // static/js/migracao.js, mostrarTabelaMigracao no painel de Saída). Kanban das
@@ -61,10 +62,7 @@ export function ControleMigracao() {
   useEffect(() => { ordemGuardada = ordem; }, [ordem]);
 
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
-  useEffect(() => {
-    window.recarregarControleMigracao = recarregar;
-    return () => { if (window.recarregarControleMigracao === recarregar) delete window.recarregarControleMigracao; };
-  }, [recarregar]);
+  useRecarga("controle-migracao", recarregar);
 
   useEffect(() => {
     let vivo = true;

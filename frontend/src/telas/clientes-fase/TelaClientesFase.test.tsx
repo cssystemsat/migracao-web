@@ -2,6 +2,8 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaClientesFase, type ClienteFase } from "./TelaClientesFase";
 import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
+import { listasClientesConhecidas } from "../../casca/listasClientes";
 
 vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
 
@@ -25,17 +27,12 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaFicha;
-  delete window.abrirTransferirCarteira;
-  delete window.guardarClientesFaseCache;
 });
 
 const nomes = () => screen.getAllByRole("row").slice(1).map((tr) => tr.textContent);
 
 describe("TelaClientesFase", () => {
-  it("só os clientes da fase, sem churn, em ordem de nome; devolve a lista ao JS antigo", async () => {
-    const guardar = vi.fn();
-    window.guardarClientesFaseCache = guardar;
+  it("só os clientes da fase, sem churn, em ordem de nome; guarda a lista (busca global e Ficha)", async () => {
     render(<TelaClientesFase fase="ongoing" />);
     await screen.findByText("Acme");
     expect(screen.queryByText("Onboarding SA")).toBeNull();
@@ -43,7 +40,7 @@ describe("TelaClientesFase", () => {
     expect(nomes()[0]).toContain("Acme");
     expect(within(screen.getByText("Beta").closest("tr")!).getByText("Expansão")).toBeTruthy();
     expect(screen.getByText("2 de 2 clientes")).toBeTruthy();
-    expect(guardar).toHaveBeenCalledWith(CLIENTES.filter((c) => !c.em_churn));
+    expect(listasClientesConhecidas()[3]).toEqual(CLIENTES.filter((c) => !c.em_churn));
   });
 
   it("filtros de busca, CS e Comercial; vazio explica como mover o cliente", async () => {
@@ -67,8 +64,8 @@ describe("TelaClientesFase", () => {
     const novo = vi.mocked(abrirModalNovoCliente);
     novo.mockClear();
     const transferir = vi.fn();
-    window.irParaFicha = ficha;
-    window.abrirTransferirCarteira = transferir;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
+    vi.mocked(abrirTransferirCarteira).mockImplementation(transferir as never);
     render(<TelaClientesFase fase="ongoing" />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByText("Acme"));

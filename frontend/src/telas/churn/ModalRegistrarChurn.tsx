@@ -5,6 +5,7 @@ import { Modal } from "../../componentes/Modal";
 import { podeOperar } from "../../responsaveis";
 import { irParaAbaChurn } from "../ficha/tela/estadoFicha";
 import { hojeIso } from "./dados";
+import { churnMarcarNoCache } from "../../casca/listasClientes";
 
 // Registro de churn (cancelamento) do cliente em React (2026-12-16). Modal
 // curto, SÓ pra registrar um cancelamento novo: aberto pelo "⋯" da Ficha e
@@ -12,15 +13,9 @@ import { hojeIso } from "./dados";
 // existente é na aba Churn da Ficha (frontend/src/telas/ficha/churn/). A fase
 // ("tipo") é do servidor: mostrada, nunca enviada.
 //
-// window.abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo }) —
+// abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo }) (acoesApp.ts) —
 // mesma assinatura da função antiga do static/js/crm.js. Cliente já cancelado
 // vai para a aba Churn (irParaAbaChurn); churnMarcarNoCache é do JS antigo.
-
-declare global {
-  interface Window {
-    churnMarcarNoCache?: (clienteId: number, emChurn: boolean) => void;
-  }
-}
 
 type DadosChurn = {
   ok: boolean;
@@ -55,7 +50,7 @@ export function ModalRegistrarChurn({ dados, aoSalvar, aoFechar }: {
       });
       if (!r.ok) throw new Error(r.error || "Falha na operação.");
       aoFechar();
-      window.churnMarcarNoCache?.(cliente.id, true);
+      churnMarcarNoCache(cliente.id, true);
       aoSalvar?.(r.churn);
     } catch (err) {
       setErro((err as Error).message);

@@ -9,6 +9,7 @@ import {
   categoria, classeNota, filtrar, formatarNumero, META_NPS, metricas, opcoesResponsavel, PERIODOS, textoAnterior, textoMeta,
   variacao, type Avaliacao, type Categoria, type Dias, type FiltroCartao, type Metricas, type Variacao,
 } from "./dados";
+import { irParaFicha } from "../../acoesApp";
 
 // Página CRM → NPS em React (Fase 4 do docs/PLANO_MIGRACAO_REACT.md,
 // 2026-12-16). Lê /api/nps?dias=N (tabela local wootric_avaliacoes; a
@@ -16,16 +17,10 @@ import {
 // último mês, 3 meses ou ano; variação dos cartões = período atual menos o
 // anterior de mesmo tamanho. Cartões filtram a lista por categoria; busca e
 // responsável recalculam os cartões (sem variação). Clique numa avaliação de
-// cliente cadastrado abre a Ficha (window.irParaFicha).
+// cliente cadastrado abre a Ficha (irParaFicha).
 // Duas abas (2026-12-16): Notas (a lista) e Dashboard (DashboardNps.tsx).
 // Cabeçalho, período, cartões e filtros valem para as duas; nos Indicadores,
 // clicar num cartão abre a aba Notas já filtrada por aquela categoria.
-
-declare global {
-  interface Window {
-    irParaFicha?: (idcentral: string) => void;
-  }
-}
 
 type Resposta = { ok: boolean; avaliacoes?: Avaliacao[]; atual?: Metricas; anterior?: Metricas; error?: string };
 
@@ -233,7 +228,7 @@ function ItemNps({ a }: { a: Avaliacao }) {
   if (!a.cliente) return <div className="nps-item">{conteudo}</div>;
   const idcentral = a.cliente.idcentral;
   return (
-    <button type="button" className="nps-item" title="Abrir a Ficha do cliente" onClick={() => window.irParaFicha?.(idcentral)}>
+    <button type="button" className="nps-item" title="Abrir a Ficha do cliente" onClick={() => irParaFicha(idcentral)}>
       {conteudo}
     </button>
   );

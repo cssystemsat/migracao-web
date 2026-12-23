@@ -7,13 +7,6 @@ import { useSyncExternalStore } from "react";
 // data-presenca-id (a bolinha verde vem do CSS em static/css/equipe.css).
 // iniciarPresenca roda uma vez, ao carregar o bundle (main.tsx).
 
-declare global {
-  interface Window {
-    // Ponte para o JS antigo (tabela de Usuários, usuarios.js).
-    presencaEstaOnline?: (usuarioId: string) => boolean;
-  }
-}
-
 const INTERVALO_MS = 60000;
 let online: ReadonlySet<string> = new Set();
 const ouvintes = new Set<() => void>();
@@ -50,7 +43,6 @@ export async function atualizarPresenca() {
 export function iniciarPresenca() {
   if (iniciada) return;
   iniciada = true;
-  window.presencaEstaOnline = estaOnline;
   void atualizarPresenca();
   setInterval(atualizarPresenca, INTERVALO_MS);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) void atualizarPresenca(); });

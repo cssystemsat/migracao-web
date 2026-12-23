@@ -8,6 +8,7 @@ import {
 import {
   DIAS_PARADO, ETAPA_ROTULO, ETAPAS_ORDEM, nomeCurtoEtapa, plural, responsavelExibido, type ClienteMarcos, type Etapa,
 } from "./marcos";
+import { irParaFicha } from "../../acoesApp";
 
 // Onboarding → Dashboard de Onboarding (React desde 2026-12-21; antes
 // static/js/dashboard.js, carregarDashboardOnboarding): blocos de marcos
@@ -59,7 +60,7 @@ export function DashboardOnboarding() {
             <div className="lista-atrasados">
               {atr.slice(0, LIMITE_VISIVEL).map(({ c, dias, motivo }) => (
                 <LinhaClicavel key={c.id} className="lista-atrasados-item" rotulo={`Abrir ${c.cliente || c.idcentral}`}
-                  aoClicar={c.idcentral ? () => window.irParaFicha?.(c.idcentral!) : undefined}>
+                  aoClicar={c.idcentral ? () => irParaFicha(c.idcentral!) : undefined}>
                   <span className="lista-atrasados-nome">
                     {c.cliente || c.idcentral || "(sem nome)"}
                     <span className="lista-atrasados-etapa">{ETAPA_ROTULO[c.etapa as Etapa] || c.etapa}</span>

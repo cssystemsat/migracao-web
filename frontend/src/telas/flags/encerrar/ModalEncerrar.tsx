@@ -8,7 +8,7 @@ import { aposChurnVindoDaFlag } from "../../ficha/tela/estadoFicha";
 import type { FlagDetalhe } from "../detalhe/tipos";
 
 // Encerrar flag em React (2026-12-16) — caminho único: quadro (soltar em
-// Resolvida), detalhe da flag e Ficha (Histórico). window.abrirEncerrarFlag
+// Resolvida), detalhe da flag e Ficha (Histórico). abrirEncerrarFlag (acoesApp.ts)
 // (flag, aoEncerrar) tem a mesma assinatura da função antiga do crm.js.
 // "Virou churn" só fica na flag; em seguida abre o registro do cancelamento
 // do cliente (dá pra fechar sem registrar; cliente já cancelado: não abre).

@@ -10,6 +10,9 @@ import {
   type ClienteCrm, type FiltrosClientes,
 } from "./dados";
 import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
+import { guardarClientesCrmCache } from "../../casca/listasClientes";
+import { useRecarga } from "../../recargas";
 
 // CRM → Clientes (React desde 2026-12-17; antes static/js/crm.js). Todos os
 // clientes ativos (quem está em churn fica na página Churn), com os filtros na
@@ -19,12 +22,8 @@ import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 
 declare global {
   interface Window {
-    irParaFicha?: (idcentral: string) => void;
     // Recarrega a lista mantendo filtros (o JS antigo chama depois de salvar
-    // o modal de cliente: recarregarListaClientesTelaAtual).
-    recarregarClientesCrm?: () => void;
     // Abas da Ficha conhecidas sem esperar a API (abasConhecidas, ficha/tela/estadoFicha.ts).
-    guardarClientesCrmCache?: (lista: ClienteCrm[]) => void;
   }
 }
 
@@ -85,10 +84,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
   useEffect(() => { filtrosGuardados = filtros; }, [filtros]);
 
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
-  useEffect(() => {
-    window.recarregarClientesCrm = recarregar;
-    return () => { if (window.recarregarClientesCrm === recarregar) delete window.recarregarClientesCrm; };
-  }, [recarregar]);
+  useRecarga("clientes-crm", recarregar);
 
   useEffect(() => {
     let vivo = true;
@@ -99,7 +95,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
         const ativos = (r.clientes || []).filter((c) => !c.em_churn);
         setClientes(ativos);
         setErro("");
-        window.guardarClientesCrmCache?.(ativos);
+        guardarClientesCrmCache(ativos);
       })
       .catch((e) => vivo && setErro(mensagemDeErro(e)))
       .finally(() => vivo && setCarregando(false));
@@ -137,7 +133,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
 
   const transferir = () => {
     const lista = [...marcados.values()];
-    window.abrirTransferirCarteira?.({
+    abrirTransferirCarteira({
       // Pré-marca implantador se todos estão em implantação (a coluna mostra o implantador).
       tipo: lista.every(emImplantacao) ? "implantador" : "csm",
       clienteIds: lista.map((c) => c.id),
@@ -202,7 +198,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
         chave={(c) => String(c.id)}
         ordem={ordem}
         aoOrdenar={setOrdem}
-        aoClicarLinha={(c) => c.idcentral && window.irParaFicha?.(c.idcentral)}
+        aoClicarLinha={(c) => c.idcentral && irParaFicha(c.idcentral)}
         tituloLinha="Abrir a ficha do cliente"
         selecao={admin && modoTransferir ? {
           marcados: new Set(marcados.keys()),

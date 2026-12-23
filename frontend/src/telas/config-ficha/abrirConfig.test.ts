@@ -6,6 +6,7 @@ import {
   abrirConfigFicha, abrirModalMigracaoControle, abrirModalNovoCliente, lateralConfigFicha, mostrarConfigFichaAba,
   municipiosDoEstado, salvarImplantadoCliente,
 } from "./abrirConfig";
+import { registrarRecarga } from "../../recargas";
 
 vi.mock("../cadastro-cliente/ModalCadastroCliente", () => ({ abrirModalCadastroCliente: vi.fn(), fecharModalCadastroCliente: vi.fn() }));
 vi.mock("./ModalConfigMigracao", () => ({ abrirModalConfigMigracao: vi.fn(), fecharModalConfigMigracao: vi.fn() }));
@@ -63,23 +64,25 @@ describe("fora da Ficha", () => {
 
   it("engrenagem do Controle de Migração recarrega a lista depois de salvar", async () => {
     const recarregar = vi.fn();
-    window.recarregarControleMigracao = recarregar;
+    const tirar = registrarRecarga("controle-migracao", recarregar);
     abrirModalMigracaoControle({ nome: "Acme", cliente_id: 4, migracao_id: 9 });
     const props = vi.mocked(abrirModalConfigMigracao).mock.calls[0][0];
     expect(props).toMatchObject({ titulo: "Acme", baseUrl: "/api/clientes/4/migracoes/9", lateral: null });
     await props.acoes.salvo();
     expect(recarregar).toHaveBeenCalled();
+    tirar();
   });
 
   it("salvar 'implantado' atualiza o cliente e recarrega o Controle quando a Ficha não é dele", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(resposta({ ok: true, implantado: true, implantado_em: "2026-12-23", implantado_por: "Duda" }));
     const recarregar = vi.fn();
-    window.carregarImplantacaoClientes = recarregar;
+    const tirar = registrarRecarga("controle-marcos", recarregar);
     const c = { id: 99 };
     await salvarImplantadoCliente(c, true);
     expect(c).toMatchObject({ implantado: true, implantado_por: "Duda" });
     expect(recarregar).toHaveBeenCalled();
     expect(vi.mocked(fetch).mock.calls[0][0]).toBe("/api/clientes/99/implantado");
+    tirar();
   });
 
   it("cidades da UF vêm com cache; falha vira erro", async () => {

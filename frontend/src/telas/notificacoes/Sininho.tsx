@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Notificacao } from "./dados";
 import { abrirNotificacao, atualizarSininho, lerTodas, useSininho } from "./estado";
 import { ItemNotificacao } from "./ItemNotificacao";
+import { irParaTela } from "../../acoesApp";
 
 // Sininho da topbar (templates/partes/topbar.html, #notif-menu-raiz):
 // contador de não lidas e, ao abrir, as mais recentes. Clique fora fecha.
@@ -46,7 +47,7 @@ export function Sininho() {
             {recentes && !recentes.length ? <p className="notif-vazio">Nenhuma notificação ainda.</p> : null}
             {(recentes ?? []).map((n) => <ItemNotificacao key={n.id} notificacao={n} aoAbrir={abrir} />)}
           </div>
-          <button type="button" className="notif-ver-todas" onClick={() => { setAberto(false); window.irParaTela?.("notificacoes"); }}>
+          <button type="button" className="notif-ver-todas" onClick={() => { setAberto(false); irParaTela("notificacoes"); }}>
             Ver todas as notificações
           </button>
         </div>

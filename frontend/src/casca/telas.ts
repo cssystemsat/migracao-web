@@ -88,8 +88,8 @@ export type OpcoesTela = {
   sub?: string;
   sub2?: string | null;
   sub3?: string | null;
-  idcentral?: string | number;
-  usuarioId?: string | number;
+  idcentral?: string | number | null;
+  usuarioId?: string | number | null;
   busca?: string;
 };
 

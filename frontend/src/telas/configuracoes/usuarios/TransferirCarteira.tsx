@@ -10,7 +10,7 @@ import { areaComFases, areaSemFases, ROTULO_VINCULO, type Vinculo } from "./regr
 // Transferir carteira (2026-12-05, só admin). Componente único: painel
 // "Transferir carteira" do modal de usuário, "Transferir agora" do bloqueio
 // 409 e seleção de clientes nas listas (CRM → Clientes, clientes da fase),
-// que abrem pela ponte window.abrirTransferirCarteira.
+// que abrem por abrirTransferirCarteira (acoesApp.ts).
 // POST /api/clientes/transferir-responsavel: com simular, só devolve quem
 // seria transferido (transferiveis) e quem não tem destino (inelegiveis).
 

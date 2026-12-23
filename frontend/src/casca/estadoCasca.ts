@@ -1,8 +1,9 @@
-// Dados da casca que o servidor manda na página (window.CASCA, montado no
+// Dados da casca que o servidor manda na página (dadosApp().casca, montado no
 // index.html) e o que as telas mudam nela: o título da topbar (nome do
 // cliente na Ficha, da pessoa na Equipe) e o nome/foto do usuário (Minha
 // conta). Antes essas telas escreviam direto no HTML da topbar.
 import { useSyncExternalStore } from "react";
+import { dadosApp } from "../dadosApp";
 
 export type DadosCasca = {
   usuario: { nome: string; perfil: string; temFoto: boolean; foto: string };
@@ -12,14 +13,9 @@ export type DadosCasca = {
   logos: { claro: string; escuro: string };
 };
 
-declare global {
-  interface Window {
-    CASCA?: Partial<DadosCasca>;
-  }
-}
 
 export function dadosCasca(): DadosCasca {
-  const c = window.CASCA || {};
+  const c = dadosApp().casca || {};
   return {
     usuario: { nome: "", perfil: document.body.dataset.usuarioPerfil || "adm", temFoto: false, foto: "", ...(c.usuario || {}) },
     gruposVisiveis: c.gruposVisiveis || {},

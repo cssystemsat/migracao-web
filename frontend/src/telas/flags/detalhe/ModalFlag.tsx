@@ -10,12 +10,13 @@ import {
 import type { AnexoFlag, FlagDetalhe, UsuarioOpcao } from "./tipos";
 import { VisualizadorImagem } from "./VisualizadorImagem";
 import { carregarPessoas, ListaPessoas } from "../pessoas";
+import { abrirEncerrarFlag, irParaFicha } from "../../../acoesApp";
 
 // Detalhe da flag (ocorrência) em React (2026-12-16) — componente único,
-// aberto por window.abrirOcorrenciaFlag (ponte.tsx) a partir do quadro de
+// aberto por abrirOcorrenciaFlag (acoesApp.ts → ponte.tsx) a partir do quadro de
 // Flags, da Ficha (Histórico, aba Churn), do Meu painel e do sininho.
 // Mesmas regras do modal antigo do static/js/crm.js. Encerrar é a ponte
-// window.abrirEncerrarFlag (React, encerrar/); "retirar do quadro" é o
+// abrirEncerrarFlag (React, encerrar/); "retirar do quadro" é o
 // flagsRetirarDoQuadro de ../api.
 
 type Painel = null | "data" | "acompanhantes" | "notificar";
@@ -311,12 +312,12 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
           {f.cliente && (
             <button type="button" className="btn-secondary" onClick={() => {
               aoFechar();
-              window.irParaFicha?.(f.cliente!.idcentral);
+              irParaFicha(f.cliente!.idcentral);
             }}>Abrir ficha do cliente</button>
           )}
           {editavel && (
             <button type="button" className="btn-danger-outline"
-              onClick={() => window.abrirEncerrarFlag?.(f, () => { void recarregar(); })}>Encerrar flag</button>
+              onClick={() => abrirEncerrarFlag(f, () => { void recarregar(); })}>Encerrar flag</button>
           )}
           {pode && !f.aberta && !f.retirada_quadro_em && (
             <button type="button" className="btn-secondary" title="A flag continua na Ficha do cliente"

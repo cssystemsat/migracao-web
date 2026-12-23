@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { caminhoDaTela, destinoVoltar, resolverCaminho, tituloDaRota, tituloDoDestino, voltarEscondido } from "./telas";
+import { definirDadosApp } from "../dadosApp";
 
 beforeEach(() => {
-  window.PERMISSOES_CATALOGO = {
+  definirDadosApp({ permissoesCatalogo: {
     grupos: [],
     abas: [{ chave: "clientes-crm", rotulo: "Clientes" }, { chave: "flags-crm", rotulo: "Flags" }],
     ferramentas_por_sub: { "quebra-string": "ferramentas-quebra-string" },
     ferramentas_abas: ["ferramentas-quebra-string"],
-  };
-  window.ABAS_LIBERADAS = ["clientes-crm", "ferramentas-quebra-string"];
-  window.CONFIG_PODE = { inicio: true, integracoes: true, admin: false };
+  } });
+  definirDadosApp({ abasLiberadas: ["clientes-crm", "ferramentas-quebra-string"] });
+  definirDadosApp({ configPode: { inicio: true, integracoes: true, admin: false } });
   document.body.dataset.usuarioPerfil = "analista";
 });
 
@@ -26,7 +27,7 @@ describe("resolverCaminho", () => {
   it("tela não liberada ou desconhecida vira a inicial", () => {
     expect(resolverCaminho("/crm/flags")).toEqual({ tela: "meu-painel" });
     expect(resolverCaminho("/nao-existe")).toEqual({ tela: "meu-painel" });
-    window.CONFIG_PODE = { inicio: false };
+    definirDadosApp({ configPode: { inicio: false } });
     expect(resolverCaminho("/configuracoes")).toEqual({ tela: "meu-painel" });
   });
 });

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PainelHealth } from "./PainelHealth";
+import { irParaFicha } from "../../acoesApp";
 
 function json(corpo: unknown) {
   return new Response(JSON.stringify(corpo), { status: 200, headers: { "Content-Type": "application/json" } });
@@ -45,12 +46,9 @@ describe("PainelHealth", () => {
 
   it("nome leva para a Ficha", async () => {
     simular(CHEIO);
-    const irParaFicha = vi.fn();
-    window.irParaFicha = irParaFicha;
     render(<PainelHealth />);
     fireEvent.click(await screen.findByRole("button", { name: "Zeta" }));
     expect(irParaFicha).toHaveBeenCalledWith("id-Zeta");
-    delete window.irParaFicha;
   });
 
   it("carteira sem score: mensagem de vazio, sem rodapé quando todos têm score", async () => {

@@ -10,6 +10,7 @@ import { formatarData, resultadoTarefa, statusTarefa } from "./status";
 import type { Tarefa } from "./tipos";
 import { OPCOES_URGENCIA, SeloUrgencia, type Urgencia } from "./urgencia";
 import { podeOperar } from "./usuario";
+import { irParaFicha } from "../acoesApp";
 
 // Dados da tarefa + desfecho + Editar / Finalizar ou Reabrir / Excluir.
 export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: Tarefa; aoMudar?: () => void; aoFechar: () => void }) {
@@ -70,8 +71,8 @@ export function TarefaDetalhesModal({ tarefa: t, aoMudar, aoFechar }: { tarefa: 
           </dd></div>
           <div><dt>Prazo</dt><dd>{formatarData(t.data_limite) || "—"}</dd></div>
           <div><dt>Cliente</dt><dd>
-            {t.cliente_nome && t.idcentral && window.irParaFicha
-              ? <button type="button" className="tarefa-card-cliente" onClick={() => { aoFechar(); window.irParaFicha?.(t.idcentral); }}>{t.cliente_nome}</button>
+            {t.cliente_nome && t.idcentral
+              ? <button type="button" className="tarefa-card-cliente" onClick={() => { aoFechar(); irParaFicha(t.idcentral); }}>{t.cliente_nome}</button>
               : t.cliente_nome || "—"}
           </dd></div>
           <div><dt>Responsável</dt><dd>{t.responsavel_nome || "—"}</dd></div>

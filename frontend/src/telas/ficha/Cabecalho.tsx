@@ -7,6 +7,7 @@ import { dataBR, NIVEL_FLAG, rotuloStatusFlag, type FlagFicha } from "./historic
 import { abrirModalAcontecimento } from "./ModalAcontecimento";
 import { PainelAnotacoes } from "./PainelAnotacoes";
 import { definirVisaoHistorico, notasDe, obterNotas, useRegistros } from "./registros";
+import { abrirEncerrarFlag, abrirModalTarefa, abrirOcorrenciaFlag } from "../../acoesApp";
 
 // Cabeçalho da Ficha do cliente (React desde 2026-12-21): nome + IdCentral,
 // lápis, contato ativo, Anotações, "⋯" e "Adicionar"; embaixo as tags
@@ -107,7 +108,7 @@ function TagFlag({ implantacao, aoMudar }: { implantacao: ImplantacaoCabecalho; 
           <span className="tag-resumo-bolinha" /><span>{`${f.flag} · ${diasFlag(f)}`}</span>
         </button>
         <div className={`app-menu-dropdown ficha-header-nova-tarefa-menu${aberto ? "" : " hidden"}`} role="menu">
-          <ItemMenu aoClicar={() => { setAberto(false); window.abrirOcorrenciaFlag?.(f.id, { aoMudar }); }}>Ver tratativa</ItemMenu>
+          <ItemMenu aoClicar={() => { setAberto(false); abrirOcorrenciaFlag(f.id, { aoMudar }); }}>Ver tratativa</ItemMenu>
           {pode && FLAG_NIVEIS_ORDEM.filter((n) => n !== f.nivel).map((n) => {
             const subir = FLAG_NIVEIS_ORDEM.indexOf(n) > FLAG_NIVEIS_ORDEM.indexOf(f.nivel);
             return (
@@ -125,7 +126,7 @@ function TagFlag({ implantacao, aoMudar }: { implantacao: ImplantacaoCabecalho; 
             );
           })}
           {pode && (
-            <ItemMenu classe="ficha-flag-menu-encerrar" aoClicar={() => { setAberto(false); window.abrirEncerrarFlag?.(comCliente, aoMudar); }}>
+            <ItemMenu classe="ficha-flag-menu-encerrar" aoClicar={() => { setAberto(false); abrirEncerrarFlag(comCliente, aoMudar); }}>
               Encerrar flag
             </ItemMenu>
           )}
@@ -224,7 +225,7 @@ function Adicionar({ implantacao, temMigracao, acoes }: { implantacao: Implantac
         </svg>
       </button>
       <div className={`app-menu-dropdown ficha-header-nova-tarefa-menu${aberto ? "" : " hidden"}`} role="menu">
-        {item("Nova tarefa", () => void window.abrirModalTarefa?.({
+        {item("Nova tarefa", () => void abrirModalTarefa({
           clienteId: implantacao.id, clienteNome: implantacao.cliente || "", aoSalvar: acoes.tarefaSalva,
         }))}
         {item("Adicionar acontecimento", () => abrirModalAcontecimento(implantacao))}

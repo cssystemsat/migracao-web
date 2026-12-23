@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardMigracao } from "./DashboardMigracao";
+import { irParaFicha } from "../../acoesApp";
 
 const DADOS = {
   ok: true,
@@ -31,7 +32,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaFicha;
 });
 
 const tile = (rotulo: RegExp) => screen.getByRole("button", { name: rotulo });
@@ -48,7 +48,7 @@ describe("DashboardMigracao", () => {
 
   it("card abre a lista com as colunas do grupo; clicar na empresa abre a Ficha na aba Migração", async () => {
     const ficha = vi.fn();
-    window.irParaFicha = ficha;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<DashboardMigracao />);
     await screen.findByText("Tempo médio em 2026");
     fireEvent.click(tile(/^Canceladas/));

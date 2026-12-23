@@ -15,18 +15,11 @@ import { carregarFicha, estadoFicha, mostrarAba } from "../ficha/tela/estadoFich
 import type { AbaConfigFicha, LateralConfigFicha } from "./BarraConfigFicha";
 import { abrirModalConfigMigracao, fecharModalConfigMigracao, type MigracaoConfig } from "./ModalConfigMigracao";
 import { abrirModalCredencialFicha, fecharModalCredencialFicha } from "./ModalCredencialFicha";
+import { carregarImplantacaoClientes, recarregarListaClientesTelaAtual } from "../../casca/listasClientes";
+import { recarregar } from "../../recargas";
 
 type ClienteConfig = ClienteCadastro & { id: number; idcentral?: string | null; cliente?: string | null; estagio?: string | null; tem_implantacao?: boolean };
 type MigracaoCliente = MigracaoConfig & { id: number };
-
-declare global {
-  interface Window {
-    // JS antigo (implantacao.js): recarregar a lista da tela aberta.
-    recarregarListaClientesTelaAtual?: () => Promise<void> | void;
-    carregarImplantacaoClientes?: () => void;
-    recarregarControleMigracao?: () => void;
-  }
-}
 
 const perfilAdm = () => (document.body.dataset.usuarioPerfil || "adm") === "adm";
 
@@ -120,7 +113,7 @@ export async function salvarImplantadoCliente<T extends { id: number } & Partial
       } else if (ficha?.implantacao && fichaMostra(cliente.id)) {
         await carregarFicha(ficha.implantacao.idcentral || ficha.idcentral, estadoFicha().aba);
       } else {
-        window.carregarImplantacaoClientes?.();
+        carregarImplantacaoClientes();
       }
     }
   } catch (err) {
@@ -153,7 +146,7 @@ export function abrirModalImplantacaoCliente(cliente: ClienteConfig | null, opco
         descartarCadastro(salvo.id);
         // Editando o cliente que a Ficha mostra: volta com o IdCentral recém-salvo.
         if (editandoId !== null && fichaMostra(editandoId)) await carregarFicha(salvo.idcentral);
-        else await window.recarregarListaClientesTelaAtual?.();
+        else await recarregarListaClientesTelaAtual();
       },
       trocarAba: mostrarConfigFichaAba,
       fechado,
@@ -177,8 +170,8 @@ function abrirModalMigracao(titulo: string, baseUrl: string, migracao: MigracaoC
 
 // Engrenagem do Controle de Migração.
 export function abrirModalMigracaoControle(c: MigracaoConfig & { nome?: string | null; cliente_id?: number | string | null; migracao_id?: number | string | null }) {
-  const recarregar = () => window.recarregarControleMigracao?.();
-  abrirModalMigracao(c.nome || "", `/api/clientes/${c.cliente_id}/migracoes/${c.migracao_id}`, c, null, recarregar, recarregar);
+  const recarregarControle = () => void recarregar("controle-migracao");
+  abrirModalMigracao(c.nome || "", `/api/clientes/${c.cliente_id}/migracoes/${c.migracao_id}`, c, null, recarregarControle, recarregarControle);
 }
 
 // Pela Ficha: engrenagem (com a barra lateral) e "Informações da migração".
@@ -203,7 +196,7 @@ export function abrirConfigMigracaoCliente(implantacao: ClienteConfig, migracao:
         const nova = estadoFicha().dados?.migracao;
         if (contexto && nova) contexto.migracao = nova as MigracaoCliente;
       } else {
-        window.recarregarControleMigracao?.();
+        void recarregar("controle-migracao");
       }
     },
   );

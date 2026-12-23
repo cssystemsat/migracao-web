@@ -5,6 +5,7 @@ import { Historico, type PropsHistorico } from "./Historico";
 import { dataLocalIso } from "./historicoDados";
 import { abrirModalAcontecimento } from "./ModalAcontecimento";
 import { definirVisaoHistorico, registrosMudaram, zerarRegistros } from "./registros";
+import { abrirOcorrenciaFlag } from "../../acoesApp";
 
 function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -113,7 +114,6 @@ describe("cabeçalho da Ficha", () => {
       id: 5, nivel: "yellow", flag: "Yellow Flag", status: "nova", aberta: true, problema: "x", dias_em_flag: 4,
       dias_no_status: 2, data_aproximada: false,
     }];
-    window.abrirOcorrenciaFlag = vi.fn();
     render(<Cabecalho {...p} />);
     fireEvent.click(screen.getByRole("button", { name: /Yellow Flag · 4d/ }));
     expect(screen.getByRole("menuitem", { name: "Escalar para Black" })).toBeTruthy();
@@ -123,8 +123,7 @@ describe("cabeçalho da Ficha", () => {
     expect(chamadas("/api/flags/5/nivel", "PUT")).toEqual([{ nivel: "red" }]);
     fireEvent.click(screen.getByRole("button", { name: /Yellow Flag · 4d/ }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Ver tratativa" }));
-    expect(window.abrirOcorrenciaFlag).toHaveBeenCalledWith(5, { aoMudar: p.acoes.flagsMudaram });
-    delete window.abrirOcorrenciaFlag;
+    expect(abrirOcorrenciaFlag).toHaveBeenCalledWith(5, { aoMudar: p.acoes.flagsMudaram });
   });
 
   it("perfil Visualização não vê Adicionar", async () => {

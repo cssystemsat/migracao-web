@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { estadoCasca } from "../../casca/estadoCasca";
 import { definirOnlineParaTeste } from "../../presenca";
 import { TelaEquipe } from "./TelaEquipe";
+import { irParaFicha, irParaPerfilEquipe, irParaTela } from "../../acoesApp";
 
 function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -36,14 +37,10 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   definirOnlineParaTeste([]);
-  delete window.irParaPerfilEquipe;
-  delete window.irParaFicha;
-  delete window.irParaTela;
 });
 
 describe("TelaEquipe — grade", () => {
   it("agrupa por setor, sem inativos, com presença, busca e clique na pessoa", async () => {
-    window.irParaPerfilEquipe = vi.fn();
     render(<TelaEquipe />);
     const cs = (await screen.findByText("CS", { selector: ".equipe-setor-titulo span" })).closest("section")!;
     expect(within(cs).getByText("Ana Souza")).toBeTruthy();
@@ -57,7 +54,7 @@ describe("TelaEquipe — grade", () => {
     fireEvent.change(screen.getByPlaceholderText("Nome ou setor"), { target: { value: "comercial" } });
     expect(screen.queryByText("Ana Souza")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Rui Melo/ }));
-    expect(window.irParaPerfilEquipe).toHaveBeenCalledWith("u2");
+    expect(irParaPerfilEquipe).toHaveBeenCalledWith("u2");
 
     fireEvent.change(screen.getByPlaceholderText("Nome ou setor"), { target: { value: "ninguém" } });
     expect(screen.getByText("Ninguém encontrado.")).toBeTruthy();
@@ -67,8 +64,6 @@ describe("TelaEquipe — grade", () => {
 
 describe("TelaEquipe — página da pessoa", () => {
   it("contatos, carteira e título da topbar; cliente abre a Ficha", async () => {
-    window.irParaFicha = vi.fn();
-    window.irParaTela = vi.fn();
     render(<TelaEquipe usuarioId="u2" />);
     expect(await screen.findByRole("heading", { name: "Rui Melo" })).toBeTruthy();
     expect(estadoCasca().titulo?.texto).toBe("Rui Melo");
@@ -77,9 +72,9 @@ describe("TelaEquipe — página da pessoa", () => {
     expect(screen.getByText("Não informado")).toBeTruthy(); // e-mail vazio
     expect(screen.getByText("Ongoing · Recife/PE · Comercial")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /Acme/ }));
-    expect(window.irParaFicha).toHaveBeenCalledWith("70");
+    expect(irParaFicha).toHaveBeenCalledWith("70");
     fireEvent.click(screen.getByRole("button", { name: "← Equipe" }));
-    expect(window.irParaTela).toHaveBeenCalledWith("equipe");
+    expect(irParaTela).toHaveBeenCalledWith("equipe");
   });
 
   it("pessoa que não existe mostra o erro no lugar do nome", async () => {

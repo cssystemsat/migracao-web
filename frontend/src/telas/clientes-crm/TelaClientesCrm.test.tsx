@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaClientesCrm } from "./TelaClientesCrm";
 import type { ClienteCrm } from "./dados";
 import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
 
 vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
 
@@ -31,8 +32,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.irParaFicha;
-  delete window.abrirTransferirCarteira;
 });
 
 describe("TelaClientesCrm", () => {
@@ -69,7 +68,7 @@ describe("TelaClientesCrm", () => {
 
   it("ordena IdCentral como número e a linha abre a Ficha", async () => {
     const ficha = vi.fn();
-    window.irParaFicha = ficha;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<TelaClientesCrm filtrosIniciais={{}} />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByRole("button", { name: /IdCentral/ }));
@@ -102,8 +101,8 @@ describe("TelaClientesCrm", () => {
     document.body.dataset.usuarioPerfil = "adm";
     const ficha = vi.fn();
     const transferir = vi.fn();
-    window.irParaFicha = ficha;
-    window.abrirTransferirCarteira = transferir;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
+    vi.mocked(abrirTransferirCarteira).mockImplementation(transferir as never);
     render(<TelaClientesCrm filtrosIniciais={{}} />);
     await screen.findByText("Acme");
     expect(screen.queryAllByRole("checkbox")).toHaveLength(0);

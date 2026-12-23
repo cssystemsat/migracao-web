@@ -2,6 +2,7 @@ import { createEvent, fireEvent, render, screen, waitFor, within } from "@testin
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flag } from "./fabricaTeste";
 import { TelaFlags } from "./TelaFlags";
+import { abrirEncerrarFlag, abrirNovaFlag, abrirOcorrenciaFlag, irParaFicha } from "../../acoesApp";
 
 vi.mock("./api", async (original) => ({ ...(await original<typeof import("./api")>()), flagsRetirarDoQuadro: vi.fn(async () => true) }));
 
@@ -69,7 +70,7 @@ describe("TelaFlags", () => {
 
   it("arrastar muda o status; soltar em Resolvida abre o encerramento", async () => {
     const encerrar = vi.fn();
-    window.abrirEncerrarFlag = encerrar;
+    vi.mocked(abrirEncerrarFlag).mockImplementation(encerrar as never);
     render(<TelaFlags />);
     const acme = (await screen.findByText("Acme")).closest(".flags-card") as HTMLElement;
     arrastar(acme, coluna("Em tratativa"));
@@ -85,12 +86,11 @@ describe("TelaFlags", () => {
     const ocorrencia = vi.fn();
     const ficha = vi.fn();
     const nova = vi.fn();
-    window.abrirOcorrenciaFlag = ocorrencia;
-    window.irParaFicha = ficha;
-    window.abrirNovaFlag = nova;
+    vi.mocked(abrirOcorrenciaFlag).mockImplementation(ocorrencia as never);
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
+    vi.mocked(abrirNovaFlag).mockImplementation(nova as never);
     render(<TelaFlags />);
     await screen.findByText("Acme");
-    expect(typeof window.recarregarQuadroFlags).toBe("function");
     fireEvent.click(screen.getByText("Acme").closest(".flags-card")!.querySelector(".flags-card-dias")!);
     expect(ocorrencia).toHaveBeenCalledWith(1, expect.objectContaining({ aoMudar: expect.any(Function) }));
     fireEvent.click(screen.getByText("Beta"));

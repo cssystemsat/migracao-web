@@ -5,6 +5,7 @@ import { MenuPrazo } from "../../tarefas/MenuPrazo";
 import { TarefaCard } from "../../tarefas/TarefaCard";
 import type { Tarefa } from "../../tarefas/tipos";
 import { atrasoDias, montarSemana, type Dia, type GrupoCliente } from "./semana";
+import { abrirCaminhoApp } from "../../acoesApp";
 
 // Aba Semana do Meu painel (2026-12-14): só as minhas tarefas abertas, no
 // dia do prazo. Duas colunas: "Hoje" (bloco "Atrasadas" primeiro, em
@@ -142,7 +143,7 @@ function Grupos({ grupos, hoje, riscando, aoConcluir, destaque }: { grupos: Grup
         <div key={g.chave} className={`semana-grupo${solo ? " semana-grupo-solo" : ""}${destaque !== null && g.clienteId === destaque ? " destacado" : ""}`}
           data-cliente-grupo={g.clienteId ?? "outros"}>
           {solo ? null : g.clienteId !== null && g.idcentral
-            ? <button type="button" className="semana-grupo-cliente" onClick={() => window.abrirCaminhoApp?.(`/cliente/${g.idcentral}`)}>{g.nome}</button>
+            ? <button type="button" className="semana-grupo-cliente" onClick={() => abrirCaminhoApp(`/cliente/${g.idcentral}`)}>{g.nome}</button>
             : <span className="semana-grupo-cliente semana-grupo-outros">{g.nome}</span>}
           <ul className="semana-tarefas">
             {g.tarefas.map((t) => {

@@ -5,6 +5,8 @@ import { abasDePermissoes, abasPadrao, permissoesDeAbas, type Catalogo } from ".
 import { TelaConfiguracoes } from "../TelaConfiguracoes";
 import { linhasParaItens, nomeDuplicado } from "./objetivos";
 import { limparTemplatesObjetivo } from "../../ficha/implantacao/objetivos";
+import { irParaTela } from "../../../acoesApp";
+import { definirDadosApp } from "../../../dadosApp";
 
 vi.mock("../../ficha/implantacao/objetivos", () => ({ limparTemplatesObjetivo: vi.fn() }));
 
@@ -26,9 +28,8 @@ let chamadas: { chave: string; corpo: unknown }[];
 beforeEach(() => {
   rotas = {};
   chamadas = [];
-  window.PERMISSOES_CATALOGO = CATALOGO;
-  window.EQUIPE_REGRAS = { areas: ["CS", "Comercial"] };
-  window.irParaTela = vi.fn();
+  definirDadosApp({ permissoesCatalogo: CATALOGO });
+  definirDadosApp({ equipeRegras: { areas: ["CS", "Comercial"] } });
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const chave = `${init?.method || "GET"} ${String(url)}`;
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -40,9 +41,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.PERMISSOES_CATALOGO;
-  delete window.EQUIPE_REGRAS;
-  delete window.irParaTela;
 });
 
 describe("regras de permissão e de objetivos", () => {
@@ -84,7 +82,7 @@ describe("Templates", () => {
     render(<TelaConfiguracoes painel="templates" pode={{ templates: true }} />);
     expect(screen.queryByRole("button", { name: /Perfis de acesso/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Objetivos de implantação/ }));
-    expect(window.irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "templates", sub2: "objetivos", sub3: undefined });
+    expect(irParaTela).toHaveBeenCalledWith("configuracoes", { sub: "templates", sub2: "objetivos", sub3: undefined });
   });
 
   it("objetivos: cria com sub-atividades (várias de uma vez), valida vazio e avisa a Ficha", async () => {

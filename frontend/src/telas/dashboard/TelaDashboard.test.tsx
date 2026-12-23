@@ -5,6 +5,8 @@ import {
   caminhoSuave, classeVariacao, contarFlagsCarteira, dataSimples, escalaGrafico, naCarteira, numero, rotuloStatusFlag,
   type CardIndicador,
 } from "./indicadores";
+import { aplicarTema, irParaFicha } from "../../acoesApp";
+import { listasClientesConhecidas } from "../../casca/listasClientes";
 
 vi.mock("../painel-contatos/PainelContatos", () => ({ PainelContatos: ({ responsavel }: { responsavel: string }) => <section>contatos de {responsavel}</section> }));
 vi.mock("../painel-urs/PainelUrsQueda", () => ({ PainelUrsQueda: () => null }));
@@ -46,9 +48,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete document.body.dataset.usuarioResponsavel;
-  delete window.aplicarTema;
-  delete window.irParaFicha;
-  delete window.guardarBuscaGlobalClientes;
   document.body.className = "";
 });
 
@@ -85,8 +84,6 @@ describe("indicadores", () => {
 
 describe("TelaDashboard", () => {
   it("mostra os indicadores, os cards de baixo e a coluna lateral", async () => {
-    const guardar = vi.fn();
-    window.guardarBuscaGlobalClientes = guardar;
     render(<TelaDashboard />);
     const card = (await screen.findByRole("heading", { name: /Clientes em flag/ })).closest("article")!;
     expect(within(card).getByText("(meta: até 10)")).toBeTruthy();
@@ -100,13 +97,13 @@ describe("TelaDashboard", () => {
     expect(screen.getByText("Yellow Flag: 1")).toBeTruthy();
     expect(screen.queryByText(/Black Flag/)).toBeNull();
     expect(screen.getByText("3 (75.0%)")).toBeTruthy();
-    expect(guardar).toHaveBeenCalledWith(expect.arrayContaining([expect.objectContaining({ csm: "Caio" })]));
+    expect(listasClientesConhecidas()[0]).toEqual(expect.arrayContaining([expect.objectContaining({ csm: "Caio" })]));
     expect(screen.getByText("contatos de Ana")).toBeTruthy();
   });
 
   it("o número abre a lista; a linha abre a Ficha", async () => {
     const ficha = vi.fn();
-    window.irParaFicha = ficha;
+    vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<TelaDashboard />);
     fireEvent.click(await screen.findByRole("button", { name: /1\.234,5/ }));
     const modal = screen.getByRole("dialog");
@@ -122,7 +119,7 @@ describe("TelaDashboard", () => {
 
   it("Modo TV liga a camada e sai com Esc; o botão noturno troca o tema", async () => {
     const tema = vi.fn();
-    window.aplicarTema = tema;
+    vi.mocked(aplicarTema).mockImplementation(tema as never);
     render(<TelaDashboard />);
     await screen.findByRole("heading", { name: /Clientes em flag/ });
     act(() => { fireEvent.click(screen.getByRole("button", { name: "Modo TV" })); });

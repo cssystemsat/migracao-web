@@ -6,6 +6,9 @@ import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { buscarNomesResponsaveis, limparCacheResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import { emImplantacao, type ClienteCrm } from "../clientes-crm/dados";
 import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
+import { guardarClientesFaseCache } from "../../casca/listasClientes";
+import { useRecarga } from "../../recargas";
 
 // Lista de clientes de uma fase de vida (hoje só Ongoing → Clientes em
 // Ongoing). React desde 2026-12-21; antes static/js/implantacao.js
@@ -15,10 +18,7 @@ import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 
 declare global {
   interface Window {
-    // O JS antigo chama depois de salvar o modal de cliente (recarregarListaClientesTelaAtual).
-    recarregarClientesFase?: () => void;
     // Cache da lista no JS antigo (abas da Ficha conhecidas antes da API).
-    guardarClientesFaseCache?: (lista: ClienteCrm[]) => void;
   }
 }
 
@@ -78,10 +78,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
   useEffect(() => { guardados[fase] = { filtros, ordem }; }, [fase, filtros, ordem]);
 
   const recarregar = useCallback(() => setTentativa((n) => n + 1), []);
-  useEffect(() => {
-    window.recarregarClientesFase = recarregar;
-    return () => { if (window.recarregarClientesFase === recarregar) delete window.recarregarClientesFase; };
-  }, [recarregar]);
+  useRecarga("clientes-fase", recarregar);
 
   useEffect(() => {
     let vivo = true;
@@ -92,7 +89,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
         const ativos = (r.clientes || []).filter((c) => !c.em_churn);
         setClientes(ativos);
         setErro("");
-        window.guardarClientesFaseCache?.(ativos);
+        guardarClientesFaseCache(ativos);
       })
       .catch((e) => vivo && setErro(e instanceof ErroApi || e instanceof Error ? e.message : String(e)))
       .finally(() => vivo && setCarregando(false));
@@ -113,7 +110,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
 
   const transferir = () => {
     const lista = [...marcados.values()];
-    window.abrirTransferirCarteira?.({
+    abrirTransferirCarteira({
       tipo: lista.every(emImplantacao) ? "implantador" : "csm",
       clienteIds: lista.map((c) => c.id),
       aoConcluir: () => {
@@ -162,7 +159,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
         chave={(c) => String(c.id)}
         ordem={ordem}
         aoOrdenar={setOrdem}
-        aoClicarLinha={(c) => c.idcentral && window.irParaFicha?.(c.idcentral)}
+        aoClicarLinha={(c) => c.idcentral && irParaFicha(c.idcentral)}
         tituloLinha="Abrir a ficha do cliente"
         selecao={admin ? {
           marcados: new Set(marcados.keys()),

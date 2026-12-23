@@ -10,6 +10,7 @@ import type { Tarefa } from "../../tarefas/tipos";
 import {
   colunaContato, colunaUrs, compararTempo, faseEPapel, selos, textoUrgencia, valorContato, type LinhaCarteira,
 } from "./dados";
+import { abrirCaminhoApp, abrirOcorrenciaFlag } from "../../acoesApp";
 
 // Tabela da Minha carteira (2026-12-14), na Tabela padrão do sistema:
 // Urgência | Cliente | Último contato | Health | URs 30d | Atenção. Todas
@@ -48,7 +49,7 @@ export function TabelaCarteira({ linhas, ranking, tarefasPorCliente, hoje, ordem
       id: "cliente", rotulo: "Cliente", className: "carteira-col-cliente", valor: (l) => l.cliente,
       celula: (l) => (
         <>
-          <button type="button" className="fazer-hoje-cliente carteira-nome" onClick={(e) => { parar(e); window.abrirCaminhoApp?.(`/cliente/${l.idcentral}`); }}>
+          <button type="button" className="fazer-hoje-cliente carteira-nome" onClick={(e) => { parar(e); abrirCaminhoApp(`/cliente/${l.idcentral}`); }}>
             {l.cliente}
           </button>
           <span className="carteira-fase">{faseEPapel(l)}</span>
@@ -135,7 +136,7 @@ function Detalhe({ linha: l, tarefas, hoje, aoMudar }: { linha: LinhaCarteira; t
       ) : <p className="carteira-vazio">Nenhuma tarefa aberta sua neste cliente.</p>}
       <div className="carteira-detalhe-rodape">
         {l.flag && (
-          <button type="button" className="btn-ghost btn-sm" onClick={() => window.abrirOcorrenciaFlag?.(l.flag!.id, { aoMudar })}>
+          <button type="button" className="btn-ghost btn-sm" onClick={() => abrirOcorrenciaFlag(l.flag!.id, { aoMudar })}>
             Flag {NIVEL_FLAG[l.flag.nivel] ?? ""} aberta há {l.flag.dias}d · abrir
           </button>
         )}
@@ -147,9 +148,9 @@ function Detalhe({ linha: l, tarefas, hoje, aoMudar }: { linha: LinhaCarteira; t
           </span>
         )}
         {l.churn_pendente && (
-          <button type="button" className="btn-ghost btn-sm" onClick={() => window.abrirCaminhoApp?.(`/cliente/${l.idcentral}/churn`)}>Completar churn</button>
+          <button type="button" className="btn-ghost btn-sm" onClick={() => abrirCaminhoApp(`/cliente/${l.idcentral}/churn`)}>Completar churn</button>
         )}
-        <button type="button" className="btn-ghost btn-sm" onClick={() => window.abrirCaminhoApp?.(`/cliente/${l.idcentral}`)}>Abrir Ficha</button>
+        <button type="button" className="btn-ghost btn-sm" onClick={() => abrirCaminhoApp(`/cliente/${l.idcentral}`)}>Abrir Ficha</button>
       </div>
     </div>
   );
