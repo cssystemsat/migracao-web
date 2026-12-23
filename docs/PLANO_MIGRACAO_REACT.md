@@ -555,8 +555,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [x] Fase 3: importar a aba CHURNS para o banco; a tela passa a ler só do
       banco
 - [x] Fase 3: piloto da página de Churn em React (e remover a tela de teste)
-- [ ] Confirmar a data de corte da taxa de churn (hoje jan/2025, "a
-      confirmar")
+- [x] Confirmar a data de corte da taxa de churn *(jan/2025, confirmada
+      em 23/12/2026)*
 - [ ] Avaliar o piloto e decidir seguir para a Fase 4 ou parar
 - [x] Fase 4: CRM → Dashboard CRM em React *(07/12; componentes
       `StatTile`, `BarraDistribuicao`, `RankingSimples` em `Painel.tsx`)*

@@ -2684,6 +2684,9 @@ padrão, e a produção vai para `.env.producao`, usado só de propósito.
   por um fake.
 - **`copiar_producao_para_sqlite`** lê a URL do `.env.producao`.
 - Os dois arquivos estão no `.gitignore` (`.env` e `.env.*`). O passo a
+  - **Confirmado em 2026-12-23:** o corte fica em janeiro de 2025
+    (`CHURN_TAXA_CORTE_CONFIRMADO = True`); a tela deixa de mostrar
+    "(a confirmar)".
   passo está no `CONTRIBUTING.md`, seção 8.
 - **Complemento, no mesmo dia:**
   - O `alembic` e os scripts de `scripts/` mostram o banco antes de

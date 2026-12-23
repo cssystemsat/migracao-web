@@ -129,6 +129,14 @@ describe("TelaChurn", () => {
     expect(screen.getByText("Antigo")).toBeInTheDocument();
   });
 
+  it("corte confirmado: sem o \"(a confirmar)\"", async () => {
+    simularApi((url) => (url === "/api/churn/base-mensal" ? json({ ...BASE, corte_confirmado: true }) : undefined));
+    render(<TelaChurn hoje={HOJE} />);
+    await screen.findByText("Cancelamentos · Esse ano");
+    expect(abrirDica("Sobre a taxa de churn")).toHaveTextContent("Calculada a partir de jan/2025; antes, só a contagem.");
+    expect(screen.queryByText(/a confirmar/)).not.toBeInTheDocument();
+  });
+
   it("filtro de CSM tira a taxa", async () => {
     simularApi();
     render(<TelaChurn hoje={HOJE} />);

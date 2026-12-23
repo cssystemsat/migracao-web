@@ -2295,8 +2295,8 @@ de variável (hover, selos).
 - **Rotas da Churn:** `/api/churn` (registros + `motivos`, a lista
   `CHURN_MOTIVOS`), `/api/churn/base-mensal` (base ativa no início de cada
   mês, `clientes_sql.base_ativa_mensal`; corte da taxa em
-  `CHURN_TAXA_CORTE`, `CHURN_TAXA_CORTE_CONFIRMADO = False` até a usuária
-  confirmar) e `/api/churn/exportar` (POST com os registros filtrados).
+  `CHURN_TAXA_CORTE`, `CHURN_TAXA_CORTE_CONFIRMADO = True` desde
+  23/12/2026; com `False` a tela mostra "(a confirmar)") e `/api/churn/exportar` (POST com os registros filtrados).
 - **Build:** `npm run build` roda o typecheck e gera `static/dist/`
   (`manifest.json` + `assets/` com hash). `static/dist/` e
   `frontend/node_modules/` não vão para o git; o Render gera no deploy.

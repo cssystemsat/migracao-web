@@ -423,7 +423,7 @@ class ChurnBaseMensalTest(_Base):
         self.assertEqual(base, {"2025-01": 4, "2025-02": 5, "2025-03": 4, "2025-04": 4})
         self.assertEqual(d["mes_atual"], "2025-04")
         self.assertEqual(d["corte"], "2025-01")
-        self.assertFalse(d["corte_confirmado"])
+        self.assertTrue(d["corte_confirmado"])
         # Só o c1 está sem entrada (e não cancelou).
         self.assertEqual(d["sem_entrada"], 1)
 

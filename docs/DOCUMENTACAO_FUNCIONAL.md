@@ -441,7 +441,7 @@ contrário de Implantação/Migração, que olham só o processo específico).
     Base no início do mês = clientes com entrada antes do mês e sem
     cancelamento, ou com saída no mês ou depois; cliente sem data de
     entrada conta desde sempre (a tela diz quantos). A taxa só aparece com
-    o período inteiro a partir do **corte: jan/2025, a confirmar** (antes
+    o período inteiro a partir do **corte: jan/2025**, confirmado em 23/12/2026 (antes
     dele, só a contagem, com aviso; vale também para "Últimos 12 meses" e
     "Ano passado") e sem filtro de cliente, tipo, tempo de casa, CSM,
     vendedor ou persona

@@ -820,10 +820,10 @@ def listar_churns():
 
 # Taxa de churn (2026-12-06, Fase 3 do docs/PLANO_MIGRACAO_REACT.md). A aba
 # CHURNS (importada pro banco) só tem todos os cancelamentos a partir de um
-# mês: antes dele a tela mostra só a contagem. Corte provisório, A CONFIRMAR
-# pela usuária — quando confirmar, trocar a flag (a tela tira o "a confirmar").
+# mês: antes dele a tela mostra só a contagem. Corte confirmado pela usuária
+# em 2026-12-23 (jan/2025). Com a flag False a tela mostra "(a confirmar)".
 CHURN_TAXA_CORTE = "2025-01"
-CHURN_TAXA_CORTE_CONFIRMADO = False
+CHURN_TAXA_CORTE_CONFIRMADO = True
 
 
 def _mes_seguinte(mes):
