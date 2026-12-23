@@ -1,4 +1,4 @@
-/* usuarios.css — usuários, notificações, Configurações e Minha Conta (static/js/usuarios.js).
+/* usuarios.css — usuários, notificações, Configurações e Minha Conta (telas React em frontend/src/telas/).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
 :root[data-theme="dark"] .minha-conta-aniversario-banner { background: #14532d; color: #4ade80; border-color: #166534; }

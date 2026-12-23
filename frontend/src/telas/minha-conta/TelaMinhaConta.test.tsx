@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { estadoCasca } from "../../casca/estadoCasca";
 import { comZoom, corteInicial, limitar, VISOR } from "./CorteFoto";
 import { tituloConta } from "./dados";
 import { TelaMinhaConta } from "./TelaMinhaConta";
@@ -12,7 +13,6 @@ let chamadas: { chave: string; corpo: unknown }[];
 
 beforeEach(() => {
   document.body.dataset.usuarioPerfil = "analista";
-  document.body.insertAdjacentHTML("beforeend", '<span class="topbar-usuario-nome" id="nome-topo">ana</span>');
   rotas = {
     "GET /api/app-usuario/perfil": () => ({ ok: true, perfil: { usuario: "ana", nome: "Ana", sobrenome: "Souza", nome_responsavel: "", aniversario: "03-15", aniversario_hoje: true, email: "a@x.com" } }),
   };
@@ -71,7 +71,7 @@ describe("Minha conta", () => {
     expect(await within(modal).findByText("Dados salvos com sucesso.")).toBeTruthy();
     const corpo = chamadas.find((c) => c.chave === "PUT /api/app-usuario/perfil")!.corpo as Record<string, unknown>;
     expect(corpo).toMatchObject({ nome_responsavel: "Aninha", aniversario: "03-15", email: "a@x.com", foto: "" });
-    expect(document.getElementById("nome-topo")!.textContent).toBe("Aninha");
+    expect(estadoCasca().nome).toBe("Aninha");
     expect(screen.getByRole("heading", { name: "Aninha" })).toBeTruthy();
   });
 

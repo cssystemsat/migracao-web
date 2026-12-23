@@ -1,4 +1,4 @@
-/* ferramentas.css — Ferramentas: cards, login SSX, importação, comandos, operações em massa, validador e os conversores de planilha (static/js/ferramentas.js e static/js/conversores/).
+/* ferramentas.css — Ferramentas: cards, login SSX, importação, comandos, operações em massa, validador e os conversores de planilha (telas React em frontend/src/telas/ferramentas/).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
 :root[data-theme="dark"] .status-off { background: #4c1d1d; }

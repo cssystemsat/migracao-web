@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { tituloPedido } from "../../../casca/estadoCasca";
 import {
   abasConhecidas, abrirProjetoNaFicha, carregarFicha, cliqueAba, estadoFicha, flagsAtualizar, irParaAbaChurn,
   mostrarAba, recarregarAposChurn, recarregarProjetos, rotaFichaDaUrl, trocarPeriodoUrs, zerarFicha,
@@ -42,7 +43,6 @@ const esperar = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   zerarFicha();
   history.replaceState(null, "", "/cliente/123");
-  document.body.innerHTML = '<span id="topbar-titulo"></span>';
   window.FICHA_ABAS_INICIAIS = null;
   window.listasClientesConhecidas = undefined;
 });
@@ -68,7 +68,7 @@ describe("carregar", () => {
     expect(e.dados?.implantacao?.id).toBe(7);
     expect(e.aba).toBe("geral");
     expect(e.abas).toMatchObject({ implantacao: true, marcos: true, migracao: false, churn: false, projetos: true });
-    expect(document.getElementById("topbar-titulo")!.textContent).toBe("Transportes X (#123)");
+    expect(tituloPedido("/cliente/123/financeiro")).toBe("Transportes X (#123)");
     expect(location.pathname).toBe("/cliente/123/visao-geral");
     await esperar();
     const depois = estadoFicha();

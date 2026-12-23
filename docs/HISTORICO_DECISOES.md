@@ -252,6 +252,38 @@ Rodada 2a (2026-12-23): React Router 7 na área de conteúdo. Decisões:
   perfil; o teste Python que conferia o card no HTML passou a conferir as
   abas liberadas injetadas na página.
 
+Rodada 2b (2026-12-23): a casca (lateral, topbar, busca global, tema, menu
+do usuário) é React (`frontend/src/casca/`). Decisões:
+- **Um contêiner só, `#app-casca`, com `display: contents`.** O `<body>` é
+  uma grade (lateral / topbar / conteúdo) e o CSS depende de `nav.sidebar`,
+  `header.topbar` e `.app-body` serem filhos dela; o contêiner some da
+  grade e o React desenha os três ali. Mesmos ids e classes de antes.
+- **A casca é o elemento raiz das rotas.** Sai o `window.aoMudarRotaApp`:
+  a `Casca` lê a URL a cada navegação (item ativo, título, Voltar,
+  layout compacto de Implantação/Migração, fim da sessão avulsa da SSX ao
+  sair da Importação e Consulta). As regras de URL e permissão deixaram de
+  ser duplicadas: ficam em `roteador/regras.ts` e `casca/telas.ts`.
+- **A origem da Ficha vai no `state` da entrada do histórico** (`origem`,
+  `origemBusca`), para o item destacado e o breadcrumb "Clientes"
+  continuarem certos no Voltar/Avançar do navegador.
+- **Título e usuário da topbar por estado, não pelo HTML.** Ficha e Equipe
+  pedem o título (`definirTituloTela`, que vale só para o caminho em que
+  foi pedido; na Ficha, para o cliente inteiro); Minha conta troca nome e
+  foto (`definirUsuarioNaCasca`).
+- **O servidor manda o que a casca precisa num bloco só, `window.CASCA`**
+  (usuário, grupos visíveis da lateral, versão, link de sair, logos). Os
+  itens da lateral seguem `window.ABAS_LIBERADAS`, como antes no template.
+  Os testes Python passaram a conferir esses dados em vez do HTML da
+  lateral.
+- **`crm.js` e `implantacao.js` saíram junto**, porque só tinham os caches
+  das listas e dependiam do `navegacao.js`; os caches foram para
+  `casca/listasClientes.ts` (mesmas pontes `window.guardar*Cache`).
+- **Correção:** desde a 2a a raiz do roteador não tinha `data-ilha-react`,
+  e a ordenação automática de tabelas do `nucleo.js` podia mexer nas
+  tabelas do React. O `#app-casca` recebe o atributo.
+- As pontes do `window` (`irParaTela`, `irParaFicha`, `aplicarTema` etc.)
+  continuam porque as telas chamam por lá; viram imports na rodada 3.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

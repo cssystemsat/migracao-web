@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { definirTituloTela } from "../../casca/estadoCasca";
 import { api } from "../../api";
 import { BarraFiltros, CampoFiltro } from "../../componentes/Filtros";
 import { usePresenca } from "../../presenca";
@@ -22,10 +23,9 @@ declare global {
 
 const mensagem = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-// A topbar é do JS antigo; na página da pessoa o título vira o nome dela.
+// Na página da pessoa o título da topbar vira o nome dela.
 function definirTitulo(titulo: string) {
-  const alvo = document.getElementById("topbar-titulo");
-  if (alvo) alvo.textContent = titulo;
+  definirTituloTela(titulo);
 }
 
 export function TelaEquipe({ usuarioId }: { usuarioId?: string }) {

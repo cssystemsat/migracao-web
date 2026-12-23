@@ -19,25 +19,13 @@
 {% include "partes/estilos.html" %}
 </head>
 <body data-usuario-id="{{ app_usuario_id }}" data-usuario-login="{{ app_usuario }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}" data-painel-notas="{{ '1' if notas_painel_ativo else '0' }}">
-{% include "partes/sidebar.html" %}
-
-{% include "partes/topbar.html" %}
-
-  <div class="app-body">
-    <main class="conteudo">
-      {# As telas são rotas do React Router (frontend/src/roteador/rotas.tsx,
-         rodada 2a, 2026-12-23), desenhadas aqui com as mesmas URLs. #}
-      <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
-    </main>
+  {# O app inteiro é React desde a rodada 2b (2026-12-23): a casca (lateral,
+     topbar) e as telas (React Router) são montadas aqui pelo frontend
+     (frontend/src/main.tsx). display: contents (base.css) mantém a grade do
+     <body> com a lateral, a topbar e o conteúdo. #}
+  <div id="app-casca">
+    <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
   </div>
-
-
-
-
-
-
-
-
 
   <script>window.CHECKLIST_MARCOS_PADRAO = {{ checklist_marcos_padrao | tojson }};</script>
   <script>window.IMPLANTACAO_MARCOS_REGRAS = {{ marcos_implantacao | tojson }};</script>
@@ -47,31 +35,24 @@
   <script>window.PERMISSOES_CATALOGO = {{ permissoes_catalogo | tojson }};</script>
   <script>window.CONFIG_PODE = {{ config_pode | tojson }};</script>
   <script>window.ABAS_LIBERADAS = {{ abas_liberadas | sort | list | tojson }};</script>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  {# Dados da casca (lateral e topbar, frontend/src/casca/estadoCasca.ts). #}
+  <script>window.CASCA = {{ {
+    "usuario": {
+      "nome": app_usuario,
+      "perfil": app_usuario_perfil,
+      "temFoto": app_usuario_tem_foto,
+      "foto": url_for('usuarios.foto_meu_perfil', v=app_usuario_foto_versao),
+    },
+    "gruposVisiveis": grupos_sidebar_visiveis,
+    "versao": versao_sistema(),
+    "sair": url_for('logout_app'),
+    "logos": {
+      "claro": url_for('static', filename='systemsat-logo-claro.png'),
+      "escuro": url_for('static', filename='systemsat-logo-escuro.png'),
+    },
+  } | tojson }};</script>
 
   <script src="{{ url_for('static', filename='js/nucleo.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/navegacao.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/crm.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/implantacao.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/usuarios.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/ferramentas.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/inicio.js') }}"></script>
   {# Telas React (frontend/, Vite). Vazio se o build não rodou. #}
   {{ vite_tags() }}
 </body>

@@ -239,6 +239,9 @@ body[data-usuario-perfil] {
     "sidebar topbar"
     "sidebar content";
 }
+/* A casca é React (rodada 2b): o contêiner some da grade; a lateral, a
+   topbar e o .app-body continuam filhos diretos dela. */
+#app-casca { display: contents; }
 
 /* =====================================================================
    Sistema Unificado de Botões — padrão Stitch (projeto 2870052751203256181,

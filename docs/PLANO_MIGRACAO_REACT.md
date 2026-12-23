@@ -724,9 +724,16 @@ Rodadas:
       (`navegacao.js`) acompanha a URL por `window.aoMudarRotaApp`; as
       regras de permissão e URL ficam duplicadas (`regras.ts` e
       `navegacao.js`) até a 2b.
-- [ ] 2b. Casca em React: barra lateral, barra do topo, busca global, tema,
+- [x] 2b. Casca em React: barra lateral, barra do topo, busca global, tema,
       menu do app e permissões por aba. Saem `navegacao.js`, `inicio.js`,
       `usuarios.js`, `ferramentas.js` e `partes/sidebar.html`/`topbar.html`.
+      Feito em 23/12/2026: `frontend/src/casca/` (`Casca.tsx`, `Lateral.tsx`,
+      `Topbar.tsx`, `BuscaGlobal.tsx`, `navegacao.ts`, `telas.ts`,
+      `itensLateral.ts`, `estadoCasca.ts`, `listasClientes.ts`, `tema.ts`),
+      montada no `#app-casca` do `index.html` com os dados de
+      `window.CASCA`. Saíram também `crm.js` e `implantacao.js` (só tinham
+      os caches das listas, que foram para `casca/listasClientes.ts`). Em
+      `static/js/` sobra só o `nucleo.js`.
 - [ ] 3. Limpeza: sai o `nucleo.js`, as pontes `window.*` viram imports, os
       dados injetados pelo servidor viram um bloco só e o `index.html` fica
       só com a casca.

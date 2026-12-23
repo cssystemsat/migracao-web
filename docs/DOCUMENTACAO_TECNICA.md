@@ -17,10 +17,11 @@
   "Organização de pastas e scripts"). Migração gradual para React em
   TypeScript, uma tela por vez (decisão "Organização do código e migração
   gradual para React" no `HISTORICO_DECISOES.md`): as telas React ficam em
-  `frontend/`. Desde 23/12/2026 (rodada 2a) a área de conteúdo é do React
-  Router (`frontend/src/roteador/`), com as mesmas URLs; a casca (lateral,
-  topbar, busca global) ainda é o JS antigo até a rodada 2b (ver "Telas
-  React (frontend/)" abaixo).
+  `frontend/`. Desde 23/12/2026 o app inteiro é React: a área de conteúdo
+  é do React Router (`frontend/src/roteador/`, rodada 2a), com as mesmas
+  URLs, e a casca (lateral, topbar, busca global, menu do usuário) também
+  (`frontend/src/casca/`, rodada 2b). Do JS antigo sobra só o
+  `static/js/nucleo.js` (ver "Telas React (frontend/)" abaixo).
 - Existe um componente Angular isolado (`standalone-kml-converter/`) fora
   deste padrão — não faz parte do fluxo normal da aplicação, não acoplar
   funcionalidades novas a ele sem necessidade.
@@ -726,14 +727,18 @@ aplicação.
 - HTML: `templates/index.html` é só o esqueleto (`<head>`, `<body>`,
   dados para o JS e as tags de script) e junta as partes com
   `{% include %}` na coluna 0 (assim a página renderizada fica idêntica):
-  `templates/partes/` (`estilos.html`, `sidebar.html`, `topbar.html`) e
+  `templates/partes/estilos.html` (`sidebar.html` e `topbar.html` saíram
+  em 23/12/2026, rodada 2b: a casca é React, montada no `#app-casca`) e
   `templates/modais/<modal>.html` (um por `overlay-…`, com o nome sem o
   prefixo). O include enxerga as mesmas variáveis (perfil), então os
   `{% if %}` por perfil continuam dentro de cada arquivo. As telas não têm
-  mais template: `templates/telas/` saiu em 23/12/2026 (rodada 2a) e o
-  `<main class="conteudo">` só tem o aviso de build ausente, trocado pelo
-  React Router. O login do usuário vai em `data-usuario-login` no `<body>`
-  (Minha conta).
+  mais template: `templates/telas/` saiu em 23/12/2026 (rodada 2a). O
+  `<body>` tem só o `<div id="app-casca">` (com o aviso de build ausente,
+  trocado pelo React) e os dados injetados para o frontend, entre eles
+  `window.CASCA` (usuário, grupos visíveis da lateral, versão, link de
+  sair, logos). O `#app-casca` tem `display: contents` (`base.css`): a
+  lateral, a topbar e o `.app-body` continuam na grade do `<body>`. O
+  login do usuário vai em `data-usuario-login` no `<body>` (Minha conta).
 - Frontend: o JavaScript em `static/js/`, dividido por assunto a partir do antigo
   `static/script.js` (ver "Divisão do script.js por assunto" e as entradas
   seguintes no `HISTORICO_DECISOES.md`; o registro de cada passo e das
@@ -754,9 +759,14 @@ aplicação.
     — não pendurar estado novo de tela nele); situação do
     cliente (`clienteUsaMarcos`, `clienteCancelado`, `diasSemAtividade`,
     `diasEntre`, `diasDesdeEntrada`); datas (`formatarDataBR`,
-    `formatarHoraBR`, `dataLocalIsoDe`, `horaLocalDe`) e
-    `elConteudoPrincipal` (`main.conteudo`). As cores do manual SSX
+    `formatarHoraBR`, `dataLocalIsoDe`, `horaLocalDe`). Desde a rodada 2b
+    é o único arquivo de `static/js/`; parte do que está aqui ficou sem
+    uso e sai na rodada 3. As cores do manual SSX
     (`CORES_SSX`) ficam no React (`conversores/dados.ts`).
+  - **Casca em React desde 23/12/2026 (rodada 2b):** `navegacao.js`,
+    `crm.js`, `implantacao.js`, `usuarios.js`, `ferramentas.js` e
+    `inicio.js` foram **apagados** (ver "Casca (lateral, topbar)" em
+    "Telas React"). As descrições abaixo contam como eram.
   - `static/js/navegacao.js` — tema escuro (`aplicarTema`), sidebar
     minimizável e grupos da sidebar, a casca da navegação (`NAV_BOTOES`,
     `resolverCaminho`, `CAMINHO_POR_TELA`, título/breadcrumb da topbar,
@@ -933,13 +943,13 @@ aplicação.
     (`aplicarRotaNaCasca`) antes do React carregar e chama
     `atualizarStatus()`. A tela inicial é do React Router. Carregado por
     último; nada mais entra aqui.
-  - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
-    (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
-    `js/navegacao.js`, arquivos de tela (`js/crm.js`,
-    `js/implantacao.js`, `js/usuarios.js`, `js/ferramentas.js`),
-    `js/inicio.js`. Arquivo de tela novo entra antes
-    do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
-    um arquivo chama a de outro pelo nome, sem import.
+  - Carregamento desde a rodada 2b: no fim do `<body>` do `index.html`,
+    o `js/nucleo.js` (`<script>` comum, sem build) e depois o build React
+    (`{{ vite_tags() }}`, `type="module"`). Não entra arquivo novo em
+    `static/js/`: código novo é React. Antes eram, nesta ordem,
+    `js/nucleo.js`, `js/navegacao.js`, arquivos de tela (`js/crm.js`,
+    `js/implantacao.js`, `js/usuarios.js`, `js/ferramentas.js`) e
+    `js/inicio.js`, todos no mesmo escopo global.
   - **Regra da ordem:** código que roda ao carregar o arquivo (listener
     registrado no topo, `const x = el(...)`, IIFE, chamada solta) só pode
     usar nomes de arquivos carregados **antes**. Dentro de função chamada
@@ -1441,13 +1451,48 @@ de variável (hover, selos).
   enquanto se está em Ferramentas, para não perder um conversor). Aba não
   liberada e URL desconhecida caem em `/` (`Navigate replace`);
   Configurações valida painel/área/aba (`regras.ts`, `resolverConfig`).
-  As regras de permissão e de URL (`regras.ts`) são cópia das do
-  `navegacao.js`: mudar uma = mudar a outra, até a rodada 2b. Quem não é
-  componente navega por `navegar()` (`navegar.ts`); o JS antigo, por
-  `window.navegarApp`. Pontes de valor inicial (`clientesCrmFiltrosIniciais`,
-  `contatosFiltrosIniciais`, `feedPostParaFocar`) são lidas uma vez pela
-  rota e limpas. As descrições de "montar"/`montarIlhaReact` nas seções de
-  cada tela abaixo contam como era antes da rodada 2a.
+  Quem não é componente navega por `navegar()` (`navegar.ts`). Pontes de
+  valor inicial (`clientesCrmFiltrosIniciais`, `contatosFiltrosIniciais`,
+  `feedPostParaFocar`) são lidas uma vez pela rota e limpas. As descrições
+  de "montar"/`montarIlhaReact` nas seções de cada tela abaixo contam como
+  era antes da rodada 2a.
+- **Casca (lateral, topbar) desde 23/12/2026, rodada 2b:**
+  `src/casca/`. `Casca.tsx` é o elemento raiz das rotas: desenha
+  `Lateral`, `Topbar` e `div.app-body > main.conteudo` (com o `Outlet`) e,
+  a cada mudança de URL, atualiza o store da navegação (`rotaMudou`),
+  liga o layout compacto de Implantação/Migração (`tela-lista-compacta`
+  no `<body>`), fecha o painel de anotações ao sair da Ficha e encerra a
+  sessão avulsa da SSX ao sair da Importação e Consulta
+  (`/api/logout-avulso`). Módulos:
+  - `telas.ts` — funções puras: tela ↔ URL (`CAMINHO_POR_TELA`,
+    `resolverCaminho`, `caminhoDaTela`, com as regras de permissão de
+    `roteador/regras.ts`), títulos da topbar e destino do Voltar.
+  - `navegacao.ts` — store `{rota, origem, origemBusca}` e
+    `irParaTela`/`irParaFicha`/`abrirCaminhoApp`/`irParaPerfilEquipe`
+    (também no `window`). A origem da Ficha (lista de onde ela foi aberta:
+    item destacado e breadcrumb "Clientes") vai no `state` da entrada do
+    histórico; link direto conta como CRM → Clientes.
+  - `itensLateral.ts` — itens e grupos da lateral (ids `nav-*`,
+    `sidebar-grupo-*`), cada um com a aba do perfil de acesso; e os
+    painéis da lateral de Configurações.
+  - `Lateral.tsx` — recolher (guardado em `localStorage.sidebar_state`),
+    grupos (começam fechados; na Ficha abre o da origem), Voltar (página
+    anterior pelo `idx` do histórico ou o destino da tela), lateral de
+    Configurações, versão.
+  - `Topbar.tsx` — Central CRC, breadcrumb e título, `BuscaGlobal.tsx`
+    (Ctrl+K, lista de clientes carregada uma vez no primeiro foco), tema,
+    sininho e menu do usuário (Minha conta, tema, Configurações se
+    `CONFIG_PODE.inicio`, Sair).
+  - `estadoCasca.ts` — `window.CASCA` e o que as telas mudam na casca:
+    `definirTituloTela(texto, prefixo)` (Ficha e Equipe) e
+    `definirUsuarioNaCasca` (Minha conta).
+  - `listasClientes.ts` — caches das listas de clientes (busca global,
+    Controle de Marcos, CRM → Clientes, Onboarding/Ongoing) com as pontes
+    `window.guardar*Cache`, `listasClientesConhecidas`,
+    `recarregarListaClientesTelaAtual`, `churnMarcarNoCache` e
+    `abrirClientesCrmFiltrados`.
+  - `tema.ts` — `aplicarTema` (`localStorage.tema`), também no `window`
+    para o "Modo noturno" do Dashboard.
 - **Telas React no ar:** CRM → Churn (`src/telas/churn/`, desde
   06/12/2026). `dados.ts` tem as regras puras (período, filtros,
   agrupamentos, taxa) e `TelaChurn.tsx` a tela. O roteador chama
@@ -1565,9 +1610,8 @@ de variável (hover, selos).
   só se a URL ainda for a da tela). Regras puras em `telas/churn/dados.ts`
   (`filtrosDaUrl`/`filtrosParaUrl`); filtro novo = uma linha em
   `CAMPOS_FILTRO` (entra na URL, na linha de ativos e na regra da taxa).
-  O `inicio.js` mantém `location.search` no `replaceState` da carga
-  inicial; o `navegacao.js` guarda a query da origem da Ficha
-  (`fichaOrigemBusca`, também no `history.state` como `origemBusca`) e
+  A casca (`casca/navegacao.ts`) guarda a query da origem da Ficha
+  (`origemBusca`, também no `state` da entrada do histórico) e
   `irParaTela(tela, { busca })` a recoloca ao voltar.
 - **Componentes base (`src/componentes/`)**, só os que a
   Churn usa, com as classes de `static/css/`: `Botao` (papéis do sistema
@@ -2213,17 +2257,21 @@ de variável (hover, selos).
   `frontend/node_modules/` não vão para o git; o Render gera no deploy.
 - **Como entra no `index.html`:** `{{ vite_tags() }}` (helper
   `vite_assets.py`, registrado no Jinja pelo `app.py`) logo depois do
-  `js/inicio.js`. Lê o `static/dist/manifest.json` e devolve o
+  `js/nucleo.js`. Lê o `static/dist/manifest.json` e devolve o
   `<script type="module">` da entrada (mais CSS/preload, se houver). Sem
   manifest devolve vazio; com `VITE_DEV_SERVER` aponta para o Vite.
-- **Partida:** o `main.tsx` cria o roteador, monta no `<main
-  class="conteudo">` e registra as pontes (`window.navegarApp`, modais).
-  Como o build é `type="module"`, ele roda depois dos `<script>` comuns: o
-  JS antigo espera o evento `ilhas-react-prontas`
-  (`quandoIlhasReactProntas`, `nucleo.js`) antes de chamar uma ponte.
-  Até a rodada 2a cada tela era uma "ilha" (`window.montarTela<Nome>`).
-- **Peso:** a entrada leva React, React DOM e React Router (~105 KB gzip),
-  que toda tela usa; cada tela desce só quando abre (`lazy`).
+- **Partida:** o `main.tsx` importa os módulos da casca (que registram as
+  pontes `window.irParaTela`, `irParaFicha`, `aplicarTema`, caches das
+  listas), cria o roteador, monta no `#app-casca` (com `data-ilha-react`,
+  para a ordenação automática do `nucleo.js` não mexer nas tabelas do
+  React), chama `atualizarStatus()` (sessão avulsa da SSX) e registra as
+  pontes dos modais. Como o build é `type="module"`, roda depois do
+  `nucleo.js`; quem precisa de uma ponte espera o evento
+  `ilhas-react-prontas` (`quandoIlhasReactProntas`). Até a rodada 2a cada
+  tela era uma "ilha" (`window.montarTela<Nome>`).
+- **Peso:** a entrada leva React, React DOM, React Router e a casca
+  (~126 KB gzip), que toda tela usa; cada tela desce só quando abre
+  (`lazy`).
 - **Fetch:** `api<T>(url, init)` em `src/api.ts` trata a resposta igual ao
   `parseJsonResponse` do `nucleo.js` (mesmas mensagens: sessão expirada,
   "O servidor demorou para responder…", "Resposta inesperada do
@@ -2475,7 +2523,8 @@ de variável (hover, selos).
   NULL (segue o template) e `{}` (personalizado vazio) não podem se misturar.
 - **Barreiras:** `_renderizar_shell` (rotas/paginas.py) passa
   `abas_liberadas`, `grupos_sidebar_visiveis` e `permissoes_catalogo` ao
-  template; `templates/partes/sidebar.html` renderiza só os itens liberados;
+  template; a lateral (React, `casca/itensLateral.ts`) mostra só os itens de
+  `window.ABAS_LIBERADAS` e os grupos de `window.CASCA.gruposVisiveis`;
   `@requer_aba("<chave>")` nas rotas de página redireciona pra `/`
   (`/equipe/tarefas` → `quadro-tarefas` e `/onboarding` → `implantacao` são
   tratados à parte); Ferramentas Auxiliares é por página: chaves

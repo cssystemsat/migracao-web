@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROTAS } from "./rotas";
 import { limparFerramenta } from "./versoesFerramentas";
 
+// A casca (lateral, topbar) tem testes próprios (casca/Casca.test.tsx).
+vi.mock("../casca/Casca", async () => {
+  const { Suspense } = await import("react");
+  const { Outlet } = await import("react-router");
+  return { Casca: () => <main className="conteudo"><Suspense fallback={null}><Outlet /></Suspense></main> };
+});
 vi.mock("../telas/meu-painel/TelaMeuPainel", () => ({ TelaMeuPainel: () => <p>Meu painel</p> }));
 vi.mock("../telas/flags/TelaFlags", () => ({ TelaFlags: () => <p>Quadro de flags</p> }));
 vi.mock("../telas/clientes-crm/TelaClientesCrm", () => ({
@@ -72,18 +78,14 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  delete window.aoMudarRotaApp;
   delete window.clientesCrmFiltrosIniciais;
 });
 
 describe("rotas", () => {
-  it("abre a tela da URL dentro da <section> antiga e avisa a casca", async () => {
-    const aoMudar = vi.fn();
-    window.aoMudarRotaApp = aoMudar;
+  it("abre a tela da URL dentro da <section> antiga", async () => {
     abrir("/");
     expect(await screen.findByText("Meu painel")).toBeTruthy();
-    expect(document.querySelector("section#tela-meu-painel.panel > #meu-painel-raiz")).toBeTruthy();
-    expect(aoMudar).toHaveBeenCalledWith("/", null);
+    expect(document.querySelector("main.conteudo > section#tela-meu-painel.panel > #meu-painel-raiz")).toBeTruthy();
   });
 
   it("aba não liberada e URL desconhecida caem na tela inicial", async () => {

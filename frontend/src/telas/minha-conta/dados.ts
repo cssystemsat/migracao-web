@@ -1,3 +1,4 @@
+import { definirUsuarioNaCasca } from "../../casca/estadoCasca";
 import { api } from "../../api";
 
 // Minha conta (React desde 2026-12-17; antes em static/js/usuarios.js).
@@ -29,22 +30,15 @@ export function tituloConta(p: PerfilProprio) {
 export const CARGO_POR_PERFIL: Record<string, string> = { adm: "Administrador", analista: "Analista", visualizacao: "Visualização" };
 export const perfilAtual = () => document.body.dataset.usuarioPerfil || "adm";
 
-// Topbar (HTML do Flask, fora do React): troca foto e nome na hora, sem F5.
+// Topbar: troca foto e nome na hora, sem F5 (estado da casca).
 export function aplicarFotoNoTopbar(foto: string) {
-  const img = document.getElementById("topbar-avatar-img") as HTMLImageElement | null;
-  const placeholder = document.getElementById("topbar-avatar-placeholder");
-  if (img) {
-    img.src = foto || "";
-    img.classList.toggle("hidden", !foto);
-  }
-  placeholder?.classList.toggle("hidden", !!foto);
+  definirUsuarioNaCasca({ foto: foto || "" });
 }
 
 export function aplicarNomeNoTopbar(p: PerfilProprio) {
   const nome = (p.nome_responsavel || "").trim() || `${p.nome || ""} ${p.sobrenome || ""}`.trim();
   if (p.nome_responsavel) document.body.dataset.usuarioResponsavel = p.nome_responsavel;
-  if (!nome) return;
-  document.querySelectorAll(".topbar-usuario-nome, .app-usuario-nome").forEach((n) => { n.textContent = nome; });
+  if (nome) definirUsuarioNaCasca({ nome });
 }
 
 export const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];

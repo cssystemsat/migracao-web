@@ -1,4 +1,4 @@
-/* crm.css — Dashboard CRM, Clientes, NPS, Flags, Churn e Projetos (static/js/crm.js e a Churn em React).
+/* crm.css — Dashboard CRM, Clientes, NPS, Flags, Churn e Projetos (telas React em frontend/src/telas/).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
 /* Valor em dinheiro (ex.: "Valor total em contrato" do Dashboard CRM) pode
@@ -26,7 +26,7 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
 
 /* Dashboard CRM: mapa de clientes por estado — bolhas posicionadas no
    ponto de rótulo de cada UF do static/brasil-estados.svg (ver
-   CRM_UF_LABEL_POINTS em static/js/crm.js), sobre o mapa desse SVG. */
+   pontos dos rótulos no Dashboard CRM em React), sobre o mapa desse SVG. */
 /* Cores das fases no Dashboard CRM (mesmas da antiga barra por etapa): cada
    bloco/segmento/bolha lê --fase-cor. "geral" = aba Todas do mapa. */
 .fase-implantacao { --fase-cor: var(--amarelo-escuro); }
@@ -389,7 +389,7 @@ button.nps-dash-item:hover { background: var(--cinza-100); }
 .flags-atualizar-icone { width: 32px; padding: 0; justify-content: center; }
 .flags-legenda { display: flex; justify-content: space-between; gap: var(--esp-3); margin-top: var(--esp-3); padding-top: var(--esp-2); border-top: 1px solid var(--cinza-100); font-size: 0.72rem; color: var(--cinza-500); }
 .flags-legenda > span:only-child { margin-left: auto; }
-/* 7 colunas desde 2026-12-10 (FLAGS_COLUNAS do crm.js). */
+/* 7 colunas desde 2026-12-10 (colunas do quadro de Flags). */
 .flags-board { display: grid; grid-template-columns: repeat(7, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; align-items: stretch; min-height: 0; }
 .flags-coluna-cabecalho { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--cinza-200); }
 .flags-coluna-cabecalho h3 { margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--cinza-900); }

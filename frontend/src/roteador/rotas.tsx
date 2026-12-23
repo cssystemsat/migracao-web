@@ -2,17 +2,16 @@
 // (links salvos, notificações, e-mails). Cada tela é desenhada dentro de uma
 // <section> com os mesmos ids e classes dos antigos templates/telas/*.html
 // (o CSS depende deles) e é desmontada ao sair. A casca (lateral, topbar,
-// título, Voltar) continua no navegacao.js até a rodada 2b: a cada mudança de
-// URL o Layout avisa por window.aoMudarRotaApp.
-import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, useLocation, useParams, type RouteObject } from "react-router";
+// título, Voltar) é o elemento raiz (casca/Casca.tsx, rodada 2b).
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { createBrowserRouter, Navigate, useLocation, useParams, type RouteObject } from "react-router";
+import { Casca } from "../casca/Casca";
 import type { FiltrosClientes } from "../telas/clientes-crm/dados";
 import type { PostParaFocar } from "../telas/feed/TelaFeed";
 import { resolverConfig, telaLiberada } from "./regras";
 
 declare global {
   interface Window {
-    aoMudarRotaApp?: (caminho: string, estado: unknown) => void;
     // Pontes de filtros/foco iniciais: quem abre a tela preenche, a rota lê e limpa.
     clientesCrmFiltrosIniciais?: Partial<FiltrosClientes> | null;
     contatosFiltrosIniciais?: { responsavel?: string; grupo?: string; status?: string } | null;
@@ -141,23 +140,12 @@ function DashboardOngoing() {
   );
 }
 
-// --- Layout -----------------------------------------------------------------------------
-
-function Layout() {
-  const location = useLocation();
-  // Antes de pintar: lateral, título e Voltar já certos no mesmo quadro.
-  useLayoutEffect(() => {
-    window.aoMudarRotaApp?.(location.pathname, location.state);
-  }, [location]);
-  return <Suspense fallback={null}><Outlet /></Suspense>;
-}
-
 function RotaMinhaConta() {
   return <TelaMinhaConta loginInicial={document.body.dataset.usuarioLogin || ""} />;
 }
 
 export const ROTAS: RouteObject[] = [{
-  element: <Layout />,
+  element: <Casca />,
   children: [
     ...tela("/", "meu-painel", <Painel id="tela-meu-painel" raiz="meu-painel-raiz"><TelaMeuPainel /></Painel>),
     ...tela("/dashboard", "dashboard", <Painel id="tela-dashboard" raiz="dashboard-raiz"><TelaDashboard /></Painel>),
@@ -189,7 +177,7 @@ export const ROTAS: RouteObject[] = [{
     ...tela("/app-personalizado", "app-personalizado",
       <Painel id="tela-app-personalizado" raiz="app-personalizado-raiz"><TelaAppPersonalizado /></Painel>),
     // Ferramentas e Ficha cuidam sozinhas de cada navegação (sem remontar).
-    { path: "/ferramentas/:sub?", element: <TelaFerramentas /> }, // Suspense: o do Layout
+    { path: "/ferramentas/:sub?", element: <TelaFerramentas /> }, // Suspense: o da Casca
     { path: "/cliente/:idcentral/:segmento?", element: <Suspense fallback={null}><RotaFicha /></Suspense> },
     ...tela("/minha-conta", "minha-conta",
       <Painel id="tela-minha-conta" raiz="minha-conta-raiz"><RotaMinhaConta /></Painel>),

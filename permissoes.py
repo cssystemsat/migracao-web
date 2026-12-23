@@ -26,7 +26,7 @@ from flask import g, redirect, session, url_for
 
 ACAO_VER = "ver"
 
-# Grupos da árvore, na ordem do sidebar (templates/partes/sidebar.html).
+# Grupos da árvore, na ordem da lateral (frontend/src/casca/itensLateral.ts).
 # "geral" não é grupo no sidebar (Dashboard e Feed ficam soltos lá), só na
 # árvore, pra organizar. Itens com grupo None ficam soltos na árvore também.
 GRUPOS_ABAS = [
@@ -46,7 +46,7 @@ def _aba(chave, rotulo, grupo, icone):
             "acoes_disponiveis": [ACAO_VER]}
 
 
-# Chaves = as mesmas de TELAS_NAV em static/js/navegacao.js. Aba nova que
+# Chaves = as telas de CAMINHO_POR_TELA (frontend/src/casca/telas.ts). Aba nova que
 # entrar aqui NÃO fica liberada sozinha em template nenhum (templates guardam
 # a lista explícita); só quem não tem template nem personalização (acesso
 # total) e o adm passam a ver na hora.
@@ -90,8 +90,8 @@ CATALOGO_ABAS = [
 CHAVES_ABAS = tuple(a["chave"] for a in CATALOGO_ABAS)
 _ACOES_POR_ABA = {a["chave"]: set(a["acoes_disponiveis"]) for a in CATALOGO_ABAS}
 
-# Painel de Configurações (/configuracoes/<painel>, CONFIG_PAINEIS_VALIDOS em
-# usuarios.js) -> aba do catálogo. Painel fora daqui ("admin" = Usuários) é
+# Painel de Configurações (/configuracoes/<painel>, CONFIG_PAINEIS em
+# frontend/src/roteador/regras.ts) -> aba do catálogo. Painel fora daqui ("admin" = Usuários) é
 # só do adm; em Templates, a área perfis-acesso também é só do adm.
 CONFIG_ABA_POR_PAINEL = {
     "templates": "config-templates-objetivos",
@@ -117,7 +117,7 @@ ABAS_POR_GRUPO_SIDEBAR = {
                     "ferramentas-quebra-string", "ferramentas-validador"),
 }
 
-# Sub-tela de Ferramentas (FERRAMENTAS_SUBTELAS em navegacao.js) -> aba do
+# Sub-tela de Ferramentas (FERRAMENTAS_SUBTELAS em frontend/src/roteador/regras.ts) -> aba do
 # catálogo. Conversores, Importação/Consulta e Atalhos vivem dentro da
 # Central de Importação. Sub-tela fora daqui (ex.: sync-planilha, só adm)
 # exige só ter alguma aba de Ferramentas.

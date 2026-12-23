@@ -213,9 +213,10 @@ function criarCampoFiltroLista(valorInicial, aoMudar) {
 }
 
 // Sessão avulsa da SSX da Área de Importação e Consulta (tela React em
-// frontend/src/telas/ferramentas/importacao/). Fica aqui porque a navegação
-// (limparAuthSeSaiuDaTela) encerra a sessão ao sair da sub-tela e o início do
-// app lê o /api/status (atualizarStatus). Não pendurar estado novo de tela aqui.
+// frontend/src/telas/ferramentas/importacao/). Fica aqui até a rodada 3: a
+// casca (frontend/src/casca/Casca.tsx) encerra a sessão ao sair da sub-tela e
+// o main.tsx lê o /api/status (atualizarStatus) ao abrir o app. Não pendurar
+// estado novo de tela aqui.
 const estado = {
   autenticado: false,
   // idcentral do cliente ao qual a sessão está vinculada (autenticação pela
@@ -254,7 +255,6 @@ function horaLocalDe(iso) {
   return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-const elConteudoPrincipal = document.querySelector("main.conteudo");
 
 // --- Ordenação automática das tabelas antigas (2026-12-15) ---
 // Regra: TODA tabela tem ordenação. As que já têm a sua (th.th-ordenavel)

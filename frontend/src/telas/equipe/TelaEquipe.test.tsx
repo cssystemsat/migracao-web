@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { estadoCasca } from "../../casca/estadoCasca";
 import { definirOnlineParaTeste } from "../../presenca";
 import { TelaEquipe } from "./TelaEquipe";
 
@@ -21,7 +22,6 @@ const PERFIL = {
 };
 
 beforeEach(() => {
-  document.body.innerHTML = '<h1 id="topbar-titulo">Equipe</h1>';
   document.body.dataset.usuarioId = "u1";
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
     const u = String(url);
@@ -71,7 +71,7 @@ describe("TelaEquipe — página da pessoa", () => {
     window.irParaTela = vi.fn();
     render(<TelaEquipe usuarioId="u2" />);
     expect(await screen.findByRole("heading", { name: "Rui Melo" })).toBeTruthy();
-    expect(document.getElementById("topbar-titulo")!.textContent).toBe("Rui Melo");
+    expect(estadoCasca().titulo?.texto).toBe("Rui Melo");
     expect(screen.getByText("9 de março")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Abrir no WhatsApp" })).toHaveAttribute("href", "https://wa.me/5581999991234");
     expect(screen.getByText("Não informado")).toBeTruthy(); // e-mail vazio

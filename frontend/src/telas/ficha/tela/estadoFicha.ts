@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from "react";
 import { api, lerRespostaJson } from "../../../api";
 import { estadoDaEntrada, navegar } from "../../../roteador/navegar";
+import { definirTituloTela } from "../../../casca/estadoCasca";
 import { flagApi } from "../../flags/api";
 import { abrirOcorrenciaFlag } from "../../flags/detalhe/ponte";
 import type { PeriodoUrs } from "../../evolucao-ficha/dados";
@@ -223,8 +224,8 @@ function fecharPainelNotas() {
 
 function definirTitulo(dados: DadosFicha, idcentral: string) {
   const nome = dados.implantacao?.cliente || dados.migracao?.nome || idcentral;
-  const titulo = document.getElementById("topbar-titulo");
-  if (titulo) titulo.textContent = `${nome} (#${idcentral})`;
+  // Vale para todas as abas do cliente (prefixo /cliente/<id>).
+  definirTituloTela(`${nome} (#${idcentral})`, `/cliente/${encodeURIComponent(idcentral)}`);
 }
 
 function guardarDados(resposta: DadosFicha, idcentral = resposta.idcentral) {

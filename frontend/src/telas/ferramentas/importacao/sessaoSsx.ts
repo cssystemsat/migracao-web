@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 
 // Sessão avulsa da SSX da Área de Importação e Consulta. O estado continua no
-// `estado` do static/js/nucleo.js porque a navegação (navegacao.js,
-// limparAuthSeSaiuDaTela) encerra essa sessão ao sair da sub-tela e o início
-// do app (inicio.js → atualizarStatus) lê o /api/status. As duas pontes abaixo
-// ficam no nucleo.js; cada mudança dispara o evento "ssx-auth".
+// `estado` do static/js/nucleo.js até a rodada 3: a casca (casca/Casca.tsx)
+// encerra essa sessão ao sair da sub-tela e o main.tsx lê o /api/status
+// (atualizarStatus) ao abrir o app. As duas pontes abaixo ficam no nucleo.js;
+// cada mudança dispara o evento "ssx-auth".
 
 export type SessaoSsx = { autenticado: boolean; idcentral: string | null };
 

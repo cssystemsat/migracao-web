@@ -1,19 +1,21 @@
-// Entrada do build (static/dist/). Desde a rodada 2a (2026-12-23) a área de
-// conteúdo é do React Router (roteador/rotas.tsx), montado no <main
-// class="conteudo"> do index.html, com as mesmas URLs de antes. A casca
-// (lateral, topbar, busca) ainda é o JS antigo (static/js/navegacao.js), que
-// navega por window.navegarApp e é avisado de cada mudança por
-// window.aoMudarRotaApp. Ficam aqui também as pontes dos modais que o JS
-// antigo e as telas abrem (tarefas, flag, churn, Radar, transferir carteira).
+// Entrada do build (static/dist/). O app inteiro é React desde a rodada 2b
+// (2026-12-23): a casca (lateral, topbar, busca, casca/) e a área de
+// conteúdo (React Router, roteador/rotas.tsx), montados no #app-casca do
+// index.html, com as mesmas URLs de antes. Ficam aqui também as pontes do
+// window que as telas ainda usam (navegação, listas de clientes, modais de
+// tarefa, flag, churn, Radar, transferir carteira): viram imports na rodada 3.
 //
 // Cada tela é baixada só quando aberta (lazy). Este arquivo é type="module" e
-// roda depois dos <script> comuns; por isso avisa com o evento
-// "ilhas-react-prontas" quando as pontes já existem.
+// roda depois do nucleo.js; avisa com o evento "ilhas-react-prontas" quando
+// as pontes já existem.
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
-import { definirRoteador, navegar, type OpcoesNavegar } from "./roteador/navegar";
+import "./casca/navegacao";
+import "./casca/listasClientes";
+import "./casca/tema";
+import { definirRoteador } from "./roteador/navegar";
 import { criarRoteador } from "./roteador/rotas";
 import { limparFerramenta } from "./roteador/versoesFerramentas";
 import type { OpcoesCentral } from "./tarefas/CentralTarefas";
@@ -30,7 +32,7 @@ declare global {
     // se as funções abaixo já são as do React, já que algumas têm o mesmo
     // nome das antigas).
     ilhasReactProntas?: boolean;
-    navegarApp?: (caminho: string, opcoes?: OpcoesNavegar) => void;
+    atualizarStatus?: () => Promise<void>;
     abrirModalTarefa?: (opcoes?: OpcoesModalTarefa) => Promise<void>;
     abrirDetalhesTarefa?: (tarefa: Tarefa | number | string, aoMudar?: () => void) => Promise<void>;
     abrirCentralTarefas?: (opcoes?: OpcoesCentral) => Promise<void>;
@@ -99,23 +101,21 @@ window.abrirOcorrenciaRadar = async (clienteId, ocorrenciaId, aoMudar) => {
   abrirOcorrenciaRadar(clienteId, ocorrenciaId, aoMudar);
 };
 
-// Em toda página: o sininho da topbar e a presença (quem está online), que
-// antes rodavam no usuarios.js e no equipe.js. Import dinâmico para este
-// arquivo continuar mínimo.
-const raizSininho = document.getElementById("notif-menu-raiz");
-if (raizSininho) {
-  void import("./telas/notificacoes/Notificacoes.montar").then(({ montarSininho }) => montarSininho(raizSininho));
-}
+// Em toda página: a presença (quem está online). O sininho é da topbar.
 void import("./presenca").then(({ iniciarPresenca }) => iniciarPresenca());
+// Sessão avulsa da SSX (nucleo.js): estado inicial pelo /api/status.
+void window.atualizarStatus?.();
 
-// Área de conteúdo: o roteador substitui o aviso "Tela React não carregada".
-const conteudo = document.querySelector("main.conteudo");
-if (conteudo) {
+// O app: a casca e o roteador substituem o aviso "Tela React não carregada".
+// data-ilha-react: a ordenação automática de tabelas antigas (nucleo.js) não
+// mexe nas tabelas do React.
+const raiz = document.getElementById("app-casca");
+if (raiz) {
   const roteador = criarRoteador();
   definirRoteador(roteador);
-  window.navegarApp = navegar;
-  conteudo.replaceChildren();
-  createRoot(conteudo).render(<StrictMode><RouterProvider router={roteador} /></StrictMode>);
+  raiz.replaceChildren();
+  raiz.setAttribute("data-ilha-react", "");
+  createRoot(raiz).render(<StrictMode><RouterProvider router={roteador} /></StrictMode>);
 }
 
 window.ilhasReactProntas = true;
