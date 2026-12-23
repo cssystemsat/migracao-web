@@ -31,7 +31,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.irParaFicha;
-  delete window.abrirTimelineImplantacao;
   delete window.abrirModalNovoCliente;
   delete window.abrirModalImplantacaoCliente;
   delete window.guardarImplantacaoClientesCache;
@@ -68,17 +67,15 @@ describe("ControleMarcos", () => {
     expect(screen.getByText("Beta")).toBeTruthy();
   });
 
-  it("card abre a Ficha; sem IdCentral abre a linha do tempo", async () => {
+  it("card abre a Ficha; sem IdCentral não faz nada", async () => {
     const ficha = vi.fn();
-    const timeline = vi.fn();
     window.irParaFicha = ficha;
-    window.abrirTimelineImplantacao = timeline;
     render(<ControleMarcos />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByRole("button", { name: "Abrir Acme" }));
     expect(ficha).toHaveBeenCalledWith("10");
     fireEvent.keyDown(screen.getByRole("button", { name: "Abrir Sem ID" }), { key: "Enter" });
-    expect(timeline).toHaveBeenCalledWith(expect.objectContaining({ id: 3 }));
+    expect(ficha).toHaveBeenCalledTimes(1);
   });
 
   it("Lista: colunas, IdCentral ordena como número, editar chama o modal antigo", async () => {

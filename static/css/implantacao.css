@@ -1,4 +1,4 @@
-/* implantacao.css — Clientes em Implantação, Kanban, Marcos, importação e linha do tempo (static/js/implantacao.js).
+/* implantacao.css — Clientes em Implantação, Kanban, Marcos (static/js/implantacao.js e frontend/src/telas/implantacao/).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
 .tabela-implantacao-clientes td.td-objetivo-implantacao {
@@ -16,11 +16,10 @@
 }
 .btn-engrenagem:hover:not(:disabled) { background: var(--cinza-200); }
 .btn-engrenagem.btn-excluir:hover:not(:disabled) { background: #fee2e2; border-color: #fecaca; color: var(--vermelho); }
-/* Engrenagem (ícone SVG único) dentro do chip das linhas de tabela/timeline: do tamanho do
+/* Engrenagem (ícone SVG único) dentro do chip das linhas de tabela: do tamanho do
    emoji da lixeira ao lado, pra os dois botões ficarem alinhados. */
 .btn-engrenagem-icone { display: inline-flex; align-items: center; justify-content: center; }
 .btn-engrenagem-icone svg { display: block; width: 11px; height: 11px; }
-.timeline-card-acoes .btn-engrenagem-icone svg { width: 10px; height: 10px; }
 
 .modal-implantacao-cliente { max-width: 688px; }
 .form-implantacao-cliente-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px 13px; margin-bottom: 0; }
@@ -51,35 +50,6 @@
 .implantacao-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .implantacao-busca { min-width: 192px; }
 
-.timeline-setor { border-bottom: 1px solid var(--cinza-200); padding: 11px 0; }
-.timeline-setor:last-child { border-bottom: none; }
-.timeline-setor-cabecalho { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.timeline-setor-nome { font-weight: 700; font-size: 0.95rem; }
-.timeline-setor-cabecalho button { width: auto; padding: 3px 10px; }
-.timeline-setor-vazio { color: var(--cinza-500); font-size: 0.82rem; margin: 0; }
-
-.timeline-setor[data-setor="Implantação"] .timeline-setor-nome { color: var(--amarelo-escuro); }
-.timeline-setor[data-setor="CS"] .timeline-setor-nome { color: var(--violeta); }
-.timeline-setor[data-setor="Migração"] .timeline-setor-nome { color: #65a30d; } /* verde-limão (2026-12-14) */
-.timeline-setor[data-setor="Suporte"] .timeline-setor-nome { color: var(--turquesa); }
-.timeline-setor[data-setor="Comercial"] .timeline-setor-nome { color: var(--azul); }
-
-.timeline-setor-cards { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
-.timeline-card {
-  flex: 0 0 220px;
-  background: var(--cinza-100);
-  border: 1px solid var(--cinza-200);
-  border-radius: var(--radius);
-  padding: 8px 10px;
-  position: relative;
-}
-.timeline-card-titulo { font-weight: 600; font-size: 0.85rem; margin: 0 48px 3px 0; }
-.timeline-card-data { font-size: 0.72rem; color: var(--cinza-500); margin-bottom: 5px; }
-.timeline-card-tag { display: inline-block; font-size: 0.68rem; font-weight: 600; color: #fff; border-radius: 999px; padding: 1px 6px; margin-bottom: 5px; }
-.timeline-card-descricao { font-size: 0.78rem; color: var(--cinza-700); white-space: pre-wrap; margin-bottom: 6px; }
-.timeline-card-responsavel { font-size: 0.72rem; color: var(--cinza-500); font-style: italic; }
-.timeline-card-acoes { display: flex; gap: 3px; position: absolute; top: 6px; right: 6px; }
-.timeline-card-acoes button { width: auto; padding: 2px 5px; font-size: 0.7rem; }
 .kanban-card-linha-nome { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px; }
 .kanban-card-flag-icone { flex-shrink: 0; margin-top: 1px; }
 .kanban-card-badge-atrasado { margin-top: 5px; }

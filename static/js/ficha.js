@@ -17,9 +17,7 @@ FICHA_ABAS.forEach((aba) => {
 
 // --- FICHA DO CLIENTE (Fase 3a) ---
 // Junta o cliente de Implantação e o de Migração pelo IdCentral (endpoint
-// /api/ficha/<idcentral>). As abas Implantação/Migração só mostram um resumo
-// + um botão que abre o MESMO modal de sempre (abrirTimelineImplantacao /
-// abrirVeiculosMigracao) — sem duplicar aquela lógica.
+// /api/ficha/<idcentral>).
 let fichaClienteAtual = null; // { idcentral, implantacao, migracao } cru da API
 let fichaAbaAtual = "geral";
 // Última resposta de /api/ficha/<idcentral> vista nesta sessão do navegador,

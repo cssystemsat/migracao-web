@@ -522,7 +522,7 @@ function abrirResultadoBuscaGlobal(c) {
   topbarBuscaInput.value = "";
   topbarBuscaInput.blur();
   fecharBuscaGlobal();
-  abrirClienteOuFicha(c, abrirTimelineImplantacao);
+  if (c.idcentral) irParaFicha(c.idcentral);
 }
 
 function destacarResultadoBuscaGlobal(indice) {

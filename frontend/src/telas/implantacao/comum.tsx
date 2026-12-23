@@ -4,7 +4,6 @@ import type { ClienteMarcos } from "./marcos";
 declare global {
   interface Window {
     abrirModalImplantacaoCliente?: (cliente: ClienteMarcos) => void;
-    abrirTimelineImplantacao?: (cliente: ClienteMarcos) => void;
     // O JS antigo chama depois de salvar o modal de cliente, importar etc.
     recarregarControleMarcos?: () => void;
     // Cache da lista no JS antigo (Ficha e busca global da topbar).
@@ -12,11 +11,10 @@ declare global {
   }
 }
 
-// Cliente sem IdCentral não tem Ficha: abre a linha do tempo antiga
-// (abrirClienteOuFicha do static/js/implantacao.js).
+// Abre a Ficha do cliente (todo cliente tem IdCentral; ver
+// docs/HISTORICO_DECISOES.md, 2026-12-22).
 export function abrirCliente(c: ClienteMarcos) {
   if (c.idcentral) window.irParaFicha?.(c.idcentral);
-  else window.abrirTimelineImplantacao?.(c);
 }
 
 // Linha/tile clicável dos dashboards de Implantação e Onboarding: div com

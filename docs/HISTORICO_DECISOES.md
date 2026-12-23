@@ -149,6 +149,16 @@ direto pelo Controle de Marcos (a ponte `window.abrirModalImportarClientes`
 saiu; só ele usava). Mesmo fluxo de dois passos (prévia com erros, depois
 confirmar), mesmas rotas e textos; ao importar, o Controle recarrega.
 
+Saída da antiga "Linha do tempo" do cliente (2026-12-22): o modal em tela
+cheia (`abrirTimelineImplantacao`, `templates/modais/implantacao-timeline.html`)
+só abria para cliente sem IdCentral, e o IdCentral é obrigatório no
+cadastro, na importação e no banco (`clientes.idcentral` NOT NULL), então
+ele não abria mais. Saíram o modal, o CSS `.timeline-*`, as cópias JS das
+cores de setor e tag (a fonte agora é só o `historicoDados.ts`, e o teste
+de sincronia com o JS saiu) e o `abrirClienteOuFicha`. A busca global e o
+Controle de Marcos abrem direto a Ficha. A linha do tempo do cliente segue
+na aba Histórico da Ficha.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

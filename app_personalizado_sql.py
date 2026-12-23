@@ -377,7 +377,7 @@ SETOR_TIMELINE = "CS"
 ORIGEM_TIMELINE = "app_personalizado"
 PREFIXO_TIMELINE = "App Personalizado"
 # Tag própria (rosa choque), definida em EVENTO_TAGS (rotas/clientes.py e
-# static/js/implantacao.js).
+# frontend/src/telas/ficha/historicoDados.ts).
 TAG_TIMELINE = "App Personalizado"
 
 

@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import * as dados from "./historicoDados";
 
@@ -215,22 +213,5 @@ describe("Histórico > Detalhado", () => {
     expect(f.numeroOcorrenciaRadar("##17508")).toBe("17508");
     expect(f.numeroOcorrenciaRadar(17508)).toBe("17508");
     expect(f.numeroOcorrenciaRadar(null)).toBe("");
-  });
-});
-
-describe("cores de setor e tag", () => {
-  it("são as mesmas do static/js/implantacao.js (a Linha do tempo da Implantação usa as de lá)", () => {
-    const fonte = readFileSync(resolve(__dirname, "../../../../static/js/implantacao.js"), "utf8");
-    const trecho = (inicio: string) => {
-      const i = fonte.indexOf(inicio);
-      return fonte.slice(i, fonte.indexOf("};", i) + 2).replace(/^const \w+ = /, "return ");
-    };
-    const tags = fonte.slice(fonte.indexOf("const EVENTO_TAGS = ["), fonte.indexOf("];", fonte.indexOf("const EVENTO_TAGS = [")) + 2)
-      .replace("const EVENTO_TAGS = ", "return ");
-    expect(new Function(tags)()).toEqual(dados.EVENTO_TAGS);
-    expect(new Function(trecho("const EVENTO_TAG_CHIP = {"))()).toEqual(dados.EVENTO_TAG_CHIP);
-    expect(fonte).toContain(`const EVENTO_TAG_COR_PADRAO = "${dados.EVENTO_TAG_COR_PADRAO}"`);
-    expect(fonte).toContain('"Implantação": "var(--amarelo-escuro)"');
-    expect(fonte).toContain('"CS": "var(--violeta)"');
   });
 });

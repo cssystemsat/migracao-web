@@ -805,8 +805,10 @@ não significa implantado; a passagem pra Ongoing é manual).
 
 - Cadastro de clientes em implantação: ID Central, dados do cliente,
   responsável (CSM), consultor comercial, etc.
-- Linha do tempo (histórico) do cliente, com modal em tela cheia: eventos
-  manuais, ações de auditoria e tarefas aparecem numa mesma timeline.
+- Linha do tempo (histórico) do cliente, na aba Histórico da Ficha: eventos
+  manuais, ações de auditoria e tarefas aparecem numa mesma timeline. (O
+  antigo modal em tela cheia, para cliente sem IdCentral, saiu em
+  22/12/2026: o IdCentral é obrigatório, então todo cliente tem Ficha.)
 - **Histórico → Detalhado: nota × acontecimento** (estrutura da aba em
   "Ficha do cliente — navegação"):
   - *Acontecimento* (modal com Título, Setor, Tag, Data, Responsável e
@@ -829,7 +831,7 @@ não significa implantado; a passagem pra Ongoing é manual).
     confirmação): título, setor e tag são descartados; a descrição (ou, se
     vazia, o texto original) volta como nota, e a "última ação" é
     recalculada. Excluir um acontecimento (lixeira no cartão, no Detalhado
-    e nas Anotações, ou na linha do tempo antiga) pede confirmação; se veio
+    e nas Anotações) pede confirmação; se veio
     de nota, avisa e a nota reaparece. Tudo atualiza na hora em painel, contador, Detalhado
     e Timeline. Duplicados antigos (nota e acontecimento com o mesmo
     texto): `scripts/migracoes_unicas/ligar_notas_duplicadas.py`.

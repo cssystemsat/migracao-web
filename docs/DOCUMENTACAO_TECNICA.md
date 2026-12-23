@@ -175,7 +175,7 @@
   migração `a7d2e5c9f318`, funções em `cliente_eventos_sql.py`): tabela
   própria, separada de `cliente_eventos` (acontecimentos), pra que nenhum
   consumidor de `/api/clientes/<id>/eventos` (Timeline, abas por setor,
-  modal antigo de linha do tempo, `recalcular_ultima_acao`) precise filtrar
+  `recalcular_ultima_acao`) precise filtrar
   comentário. Rotas `GET/POST /api/clientes/<id>/comentarios` e
   `DELETE /api/clientes/<id>/comentarios/<cid>` (POST/DELETE com
   `requer_operador`; excluir só autor ou `adm`). Autor vem da sessão;
@@ -798,9 +798,10 @@ aplicação.
     (`IMPLANTACAO_MARCOS*`, `nomeCompletoMarco`, `marcoAtrasado`; o
     checklist da aba Onboarding da Ficha é React desde 21/12/2026), regras de atraso/parado usadas pela
     Ficha (`clienteAtrasadoNoMarco`, `motivoAtrasoAtual`, `clienteParado`),
-    linha do tempo (a importação de clientes por planilha é React desde
-    22/12/2026, `frontend/src/telas/implantacao/ModalImportarClientes.tsx`) e a lista de
-    clientes por fase (Ongoing). O Controle de Marcos (kanban e lista) é
+    e o cache da lista de clientes por fase (Ongoing). A importação de
+    clientes por planilha é React desde 22/12/2026
+    (`frontend/src/telas/implantacao/ModalImportarClientes.tsx`); a antiga
+    linha do tempo do cliente sem IdCentral saiu no mesmo dia. O Controle de Marcos (kanban e lista) é
     React desde 21/12/2026.
     Também as regras de Implantação usadas pela Ficha e pelos dashboards
     (`IMPLANTACAO_SETORES`, `EVENTO_TAG_*`, `IMPLANTACAO_MARCOS`,
@@ -1900,13 +1901,13 @@ de variável (hover, selos).
   - Pontes:
     - Vindas do JS antigo: `window.abrirModalImplantacaoCliente` (que abre
       o modal React de cadastro),
-      `abrirTimelineImplantacao`,
-      `abrirModalNovoCliente("onboarding")`.
+      `abrirModalNovoCliente("onboarding")`. O clique num cliente abre a
+      Ficha (`window.irParaFicha`).
     - Expostas pelo React: `window.recarregarControleMarcos()`. O
       `carregarImplantacaoClientes()` do JS antigo chama essa ponte depois
       de salvar ou importar.
     - Para o JS antigo: `window.guardarImplantacaoClientesCache(lista)`,
-      que preenche o cache que a linha do tempo e a busca global usam.
+      que preenche o cache que a Ficha e a busca global usam.
   - Dashboards:
     - `dadosDashboardImplantacao.ts` + `DashboardImplantacao.tsx`
       (`#dashboard-implantacao-raiz`, `GET /api/dashboard-implantacao` com

@@ -664,3 +664,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [x] Importação de clientes por planilha *(22/12;
       `frontend/src/telas/implantacao/ModalImportarClientes.tsx`)*. Saiu
       `templates/modais/importar-clientes.html`.
+- [x] Saiu a antiga "Linha do tempo" do cliente sem IdCentral *(22/12)*:
+      não abria mais, porque o IdCentral é obrigatório. Saiu
+      `templates/modais/implantacao-timeline.html`. Do `implantacao.js`
+      sobram só pontes e regras que a Ficha usa.
