@@ -2110,136 +2110,14 @@ function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, cre
   return wrap;
 }
 
-// Sub-abas acima do nome do cliente, dentro da Visão Geral. Cada uma mostra um
-// recorte: "Geral" é o painel completo; as outras separam o que é cadastro e
-// andamento (Histórico tem aba própria no sidebar, fora da Visão Geral).
-
-// Sub-aba "Financeiro" da Visão Geral: reúne o que já existe de dado
-// financeiro do cliente (valor de contrato do cadastro + indicadores da
-// planilha de CS). Não cria campo novo — só agrupa.
-function construirFichaFinanceiro(implantacao) {
-  // Mesmo padrão das outras sub-abas da Visão Geral (2026-12-01): um cartão
-  // por bloco, título dentro de cada cartão, sem título de página.
-  const wrap = document.createElement("div");
-  // Título da seção FORA do cartão, igual "Contatos Essenciais da Conta"
-  // (Visão Geral) e "Ficha cadastral" (Informações).
-  const titulo = document.createElement("div");
-  titulo.className = "ficha-contatos-secao-titulo";
-  titulo.innerHTML = "<h3>Financeiro</h3>";
-  wrap.appendChild(titulo);
-  const card = document.createElement("div");
-  card.className = "ficha-painel";
-  const dp = (implantacao && implantacao.dados_planilha) || {};
-  const valorUtil = (v) => (v && v !== "-" ? v : null);
-  const itens = [
-    ["Valor de contrato", implantacao && Number(implantacao.valor_contrato) ? formatarMoeda(implantacao.valor_contrato) : null],
-    ["Último boleto", valorUtil(dp["6 - Ultimo boleto"])],
-    ["Consumo", valorUtil(dp["57 - consumo"])],
-    ["Delta uso x paga", valorUtil(dp["Delta Uso x paga"])],
-  ];
-  const grid = document.createElement("div");
-  grid.className = "info-grid";
-  itens.forEach(([label, valor]) => grid.appendChild(criarInfoItem(label, valor || "—")));
-  card.appendChild(grid);
-  wrap.appendChild(card);
-  const cardBoletos = document.createElement("div");
-  cardBoletos.className = "ficha-painel";
-  cardBoletos.appendChild(construirFichaLinhaBoletos(implantacao, dp));
-  wrap.appendChild(cardBoletos);
-  return wrap;
+// Aba Financeiro (valor de contrato, indicadores da planilha e a linha do
+// tempo dos boletos) é React desde 2026-12-21: frontend/src/telas/ficha/
+// financeiro/. As barras de abas antigas saíram junto (sem uso; as abas são
+// o componente React Abas.tsx).
+function montarFinanceiroFichaReact(container) {
+  const props = { implantacao: fichaClienteAtual?.implantacao || null };
+  quandoIlhasReactProntas(() => window.montarFinanceiroFicha(container, props));
 }
-
-// Coluna da planilha de CS (aba Onboarding, dados_planilha) com o boleto de
-// cada um dos 12 primeiros meses: cabeçalhos "43 - 1" … "54 - 12".
-const FICHA_BOLETO_COLUNA_MES = (n) => `${42 + n} - ${n}`;
-
-function construirFichaLinhaBoletos(implantacao, dp) {
-  const bloco = document.createElement("div");
-  bloco.className = "fin-boletos";
-  const topo = document.createElement("div");
-  topo.className = "fin-boletos-topo";
-  topo.innerHTML = "<h3>Linha do tempo dos boletos</h3><span>1º ao 12º mês</span>";
-  bloco.appendChild(topo);
-
-  // Mês atual = meses corridos desde a entrada do cliente (1-indexado).
-  let mesAtual = null;
-  const entrada = implantacao && implantacao.data_entrada ? new Date(implantacao.data_entrada) : null;
-  if (entrada && !isNaN(entrada)) {
-    const hoje = new Date();
-    mesAtual = (hoje.getFullYear() - entrada.getFullYear()) * 12 + (hoje.getMonth() - entrada.getMonth()) + 1;
-  }
-
-  const grid = document.createElement("div");
-  grid.className = "fin-boletos-grid";
-  for (let n = 1; n <= 12; n++) {
-    // Aba Onboarding: "43 - 1"…; aba ongoing: "1"…"12".
-    const bruto = dp[FICHA_BOLETO_COLUNA_MES(n)] || dp[String(n)];
-    const valor = bruto && bruto !== "-" ? bruto : "—";
-    const item = document.createElement("div");
-    item.className = "fin-boleto" + (n === mesAtual ? " atual" : "");
-    item.innerHTML = `<span class="fin-boleto-mes">${n}º mês</span><strong></strong>${n === mesAtual ? '<span class="fin-boleto-tag">atual</span>' : ""}`;
-    item.querySelector("strong").textContent = valor;
-    grid.appendChild(item);
-  }
-  bloco.appendChild(grid);
-  return bloco;
-}
-
-// Componentes de abas — mudou o visual/comportamento aqui, muda em todos os
-// lugares; nunca montar barra de abas à mão. `aoTrocar(chave)` só é chamado
-// quando a aba clicada não é a ativa.
-// Os dois componentes de abas (2026-12-16; versões React em
-// frontend/src/componentes/Abas.tsx, mesmas classes). `abas` = lista de
-// [chave, rótulo, ícone?, contador?]. Navegador / fichário: abas da Ficha
-// do cliente (.ficha-subabas-navegador, ficha.css). Simples / sublinhadas:
-// telas NPS e Contatos (.abas-simples, base.css).
-function construirAbasNavegador(abas, ativa, aoTrocar) {
-  return construirBarraAbas(abas, ativa, aoTrocar, {
-    barra: "ficha-subabas ficha-subabas-navegador", aba: "ficha-subaba", icone: "ficha-subaba-icone", texto: "ficha-subaba-texto",
-  });
-}
-
-function construirAbasSimples(abas, ativa, aoTrocar) {
-  return construirBarraAbas(abas, ativa, aoTrocar, {
-    barra: "abas-simples", aba: "aba-simples", icone: "aba-simples-icone", texto: "aba-simples-texto",
-  });
-}
-
-function construirBarraAbas(abas, ativa, aoTrocar, classes) {
-  const nav = document.createElement("div");
-  nav.className = classes.barra;
-  nav.setAttribute("role", "tablist");
-  abas.forEach(([chave, rotulo, nomeIcone, contador]) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = classes.aba + (chave === ativa ? " ativo" : "");
-    if (nomeIcone) {
-      const icone = document.createElement("span");
-      icone.className = `material-symbols-outlined ${classes.icone}`;
-      icone.setAttribute("aria-hidden", "true");
-      icone.textContent = nomeIcone;
-      btn.appendChild(icone);
-    }
-    const texto = document.createElement("span");
-    texto.className = classes.texto;
-    texto.textContent = texto.dataset.texto = rotulo;
-    btn.appendChild(texto);
-    if (contador !== undefined && contador !== null) {
-      const pilula = document.createElement("span");
-      pilula.className = "aba-contador";
-      pilula.textContent = String(contador);
-      btn.appendChild(pilula);
-    }
-    btn.setAttribute("role", "tab");
-    btn.setAttribute("aria-selected", String(chave === ativa));
-    btn.addEventListener("click", () => {
-      if (chave !== ativa) aoTrocar(chave);
-    });
-    nav.appendChild(btn);
-  });
-  return nav;
-}
-
 
 // Preenche (ou re-preenche) o cartão de NPS/Chamados da Visão Geral — chamado
 // no render e de novo quando os dados chegam em segundo plano, trocando só
@@ -2750,7 +2628,12 @@ function mostrarFichaAba(aba, opcoes = {}) {
     corpo.appendChild(raiz);
     montarProjetosFichaReact(raiz);
   }
-  if (aba === "financeiro") corpo.appendChild(construirFichaFinanceiro(implantacao));
+  if (aba === "financeiro") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-financeiro-raiz";
+    corpo.appendChild(raiz);
+    montarFinanceiroFichaReact(raiz);
+  }
   if (aba === "historico") {
     const raiz = document.createElement("div");
     raiz.id = "ficha-historico-raiz";

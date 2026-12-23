@@ -913,24 +913,24 @@ aplicação.
   libs sem testar a aplicação de ponta a ponta.
 
 ## Componentes de abas (2026-12-01; dois estilos desde 2026-12-16)
-Dois componentes, cada um com versão JS antiga (`static/js/ficha.js`) e
-React (`frontend/src/componentes/Abas.tsx`), com as mesmas classes. Não criar
-barra de abas à mão — mudança de visual vai no componente e vale para todos.
+Dois componentes React (`frontend/src/componentes/Abas.tsx`). As versões do
+JS antigo (`construirAbasNavegador`/`construirAbasSimples` no `ficha.js`)
+saíram em 2026-12-21, quando ficaram sem uso. A barra de módulos da Ficha
+(`templates/telas/ficha-cliente.html`) é HTML fixo com as mesmas classes.
+Não criar barra de abas à mão — mudança de visual vai no componente e vale
+para todos.
 
-- **Navegador / fichário:** `construirAbasNavegador(abas, ativa, aoTrocar)` /
-  `<AbasNavegador>`; classes `.ficha-subabas-navegador`/`.ficha-subaba`
+- **Navegador / fichário:** `<AbasNavegador>`; classes `.ficha-subabas-navegador`/`.ficha-subaba`
   (`ficha.css`). Altura 38px, texto 13px e ícone 17px (mesmos de antes do redesenho), 4px entre abas, inativas em cinza com borda,
   ativa branca "colada" no painel com filete superior de 2px em `--brand`,
   foco por teclado em teal suave, contador em pílula âmbar. **Onde:** Ficha
   do cliente (abas de módulo e as subabas de dentro dela) e as que já o
   usavam (área API de Configurações).
-- **Simples / sublinhadas:** `construirAbasSimples(abas, ativa, aoTrocar)` /
-  `<AbasSimples>`; classes `.abas-simples`/`.aba-simples` (`base.css`).
+- **Simples / sublinhadas:** `<AbasSimples>`; classes `.abas-simples`/`.aba-simples` (`base.css`).
   24px entre abas, sublinhado de 2px em `--brand` na ativa, ícone na cor da
   marca, contador em pílula (teal na ativa). **Onde:** telas CRM → NPS
   (Notas | Indicadores) e Contatos (Lista | Cobertura de Base).
-- **Parâmetros:** JS `abas` = `[chave, rótulo, ícone?, contador?]`; React
-  `abas` = `{valor, rotulo, icone?, contador?, desabilitada?}`, mais
+- **Parâmetros:** `abas` = `{valor, rotulo, icone?, contador?, desabilitada?}`, mais
   `valor`, `aoMudar`, `rotulo` (aria-label) e `idPainel` (aria-controls). No
   React, setas/Home/End trocam de aba (pulando a desabilitada) e só a ativa
   entra no Tab.
@@ -1146,7 +1146,11 @@ mudar a escala, alterar só essa variável.
     funciona normal, e a tela React recarrega sozinha ao salvar. Outro
     Flask: `FLASK_URL=http://127.0.0.1:5000 npm run dev`.
   - **Testes:** `cd frontend && npm test` (Vitest + Testing Library) e
-    `npm run typecheck`. A suíte Python não depende do Node.
+    `npm run typecheck`. A suíte Python não depende do Node. No Windows, se
+    a pasta chega com a letra do disco minúscula (`c:\...`, como o VS Code
+    abre), o `vite.config.ts` reinicia o Vitest uma vez com `C:\...`: sem
+    isso ele carregava duas cópias de si mesmo e todos os testes falhavam
+    com "Vitest failed to find the current suite" (2026-12-22).
 
 ## Meu painel (2026-12-08)
 
@@ -1679,6 +1683,14 @@ de variável (hover, selos).
   - `projetosFicha.ts`: tipos, `requisicaoProjeto` (mesma regra do JS) e
     helpers. O controle segmentado é o `Segmentado` exportado de
     `Historico.tsx`.
+- **Ficha do cliente: aba Financeiro (`src/telas/ficha/financeiro/`,
+  2026-12-21, item 7 etapa 6):** só leitura. Ponte
+  `window.montarFinanceiroFicha(container, { implantacao })`
+  (`#ficha-financeiro-raiz`, montada por `montarFinanceiroFichaReact` no
+  `ficha.js`). Valor de contrato do cadastro e colunas da planilha de CS
+  (`dados_planilha`: último boleto, consumo, delta, e os boletos dos 12
+  primeiros meses em "43 - 1"…"54 - 12" ou "1"…"12"), com o mês atual
+  contado desde a `data_entrada`.
 - **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
   `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
   classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em

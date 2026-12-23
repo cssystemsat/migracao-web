@@ -635,4 +635,7 @@ dividido entre dois jeitos de fazer tela por muito tempo.
   - [x] Etapa 5 *(21/12; `frontend/src/telas/ficha/projetos/`)*: aba
         Projetos (lista, detalhe com dados, etapas e histórico do projeto).
         O cartão passou a ser o `CardProjeto` do CRM → Projetos.
-  - [ ] Financeiro e Informações.
+  - [x] Etapa 6 *(21/12; `frontend/src/telas/ficha/financeiro/`)*: aba
+        Financeiro (indicadores e linha do tempo dos boletos). Saíram
+        junto as barras de abas do JS antigo, que tinham ficado sem uso.
+  - [ ] Informações.

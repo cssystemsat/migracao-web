@@ -1,8 +1,7 @@
 import { useRef, type KeyboardEvent } from "react";
 
-// Os dois componentes de abas do sistema (2026-12-16), versões React dos do
-// JS antigo (construirAbasNavegador / construirAbasSimples em
-// static/js/ficha.js), com as mesmas classes:
+// Os dois componentes de abas do sistema (2026-12-16; as versões do JS
+// antigo saíram em 2026-12-21, sem uso):
 // - AbasNavegador: estilo navegador / fichário (.ficha-subabas-navegador,
 //   static/css/ficha.css) — as abas da Ficha do cliente.
 // - AbasSimples: sublinhadas (.abas-simples, static/css/base.css) — telas

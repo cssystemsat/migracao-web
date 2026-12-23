@@ -80,6 +80,23 @@ projeto por elas), a URL `?projeto=` e o recarregar depois de cada
 escrita. Textos, confirmações, perfis (visualização só lê, `adm` exclui) e
 validações são os mesmos; não há mudança de comportamento.
 
+Etapa 6: aba Financeiro (só leitura). Mudança pequena: **o "mês atual" da
+linha do tempo dos boletos usa a data de entrada no fuso local.** Antes a
+data era lida em UTC e, para quem entrou no dia 1º, caía no mês anterior,
+marcando como "atual" o boleto de um mês à frente. As barras de abas do JS
+antigo (`construirAbasNavegador`/`construirAbasSimples`) saíram por estarem
+sem uso desde a etapa 4.
+
+Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
+inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
+com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o
+npx carrega o Vitest por um caminho e o Vitest normaliza a raiz para
+`C:/`, carregando uma segunda cópia. O `vite.config.ts` agora reinicia o
+Vitest com a letra maiúscula quando isso acontece. Junto, o teste
+"exportar" da TelaChurn, que já falhava antes desta migração, foi corrigido: a
+resposta falsa usava um `Blob` do jsdom, que o `Response` do Node não
+aceita (a exportação em si nunca esteve quebrada).
+
 ## Ferramentas e conversores antecipados (2026-12-21)
 
 O plano dizia que ferramentas e conversores só migrariam quando
