@@ -661,3 +661,6 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       três painéis. Saíram `templates/modais/migracao.html`,
       `liberar-planilha.html` e `ficha-credencial.html`. Seguem em JS os
       veículos da migração e a sincronização SSX (`migracao.js`).
+- [x] Importação de clientes por planilha *(22/12;
+      `frontend/src/telas/implantacao/ModalImportarClientes.tsx`)*. Saiu
+      `templates/modais/importar-clientes.html`.

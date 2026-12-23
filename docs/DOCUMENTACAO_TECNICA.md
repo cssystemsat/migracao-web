@@ -798,7 +798,8 @@ aplicação.
     (`IMPLANTACAO_MARCOS*`, `nomeCompletoMarco`, `marcoAtrasado`; o
     checklist da aba Onboarding da Ficha é React desde 21/12/2026), regras de atraso/parado usadas pela
     Ficha (`clienteAtrasadoNoMarco`, `motivoAtrasoAtual`, `clienteParado`),
-    importação de clientes por planilha, linha do tempo e a lista de
+    linha do tempo (a importação de clientes por planilha é React desde
+    22/12/2026, `frontend/src/telas/implantacao/ModalImportarClientes.tsx`) e a lista de
     clientes por fase (Ongoing). O Controle de Marcos (kanban e lista) é
     React desde 21/12/2026.
     Também as regras de Implantação usadas pela Ficha e pelos dashboards
@@ -1899,7 +1900,7 @@ de variável (hover, selos).
   - Pontes:
     - Vindas do JS antigo: `window.abrirModalImplantacaoCliente` (que abre
       o modal React de cadastro),
-      `abrirModalImportarClientes`, `abrirTimelineImplantacao`,
+      `abrirTimelineImplantacao`,
       `abrirModalNovoCliente("onboarding")`.
     - Expostas pelo React: `window.recarregarControleMarcos()`. O
       `carregarImplantacaoClientes()` do JS antigo chama essa ponte depois

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { abrirModalImportarClientes } from "./ModalImportarClientes";
 import { api, ErroApi } from "../../api";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { IconeEngrenagem } from "../../componentes/IconeEngrenagem";
@@ -165,7 +166,7 @@ export function ControleMarcos() {
             <button type="button" className="btn-primary" onClick={() => window.abrirModalNovoCliente?.("onboarding")}>
               + Adicionar cliente
             </button>
-            <button type="button" className="btn-secondary" onClick={() => window.abrirModalImportarClientes?.()}>
+            <button type="button" className="btn-secondary" onClick={() => abrirModalImportarClientes(recarregar)}>
               Importar planilha
             </button>
           </div>

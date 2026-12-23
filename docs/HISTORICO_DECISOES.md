@@ -144,6 +144,11 @@ iam com valores de outro cliente aberto antes). Textos, travas, o
 Mudança pequena: os dois modais fecham com Esc, como os outros modais
 React.
 
+Importação de clientes por planilha (2026-12-22): modal em React, aberto
+direto pelo Controle de Marcos (a ponte `window.abrirModalImportarClientes`
+saiu; só ele usava). Mesmo fluxo de dois passos (prévia com erros, depois
+confirmar), mesmas rotas e textos; ao importar, o Controle recarrega.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

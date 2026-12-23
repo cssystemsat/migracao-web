@@ -4,7 +4,6 @@ import type { ClienteMarcos } from "./marcos";
 declare global {
   interface Window {
     abrirModalImplantacaoCliente?: (cliente: ClienteMarcos) => void;
-    abrirModalImportarClientes?: () => void;
     abrirTimelineImplantacao?: (cliente: ClienteMarcos) => void;
     // O JS antigo chama depois de salvar o modal de cliente, importar etc.
     recarregarControleMarcos?: () => void;
