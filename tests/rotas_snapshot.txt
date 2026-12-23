@@ -242,6 +242,7 @@
 /api/dashboard-implantacao/objetivo-clientes  [GET]  dashboard.dashboard_implantacao_objetivo_clientes
 /api/dashboard-implantacao/objetivos-atrasados  [GET]  dashboard.dashboard_implantacao_objetivos_atrasados
 /api/dashboard-implantacao/sem-objetivo  [GET]  dashboard.dashboard_implantacao_sem_objetivo
+/api/dashboard-ongoing  [GET]  dashboard.dashboard_ongoing_indicadores
 /api/dashboard/indicadores  [GET]  dashboard.dashboard_cards_indicadores
 /api/deletar-veiculos/executar  [POST]  ferramentas.deletar_veiculos_executar
 /api/deletar-veiculos/status/<job_id>  [GET]  ferramentas.deletar_veiculos_status

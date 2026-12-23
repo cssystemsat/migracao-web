@@ -4,6 +4,7 @@ import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtr
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { buscarNomesResponsaveis, limparCacheResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
+import { BotaoModoTransferir } from "../clientes-crm/BotaoModoTransferir";
 import { emImplantacao, type ClienteCrm } from "../clientes-crm/dados";
 import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
@@ -14,8 +15,8 @@ import { IconeMais } from "../../componentes/Botao";
 // Lista de clientes de uma fase de vida (hoje só Ongoing → Clientes em
 // Ongoing). React desde 2026-12-21; antes static/js/implantacao.js
 // (carregarClientesFase). Mesmo formato da CRM → Clientes: busca, CS e
-// Comercial, a Tabela padrão e, só para admin, a seleção para transferir
-// responsável. O cliente entra aqui pelo campo "Fase de vida" do cadastro.
+// Comercial, a Tabela padrão e, só para admin, o modo "Transferir
+// responsável" (checkbox por linha). O cliente entra aqui pelo campo "Fase de vida" do cadastro.
 
 declare global {
   interface Window {
@@ -72,6 +73,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
   const [ordem, setOrdem] = useState<OrdemTabela | null>(() => guardados[fase]?.ordem ?? ORDEM_PADRAO);
   const [nomesCs, setNomesCs] = useState<string[]>([]);
   const [nomesComercial, setNomesComercial] = useState<string[]>([]);
+  const [modoTransferir, setModoTransferir] = useState(false);
   const [marcados, setMarcados] = useState<Map<string, ClienteFase>>(new Map());
   const admin = ehAdmin();
   const rotulo = ROTULO_FASE[fase];
@@ -102,6 +104,11 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
   const daFase = useMemo(() => clientes.filter((c) => c.estagio === fase), [clientes, fase]);
   const filtrados = useMemo(() => filtrarClientesFase(clientes, fase, filtros), [clientes, fase, filtros]);
   const mudar = (campo: keyof Filtros) => (valor: string) => setFiltros((f) => ({ ...f, [campo]: valor }));
+
+  const alternarModo = () => {
+    setModoTransferir((m) => !m);
+    setMarcados(new Map()); // ligar ou desligar começa sem seleção
+  };
 
   const alternarMarcado = (c: ClienteFase, marcado: boolean) => setMarcados((atual) => {
     const novo = new Map(atual);
@@ -141,6 +148,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
             opcoes={opcoesDistintas([...daFase.map((c) => c.vendedor), filtros.vendedor], nomesComercial)} />
         </CampoFiltro>
         <div className="filtros-acoes">
+          {admin && <BotaoModoTransferir ativo={modoTransferir} aoAlternar={alternarModo} />}
           {admin && marcados.size > 0 && (
             <button type="button" className="btn-secondary" onClick={transferir}>
               Transferir responsável ({marcados.size})
@@ -162,7 +170,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
         aoOrdenar={setOrdem}
         aoClicarLinha={(c) => c.idcentral && irParaFicha(c.idcentral)}
         tituloLinha="Abrir a ficha do cliente"
-        selecao={admin ? {
+        selecao={admin && modoTransferir ? {
           marcados: new Set(marcados.keys()),
           aoAlternar: alternarMarcado,
           rotulo: (c) => `Selecionar ${c.cliente || c.idcentral || "cliente"} para transferir responsável`,

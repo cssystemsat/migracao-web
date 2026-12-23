@@ -44,6 +44,12 @@ def dashboard_cards_indicadores():
     return jsonify(**_cache_api_obter("dashboard_indicadores", indicadores_dashboard.calcular_indicadores, ttl=300))
 
 
+@bp.route("/api/dashboard-ongoing")
+def dashboard_ongoing_indicadores():
+    """Cards do Dashboard de Ongoing (indicadores_dashboard, só a fase Ongoing)."""
+    return jsonify(**_cache_api_obter("dashboard_ongoing", indicadores_dashboard.calcular_indicadores_ongoing, ttl=300))
+
+
 def _carregar_dashboard():
     # Implantação (Postgres, tabela clientes) — contagem direto no banco.
     # Antes lia a coleção Firestore legada (IMPLANTACAO_CLIENTES_COLLECTION),

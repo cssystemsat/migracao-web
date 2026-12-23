@@ -9,6 +9,7 @@ import {
   filtrarClientes, FILTROS_VAZIOS, ordemEtapa, responsavelExibido, rotuloEtapa,
   type ClienteCrm, type FiltrosClientes,
 } from "./dados";
+import { BotaoModoTransferir } from "./BotaoModoTransferir";
 import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
 import { guardarClientesCrmCache } from "../../casca/listasClientes";
@@ -171,13 +172,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
         </CampoFiltro>
         <div className="filtros-acoes">
           {admin && (
-            <button type="button" className={`btn-icone crm-clientes-transferir-modo${modoTransferir ? " ativo" : ""}`}
-              title="Transferir responsável" aria-label="Transferir responsável" aria-pressed={modoTransferir}
-              onClick={alternarModo}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7 4 3 8l4 4" /><path d="M3 8h14" /><path d="m17 20 4-4-4-4" /><path d="M21 16H7" />
-              </svg>
-            </button>
+            <BotaoModoTransferir ativo={modoTransferir} aoAlternar={alternarModo} />
           )}
           {admin && marcados.size > 0 && (
             <button type="button" className="btn-secondary" onClick={transferir}>

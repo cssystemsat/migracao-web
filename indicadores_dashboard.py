@@ -144,18 +144,25 @@ def _card_tempo_medio(chave, titulo, itens, hoje, meta_valor, subs, detalhe):
 
 # --- cada indicador ---------------------------------------------------------------
 
-def card_cobertura(hoje):
+def card_cobertura(hoje, fase=None):
+    """fase="ongoing": só a base de Ongoing (Dashboard de Ongoing)."""
+    filtros = [filtros_sql.cliente_ativo()]
+    if fase:
+        filtros.append(Cliente.estagio == fase)
     with obter_sessao_leitura() as s:
         cfg = contatos_sql.ler_config(s)
-        carteira = set(s.scalars(select(Cliente.id).where(filtros_sql.cliente_ativo())))
+        carteira = set(s.scalars(select(Cliente.id).where(*filtros)))
         inicio = mesmo_dia_mes_anterior(hoje).replace(day=1)
         contatos = s.execute(
             select(ContatoAtivo.cliente_id, ContatoAtivo.data)
             .where(contatos_sql.FALEI, ContatoAtivo.data >= inicio, ContatoAtivo.data <= hoje)
             .distinct()).all()
 
+    def contatados_entre(de, ate):
+        return len({cid for cid, d in contatos if de <= d <= ate and cid in carteira})
+
     def cobertura_entre(de, ate):
-        return pct(len({cid for cid, d in contatos if de <= d <= ate and cid in carteira}), len(carteira))
+        return pct(contatados_entre(de, ate), len(carteira))
 
     mes_inicio = hoje.replace(day=1)
     anterior_dia = mesmo_dia_mes_anterior(hoje)
@@ -165,8 +172,8 @@ def card_cobertura(hoje):
     meta_mes = cfg.get("meta_cobertura_mensal")
     meta_sem = cfg.get("meta_cobertura_semanal")
     dias = [mes_inicio + timedelta(days=i) for i in range((hoje - mes_inicio).days + 1)]
-    return _card(
-        "cobertura", "Cobertura de base mensal", valor=cobertura_entre(mes_inicio, hoje) or 0.0,
+    card = _card(
+        "cobertura", "Cobertura de base total" if fase else "Cobertura de base mensal", valor=cobertura_entre(mes_inicio, hoje) or 0.0,
         unidade="%", melhor="maior",
         meta={"valor": meta_mes, "texto": f"{meta_mes:g}%"} if meta_mes is not None else None,
         anterior=cobertura_entre(anterior_dia.replace(day=1), anterior_dia),
@@ -179,8 +186,10 @@ def card_cobertura(hoje):
                  variacao_pct(cobertura_entre(semana, hoje),
                               cobertura_entre(semana_ant, semana_ant + (hoje - semana)))),
         ],
-        detalhe=f"{len(carteira)} clientes ativos · contato \"falei\" no mês · comparação com o mesmo dia do mês anterior",
+        detalhe=f"{len(carteira)} clientes ativos{' em ' + health_sql.ROTULO_FASE[fase] if fase else ''} · contato \"falei\" no mês · comparação com o mesmo dia do mês anterior",
     )
+    card.update(contatados=contatados_entre(mes_inicio, hoje), total=len(carteira))
+    return card
 
 
 def card_ttfv(hoje):
@@ -198,7 +207,9 @@ def card_ttfv(hoje):
     )
 
 
-def card_health(hoje):
+def card_health(hoje, fase=None):
+    """fase="ongoing": média só dos scores dessa fase (Dashboard de Ongoing).
+    Os dias válidos são os mesmos do card geral, para os números baterem."""
     cfg = health_sql.ler_config()
     inicio = hoje - timedelta(days=DIAS_SERIE_DIARIA + COMPARAR_COM_DIAS)
     with obter_sessao_leitura() as s:
@@ -209,17 +220,21 @@ def card_health(hoje):
                    ClienteHealthRegistro.data <= hoje)
             .group_by(ClienteHealthRegistro.data, ClienteHealthRegistro.fase)).all()
     por_dia = {}
-    for dia, fase, soma, qtd in linhas:
+    for dia, fase_dia, soma, qtd in linhas:
         total = por_dia.setdefault(dia, {"soma": 0, "qtd": 0, "fases": {}})
         total["soma"] += soma or 0
         total["qtd"] += qtd
-        total["fases"][fase or ""] = (soma or 0) / qtd if qtd else None
+        total["fases"][fase_dia or ""] = ((soma or 0) / qtd if qtd else None, qtd)
     # Dia em que a rotina diária não rodou inteira (só fichas abertas) puxa a
     # média pra um punhado de clientes: entra só dia com pelo menos metade do
     # maior volume do período.
     maior = max((t["qtd"] for t in por_dia.values()), default=0)
     dias = sorted(d for d, t in por_dia.items() if t["qtd"] >= maior / 2)
-    media_dia = {d: round(por_dia[d]["soma"] / por_dia[d]["qtd"], 1) for d in dias}
+    if fase:
+        dias = [d for d in dias if fase in por_dia[d]["fases"]]
+        media_dia = {d: round(por_dia[d]["fases"][fase][0], 1) for d in dias}
+    else:
+        media_dia = {d: round(por_dia[d]["soma"] / por_dia[d]["qtd"], 1) for d in dias}
 
     def perto_de(alvo):
         anteriores = [d for d in dias if d <= alvo]
@@ -228,22 +243,30 @@ def card_health(hoje):
     ref = dias[-1] if dias else None
     comparar = perto_de(ref - timedelta(days=COMPARAR_COM_DIAS)) if ref else None
     corte = hoje - timedelta(days=DIAS_SERIE_DIARIA)
-    subs = []
-    for fase in health_sql.FASES:
-        atual = por_dia[ref]["fases"].get(fase) if ref else None
-        antes = por_dia[comparar]["fases"].get(fase) if comparar else None
-        meta_fase = health_sql.meta_da_fase(fase, cfg)
-        rotulo = health_sql.ROTULO_FASE[fase] + (f" · meta {meta_fase:g}" if meta_fase is not None else "")
+
+    def da_fase(dia, f):
+        return por_dia[dia]["fases"].get(f, (None, 0))[0] if dia else None
+
+    qtd_ref = 0
+    if ref:
+        qtd_ref = por_dia[ref]["fases"][fase][1] if fase else por_dia[ref]["qtd"]
+    subs = [_sub("Clientes medidos", qtd_ref)] if fase else []
+    for f in () if fase else health_sql.FASES:
+        atual, antes = da_fase(ref, f), da_fase(comparar, f)
+        meta_fase = health_sql.meta_da_fase(f, cfg)
+        rotulo = health_sql.ROTULO_FASE[f] + (f" · meta {meta_fase:g}" if meta_fase is not None else "")
         subs.append(_sub(rotulo, round(atual, 1) if atual is not None else None, "pts",
                          variacao_pct(atual, antes)))
-    meta = cfg["cor_verde_min"]
+    meta = health_sql.meta_da_fase(fase, cfg) if fase else None
+    if meta is None:
+        meta = cfg["cor_verde_min"]
     return _card(
         "health", "Health score médio", valor=media_dia.get(ref), unidade="pts", melhor="maior",
         meta={"valor": meta, "texto": f"≥{meta:g} pts"},
         anterior=media_dia.get(comparar),
         serie=[{"rotulo": rotulo_dia(d), "valor": media_dia[d]} for d in dias if d > corte],
         subs=subs,
-        detalhe=(f"Média dos {por_dia[ref]['qtd']} scores calculados em {rotulo_dia(ref)}" if ref
+        detalhe=(f"Média dos {qtd_ref} scores calculados em {rotulo_dia(ref)}" if ref
                  else "Nenhum score calculado nos últimos 90 dias"),
     )
 
@@ -313,11 +336,16 @@ def _flags_lista(s, ids):
     return itens
 
 
-def card_red_flags(hoje, agora=None):
+def card_red_flags(hoje, agora=None, fase=None):
+    """fase="ongoing": só flags de clientes que hoje estão nessa fase, sem
+    meta (META_RED_FLAGS vale para a base inteira)."""
     agora = agora or datetime.now(timezone.utc)
+    filtros = [filtros_sql.cliente_ativo(Flag.cliente_id)]
+    if fase:
+        filtros.append(Flag.cliente_id.in_(select(Cliente.id).where(Cliente.estagio == fase)))
     with obter_sessao_leitura() as s:
         flags = s.execute(select(Flag.id, Flag.nivel, Flag.encerrada_em)
-                          .where(filtros_sql.cliente_ativo(Flag.cliente_id))).all()
+                          .where(*filtros)).all()
         niveis_agora = {fid: nivel for fid, nivel, _ in flags}
         abertas_agora = {fid: nivel for fid, nivel, enc in flags if enc is None}
         inicio_mes = datetime(hoje.year, hoje.month, 1, tzinfo=contatos_sql.FUSO_BR)
@@ -342,7 +370,7 @@ def card_red_flags(hoje, agora=None):
 
     card = _card(
         "red_flags", "Red flags", valor=atual["red"], unidade="red flags", melhor="menor",
-        meta={"valor": META_RED_FLAGS, "texto": f"<{META_RED_FLAGS}"},
+        meta=None if fase else {"valor": META_RED_FLAGS, "texto": f"<{META_RED_FLAGS}"},
         variacao=_var("red"),
         serie=[{"rotulo": fmt(m), "valor": v} for m, v in pontos],
         subs=[
@@ -468,11 +496,22 @@ CARDS = [
     ("tempo_implantacao", "Tempo de implantação", card_tempo_implantacao),
 ]
 
+# Dashboard de Ongoing (/ongoing/dashboard): mesmas contas, só com a fase Ongoing.
+CARDS_ONGOING = [
+    ("cobertura", "Cobertura de base total", lambda hoje: card_cobertura(hoje, "ongoing")),
+    ("health", "Health score médio", lambda hoje: card_health(hoje, "ongoing")),
+    ("red_flags", "Red flags", lambda hoje: card_red_flags(hoje, fase="ongoing")),
+]
 
-def calcular_indicadores(hoje=None):
+
+def calcular_indicadores_ongoing(hoje=None):
+    return calcular_indicadores(hoje, CARDS_ONGOING)
+
+
+def calcular_indicadores(hoje=None, definicoes=None):
     hoje = hoje or contatos_sql.hoje_local()
     cards = []
-    for chave, titulo, funcao in CARDS:
+    for chave, titulo, funcao in definicoes or CARDS:
         try:
             cards.append(funcao(hoje))
         except Exception:  # noqa: BLE001 — um card quebrado não derruba os outros

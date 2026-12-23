@@ -31,7 +31,7 @@ function Clicavel({ className, rotulo, aoAbrir, children }: {
   );
 }
 
-function Grafico({ card }: { card: CardIndicador }) {
+export function Grafico({ card }: { card: CardIndicador }) {
   const { W, H } = GRAFICO;
   const escala = escalaGrafico(card);
   const serie = card.serie || [];

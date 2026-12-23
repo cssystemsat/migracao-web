@@ -2,14 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaDashboard } from "./TelaDashboard";
 import {
-  caminhoSuave, classeVariacao, contarFlagsCarteira, dataSimples, escalaGrafico, naCarteira, numero, rotuloStatusFlag,
+  caminhoSuave, classeVariacao, dataSimples, escalaGrafico, numero, rotuloStatusFlag,
   type CardIndicador,
 } from "./indicadores";
 import { aplicarTema, irParaFicha } from "../../acoesApp";
 import { listasClientesConhecidas } from "../../casca/listasClientes";
-
-vi.mock("../painel-contatos/PainelContatos", () => ({ PainelContatos: ({ responsavel }: { responsavel: string }) => <section>contatos de {responsavel}</section> }));
-vi.mock("../painel-urs/PainelUrsQueda", () => ({ PainelUrsQueda: () => null }));
 
 const CARD_FLAGS: CardIndicador = {
   chave: "flags", titulo: "Clientes em flag", meta: { valor: 10, texto: "até 10" }, status: "ruim", valor: 1234.5, unidade: "clientes",
@@ -33,7 +30,6 @@ beforeEach(() => {
     const url = String(entrada);
     const json = (o: unknown) => new Response(JSON.stringify(o));
     if (url === "/api/dashboard/indicadores") return json(indicadores);
-    if (url === "/api/dashboard") return json({ ok: true, total_veiculos: 4, por_status: { Aguardando: 1, Migrado: 3 } });
     if (url === "/api/clientes") {
       return json({ ok: true, clientes: [
         { estagio: "ongoing", csm: "Ana", flag: "Red Flag" },
@@ -70,20 +66,10 @@ describe("indicadores", () => {
     expect(e.caminho.endsWith("H292")).toBe(true);
     expect(escalaGrafico({ ...CARD_FLAGS, serie: [{ rotulo: "a", valor: null }] })).toBeNull();
   });
-
-  it("carteira: em implantação conta Implantador e CS; depois só o CS; cancelado fica fora", () => {
-    expect(naCarteira({ estagio: "onboarding", implantador: "Ana", csm: "Caio" }, "Ana")).toBe(true);
-    expect(naCarteira({ estagio: "onboarding", implantado: true, implantador: "Ana", csm: "Caio" }, "Ana")).toBe(false);
-    expect(naCarteira({ estagio: "ongoing", implantador: "Ana", csm: "Caio" }, "Ana")).toBe(false);
-    expect(contarFlagsCarteira([
-      { estagio: "ongoing", csm: "Ana", flag: "Red Flag" },
-      { estagio: "ongoing", csm: "Ana", flag: "Red Flag", churn: true },
-    ], "Ana")).toEqual({ "Yellow Flag": 0, "Red Flag": 1, "Black Flag": 0 });
-  });
 });
 
 describe("TelaDashboard", () => {
-  it("mostra os indicadores, os cards de baixo e a coluna lateral", async () => {
+  it("mostra só os indicadores e atualiza a lista da busca global", async () => {
     render(<TelaDashboard />);
     const card = (await screen.findByRole("heading", { name: /Clientes em flag/ })).closest("article")!;
     expect(within(card).getByText("(meta: até 10)")).toBeTruthy();
@@ -93,12 +79,8 @@ describe("TelaDashboard", () => {
     expect(within(card).getByText("01/12 – agora")).toBeTruthy();
     expect(screen.getByText("Sem dados do NPS.")).toBeTruthy();
     expect(screen.getByText("Sem histórico ainda")).toBeTruthy();
-    expect(await screen.findByText("Red Flag: 1")).toBeTruthy();
-    expect(screen.getByText("Yellow Flag: 1")).toBeTruthy();
-    expect(screen.queryByText(/Black Flag/)).toBeNull();
-    expect(screen.getByText("3 (75.0%)")).toBeTruthy();
-    expect(listasClientesConhecidas()[0]).toEqual(expect.arrayContaining([expect.objectContaining({ csm: "Caio" })]));
-    expect(screen.getByText("contatos de Ana")).toBeTruthy();
+    for (const saiu of [/Flags de atenção/, /Veículos por status/, /sem contato/, /queda de URs/]) expect(screen.queryByText(saiu)).toBeNull();
+    await waitFor(() => expect(listasClientesConhecidas()[0]).toEqual(expect.arrayContaining([expect.objectContaining({ csm: "Caio" })])));
   });
 
   it("o número abre a lista; a linha abre a Ficha", async () => {

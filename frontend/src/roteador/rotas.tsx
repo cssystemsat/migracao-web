@@ -33,6 +33,7 @@ const TelaNps = lazy(() => Promise.all([import("../telas/nps/TelaNps"), import("
   })));
 const TelaFlags = lazy(() => import("../telas/flags/TelaFlags").then((m) => ({ default: m.TelaFlags })));
 const TelaProjetosCrm = lazy(() => import("../telas/projetos-crm/TelaProjetosCrm").then((m) => ({ default: m.TelaProjetosCrm })));
+const TelaDashboardOngoing = lazy(() => import("../telas/dashboard-ongoing/TelaDashboardOngoing").then((m) => ({ default: m.TelaDashboardOngoing })));
 const TelaClientesFase = lazy(() => import("../telas/clientes-fase/TelaClientesFase").then((m) => ({ default: m.TelaClientesFase })));
 const TelaAppPersonalizado = lazy(() => import("../telas/app-personalizado/TelaAppPersonalizado").then((m) => ({ default: m.TelaAppPersonalizado })));
 const RotaFicha = lazy(() => import("../telas/ficha/tela/RotaFicha").then((m) => ({ default: m.RotaFicha })));
@@ -115,20 +116,6 @@ function RotaConfiguracoes() {
   );
 }
 
-function DashboardOngoing() {
-  return (
-    <Painel id="tela-dashboard-ongoing">
-      <div className="ongoing-em-construcao">
-        <div className="ficha-historico-vazio">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
-          <p className="ficha-historico-vazio-titulo">Dashboard de Ongoing em construção</p>
-          <p className="ficha-historico-vazio-texto">Os indicadores do time de Ongoing vão aparecer aqui.</p>
-        </div>
-      </div>
-    </Painel>
-  );
-}
-
 function RotaMinhaConta() {
   return <TelaMinhaConta loginInicial={document.body.dataset.usuarioLogin || ""} />;
 }
@@ -162,7 +149,7 @@ export const ROTAS: RouteObject[] = [{
       <Painel id="tela-projetos-crm" classe="churn-panel" raiz="projetos-crm-raiz"><TelaProjetosCrm /></Painel>),
     ...tela("/ongoing", "clientes-ongoing",
       <Painel id="tela-clientes-ongoing" raiz="clientes-ongoing-raiz"><TelaClientesFase fase="ongoing" /></Painel>),
-    ...tela("/ongoing/dashboard", "dashboard-ongoing", <DashboardOngoing />),
+    ...tela("/ongoing/dashboard", "dashboard-ongoing", <Painel id="tela-dashboard-ongoing"><TelaDashboardOngoing /></Painel>),
     ...tela("/app-personalizado", "app-personalizado",
       <Painel id="tela-app-personalizado" raiz="app-personalizado-raiz"><TelaAppPersonalizado /></Painel>),
     // Ferramentas e Ficha cuidam sozinhas de cada navegação (sem remontar).

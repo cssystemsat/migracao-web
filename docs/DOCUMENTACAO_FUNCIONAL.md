@@ -13,9 +13,9 @@
   nasce em Implantação. Cada fase seguinte tem seu grupo no menu lateral
   (Onboarding, Ongoing) com, por enquanto, só a lista dos clientes naquela
   fase (mesmo formato da CRM → Clientes; clicar abre a Ficha). O grupo
-  Ongoing já tem também "Dashboard de Ongoing" (`/ongoing/dashboard`), por
-  enquanto só com a página vazia ("em construção"). O conteúdo dele, e o
-  controle próprio do Onboarding, ainda não estão implementados (a usuária
+  Ongoing já tem também "Dashboard de Ongoing" (`/ongoing/dashboard`, ver a
+  seção própria). O controle próprio do Onboarding ainda não está
+  implementado (a usuária
   tirou o "Controle de Ongoing" em 2026-11-30). Mesma situação no grupo CRM,
   que ganhou "Flags" (`/crm/flags`), e no
   grupo Migração, que ganhou "Dashboard de Migração"
@@ -306,8 +306,9 @@ os outros. Só lê o que já existe — nada novo é gravado.
 - Metas de red flags, migração e implantação ainda são fixas no código
   (`META_*` em `indicadores_dashboard.py`); as outras vêm das Configurações.
 - Cliente cancelado (churn) não entra em cobertura nem em flags.
-- Embaixo continuam "Flags de atenção · sua carteira", "Veículos por status"
-  e a coluna lateral.
+- A tela tem só os seis cards. Em 2026-12-23 saíram "Flags de atenção · sua
+  carteira", "Veículos por status (Migração)", "Seus clientes sem contato" e
+  "Seus clientes com queda de URs".
 - O gráfico fica sempre dentro do quadro, em qualquer zoom do navegador (a
   altura é travada pela grade; o que passar da borda é cortado, e a dica do
   ponto não sai do quadro).
@@ -317,6 +318,24 @@ os outros. Só lê o que já existe — nada novo é gravado.
   "Sair do Modo TV" (aparece ao mexer o mouse; parado, o cursor some) voltam.
 - **Modo noturno** (botão ao lado do Modo TV e na barra do Modo TV): alterna
   o tema claro/escuro do app inteiro, o mesmo da barra do topo.
+
+## Dashboard de Ongoing (`/ongoing/dashboard`)
+
+Desde 2026-12-23, três indicadores com as mesmas contas do Dashboard inicial, só
+com clientes ativos em Ongoing (cache de 5 min). Visual minimalista: bloco cinza
+com rótulo, número e uma linha de apoio. Só o Health tem gráfico (evolução de 90
+dias com a meta tracejada), dentro do próprio card:
+
+- **Cobertura de base total:** % dos clientes ativos em Ongoing (de todos os
+  CS) com contato "falei" no mês até hoje. Meta = cobertura mensal das
+  Configurações de contatos. Apoio: "X de Y clientes" e a meta.
+- **Health score médio:** média dos scores do dia mais recente completo dos
+  clientes que estavam em Ongoing nesse dia. Meta = a da fase Ongoing nas
+  Configurações do Health; sem ela, o verde (80). Apoio: clientes
+  medidos e a meta.
+- **Red flags:** red flags abertas agora, com Yellow e Black embaixo. Clicar
+  em qualquer um dos três números abre a lista de clientes. Sem meta: a de < 10 vale
+  para a base inteira.
 
 ## CRM
 
@@ -361,7 +380,8 @@ contrário de Implantação/Migração, que olham só o processo específico).
   tabela passou a mostrar a contagem ("N de M clientes"), como as outras
   tabelas padrão. O "+ Adicionar cliente" não aparece para o perfil
   Visualização (que não pode salvar o cliente). O modo "Transferir
-  responsável" continua só para admin.
+  responsável" (botão ⇄, que mostra os checkboxes) continua só para admin e,
+  desde 23/12/2026, é igual em Ongoing → Clientes em Ongoing.
 - **Churn** (`/crm/churn`): lê só do banco (tabela `cliente_churn`, sem
   cache) desde 06/12/2026. Até essa data juntava também a aba "CHURNS" da
   planilha de CS; a aba foi importada uma vez para o banco, cada linha como
@@ -2242,46 +2262,8 @@ gravava a data do último contato na planilha (colunas K/L).
   uma semana fechada, carteira/contatados/% em dia vêm da foto; a % do mês é
   recalculada até o domingo daquela semana, com a carteira de hoje. Base para
   o ranking futuro.
-- **Dashboard, painel "Seus clientes sem contato"** (2026-12-08): fica na
-  coluna lateral do Dashboard inicial (420px, à direita; os KPIs continuam
-  em largura total acima; abaixo de 1200px a coluna desce para baixo do
-  conteúdo). A coluna é genérica, pensada para outros painéis (Minhas
-  tarefas, Minhas flags); é sticky só quando cabe na janela. O painel:
-  - cabeçalho com "X hoje" (contatos feitos hoje na carteira) e botão de
-    recolher (estado salvo no navegador); recolhido mostra "Em dia N% · X
-    hoje";
-  - duas métricas empilhadas com barra e marcador da meta: "Em dia hoje"
-    (meta 90%, "faltam N clientes") e "Cobertura da semana" (meta 25%,
-    "ritmo esperado hoje" = meta × dias úteis passados / 5). Cor: verde se
-    atingiu/no ritmo, amarelo se abaixo, vermelho só abaixo de 50% do alvo;
-  - até 5 clientes da fila, nesta ordem: Nunca → Atrasados (dias > prazo)
-    → Vencendo em até 3 dias; cada linha com nome (abre a Ficha), dias
-    ("Nunca", "151 dias", "8 / 10 dias"), chip da fase, "Quem · nota" do
-    último contato e o botão de contato compacto (✓ verde, linha
-    esmaecida, contador sobe na hora; ao recarregar a linha sai da fila);
-  - "Tudo em dia" + próximo vencimento quando a fila está vazia;
-  - "Ver fila completa (Y)" abre Contatos filtrada no usuário, status
-    "Precisam de contato" (a página pode mostrar alguns amarelos a mais que
-    ainda não estão a 3 dias do prazo).
-  Não aparece para quem não tem carteira (login sem nome de responsável).
-  API: `GET /api/contatos/painel?responsavel=&ordem=`. Implementado em
-  React (ilha `frontend/src/telas/painel-contatos/`).
-- **Dashboard, card "Flags de atenção · sua carteira"** (2026-12-08): conta
-  só as flags dos clientes ativos da carteira do usuário logado (mesma regra
-  de carteira dos contatos: em implantação, Implantador e CS; nas outras
-  fases, só o CS). Login sem nome de responsável não vê o card.
-- **Dashboard, painel "Seus clientes com queda de URs"** (2026-12-08):
-  segundo painel da coluna lateral. Os 5 clientes ativos da carteira do
-  usuário logado com maior queda nas URs atualizadas (últimos 30 dias; mesma
-  medição do card de URs da Ficha e do fator queda_urs da urgência), da
-  maior queda (%) para a menor. Linha: nome (abre a Ficha), % (vermelho a
-  partir de −20%, amarelo abaixo disso), fase e "120 → 81 URs atualizadas".
-  Cabeçalho "N em queda"; rodapé com a janela, "mostrando X de N" e quantos
-  clientes da carteira não têm medição. Só entra quem caiu (variação < 0).
-  Recolhível como o outro painel. API: `GET /api/contatos/urs-queda?responsavel=`.
-- **Ordenação Urgência | Tempo** (2026-12-08): controle segmentado no
-  painel do Dashboard e na página Contatos; padrão Urgência; a escolha fica
-  no navegador (vale para os dois). Tempo = Nunca → dias/prazo, decrescente.
+- **Ordenação Urgência | Tempo** (2026-12-08): controle segmentado na
+  página Contatos; padrão Urgência; a escolha fica no navegador. Tempo = Nunca → dias/prazo, decrescente.
     Na página, desde 11/12/2026 o switch convive com a ordenação por coluna
     (ver "Página CRM → Contatos").
   - **Nota de urgência (0–100)**, calculada no backend

@@ -29,6 +29,8 @@ export type CardIndicador = {
   forma?: string; // "degraus": contagem que só muda em evento
   subs?: SubIndicador[];
   detalhe?: string;
+  contatados?: number; // cobertura: clientes com contato no mês
+  total?: number; // cobertura: clientes ativos
 };
 
 const NUM = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
@@ -114,47 +116,4 @@ export function rotuloStatusFlag(status?: string | null) {
 export function dataSimples(iso?: string | null) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
   return m ? `${m[3]}/${m[2]}/${m[1]}` : iso || "";
-}
-
-// --- Cards de baixo ----------------------------------------------------------
-
-export const STATUS_VEICULO_ORDEM = ["Aguardando", "Enviado", "Migrado", "Enviar", "Cancelado"];
-export const STATUS_VEICULO_COR: Record<string, string> = {
-  Aguardando: "var(--azul)",
-  Enviado: "var(--amarelo)",
-  Migrado: "var(--verde)",
-  Enviar: "var(--vermelho)",
-  Cancelado: "var(--cinza-500)",
-};
-
-export type ClienteDashboard = {
-  estagio?: string | null; tem_implantacao?: boolean; implantado?: boolean;
-  implantador?: string | null; csm?: string | null; flag?: string | null; em_churn?: boolean; churn?: boolean;
-};
-
-const emImplantacao = (c: ClienteDashboard) => c.tem_implantacao !== false && !c.implantado;
-const cancelado = (c: ClienteDashboard) => !!(c.em_churn || c.churn);
-
-// Carteira = mesma regra de contatos_sql.responsaveis_do_cliente: em
-// implantação, Implantador e CS; nas outras fases, só o CS (por nome).
-export function naCarteira(c: ClienteDashboard, nome: string) {
-  const implantacao = c.estagio !== "ongoing" && emImplantacao(c);
-  const candidatos = implantacao ? [c.implantador, c.csm] : [c.csm];
-  return candidatos.some((n) => (n || "").trim() === nome);
-}
-
-export const FLAGS_RESUMO = [
-  { flag: "Black Flag", classe: "tag-flag-black" },
-  { flag: "Red Flag", classe: "tag-flag-red" },
-  { flag: "Yellow Flag", classe: "tag-flag-yellow" },
-];
-
-// Flags dos clientes ativos da carteira de `nome`.
-export function contarFlagsCarteira(clientes: ClienteDashboard[], nome: string) {
-  const contagem: Record<string, number> = { "Yellow Flag": 0, "Red Flag": 0, "Black Flag": 0 };
-  clientes.forEach((c) => {
-    if (cancelado(c) || !naCarteira(c, nome)) return;
-    if (c.flag && contagem[c.flag] !== undefined) contagem[c.flag] += 1;
-  });
-  return contagem;
 }

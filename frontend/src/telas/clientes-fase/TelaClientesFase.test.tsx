@@ -59,7 +59,7 @@ describe("TelaClientesFase", () => {
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
   });
 
-  it("linha abre a Ficha; Adicionar abre o modal na fase; admin seleciona para transferir", async () => {
+  it("linha abre a Ficha; Adicionar abre o modal na fase; admin liga o modo ⇄ e seleciona para transferir", async () => {
     const ficha = vi.fn();
     const novo = vi.mocked(abrirModalNovoCliente);
     novo.mockClear();
@@ -72,9 +72,15 @@ describe("TelaClientesFase", () => {
     expect(ficha).toHaveBeenCalledWith("9");
     fireEvent.click(screen.getByRole("button", { name: "Adicionar cliente" }));
     expect(novo).toHaveBeenCalledWith("ongoing");
+    expect(screen.queryByRole("checkbox")).toBeNull(); // só com o modo ligado
+    const modo = screen.getByRole("button", { name: "Transferir responsável" });
+    fireEvent.click(modo);
     fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar Beta/ }));
     fireEvent.click(screen.getByRole("button", { name: "Transferir responsável (1)" }));
     expect(transferir).toHaveBeenCalledWith(expect.objectContaining({ tipo: "csm", clienteIds: [1] }));
+    fireEvent.click(modo); // desligar esconde os checkboxes e limpa a seleção
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Transferir responsável \(/ })).toBeNull();
   });
 
   it("Visualização: sem Adicionar nem seleção", async () => {
@@ -83,5 +89,6 @@ describe("TelaClientesFase", () => {
     await screen.findByText("Acme");
     expect(screen.queryByRole("button", { name: "Adicionar cliente" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Transferir responsável" })).toBeNull();
   });
 });

@@ -175,6 +175,60 @@ class IndicadoresBancoTest(unittest.TestCase):
         self.assertEqual(subs, {"Implantação": 60.0, "Onboarding": 70.0, "Ongoing": 85.0})
         self.assertEqual(card["status"], "fora")  # meta = verde (80)
 
+    def test_ongoing_cobertura_so_da_fase(self):
+        a, b, c, _, churn = self.ids
+        with self.SessionLocal() as s:
+            for cid in (a, b, churn):
+                s.get(Cliente, cid).estagio = "ongoing"
+            s.commit()
+        self._add(
+            ContatoAtivo(cliente_id=a, data=date(2026, 12, 2)),
+            ContatoAtivo(cliente_id=b, data=date(2026, 12, 3), resultado="sem_resposta"),
+            ContatoAtivo(cliente_id=c, data=date(2026, 12, 2)),  # outra fase
+            ContatoAtivo(cliente_id=churn, data=date(2026, 12, 2)),  # cancelado
+        )
+        card = ind.card_cobertura(HOJE, "ongoing")
+        self.assertEqual(card["valor"], 50.0)  # 1 de 2 ativos em Ongoing
+        self.assertEqual((card["contatados"], card["total"]), (1, 2))
+        self.assertIn("2 clientes ativos em Ongoing", card["detalhe"])
+
+    def test_ongoing_health_so_da_fase_e_meta_da_fase(self):
+        a, b, c, d, _ = self.ids
+        self.assertIsNone(ind.card_health(HOJE, "ongoing")["valor"])  # sem registro nenhum
+        self._add(*[ClienteHealthRegistro(cliente_id=cid, data=date(2026, 12, 15), score=score, fase=fase, fatores=[])
+                    for cid, score, fase in [(a, 90, "ongoing"), (b, 10, "onboarding"), (c, 80, "ongoing"), (d, 10, "implantacao")]])
+        self._add(ClienteHealthRegistro(cliente_id=a, data=HOJE, score=100, fase="ongoing", fatores=[]))  # dia incompleto
+        card = ind.card_health(HOJE, "ongoing")
+        self.assertEqual((card["valor"], card["meta"]["valor"], card["status"]), (85.0, 80, "ok"))
+        self.assertEqual([(s["rotulo"], s["valor"]) for s in card["subs"]], [("Clientes medidos", 2)])
+        cfg = {**ind.health_sql.ler_config(), "meta_ongoing": 88}
+        with patch.object(ind.health_sql, "ler_config", return_value=cfg):
+            card = ind.card_health(HOJE, "ongoing")
+        self.assertEqual((card["meta"]["valor"], card["status"]), (88, "fora"))
+
+    def test_ongoing_red_flags_so_da_fase_e_sem_meta(self):
+        a, b, c, _, churn = self.ids
+        with self.SessionLocal() as s:
+            for cid in (a, c, churn):
+                s.get(Cliente, cid).estagio = "ongoing"
+            s.commit()
+        antes = datetime(2026, 11, 1, 12, tzinfo=timezone.utc)
+        self._add(*[Flag(cliente_id=cid, nivel=nivel, problema="x", aberta_em=antes)
+                    for cid, nivel in [(a, "red"), (b, "red"), (churn, "red"), (c, "black")]])
+        card = ind.card_red_flags(HOJE, fase="ongoing")
+        self.assertEqual((card["valor"], card["meta"], card["status"]), (1, None, None))
+        self.assertEqual([i["cliente"] for i in card["listas"]["red"]], ["C0"])
+        self.assertEqual([s["valor"] for s in card["subs"]], [0, 1])  # yellow, black
+
+    def test_rota_ongoing_devolve_os_cards(self):
+        client = app.app.test_client()
+        with client.session_transaction() as s:
+            s.update(app_ok=True, app_usuario_id="u1", app_usuario_nome="Ana", app_usuario_perfil="adm",
+                     app_usuario_admin=True)
+        data = client.get("/api/dashboard-ongoing").get_json()
+        self.assertEqual([c["chave"] for c in data["cards"]], ["cobertura", "health", "red_flags"])
+        self.assertFalse(any("erro" in c for c in data["cards"]))
+
     def test_tempo_migracao_e_veiculos(self):
         a = self.ids[0]
         m = Migracao(cliente_id=a, status="concluida", data_inicio="2026-09-01", data_fim="2026-11-30")

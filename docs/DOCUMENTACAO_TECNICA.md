@@ -2309,31 +2309,33 @@ de variável (hover, selos).
   nova).
   - `indicadores.ts`: tipos dos cards de `/api/dashboard/indicadores`,
     número/variação, curva suave, escala do gráfico (degraus para contagem
-    por evento), carteira do usuário (mesma regra de
-    `contatos_sql.responsaveis_do_cliente`) e contagem de flags.
+    por evento).
   - `CardIndicador.tsx`: número, meta, variação, gráfico de evolução com a
     meta tracejada e dica ao passar o mouse, mini-indicadores. Número e
     mini-indicadores com `lista` abrem `ModalListaKpi` (dados de
     `card.listas`, sem nova consulta); a linha abre a Ficha.
   - `TelaDashboard.tsx`: Modo TV (classe `body.modo-tv`, tela cheia do
     navegador, Esc/voltar/sair da tela cheia saem, atualiza a cada 5 min),
-    botão de modo noturno (usa `window.aplicarTema` do `navegacao.js`),
-    cards "Flags de atenção · sua carteira" e "Veículos por status"
-    (`/api/dashboard` + `/api/clientes`, que também alimenta a busca global
-    por `window.guardarBuscaGlobalClientes`) e a coluna lateral com
-    `PainelContatos` e `PainelUrsQueda` (sticky quando cabe; a tela registra
-    `window.atualizarStickyLateral`).
+    botão de modo noturno (usa `window.aplicarTema` do `navegacao.js`) e
+    a carga de `/api/clientes`, que atualiza a lista da busca global
+    (`guardarBuscaGlobalClientes`).
   - CSS do Modo TV em `dashboard.css`: `#dashboard-raiz` vira a coluna da
     camada e só ficam `.kpi-grid` e `.kpi-tv-barra`; a lista abre por cima
     (`.overlay-kpi-lista`).
+- **Dashboard de Ongoing (2026-12-23):** `src/telas/dashboard-ongoing/`, reusa
+  `Grafico` (de `CardIndicador.tsx`) e `ModalListaKpi`; CSS `.ongoing-*` em
+  `dashboard.css`. `GET /api/dashboard-ongoing`
+  (`indicadores_dashboard.CARDS_ONGOING`: `card_cobertura`, `card_health` e
+  `card_red_flags` com `fase="ongoing"`).
 - **Clientes em Ongoing (2026-12-21):** `src/telas/clientes-fase/`,
   `TelaClientesFase` com a fase por parâmetro (hoje só `ongoing`).
   - Container `#clientes-ongoing-raiz` (`templates/telas/clientes-fase.html`,
     ainda dentro do `{% for %}`); roteador
     `montarIlhaReact("ClientesOngoing", …)`.
   - Mesmo formato da CRM → Clientes: busca, CS e Comercial, `<Tabela>`
-    (ordem padrão Cliente A→Z) e, só para admin, a seleção para
-    transferir responsável (`abrirTransferirCarteira`).
+    (ordem padrão Cliente A→Z) e, só para admin, o modo de
+    transferir responsável (`BotaoModoTransferir`, o mesmo da CRM →
+    Clientes, e `abrirTransferirCarteira`).
   - Pontes: `window.recarregarClientesFase()`, que o
     `recarregarListaClientesTelaAtual` do JS antigo chama depois de salvar
     o modal de cliente, e `window.guardarClientesFaseCache(lista)`, que

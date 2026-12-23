@@ -34,6 +34,25 @@ componentes nos dois modos).
   alturas e cores repetidas por tela que o componente já define.
 - Botão flutuante de celular (48px) não foi criado: nenhuma tela usa.
 
+## Dashboard inicial só com os indicadores (2026-12-23)
+
+Pedido de Duda: saem do Dashboard inicial "Seus clientes com queda de
+URs", "Seus clientes sem contato", "Flags de atenção · sua carteira" e
+"Veículos por status (Migração)". Ficam os seis cards, o Modo TV e o modo
+noturno.
+
+- A tela ainda carrega `/api/clientes`, só para atualizar a lista da busca
+  global.
+- **A apagar depois:** ficaram sem uso os componentes `PainelContatos` e
+  `PainelUrsQueda` e as rotas `/api/contatos/painel`,
+  `/api/contatos/urs-queda` e `/api/dashboard`.
+
+## Dashboard de Ongoing minimalista (2026-12-23)
+
+Pedido de Duda: os cards grandes (gráfico, mini-indicadores e faixa de cor) são
+estilo de Modo TV. No Dashboard de Ongoing, blocos simples com número e uma
+linha de apoio; Cobertura e Red flags sem gráfico.
+
 ## Ficha do cliente em React, uma aba por vez (2026-12-21)
 
 Item 7 do plano. Etapa 1: cabeçalho + Histórico, junto com o painel
@@ -2065,7 +2084,8 @@ conversa). Fase 1 = dados + serviço, sem mudança visual.
   `transferencia_sql.py`. Em CRM → Clientes os checkboxes ficam escondidos
   até o admin ligar o botão ⇄ "Transferir responsável" (à esquerda de
   "+ Adicionar cliente"); desligar limpa a seleção. Nas listas por fase
-  continuam sempre visíveis.
+  ficavam sempre visíveis; desde 2026-12-23 (pedido de Duda) Clientes em
+  Ongoing usa o mesmo botão ⇄.
 - **Histórico de trocas de responsável:** função única
   `auditoria.registrar_trocas_responsavel` — uma linha "CSM/Implantador/
   Comercial: X → Y" por troca, com autor, data/hora, origem (Edição do
@@ -2692,6 +2712,9 @@ depois: ver cadastro 272". Depois do import, `CHURN_LER_PLANILHA = False`.
     só a contagem. O corte aparece como "a confirmar" no plano e na tela,
     porque a usuária ainda não sabe desde quando a planilha tem todos os
     cancelamentos.
+  - **Confirmado em 2026-12-23:** o corte fica em janeiro de 2025
+    (`CHURN_TAXA_CORTE_CONFIRMADO = True`); a tela deixa de mostrar
+    "(a confirmar)".
 
 ## Ambientes separados: .env local e .env.producao (2026-12-06)
 
@@ -2712,9 +2735,6 @@ padrão, e a produção vai para `.env.producao`, usado só de propósito.
   por um fake.
 - **`copiar_producao_para_sqlite`** lê a URL do `.env.producao`.
 - Os dois arquivos estão no `.gitignore` (`.env` e `.env.*`). O passo a
-  - **Confirmado em 2026-12-23:** o corte fica em janeiro de 2025
-    (`CHURN_TAXA_CORTE_CONFIRMADO = True`); a tela deixa de mostrar
-    "(a confirmar)".
   passo está no `CONTRIBUTING.md`, seção 8.
 - **Complemento, no mesmo dia:**
   - O `alembic` e os scripts de `scripts/` mostram o banco antes de
