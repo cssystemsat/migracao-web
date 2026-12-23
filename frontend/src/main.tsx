@@ -25,6 +25,7 @@ import type { PropsMigracao } from "./telas/ficha/migracao/AbaMigracao";
 import type { PropsProjetos } from "./telas/ficha/projetos/AbaProjetos";
 import type { PropsFinanceiro } from "./telas/ficha/financeiro/AbaFinanceiro";
 import type { PropsInformacoes } from "./telas/ficha/informacoes/AbaInformacoes";
+import type { PropsChurn } from "./telas/ficha/churn/AbaChurn";
 import type { ClienteAcontecimento, OpcoesAcontecimento } from "./telas/ficha/ModalAcontecimento";
 import type { Evento } from "./telas/ficha/historicoDados";
 
@@ -85,6 +86,7 @@ declare global {
     montarProjetosFicha?: (container: Element, props: PropsProjetos) => Promise<void>;
     montarFinanceiroFicha?: (container: Element, props: PropsFinanceiro) => Promise<void>;
     montarInformacoesFicha?: (container: Element, props: PropsInformacoes) => Promise<void>;
+    montarChurnFicha?: (container: Element, props: PropsChurn) => Promise<void>;
     abrirModalAcontecimento?: (cliente: ClienteAcontecimento, evento?: Evento | null, opcoes?: OpcoesAcontecimento) => Promise<void>;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
@@ -350,6 +352,10 @@ window.montarFinanceiroFicha = async (container, props) => {
 window.montarInformacoesFicha = async (container, props) => {
   const { montarInformacoesFicha } = await import("./telas/ficha/Ficha.montar");
   montarInformacoesFicha(container, props);
+};
+window.montarChurnFicha = async (container, props) => {
+  const { montarChurnFicha } = await import("./telas/ficha/Ficha.montar");
+  montarChurnFicha(container, props);
 };
 // Modal "Novo acontecimento" (Ficha e Linha do tempo da Implantação, pela
 // função abrirModalFichaChatEvento do ficha.js).

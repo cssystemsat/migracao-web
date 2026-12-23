@@ -528,7 +528,7 @@ contrário de Implantação/Migração, que olham só o processo específico).
   (Implantação se ainda está implantando, senão Onboarding/Ongoing) e não se
   edita. Ao salvar, a Ficha recarrega na aba Churn. Se o modal for chamado
   pra um cliente que já tem churn, vai direto pra aba Churn.
-- **Aba Churn (2026-12-07, `static/js/ficha-churn.js`):** só pra cliente
+- **Aba Churn (2026-12-07; React desde 2026-12-22, `frontend/src/telas/ficha/churn/`):** só pra cliente
   cancelado, em primeiro lugar (antes de Visão geral), URL
   `/cliente/<id>/churn`. Cliente cancelado abre a Ficha nela quando nenhuma
   aba é pedida (vindo de uma lista ou `/cliente/<id>` sem segmento); uma aba

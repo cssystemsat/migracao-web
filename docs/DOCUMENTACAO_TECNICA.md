@@ -850,9 +850,16 @@ aplicação.
     antigos (`fichaRegistrosMudaram`, `invalidarCacheFichaTimeline`,
     `abrirModalFichaChatEvento`, `fecharPainelNotas`), que repassam ao
     React. `ficha-historico.js` e `ficha-historico-dados.js` foram apagados.
-  - `static/js/ficha-churn.js` — aba Churn da Ficha (2026-12-07): resumo,
-    motivo, visão por área, edição inline com rascunho
-    (`fichaChurnEdicao`) e desfazer. CSS em `static/css/ficha-churn.css`.
+  - A aba Churn da Ficha é React desde 22/12/2026
+    (`frontend/src/telas/ficha/churn/`: `AbaChurn.tsx` desenha;
+    `rascunhoChurn.ts` guarda o rascunho da edição fora do componente,
+    salva pelo `PUT /api/clientes/<id>/churn` e expõe
+    `window.churnFicha.podeSair()`). O `ficha.js` monta com
+    `montarChurnFichaReact` e passa as ações que mexem na Ficha toda
+    (recarregar, `desfazerChurn` do `crm.js`, abrir a flag de origem). A
+    lista de motivos vem do `GET /api/clientes/<id>/churn` (o `<select>` do
+    modal antigo, de onde o JS lia, não existia mais). CSS continua em
+    `static/css/ficha-churn.css`. `static/js/ficha-churn.js` foi apagado.
   - `static/js/ficha-abas.js` — e-mail de boas-vindas e o estado que
     sobrou das abas Projetos (visão, projeto aberto, `requisicaoProjeto`,
     recarregar depois de uma escrita) e Migração (sub-aba aberta, iniciar
@@ -869,7 +876,7 @@ aplicação.
     `js/navegacao.js`, arquivos de tela (`js/crm.js`, `js/dashboard.js`,
     `js/implantacao.js`, `js/migracao.js`,
     `js/usuarios.js`, `js/ferramentas.js`, `js/ficha.js`,
-    `js/ficha-churn.js`, `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
+    `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
     do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
   - **Regra da ordem:** código que roda ao carregar o arquivo (listener

@@ -96,6 +96,15 @@ geral desse caso também usa aquele código. Mudança pequena: **voltar a
 fase de vida para a original, durante a edição, devolve a lista normal de
 CS** (antes o campo ficava em "Deixar pendente" até salvar ou cancelar).
 
+Aba Churn (2026-12-22, fora da lista original do item 7). O React desenha,
+guarda o rascunho e salva pelo mesmo `PUT /api/clientes/<id>/churn`;
+recarregar a Ficha, desfazer o cancelamento (`desfazerChurn`, `crm.js`) e
+abrir a flag de origem continuam no JS antigo. Textos, confirmações e
+classes CSS são os mesmos. Correção: **o "Editar" voltou a funcionar.** O
+JS lia a lista de motivos do `<select>` do modal antigo de registro, que
+sumiu quando o modal foi para o React (16/12), e a edição dava erro. A
+lista agora vem do `GET /api/clientes/<id>/churn`, a mesma do modal React.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

@@ -8,7 +8,7 @@ import { hojeIso } from "./dados";
 // Registro de churn (cancelamento) do cliente em React (2026-12-16). Modal
 // curto, SÓ pra registrar um cancelamento novo: aberto pelo "⋯" da Ficha e
 // pela flag encerrada como "Virou churn". Ver/editar/desfazer um churn
-// existente é na aba Churn da Ficha (static/js/ficha-churn.js). A fase
+// existente é na aba Churn da Ficha (frontend/src/telas/ficha/churn/). A fase
 // ("tipo") é do servidor: mostrada, nunca enviada.
 //
 // window.abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo }) —

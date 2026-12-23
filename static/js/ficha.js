@@ -1386,6 +1386,27 @@ function propsInformacoesReact() {
   };
 }
 
+// --- Aba Churn em React (frontend/src/telas/ficha/churn/) ---
+// O React desenha, edita e salva (PUT /api/clientes/<id>/churn); recarregar
+// a Ficha, desfazer e abrir a flag de origem continuam aqui e no crm.js.
+function montarChurnFichaReact(container, implantacao) {
+  const props = {
+    implantacao: implantacao || null,
+    acoes: {
+      salvo: () => fichaRecarregarAposChurn("churn"),
+      desfazer: () => desfazerChurn(implantacao.id, implantacao.cliente, () => fichaRecarregarAposChurn("geral")),
+      verFlag: (flagId) => window.abrirOcorrenciaFlag(flagId, { aoMudar: () => fichaRecarregarAposChurn("churn") }),
+    },
+  };
+  quandoIlhasReactProntas(() => window.montarChurnFicha(container, props));
+}
+
+// Mesmo nome de antes (podeSairDaAbaFicha). Sem o módulo carregado não há
+// rascunho a perder.
+function confirmarDescartarFichaChurn() {
+  return window.churnFicha ? window.churnFicha.podeSair() : true;
+}
+
 function montarInformacoesFichaReact(container) {
   const props = propsInformacoesReact();
   quandoIlhasReactProntas(() => window.montarInformacoesFicha(container, props));
@@ -1889,7 +1910,12 @@ function mostrarFichaAba(aba, opcoes = {}) {
   if (!fichaClienteAtual) return;
   const { idcentral, implantacao, migracao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
   // Visão geral e Informações usam a mesma função (eram sub-abas dela).
-  if (aba === "churn") corpo.appendChild(construirFichaChurn(implantacao));
+  if (aba === "churn") {
+    const raiz = document.createElement("div");
+    raiz.id = "ficha-churn-raiz";
+    corpo.appendChild(raiz);
+    montarChurnFichaReact(raiz, implantacao);
+  }
   if (aba === "geral" || aba === "informacoes") corpo.appendChild(construirFichaVisaoGeral(idcentral, implantacao, migracao, credencial_configurada, credencial_login, aba, documentos, migracoes));
   if (aba === "implantacao") {
     const raiz = document.createElement("div");
