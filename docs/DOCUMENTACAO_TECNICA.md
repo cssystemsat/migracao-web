@@ -789,7 +789,12 @@ aplicação.
     inicial. Os dashboards de Implantação e Onboarding são React desde
     21/12/2026 (ver "Telas React"). O Dashboard CRM é React.
   - `static/js/implantacao.js` — o que a Ficha e outras telas ainda usam:
-    modal do cliente (cadastro, UF/município), regras dos marcos
+    a ponte do modal do cliente (`abrirModalImplantacaoCliente` monta os
+    props do modal React, `frontend/src/telas/cadastro-cliente/`, desde
+    22/12/2026), estados/municípios (`carregarEstadosBrasil`,
+    `municipiosDoEstado`), "implantado" (`salvarImplantadoCliente`), listas
+    de usuários (`buscarUsuariosOpcoes`, `popularSelectUsuariosPorArea`,
+    ainda usado pelo `migracao.js`), regras dos marcos
     (`IMPLANTACAO_MARCOS*`, `nomeCompletoMarco`, `marcoAtrasado`; o
     checklist da aba Onboarding da Ficha é React desde 21/12/2026), regras de atraso/parado usadas pela
     Ficha (`clienteAtrasadoNoMarco`, `motivoAtrasoAtual`, `clienteParado`),
@@ -1705,6 +1710,23 @@ de variável (hover, selos).
   (`dados_planilha`: último boleto, consumo, delta, e os boletos dos 12
   primeiros meses em "43 - 1"…"54 - 12" ou "1"…"12"), com o mês atual
   contado desde a `data_entrada`.
+- **Modal de cadastro do cliente (`src/telas/cadastro-cliente/`,
+  2026-12-22):** "Adicionar cliente" (só o essencial) e "Editar cliente"
+  (com os complementares). Ponte `window.abrirModalCadastroCliente(props)`;
+  os props vêm do `abrirModalImplantacaoCliente` do `implantacao.js`
+  (mesmo nome e assinatura de antes, chamado pelas listas, pelo Controle
+  de Marcos e pela engrenagem da Ficha): perfil, fase inicial, trava do
+  "implantado", barra lateral (só com o contexto da engrenagem deste
+  cliente), `queries` e as ações `salvarImplantado`
+  (`salvarImplantadoCliente`), `salvo` (descarta o rascunho da ficha
+  cadastral e recarrega a Ficha ou a lista da tela), `trocarAba`
+  (`mostrarConfigFichaAba`, que fecha o modal com
+  `window.fecharModalCadastroCliente` sem limpar o contexto) e `fechado`
+  (limpa `fichaConfigContexto`). Salva pelo mesmo `POST /api/clientes` /
+  `PUT /api/clientes/<id>`. O `Modal` comum ganhou `subtitulo` e
+  `lateral` (a barra precisa ser filha direta do `.modal`). Saíram
+  `templates/modais/implantacao-cliente.html` e o
+  `criarComboboxPesquisavel` do `nucleo.js` (só esse modal usava).
 - **Ficha do cliente: aba Informações (`src/telas/ficha/informacoes/`,
   2026-12-21, item 7 etapa 7):** ficha cadastral, em leitura por padrão;
   "Editar" põe a página toda em edição e "Salvar alterações" grava pelo
@@ -1714,7 +1736,7 @@ de variável (hover, selos).
   `ficha.js`: `valores` (`valoresFichaCadastro`), `leitura` (fase,
   entrada, flag, "Sim · desde…", fases sempre implantadas, migração,
   objetivos, situação calculada e indicadores da planilha), `opcoes`
-  (fases e as listas Persona/Momento do modal de cadastro), `queries`,
+  (fases; Persona e Momento vêm de `telas/cadastro-cliente/opcoes.ts`), `queries`,
   `contatos`, `documentos`, `credencial` e as ações `csDaFase`,
   `buscarUsuarios` (`buscarUsuariosOpcoes`), `carregarEstados`,
   `carregarMunicipios` (`municipiosDoEstado`, `implantacao.js`),
@@ -1847,7 +1869,8 @@ de variável (hover, selos).
     - Filtros e visão ficam guardados no módulo entre aberturas.
     - Botões de escrita só com `podeOperar()`.
   - Pontes:
-    - Vindas do JS antigo: `window.abrirModalImplantacaoCliente`,
+    - Vindas do JS antigo: `window.abrirModalImplantacaoCliente` (que abre
+      o modal React de cadastro),
       `abrirModalImportarClientes`, `abrirTimelineImplantacao`,
       `abrirModalNovoCliente("onboarding")`.
     - Expostas pelo React: `window.recarregarControleMarcos()`. O

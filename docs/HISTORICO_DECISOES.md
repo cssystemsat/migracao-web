@@ -119,6 +119,18 @@ linhas no `ficha.js`, `health.js` e `urs.js`), junto com os cards e
 funções que só eles usavam (inclusive o card de alertas, já fora de uso
 desde 01/12). Nenhuma mudança na tela.
 
+Modal de cadastro do cliente (2026-12-22): "Adicionar/Editar cliente" em
+React (`frontend/src/telas/cadastro-cliente/`). O nome
+`abrirModalImplantacaoCliente` continua no `implantacao.js` como ponte, e
+a barra lateral da engrenagem da Ficha continua trocando para os painéis
+de Migração e Credenciais, ainda em JS. As listas de Persona e Momento,
+que a ficha cadastral lia dos `<select>` do modal antigo, viraram um
+módulo único (`opcoes.ts`). Campos, travas por perfil, payload, "implantado"
+salvo na hora e recarregamento depois de salvar são os mesmos. Mudanças
+pequenas: o modal fecha com Esc, como os outros modais React; e a cidade
+digitada fora da lista do IBGE não é mais gravada (só com a busca fora do
+ar, em texto livre), como já era na ficha cadastral.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

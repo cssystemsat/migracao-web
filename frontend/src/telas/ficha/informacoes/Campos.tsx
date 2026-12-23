@@ -104,8 +104,10 @@ export function Campo({ campo, valores, editando, buscarUsuarios, aoMudarCampo }
 // valor atual; quem não é mais elegível continua na lista com aviso.
 // `pendente` (CS depois de trocar a fase): a 1ª opção vira "Deixar pendente
 // (sem CSM)" e quem não atende a fase nova sai do campo.
-export function SelectUsuario({ id, valor, query, buscar, aoMudar, pendente }: {
+export function SelectUsuario({ id, valor, query, buscar, aoMudar, pendente, className = "ficha-cad-input" }: {
   id: string; valor: string; query: string; buscar?: BuscarUsuarios; aoMudar: (v: string) => void; pendente?: boolean;
+  // Classe do <select> ("" = sem classe, como no modal de cadastro).
+  className?: string;
 }) {
   const [usuarios, setUsuarios] = useState<string[] | null>(null);
   useEffect(() => {
@@ -125,14 +127,14 @@ export function SelectUsuario({ id, valor, query, buscar, aoMudar, pendente }: {
 
   if (usuarios === null) {
     return (
-      <select id={id} className="ficha-cad-input" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+      <select id={id} className={className || undefined} value={valor} onChange={(e) => aoMudar(e.target.value)}>
         <option value={valor}>{valor || "Selecione..."}</option>
       </select>
     );
   }
   const foraDaLista = !pendente && valor && !usuarios.includes(valor);
   return (
-    <select id={id} className="ficha-cad-input" value={valor} onChange={(e) => aoMudar(e.target.value)}>
+    <select id={id} className={className || undefined} value={valor} onChange={(e) => aoMudar(e.target.value)}>
       <option value="">{pendente ? "Deixar pendente (sem CSM)" : "Selecione..."}</option>
       {usuarios.map((n) => <option key={n} value={n}>{n}</option>)}
       {foraDaLista && (

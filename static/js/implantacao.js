@@ -1,48 +1,13 @@
 // --- CLIENTES EM IMPLANTAÇÃO ---
-const overlayImplantacaoCliente = el("overlay-implantacao-cliente");
-const modalImplantacaoClienteEl = el("modal-implantacao-cliente");
-const implantacaoClienteSidebarConfig = el("implantacao-cliente-sidebar-config");
-const formImplantacaoCliente = el("form-implantacao-cliente");
-const implantacaoClienteModalTitulo = el("implantacao-cliente-modal-titulo");
-const implantacaoClienteModalSubtitulo = el("implantacao-cliente-modal-subtitulo");
-const inputImplantacaoClienteIdcentral = el("implantacao-cliente-idcentral");
-const inputImplantacaoClienteNome = el("implantacao-cliente-nome");
-const inputImplantacaoClienteData = el("implantacao-cliente-data");
-const inputImplantacaoClienteObjetivo = el("implantacao-cliente-objetivo");
-const inputImplantacaoClienteValor = el("implantacao-cliente-valor");
-const inputImplantacaoClienteCsm = el("implantacao-cliente-csm");
-const inputImplantacaoClienteEstagio = el("implantacao-cliente-estagio");
-const inputImplantacaoClienteMomento = el("implantacao-cliente-momento");
-const inputImplantacaoClienteVendedor = el("implantacao-cliente-vendedor");
-const inputImplantacaoClientePersona = el("implantacao-cliente-persona");
-const inputImplantacaoClienteDecisorNome = el("implantacao-cliente-decisor-nome");
-const inputImplantacaoClienteDecisorWhatsapp = el("implantacao-cliente-decisor-whatsapp");
-const inputImplantacaoClienteCodigoIdcentral = el("implantacao-cliente-codigo-idcentral");
-const wrapImplantacaoClienteCodigoIdcentral = el("implantacao-cliente-codigo-idcentral-wrap");
-const wrapImplantacaoClienteComplementares = el("implantacao-cliente-campos-complementares");
-const btnSalvarImplantacaoCliente = el("btn-salvar-implantacao-cliente");
-const inputImplantacaoClienteImplantado = el("implantacao-cliente-implantado");
-const infoImplantacaoClienteImplantado = el("implantacao-cliente-implantado-info");
-
 // Onboarding/Ongoing = sempre implantado (regra do backend, ver
 // _garantir_implantado_por_fase em app.py) — o switch fica travado em "Sim".
 // Só Ongoing trava o switch: em Onboarding a implantação corre em paralelo
 // (trilha própria desde 2026-12-01).
 const FASES_SEMPRE_IMPLANTADO = ["ongoing"];
 
-function atualizarCampoImplantado(cliente) {
-  const travado = !!cliente && FASES_SEMPRE_IMPLANTADO.includes(cliente.estagio);
-  inputImplantacaoClienteImplantado.disabled = travado;
-  inputImplantacaoClienteImplantado.title = travado
-    ? "Cliente em Onboarding/Ongoing já é implantado automaticamente." : "";
-  inputImplantacaoClienteImplantado.value = cliente && (cliente.implantado || travado) ? "sim" : "nao";
-  infoImplantacaoClienteImplantado.textContent = cliente && cliente.implantado && cliente.implantado_em
-    ? `desde ${formatarDataBRSimples(cliente.implantado_em)}${cliente.implantado_por ? ` · ${cliente.implantado_por}` : ""}`
-    : "";
-}
-
-// Switch "Implantado" — salva na hora (endpoint próprio, com data/quem e
-// histórico), sem depender do "Salvar edição" do formulário.
+// "Cliente implantado?" — salva na hora (endpoint próprio, com data/quem e
+// histórico), sem depender do "Salvar edição" do formulário. Atualiza o
+// objeto `cliente` com o que foi gravado e o devolve (o modal React lê).
 async function salvarImplantadoCliente(cliente, implantado, recarregar = true) {
   try {
     const r = await fetch(`/api/clientes/${cliente.id}/implantado`, {
@@ -69,27 +34,13 @@ async function salvarImplantadoCliente(cliente, implantado, recarregar = true) {
   } catch (err) {
     alert(`Erro ao salvar: ${String(err)}`);
   }
-  atualizarCampoImplantado(cliente);
+  return cliente;
 }
 
-inputImplantacaoClienteImplantado.addEventListener("change", async () => {
-  const cliente = implantacaoClienteEmEdicao;
-  if (!cliente) return;
-  inputImplantacaoClienteImplantado.disabled = true;
-  await salvarImplantadoCliente(cliente, inputImplantacaoClienteImplantado.value === "sim");
-  atualizarCampoImplantado(cliente); // reaplica a trava (Onboarding/Ongoing)
-});
-
 // Estado/Cidade do CLIENTE (não do decisor — corrigido em 2026-11-25, ver
-// docs/HISTORICO_DECISOES.md) — comboboxes pesquisáveis. Estado vem de uma
-// lista fixa (carregada 1x); Cidade depende do estado escolhido (API do
-// IBGE, carregada sob demanda e cacheada por UF pelo próprio backend).
-const comboClienteEstado = criarComboboxPesquisavel("Digite o estado...");
-el("implantacao-cliente-estado-wrap").appendChild(comboClienteEstado.wrap);
-const comboClienteCidade = criarComboboxPesquisavel("Escolha o estado primeiro");
-comboClienteCidade.input.disabled = true;
-el("implantacao-cliente-cidade-wrap").appendChild(comboClienteCidade.wrap);
-
+// docs/HISTORICO_DECISOES.md): estados de uma lista fixa (carregada 1x);
+// cidades por UF (API do IBGE pelo backend, com cache). Usados pelo modal
+// de cadastro e pela ficha cadastral, ambos em React.
 let estadosBrasilCache = null;
 async function carregarEstadosBrasil() {
   if (estadosBrasilCache) return estadosBrasilCache;
@@ -100,7 +51,6 @@ async function carregarEstadosBrasil() {
   } catch (err) {
     estadosBrasilCache = [];
   }
-  comboClienteEstado.setOpcoes(estadosBrasilCache);
   return estadosBrasilCache;
 }
 
@@ -116,49 +66,9 @@ async function municipiosDoEstado(uf) {
   }
   return cacheMunicipiosPorUf[uf];
 }
-// `combo` padrão é o do modal de cliente.
-async function carregarMunicipiosDoEstado(uf, cidadeAtual, combo = comboClienteCidade) {
-  combo.limpar();
-  if (!uf) {
-    combo.setOpcoes([]);
-    combo.input.disabled = true;
-    combo.input.placeholder = "Escolha o estado primeiro";
-    return;
-  }
-  combo.input.disabled = true;
-  combo.input.placeholder = "Carregando cidades...";
-  try {
-    combo.setOpcoes(await municipiosDoEstado(uf));
-    combo.input.disabled = false;
-    combo.input.placeholder = "Digite a cidade...";
-    if (cidadeAtual) combo.setValor(cidadeAtual);
-  } catch (err) {
-    // Fallback: API do IBGE fora do ar agora — deixa como texto livre pra
-    // não travar o cadastro por causa de um serviço externo.
-    combo.setOpcoes([]);
-    combo.modoLivre = true;
-    combo.input.disabled = false;
-    combo.input.placeholder = "Digite a cidade (busca indisponível agora)";
-    combo.input.value = cidadeAtual || "";
-    combo.valor = cidadeAtual || "";
-  }
-}
 
-comboClienteEstado.aoSelecionar = (uf) => carregarMunicipiosDoEstado(uf, "");
-
-// Tentativa de migração em andamento do cliente que está aberto no modal agora
-// (ou null se não tiver nenhuma) — carregada em abrirModalImplantacaoCliente.
-// Esse campo só serve pra INICIAR uma migração (Sim, quando não há nenhuma
-// ativa ainda); os detalhes (plataforma, planilha, etc.) ficam separados, em
-// "Configurações de Migração" — acessível só pelo sidebar da Ficha (engrenagem
-// > Migração), não daqui, pra não duplicar o mesmo caminho de duas formas.
-
-let implantacaoClienteEditandoId = null;
-// Guarda o objeto do cliente sendo editado (não só o id) — o campo
-// "Cliente implantado?" lê/atualiza os dados dele.
-let implantacaoClienteEmEdicao = null;
 let implantacaoClientesCache = [];
-// Precisa bater com as opções do <select id="implantacao-cliente-etapa"> e com
+// Precisa bater com
 // IMPLANTACAO_ETAPAS no app.py — são as colunas oficiais do Kanban de Implantação.
 const IMPLANTACAO_ETAPA_LABELS = {
   "marco-1": "Marco 1 (7 dias)",
@@ -240,11 +150,6 @@ function guardarImplantacaoClientesCache(lista) {
 // Busca a lista enxuta de usuários ativos — filtrada pela carteira
 // ("carteira=CS&fase=..." / "carteira=Comercial"), ou sem filtro (todos,
 // ex.: responsável de tarefa). A Migração usa a área CS inteira ("area=CS").
-// Trocou a fase no modal de cliente: refaz a lista de CS da fase nova.
-inputImplantacaoClienteEstagio.addEventListener("change", () => {
-  popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, inputImplantacaoClienteCsm.value, queryCsDaFase(inputImplantacaoClienteEstagio.value));
-});
-
 // Listas de responsável pela carteira (2026-12-05): CS com carteira na fase
 // (CSM = estagio do cliente; Implantador = implantacao); Comercial com
 // carteira, sem fase. Ver usuarios_sql.listar_usuarios_opcoes.
@@ -287,111 +192,47 @@ async function popularSelectUsuariosPorArea(select, valorAtual, queryString) {
   select.value = valorAtual || "";
 }
 
-// `opcoes.estagio`: fase de vida já marcada ao CRIAR cliente, conforme a
-// lista de onde veio o "+ Adicionar cliente" (Implantação, Onboarding,
-// Ongoing, CRM com filtro de etapa) — ver abrirModalNovoCliente.
-async function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
-  // Sidebar (Implantação/Migração, troca de modal) só aparece quando o
-  // contexto de Ficha é realmente deste mesmo cliente — evita usar um
-  // contexto antigo/de outro cliente que tenha ficado em memória. Os marcos
-  // não ficam mais aqui: são a aba "Marcos" da Ficha.
+// Modal "Adicionar/Editar cliente" em React desde 2026-12-22
+// (frontend/src/telas/cadastro-cliente/). Mesmo nome e assinatura de antes:
+// `opcoes.estagio` é a fase de vida já marcada ao CRIAR cliente, conforme a
+// lista de onde veio o "+ Adicionar cliente" (ver abrirModalNovoCliente).
+// A barra lateral (Implantação/Migração/Credenciais SSX) só aparece quando
+// o contexto da engrenagem da Ficha é deste mesmo cliente.
+function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
   const contextoFichaValido = !!(fichaConfigContexto && cliente
     && fichaConfigContexto.implantacao.id === cliente.id);
-  implantacaoClienteSidebarConfig.classList.toggle("hidden", !contextoFichaValido);
-  modalImplantacaoClienteEl.classList.toggle("tem-sidebar-config", contextoFichaValido);
-  implantacaoClienteSidebarConfig.querySelector('[data-aba="migracao"]').classList.toggle(
-    "hidden", !contextoFichaValido || !fichaConfigContexto.migracao
-  );
-  implantacaoClienteSidebarConfig.querySelector('[data-aba="credenciais"]').classList.toggle("hidden", !contextoFichaValido);
-  implantacaoClienteSidebarConfig.querySelectorAll('.modal-sidebar-config-item').forEach((b) => {
-    b.classList.remove("ativo");
-  });
-  if (cliente) {
-    implantacaoClienteSidebarConfig.querySelector('[data-aba="implantacao"]').classList.add("ativo");
-  }
-  implantacaoClienteEditandoId = cliente ? cliente.id : null;
-  implantacaoClienteEmEdicao = cliente;
-  mostrarFormularioCliente();
-  implantacaoClienteModalTitulo.textContent = cliente ? "Editar cliente" : "Adicionar cliente";
-  implantacaoClienteModalSubtitulo.textContent = cliente
-    ? "Dados completos do cadastro — alguns campos só o administrador altera."
-    : "Só o IdCentral é obrigatório — complete o resto quando quiser.";
-  inputImplantacaoClienteIdcentral.value = cliente ? cliente.idcentral || "" : "";
-  // Só admin altera o IdCentral de um cliente já existente (é ele que liga
-  // Implantação e Migração); num cliente novo, quem estiver criando pode
-  // preencher normalmente.
-  const idcentralTravadoImpl = !!cliente && USUARIO_PERFIL_ATUAL !== "adm";
-  inputImplantacaoClienteIdcentral.disabled = idcentralTravadoImpl;
-  inputImplantacaoClienteIdcentral.title = idcentralTravadoImpl ? "Só administradores podem alterar o IdCentral." : "";
-  // Código de associação com sistemas externos (ex. Suporte) — só admin
-  // mexe, independente de ser cliente novo ou edição.
-  const codigoIdcentralTravado = USUARIO_PERFIL_ATUAL !== "adm";
-  inputImplantacaoClienteCodigoIdcentral.value = cliente ? cliente.codigo_idcentral || "" : "";
-  inputImplantacaoClienteCodigoIdcentral.disabled = codigoIdcentralTravado;
-  inputImplantacaoClienteCodigoIdcentral.title = codigoIdcentralTravado
-    ? "Só administradores podem alterar o código do IdCentral." : "";
-  // Mesma regra dos campos complementares: só aparece editando um cliente
-  // já existente, nunca no cadastro rápido (Adicionar cliente).
-  wrapImplantacaoClienteCodigoIdcentral.classList.toggle("hidden", !cliente);
-  inputImplantacaoClienteNome.value = cliente ? cliente.cliente : "";
-  inputImplantacaoClienteData.value = cliente ? cliente.data_entrada || "" : "";
-  inputImplantacaoClienteEstagio.value = normalizarFase(cliente ? cliente.estagio : opcoes.estagio);
-  await popularSelectUsuariosPorArea(inputImplantacaoClienteCsm, cliente ? cliente.csm || "" : "", queryCsDaFase(inputImplantacaoClienteEstagio.value));
-  await popularSelectUsuariosPorArea(el("implantacao-cliente-implantador"), cliente ? cliente.implantador || "" : "", QUERY_IMPLANTADOR);
-  btnSalvarImplantacaoCliente.textContent = cliente ? "Salvar edição" : "Adicionar";
-
-  // Cadastro rápido (criar) só mostra o essencial; campos complementares só
-  // aparecem editando um cliente já existente (Editar/Configurar Cliente).
-  wrapImplantacaoClienteComplementares.classList.toggle("hidden", !cliente);
-  atualizarCampoImplantado(cliente);
-  inputImplantacaoClienteObjetivo.value = cliente ? cliente.objetivo || "" : "";
-  inputImplantacaoClienteValor.value = cliente && cliente.valor_contrato ? cliente.valor_contrato : "";
-  inputImplantacaoClienteMomento.value = cliente ? cliente.momento || "" : "";
-  await popularSelectUsuariosPorArea(inputImplantacaoClienteVendedor, cliente ? cliente.vendedor || "" : "", QUERY_CONSULTOR_COMERCIAL);
-  inputImplantacaoClientePersona.value = cliente ? cliente.persona || "" : "";
-  inputImplantacaoClienteDecisorNome.value = cliente ? cliente.decisor_nome || "" : "";
-  inputImplantacaoClienteDecisorWhatsapp.value = cliente ? cliente.decisor_whatsapp || "" : "";
-  comboClienteEstado.limpar();
-  comboClienteCidade.limpar();
-  comboClienteCidade.input.disabled = true;
-  comboClienteCidade.input.placeholder = "Escolha o estado primeiro";
-
-  // Mostra o modal JÁ (síncrono) — Estado/Cidade carregam em seguida, em
-  // segundo plano. (Migração saiu do cadastro do cliente em 2026-11-26: é
-  // criada pelo "+ Adicionar migração" do Controle ou pela aba Migração da
-  // Ficha.)
-  overlayImplantacaoCliente.classList.remove("hidden");
-  inputImplantacaoClienteNome.focus();
-
-  if (cliente) {
-    // Estado/Cidade do cliente — carrega em segundo plano, igual à checagem
-    // de migração acima (o modal já está visível, isso só popula os campos).
-    await carregarEstadosBrasil();
-    if (cliente.estado) {
-      comboClienteEstado.setValor(cliente.estado);
-      await carregarMunicipiosDoEstado(cliente.estado, cliente.cidade || "");
-    }
-  }
+  const props = {
+    cliente: cliente || null,
+    estagio: normalizarFase(cliente ? cliente.estagio : opcoes.estagio),
+    perfilAdm: USUARIO_PERFIL_ATUAL === "adm",
+    implantadoTravado: !!cliente && FASES_SEMPRE_IMPLANTADO.includes(cliente.estagio),
+    lateral: contextoFichaValido ? { temMigracao: !!fichaConfigContexto.migracao } : null,
+    queries: { implantador: QUERY_IMPLANTADOR, comercial: QUERY_CONSULTOR_COMERCIAL, csDaFase: queryCsDaFase },
+    acoes: {
+      buscarUsuarios: buscarUsuariosOpcoes,
+      carregarEstados: carregarEstadosBrasil,
+      carregarMunicipios: municipiosDoEstado,
+      salvarImplantado: async (implantado) => {
+        const atual = { ...cliente };
+        await salvarImplantadoCliente(atual, implantado);
+        return { implantado: atual.implantado, implantado_em: atual.implantado_em, implantado_por: atual.implantado_por };
+      },
+      salvo: async (salvo, editandoId) => {
+        // Cadastro salvo pelo modal vence um rascunho aberto na Ficha cadastral.
+        window.cadastroFicha?.descartar(salvo.id);
+        // Editando o cliente que a Ficha está mostrando: volta pra Ficha
+        // atualizada (com o idcentral recém-salvo — um admin pode ter trocado).
+        const clienteFichaAberta = fichaClienteAtual && fichaClienteAtual.implantacao
+          && fichaClienteAtual.implantacao.id === editandoId;
+        if (clienteFichaAberta) await carregarFichaCliente(salvo.idcentral);
+        else await recarregarListaClientesTelaAtual();
+      },
+      trocarAba: (aba) => mostrarConfigFichaAba(aba),
+      fechado: () => { fichaConfigContexto = null; },
+    },
+  };
+  quandoIlhasReactProntas(() => window.abrirModalCadastroCliente(props));
 }
-
-function fecharModalImplantacaoCliente() {
-  overlayImplantacaoCliente.classList.add("hidden");
-  fichaConfigContexto = null;
-}
-el("implantacao-cliente-modal-fechar").addEventListener("click", fecharModalImplantacaoCliente);
-el("btn-cancelar-implantacao-cliente").addEventListener("click", fecharModalImplantacaoCliente);
-implantacaoClienteSidebarConfig.querySelectorAll(".modal-sidebar-config-item").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    // "Implantação" é este próprio formulário; "Migração" troca de modal via
-    // o mecanismo de Configurações da Ficha. (Marcos saiu do modal — virou a
-    // aba "Marcos" da Ficha.)
-    if (btn.dataset.aba === "implantacao") {
-      mostrarFormularioCliente();
-    } else {
-      mostrarConfigFichaAba(btn.dataset.aba);
-    }
-  });
-});
 
 // Criar cliente a partir de qualquer lista — a fase de vida já vem marcada
 // de acordo com a lista (Implantação/Onboarding/Ongoing). Cliente criado em
@@ -408,69 +249,6 @@ async function recarregarListaClientesTelaAtual() {
   if (telaNavAtual === "clientes-ongoing") return window.recarregarClientesFase?.();
   return carregarImplantacaoClientes();
 }
-
-formImplantacaoCliente.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const payload = {
-    idcentral: inputImplantacaoClienteIdcentral.value.trim(),
-    cliente: inputImplantacaoClienteNome.value.trim(),
-    data_entrada: inputImplantacaoClienteData.value,
-    objetivo: inputImplantacaoClienteObjetivo.value.trim(),
-    valor_contrato: inputImplantacaoClienteValor.value,
-    csm: inputImplantacaoClienteCsm.value.trim(),
-    implantador: el("implantacao-cliente-implantador").value.trim(),
-    estagio: inputImplantacaoClienteEstagio.value,
-    momento: inputImplantacaoClienteMomento.value,
-    vendedor: inputImplantacaoClienteVendedor.value.trim(),
-    persona: inputImplantacaoClientePersona.value,
-    decisor_nome: inputImplantacaoClienteDecisorNome.value.trim(),
-    decisor_whatsapp: inputImplantacaoClienteDecisorWhatsapp.value.trim(),
-    estado: comboClienteEstado.valor,
-    cidade: comboClienteCidade.valor || comboClienteCidade.input.value.trim(),
-    codigo_idcentral: inputImplantacaoClienteCodigoIdcentral.value.trim(),
-  };
-  if (!payload.idcentral) return alert("Informe o IdCentral do cliente.");
-  // Trava o botão enquanto salva — duplo clique mandava dois POSTs e podia
-  // criar o mesmo cliente duas vezes (o backend também barra, com lock).
-  if (btnSalvarImplantacaoCliente.disabled) return;
-  btnSalvarImplantacaoCliente.disabled = true;
-  try {
-    const url = implantacaoClienteEditandoId
-      ? `/api/clientes/${implantacaoClienteEditandoId}`
-      : "/api/clientes";
-    const method = implantacaoClienteEditandoId ? "PUT" : "POST";
-    const r = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao salvar: ${data.error || "falha desconhecida"}`);
-
-    const clienteId = data.cliente.id;
-    overlayImplantacaoCliente.classList.add("hidden");
-    fichaConfigContexto = null;
-    // Cadastro salvo pelo modal vence um rascunho aberto na Ficha cadastral.
-    window.cadastroFicha?.descartar(clienteId);
-
-    // Se veio da Ficha (editando o cliente que ela já está mostrando), volta
-    // pra Ficha atualizada em vez de voltar pro Kanban — mesmo racional do
-    // painel de Configurações de Migração.
-    const clienteFichaAberta = fichaClienteAtual && fichaClienteAtual.implantacao
-      && fichaClienteAtual.implantacao.id === implantacaoClienteEditandoId;
-    if (clienteFichaAberta) {
-      // Usa o idcentral recém-salvo (não o antigo em cache) — cobre o caso raro
-      // de um admin trocar o IdCentral durante essa mesma edição.
-      await carregarFichaCliente(data.cliente.idcentral);
-    } else {
-      await recarregarListaClientesTelaAtual();
-    }
-  } catch (err) {
-    alert(`Erro ao salvar: ${String(err)}`);
-  } finally {
-    btnSalvarImplantacaoCliente.disabled = false;
-  }
-});
 
 // --- MARCOS DA IMPLANTAÇÃO (checklist, com prazo/atrasado) ---
 // "concluido" fica de fora — é o estado derivado quando os 5 abaixo estão
@@ -497,12 +275,6 @@ function marcoAtrasado(dataEntrada, marco, marcosConcluidos) {
 
 // Aba Onboarding da Ficha (checklist dos marcos): React desde 2026-12-21
 // (frontend/src/telas/ficha/onboarding/).
-
-function mostrarFormularioCliente() {
-  formImplantacaoCliente.classList.remove("hidden");
-  implantacaoClienteSidebarConfig.querySelector('[data-aba="implantacao"]').classList.toggle("ativo", !!implantacaoClienteEmEdicao);
-  implantacaoClienteModalTitulo.textContent = implantacaoClienteEmEdicao ? "Editar cliente" : "Adicionar cliente";
-}
 
 // --- IMPORTAÇÃO DE CLIENTES POR PLANILHA (Implantação) ---
 // Fluxo em 2 passos: sobe o arquivo -> prévia linha a linha (com erro

@@ -26,7 +26,6 @@ function props(extra: Partial<PropsInformacoes> = {}): PropsInformacoes {
     },
     opcoes: {
       estagio: [{ value: "onboarding", label: "Onboarding" }, { value: "ongoing", label: "Ongoing" }],
-      persona: [{ value: "p1", label: "Persona 1" }], momento: [{ value: "m1", label: "Momento 1" }],
     },
     queries: { implantador: "carteira=CS&fase=implantacao", comercial: "carteira=Comercial" },
     contatos: [{ rotulo: "CSM", nome: "Ana", whatsapp: "https://wa.me/5521999" }, { rotulo: "Decisor", nome: "", whatsapp: null }],

@@ -26,6 +26,7 @@ import type { PropsProjetos } from "./telas/ficha/projetos/AbaProjetos";
 import type { PropsFinanceiro } from "./telas/ficha/financeiro/AbaFinanceiro";
 import type { PropsInformacoes } from "./telas/ficha/informacoes/AbaInformacoes";
 import type { PropsChurn } from "./telas/ficha/churn/AbaChurn";
+import type { PropsCadastroCliente } from "./telas/cadastro-cliente/ModalCadastroCliente";
 import type { ClienteAcontecimento, OpcoesAcontecimento } from "./telas/ficha/ModalAcontecimento";
 import type { Evento } from "./telas/ficha/historicoDados";
 
@@ -88,6 +89,8 @@ declare global {
     montarInformacoesFicha?: (container: Element, props: PropsInformacoes) => Promise<void>;
     montarChurnFicha?: (container: Element, props: PropsChurn) => Promise<void>;
     montarAcoesFicha?: (container: Element) => Promise<void>;
+    abrirModalCadastroCliente?: (props: PropsCadastroCliente) => Promise<void>;
+    fecharModalCadastroCliente?: () => void;
     abrirModalAcontecimento?: (cliente: ClienteAcontecimento, evento?: Evento | null, opcoes?: OpcoesAcontecimento) => Promise<void>;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
@@ -362,6 +365,16 @@ window.montarAcoesFicha = async (container) => {
   const { montarAcoesFicha } = await import("./telas/ficha/Ficha.montar");
   montarAcoesFicha(container);
 };
+// Modal "Adicionar/Editar cliente" (abrirModalImplantacaoCliente do
+// implantacao.js monta os props). O fechar é usado pela barra lateral da
+// engrenagem da Ficha ao trocar para Migração/Credenciais.
+let fecharCadastroCliente: (() => void) | null = null;
+window.abrirModalCadastroCliente = async (props) => {
+  const modulo = await import("./telas/cadastro-cliente/ModalCadastroCliente");
+  fecharCadastroCliente = modulo.fecharModalCadastroCliente;
+  modulo.abrirModalCadastroCliente(props);
+};
+window.fecharModalCadastroCliente = () => fecharCadastroCliente?.();
 // Modal "Novo acontecimento" (Ficha e Linha do tempo da Implantação, pela
 // função abrirModalFichaChatEvento do ficha.js).
 window.abrirModalAcontecimento = async (cliente, evento, opcoes) => {

@@ -8,8 +8,13 @@ import { createPortal } from "react-dom";
 
 const pilha: string[] = [];
 
-export function Modal({ titulo, aoFechar, rodape, estreito, className, classeOverlay, classeCorpo, focarCampo = true, children }: {
+export function Modal({ titulo, subtitulo, lateral, aoFechar, rodape, estreito, className, classeOverlay, classeCorpo, focarCampo = true, children }: {
   titulo: ReactNode;
+  // Linha de apoio abaixo do título (.modal-subtitulo).
+  subtitulo?: ReactNode;
+  // Barra lateral (.modal-sidebar-config): fica antes do cabeçalho, filha
+  // direta do .modal, como a grade de .tem-sidebar-config espera.
+  lateral?: ReactNode;
   aoFechar: () => void;
   rodape?: ReactNode;
   estreito?: boolean;
@@ -54,8 +59,14 @@ export function Modal({ titulo, aoFechar, rodape, estreito, className, classeOve
     <div className={["overlay", classeOverlay].filter(Boolean).join(" ")}>
       <div ref={caixa} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={`${id}-titulo`}
         className={["modal", estreito && "modal-estreito", className].filter(Boolean).join(" ")}>
+        {lateral}
         <div className="modal-header">
-          <h3 id={`${id}-titulo`}>{titulo}</h3>
+          {subtitulo != null ? (
+            <div>
+              <h3 id={`${id}-titulo`}>{titulo}</h3>
+              <p className="modal-subtitulo">{subtitulo}</p>
+            </div>
+          ) : <h3 id={`${id}-titulo`}>{titulo}</h3>}
           <button type="button" className="btn-ghost btn-sm modal-fechar" aria-label="Fechar" onClick={aoFechar}>
             <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>

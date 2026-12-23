@@ -650,3 +650,9 @@ dividido entre dois jeitos de fazer tela por muito tempo.
   - [x] Aba Ações *(22/12; `frontend/src/telas/ficha/acoes/`)*: lista de
         ações e o modal do e-mail de boas-vindas. Saiu
         `templates/modais/email-boas-vindas.html`.
+- [x] Modal de cadastro do cliente *(22/12;
+      `frontend/src/telas/cadastro-cliente/`)*: "Adicionar/Editar
+      cliente", com a barra lateral da engrenagem da Ficha. Saiu
+      `templates/modais/implantacao-cliente.html`. Seguem em JS os painéis
+      de Migração e Credenciais da engrenagem, a importação de clientes e
+      a linha do tempo do `implantacao.js`.

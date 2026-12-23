@@ -267,12 +267,12 @@ function abrirConfigFicha(implantacao, migracao) {
 function mostrarConfigFichaAba(aba) {
   if (!fichaConfigContexto) return;
   const { implantacao, migracao } = fichaConfigContexto;
-  overlayImplantacaoCliente.classList.add("hidden");
+  window.fecharModalCadastroCliente?.();
   overlayMigracao.classList.add("hidden");
   overlayFichaCredencial.classList.add("hidden");
   if (aba === "implantacao") {
+    // Modal React: desenha a própria barra lateral (ver abrirModalImplantacaoCliente).
     abrirModalImplantacaoCliente(implantacao);
-    ativarSidebarConfig(implantacaoClienteSidebarConfig, modalImplantacaoClienteEl, "implantacao", implantacao, migracao);
   } else if (aba === "migracao") {
     if (!migracao) return;
     abrirConfigMigracaoCliente(implantacao, migracao);
@@ -586,10 +586,6 @@ function valoresFichaCadastro(c, migracaoAtiva) {
   };
 }
 
-function opcoesDoSelectModal(select) {
-  return Array.from(select.options).filter((o) => o.value).map((o) => ({ value: o.value, label: o.textContent }));
-}
-
 function propsInformacoesReact() {
   const { idcentral, implantacao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
   const migracaoAtiva = fichaCadastroMigracaoAtiva(migracoes);
@@ -625,8 +621,6 @@ function propsInformacoesReact() {
     },
     opcoes: {
       estagio: Object.entries(CRM_ESTAGIO_LABELS).map(([value, label]) => ({ value, label })),
-      persona: opcoesDoSelectModal(inputImplantacaoClientePersona),
-      momento: opcoesDoSelectModal(inputImplantacaoClienteMomento),
     },
     queries: { implantador: QUERY_IMPLANTADOR, comercial: QUERY_CONSULTOR_COMERCIAL },
     contatos: [

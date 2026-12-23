@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
 
-// Combobox pesquisável (versão React do criarComboboxPesquisavel do
+// Combobox pesquisável (versão React do antigo criarComboboxPesquisavel do
 // nucleo.js, mesmas classes .combobox-*). Digita e filtra sem acento nem
 // caixa; setas + Enter escolhem; Esc fecha a lista sem fechar o modal.
 // aoMudar(valor, texto): valor "" com texto preenchido = digitou algo que

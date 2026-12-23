@@ -1,4 +1,5 @@
 import { dataBr } from "../../clientes-crm/dados";
+import { MOMENTOS_CLIENTE, PERSONAS_CLIENTE } from "../../cadastro-cliente/opcoes";
 import {
   abrirCorrespondencia, cancelarEdicao, entrarEdicao, mudarCampos, salvarCadastro, temCorrespondencia,
   useCadastro, type ValoresCadastro,
@@ -36,7 +37,8 @@ export type PropsInformacoes = {
   estagioAtual: string;
   valores: ValoresCadastro;
   leitura: LeituraCadastro;
-  opcoes: { estagio: Opcao[]; persona: Opcao[]; momento: Opcao[] };
+  // Persona e Momento são listas fixas (telas/cadastro-cliente/opcoes.ts).
+  opcoes: { estagio: Opcao[] };
   queries: { implantador: string; comercial: string };
   contatos: ContatoRapido[];
   iconeWhatsapp: string;
@@ -87,13 +89,13 @@ export function AbaInformacoes(p: PropsInformacoes) {
     { chave: "data_entrada", rotulo: "Data de entrada", tipo: "data", exibir: (v) => dataBr(v) || v },
     { chave: "estagio", rotulo: "Fase de vida", tipo: "select", semVazio: true, opcoes: p.opcoes.estagio, exibir: () => p.leitura.faseVida },
     { chave: "fase_entrada", rotulo: "Fase de entrada", tipo: "leitura", exibir: () => p.leitura.faseEntrada },
-    { chave: "persona", rotulo: "Persona", tipo: "select", opcoes: p.opcoes.persona },
+    { chave: "persona", rotulo: "Persona", tipo: "select", opcoes: PERSONAS_CLIENTE },
   ];
   const contrato: CampoFicha[] = [
     { chave: "valor_contrato", rotulo: "Valor de contrato", tipo: "moeda", exibir: (v) => (Number(v) ? moeda(v) : "") },
     // Usado pelo Health Score (consumo = URs × valor unitário). Vazio = "sem dados".
     { chave: "valor_unitario_ur", rotulo: "Valor unitário por UR", tipo: "moeda", exibir: (v) => (v === "" ? "" : moeda(v)) },
-    { chave: "momento", rotulo: "Momento do Cliente", tipo: "select", opcoes: p.opcoes.momento },
+    { chave: "momento", rotulo: "Momento do Cliente", tipo: "select", opcoes: MOMENTOS_CLIENTE },
     // Flag só leitura: abrir/mudar/encerrar é pelo cabeçalho ou pela página Flags.
     { chave: "flag", rotulo: "Flag", tipo: "leitura", exibir: () => p.leitura.flag },
     {
