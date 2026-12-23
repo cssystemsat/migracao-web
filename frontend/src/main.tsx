@@ -1,22 +1,28 @@
-// Entrada do build (static/dist/). Registra as telas React como funções
-// globais window.montarTela<Nome>(container), que o roteador atual
-// (static/js/navegacao.js, montarIlhaReact) chama ao abrir a tela.
+// Entrada do build (static/dist/). Desde a rodada 2a (2026-12-23) a área de
+// conteúdo é do React Router (roteador/rotas.tsx), montado no <main
+// class="conteudo"> do index.html, com as mesmas URLs de antes. A casca
+// (lateral, topbar, busca) ainda é o JS antigo (static/js/navegacao.js), que
+// navega por window.navegarApp e é avisado de cada mudança por
+// window.aoMudarRotaApp. Ficam aqui também as pontes dos modais que o JS
+// antigo e as telas abrem (tarefas, flag, churn, Radar, transferir carteira).
 //
-// Este arquivo vai em toda página, então fica mínimo: o React e a tela só
-// são baixados (import dinâmico) quando a tela é aberta. Ele é
-// type="module" e roda depois dos <script> comuns; por isso avisa com o
-// evento "ilhas-react-prontas" quando as funções já existem.
+// Cada tela é baixada só quando aberta (lazy). Este arquivo é type="module" e
+// roda depois dos <script> comuns; por isso avisa com o evento
+// "ilhas-react-prontas" quando as pontes já existem.
 
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { RouterProvider } from "react-router";
+import { definirRoteador, navegar, type OpcoesNavegar } from "./roteador/navegar";
+import { criarRoteador } from "./roteador/rotas";
+import { limparFerramenta } from "./roteador/versoesFerramentas";
 import type { OpcoesCentral } from "./tarefas/CentralTarefas";
 import type { OpcoesModalTarefa } from "./tarefas/modais";
 import type { OpcoesPainelTarefas } from "./tarefas/PainelTarefas";
 import type { Tarefa } from "./tarefas/tipos";
 import type { OpcoesChurn } from "./telas/churn/ModalRegistrarChurn";
 import type { OpcoesNovaFlag } from "./telas/flags/nova/ModalNovaFlag";
-import type { PropsConfiguracoes } from "./telas/configuracoes/TelaConfiguracoes";
 import type { TipoConversor } from "./telas/ferramentas/conversores/configs";
-
-type MontarTela = (container: Element) => Promise<void>;
 
 declare global {
   interface Window {
@@ -24,172 +30,23 @@ declare global {
     // se as funções abaixo já são as do React, já que algumas têm o mesmo
     // nome das antigas).
     ilhasReactProntas?: boolean;
+    navegarApp?: (caminho: string, opcoes?: OpcoesNavegar) => void;
     abrirModalTarefa?: (opcoes?: OpcoesModalTarefa) => Promise<void>;
     abrirDetalhesTarefa?: (tarefa: Tarefa | number | string, aoMudar?: () => void) => Promise<void>;
     abrirCentralTarefas?: (opcoes?: OpcoesCentral) => Promise<void>;
     montarPainelTarefas?: (container: Element, opcoes: OpcoesPainelTarefas) => Promise<void>;
-    montarQuadroTarefas?: MontarTela;
-    montarTelaChurn?: MontarTela;
-    montarTelaDashboardCrm?: MontarTela;
-    montarTelaNps?: MontarTela;
-    montarTelaFlags?: MontarTela;
-    montarTelaClientesCrm?: MontarTela;
-    montarTelaProjetosCrm?: MontarTela;
-    montarTelaControleMarcos?: MontarTela;
-    montarTelaDashboardImplantacao?: MontarTela;
-    montarTelaDashboardOnboarding?: MontarTela;
-    montarTelaControleMigracao?: MontarTela;
-    montarTelaDashboardMigracao?: MontarTela;
-    montarTelaClientesOngoing?: MontarTela;
-    montarTelaComandos?: MontarTela;
-    montarTelaSyncPlanilha?: MontarTela;
-    montarTelaQuebraString?: MontarTela;
-    abrirValidadorPlanilha?: () => Promise<void>;
-    montarTelaConversorPlanilha?: (container: Element, tipo: TipoConversor) => Promise<void>;
     limparConversorPlanilha?: (tipo: TipoConversor) => void;
-    montarTelaConversorKml?: MontarTela;
     limparConversorKml?: () => void;
-    montarTelaCentralImportacao?: MontarTela;
-    montarTelaImportacaoConsulta?: MontarTela;
-    montarTelaAtalhos?: MontarTela;
-    montarTelaContatos?: MontarTela;
-    montarTelaAppPersonalizado?: MontarTela;
-    montarTelaMeuPainel?: MontarTela;
-    montarTelaFeed?: MontarTela;
-    montarTelaEquipe?: (container: Element, usuarioId?: string) => Promise<void>;
-    montarTelaNotificacoes?: MontarTela;
-    montarTelaMinhaConta?: MontarTela;
-    montarTelaConfiguracoes?: (container: Element, props: PropsConfiguracoes) => Promise<void>;
-    desmontarTelaConfiguracoes?: (container: Element) => Promise<void>;
-    montarTelaDashboard?: MontarTela;
-    abrirTelaFicha?: (idcentral: string, aba?: string) => Promise<void>;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
   }
 }
 
-window.montarTelaChurn = async (container) => {
-  const { montarChurn } = await import("./telas/churn/TelaChurn.montar");
-  montarChurn(container);
-};
-
-window.montarTelaDashboardCrm = async (container) => {
-  const { montarDashboardCrm } = await import("./telas/dashboard-crm/TelaDashboardCrm.montar");
-  montarDashboardCrm(container);
-};
-
-// CRM → Clientes.
-window.montarTelaClientesCrm = async (container) => {
-  const { montarClientesCrm } = await import("./telas/clientes-crm/TelaClientesCrm.montar");
-  montarClientesCrm(container);
-};
-
-// CRM → Projetos.
-window.montarTelaProjetosCrm = async (container) => {
-  const { montarProjetosCrm } = await import("./telas/projetos-crm/TelaProjetosCrm.montar");
-  montarProjetosCrm(container);
-};
-
-// Onboarding → Controle de Marcos, Dashboard de Implantação e Dashboard de
-// Onboarding (frontend/src/telas/implantacao/).
-window.montarTelaControleMarcos = async (container) => {
-  const { montarControleMarcos } = await import("./telas/implantacao/ControleMarcos.montar");
-  montarControleMarcos(container);
-};
-window.montarTelaDashboardImplantacao = async (container) => {
-  const { montarDashboardImplantacao } = await import("./telas/implantacao/Dashboards.montar");
-  montarDashboardImplantacao(container);
-};
-window.montarTelaDashboardOnboarding = async (container) => {
-  const { montarDashboardOnboarding } = await import("./telas/implantacao/Dashboards.montar");
-  montarDashboardOnboarding(container);
-};
-
-// Migração → Controle de Migração e Dashboard de Migração
-// (frontend/src/telas/migracao/).
-window.montarTelaControleMigracao = async (container) => {
-  const { montarControleMigracao } = await import("./telas/migracao/Migracao.montar");
-  montarControleMigracao(container);
-};
-window.montarTelaDashboardMigracao = async (container) => {
-  const { montarDashboardMigracao } = await import("./telas/migracao/Migracao.montar");
-  montarDashboardMigracao(container);
-};
-
-// Ferramentas → Envio de Comandos, Sincronizar Planilha e o modal do
-// Validador de Planilha (frontend/src/telas/ferramentas/).
-window.montarTelaComandos = async (container) => {
-  const { montarComandos } = await import("./telas/ferramentas/Ferramentas.montar");
-  montarComandos(container);
-};
-window.montarTelaSyncPlanilha = async (container) => {
-  const { montarSyncPlanilha } = await import("./telas/ferramentas/Ferramentas.montar");
-  montarSyncPlanilha(container);
-};
-window.montarTelaQuebraString = async (container) => {
-  const { montarQuebraString } = await import("./telas/ferramentas/quebra-string/QuebraString.montar");
-  montarQuebraString(container);
-};
-window.abrirValidadorPlanilha = async () => {
-  const { abrirValidadorPlanilha } = await import("./telas/ferramentas/Validador");
-  abrirValidadorPlanilha();
-};
-
-// Central de Importação → os 7 conversores de planilha
-// (frontend/src/telas/ferramentas/conversores/). O card chama
-// limparConversorPlanilha(tipo) antes de abrir: a versão nova faz o
-// conversor começar limpo.
-// O Conversor KML (telas/ferramentas/kml/) segue a mesma ideia, com a chave "kml".
-const versaoConversor: Partial<Record<TipoConversor | "kml", number>> = {};
-const limparConversor = (tipo: TipoConversor | "kml") => {
-  versaoConversor[tipo] = (versaoConversor[tipo] || 0) + 1;
-};
-window.limparConversorPlanilha = limparConversor;
-window.limparConversorKml = () => limparConversor("kml");
-window.montarTelaConversorPlanilha = async (container, tipo) => {
-  const { montarConversorPlanilha } = await import("./telas/ferramentas/conversores/Conversores.montar");
-  montarConversorPlanilha(container, tipo, versaoConversor[tipo] || 0);
-};
-window.montarTelaConversorKml = async (container) => {
-  const { montarConversorKml } = await import("./telas/ferramentas/conversores/Conversores.montar");
-  montarConversorKml(container, versaoConversor.kml || 0);
-};
-
-// Central de Importação, Área de Importação e Consulta e Operações em massa
-// (telas/ferramentas/importacao/). Os Atalhos começam limpos quando abertos
-// pelo card (window.limparAtalhos), como os conversores.
-let versaoAtalhos = 0;
-window.limparAtalhos = () => { versaoAtalhos += 1; };
-window.montarTelaCentralImportacao = async (container) => {
-  const { montarCentralImportacao } = await import("./telas/ferramentas/importacao/Importacao.montar");
-  montarCentralImportacao(container);
-};
-window.montarTelaImportacaoConsulta = async (container) => {
-  const { montarImportacaoConsulta } = await import("./telas/ferramentas/importacao/Importacao.montar");
-  montarImportacaoConsulta(container);
-};
-window.montarTelaAtalhos = async (container) => {
-  const { montarAtalhos } = await import("./telas/ferramentas/importacao/Importacao.montar");
-  montarAtalhos(container, versaoAtalhos);
-};
-
-// Ongoing → Clientes em Ongoing (lista da fase de vida).
-window.montarTelaClientesOngoing = async (container) => {
-  const { montarClientesFase } = await import("./telas/clientes-fase/TelaClientesFase.montar");
-  montarClientesFase(container, "ongoing");
-};
-
-// CRM → NPS.
-window.montarTelaNps = async (container) => {
-  const { montarNps } = await import("./telas/nps/TelaNps.montar");
-  montarNps(container);
-};
-
-// CRM → Flags (quadro de ocorrências).
-window.montarTelaFlags = async (container) => {
-  const { montarFlags } = await import("./telas/flags/TelaFlags.montar");
-  montarFlags(container);
-};
+// Conversores e Operações em massa começam limpos quando abertos pelo menu ou
+// pelos cards da Central (roteador/versoesFerramentas.ts).
+window.limparConversorPlanilha = (tipo) => limparFerramenta(tipo);
+window.limparConversorKml = () => limparFerramenta("kml");
+window.limparAtalhos = () => limparFerramenta("atalhos");
 
 // Detalhe da flag (componente único: quadro, Ficha, Meu painel, sininho).
 // Substituiu a função de mesmo nome do static/js/crm.js; mesma assinatura:
@@ -216,74 +73,10 @@ window.abrirFormularioChurn = async (clienteId, opcoes) => {
   await abrirFormularioChurn(clienteId, opcoes);
 };
 
-window.montarTelaContatos = async (container) => {
-  const { montarContatos } = await import("./telas/contatos/TelaContatos.montar");
-  montarContatos(container);
-};
-
-window.montarTelaAppPersonalizado = async (container) => {
-  const { montarAppPersonalizado } = await import("./telas/app-personalizado/TelaAppPersonalizado.montar");
-  montarAppPersonalizado(container);
-};
-
-// Meu painel: tela inicial ("/").
-window.montarTelaMeuPainel = async (container) => {
-  const { montarMeuPainel } = await import("./telas/meu-painel/TelaMeuPainel.montar");
-  montarMeuPainel(container);
-};
-
-// Feed / Mural da equipe.
-window.montarTelaFeed = async (container) => {
-  const { montarFeed } = await import("./telas/feed/TelaFeed.montar");
-  montarFeed(container);
-};
-
-// Equipe: grade por setor ou, com usuarioId, a página da pessoa.
-window.montarTelaEquipe = async (container, usuarioId) => {
-  const { montarEquipe } = await import("./telas/equipe/TelaEquipe.montar");
-  montarEquipe(container, usuarioId);
-};
-
-// Página Notificações (/notificacoes).
 // Transferir carteira (componente único; usado pelo JS antigo nas listas de
 // clientes da fase e pela CRM → Clientes): abrirTransferirCarteira(opcoes).
 window.abrirTransferirCarteira = (opcoes) => {
   void import("./telas/configuracoes/usuarios/TransferirCarteira").then((m) => m.abrirTransferirCarteira(opcoes));
-};
-
-// Minha conta (/minha-conta).
-window.montarTelaMinhaConta = async (container) => {
-  const { montarMinhaConta } = await import("./telas/minha-conta/TelaMinhaConta.montar");
-  montarMinhaConta(container);
-};
-
-window.montarTelaNotificacoes = async (container) => {
-  const { montarNotificacoes } = await import("./telas/notificacoes/Notificacoes.montar");
-  montarNotificacoes(container);
-};
-
-// Configurações (painel, área e aba vêm do roteador, já validados).
-window.montarTelaConfiguracoes = async (container, props) => {
-  const { montarConfiguracoes } = await import("./telas/configuracoes/TelaConfiguracoes.montar");
-  montarConfiguracoes(container, props);
-};
-window.desmontarTelaConfiguracoes = async (container) => {
-  const { desmontarConfiguracoes } = await import("./telas/configuracoes/TelaConfiguracoes.montar");
-  desmontarConfiguracoes(container);
-};
-
-// Dashboard inicial (indicadores, Modo TV e a coluna lateral com os painéis
-// de contatos e URs em queda).
-window.montarTelaDashboard = async (container) => {
-  const { montarDashboard } = await import("./telas/dashboard/TelaDashboard.montar");
-  montarDashboard(container);
-};
-
-// Ficha do cliente inteira (telas/ficha/tela/): o roteador antigo
-// (navegacao.js) chama ao abrir /cliente/<IdCentral>.
-window.abrirTelaFicha = async (idcentral, aba) => {
-  const { abrirTelaFicha } = await import("./telas/ficha/tela/TelaFicha.montar");
-  await abrirTelaFicha(idcentral, aba);
 };
 
 // Módulo de tarefas (frontend/src/tarefas/). Substituiu as funções de mesmo
@@ -299,12 +92,6 @@ window.montarPainelTarefas = async (container, opcoes) => {
   const { montarPainelTarefas } = await import("./tarefas/PainelTarefas.montar");
   montarPainelTarefas(container, opcoes);
 };
-// Equipe → Quadro (kanban das tarefas públicas).
-window.montarQuadroTarefas = async (container) => {
-  const { montarQuadroTarefas } = await import("./tarefas/QuadroTarefas.montar");
-  montarQuadroTarefas(container);
-};
-
 // Histórico → Detalhado da Ficha (telas/ficha/Chat.tsx): "Ver e comentar"
 // numa ocorrência do Radar.
 window.abrirOcorrenciaRadar = async (clienteId, ocorrenciaId, aoMudar) => {
@@ -320,6 +107,16 @@ if (raizSininho) {
   void import("./telas/notificacoes/Notificacoes.montar").then(({ montarSininho }) => montarSininho(raizSininho));
 }
 void import("./presenca").then(({ iniciarPresenca }) => iniciarPresenca());
+
+// Área de conteúdo: o roteador substitui o aviso "Tela React não carregada".
+const conteudo = document.querySelector("main.conteudo");
+if (conteudo) {
+  const roteador = criarRoteador();
+  definirRoteador(roteador);
+  window.navegarApp = navegar;
+  conteudo.replaceChildren();
+  createRoot(conteudo).render(<StrictMode><RouterProvider router={roteador} /></StrictMode>);
+}
 
 window.ilhasReactProntas = true;
 window.dispatchEvent(new Event("ilhas-react-prontas"));

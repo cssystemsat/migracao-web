@@ -2,10 +2,12 @@
 // aberto (resposta de /api/ficha), a aba, quais abas o cliente tem, o cache por
 // IdCentral e os dados que chegam em segundo plano (chamados, NPS, URs, Health).
 // Antes era o static/js/ficha.js (+ ficha-abas.js, urs.js, health.js).
-// O JS antigo que sobrou (navegacao.js) fala com isto por window.fichaReact.
+// A URL é do React Router (rodada 2a): trocar de aba navega (roteador/navegar),
+// e a rota (RotaFicha.tsx) chama carregarFicha/mostrarAba quando a URL muda.
 
 import { useSyncExternalStore } from "react";
 import { api, lerRespostaJson } from "../../../api";
+import { estadoDaEntrada, navegar } from "../../../roteador/navegar";
 import { flagApi } from "../../flags/api";
 import { abrirOcorrenciaFlag } from "../../flags/detalhe/ponte";
 import type { PeriodoUrs } from "../../evolucao-ficha/dados";
@@ -109,12 +111,7 @@ declare global {
     irParaTela?: (tela: string, opcoes?: unknown) => void;
     churnMarcarNoCache?: (clienteId: number, emChurn: boolean) => void;
     recarregarQuadroFlags?: () => void;
-    fichaReact?: {
-      podeSair: () => boolean;
-      idcentral: () => string | null;
-      aba: () => AbaFicha;
-      mostrarAba: (aba: string, opcoes?: { semHistorico?: boolean }) => void;
-    };
+    fichaReact?: { aba: () => AbaFicha };
   }
 }
 
@@ -126,32 +123,25 @@ export function rotaFichaDaUrl(caminho = window.location.pathname): { idcentral:
   return { idcentral: decodeURIComponent(m[1]), sub: !m[2] ? ABA_PADRAO : (ABA_POR_SEGMENTO[m[2]] || "geral") };
 }
 
+// Estado das entradas que a própria Ficha cria no histórico: `interna` diz à
+// rota que é troca de aba (não recarrega); a origem segue para o Voltar da casca.
+function estadoInterno() {
+  return { ...estadoDaEntrada(), origem: window.origemFichaAtual?.(), interna: true };
+}
+
 // Troca de aba vira uma entrada no histórico do navegador (ou substitui a atual).
 export function atualizarUrlAba(aba: string, substituir: boolean) {
-  const idcentral = estado.dados?.idcentral
-    || (history.state?.tela === "ficha" ? history.state.idcentral : rotaFichaDaUrl()?.idcentral);
+  const idcentral = estado.dados?.idcentral || estado.idcentral || rotaFichaDaUrl()?.idcentral;
   if (!idcentral) return;
   const caminho = caminhoFicha(idcentral, aba);
-  if (window.location.pathname === caminho) {
-    if (history.state?.sub !== aba) history.replaceState({ ...(history.state || {}), tela: "ficha", idcentral, sub: aba }, "", caminho);
-    return;
-  }
-  const atual = history.state;
-  const indice = Number.isInteger(atual?.indiceHistoricoApp) ? atual.indiceHistoricoApp : 0;
-  const novo = {
-    ...(atual || {}), tela: "ficha", idcentral, sub: aba, origem: window.origemFichaAtual?.(),
-    indiceHistoricoApp: substituir ? indice : indice + 1,
-  };
-  if (substituir) history.replaceState(novo, "", caminho);
-  else history.pushState(novo, "", caminho);
+  if (window.location.pathname === caminho) return;
+  navegar(caminho, { replace: substituir, state: estadoInterno() });
 }
 
 function sincronizarUrlProjeto() {
   if (estado.aba !== "projetos" || !estado.dados) return;
   const alvo = caminhoFicha(estado.dados.idcentral, "projetos") + (estado.projetos.abertoId ? `?projeto=${estado.projetos.abertoId}` : "");
-  if (window.location.pathname + window.location.search !== alvo) {
-    history.replaceState({ ...(history.state || {}), sub: "projetos" }, "", alvo);
-  }
+  if (window.location.pathname + window.location.search !== alvo) navegar(alvo, { replace: true, state: estadoInterno() });
 }
 
 // --- Abas --------------------------------------------------------------------------
@@ -203,10 +193,10 @@ function prepararAba(aba: AbaFicha) {
 
 export function mostrarAba(abaPedida: string, opcoes: { semHistorico?: boolean } = {}) {
   const aba = (SEGMENTO_POR_ABA[abaPedida as AbaFicha] ? abaPedida : "geral") as AbaFicha;
-  atualizarUrlAba(aba, Boolean(opcoes.semHistorico));
   estado = { ...estado, aba };
   prepararAba(aba);
   definir({ montagem: estado.montagem + 1 });
+  atualizarUrlAba(aba, Boolean(opcoes.semHistorico));
 }
 
 // Clique numa aba: a mesma aba é redesenhada (menos Onboarding, que perderia
@@ -520,10 +510,5 @@ export function aposChurnVindoDaFlag(clienteId: number) {
   if (telaVisivel("tela-ficha-cliente") && estado.dados?.implantacao?.id === clienteId) recarregarAposChurn();
 }
 
-// Pontes para o JS antigo (navegacao.js).
-window.fichaReact = {
-  podeSair,
-  idcentral: () => estado.dados?.idcentral ?? null,
-  aba: () => estado.aba,
-  mostrarAba,
-};
+// Ponte para o JS antigo (navegacao.js): a aba aberta, para irParaTela("ficha").
+window.fichaReact = { aba: () => estado.aba };

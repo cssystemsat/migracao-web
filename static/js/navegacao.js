@@ -119,41 +119,13 @@ Object.entries(SIDEBAR_GRUPOS).forEach(([nome, grupo]) => {
   });
 });
 
-// --- NAVEGAÇÃO PRINCIPAL (Fase 1: Dashboard / Controle de Implantação /
-// Controle de Migração / Ferramentas Auxiliares; Fase 3a: Ficha do Cliente) ---
-// Cada botão da sidebar só mostra/esconde um dos containers de tela e, quando
-// aplicável, chama a MESMA função que a tela antiga já usava pra carregar os
-// dados — nenhuma lógica de carregamento foi duplicada ou reescrita aqui.
-const TELAS_NAV = {
-  "meu-painel": el("tela-meu-painel"),
-  dashboard: el("tela-dashboard"),
-  "dashboard-implantacao": el("tela-dashboard-implantacao"),
-  "dashboard-onboarding": el("tela-dashboard-onboarding"),
-  // Controle de Marcos e Controle de Migração são React (2026-12-21), cada um
-  // com tela própria. O painel de Saída global saiu junto com a Importação e
-  // Consulta (React, com a Saída dentro da tela).
-  implantacao: el("tela-implantacao"),
-  migracao: el("tela-migracao"),
-  "dashboard-crm": el("tela-dashboard-crm"),
-  "clientes-crm": el("tela-clientes-crm"),
-  "churn-crm": el("tela-churn-crm"),
-  "contatos-crm": el("tela-contatos-crm"),
-  "nps-crm": el("tela-nps-crm"),
-  "flags-crm": el("tela-flags-crm"),
-  "projetos-crm": el("tela-projetos-crm"),
-  "clientes-ongoing": el("tela-clientes-ongoing"),
-  "dashboard-ongoing": el("tela-dashboard-ongoing"),
-  "dashboard-migracao": el("tela-dashboard-migracao"),
-  "app-personalizado": el("tela-app-personalizado"),
-  ferramentas: el("tela-ferramentas"),
-  ficha: el("tela-ficha-cliente"),
-  "minha-conta": el("tela-minha-conta"),
-  notificacoes: el("tela-notificacoes"),
-  feed: el("tela-feed"),
-  equipe: el("tela-equipe"),
-  "quadro-tarefas": el("tela-quadro-tarefas"),
-  configuracoes: el("tela-configuracoes"),
-};
+// --- NAVEGAÇÃO PRINCIPAL ---
+// Desde a rodada 2a (2026-12-23) as telas são rotas do React Router
+// (frontend/src/roteador/rotas.tsx), com as mesmas URLs. Este arquivo ficou
+// com a casca: botões da lateral, título da topbar, "Voltar", busca global.
+// irParaTela calcula a URL e pede ao roteador (window.navegarApp); a cada
+// mudança de URL (inclusive Voltar/Avançar do navegador) o roteador chama
+// aplicarRotaNaCasca, que acerta a lateral, o título e o Voltar.
 const NAV_BOTOES = {
   "meu-painel": el("nav-meu-painel"),
   dashboard: el("nav-dashboard"),
@@ -207,11 +179,8 @@ const NAV_BOTOES_FERRAMENTAS = {
 };
 const sidebarRaiz = el("sidebar-raiz");
 
-// Cada tela raiz tem sua própria URL (o Flask serve o mesmo HTML nas rotas —
-// quem decide o que aparece é este arquivo, lendo/escrevendo a URL). A Ficha
-// do Cliente usa "/cliente/<idcentral>" (prefixo, não mapa fixo, já que o
-// idcentral muda por cliente). É isso que faz o botão Voltar/Avançar do
-// navegador funcionar entre as telas em vez de cair direto na tela de login.
+// Cada tela raiz tem sua própria URL (o Flask serve o mesmo HTML nas rotas).
+// A Ficha do Cliente usa "/cliente/<idcentral>" (prefixo, não mapa fixo).
 // Tela inicial (2026-12-08): Meu painel em "/"; o Dashboard foi para /dashboard.
 const TELA_INICIAL = "meu-painel";
 const CAMINHO_POR_TELA = {
@@ -282,14 +251,7 @@ const FICHA_ABAS = ["churn", "geral", "implantacao", "marcos", "ongoing", "migra
 // lista): a Ficha escolhe — Churn pra cliente cancelado, senão Visão geral.
 const FICHA_ABA_PADRAO = "padrao";
 
-// --- Pontes com a Ficha (React desde 2026-12-23, frontend/src/telas/ficha/tela/) ---
-// Antes do módulo da Ficha carregar não há Ficha aberta (nem rascunho a perder).
-function podeSairDaAbaFicha() {
-  return window.fichaReact ? window.fichaReact.podeSair() : true;
-}
-function idcentralFichaAberta() {
-  return window.fichaReact ? window.fichaReact.idcentral() : null;
-}
+// Fecha o painel de Anotações da Ficha (React) ao sair dela.
 function fecharPainelNotas() {
   window.dispatchEvent(new Event("ficha:fechar-anotacoes"));
 }
@@ -322,27 +284,14 @@ function caminhoFichaCliente(idcentral, aba) {
   return `/cliente/${encodeURIComponent(idcentral)}/${segmento}`;
 }
 
-// Sub-telas de "Ferramentas Auxiliares" (cards -> Área de Importação e Consulta
-// / Envio de Comandos): cada uma tem sua própria URL "/ferramentas/<sub>", igual
-// à Ficha do Cliente usa prefixo em vez de mapa fixo pro idcentral.
-const FERRAMENTAS_SUBTELAS = {
-  "importacao-consulta": el("ferramentas-sub-importacao"),
-  "comandos": el("ferramentas-sub-comandos"),
-  "sync-planilha": el("ferramentas-sub-sync-planilha"),
-  "quebra-string": el("ferramentas-sub-quebra-string"),
-  "conversor-kml": el("ferramentas-sub-conversor-kml"),
-  "central-importacao": el("ferramentas-sub-central-importacao"),
-  "conversor-clientes": el("ferramentas-sub-conversor-clientes"),
-  "conversor-veiculos": el("ferramentas-sub-conversor-veiculos"),
-  "conversor-rastreadores": el("ferramentas-sub-conversor-rastreadores"),
-  "conversor-simcards": el("ferramentas-sub-conversor-simcards"),
-  "conversor-areas": el("ferramentas-sub-conversor-areas"),
-  "conversor-uo": el("ferramentas-sub-conversor-uo"),
-  "conversor-colaboradores": el("ferramentas-sub-conversor-colaboradores"),
-  "conversor-viagens": el("ferramentas-sub-conversor-viagens"),
-  "conversor-abastecimento": el("ferramentas-sub-conversor-abastecimento"),
-  "atalhos": el("ferramentas-sub-atalhos"),
-};
+// Sub-telas de "Ferramentas Auxiliares" ("/ferramentas/<sub>"). Mesma lista
+// de FERRAMENTAS_SUBTELAS em frontend/src/roteador/regras.ts.
+const FERRAMENTAS_SUBTELAS = [
+  "importacao-consulta", "comandos", "sync-planilha", "quebra-string", "conversor-kml",
+  "central-importacao", "conversor-clientes", "conversor-veiculos", "conversor-rastreadores",
+  "conversor-simcards", "conversor-areas", "conversor-uo", "conversor-colaboradores",
+  "conversor-viagens", "conversor-abastecimento", "atalhos",
+];
 // Sub-telas que são "filhas" da Central de Importação SSX — chegam por ela e
 // o Voltar do sidebar deve retornar pra lá (não pro grid de Ferramentas
 // Auxiliares). "conversor-kml" entrou aqui junto com "conversor-areas": os
@@ -353,47 +302,6 @@ const SUBTELAS_FILHAS_DA_CENTRAL_IMPORTACAO = [
   "conversor-areas", "conversor-kml", "conversor-uo", "conversor-colaboradores",
   "conversor-viagens", "conversor-abastecimento", "atalhos",
 ];
-const ferramentasCardsHeader = el("ferramentas-cards-header");
-const ferramentasCards = el("ferramentas-cards");
-
-function mostrarFerramentasSub(sub) {
-  const alvo = FERRAMENTAS_SUBTELAS[sub] || null;
-  Object.values(FERRAMENTAS_SUBTELAS).forEach((elemento) => elemento.classList.add("hidden"));
-  ferramentasCardsHeader.classList.toggle("hidden", !!alvo);
-  ferramentasCards.classList.toggle("hidden", !!alvo);
-  if (alvo) alvo.classList.remove("hidden");
-  if (ILHAS_REACT_POR_SUB[sub]) montarIlhaReact(...ILHAS_REACT_POR_SUB[sub]);
-}
-
-// Telas React ("ilhas", frontend/). Sub-tela de Ferramentas -> [nome em
-// window.montarTela<Nome>, id do container]; telas da lateral chamam
-// montarIlhaReact direto em irParaTela (ex.: Churn). O build do Vite é
-// type="module" e roda depois destes scripts; se a função ainda não existe
-// (ex.: a página abriu direto nessa URL), monta quando o frontend avisar com o
-// evento "ilhas-react-prontas". Sem build, o aviso do index.html continua no
-// container.
-// Itens depois do container vão como argumentos extras (ex.: o tipo do
-// conversor de planilha).
-const ILHAS_REACT_POR_SUB = {
-  comandos: ["Comandos", "comandos-raiz"],
-  "sync-planilha": ["SyncPlanilha", "sync-planilha-raiz"],
-  "quebra-string": ["QuebraString", "quebra-string-raiz"],
-  "central-importacao": ["CentralImportacao", "central-importacao-raiz"],
-  "importacao-consulta": ["ImportacaoConsulta", "importacao-consulta-raiz"],
-  atalhos: ["Atalhos", "atalhos-raiz"],
-  "conversor-kml": ["ConversorKml", "conversor-kml-raiz"],
-  ...Object.fromEntries(
-    ["clientes", "veiculos", "rastreadores", "simcards", "colaboradores", "uo", "areas"]
-      .map((tipo) => [`conversor-${tipo}`, ["ConversorPlanilha", `conversor-${tipo}-raiz`, tipo]]),
-  ),
-};
-
-function montarIlhaReact(nome, idContainer, ...extras) {
-  const montar = () => window[`montarTela${nome}`](el(idContainer), ...extras);
-  if (typeof window[`montarTela${nome}`] === "function") montar();
-  else window.addEventListener("ilhas-react-prontas", montar, { once: true });
-}
-
 function resolverCaminho(caminho) {
   const mCliente = caminho.match(/^\/cliente\/([^/]+)(?:\/([^/]+))?$/);
   if (mCliente) {
@@ -408,7 +316,7 @@ function resolverCaminho(caminho) {
   const mEquipe = caminho.match(/^\/equipe\/([^/]+)$/);
   if (mEquipe) return { tela: "equipe", usuarioId: decodeURIComponent(mEquipe[1]) };
   const mFerramentas = caminho.match(/^\/ferramentas\/([^/]+)$/);
-  if (mFerramentas && FERRAMENTAS_SUBTELAS[mFerramentas[1]]) return { tela: "ferramentas", sub: mFerramentas[1] };
+  if (mFerramentas && FERRAMENTAS_SUBTELAS.includes(mFerramentas[1])) return { tela: "ferramentas", sub: mFerramentas[1] };
   // /configuracoes/<painel> e, em Templates e Integrações, /configuracoes/<painel>/<área>;
   // na área API de Integrações, também /configuracoes/integracoes/api/<aba>.
   const mConfig = caminho.match(/^\/configuracoes\/([^/]+)(?:\/([^/]+))?(?:\/([^/]+))?$/);
@@ -427,8 +335,9 @@ function resolverCaminho(caminho) {
 // "inicio" (cards) é o padrão, sem sufixo; "admin" é o painel de Usuários.
 // Áreas de Integrações (/configuracoes/integracoes/<área>) e abas da área API
 // (/configuracoes/integracoes/api/<aba>; a primeira é a padrão). Mesmas
-// listas do servidor (rotas/paginas.py). A tela é React; o painel/área atual
-// fica aqui para o "Voltar" da sidebar (destinoVoltar).
+// listas do servidor (rotas/paginas.py) e de frontend/src/roteador/regras.ts.
+// A tela é React; o painel/área atual fica aqui para o "Voltar" da sidebar
+// (destinoVoltar).
 const CONFIG_PAINEIS_VALIDOS = ["inicio", "admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
 const CONFIG_INTEGRACOES_SUBABAS = ["urs", "bases-sem-cliente", "api", "radar"];
 const CONFIG_API_ABAS = ["documentacao", "chaves"];
@@ -461,18 +370,18 @@ function abaApiValida(painel, sub2, sub3) {
 // checagem no backend).
 let telaNavAtual = null;
 let ferramentasSubAtual = null;
-// De onde a Ficha do Cliente foi aberta (Implantação ou Migração) — usado
-// pelo botão Voltar da Ficha pra retornar pra lá em vez de sempre cair no
-// Dashboard. Guardado também no pushState pra sobreviver ao Voltar/Avançar
-// do navegador.
 // De qual tela a Ficha foi aberta — é a que fica destacada na lateral e pra
 // onde o "Clientes" do breadcrumb volta. Ficha aberta por link direto (sem
-// tela anterior no app) conta como vinda de CRM → Clientes.
+// tela anterior no app) conta como vinda de CRM → Clientes. Vai junto no
+// estado da entrada do histórico (state do roteador) para sobreviver ao
+// Voltar/Avançar do navegador.
 const FICHA_ORIGEM_PADRAO = "clientes-crm";
 let fichaOrigem = FICHA_ORIGEM_PADRAO;
 // Query string da tela de origem (ex.: filtros da Churn, "?periodo=tudo&csm=…"),
 // para o "Clientes" do breadcrumb voltar com os mesmos filtros.
 let fichaOrigemBusca = "";
+// Cliente da Ficha aberta, para trocar de aba sem voltar o título genérico.
+let fichaIdcentralCasca = null;
 
 // A Ficha (React) grava a origem no histórico do navegador ao trocar de aba.
 window.origemFichaAtual = () => fichaOrigem;
@@ -708,30 +617,59 @@ function irParaTela(tela, opcoes) {
   opcoes = opcoes || {};
 
   // Configurações: sem área nenhuma liberada, cai na tela inicial; área não
-  // liberada (voltar/avançar, URL digitada), cai na tela de escolha. O
-  // backend também barra (GET /configuracoes), essa é só a camada de UI.
+  // liberada cai na tela de escolha. A rota (regras.ts) e o backend também
+  // barram; aqui é para não criar a entrada no histórico à toa.
   if (tela === "configuracoes") {
     if (!CONFIG_PODE.inicio) tela = TELA_INICIAL;
     else if (!configLiberada(opcoes.sub, opcoes.sub2)) opcoes = { sub: "inicio" };
   }
-  // Aba não liberada pelo perfil de acesso (voltar/avançar, link interno,
-  // URL digitada) cai na tela inicial — mesmo padrão da linha acima.
+  // Aba não liberada pelo perfil de acesso cai na tela inicial.
   if (!telaLiberada(tela, opcoes.sub)) tela = TELA_INICIAL;
 
-  const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS[opcoes.sub] ? opcoes.sub : null;
+  const novoSub = tela === "ferramentas" && FERRAMENTAS_SUBTELAS.includes(opcoes.sub) ? opcoes.sub : null;
   const novoSubConfig = tela === "configuracoes" && CONFIG_PAINEIS_VALIDOS.includes(opcoes.sub) ? opcoes.sub : "inicio";
   // Área de Configurações → Templates (objetivos | perfis-acesso) ou
   // Integrações (urs | bases-sem-cliente | api); sem ela, o painel mostra a
   // tela de escolha.
   const novoSub2Config = subAreaConfigValida(novoSubConfig, opcoes.sub2);
   const novoSub3Config = abaApiValida(novoSubConfig, novoSub2Config, opcoes.sub3);
-  const abaFichaSolicitada = tela === "ficha"
+  const naFicha = tela === "ficha";
+  const abaFichaSolicitada = naFicha
     ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (window.fichaReact?.aba() || "geral"))
     : null;
-  const estadoHistoricoAtual = history.state;
-  const indiceHistoricoApp = Number.isInteger(estadoHistoricoAtual?.indiceHistoricoApp)
-    ? estadoHistoricoAtual.indiceHistoricoApp
-    : 0;
+
+  if (naFicha) {
+    fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
+    if (typeof opcoes.origemBusca === "string") fichaOrigemBusca = opcoes.origemBusca;
+  }
+  // Contatos (React): filtros iniciais vêm do card do Dashboard ("ver todos")
+  // e são lidos/limpos pela rota (window.contatosFiltrosIniciais).
+  if (tela === "contatos-crm") window.contatosFiltrosIniciais = opcoes.filtros || null;
+
+  const caminho = naFicha
+    ? caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada)
+    : tela === "equipe" && opcoes.usuarioId ? `/equipe/${encodeURIComponent(opcoes.usuarioId)}`
+    : novoSub ? `/ferramentas/${novoSub}`
+    : tela === "configuracoes" && novoSubConfig !== "inicio"
+      ? `/configuracoes/${novoSubConfig}${novoSub2Config ? `/${novoSub2Config}` : ""}${novoSub3Config ? `/${novoSub3Config}` : ""}`
+    : (CAMINHO_POR_TELA[tela] || "/");
+  // opcoes.busca: query string a levar junto (volta da Ficha para a origem).
+  const busca = opcoes.busca || "";
+  const estadoRota = naFicha ? { origem: fichaOrigem, origemBusca: fichaOrigemBusca } : null;
+  // A mesma URL de novo (clique no item da tela aberta) reabre a tela do zero.
+  quandoIlhasReactProntas(() => window.navegarApp?.(caminho + busca, { replace: !!opcoes.semHistorico, state: estadoRota }));
+}
+
+// A casca acompanha a URL: chamada pelo roteador (window.aoMudarRotaApp) a
+// cada navegação e pelo inicio.js na partida, antes do React carregar.
+// `dadosRota` é o state da entrada do histórico (origem da Ficha).
+function aplicarRotaNaCasca(caminho, dadosRota) {
+  const r = resolverCaminho(caminho);
+  let tela = r.tela;
+  if (tela === "configuracoes" && !CONFIG_PODE.inicio) tela = TELA_INICIAL;
+  if (!telaLiberada(tela, r.sub)) tela = TELA_INICIAL;
+  const novoSub = tela === "ferramentas" ? (r.sub || null) : null;
+  const dados = dadosRota && typeof dadosRota === "object" ? dadosRota : {};
 
   // /api/logout faz session.clear() de propósito (é o botão "Sair", desloga
   // da ferramenta inteira) — aqui precisa só limpar o token avulso da SSX,
@@ -742,22 +680,18 @@ function irParaTela(tela, opcoes) {
     "/api/logout-avulso"
   );
 
+  const mesmaFicha = tela === "ficha" && telaNavAtual === "ficha" && fichaIdcentralCasca === r.idcentral;
   if (tela === "ficha") {
-    fichaOrigem = opcoes.origem || fichaOrigem || FICHA_ORIGEM_PADRAO;
-    if (typeof opcoes.origemBusca === "string") fichaOrigemBusca = opcoes.origemBusca;
+    if (dados.origem) fichaOrigem = dados.origem;
+    if (typeof dados.origemBusca === "string") fichaOrigemBusca = dados.origemBusca;
+    fichaIdcentralCasca = r.idcentral;
+  } else {
+    fichaIdcentralCasca = null;
+    fecharPainelNotas();
   }
-
-  if (tela !== "ficha") fecharPainelNotas();
-  // Chave da API recém-criada não fica no DOM fora de Configurações.
-  if (tela !== "configuracoes" && telaNavAtual === "configuracoes") window.desmontarTelaConfiguracoes?.(el("config-react-raiz"));
   telaNavAtual = tela;
   ferramentasSubAtual = novoSub;
 
-  const telasUnicas = new Set(Object.values(TELAS_NAV));
-  telasUnicas.forEach((elemento) => elemento && elemento.classList.add("hidden"));
-  const alvo = TELAS_NAV[tela];
-  if (alvo) alvo.classList.remove("hidden");
-  if (tela === "ferramentas") mostrarFerramentasSub(novoSub);
   // Na Ficha, a lateral não muda: fica destacada a lista de onde a Ficha foi
   // aberta (ver telaNavDestacadaNaFicha).
   const telaDestacada = tela === "ficha" ? telaNavDestacadaNaFicha() : tela;
@@ -775,100 +709,27 @@ function irParaTela(tela, opcoes) {
   });
   const grupoDestacado = TELA_PARA_GRUPO_SIDEBAR[telaDestacada] || telaDestacada;
   Object.entries(SIDEBAR_GRUPOS).forEach(([nome, grupo]) => {
-    const ativo = nome === grupoDestacado;
-    grupo.botao.classList.toggle("ativo", ativo);
+    grupo.botao.classList.toggle("ativo", nome === grupoDestacado);
   });
   // Abrindo a Ficha, o grupo da lista de origem fica aberto pra o item
   // destacado aparecer (não fecha nenhum outro que o usuário abriu).
   if (tela === "ficha" && SIDEBAR_GRUPOS[grupoDestacado]) definirGrupoSidebar(grupoDestacado, true);
 
-  const naFicha = tela === "ficha";
-  // A lateral só tem navegação global e não muda ao entrar num cliente — as
-  // seções da Ficha são abas dentro dela (#ficha-abas, 2026-12-04). Em
-  // Configurações continua o bloco "Administração do sistema / Integrações".
-  // Buscado aqui (não numa const global): a const ficava no usuarios.js e foi
-  // apagada na migração de Configurações para React (2026-12-17), o que
-  // quebrava irParaTela em toda tela.
+  // A lateral só tem navegação global e não muda ao entrar num cliente. Em
+  // Configurações aparece o bloco "Administração do sistema / Integrações".
   el("sidebar-config")?.classList.toggle("hidden", tela !== "configuracoes");
-
-  if (!opcoes.semHistorico) {
-    const caminho = naFicha
-      ? caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada)
-      : tela === "equipe" && opcoes.usuarioId ? `/equipe/${encodeURIComponent(opcoes.usuarioId)}`
-      : novoSub ? `/ferramentas/${novoSub}`
-      : tela === "configuracoes" && novoSubConfig !== "inicio"
-        ? `/configuracoes/${novoSubConfig}${novoSub2Config ? `/${novoSub2Config}` : ""}${novoSub3Config ? `/${novoSub3Config}` : ""}`
-      : (CAMINHO_POR_TELA[tela] || "/");
-    // opcoes.busca: query string a levar junto (volta da Ficha para a origem).
-    const busca = opcoes.busca || "";
-    if (window.location.pathname + (busca ? window.location.search : "") !== caminho + busca) {
-      history.pushState({
-        tela,
-        idcentral: opcoes.idcentral,
-        usuarioId: tela === "equipe" ? (opcoes.usuarioId || undefined) : undefined,
-        sub: naFicha ? abaFichaSolicitada : (tela === "configuracoes" ? novoSubConfig : novoSub),
-        sub2: novoSub2Config || undefined,
-        sub3: novoSub3Config || undefined,
-        origem: naFicha ? fichaOrigem : undefined,
-        origemBusca: naFicha ? fichaOrigemBusca : undefined,
-        indiceHistoricoApp: indiceHistoricoApp + 1,
-      }, "", caminho + busca);
-    }
-  } else if (naFicha) {
-    const caminho = caminhoFichaCliente(opcoes.idcentral, abaFichaSolicitada);
-    if (window.location.pathname !== caminho) {
-      history.replaceState({
-        ...(history.state || {}),
-        tela,
-        idcentral: opcoes.idcentral,
-        sub: abaFichaSolicitada,
-        origem: fichaOrigem,
-        origemBusca: fichaOrigemBusca,
-        indiceHistoricoApp,
-      }, "", caminho);
-    }
-  }
   marcarTelaListaCompacta(tela === "implantacao" || tela === "migracao");
-  atualizarTituloTopbar(tela, novoSub);
+  // Troca de aba na mesma Ficha mantém o nome do cliente no título.
+  if (!mesmaFicha) atualizarTituloTopbar(tela, novoSub);
   atualizarSidebarVoltar();
-  if (tela === "implantacao") montarIlhaReact("ControleMarcos", "controle-marcos-raiz");
-  if (tela === "migracao") montarIlhaReact("ControleMigracao", "controle-migracao-raiz");
-  if (tela === "meu-painel") montarIlhaReact("MeuPainel", "meu-painel-raiz");
-  if (tela === "dashboard") montarIlhaReact("Dashboard", "dashboard-raiz");
-  if (tela === "dashboard-implantacao") montarIlhaReact("DashboardImplantacao", "dashboard-implantacao-raiz");
-  if (tela === "dashboard-onboarding") montarIlhaReact("DashboardOnboarding", "dashboard-onboarding-raiz");
-  if (tela === "dashboard-migracao") montarIlhaReact("DashboardMigracao", "dashboard-migracao-raiz");
-  if (tela === "dashboard-crm") montarIlhaReact("DashboardCrm", "dashboard-crm-raiz");
-  // CRM → Clientes (React): filtros do Dashboard CRM chegam em
-  // window.clientesCrmFiltrosIniciais (ponte abrirClientesCrmFiltrados, crm.js).
-  if (tela === "clientes-crm") montarIlhaReact("ClientesCrm", "clientes-crm-raiz");
-  if (tela === "churn-crm") montarIlhaReact("Churn", "churn-raiz");
-  if (tela === "app-personalizado") montarIlhaReact("AppPersonalizado", "app-personalizado-raiz");
-  // Contatos (React): filtros iniciais vêm do card do Dashboard ("ver todos")
-  // e são lidos/limpos pela tela (window.contatosFiltrosIniciais).
-  if (tela === "contatos-crm") {
-    window.contatosFiltrosIniciais = opcoes.filtros || null;
-    montarIlhaReact("Contatos", "contatos-raiz");
-  }
-  if (tela === "nps-crm") montarIlhaReact("Nps", "nps-raiz");
-  if (tela === "flags-crm") montarIlhaReact("Flags", "tela-flags-crm");
-  if (tela === "projetos-crm") montarIlhaReact("ProjetosCrm", "projetos-crm-raiz");
-  if (tela === "clientes-ongoing") montarIlhaReact("ClientesOngoing", "clientes-ongoing-raiz");
-  if (tela === "feed") montarIlhaReact("Feed", "feed-raiz");
-  // Equipe (React): grade ou, com usuarioId, a página da pessoa.
-  if (tela === "equipe") quandoIlhasReactProntas(() => window.montarTelaEquipe(el("equipe-raiz"), opcoes.usuarioId));
-  if (tela === "quadro-tarefas") quandoIlhasReactProntas(() => window.montarQuadroTarefas(el("tela-quadro-tarefas")));
-  if (tela === "ficha") quandoIlhasReactProntas(() => window.abrirTelaFicha(String(opcoes.idcentral), abaFichaSolicitada));
-  if (tela === "minha-conta") montarIlhaReact("MinhaConta", "minha-conta-raiz");
-  if (tela === "notificacoes") montarIlhaReact("Notificacoes", "notificacoes-raiz");
-  if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config, novoSub3Config);
+  if (tela === "configuracoes") mostrarConfigPainel(r.sub || "inicio", r.sub2 || null);
 }
+window.aoMudarRotaApp = aplicarRotaNaCasca;
 
 // `aba` (opcional, uma de FICHA_ABAS): abre a Ficha direto nela — ex.: o
 // Controle de Migração abre na aba Migração (2026-12-14).
 function irParaFicha(idcentral, aba = FICHA_ABA_PADRAO) {
   if (!idcentral) return;
-  if (telaNavAtual === "ficha" && idcentralFichaAberta() !== String(idcentral) && !podeSairDaAbaFicha()) return;
   // Origem = a tela de onde veio (qualquer uma da lateral, ou Minha conta);
   // de outra Ficha, mantém a origem dela; sem tela conhecida, CRM → Clientes.
   const origem = telaNavAtual === "ficha" ? fichaOrigem
@@ -915,8 +776,8 @@ function atualizarSidebarVoltar() {
   sidebarVoltar.classList.toggle("sidebar-voltar-invisivel", naTelaInicial);
   sidebarVoltar.setAttribute("aria-hidden", String(naTelaInicial));
   sidebarVoltar.tabIndex = naTelaInicial ? -1 : 0;
-  const temPaginaAnterior = Number.isInteger(history.state?.indiceHistoricoApp)
-    && history.state.indiceHistoricoApp > 0;
+  // idx: posição da entrada no histórico do app (React Router).
+  const temPaginaAnterior = Number.isInteger(history.state?.idx) && history.state.idx > 0;
   const tituloDestino = destino
     ? (destino.tela === "ferramentas" && TITULO_TOPBAR_POR_SUB[destino.sub]) || TITULO_TOPBAR_POR_TELA[destino.tela] || "Meu painel"
     : "Meu painel";
@@ -925,9 +786,10 @@ function atualizarSidebarVoltar() {
   sidebarVoltar.setAttribute("aria-label", `Voltar para ${titulo}`);
 }
 
+// Alteração não salva na Ficha: quem pergunta é a rota da Ficha (useBlocker),
+// para qualquer saída (estes botões, a lateral, Voltar do navegador).
 sidebarVoltar.addEventListener("click", () => {
-  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  if (Number.isInteger(history.state?.indiceHistoricoApp) && history.state.indiceHistoricoApp > 0) {
+  if (Number.isInteger(history.state?.idx) && history.state.idx > 0) {
     history.back();
     return;
   }
@@ -939,20 +801,12 @@ sidebarVoltar.addEventListener("click", () => {
 // onde a Ficha foi aberta (link direto = CRM → Clientes).
 topbarBreadcrumbRaiz.addEventListener("click", (ev) => {
   ev.preventDefault();
-  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
   if (telaNavAtual === "ficha") irParaTela(fichaOrigem || FICHA_ORIGEM_PADRAO, { busca: fichaOrigemBusca });
   else irParaTela(TELA_INICIAL);
 });
-// Central CRC e o logo levam à tela inicial (Meu painel) e protegem o
-// checklist de marcos não salvo.
-el("topbar-central-crc").addEventListener("click", () => {
-  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela(TELA_INICIAL);
-});
-el("sidebar-marca-btn").addEventListener("click", () => {
-  if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
-  irParaTela(TELA_INICIAL);
-});
+// Central CRC e o logo levam à tela inicial (Meu painel).
+el("topbar-central-crc").addEventListener("click", () => irParaTela(TELA_INICIAL));
+el("sidebar-marca-btn").addEventListener("click", () => irParaTela(TELA_INICIAL));
 NAV_BOTOES["meu-painel"]?.addEventListener("click", () => irParaTela("meu-painel"));
 NAV_BOTOES.dashboard?.addEventListener("click", () => irParaTela("dashboard"));
 NAV_BOTOES["dashboard-implantacao"]?.addEventListener("click", () => irParaTela("dashboard-implantacao"));
@@ -985,7 +839,6 @@ function irParaPerfilEquipe(usuarioId) {
 window.abrirCaminhoApp = (caminho) => {
   const r = resolverCaminho(caminho);
   if (r.tela === "ficha") {
-    if (telaNavAtual === "ficha" && !podeSairDaAbaFicha()) return;
     const origem = NAV_BOTOES[telaNavAtual] ? telaNavAtual : FICHA_ORIGEM_PADRAO;
     const origemBusca = telaNavAtual === "ficha" ? fichaOrigemBusca : window.location.search;
     irParaTela("ficha", { idcentral: r.idcentral, origem, origemBusca, sub: r.sub });
@@ -993,34 +846,3 @@ window.abrirCaminhoApp = (caminho) => {
   }
   irParaTela(r.tela, { sub: r.sub, sub2: r.sub2, sub3: r.sub3, usuarioId: r.usuarioId });
 };
-
-// Voltar/Avançar do navegador: não empurra uma URL nova, só reflete a que já
-// está na barra de endereço (ou o estado salvo no pushState, se houver).
-window.addEventListener("popstate", (e) => {
-  const resolvido = resolverCaminho(window.location.pathname);
-  const estado = e.state && e.state.tela ? e.state : {};
-  const sub = resolvido.tela === "ficha" ? (resolvido.sub || estado.sub) : estado.sub;
-  if (resolvido.tela === "ficha"
-    && telaNavAtual === "ficha"
-    && idcentralFichaAberta() === resolvido.idcentral) {
-    fichaOrigem = estado.origem || fichaOrigem;
-    if (typeof estado.origemBusca === "string") fichaOrigemBusca = estado.origemBusca;
-    window.fichaReact.mostrarAba(sub || "geral", { semHistorico: true });
-    return;
-  }
-  irParaTela(
-    estado.tela || resolvido.tela,
-    {
-      semHistorico: true,
-      idcentral: estado.idcentral || resolvido.idcentral,
-      usuarioId: resolvido.usuarioId,
-      sub: sub || resolvido.sub,
-      sub2: estado.sub2 || resolvido.sub2,
-      sub3: estado.sub3 || resolvido.sub3,
-      origem: estado.origem,
-      origemBusca: estado.origemBusca,
-    }
-  );
-});
-
-

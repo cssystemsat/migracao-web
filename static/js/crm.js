@@ -23,15 +23,10 @@ window.abrirClientesCrmFiltrados = ({ uf = "", estagio = "", csm = "", vendedor 
 // as abas sem esperar a API (window.listasClientesConhecidas, implantacao.js).
 window.guardarClientesCrmCache = (lista) => { crmClientesCache = lista || []; };
 
-// Abre/recarrega a tela (roteador) ou só recarrega a lista mantendo os
-// filtros, quando ela já está aberta (ex.: depois de salvar o modal de
-// cliente, recarregarListaClientesTelaAtual).
+// Recarrega a lista mantendo os filtros, com a tela aberta (ex.: depois de
+// salvar o modal de cliente, recarregarListaClientesTelaAtual).
 function carregarClientesCrm() {
-  if (window.recarregarClientesCrm && el("clientes-crm-raiz").hasAttribute("data-ilha-react")) {
-    window.recarregarClientesCrm();
-    return;
-  }
-  montarIlhaReact("ClientesCrm", "clientes-crm-raiz");
+  window.recarregarClientesCrm?.();
 }
 
 NAV_BOTOES["projetos-crm"]?.addEventListener("click", () => irParaTela("projetos-crm"));

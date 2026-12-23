@@ -5,7 +5,11 @@
 
 export type AbaCatalogo = { chave: string; rotulo: string; icone?: string; grupo?: string | null };
 export type GrupoCatalogo = { chave: string; rotulo: string; icone?: string };
-export type Catalogo = { grupos: GrupoCatalogo[]; abas: AbaCatalogo[]; sempre_liberadas?: string[]; config_abas?: string[] };
+export type Catalogo = {
+  grupos: GrupoCatalogo[]; abas: AbaCatalogo[]; sempre_liberadas?: string[]; config_abas?: string[];
+  // Ferramentas Auxiliares: aba de cada sub-tela e todas as abas do grupo.
+  ferramentas_por_sub?: Record<string, string>; ferramentas_abas?: string[];
+};
 export type Permissoes = Record<string, string[]>;
 
 declare global {

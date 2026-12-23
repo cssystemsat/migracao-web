@@ -1,12 +1,12 @@
 // --- FERRAMENTAS AUXILIARES ---
-// Só a navegação: cards da tela de Ferramentas e itens de Ferramentas da
-// sidebar. As sub-telas são React (frontend/src/telas/ferramentas/, montadas
-// pelo roteador em ILHAS_REACT_POR_SUB no navegacao.js): Central de
+// Só os itens de Ferramentas da lateral. A tela (cards e sub-telas) é rota do
+// React Router desde 2026-12-23 (frontend/src/roteador/TelaFerramentas.tsx):
+// Central de
 // Importação, Área de Importação e Consulta (login SSX, importação,
 // deletar/associar em massa, consultas), Operações em massa (Atalhos),
 // conversores, Quebra-String, Envio de Comandos, Sincronizar Planilha e o
 // Validador de Planilha (modal). Viagens e Abastecimento ainda são só o aviso
-// "Em construção" do template.
+// "Em construção".
 
 // Pelo menu, o conversor (e os Atalhos) começa limpo; Voltar/Avançar do
 // navegador mantém o que estava.
@@ -34,10 +34,3 @@ Object.entries(NAV_BOTOES_FERRAMENTAS).forEach(([sub, botao]) => {
   });
 });
 
-// Cards da tela de Ferramentas. Perfil "visualizacao" não tem os de Comandos
-// e Sincronizar Planilha no HTML.
-el("card-ferramentas-comandos")?.addEventListener("click", () => irParaTela("ferramentas", { sub: "comandos" }));
-el("card-ferramentas-sync-planilha")?.addEventListener("click", () => irParaTela("ferramentas", { sub: "sync-planilha" }));
-el("card-ferramentas-quebra-string")?.addEventListener("click", () => irParaTela("ferramentas", { sub: "quebra-string" }));
-el("card-ferramentas-central-importacao")?.addEventListener("click", () => irParaTela("ferramentas", { sub: "central-importacao" }));
-el("card-ferramentas-validador")?.addEventListener("click", () => window.abrirValidadorPlanilha?.());

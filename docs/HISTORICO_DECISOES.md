@@ -228,6 +228,30 @@ Rodada 1b (2026-12-23): a Ficha inteira é React (`ficha/tela/`). Decisões:
 - `crm.js` e `implantacao.js` ficaram só com os caches das listas, que o
   roteador antigo ainda usa; saem com a 2a/2b.
 
+Rodada 2a (2026-12-23): React Router 7 na área de conteúdo. Decisões:
+- **O roteador é dono da URL e do histórico; a casca acompanha.** O
+  `irParaTela` do `navegacao.js` só calcula a URL e chama
+  `window.navegarApp`; Voltar/Avançar ficam com o roteador, que avisa a
+  casca a cada mudança (`window.aoMudarRotaApp`). Assim as telas React e o
+  JS antigo continuam chamando `irParaTela`/`irParaFicha` sem mudar.
+- **Mesmos ids e classes nas `<section>` das rotas.** O CSS e as telas
+  dependem de `#tela-…`/`#…-raiz`; os templates `templates/telas/` saíram.
+- **A tela desmonta ao sair e reabre do zero a cada navegação**, como o
+  `key={Date.now()}` dos montar antigos. Duas exceções: a Ficha (troca de
+  aba não recarrega) e Ferramentas (sub-tela aberta fica montada enquanto
+  se está em Ferramentas, para Voltar/Avançar não perder um conversor ou
+  uma consulta).
+- **Alteração não salva na Ficha: um ponto só (`useBlocker` na rota).**
+  Vale para qualquer saída do cliente, inclusive o Voltar do navegador
+  (antes ele não perguntava). Saíram as checagens espalhadas pelo
+  `navegacao.js`. Entre abas quem pergunta continua sendo o clique na aba.
+- **Permissões e validação de URL duplicadas de propósito** (`regras.ts` e
+  `navegacao.js`) até a casca ir para React (2b), porque a casca ainda
+  precisa delas para destacar a lateral e o título.
+- Os cards da tela de Ferramentas viraram React, com a mesma regra de
+  perfil; o teste Python que conferia o card no HTML passou a conferir as
+  abas liberadas injetadas na página.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

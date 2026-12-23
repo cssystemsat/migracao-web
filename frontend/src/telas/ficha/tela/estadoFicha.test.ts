@@ -113,10 +113,12 @@ describe("abas", () => {
   it("trocar de aba grava a URL canônica no histórico; Onboarding não redesenha ao clicar de novo", async () => {
     servidor({ "/api/ficha/123": () => ficha(), ...ROTAS_FUNDO });
     await carregarFicha("123", "geral");
-    const antes = history.state?.indiceHistoricoApp ?? 0;
+    const tamanho = history.length;
     mostrarAba("marcos");
     expect(location.pathname).toBe("/cliente/123/onboarding");
-    expect(history.state).toMatchObject({ tela: "ficha", idcentral: "123", sub: "marcos", indiceHistoricoApp: antes + 1 });
+    // Entrada nova, marcada como troca de aba da própria Ficha (a rota não recarrega).
+    expect(history.length).toBe(tamanho + 1);
+    expect(history.state).toMatchObject({ usr: { interna: true } });
     const montagem = estadoFicha().montagem;
     cliqueAba("marcos");
     expect(estadoFicha().montagem).toBe(montagem);
@@ -195,14 +197,11 @@ describe("flags e churn", () => {
 });
 
 describe("pontes para o JS antigo", () => {
-  it("window.fichaReact expõe o cliente aberto e a aba", async () => {
-    expect(window.fichaReact?.idcentral()).toBeNull();
-    expect(window.fichaReact?.podeSair()).toBe(true);
+  it("window.fichaReact expõe a aba aberta", async () => {
     servidor({ "/api/ficha/123": () => ficha(), ...ROTAS_FUNDO });
     // A aba da URL vale mais que a pedida (F5, link direto).
     history.replaceState(null, "", "/cliente/123/historico");
     await carregarFicha("123", "geral");
-    expect(window.fichaReact?.idcentral()).toBe("123");
     expect(window.fichaReact?.aba()).toBe("historico");
   });
 });

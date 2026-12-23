@@ -259,8 +259,9 @@ class RotasDePaginaTest(_BaseSql):
         self.assertIn('id="nav-tool-quebra-string"', html)
         self.assertNotIn('id="nav-tool-central-importacao"', html)
         self.assertNotIn('id="nav-tool-comandos"', html)
-        self.assertNotIn('id="card-ferramentas-validador"', html)
-        self.assertIn('id="card-ferramentas-quebra-string"', html)
+        # Os cards da tela de Ferramentas são React (roteador/TelaFerramentas.tsx)
+        # e seguem as abas liberadas injetadas na página.
+        self.assertIn('window.ABAS_LIBERADAS = ["ferramentas-quebra-string"]', html)
 
     def test_sem_nenhuma_ferramenta_some_o_grupo(self):
         t = self.criar_template(perms={"feed": ["ver"]})

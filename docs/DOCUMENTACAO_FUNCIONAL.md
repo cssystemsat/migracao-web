@@ -951,7 +951,7 @@ não significa implantado; a passagem pra Ongoing é manual).
   (sem edição por campo/seção). IdCentral e Código IdCentral continuam só
   para administrador. "Migração" aparece só leitura (em andamento ou
   nenhuma) — não é mais campo do cadastro. Sair da aba/cliente com alteração não salva
-  pede confirmação. A descrição da implantação continua na aba Implantação.
+  pede confirmação (desde 23/12/2026 também pelo Voltar do navegador). A descrição da implantação continua na aba Implantação.
 
 ### Jornada de ativação (primeiros 30 dias) — virou checklist do objetivo universal
 

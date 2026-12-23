@@ -716,9 +716,14 @@ Rodadas:
       `ModalListaFlags.tsx`) e `config-ficha/abrirConfig.ts`. Ficaram no
       `navegacao.js`, até a 2a, os shims `podeSairDaAbaFicha`,
       `idcentralFichaAberta`, `fecharPainelNotas` e `nomeCurtoEtapaBusca`.
-- [ ] 2a. React Router na área de conteúdo, com as mesmas URLs;
+- [x] 2a. React Router na área de conteúdo, com as mesmas URLs;
       `irParaTela`/`irParaFicha` viram repasses ao roteador. Saem os
-      containers `templates/telas/*.html` e as ilhas.
+      containers `templates/telas/*.html` e as ilhas. Feito em 23/12/2026:
+      `frontend/src/roteador/` (`rotas.tsx`, `regras.ts`, `navegar.ts`,
+      `TelaFerramentas.tsx`) e `telas/ficha/tela/RotaFicha.tsx`. A casca
+      (`navegacao.js`) acompanha a URL por `window.aoMudarRotaApp`; as
+      regras de permissão e URL ficam duplicadas (`regras.ts` e
+      `navegacao.js`) até a 2b.
 - [ ] 2b. Casca em React: barra lateral, barra do topo, busca global, tema,
       menu do app e permissões por aba. Saem `navegacao.js`, `inicio.js`,
       `usuarios.js`, `ferramentas.js` e `partes/sidebar.html`/`topbar.html`.

@@ -18,67 +18,16 @@
   </script>
 {% include "partes/estilos.html" %}
 </head>
-<body data-usuario-id="{{ app_usuario_id }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}" data-painel-notas="{{ '1' if notas_painel_ativo else '0' }}">
+<body data-usuario-id="{{ app_usuario_id }}" data-usuario-login="{{ app_usuario }}" data-usuario-responsavel="{{ app_usuario_responsavel }}" data-usuario-perfil="{{ app_usuario_perfil }}" data-painel-notas="{{ '1' if notas_painel_ativo else '0' }}">
 {% include "partes/sidebar.html" %}
 
 {% include "partes/topbar.html" %}
 
   <div class="app-body">
     <main class="conteudo">
-{% include "telas/meu-painel.html" %}
-{% include "telas/dashboard.html" %}
-
-{% include "telas/dashboard-implantacao.html" %}
-
-{% include "telas/dashboard-crm.html" %}
-
-{% include "telas/clientes-crm.html" %}
-
-      {# Páginas do time de Ongoing — por enquanto vazias, o conteúdo vem
-         depois (ver docs/HISTORICO_DECISOES.md). #}
-{% include "telas/dashboard-migracao.html" %}
-
-{% include "telas/dashboard-onboarding.html" %}
-
-{% include "telas/dashboard-ongoing.html" %}
-
-      {% for fase, rotulo in [("ongoing", "Ongoing")] %}
-{% include "telas/clientes-fase.html" %}
-      {% endfor %}
-
-      {# Páginas novas da CRM — por enquanto vazias, o conteúdo vem depois. #}
-{% include "telas/nps-crm.html" %}
-
-{% include "telas/flags-crm.html" %}
-
-{% include "telas/projetos-crm.html" %}
-
-{% include "telas/churn-crm.html" %}
-
-{% include "telas/app-personalizado.html" %}
-
-{% include "telas/contatos-crm.html" %}
-
-{% include "telas/ferramentas.html" %}
-
-
-{% include "telas/controle-marcos.html" %}
-
-{% include "telas/controle-migracao.html" %}
-
-{% include "telas/ficha-cliente.html" %}
-
-{% include "telas/feed.html" %}
-
-{% include "telas/quadro-tarefas.html" %}
-
-{% include "telas/equipe.html" %}
-
-{% include "telas/notificacoes.html" %}
-
-{% include "telas/minha-conta.html" %}
-
-{% include "telas/configuracoes.html" %}
+      {# As telas são rotas do React Router (frontend/src/roteador/rotas.tsx,
+         rodada 2a, 2026-12-23), desenhadas aqui com as mesmas URLs. #}
+      <p class="placeholder">Tela React não carregada: o build do frontend não foi gerado (cd frontend &amp;&amp; npm run build).</p>
     </main>
   </div>
 

@@ -1,8 +1,9 @@
 import { StrictMode, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 
-// Uma raiz React por container: o roteador pode chamar montarTela<Nome> de
-// novo (voltar à tela) sem empilhar raízes.
+// Raízes React fora do roteador (as telas são rotas desde a rodada 2a): o
+// sininho da topbar, o painel de tarefas e os modais avulsos abertos pelas
+// pontes do window. Uma raiz por container: montar de novo não empilha.
 const raizes = new WeakMap<Element, Root>();
 
 export function montarIlha(container: Element, conteudo: ReactNode) {

@@ -115,15 +115,16 @@ if (btnConfiguracoes) {
 // A tela é React desde 2026-12-17 (frontend/src/telas/configuracoes/): cards
 // de escolha, Integrações, Contatos ativos, Health Score e Últimas
 // atualizações, Templates e Usuários (painel "admin").
-// A sidebar de Configurações (config-nav-*) também é daqui.
+// A sidebar de Configurações (config-nav-*) também é daqui. A tela é rota do
+// React Router (frontend/src/roteador/rotas.tsx); aqui só o painel aberto,
+// para o destaque da lateral e o "Voltar" (aplicarRotaNaCasca, navegacao.js).
 const CONFIG_NAV = ["admin", "integracoes", "templates", "contatos", "health", "atualizacoes"];
 
-function mostrarConfigPainel(painel, sub2 = null, sub3 = null) {
+function mostrarConfigPainel(painel, sub2 = null) {
   configPainelAtual = painel;
   configIntegracoesSubAtual = painel === "integracoes" ? sub2 : null;
   configTemplatesSubAtual = painel === "templates" ? sub2 : null;
   CONFIG_NAV.forEach((p) => el(`config-nav-${p}`)?.classList.toggle("ativo", painel === p));
-  quandoIlhasReactProntas(() => window.montarTelaConfiguracoes(el("config-react-raiz"), { painel, sub2, sub3 }));
 }
 CONFIG_NAV.forEach((p) => el(`config-nav-${p}`)?.addEventListener("click", () => irParaTela("configuracoes", { sub: p })));
 

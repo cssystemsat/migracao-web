@@ -17,9 +17,10 @@
   "Organização de pastas e scripts"). Migração gradual para React em
   TypeScript, uma tela por vez (decisão "Organização do código e migração
   gradual para React" no `HISTORICO_DECISOES.md`): as telas React ficam em
-  `frontend/` e entram como "ilhas" dentro do mesmo `index.html` (ver
-  "Telas React (frontend/)" abaixo). Tela nova nasce em React; tela
-  existente só migra na vez dela.
+  `frontend/`. Desde 23/12/2026 (rodada 2a) a área de conteúdo é do React
+  Router (`frontend/src/roteador/`), com as mesmas URLs; a casca (lateral,
+  topbar, busca global) ainda é o JS antigo até a rodada 2b (ver "Telas
+  React (frontend/)" abaixo).
 - Existe um componente Angular isolado (`standalone-kml-converter/`) fora
   deste padrão — não faz parte do fluxo normal da aplicação, não acoplar
   funcionalidades novas a ele sem necessidade.
@@ -725,14 +726,14 @@ aplicação.
 - HTML: `templates/index.html` é só o esqueleto (`<head>`, `<body>`,
   dados para o JS e as tags de script) e junta as partes com
   `{% include %}` na coluna 0 (assim a página renderizada fica idêntica):
-  `templates/partes/` (`estilos.html`, `sidebar.html`, `topbar.html`),
-  `templates/telas/<tela>.html` (uma por `<section id="tela-…">`; as
-  subtelas de Ferramentas em `telas/ferramentas/<sub>.html`) e
+  `templates/partes/` (`estilos.html`, `sidebar.html`, `topbar.html`) e
   `templates/modais/<modal>.html` (um por `overlay-…`, com o nome sem o
-  prefixo). O include enxerga as mesmas variáveis
-  (perfil, `fase` do `{% for %}`), então os `{% if %}` por perfil continuam
-  dentro de cada arquivo. Tela ou modal novo: arquivo novo + uma linha de
-  include na posição certa.
+  prefixo). O include enxerga as mesmas variáveis (perfil), então os
+  `{% if %}` por perfil continuam dentro de cada arquivo. As telas não têm
+  mais template: `templates/telas/` saiu em 23/12/2026 (rodada 2a) e o
+  `<main class="conteudo">` só tem o aviso de build ausente, trocado pelo
+  React Router. O login do usuário vai em `data-usuario-login` no `<body>`
+  (Minha conta).
 - Frontend: o JavaScript em `static/js/`, dividido por assunto a partir do antigo
   `static/script.js` (ver "Divisão do script.js por assunto" e as entradas
   seguintes no `HISTORICO_DECISOES.md`; o registro de cada passo e das
@@ -757,14 +758,21 @@ aplicação.
     `elConteudoPrincipal` (`main.conteudo`). As cores do manual SSX
     (`CORES_SSX`) ficam no React (`conversores/dados.ts`).
   - `static/js/navegacao.js` — tema escuro (`aplicarTema`), sidebar
-    minimizável e grupos da sidebar, navegação principal (`TELAS_NAV`,
-    `NAV_BOTOES`, `resolverCaminho`, `irParaTela`, `CAMINHO_POR_TELA`,
-    título/breadcrumb da topbar, Voltar da sidebar e clique na raiz do
-    breadcrumb), `irParaFicha`, busca global da topbar e os cliques de
-    Central CRC, logo e botões gerais da sidebar (Dashboard, Implantação,
-    Migração, CRM, Ongoing, Churn, NPS, Flags) e o `popstate`
-    (Voltar/Avançar do navegador) e o toggle `.menu-cabecalho` (sem uso
-    hoje, ver histórico). Botões de uma área só
+    minimizável e grupos da sidebar, a casca da navegação (`NAV_BOTOES`,
+    `resolverCaminho`, `CAMINHO_POR_TELA`, título/breadcrumb da topbar,
+    Voltar da sidebar e clique na raiz do breadcrumb), busca global da
+    topbar e os cliques de Central CRC, logo e botões gerais da sidebar.
+    Desde a rodada 2a (23/12/2026) quem desenha as telas é o React Router:
+    `irParaTela(tela, opcoes)` só calcula a URL (mesmas regras de
+    permissão) e chama `window.navegarApp`; `irParaFicha` e
+    `window.abrirCaminhoApp` repassam a ele. A cada mudança de URL
+    (inclusive Voltar/Avançar, que o roteador trata) o roteador chama
+    `aplicarRotaNaCasca` (`window.aoMudarRotaApp`), que acerta lateral,
+    título, Voltar, a lateral de Configurações e a limpeza da sessão avulsa
+    da SSX. A origem da Ficha vai no `state` da entrada do histórico; o
+    Voltar da lateral usa o `idx` do React Router. Saíram `TELAS_NAV`,
+    `montarIlhaReact`, `ILHAS_REACT_POR_SUB` e o `popstate`. O toggle
+    `.menu-cabecalho` segue sem uso (ver histórico). Botões de uma área só
     ficam no arquivo da área (Projetos no `crm.js`). Feed, Equipe e Quadro
     de tarefas ficam aqui desde que o `equipe.js` foi apagado (2026-12-17),
     junto com a ponte `irParaPerfilEquipe(id)` usada pelo Feed e pela Equipe
@@ -846,11 +854,11 @@ aplicação.
     em 21/12/2026**: o Quebra-String é React (ver "Telas React").
   - `static/js/conversores/` — **vazia desde 21/12/2026**: o Conversor KML
     e os 7 conversores de planilha são React (ver "Telas React").
-  - `static/js/ferramentas.js` — só a navegação de Ferramentas: cards da
-    tela raiz e itens da sidebar (`PREPARAR_FERRAMENTA_PARA_ABRIR`, que
-    limpa conversor/Atalhos ao abrir pelo menu). Todas as sub-telas são
-    React desde 21/12/2026 (ver "Telas React"); Viagens e Abastecimento
-    ainda são só o aviso "Em construção" do template.
+  - `static/js/ferramentas.js` — só os itens de Ferramentas da sidebar
+    (`PREPARAR_FERRAMENTA_PARA_ABRIR`, que limpa conversor/Atalhos ao abrir
+    pelo menu). A tela (cards e sub-telas) é rota React desde 23/12/2026
+    (`frontend/src/roteador/TelaFerramentas.tsx`); Viagens e Abastecimento
+    ainda são só o aviso "Em construção".
   - **Ficha do Cliente em React desde 23/12/2026 (rodada 1b):**
     `frontend/src/telas/ficha/tela/`. `estadoFicha.ts` é o store (cliente
     aberto, cache por IdCentral, aba, abas do cliente, cargas em segundo
@@ -921,10 +929,10 @@ aplicação.
     `.../projetos/`). A aba Ações e o modal do e-mail de boas-vindas são
     React desde 22/12/2026 (`frontend/src/telas/ficha/acoes/`); saiu
     `templates/modais/email-boas-vindas.html`.
-  - `static/js/inicio.js` — a partida do app: rota inicial
-    (`resolverCaminho` + `irParaTela`), `history.replaceState`,
-    `atualizarSidebarVoltar()` e `atualizarStatus()`. Carregado por último;
-    nada mais entra aqui.
+  - `static/js/inicio.js` — a partida do app: acerta a casca com a URL
+    (`aplicarRotaNaCasca`) antes do React carregar e chama
+    `atualizarStatus()`. A tela inicial é do React Router. Carregado por
+    último; nada mais entra aqui.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (`js/crm.js`,
@@ -1415,10 +1423,31 @@ de variável (hover, selos).
 ## Telas React (frontend/) (2026-12-06)
 
 - **Estrutura:** `frontend/` com `package.json` próprio (Vite + React +
-  TypeScript). `src/main.tsx` é a entrada; `src/api.ts` tem o fetch único;
-  `src/ilhas.tsx` monta uma raiz React por container; `src/telas/<tela>/`
-  tem cada tela e seus testes (`*.test.ts(x)`); `src/componentes/` tem os
-  componentes base.
+  TypeScript + React Router 7). `src/main.tsx` é a entrada; `src/api.ts`
+  tem o fetch único; `src/roteador/` tem as rotas (rodada 2a);
+  `src/ilhas.tsx` monta as raízes React fora do roteador (sininho, modais
+  avulsos); `src/telas/<tela>/` tem cada tela e seus testes
+  (`*.test.ts(x)`); `src/componentes/` tem os componentes base.
+- **Roteador (desde 23/12/2026, rodada 2a):** `src/roteador/rotas.tsx` tem
+  a tabela de rotas (`createBrowserRouter`), com as mesmas URLs de antes.
+  Cada tela é carregada só quando aberta (`lazy`) e desenhada dentro de uma
+  `<section>` com os mesmos ids e classes dos antigos
+  `templates/telas/*.html` (o CSS depende deles). A tela é desmontada ao
+  sair e remontada a cada navegação (`key` da entrada, como o antigo
+  `key={Date.now()}`), menos a Ficha (`telas/ficha/tela/RotaFicha.tsx`:
+  troca de aba só mostra a aba; vir de fora recarrega; sair do cliente com
+  alteração não salva pergunta, por `useBlocker`) e Ferramentas
+  (`TelaFerramentas.tsx`: sub-tela já aberta fica montada, escondida,
+  enquanto se está em Ferramentas, para não perder um conversor). Aba não
+  liberada e URL desconhecida caem em `/` (`Navigate replace`);
+  Configurações valida painel/área/aba (`regras.ts`, `resolverConfig`).
+  As regras de permissão e de URL (`regras.ts`) são cópia das do
+  `navegacao.js`: mudar uma = mudar a outra, até a rodada 2b. Quem não é
+  componente navega por `navegar()` (`navegar.ts`); o JS antigo, por
+  `window.navegarApp`. Pontes de valor inicial (`clientesCrmFiltrosIniciais`,
+  `contatosFiltrosIniciais`, `feedPostParaFocar`) são lidas uma vez pela
+  rota e limpas. As descrições de "montar"/`montarIlhaReact` nas seções de
+  cada tela abaixo contam como era antes da rodada 2a.
 - **Telas React no ar:** CRM → Churn (`src/telas/churn/`, desde
   06/12/2026). `dados.ts` tem as regras puras (período, filtros,
   agrupamentos, taxa) e `TelaChurn.tsx` a tela. O roteador chama
@@ -2187,15 +2216,14 @@ de variável (hover, selos).
   `js/inicio.js`. Lê o `static/dist/manifest.json` e devolve o
   `<script type="module">` da entrada (mais CSS/preload, se houver). Sem
   manifest devolve vazio; com `VITE_DEV_SERVER` aponta para o Vite.
-- **Ilha:** cada tela React é registrada pelo `main.tsx` como
-  `window.montarTela<Nome>(container)`. O roteador atual chama essa função
-  ao abrir a tela (`montarIlhaReact` no `navegacao.js`, mapa
-  `ILHAS_REACT_POR_SUB`). Como o build é `type="module"`, ele roda depois
-  dos `<script>` comuns: se a página abre direto na URL da tela, o
-  roteador espera o evento `ilhas-react-prontas`.
-- **Peso:** a entrada (`main.tsx`) vai em toda página e fica mínima
-  (~1 KB gzip). O React e a tela só descem quando a tela abre (`import()`
-  dinâmico de `src/telas/<Tela>.montar.tsx`).
+- **Partida:** o `main.tsx` cria o roteador, monta no `<main
+  class="conteudo">` e registra as pontes (`window.navegarApp`, modais).
+  Como o build é `type="module"`, ele roda depois dos `<script>` comuns: o
+  JS antigo espera o evento `ilhas-react-prontas`
+  (`quandoIlhasReactProntas`, `nucleo.js`) antes de chamar uma ponte.
+  Até a rodada 2a cada tela era uma "ilha" (`window.montarTela<Nome>`).
+- **Peso:** a entrada leva React, React DOM e React Router (~105 KB gzip),
+  que toda tela usa; cada tela desce só quando abre (`lazy`).
 - **Fetch:** `api<T>(url, init)` em `src/api.ts` trata a resposta igual ao
   `parseJsonResponse` do `nucleo.js` (mesmas mensagens: sessão expirada,
   "O servidor demorou para responder…", "Resposta inesperada do
@@ -2208,11 +2236,10 @@ de variável (hover, selos).
   desce quando a tela abre (`chunkSizeWarningLimit: 800` no
   `vite.config.ts`). Os testes do Vitest simulam `ResizeObserver`
   (`src/testes/setup.ts`), que o Recharts usa e o jsdom não tem.
-- **Tela nova React, passo a passo:** componente em `src/telas/`,
-  `<Tela>.montar.tsx` chamando `montarIlha`, registro
-  `window.montarTela<Nome>` no `main.tsx`, container no `index.html` e a
-  entrada no `ILHAS_REACT_POR_SUB` (ou o equivalente do roteador para
-  telas fora de Ferramentas).
+- **Tela nova React, passo a passo:** componente em `src/telas/`, rota em
+  `src/roteador/rotas.tsx` (com `Liberada` se for aba do perfil de
+  acesso) e, enquanto a casca for JS, a tela em `CAMINHO_POR_TELA`,
+  `TELA_POR_CAMINHO_RAIZ` e no título da topbar do `navegacao.js`.
 
 ## App Personalizado (2026-12-08)
 
