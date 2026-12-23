@@ -87,6 +87,15 @@ marcando como "atual" o boleto de um mês à frente. As barras de abas do JS
 antigo (`construirAbasNavegador`/`construirAbasSimples`) saíram por estarem
 sem uso desde a etapa 4.
 
+Etapa 7: aba Informações (ficha cadastral). Mesmo modelo das outras: o
+`ficha.js` calcula os textos e as listas, o React desenha e guarda o
+rascunho da edição (sobrevive a redesenhos, some ao trocar de cliente).
+Textos, confirmações, travas por perfil e o payload do `PUT` são os
+mesmos. A ficha sem cadastro (só Migração) continua no JS, porque a Visão
+geral desse caso também usa aquele código. Mudança pequena: **voltar a
+fase de vida para a original, durante a edição, devolve a lista normal de
+CS** (antes o campo ficava em "Deixar pendente" até salvar ou cancelar).
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

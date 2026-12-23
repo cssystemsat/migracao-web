@@ -838,9 +838,11 @@ aplicação.
     ainda são só o aviso "Em construção" do template.
   - `static/js/ficha.js` — estrutura da Ficha do Cliente: abrir
     (`carregarFichaCliente`/`fichaClienteAtual`), abas (`mostrarFichaAba`,
-    `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão geral e seus slots,
-    documentos, ficha cadastral (Informações do Cliente) e credencial SSX
-    da Ficha. O cabeçalho e o Histórico são React desde 21/12/2026: aqui
+    `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão geral e seus slots
+    (a da ficha sem cadastro, só Migração, ainda é JS) e o modal da
+    credencial SSX. A ficha cadastral (aba Informações) é React desde
+    21/12/2026: aqui ficam `propsInformacoesReact`/
+    `montarInformacoesFichaReact` e o shim `confirmarDescartarFichaCadastro`. O cabeçalho e o Histórico são React desde 21/12/2026: aqui
     ficam só os props e as ações (`propsCabecalhoReact`,
     `montarCabecalhoFichaReact`, `montarHistoricoFichaReact`), os
     utilitários de flag (`fichaFlagAberta`, `fichaFlagsAtualizar`,
@@ -1691,6 +1693,31 @@ de variável (hover, selos).
   (`dados_planilha`: último boleto, consumo, delta, e os boletos dos 12
   primeiros meses em "43 - 1"…"54 - 12" ou "1"…"12"), com o mês atual
   contado desde a `data_entrada`.
+- **Ficha do cliente: aba Informações (`src/telas/ficha/informacoes/`,
+  2026-12-21, item 7 etapa 7):** ficha cadastral, em leitura por padrão;
+  "Editar" põe a página toda em edição e "Salvar alterações" grava pelo
+  `PUT /api/clientes/<id>` do modal de cadastro. Ponte
+  `window.montarInformacoesFicha(container, props)`
+  (`#ficha-informacoes-raiz`); props de `propsInformacoesReact` no
+  `ficha.js`: `valores` (`valoresFichaCadastro`), `leitura` (fase,
+  entrada, flag, "Sim · desde…", fases sempre implantadas, migração,
+  objetivos, situação calculada e indicadores da planilha), `opcoes`
+  (fases e as listas Persona/Momento do modal de cadastro), `queries`,
+  `contatos`, `documentos`, `credencial` e as ações `csDaFase`,
+  `buscarUsuarios` (`buscarUsuariosOpcoes`), `carregarEstados`,
+  `carregarMunicipios` (`municipiosDoEstado`, `implantacao.js`),
+  `aposSalvar` (`salvarImplantadoCliente` se o "implantado" mudou +
+  `carregarFichaCliente`), `abrirCredencial` e `documentosMudaram`.
+  - `cadastro.ts`: regras puras (máscaras CNPJ/CEP, completude, payload)
+    e o store do rascunho, que sobrevive a redesenhos da aba e é
+    descartado ao trocar de cliente. `window.cadastroFicha = { podeSair,
+    descartar }`: o shim `confirmarDescartarFichaCadastro` e o modal de
+    cadastro (`implantacao.js`, que vence um rascunho do mesmo cliente).
+  - `Campos.tsx`: campo leitura/edição, lista de usuários por carteira (CS
+    "pendente" depois de trocar a fase) e Estado/Cidade com o `Combobox`
+    (cidade vira texto livre se a lista do IBGE falhar).
+  - `Lateral.tsx`: contatos rápidos, completude, documentos (PDF em
+    base64, `POST/DELETE .../documentos/<tipo>`) e credencial SSX.
 - **Feed / Mural da equipe (`src/telas/feed/`, 2026-12-10):** a tela saiu do
   `equipe.js` sem mudar comportamento nem rotas (`/api/feed*`, mesmas
   classes `.feed-*` do `equipe.css`). Container `#feed-raiz` em

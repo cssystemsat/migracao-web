@@ -105,8 +105,18 @@ async function carregarEstadosBrasil() {
 }
 
 const cacheMunicipiosPorUf = {};
-// `combo` padrão é o do modal de cliente; a Ficha cadastral (modo edição)
-// passa o próprio combobox de Cidade.
+// Lista de cidades da UF ([{value, label}], com cache). Falha = erro (quem
+// chama decide o texto livre). Usada aqui e pela ficha cadastral em React.
+async function municipiosDoEstado(uf) {
+  if (!cacheMunicipiosPorUf[uf]) {
+    const r = await fetch(`/api/localidades/municipios/${uf}`);
+    const data = await parseJsonResponse(r);
+    if (!data.ok) throw new Error(data.error || "Falha ao carregar cidades.");
+    cacheMunicipiosPorUf[uf] = data.municipios.map((nome) => ({ value: nome, label: nome }));
+  }
+  return cacheMunicipiosPorUf[uf];
+}
+// `combo` padrão é o do modal de cliente.
 async function carregarMunicipiosDoEstado(uf, cidadeAtual, combo = comboClienteCidade) {
   combo.limpar();
   if (!uf) {
@@ -118,13 +128,7 @@ async function carregarMunicipiosDoEstado(uf, cidadeAtual, combo = comboClienteC
   combo.input.disabled = true;
   combo.input.placeholder = "Carregando cidades...";
   try {
-    if (!cacheMunicipiosPorUf[uf]) {
-      const r = await fetch(`/api/localidades/municipios/${uf}`);
-      const data = await parseJsonResponse(r);
-      if (!data.ok) throw new Error(data.error || "Falha ao carregar cidades.");
-      cacheMunicipiosPorUf[uf] = data.municipios.map((nome) => ({ value: nome, label: nome }));
-    }
-    combo.setOpcoes(cacheMunicipiosPorUf[uf]);
+    combo.setOpcoes(await municipiosDoEstado(uf));
     combo.input.disabled = false;
     combo.input.placeholder = "Digite a cidade...";
     if (cidadeAtual) combo.setValor(cidadeAtual);
@@ -447,7 +451,7 @@ formImplantacaoCliente.addEventListener("submit", async (e) => {
     overlayImplantacaoCliente.classList.add("hidden");
     fichaConfigContexto = null;
     // Cadastro salvo pelo modal vence um rascunho aberto na Ficha cadastral.
-    if (fichaCadastroEdicao && fichaCadastroEdicao.clienteId === clienteId) fichaCadastroEdicao = null;
+    window.cadastroFicha?.descartar(clienteId);
 
     // Se veio da Ficha (editando o cliente que ela já está mostrando), volta
     // pra Ficha atualizada em vez de voltar pro Kanban — mesmo racional do

@@ -11,7 +11,7 @@ export type OpcaoCombobox = { valor: string; rotulo: string };
 const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const LIMITE = 200;
 
-export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, desabilitado }: {
+export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, desabilitado, className }: {
   opcoes: OpcaoCombobox[];
   valor: string;
   aoMudar: (valor: string, texto: string) => void;
@@ -19,6 +19,8 @@ export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, de
   id?: string;
   invalido?: boolean;
   desabilitado?: boolean;
+  // Classe extra no contêiner (ex.: .ficha-cad-combo).
+  className?: string;
 }) {
   const idLista = useId();
   const rotuloDo = (v: string) => opcoes.find((o) => o.valor === v)?.rotulo ?? "";
@@ -54,7 +56,7 @@ export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, de
   };
 
   return (
-    <div className="combobox-pesquisavel">
+    <div className={["combobox-pesquisavel", className].filter(Boolean).join(" ")}>
       <input id={id} type="text" role="combobox" autoComplete="off" value={texto} placeholder={placeholder}
         disabled={desabilitado} aria-expanded={aberta} aria-controls={idLista} aria-autocomplete="list" aria-invalid={invalido || undefined}
         aria-activedescendant={aberta && filtradas[ativo] ? `${idLista}-${ativo}` : undefined}

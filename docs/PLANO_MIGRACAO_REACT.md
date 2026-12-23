@@ -615,8 +615,10 @@ dividido entre dois jeitos de fazer tela por muito tempo.
         deletar/associar em massa, consultas com a Saída) e Atalhos
         (operações em massa na SSX). Viagens e Abastecimento seguem como
         aviso "Em construção" no template (não há tela para migrar).
-- [ ] Fase 4: Ficha do cliente (item 7), uma aba por vez. A Visão geral já
-      era React (09/12).
+- [x] Fase 4: Ficha do cliente (item 7), uma aba por vez. A Visão geral já
+      era React (09/12). Ficam fora da lista do item 7, ainda em JS: as
+      abas Churn e Ações e a Visão geral/Informações da ficha sem cadastro
+      (só Migração).
   - [x] Etapa 1 *(21/12; `frontend/src/telas/ficha/`)*: cabeçalho, aba
         Histórico (Timeline e Detalhado), painel Anotações e o modal "Novo
         acontecimento". Saíram `ficha-historico.js`,
@@ -638,4 +640,6 @@ dividido entre dois jeitos de fazer tela por muito tempo.
   - [x] Etapa 6 *(21/12; `frontend/src/telas/ficha/financeiro/`)*: aba
         Financeiro (indicadores e linha do tempo dos boletos). Saíram
         junto as barras de abas do JS antigo, que tinham ficado sem uso.
-  - [ ] Informações.
+  - [x] Etapa 7 *(21/12; `frontend/src/telas/ficha/informacoes/`)*: aba
+        Informações (ficha cadastral com modo edição, documentos e
+        credencial SSX).

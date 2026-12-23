@@ -1240,170 +1240,14 @@ function construirFichaIndicadoresPlanilha(implantacao, incluirLocalizacao) {
   return secIndicadores;
 }
 
-// --- DOCUMENTOS DA FICHA (ficha de entrada assinada, contrato) ---
-// PDF anexado ao cadastro — guardado em base64 no Postgres (mesmo padrão da
-// foto de perfil), sem servidor de arquivo próprio. Chaves iguais a
-// TIPOS_DOCUMENTO_CLIENTE em app.py.
-const TIPOS_DOCUMENTO_CLIENTE = [
-  ["ficha_entrada", "Ficha de entrada"],
-  ["contrato", "Contrato"],
-];
-const DOCUMENTO_CLIENTE_MAX_BYTES = 12 * 1024 * 1024;
-const ICONE_PDF_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>';
-
-function formatarTamanhoArquivo(bytes) {
-  bytes = Number(bytes) || 0;
-  if (!bytes) return "";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-async function enviarDocumentoFicha(implantacao, tipo, rotulo, arquivo) {
-  if (arquivo.type !== "application/pdf") return alert("Envie um arquivo em PDF.");
-  if (arquivo.size > DOCUMENTO_CLIENTE_MAX_BYTES) return alert("Esse PDF é muito grande — envie um arquivo de até 12MB.");
-  const leitor = new FileReader();
-  leitor.onload = async () => {
-    try {
-      const r = await fetch(`/api/clientes/${implantacao.id}/documentos/${tipo}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome_arquivo: arquivo.name, conteudo: leitor.result, tamanho: arquivo.size }),
-      });
-      const data = await parseJsonResponse(r);
-      if (!data.ok) return alert(`Erro ao enviar "${rotulo}": ${data.error || "falha desconhecida"}`);
-      fichaClienteAtual.documentos = { ...(fichaClienteAtual.documentos || {}), [tipo]: data.documento };
-      mostrarFichaAba(fichaAbaAtual);
-    } catch (err) {
-      alert(`Erro ao enviar "${rotulo}": ${String(err)}`);
-    }
-  };
-  leitor.onerror = () => alert("Não foi possível ler esse arquivo.");
-  leitor.readAsDataURL(arquivo);
-}
-
-async function removerDocumentoFicha(implantacao, tipo, rotulo) {
-  if (!confirm(`Remover o PDF de "${rotulo}" deste cliente?`)) return;
-  try {
-    const r = await fetch(`/api/clientes/${implantacao.id}/documentos/${tipo}`, { method: "DELETE" });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao remover: ${data.error || "falha desconhecida"}`);
-    const documentos = { ...(fichaClienteAtual.documentos || {}) };
-    delete documentos[tipo];
-    fichaClienteAtual.documentos = documentos;
-    mostrarFichaAba(fichaAbaAtual);
-  } catch (err) {
-    alert(`Erro ao remover: ${String(err)}`);
-  }
-}
-
-function construirFichaDocumentoLinha(implantacao, tipo, rotulo, meta) {
-  const linha = document.createElement("div");
-  linha.className = "ficha-documento-linha";
-
-  const info = document.createElement("div");
-  info.className = "ficha-documento-info";
-  const topo = document.createElement("div");
-  topo.className = "ficha-documento-topo";
-  topo.innerHTML = ICONE_PDF_SVG;
-  const r = document.createElement("span");
-  r.textContent = rotulo;
-  topo.appendChild(r);
-  info.appendChild(topo);
-
-  const status = document.createElement("div");
-  status.className = "ficha-documento-status" + (meta ? "" : " ficha-documento-vazio");
-  status.textContent = meta
-    ? `${meta.nome_arquivo} · ${formatarTamanhoArquivo(meta.tamanho)} · enviado em ${meta.enviado_em}${meta.enviado_por ? ` por ${meta.enviado_por}` : ""}`
-    : "Nenhum arquivo enviado";
-  info.appendChild(status);
-  linha.appendChild(info);
-
-  const acoes = document.createElement("div");
-  acoes.className = "ficha-documento-acoes";
-
-  if (meta) {
-    const btnVer = document.createElement("a");
-    btnVer.className = "btn-secondary";
-    btnVer.textContent = "Ver";
-    btnVer.href = `/api/clientes/${implantacao.id}/documentos/${tipo}/arquivo`;
-    btnVer.target = "_blank";
-    btnVer.rel = "noopener";
-    acoes.appendChild(btnVer);
-  }
-
-  if (USUARIO_PERFIL_ATUAL !== "visualizacao") {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = "application/pdf";
-    input.className = "hidden";
-    input.addEventListener("change", () => {
-      const arquivo = input.files[0];
-      input.value = "";
-      if (arquivo) enviarDocumentoFicha(implantacao, tipo, rotulo, arquivo);
-    });
-    const btnEnviar = document.createElement("button");
-    btnEnviar.type = "button";
-    btnEnviar.className = "btn-secondary";
-    btnEnviar.textContent = meta ? "Substituir" : "Enviar PDF";
-    btnEnviar.addEventListener("click", () => input.click());
-    acoes.appendChild(btnEnviar);
-    acoes.appendChild(input);
-
-    if (meta) {
-      const btnRemover = document.createElement("button");
-      btnRemover.type = "button";
-      btnRemover.className = "btn-danger-outline btn-sm";
-      btnRemover.textContent = "Remover";
-      btnRemover.addEventListener("click", () => removerDocumentoFicha(implantacao, tipo, rotulo));
-      acoes.appendChild(btnRemover);
-    }
-  }
-
-  linha.appendChild(acoes);
-  return linha;
-}
-
-// Card de Documentos — ficha de entrada assinada + contrato, únicos 2 tipos
-// hoje (ver TIPOS_DOCUMENTO_CLIENTE). Sem implantação não tem cliente_id pra
-// anexar nada, então o card nem aparece (ver chamada em "informacoes").
-function construirFichaDocumentosCard(implantacao, documentos) {
-  const card = document.createElement("div");
-  card.className = "ficha-painel";
-  const h = document.createElement("h3");
-  h.textContent = "Documentos";
-  card.appendChild(h);
-  const lista = document.createElement("div");
-  lista.className = "ficha-documentos-lista";
-  TIPOS_DOCUMENTO_CLIENTE.forEach(([tipo, rotulo]) => {
-    lista.appendChild(construirFichaDocumentoLinha(implantacao, tipo, rotulo, (documentos || {})[tipo] || null));
-  });
-  card.appendChild(lista);
-  return card;
-}
-
-// --- FICHA CADASTRAL (sub-aba "Informações do Cliente" da Visão Geral) ---
-// Ficha do cliente no formato CRM/ERP: mesmas seções e campos do formulário
-// de cadastro (modal Adicionar/Editar cliente), em modo leitura por padrão.
-// Um botão "Editar" põe a PÁGINA TODA em modo edição (decisão da usuária,
-// sem lápis por seção) e "Salvar alterações" grava tudo de uma vez pelo
-// mesmo PUT /api/clientes/<id> do modal (que já trava IdCentral/Código
-// IdCentral pra quem não é admin). Fora do modo edição nada é editável.
-//
-// O rascunho vive aqui (fichaCadastroEdicao), não nos inputs: a Visão Geral
-// pode ser redesenhada por outros motivos e o que foi digitado não pode
-// sumir nesses redesenhos.
-let fichaCadastroEdicao = null; // { clienteId, valores, original, migracaoAtiva, salvando }
-
-// Campos que contam no indicador "Cadastro" — todos opcionais no cadastro
-// (só o IdCentral é obrigatório); o indicador é só informativo. Flag fica
-// de fora (vazio = sem flag, que é o estado bom).
-const FICHA_CADASTRO_CAMPOS_COMPLETUDE = [
-  ["cliente", "Nome"], ["data_entrada", "Data de entrada"], ["persona", "Persona"],
-  ["csm", "Responsável (CSM)"], ["vendedor", "Consultor Comercial"],
-  ["decisor_nome", "Nome do Decisor"], ["decisor_whatsapp", "WhatsApp do Decisor"],
-  ["valor_contrato", "Valor de contrato"], ["momento", "Momento do Cliente"],
-  ["estado", "Estado"], ["cidade", "Cidade"],
-];
+// --- FICHA CADASTRAL (aba Informações) ---
+// React desde 2026-12-21 (frontend/src/telas/ficha/informacoes/): o desenho,
+// o modo edição com o rascunho, documentos (PDF) e o card da credencial.
+// Aqui ficam as regras que viram props (valores do cadastro, textos de
+// fase/flag/situação, listas do modal de cadastro) e as ações do JS antigo
+// (usuários por carteira, estados/cidades, "implantado", recarregar a
+// Ficha, modal da credencial). Ficha sem cadastro (só Migração) continua
+// no resumo antigo (construirFichaVisaoGeral).
 
 // Endereço principal (+ estado/cidade) e de correspondência — mesmos nomes
 // das colunas (ver documento_endereco.py).
@@ -1412,7 +1256,6 @@ const FICHA_CAMPOS_ENDERECO = [
   "corresp_cep", "corresp_logradouro", "corresp_numero", "corresp_complemento", "corresp_bairro",
   "corresp_cidade", "corresp_estado",
 ];
-const FICHA_CAMPOS_CORRESP = FICHA_CAMPOS_ENDERECO.filter((k) => k.startsWith("corresp_"));
 
 function formatarCnpj(valor) {
   const d = String(valor || "").replace(/\D/g, "").slice(0, 14);
@@ -1426,10 +1269,6 @@ function formatarCnpj(valor) {
 function formatarCep(valor) {
   const d = String(valor || "").replace(/\D/g, "").slice(0, 8);
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
-}
-
-function temEnderecoCorrespondencia(valores) {
-  return FICHA_CAMPOS_CORRESP.some((k) => String(valores[k] || "").trim());
 }
 
 // "Objetivo" do cliente (2026-12-08) = títulos dos objetivos de implantação
@@ -1477,637 +1316,84 @@ function valoresFichaCadastro(c, migracaoAtiva) {
   };
 }
 
-function fichaCadastroEmEdicao(implantacao) {
-  return !!(fichaCadastroEdicao && implantacao && fichaCadastroEdicao.clienteId === implantacao.id);
-}
-
-function fichaCadastroAlterado() {
-  if (!fichaCadastroEdicao) return false;
-  return JSON.stringify(fichaCadastroEdicao.valores) !== JSON.stringify(fichaCadastroEdicao.original);
-}
-
-// Chamado antes de sair da Visão Geral/da Ficha (ver podeSairDaAbaFicha) e
-// ao trocar de sub-aba — o rascunho só existe em memória.
-function confirmarDescartarFichaCadastro() {
-  if (!fichaCadastroEdicao) return true;
-  if (fichaCadastroEdicao.salvando) {
-    alert("Aguarde o salvamento da ficha cadastral terminar.");
-    return false;
-  }
-  if (fichaCadastroAlterado() && !confirm("Há alterações na ficha cadastral que ainda não foram salvas. Descartar?")) return false;
-  fichaCadastroEdicao = null;
-  return true;
-}
-
-function entrarEdicaoFichaCadastro(implantacao, migracoes) {
-  const migracaoAtiva = fichaCadastroMigracaoAtiva(migracoes);
-  const valores = valoresFichaCadastro(implantacao, migracaoAtiva);
-  fichaCadastroEdicao = {
-    clienteId: implantacao.id, valores, original: { ...valores }, migracaoAtiva, salvando: false,
-    correspAberto: temEnderecoCorrespondencia(valores),
-  };
-  mostrarFichaAba(fichaAbaAtual);
-}
-
-function cancelarEdicaoFichaCadastro() {
-  if (fichaCadastroEdicao?.salvando) return;
-  if (fichaCadastroAlterado() && !confirm("Descartar as alterações feitas na ficha cadastral?")) return;
-  fichaCadastroEdicao = null;
-  mostrarFichaAba(fichaAbaAtual);
-}
-
-async function salvarFichaCadastro() {
-  const ed = fichaCadastroEdicao;
-  if (!ed || ed.salvando) return;
-  const v = ed.valores;
-  if (!v.idcentral.trim()) return alert("Informe o IdCentral do cliente.");
-  if (!fichaCadastroAlterado()) {
-    fichaCadastroEdicao = null;
-    mostrarFichaAba(fichaAbaAtual);
-    return;
-  }
-  // Mesmo payload do formulário do modal (formImplantacaoCliente) — o PUT
-  // espera o cadastro completo, não só o que mudou.
-  const payload = {
-    idcentral: v.idcentral.trim(),
-    cliente: v.cliente.trim(),
-    data_entrada: v.data_entrada,
-    objetivo: v.objetivo.trim(),
-    valor_contrato: v.valor_contrato,
-    // Health Score (fator Consumo x mínimo). Vazio = não informado.
-    valor_unitario_ur: v.valor_unitario_ur,
-    csm: v.csm.trim(),
-    implantador: v.implantador.trim(),
-    momento: v.momento,
-    vendedor: v.vendedor.trim(),
-    persona: v.persona,
-    decisor_nome: v.decisor_nome.trim(),
-    decisor_whatsapp: v.decisor_whatsapp.trim(),
-    estado: v.estado,
-    cidade: v.cidade.trim(),
-    codigo_idcentral: v.codigo_idcentral.trim(),
-    base_ssx: v.base_ssx.trim().toUpperCase(),
-    estagio: v.estagio,
-    cnpj: v.cnpj,
-    // Correspondência removida na edição = manda tudo vazio (apaga).
-    ...Object.fromEntries(FICHA_CAMPOS_ENDERECO.map((k) => [k,
-      k.startsWith("corresp_") && !ed.correspAberto ? "" : String(v[k] || "").trim()])),
-  };
-  ed.salvando = true;
-  mostrarFichaAba(fichaAbaAtual);
-  try {
-    const r = await fetch(`/api/clientes/${ed.clienteId}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      alert(`Erro ao salvar: ${data.error || "falha desconhecida"}`);
-      return;
-    }
-    // "Implantado" tem endpoint próprio (grava data/quem e histórico) — só
-    // chama se mudou; recarregar=false porque a Ficha recarrega logo abaixo.
-    if (v.implantado !== ed.original.implantado && !FASES_SEMPRE_IMPLANTADO.includes(v.estagio)) {
-      await salvarImplantadoCliente({ id: ed.clienteId }, v.implantado === "sim", false);
-    }
-    fichaCadastroEdicao = null;
-    // idcentral recém-salvo (um admin pode ter trocado nesta edição).
-    await carregarFichaCliente(data.cliente.idcentral, fichaAbaAtual);
-  } catch (err) {
-    alert(`Erro ao salvar: ${String(err)}`);
-  } finally {
-    // Erro: continua em modo edição, com o rascunho intacto, pra tentar de novo.
-    if (fichaCadastroEdicao === ed) {
-      ed.salvando = false;
-      mostrarFichaAba(fichaAbaAtual);
-    }
-  }
-}
-
 function opcoesDoSelectModal(select) {
   return Array.from(select.options).filter((o) => o.value).map((o) => ({ value: o.value, label: o.textContent }));
 }
 
-// Um campo da ficha: rótulo + valor (leitura) ou rótulo + input (edição).
-// `campo`: { chave, rotulo, tipo, opcoes, query, exibir, travado, ajuda, full, placeholder }.
-// `travado` (texto) = continua só leitura mesmo em modo edição, com o motivo
-// como dica (ex.: IdCentral pra quem não é admin).
-function construirFichaCadastroCampo(campo, valores, emEdicao) {
-  const item = document.createElement("div");
-  item.className = "ficha-cad-campo" + (campo.full ? " ficha-cad-campo-full" : "");
-  const rot = document.createElement("label");
-  rot.className = "ficha-cad-rotulo";
-  rot.textContent = campo.rotulo;
-  item.appendChild(rot);
-
-  const valor = valores[campo.chave] ?? "";
-  const editavel = emEdicao && !campo.travado && campo.tipo !== "leitura";
-  if (!editavel) {
-    const v = document.createElement("div");
-    v.className = "ficha-cad-valor";
-    const texto = campo.exibir ? campo.exibir(valor) : valor;
-    if (texto === null || texto === undefined || texto === "") {
-      v.classList.add("vazio");
-      v.textContent = "—";
-    } else {
-      v.textContent = String(texto);
-    }
-    if (emEdicao && campo.travado) {
-      v.classList.add("travado");
-      const ajuda = document.createElement("small");
-      ajuda.className = "ficha-cad-ajuda";
-      ajuda.textContent = campo.travado;
-      item.appendChild(v);
-      item.appendChild(ajuda);
-      return item;
-    }
-    item.appendChild(v);
-    return item;
-  }
-
-  const id = `ficha-cad-${campo.chave}`;
-  rot.htmlFor = id;
-  const atualizar = (novo) => { valores[campo.chave] = novo; };
-  let controle;
-  if (campo.tipo === "select" || campo.tipo === "usuario") {
-    controle = document.createElement("select");
-    if (campo.tipo === "usuario") {
-      // Mesma lista de usuários do modal (por área); assíncrona — até chegar,
-      // mostra só o valor atual pra não "apagar" o campo.
-      const opt = document.createElement("option");
-      opt.value = valor;
-      opt.textContent = valor || "Selecione...";
-      controle.appendChild(opt);
-      popularSelectUsuariosPorArea(controle, valor, campo.query);
-    } else {
-      if (!campo.semVazio) {
-        const vazio = document.createElement("option");
-        vazio.value = "";
-        vazio.textContent = "Selecione...";
-        controle.appendChild(vazio);
-      }
-      (campo.opcoes || []).forEach((o) => {
-        const opt = document.createElement("option");
-        opt.value = o.value;
-        opt.textContent = o.label;
-        controle.appendChild(opt);
-      });
-      if (valor && !(campo.opcoes || []).some((o) => o.value === valor)) {
-        const opt = document.createElement("option");
-        opt.value = valor;
-        opt.textContent = `${valor} (fora da lista)`;
-        controle.appendChild(opt);
-      }
-      controle.value = valor;
-    }
-    controle.addEventListener("change", () => {
-      atualizar(controle.value);
-      if (campo.chave === "estagio") trocarCsmPelaFase(valores);
-    });
-  } else if (campo.tipo === "textarea") {
-    controle = document.createElement("textarea");
-    controle.rows = 2;
-    controle.value = valor;
-    controle.addEventListener("input", () => atualizar(controle.value));
-  } else {
-    controle = document.createElement("input");
-    controle.type = { data: "date", moeda: "number", tel: "tel" }[campo.tipo] || "text";
-    if (campo.tipo === "moeda") { controle.min = "0"; controle.step = "0.01"; }
-    if (campo.placeholder) controle.placeholder = campo.placeholder;
-    controle.value = valor;
-    // Máscara (CNPJ/CEP): reformata enquanto digita; o backend guarda só dígitos.
-    const mascara = { cnpj: formatarCnpj, cep: formatarCep }[campo.mascara];
-    if (mascara) controle.inputMode = "numeric";
-    controle.addEventListener("input", () => {
-      if (mascara) controle.value = mascara(controle.value);
-      atualizar(controle.value);
-    });
-  }
-  controle.id = id;
-  controle.className = "ficha-cad-input";
-  item.appendChild(controle);
-  if (campo.ajuda) {
-    const ajuda = document.createElement("small");
-    ajuda.className = "ficha-cad-ajuda";
-    ajuda.textContent = campo.ajuda;
-    item.appendChild(ajuda);
-  }
-  return item;
-}
-
-// Mudou a fase de vida na edição da ficha (2026-12-05): o campo CS passa a
-// listar quem tem carteira na fase nova. Se o CSM atual não atende essa
-// fase, o campo fica em "Deixar pendente (sem CSM)" até alguém escolher —
-// é o que o backend grava se salvar assim (ver liberar_csm_fora_da_fase).
-async function trocarCsmPelaFase(valores) {
-  const select = el("ficha-cad-csm");
-  if (!select) return;
-  const rotulo = select.closest(".ficha-cad-campo")?.querySelector(".ficha-cad-rotulo");
-  if (rotulo) rotulo.textContent = normalizarFase(valores.estagio) === "ongoing" ? "CS de ongoing" : "CS de onboarding";
-  const usuarios = await buscarUsuariosOpcoes(queryCsDaFase(valores.estagio));
-  select.innerHTML = "";
-  const pendente = document.createElement("option");
-  pendente.value = "";
-  pendente.textContent = "Deixar pendente (sem CSM)";
-  select.appendChild(pendente);
-  usuarios.forEach((u) => {
-    const opt = document.createElement("option");
-    opt.value = u.nome;
-    opt.textContent = u.nome;
-    select.appendChild(opt);
-  });
-  if (!usuarios.some((u) => u.nome === valores.csm)) valores.csm = "";
-  select.value = valores.csm;
-}
-
-// Estado + Cidade em modo edição: comboboxes pesquisáveis próprios (o par
-// comboClienteEstado/comboClienteCidade é do modal), com a mesma carga de
-// estados/municípios do IBGE (carregarEstadosBrasil/carregarMunicipiosDoEstado).
-function construirFichaCadastroLocalizacaoEdicao(valores, chaveEstado = "estado", chaveCidade = "cidade") {
-  const frag = document.createDocumentFragment();
-  const comboEstado = criarComboboxPesquisavel("Digite o estado...");
-  const comboCidade = criarComboboxPesquisavel("Escolha o estado primeiro");
-  comboCidade.input.disabled = true;
-  const sincronizarCidade = () => {
-    valores[chaveCidade] = comboCidade.valor || (comboCidade.modoLivre ? comboCidade.input.value.trim() : "");
-  };
-  comboCidade.aoSelecionar = sincronizarCidade;
-  comboCidade.input.addEventListener("input", sincronizarCidade);
-  comboEstado.aoSelecionar = (uf) => {
-    valores[chaveEstado] = uf;
-    valores[chaveCidade] = "";
-    carregarMunicipiosDoEstado(uf, "", comboCidade);
-  };
-  comboEstado.input.addEventListener("input", () => {
-    if (!comboEstado.valor && valores[chaveEstado]) {
-      valores[chaveEstado] = "";
-      valores[chaveCidade] = "";
-      carregarMunicipiosDoEstado("", "", comboCidade);
-    }
-  });
-
-  [["Estado", comboEstado], ["Cidade", comboCidade]].forEach(([rotulo, combo]) => {
-    const item = document.createElement("div");
-    item.className = "ficha-cad-campo";
-    const rot = document.createElement("span");
-    rot.className = "ficha-cad-rotulo";
-    rot.textContent = rotulo;
-    item.appendChild(rot);
-    combo.wrap.classList.add("ficha-cad-combo");
-    item.appendChild(combo.wrap);
-    frag.appendChild(item);
-  });
-
-  (async () => {
-    const estados = await carregarEstadosBrasil();
-    comboEstado.setOpcoes(estados);
-    if (valores[chaveEstado]) {
-      comboEstado.setValor(valores[chaveEstado]);
-      await carregarMunicipiosDoEstado(valores[chaveEstado], valores[chaveCidade], comboCidade);
-    }
-  })();
-  return frag;
-}
-
-function construirFichaCadastroSecaoCabecalho(titulo, selo) {
-  const cab = document.createElement("div");
-  cab.className = "ficha-cad-secao-cabecalho";
-  const h = document.createElement("h4");
-  h.textContent = titulo;
-  cab.appendChild(h);
-  if (selo) {
-    const s = document.createElement("span");
-    s.className = "ficha-cad-selo";
-    s.textContent = selo;
-    cab.appendChild(s);
-  }
-  return cab;
-}
-
-function construirFichaCadastroSecao(titulo, campos, valores, emEdicao, opcoes = {}) {
-  const sec = document.createElement("section");
-  sec.className = "ficha-cad-secao";
-  sec.appendChild(construirFichaCadastroSecaoCabecalho(titulo, opcoes.selo));
-  const grid = document.createElement("div");
-  grid.className = "ficha-cad-grid";
-  campos.forEach((campo) => grid.appendChild(construirFichaCadastroCampo(campo, valores, emEdicao)));
-  if (opcoes.extra) grid.appendChild(opcoes.extra);
-  sec.appendChild(grid);
-  return sec;
-}
-
-function construirFichaCadastroContatos(implantacao) {
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-cad-lateral-card";
-  const h = document.createElement("h3");
-  h.textContent = "Contatos rápidos";
-  card.appendChild(h);
-  const lista = document.createElement("div");
-  lista.className = "ficha-cad-contatos";
-  [
-    ["CSM", implantacao.csm, implantacao.csm_whatsapp],
-    ["Comercial", implantacao.vendedor, implantacao.vendedor_whatsapp],
-    ["Decisor", implantacao.decisor_nome, implantacao.decisor_whatsapp],
-  ].forEach(([rotulo, nome, whatsapp]) => {
-    const linha = document.createElement("div");
-    linha.className = "ficha-cad-contato";
-    const textos = document.createElement("div");
-    textos.className = "ficha-cad-contato-textos";
-    const r = document.createElement("span");
-    r.className = "ficha-cad-rotulo";
-    r.textContent = rotulo;
-    const n = document.createElement("span");
-    n.className = "ficha-cad-contato-nome" + (nome ? "" : " vazio");
-    n.textContent = nome || "não definido";
-    n.title = nome || "";
-    textos.appendChild(r);
-    textos.appendChild(n);
-    linha.appendChild(textos);
-    const link = linkWhatsapp(whatsapp);
-    if (link) {
-      const a = document.createElement("a");
-      a.className = "ficha-cad-contato-wpp";
-      a.href = link;
-      a.target = "_blank";
-      a.rel = "noopener";
-      a.title = "Abrir conversa no WhatsApp";
-      a.setAttribute("aria-label", `WhatsApp: ${rotulo}`);
-      a.innerHTML = ICONE_WHATSAPP_SVG;
-      linha.appendChild(a);
-    }
-    lista.appendChild(linha);
-  });
-  card.appendChild(lista);
-  return card;
-}
-
-function construirFichaCadastroCompletude(valores) {
-  const faltando = FICHA_CADASTRO_CAMPOS_COMPLETUDE.filter(([chave]) => (chave === "valor_contrato"
-    ? !Number(valores[chave]) : !String(valores[chave] || "").trim()));
-  const total = FICHA_CADASTRO_CAMPOS_COMPLETUDE.length;
-  const feitos = total - faltando.length;
-  const card = document.createElement("div");
-  card.className = "ficha-painel ficha-cad-lateral-card ficha-cad-completude";
-  const topo = document.createElement("div");
-  topo.className = "ficha-cad-completude-topo";
-  const h = document.createElement("h3");
-  h.textContent = "Cadastro";
-  const n = document.createElement("span");
-  n.className = "ficha-cad-completude-num";
-  n.textContent = `${feitos}/${total}`;
-  topo.appendChild(h);
-  topo.appendChild(n);
-  card.appendChild(topo);
-  const trilho = document.createElement("div");
-  trilho.className = "ficha-cad-completude-trilho";
-  const barra = document.createElement("div");
-  barra.className = "ficha-cad-completude-barra" + (feitos === total ? " completo" : "");
-  barra.style.width = `${Math.round((feitos / total) * 100)}%`;
-  trilho.appendChild(barra);
-  card.appendChild(trilho);
-  const p = document.createElement("p");
-  p.className = "ficha-cad-completude-falta";
-  p.textContent = faltando.length
-    ? `Falta: ${faltando.map(([, rotulo]) => rotulo).join(", ")}.`
-    : "Todos os campos principais preenchidos.";
-  card.appendChild(p);
-  return card;
-}
-
-function construirFichaCadastro(idcentral, implantacao, migracao, migracoes, credencialConfigurada, credencialLogin, documentos) {
-  const emEdicao = fichaCadastroEmEdicao(implantacao);
-  // Rascunho de outro cliente (a Ficha trocou) não vale aqui.
-  if (fichaCadastroEdicao && !emEdicao) fichaCadastroEdicao = null;
-  const salvando = emEdicao && fichaCadastroEdicao.salvando;
+function propsInformacoesReact() {
+  const { idcentral, implantacao, migracoes, credencial_configurada, credencial_login, documentos } = fichaClienteAtual;
   const migracaoAtiva = fichaCadastroMigracaoAtiva(migracoes);
-  const valores = emEdicao ? fichaCadastroEdicao.valores : valoresFichaCadastro(implantacao, migracaoAtiva);
-  const ehAdmin = USUARIO_PERFIL_ATUAL === "adm";
-
-  const wrap = document.createElement("div");
-  wrap.className = "ficha-cad" + (emEdicao ? " editando" : "");
-
-  // Barra de ações — Editar (leitura) / Cancelar + Salvar (edição).
-  const barra = document.createElement("div");
-  barra.className = "ficha-cad-barra";
-  const tit = document.createElement("div");
-  tit.className = "ficha-cad-barra-titulo";
-  const h3 = document.createElement("h3");
-  h3.textContent = "Ficha cadastral";
-  tit.appendChild(h3);
-  if (emEdicao) {
-    const sub = document.createElement("span");
-    sub.textContent = "Modo edição — as alterações só valem depois de salvar.";
-    tit.appendChild(sub);
-  }
-  barra.appendChild(tit);
-  const acoes = document.createElement("div");
-  acoes.className = "ficha-cad-barra-acoes";
-  if (emEdicao) {
-    const cancelar = document.createElement("button");
-    cancelar.type = "button";
-    cancelar.className = "btn-secondary";
-    cancelar.textContent = "Cancelar";
-    cancelar.disabled = salvando;
-    cancelar.addEventListener("click", cancelarEdicaoFichaCadastro);
-    const salvar = document.createElement("button");
-    salvar.type = "button";
-    salvar.className = "btn-primary";
-    salvar.textContent = salvando ? "Salvando..." : "Salvar alterações";
-    salvar.disabled = salvando;
-    salvar.addEventListener("click", salvarFichaCadastro);
-    acoes.appendChild(cancelar);
-    acoes.appendChild(salvar);
-  } else {
-    const editar = document.createElement("button");
-    editar.type = "button";
-    editar.className = "btn-secondary ficha-cad-btn-editar";
-    editar.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg><span>Editar</span>';
-    editar.addEventListener("click", () => entrarEdicaoFichaCadastro(implantacao, migracoes));
-    acoes.appendChild(editar);
-  }
-  barra.appendChild(acoes);
-  wrap.appendChild(barra);
-
-  const layout = document.createElement("div");
-  layout.className = "ficha-cad-layout";
-  const principal = document.createElement("div");
-  principal.className = "ficha-painel ficha-cad-principal";
-
-  const travadoAdmin = ehAdmin ? null : "Só administradores alteram este campo.";
-  const exibirData = (v) => formatarDataBRSimples(v) || v;
-
-  principal.appendChild(construirFichaCadastroSecao("Identificação", [
-    { chave: "cliente", rotulo: "Cliente", tipo: "texto", full: true, placeholder: "Nome da central" },
-    { chave: "idcentral", rotulo: "IdCentral", tipo: "texto", travado: travadoAdmin },
-    { chave: "codigo_idcentral", rotulo: "Código IdCentral", tipo: "texto", travado: travadoAdmin },
-    { chave: "base_ssx", rotulo: "Base SSX", tipo: "texto", travado: travadoAdmin, placeholder: "Ex.: SSX_WEBTRAC" },
-    { chave: "cnpj", rotulo: "CNPJ", tipo: "texto", mascara: "cnpj", placeholder: "00.000.000/0000-00" },
-    { chave: "data_entrada", rotulo: "Data de entrada", tipo: "data", exibir: exibirData },
-    {
-      chave: "estagio", rotulo: "Fase de vida", tipo: "select", semVazio: true,
-      opcoes: Object.entries(CRM_ESTAGIO_LABELS).map(([value, label]) => ({ value, label })),
-      exibir: (v) => (emImplantacao(implantacao) ? "Implantação" : (CRM_ESTAGIO_LABELS[v] || v)),
-    },
-    {
-      chave: "fase_entrada", rotulo: "Fase de entrada", tipo: "leitura",
-      exibir: () => ({ implantacao: "Implantação", ...CRM_ESTAGIO_LABELS })[implantacao.fase_entrada] || implantacao.fase_entrada || "",
-    },
-    { chave: "persona", rotulo: "Persona", tipo: "select", opcoes: opcoesDoSelectModal(inputImplantacaoClientePersona) },
-  ], valores, emEdicao));
-
-  principal.appendChild(construirFichaCadastroSecao("Relacionamento", [
-    { chave: "implantador", rotulo: "Implantador", tipo: "usuario", query: QUERY_IMPLANTADOR },
-    {
-      chave: "csm", rotulo: normalizarFase(implantacao.estagio) === "ongoing" ? "CS de ongoing" : "CS de onboarding",
-      tipo: "usuario", query: queryCsDaFase(implantacao.estagio),
-    },
-    { chave: "vendedor", rotulo: "Consultor Comercial", tipo: "usuario", query: QUERY_CONSULTOR_COMERCIAL },
-    { chave: "decisor_nome", rotulo: "Nome do Decisor", tipo: "texto" },
-    { chave: "decisor_whatsapp", rotulo: "WhatsApp do Decisor", tipo: "tel", placeholder: "(00) 00000-0000" },
-  ], valores, emEdicao));
-
+  const usaMarcos = clienteUsaMarcos(implantacao);
+  const status = usaMarcos ? statusImplantacaoCard(implantacao) : null;
+  const dias = usaMarcos ? diasDesdeEntrada(implantacao.data_entrada) : null;
+  const diasSemAcao = usaMarcos ? diasSemAtividade(implantacao) : null;
+  const plural = (n) => `${n} dia${n === 1 ? "" : "s"}`;
   const implantadoInfo = implantacao.implantado && implantacao.implantado_em
     ? ` · desde ${formatarDataBRSimples(implantacao.implantado_em)}${implantacao.implantado_por ? ` · ${implantacao.implantado_por}` : ""}`
     : "";
-  principal.appendChild(construirFichaCadastroSecao("Contrato & momento", [
-    { chave: "valor_contrato", rotulo: "Valor de contrato", tipo: "moeda", exibir: (v) => (Number(v) ? formatarMoeda(v) : "") },
-    // Usado pelo Health Score (consumo = URs × valor unitário). Vazio = fator "sem dados".
-    {
-      chave: "valor_unitario_ur", rotulo: "Valor unitário por UR", tipo: "moeda",
-      exibir: (v) => (v === "" ? "" : Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })),
+  return {
+    clienteId: implantacao.id,
+    idcentral,
+    estagioAtual: implantacao.estagio,
+    valores: valoresFichaCadastro(implantacao, migracaoAtiva),
+    leitura: {
+      faseVida: emImplantacao(implantacao) ? "Implantação" : (CRM_ESTAGIO_LABELS[normalizarFase(implantacao.estagio)] || normalizarFase(implantacao.estagio)),
+      faseEntrada: ({ implantacao: "Implantação", ...CRM_ESTAGIO_LABELS })[implantacao.fase_entrada] || implantacao.fase_entrada || "",
+      flag: fichaFlagTextoResumo(implantacao),
+      implantadoSim: `Sim${implantadoInfo}`,
+      fasesSempreImplantado: FASES_SEMPRE_IMPLANTADO,
+      migracao: migracaoAtiva ? `Em andamento${migracaoAtiva.plataforma_origem ? ` · ${migracaoAtiva.plataforma_origem}` : ""}` : "Nenhuma ativa",
+      objetivos: textoObjetivosImplantacao(implantacao),
+      // Situação: tudo calculado, só pra quem usa marcos.
+      situacao: usaMarcos ? {
+        status: status ? status.label : "",
+        etapa: implantacao.etapa === "concluido" ? IMPLANTACAO_ETAPA_LABELS.concluido : nomeCompletoMarco(implantacao.etapa),
+        dias: dias === null ? "" : plural(dias),
+        sem_acao: diasSemAcao === null ? "Sem registro" : plural(diasSemAcao),
+      } : null,
+      indicadores: itensIndicadoresPlanilha(implantacao, false),
     },
-    { chave: "momento", rotulo: "Momento do Cliente", tipo: "select", opcoes: opcoesDoSelectModal(inputImplantacaoClienteMomento) },
-    // Flag só leitura (2026-12-05): abrir/mudar/encerrar é pelo cabeçalho da
-    // Ficha (tag da flag / "Sinalizar") ou pela página Flags — ver flags_sql.
-    { chave: "flag", rotulo: "Flag", tipo: "leitura", exibir: () => fichaFlagTextoResumo(implantacao) },
-    {
-      chave: "implantado", rotulo: "Cliente implantado?", tipo: "select",
-      opcoes: [{ value: "nao", label: "Não" }, { value: "sim", label: "Sim" }],
-      exibir: (v) => (v === "sim" || FASES_SEMPRE_IMPLANTADO.includes(implantacao.estagio) ? `Sim${implantadoInfo}` : "Não"),
-      travado: FASES_SEMPRE_IMPLANTADO.includes(implantacao.estagio)
-        ? "Automático: cliente em Onboarding/Ongoing já é implantado." : null,
+    opcoes: {
+      estagio: Object.entries(CRM_ESTAGIO_LABELS).map(([value, label]) => ({ value, label })),
+      persona: opcoesDoSelectModal(inputImplantacaoClientePersona),
+      momento: opcoesDoSelectModal(inputImplantacaoClienteMomento),
     },
-    {
-      // Só leitura: migração não é mais campo do cadastro — é criada pelo
-      // "+ Adicionar migração" do Controle ou pela aba Migração da Ficha.
-      chave: "migracao", rotulo: "Migração", tipo: "leitura",
-      exibir: () => {
-        if (!migracaoAtiva) return "Nenhuma ativa";
-        const origem = migracaoAtiva.plataforma_origem;
-        return `Em andamento${origem ? ` · ${origem}` : ""}`;
-      },
-    },
-    {
-      chave: "objetivos_implantacao", rotulo: "Objetivos de implantação", tipo: "leitura", full: true,
-      exibir: () => textoObjetivosImplantacao(implantacao),
-    },
-  ], valores, emEdicao));
-
-  // Endereço (2026-12-08): principal + correspondência opcional, que tem
-  // cidade/estado próprios. Sem correspondência, na leitura a seção some; na
-  // edição vira o botão "+ Adicionar endereço de correspondência".
-  const camposEndereco = (prefixo) => [
-    { chave: `${prefixo}_cep`, rotulo: "CEP", tipo: "texto", mascara: "cep", placeholder: "00000-000" },
-    { chave: `${prefixo}_logradouro`, rotulo: "Logradouro", tipo: "texto", placeholder: "Rua, avenida..." },
-    { chave: `${prefixo}_numero`, rotulo: "Número", tipo: "texto" },
-    { chave: `${prefixo}_complemento`, rotulo: "Complemento", tipo: "texto" },
-    { chave: `${prefixo}_bairro`, rotulo: "Bairro", tipo: "texto" },
-  ];
-  principal.appendChild(construirFichaCadastroSecao("Endereço",
-    [
-      ...camposEndereco("endereco"),
-      ...(emEdicao ? [] : [
-        { chave: "estado", rotulo: "Estado", tipo: "texto" },
-        { chave: "cidade", rotulo: "Cidade", tipo: "texto" },
-      ]),
+    queries: { implantador: QUERY_IMPLANTADOR, comercial: QUERY_CONSULTOR_COMERCIAL },
+    contatos: [
+      { rotulo: "CSM", nome: implantacao.csm, whatsapp: linkWhatsapp(implantacao.csm_whatsapp) },
+      { rotulo: "Comercial", nome: implantacao.vendedor, whatsapp: linkWhatsapp(implantacao.vendedor_whatsapp) },
+      { rotulo: "Decisor", nome: implantacao.decisor_nome, whatsapp: linkWhatsapp(implantacao.decisor_whatsapp) },
     ],
-    valores, emEdicao,
-    emEdicao ? { extra: construirFichaCadastroLocalizacaoEdicao(valores) } : {}));
+    iconeWhatsapp: ICONE_WHATSAPP_SVG,
+    documentos: documentos || {},
+    credencial: { configurada: !!credencial_configurada, login: credencial_login || "" },
+    acoes: {
+      csDaFase: (estagio) => ({
+        rotulo: normalizarFase(estagio) === "ongoing" ? "CS de ongoing" : "CS de onboarding",
+        query: queryCsDaFase(estagio),
+      }),
+      buscarUsuarios: buscarUsuariosOpcoes,
+      carregarEstados: carregarEstadosBrasil,
+      carregarMunicipios: municipiosDoEstado,
+      aposSalvar: async (idcentralSalvo, implantado) => {
+        if (implantado !== null) await salvarImplantadoCliente({ id: implantacao.id }, implantado, false);
+        // idcentral recém-salvo (um admin pode ter trocado nesta edição).
+        await carregarFichaCliente(idcentralSalvo, fichaAbaAtual);
+      },
+      abrirCredencial: () => abrirModalFichaCredencial(idcentral, credencial_login || ""),
+      documentosMudaram: (docs) => { fichaClienteAtual.documentos = docs; },
+    },
+  };
+}
 
-  const edicao = emEdicao ? fichaCadastroEdicao : null;
-  const mostrarCorresp = edicao ? edicao.correspAberto : temEnderecoCorrespondencia(valores);
-  if (mostrarCorresp) {
-    const secCorresp = construirFichaCadastroSecao("Endereço de correspondência",
-      [
-        ...camposEndereco("corresp"),
-        ...(emEdicao ? [] : [
-          { chave: "corresp_estado", rotulo: "Estado", tipo: "texto" },
-          { chave: "corresp_cidade", rotulo: "Cidade", tipo: "texto" },
-        ]),
-      ],
-      valores, emEdicao,
-      emEdicao ? { extra: construirFichaCadastroLocalizacaoEdicao(valores, "corresp_estado", "corresp_cidade") } : {});
-    if (edicao) {
-      const remover = document.createElement("button");
-      remover.type = "button";
-      remover.className = "btn-link-inline ficha-cad-corresp-acao";
-      remover.textContent = "Remover endereço de correspondência";
-      remover.addEventListener("click", () => {
-        edicao.correspAberto = false;
-        FICHA_CAMPOS_CORRESP.forEach((k) => { valores[k] = ""; });
-        mostrarFichaAba(fichaAbaAtual);
-      });
-      secCorresp.querySelector(".ficha-cad-secao-cabecalho").appendChild(remover);
-    }
-    principal.appendChild(secCorresp);
-  } else if (edicao) {
-    const adicionar = document.createElement("button");
-    adicionar.type = "button";
-    adicionar.className = "btn-secondary ficha-cad-corresp-adicionar";
-    adicionar.textContent = "+ Adicionar endereço de correspondência";
-    adicionar.addEventListener("click", () => {
-      edicao.correspAberto = true;
-      mostrarFichaAba(fichaAbaAtual);
-    });
-    principal.appendChild(adicionar);
-  }
+function montarInformacoesFichaReact(container) {
+  const props = propsInformacoesReact();
+  quandoIlhasReactProntas(() => window.montarInformacoesFicha(container, props));
+}
 
-  // Situação — tudo calculado (nunca editável aqui). Só pra quem usa marcos
-  // (ver clienteUsaMarcos: Implantação ou entrada direta em Onboarding).
-  if (clienteUsaMarcos(implantacao)) {
-    const status = statusImplantacaoCard(implantacao);
-    const dias = diasDesdeEntrada(implantacao.data_entrada);
-    const diasSemAcao = diasSemAtividade(implantacao);
-    const calculados = {
-      status: status ? status.label : "",
-      etapa: implantacao.etapa === "concluido" ? IMPLANTACAO_ETAPA_LABELS.concluido : nomeCompletoMarco(implantacao.etapa),
-      dias: dias === null ? "" : `${dias} dia${dias === 1 ? "" : "s"}`,
-      sem_acao: diasSemAcao === null ? "Sem registro" : `${diasSemAcao} dia${diasSemAcao === 1 ? "" : "s"}`,
-    };
-    principal.appendChild(construirFichaCadastroSecao("Situação da implantação", [
-      { chave: "status", rotulo: "Status", tipo: "leitura" },
-      { chave: "etapa", rotulo: "Etapa atual", tipo: "leitura" },
-      { chave: "dias", rotulo: "Dias desde a entrada", tipo: "leitura" },
-      { chave: "sem_acao", rotulo: "Dias sem atividade", tipo: "leitura" },
-    ], calculados, false, { selo: "Calculado" }));
-  }
-
-  const indicadores = construirFichaIndicadoresPlanilha(implantacao, false);
-  if (indicadores) {
-    indicadores.className = "ficha-cad-secao ficha-cad-indicadores";
-    const h4 = indicadores.querySelector("h4");
-    if (h4) h4.replaceWith(construirFichaCadastroSecaoCabecalho("Indicadores", "Fonte: planilha de CS"));
-    principal.appendChild(indicadores);
-  }
-
-  const lateral = document.createElement("div");
-  lateral.className = "ficha-cad-lateral";
-  lateral.appendChild(construirFichaCadastroContatos(implantacao));
-  lateral.appendChild(construirFichaCadastroCompletude(valores));
-  lateral.appendChild(construirFichaDocumentosCard(implantacao, documentos));
-  const credCard = document.createElement("div");
-  credCard.className = "ficha-painel ficha-cad-lateral-card";
-  const hCred = document.createElement("h3");
-  hCred.textContent = "Credencial SSX";
-  credCard.appendChild(hCred);
-  credCard.appendChild(construirFichaCredencialCompacta(idcentral, credencialConfigurada, credencialLogin));
-  lateral.appendChild(credCard);
-
-  layout.appendChild(principal);
-  layout.appendChild(lateral);
-  wrap.appendChild(layout);
-  return wrap;
+// Shim com o nome antigo (podeSairDaAbaFicha).
+function confirmarDescartarFichaCadastro() {
+  return window.cadastroFicha ? window.cadastroFicha.podeSair() : true;
 }
 
 // Aba Financeiro (valor de contrato, indicadores da planilha e a linha do
@@ -2165,11 +1451,12 @@ function construirFichaVisaoGeral(idcentral, implantacao, migracao, credencialCo
   const wrap = document.createElement("div");
 
   if (subAba === "informacoes") {
-    // Ficha cadastral (CRM/ERP) com modo edição — ver construirFichaCadastro.
-    // Sem registro de cliente (só Migração órfã) não há o que editar: cai no
-    // resumo antigo, só leitura.
+    // Ficha cadastral (CRM/ERP) com modo edição, em React — ver
+    // montarInformacoesFichaReact. Sem registro de cliente (só Migração
+    // órfã) não há o que editar: cai no resumo antigo, só leitura.
     if (implantacao) {
-      wrap.appendChild(construirFichaCadastro(idcentral, implantacao, migracao, migracoes, credencialConfigurada, credencialLogin, documentos));
+      wrap.id = "ficha-informacoes-raiz";
+      montarInformacoesFichaReact(wrap);
       return wrap;
     }
     wrap.appendChild(construirFichaResumoCard(implantacao, migracao));
