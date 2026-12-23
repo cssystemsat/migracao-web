@@ -117,7 +117,7 @@ function propsCabecalhoReact(data) {
         mostrarFichaAba(aba);
       },
       iniciarMigracao: () => iniciarMigracaoNaFicha(implantacao),
-      novoProjeto: () => abrirModalNovoProjeto(implantacao),
+      novoProjeto: () => novoProjetoNaFicha(implantacao),
       // Sem repassar o churn salvo: o 1º parâmetro de fichaRecarregarAposChurn é a aba.
       registrarCancelamento: () => abrirFormularioChurn(implantacao.id, { aoSalvar: () => fichaRecarregarAposChurn() }),
       flagsMudaram: () => fichaFlagsAtualizar(),
@@ -974,7 +974,7 @@ function montarProjetosFichaReact(container) {
         sincronizarUrlProjetoFicha();
       },
       recarregar: () => recarregarProjetosFicha(implantacao.id),
-      novoProjeto: () => abrirModalNovoProjeto(implantacao),
+      novoProjeto: () => novoProjetoNaFicha(implantacao),
     },
   };
   quandoIlhasReactProntas(() => window.montarProjetosFicha(container, props));

@@ -74,26 +74,8 @@ async function flagsRetirarDoQuadro(f) {
 // O modal da ocorrência (abrirOcorrenciaFlag), com anexos e visualizador de
 // imagem, virou React em 2026-12-16 (frontend/src/telas/flags/detalhe/). O
 // main.tsx registra window.abrirOcorrenciaFlag com a mesma assinatura, então
-// a Ficha, o Histórico e o sininho chamam igual. Fica aqui só o que o
-// Histórico ainda usa (FLAG_EVENTO_TITULO) e o que a nova flag usa.
-const FLAG_EVENTO_TITULO = {
-  abertura: (e) => `Flag aberta como ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
-  mudou_nivel: (e) => `Nível: ${FLAGS_NIVEL_ROTULO[e.de] || e.de} → ${FLAGS_NIVEL_ROTULO[e.para] || e.para}`,
-  mudou_status: (e) => `Status: ${FLAGS_STATUS_ROTULO[e.de] || e.de} → ${FLAGS_STATUS_ROTULO[e.para] || e.para}`,
-  nota: () => "Nota",
-  data_corrigida: (e) => {
-    const [data, ...resto] = String(e.de).split(" ");
-    const de = `${formatarDataBRSimples(data) || data}${resto.length ? ` ${resto.join(" ")}` : ""}`;
-    return `Data de abertura corrigida: ${de} → ${formatarDataBRSimples(e.para) || e.para}`;
-  },
-  notificacao: (e) => `Notificou ${e.para}`,
-  encerramento: (e) => `Encerrada · ${FLAGS_DESFECHO_ROTULO[e.para] || e.para}`,
-  churn_desfeito: () => "Churn desfeito",
-  responsavel: (e) => `Responsável: ${e.de || "—"} → ${e.para}`,
-  retirada_quadro: () => "Retirada do quadro de Flags",
-  anexo: (e) => `Anexou ${e.para}`,
-  anexo_removido: (e) => `Removeu o anexo ${e.para}`,
-};
+// a Ficha, o Histórico e o sininho chamam igual. Os títulos dos eventos de
+// flag estão no frontend/src/telas/ficha/historicoDados.ts.
 
 // --- Encerrar flag e registrar churn ---------------------------------------------
 // Viraram React em 2026-12-16: window.abrirEncerrarFlag
@@ -184,28 +166,6 @@ function limparCacheResponsaveisFiltro() {
   delete nomesFiltroResponsaveisCache.comercial;
 }
 
-async function popularFiltroResponsaveis(selectEl, tipo, valores, placeholder) {
-  crmPopularSelectDistinto(selectEl, valores, placeholder); // já usável enquanto busca
-  const nomes = await buscarNomesFiltroResponsaveis(tipo);
-  crmPopularSelectDistinto(selectEl, [...valores, ...nomes], placeholder);
-}
-
-function crmPopularSelectDistinto(selectEl, valores, placeholder) {
-  const atual = selectEl.value;
-  selectEl.innerHTML = "";
-  const optPadrao = document.createElement("option");
-  optPadrao.value = "";
-  optPadrao.textContent = placeholder;
-  selectEl.appendChild(optPadrao);
-  [...new Set(valores.filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")).forEach((v) => {
-    const opt = document.createElement("option");
-    opt.value = v;
-    opt.textContent = v;
-    selectEl.appendChild(opt);
-  });
-  if ([...selectEl.options].some((o) => o.value === atual)) selectEl.value = atual;
-}
-
 // A tabela é React (frontend/src/telas/clientes-crm/, 2026-12-17). Aqui
 // ficam as pontes que o JS antigo usa.
 
@@ -238,71 +198,11 @@ function carregarClientesCrm() {
 // --- CRM: Churn --- virou tela React (frontend/src/telas/churn/, Fase 3 do
 // docs/PLANO_MIGRACAO_REACT.md); o roteador monta com montarIlhaReact.
 
-// --- Modal "Novo projeto" (Ficha: aba Projetos e menu Adicionar; CRM →
-// Projetos depois de escolher o cliente). `aoCriar(projeto, cliente)`.
-const overlayNovoProjeto = el("overlay-novo-projeto");
-const formNovoProjeto = el("form-novo-projeto");
-let novoProjetoCliente = null;
-let novoProjetoAoCriar = null;
-
-function abrirModalNovoProjeto(cliente, aoCriar) {
-  novoProjetoCliente = cliente;
-  novoProjetoAoCriar = aoCriar || null;
-  formNovoProjeto.reset();
-  el("novo-projeto-cliente").textContent = `${cliente.cliente || cliente.idcentral} (#${cliente.idcentral})`;
-  el("novo-projeto-erro").classList.add("hidden");
-  el("novo-projeto-salvar").disabled = false;
-  overlayNovoProjeto.classList.remove("hidden");
-  el("novo-projeto-titulo").focus();
-}
-
-function fecharModalNovoProjeto() {
-  overlayNovoProjeto.classList.add("hidden");
-}
-
-el("novo-projeto-fechar").addEventListener("click", fecharModalNovoProjeto);
-el("novo-projeto-cancelar").addEventListener("click", fecharModalNovoProjeto);
-overlayNovoProjeto.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") fecharModalNovoProjeto();
-});
-
-formNovoProjeto.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!novoProjetoCliente) return;
-  const erro = el("novo-projeto-erro");
-  const btn = el("novo-projeto-salvar");
-  btn.disabled = true;
-  erro.classList.add("hidden");
-  try {
-    const cliente = novoProjetoCliente;
-    const data = await requisicaoProjeto(`/api/clientes/${cliente.id}/projetos`, "POST", {
-      titulo: el("novo-projeto-titulo").value,
-      status: el("novo-projeto-status").value,
-      qtd_placas: el("novo-projeto-placas").value,
-      hardware: el("novo-projeto-hardware").value,
-      prazo: el("novo-projeto-prazo").value,
-    });
-    fecharModalNovoProjeto();
-    if (novoProjetoAoCriar) {
-      novoProjetoAoCriar(data.projeto, cliente);
-    } else if (fichaClienteAtual?.implantacao?.id === cliente.id) {
-      // Na Ficha: vai pra aba Projetos com o projeto recém-criado aberto.
-      fichaProjetoAbertoId = data.projeto.id;
-      fichaProjetosClienteId = cliente.id;
-      await recarregarProjetosFicha(cliente.id);
-      if (fichaAbaAtual !== "projetos") mostrarFichaAba("projetos");
-    }
-  } catch (err) {
-    erro.textContent = String(err.message || err);
-    erro.classList.remove("hidden");
-    btn.disabled = false;
-  }
-});
-
 // --- CRM → Projetos --- virou tela React (frontend/src/telas/projetos-crm/,
 // 2026-12-17), com o "escolher cliente" do "+ Novo projeto". Aqui fica a
-// ponte que abre o projeto na Ficha (fichaProjetoPendente é do ficha-abas.js);
-// o modal "Novo projeto" acima segue aqui porque a Ficha também usa.
+// ponte que abre o projeto na Ficha (fichaProjetoPendente é do ficha-abas.js).
+// O modal "Novo projeto" é React desde 2026-12-23
+// (frontend/src/telas/ficha/projetos/ModalNovoProjeto.tsx).
 function abrirProjetoDoCrm(p) {
   if (!p.cliente) return;
   fichaProjetoPendente = p.id;

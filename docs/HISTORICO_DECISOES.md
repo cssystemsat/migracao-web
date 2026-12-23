@@ -191,6 +191,16 @@ passaram a ser componentes da própria tela (saíram as pontes
 - A coluna lateral aparece mesmo se `/api/dashboard` falhar (antes só era
   montada depois dessa resposta).
 
+Modal "Novo projeto" em React (2026-12-23,
+`frontend/src/telas/ficha/projetos/ModalNovoProjeto.tsx`): era a última
+interface do `crm.js`. O CRM → Projetos importa direto; a Ficha abre pela
+ponte `window.abrirModalNovoProjeto` (o `novoProjetoNaFicha` do
+`ficha-abas.js` monta o "depois de criar": aba Projetos com o projeto
+novo aberto). Saíram também do `crm.js` o código sem uso
+`popularFiltroResponsaveis`/`crmPopularSelectDistinto` e a cópia
+`FLAG_EVENTO_TITULO`. O que resta no `crm.js` são rótulos e pontes que a
+Ficha (`ficha.js`) e as telas React chamam; saem junto com a Ficha.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

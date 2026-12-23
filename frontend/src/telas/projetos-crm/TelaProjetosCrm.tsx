@@ -11,6 +11,7 @@ import {
   type ClienteEscolha, type FiltrosProjetos, type Projeto, type RespostaProjetos,
 } from "./dados";
 import { ModalEscolherCliente } from "./ModalEscolherCliente";
+import { abrirModalNovoProjeto } from "../ficha/projetos/ModalNovoProjeto";
 
 // CRM → Projetos (React desde 2026-12-17; antes static/js/crm.js): todos os
 // projetos de todos os clientes, com KPIs do que está filtrado. Clicar no
@@ -22,7 +23,6 @@ declare global {
   interface Window {
     // static/js/crm.js: marca o projeto a abrir e vai para a Ficha.
     abrirProjetoDoCrm?: (projeto: Projeto) => void;
-    abrirModalNovoProjeto?: (cliente: ClienteEscolha, aoCriar?: (projeto: Projeto, cliente: ClienteEscolha) => void) => void;
   }
 }
 
@@ -64,7 +64,7 @@ export function TelaProjetosCrm() {
   const abrir = (p: Projeto) => { if (p.cliente) window.abrirProjetoDoCrm?.(p); };
   const escolher = (c: ClienteEscolha) => {
     setEscolhendo(false);
-    window.abrirModalNovoProjeto?.(c, (projeto, cliente) => abrir({ ...projeto, cliente }));
+    abrirModalNovoProjeto(c, (projeto, cliente) => abrir({ ...projeto, cliente: cliente as ClienteEscolha }));
   };
 
   return (

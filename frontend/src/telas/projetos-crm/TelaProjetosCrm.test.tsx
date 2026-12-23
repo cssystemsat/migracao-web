@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaProjetosCrm } from "./TelaProjetosCrm";
 import type { Projeto } from "./dados";
+import { abrirModalNovoProjeto } from "../ficha/projetos/ModalNovoProjeto";
+
+vi.mock("../ficha/projetos/ModalNovoProjeto", () => ({ abrirModalNovoProjeto: vi.fn() }));
 
 const PROJETOS: Projeto[] = [
   {
@@ -49,7 +52,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.abrirProjetoDoCrm;
-  delete window.abrirModalNovoProjeto;
 });
 
 describe("TelaProjetosCrm", () => {
@@ -100,11 +102,10 @@ describe("TelaProjetosCrm", () => {
     expect(abrir.mock.calls[0][0].id).toBe(1);
   });
 
-  it("+ Novo projeto: escolhe o cliente (sem churn) e abre o modal antigo; ao criar, abre o projeto", async () => {
+  it("+ Novo projeto: escolhe o cliente (sem churn) e abre o modal; ao criar, abre o projeto", async () => {
     const abrir = vi.fn();
-    const novo = vi.fn();
+    const novo = vi.mocked(abrirModalNovoProjeto);
     window.abrirProjetoDoCrm = abrir;
-    window.abrirModalNovoProjeto = novo;
     render(<TelaProjetosCrm />);
     await screen.findByText("Troca de rastreadores");
     fireEvent.click(screen.getByRole("button", { name: "+ Novo projeto" }));
@@ -114,8 +115,8 @@ describe("TelaProjetosCrm", () => {
     fireEvent.click(item);
     expect(screen.queryByText("Escolha o cliente.", { exact: false })).toBeNull();
     expect(novo).toHaveBeenCalledWith(expect.objectContaining({ id: 5 }), expect.any(Function));
-    const aoCriar = novo.mock.calls[0][1];
-    aoCriar({ id: 99, titulo: "Novo" }, { id: 5, idcentral: "50" });
+    const aoCriar = novo.mock.calls[0][1]!;
+    aoCriar({ id: 99, titulo: "Novo" } as Projeto, { id: 5, idcentral: "50" });
     expect(abrir).toHaveBeenCalledWith(expect.objectContaining({ id: 99, cliente: expect.objectContaining({ id: 5 }) }));
   });
 

@@ -41,6 +41,19 @@ async function recarregarProjetosFicha(clienteId) {
   if (fichaAbaAtual === "projetos") mostrarFichaAba("projetos");
 }
 
+// "Novo projeto" pela Ficha (aba Projetos e menu Adicionar): o modal é React
+// (window.abrirModalNovoProjeto); ao criar, vai pra aba Projetos com o
+// projeto novo aberto.
+function novoProjetoNaFicha(implantacao) {
+  quandoIlhasReactProntas(() => window.abrirModalNovoProjeto(implantacao, async (projeto, cliente) => {
+    if (fichaClienteAtual?.implantacao?.id !== cliente.id) return;
+    fichaProjetoAbertoId = projeto.id;
+    fichaProjetosClienteId = cliente.id;
+    await recarregarProjetosFicha(cliente.id);
+    if (fichaAbaAtual !== "projetos") mostrarFichaAba("projetos");
+  }));
+}
+
 function sincronizarUrlProjetoFicha() {
   if (fichaAbaAtual !== "projetos" || !fichaClienteAtual) return;
   const caminho = caminhoFichaCliente(fichaClienteAtual.idcentral, "projetos");

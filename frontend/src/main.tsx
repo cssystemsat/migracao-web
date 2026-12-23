@@ -29,6 +29,7 @@ import type { PropsChurn } from "./telas/ficha/churn/AbaChurn";
 import type { PropsCadastroCliente } from "./telas/cadastro-cliente/ModalCadastroCliente";
 import type { PropsConfigMigracao } from "./telas/config-ficha/ModalConfigMigracao";
 import type { PropsCredencialFicha } from "./telas/config-ficha/ModalCredencialFicha";
+import type { AoCriarProjeto, ClienteNovoProjeto } from "./telas/ficha/projetos/ModalNovoProjeto";
 import type { ClienteAcontecimento, OpcoesAcontecimento } from "./telas/ficha/ModalAcontecimento";
 import type { Evento } from "./telas/ficha/historicoDados";
 
@@ -93,6 +94,7 @@ declare global {
     abrirModalCadastroCliente?: (props: PropsCadastroCliente) => Promise<void>;
     abrirModalConfigMigracao?: (props: PropsConfigMigracao) => Promise<void>;
     abrirModalCredencialFicha?: (props: PropsCredencialFicha) => Promise<void>;
+    abrirModalNovoProjeto?: (cliente: ClienteNovoProjeto, aoCriar?: AoCriarProjeto) => Promise<void>;
     fecharModaisConfigFicha?: () => void;
     abrirModalAcontecimento?: (cliente: ClienteAcontecimento, evento?: Evento | null, opcoes?: OpcoesAcontecimento) => Promise<void>;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
@@ -385,6 +387,12 @@ window.abrirModalCredencialFicha = async (props) => {
   const modulo = await import("./telas/config-ficha/ModalCredencialFicha");
   fecharesConfigFicha.add(modulo.fecharModalCredencialFicha);
   modulo.abrirModalCredencialFicha(props);
+};
+
+// "Novo projeto" pela Ficha (aba Projetos e menu Adicionar; ficha-abas.js).
+window.abrirModalNovoProjeto = async (cliente, aoCriar) => {
+  const { abrirModalNovoProjeto } = await import("./telas/ficha/projetos/ModalNovoProjeto");
+  abrirModalNovoProjeto(cliente, aoCriar);
 };
 window.fecharModaisConfigFicha = () => fecharesConfigFicha.forEach((f) => f());
 // Modal "Novo acontecimento" (Ficha e Linha do tempo da Implantação, pela

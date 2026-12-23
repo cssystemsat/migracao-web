@@ -677,3 +677,6 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       indicadores, Modo TV, modo noturno, flags da carteira, veículos por
       status, coluna lateral e a lista dos KPIs. Saíram o
       `static/js/dashboard.js` inteiro e `templates/modais/objetivo-clientes.html`.
+- [x] Modal "Novo projeto" *(23/12; `frontend/src/telas/ficha/projetos/`)*,
+      a última interface do `crm.js`. Saiu `templates/modais/novo-projeto.html`.
+      O `crm.js` ficou com rótulos e pontes que a Ficha usa.

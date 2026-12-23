@@ -776,7 +776,7 @@ aplicação.
     2026-12-17), os componentes de flag (modal da
     ocorrência, encerrar, nova flag, retirar do quadro; o quadro de Flags
     em si é React desde 2026-12-16), formulário de churn/cancelamento (usado também pela Ficha e pelo
-    "Virou churn"), o modal "Novo projeto" (Ficha e CRM → Projetos), a ponte
+    "Virou churn"), a ponte
     `abrirProjetoDoCrm` e o clique do botão Projetos da sidebar (a página
     CRM → Projetos é React desde 2026-12-17). Ficam fora: Flag na Ficha e a tag
     "Cancelado em" (vão para o `ficha.js`), o estado da aba Projetos da
@@ -1413,8 +1413,8 @@ de variável (hover, selos).
   sininho chamam igual; busca a flag antes de abrir (erro → `alert`),
   monta numa raiz própria no `<body>` e fecha a anterior se houver.
   `anexos.ts` tem tipos aceitos e a redução de imagem; `regras.ts`, os
-  títulos da linha do tempo (o `FLAG_EVENTO_TITULO` do `crm.js` segue lá
-  porque o Histórico usa). O visualizador de imagem pega o Esc na captura
+  títulos da linha do tempo (a cópia `FLAG_EVENTO_TITULO` do `crm.js`
+  saiu em 23/12/2026; o Histórico usa a do `historicoDados.ts`). O visualizador de imagem pega o Esc na captura
   pra não fechar o detalhe junto. ENCERRAR (`src/telas/flags/encerrar/`) e
   o REGISTRO DE CHURN (`src/telas/churn/ModalRegistrarChurn.tsx`) também
   são React: `window.abrirEncerrarFlag(flag, aoEncerrar)` e
@@ -1457,8 +1457,10 @@ de variável (hover, selos).
   mostra só prazo, placas e progresso). O "escolher cliente"
   é React (`ModalEscolherCliente.tsx`, o HTML
   `modais/escolher-cliente-projeto.html` saiu); depois dele, pontes do
-  `crm.js`: `abrirModalNovoProjeto(cliente, aoCriar)` (modal antigo, a
-  Ficha também usa) e `window.abrirProjetoDoCrm(projeto)` (marca
+  `abrirModalNovoProjeto(cliente, aoCriar)` (React desde 23/12/2026,
+  `src/telas/ficha/projetos/ModalNovoProjeto.tsx`; a Ficha abre pela
+  ponte `window.abrirModalNovoProjeto`, via `novoProjetoNaFicha` do
+  `ficha-abas.js`) e `window.abrirProjetoDoCrm(projeto)` (marca
   `fichaProjetoPendente` e abre a Ficha na aba Projetos). Estado vazio:
   `src/componentes/EstadoVazio.tsx` (classes `.ficha-historico-vazio*`,
   compartilhado com a NPS).

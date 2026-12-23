@@ -539,7 +539,7 @@ export function sinteticosWootric(avaliacoes: AvaliacaoWootric[]): Evento[] {
   }));
 }
 
-// Títulos dos eventos de flag (FLAG_EVENTO_TITULO do static/js/crm.js).
+// Títulos dos eventos de flag (antes FLAG_EVENTO_TITULO do static/js/crm.js).
 const STATUS_FLAG: Record<string, string> = {
   escalonar: "Precisa escalonar", fora_setor: "Fora do setor", nova: "Nova Flag", plano: "Plano de ação feito",
   tratativa: "Em tratativa", comercial: "Encaminhado ao comercial", coordenacao_cs: "Coordenação/Gerência de CS",
