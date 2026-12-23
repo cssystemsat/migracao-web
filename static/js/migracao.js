@@ -1,29 +1,6 @@
 // --- CLIENTES EM MIGRAÇÃO ---
-const overlayMigracao = el("overlay-migracao");
-const modalMigracaoEl = el("modal-migracao");
-const migracaoSidebarConfig = el("migracao-sidebar-config");
-const formMigracao = el("form-migracao");
-const migracaoModalTitulo = el("migracao-modal-titulo");
-const wrapMigracaoNome = el("migracao-nome-wrap");
-const inputMigracaoNome = el("migracao-nome");
-const inputMigracaoIdcentral = el("migracao-idcentral");
-const inputMigracaoCs = el("migracao-cs");
-// Responsável operacional (2026-12-15): quem opera a migração, qualquer
-// usuário ativo — geralmente João ou Duda. Não é o CSM do cliente.
-const inputMigracaoResponsavelOp = el("migracao-responsavel-op");
-const inputMigracaoEtapa = el("migracao-etapa");
-const inputMigracaoPlataforma = el("migracao-plataforma");
-const inputMigracaoLinkAcessoOrigem = el("migracao-link-acesso-origem");
-const inputMigracaoLoginAcessoOrigem = el("migracao-login-acesso-origem");
-const inputMigracaoSenhaAcessoOrigem = el("migracao-senha-acesso-origem");
-const inputMigracaoLinkPlanilha = el("migracao-link-planilha");
-const btnCriarPlanilhaMigracao = el("btn-criar-planilha-migracao");
-const btnLiberarLinkPlanilha = el("btn-liberar-link-planilha");
-const inputMigracaoQtdClientes = el("migracao-qtd-clientes");
-const inputMigracaoQtdPlacas = el("migracao-qtd-placas");
-const inputMigracaoPercentual = el("migracao-percentual");
 // Colunas do Kanban de Migração (2026-12-14) — precisa bater com
-// migracao_etapas.py e com o <select id="migracao-etapa">. A etapa muda só
+// migracao_etapas.py e com ETAPAS_MIGRACAO (telas/config-ficha/ModalConfigMigracao.tsx). A etapa muda só
 // arrastando o card (POST .../etapa); "Paralisada" pede o motivo. Os rótulos
 // antigos ficam no mapa só pra exibir migração encerrada no Histórico.
 const MIGRACAO_ETAPA_LABELS = {
@@ -47,7 +24,6 @@ const MIGRACAO_STATUS_LABELS = {
   incompleta: "Incompleta",
 };
 
-let clienteMigracaoAtualId = null;
 let veiculosMigracaoModelosCache = []; // {modelo, porta, comando_template}[] do cliente atual
 
 // Controle de Migração e Dashboard de Migração: React desde 2026-12-21
@@ -63,376 +39,71 @@ function carregarClientesMigracao() {
   if (typeof window.recarregarControleMigracao === "function") window.recarregarControleMigracao();
 }
 
-// Caminho base da API dessa janela de configuração — muda conforme a origem:
-// tela antiga solta de Migração (/api/migracao/clientes/<id>) ou uma tentativa
-// nova pendurada num cliente (/api/clientes/<id>/migracoes/<id>). Mesmo padrão
-// usado no módulo de Veículos (veiculosMigracaoBaseUrl) — um módulo só, sem
-// duplicar lógica pras duas origens.
-let migracaoConfigBaseUrl = null;
-// true quando aberta via cliente da lista única (esconde IdCentral/Responsável,
-// que agora vivem no cadastro do cliente, não na tentativa de migração).
-let migracaoConfigModoNovo = false;
-const wrapMigracaoModelos = el("migracao-modelos-bloco");
+// "Configurações de Migração" em React desde 2026-12-22
+// (frontend/src/telas/config-ficha/ModalConfigMigracao.tsx): campos da
+// migração ativa, link da planilha (criar/liberar) e modelos de rastreador.
+// Os dois pontos de entrada continuam aqui, com os nomes de antes, só
+// montando os props.
 
-// Depois que o link da planilha é salvo uma vez, trava o campo (evita trocar
-// ou recriar a planilha sem querer) — só admin vê o botão "Liberar edição",
-// que pede confirmação (overlay-liberar-planilha) antes de destravar.
-// true só entre confirmar "Liberar edição" e a próxima criação/fechamento —
-// é o que diferencia, pro backend, "nunca teve planilha" de "tinha e um admin
-// decidiu substituir de propósito" (ver POST .../criar-planilha, campo
-// "substituir"). Reseta sempre que o estado do campo é recalculado (abrir
-// modal, ou depois de criar uma planilha nova).
-let migracaoPlanilhaSubstituir = false;
-
-function aplicarEstadoLinkPlanilha(linkAtual) {
-  const travado = Boolean(linkAtual);
-  inputMigracaoLinkPlanilha.readOnly = travado;
-  inputMigracaoLinkPlanilha.classList.toggle("input-travado", travado);
-  btnCriarPlanilhaMigracao.classList.toggle("hidden", travado);
-  btnLiberarLinkPlanilha.classList.toggle("hidden", !travado || USUARIO_PERFIL_ATUAL !== "adm");
-  migracaoPlanilhaSubstituir = false;
+// Engrenagem do Controle de Migração (window.abrirModalMigracao, React).
+// Toda migração da lista é "unificada" (pendurada num cliente): a coleção
+// antiga de migração solta foi descontinuada.
+function abrirModalMigracao(cliente) {
+  abrirModalMigracaoReact({
+    titulo: cliente.nome,
+    baseUrl: `/api/clientes/${cliente.cliente_id}/migracoes/${cliente.migracao_id}`,
+    migracao: cliente,
+    lateral: null,
+    salvo: () => carregarClientesMigracao(),
+    planilhaCriada: () => carregarClientesMigracao(),
+  });
 }
 
-async function abrirModalMigracao(cliente) {
-  // Sidebar de troca Implantação/Migração só aparece quando o modal é aberto
-  // pela engrenagem da Ficha (abrirConfigFicha) — nos outros pontos de
-  // entrada (lista de Migração, etc.) começa sempre escondida.
-  migracaoSidebarConfig.classList.add("hidden");
-  modalMigracaoEl.classList.remove("tem-sidebar-config");
-  // "unificado" (ver GET /api/migracao/clientes): nome/idcentral/responsável
-  // já são do cliente (clientes/<id>), não da tentativa — edita só pela
-  // Ficha dele, mesmo tratamento que abrirConfigMigracaoCliente já dá.
-  const unificado = cliente.origem === "unificado";
-  migracaoConfigBaseUrl = unificado
-    ? `/api/clientes/${cliente.cliente_id}/migracoes/${cliente.migracao_id}`
-    : `/api/migracao/clientes/${cliente.id}`;
-  migracaoConfigModoNovo = false;
-  clienteMigracaoAtualId = cliente.id;
-  wrapMigracaoNome.classList.add("hidden");
-  wrapMigracaoModelos.classList.remove("hidden");
-  el("migracao-idcentral-wrap").classList.toggle("hidden", unificado);
-  el("migracao-cs-wrap").classList.toggle("hidden", unificado);
-  migracaoModalTitulo.textContent = cliente.nome;
-  inputMigracaoIdcentral.value = cliente.idcentral || "";
-  const idcentralTravadoMig = USUARIO_PERFIL_ATUAL !== "adm";
-  inputMigracaoIdcentral.disabled = idcentralTravadoMig;
-  inputMigracaoIdcentral.title = idcentralTravadoMig ? "Só administradores podem alterar o IdCentral." : "";
-  await popularSelectUsuariosPorArea(inputMigracaoCs, cliente.cs || "", "area=CS");
-  await popularSelectUsuariosPorArea(inputMigracaoResponsavelOp, cliente.responsavel_operacional || "", "");
-  inputMigracaoEtapa.value = cliente.etapa || "analise";
-  inputMigracaoPlataforma.value = cliente.plataforma_origem || "";
-  inputMigracaoLinkAcessoOrigem.value = cliente.link_acesso_origem || "";
-  inputMigracaoLoginAcessoOrigem.value = cliente.login_acesso_origem || "";
-  inputMigracaoSenhaAcessoOrigem.value = cliente.senha_acesso_origem || "";
-  inputMigracaoLinkPlanilha.value = cliente.link_planilha || "";
-  inputMigracaoQtdClientes.value = cliente.qtd_clientes || 0;
-  inputMigracaoQtdPlacas.value = cliente.qtd_placas || 0;
-  inputMigracaoPercentual.value = cliente.percentual_migracao || 0;
-  aplicarEstadoLinkPlanilha(cliente.link_planilha);
-  overlayMigracao.classList.remove("hidden");
-  resetFormMigracaoModelo();
-  carregarMigracaoModelos();
-}
-
-
-// Ponto de entrada novo: "Configurações de Migração" de uma tentativa pendurada
-// num cliente da lista única — chamada pela Ficha (Migração > engrenagem) e
-// pelo botão "Configurações de Migração" no cadastro quando já há uma ativa.
-async function abrirConfigMigracaoCliente(implantacao, migracao) {
-  migracaoSidebarConfig.classList.add("hidden");
-  modalMigracaoEl.classList.remove("tem-sidebar-config");
-  migracaoConfigBaseUrl = `/api/clientes/${implantacao.id}/migracoes/${migracao.id}`;
-  migracaoConfigModoNovo = true;
-  clienteMigracaoAtualId = implantacao.id;
-  wrapMigracaoNome.classList.add("hidden");
-  wrapMigracaoModelos.classList.remove("hidden");
-  // IdCentral/Responsável agora são do cliente (cadastro em Implantação), não
-  // da tentativa — escondidos aqui pra não parecer que dá pra editar por aqui.
-  el("migracao-idcentral-wrap").classList.add("hidden");
-  el("migracao-cs-wrap").classList.add("hidden");
-  migracaoModalTitulo.textContent = `${implantacao.cliente} — Configurações de Migração`;
-  await popularSelectUsuariosPorArea(inputMigracaoResponsavelOp, migracao.responsavel_operacional || "", "");
-  inputMigracaoEtapa.value = migracao.etapa || "analise";
-  inputMigracaoPlataforma.value = migracao.plataforma_origem || "";
-  inputMigracaoLinkAcessoOrigem.value = migracao.link_acesso_origem || "";
-  inputMigracaoLoginAcessoOrigem.value = migracao.login_acesso_origem || "";
-  inputMigracaoSenhaAcessoOrigem.value = migracao.senha_acesso_origem || "";
-  inputMigracaoLinkPlanilha.value = migracao.link_planilha || "";
-  inputMigracaoQtdClientes.value = migracao.qtd_clientes || 0;
-  inputMigracaoQtdPlacas.value = migracao.qtd_placas || 0;
-  inputMigracaoPercentual.value = migracao.percentual_migracao || 0;
-  aplicarEstadoLinkPlanilha(migracao.link_planilha);
-  overlayMigracao.classList.remove("hidden");
-  resetFormMigracaoModelo();
-  carregarMigracaoModelos();
-}
-
-el("migracao-modal-fechar").addEventListener("click", () => {
-  overlayMigracao.classList.add("hidden");
-  fichaConfigContexto = null;
-});
-migracaoSidebarConfig.querySelectorAll(".modal-sidebar-config-item").forEach((btn) => {
-  btn.addEventListener("click", () => mostrarConfigFichaAba(btn.dataset.aba));
-});
-
-// Copia a planilha-modelo de cronograma de migração (Drive) e preenche o
-// campo "Link da planilha" com a cópia nova — só disponível depois que a
-// migração já existe (ver toggles de btnCriarPlanilhaMigracao acima).
-btnCriarPlanilhaMigracao.addEventListener("click", async () => {
-  if (!migracaoConfigBaseUrl) return;
-  const textoOriginal = btnCriarPlanilhaMigracao.textContent;
-  btnCriarPlanilhaMigracao.disabled = true;
-  btnCriarPlanilhaMigracao.textContent = "Criando...";
-  try {
-    const r = await fetch(`${migracaoConfigBaseUrl}/criar-planilha`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ substituir: migracaoPlanilhaSubstituir }),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) {
-      alert(`Erro ao criar planilha: ${data.error || "falha desconhecida"}`);
-      return;
-    }
-    inputMigracaoLinkPlanilha.value = data.link;
-    aplicarEstadoLinkPlanilha(data.link);
-    // O back-end já salvou no Firestore (ver /criar-planilha), mas o cache
-    // local (fichaClienteAtual / lista do Controle) continua com a versão
-    // antiga — sem isso, fechar o modal sem clicar "Salvar" e abrir de novo
-    // mostrava o campo vazio (dado certo no banco, só a tela desatualizada).
-    if (fichaConfigContexto && fichaConfigContexto.implantacao) {
-      await carregarFichaCliente(fichaConfigContexto.implantacao.idcentral);
-      if (fichaClienteAtual && fichaClienteAtual.migracao) {
-        fichaConfigContexto.migracao = fichaClienteAtual.migracao;
-      }
-    } else {
-      await carregarClientesMigracao();
-    }
-  } catch (err) {
-    alert(`Erro ao criar planilha: ${String(err)}`);
-  } finally {
-    btnCriarPlanilhaMigracao.disabled = false;
-    btnCriarPlanilhaMigracao.textContent = textoOriginal;
-  }
-});
-
-// "Liberar edição" (só admin, ver aplicarEstadoLinkPlanilha) — confirma antes
-// de destravar o campo/mostrar "Criar planilha" de novo, pra não substituir a
-// planilha já salva sem querer.
-const overlayLiberarPlanilha = el("overlay-liberar-planilha");
-function fecharLiberarPlanilha() {
-  overlayLiberarPlanilha.classList.add("hidden");
-}
-btnLiberarLinkPlanilha.addEventListener("click", () => overlayLiberarPlanilha.classList.remove("hidden"));
-el("liberar-planilha-fechar").addEventListener("click", fecharLiberarPlanilha);
-el("btn-liberar-planilha-nao").addEventListener("click", fecharLiberarPlanilha);
-el("btn-liberar-planilha-sim").addEventListener("click", () => {
-  fecharLiberarPlanilha();
-  inputMigracaoLinkPlanilha.readOnly = false;
-  inputMigracaoLinkPlanilha.classList.remove("input-travado");
-  btnCriarPlanilhaMigracao.classList.remove("hidden");
-  btnLiberarLinkPlanilha.classList.add("hidden");
-  migracaoPlanilhaSubstituir = true;
-  inputMigracaoLinkPlanilha.focus();
-});
-
-formMigracao.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  // IdCentral é obrigatório pra todo cliente de migração — é o que liga esse
-  // cadastro à Ficha do Cliente (Implantação). Só não vale quando o campo nem
-  // aparece (config de uma migração pendurada num cliente que já tem Ficha —
-  // abrirConfigMigracaoCliente esconde o wrap porque aí o IdCentral já vem de
-  // lá, não dessa tela).
-  if (!el("migracao-idcentral-wrap").classList.contains("hidden") && !inputMigracaoIdcentral.value.trim()) {
-    inputMigracaoIdcentral.focus();
-    return;
-  }
-  if (!migracaoConfigBaseUrl) return;
-  const payload = {
-    idcentral: inputMigracaoIdcentral.value.trim(),
-    cs: inputMigracaoCs.value.trim(),
-    responsavel_operacional: inputMigracaoResponsavelOp.value.trim(),
-    // (etapa não vai: muda só arrastando o card no Kanban — 2026-12-14)
-    plataforma_origem: inputMigracaoPlataforma.value.trim(),
-    link_acesso_origem: inputMigracaoLinkAcessoOrigem.value.trim(),
-    login_acesso_origem: inputMigracaoLoginAcessoOrigem.value.trim(),
-    senha_acesso_origem: inputMigracaoSenhaAcessoOrigem.value,
-    link_planilha: inputMigracaoLinkPlanilha.value.trim(),
-    qtd_clientes: inputMigracaoQtdClientes.value,
-    qtd_placas: inputMigracaoQtdPlacas.value,
-    percentual_migracao: inputMigracaoPercentual.value,
-  };
-  try {
-    const r = await fetch(migracaoConfigBaseUrl, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao salvar: ${data.error || "falha desconhecida"}`);
-    overlayMigracao.classList.add("hidden");
-    fichaConfigContexto = null;
-      if (migracaoConfigModoNovo) {
+// Pela Ficha: engrenagem (com a barra lateral) e "Informações da migração"
+// da aba Migração.
+function abrirConfigMigracaoCliente(implantacao, migracao) {
+  const contextoFichaValido = !!(fichaConfigContexto && fichaConfigContexto.implantacao.id === implantacao.id);
+  abrirModalMigracaoReact({
+    titulo: `${implantacao.cliente} — Configurações de Migração`,
+    baseUrl: `/api/clientes/${implantacao.id}/migracoes/${migracao.id}`,
+    migracao,
+    lateral: contextoFichaValido ? lateralConfigFicha() : null,
+    salvo: async () => {
       if (fichaClienteAtual && fichaClienteAtual.idcentral) {
         await carregarFichaCliente(fichaClienteAtual.idcentral);
         mostrarFichaAba("migracao");
       }
-    } else {
-      await carregarClientesMigracao();
-    }
-  } catch (err) {
-    alert(`Erro ao salvar: ${String(err)}`);
-  }
-});
+    },
+    // O backend já gravou o link da planilha nova: atualiza a Ficha (e o
+    // contexto da engrenagem) ou o Controle.
+    planilhaCriada: async () => {
+      if (fichaConfigContexto && fichaConfigContexto.implantacao) {
+        await carregarFichaCliente(fichaConfigContexto.implantacao.idcentral);
+        if (fichaClienteAtual && fichaClienteAtual.migracao) fichaConfigContexto.migracao = fichaClienteAtual.migracao;
+      } else {
+        await carregarClientesMigracao();
+      }
+    },
+  });
+}
 
-// --- MODELOS DE RASTREADOR POR CLIENTE (padroniza o Comando pelo Equipamento) ---
-const migracaoModelosLista = el("migracao-modelos-lista");
-const formMigracaoModelo = el("form-migracao-modelo");
-const inputMigracaoModeloNome = el("migracao-modelo-nome");
-const inputMigracaoModeloPorta = el("migracao-modelo-porta");
-const inputMigracaoModeloComando = el("migracao-modelo-comando");
-const btnSalvarMigracaoModelo = el("btn-salvar-migracao-modelo");
-const btnCancelarEdicaoMigracaoModelo = el("btn-cancelar-edicao-migracao-modelo");
+function abrirModalMigracaoReact({ titulo, baseUrl, migracao, lateral, salvo, planilhaCriada }) {
+  const props = {
+    titulo, baseUrl, migracao, lateral,
+    perfilAdm: USUARIO_PERFIL_ATUAL === "adm",
+    acoes: {
+      buscarUsuarios: buscarUsuariosOpcoes,
+      salvo, planilhaCriada,
+      trocarAba: (aba) => mostrarConfigFichaAba(aba),
+      fechado: () => { fichaConfigContexto = null; },
+    },
+  };
+  quandoIlhasReactProntas(() => window.abrirModalConfigMigracao(props));
+}
 
-let migracaoModeloEditandoId = null;
-
+// Comando do veículo a partir do modelo ({porta} vira a porta cadastrada).
 function resolverComandoModelo(template, porta) {
   return (template || "").replace("{porta}", porta || "");
-}
-
-async function carregarMigracaoModelos() {
-  if (!migracaoConfigBaseUrl) return;
-  try {
-    const r = await fetch(`${migracaoConfigBaseUrl}/modelos`);
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return mostrarErroEmNode(migracaoModelosLista, data.error || "Falha ao carregar modelos.");
-    veiculosMigracaoModelosCache = data.modelos || [];
-    renderMigracaoModelosLista();
-  } catch (err) {
-    mostrarErroEmNode(migracaoModelosLista, String(err));
-  }
-}
-
-function renderMigracaoModelosLista() {
-  migracaoModelosLista.innerHTML = "";
-  if (veiculosMigracaoModelosCache.length === 0) {
-    const p = document.createElement("p");
-    p.className = "placeholder";
-    p.textContent = "Nenhum modelo cadastrado ainda.";
-    migracaoModelosLista.appendChild(p);
-    return;
-  }
-
-  const table = document.createElement("table");
-  table.className = "tabela-credenciais";
-  const thead = document.createElement("thead");
-  thead.innerHTML = "<tr><th>Modelo</th><th>Porta</th><th>Comando</th><th></th></tr>";
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-  veiculosMigracaoModelosCache.forEach((m) => {
-    const tr = document.createElement("tr");
-
-    const tdModelo = document.createElement("td");
-    tdModelo.textContent = m.modelo;
-
-    const tdPorta = document.createElement("td");
-    tdPorta.textContent = m.porta || "-";
-
-    const tdComando = document.createElement("td");
-    tdComando.textContent = m.comando_template || "-";
-    tdComando.className = "comando-item-valor";
-
-    const tdAcoes = document.createElement("td");
-    tdAcoes.className = "acoes-credencial";
-
-    const btnEditar = document.createElement("button");
-    btnEditar.className = "btn-secondary";
-    btnEditar.textContent = "Editar";
-    btnEditar.addEventListener("click", () => abrirEdicaoMigracaoModelo(m));
-    tdAcoes.appendChild(btnEditar);
-
-    const btnExcluir = document.createElement("button");
-    btnExcluir.className = "btn-secondary";
-    btnExcluir.textContent = "Excluir";
-    btnExcluir.addEventListener("click", () => excluirMigracaoModelo(m.id));
-    tdAcoes.appendChild(btnExcluir);
-
-    tr.appendChild(tdModelo);
-    tr.appendChild(tdPorta);
-    tr.appendChild(tdComando);
-    tr.appendChild(tdAcoes);
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-  migracaoModelosLista.appendChild(table);
-}
-
-function resetFormMigracaoModelo() {
-  formMigracaoModelo.reset();
-  migracaoModeloEditandoId = null;
-  btnSalvarMigracaoModelo.textContent = "Adicionar";
-  btnCancelarEdicaoMigracaoModelo.classList.add("hidden");
-  el("migracao-modelo-status").textContent = "";
-}
-
-function abrirEdicaoMigracaoModelo(m) {
-  inputMigracaoModeloNome.value = m.modelo;
-  inputMigracaoModeloPorta.value = m.porta || "";
-  inputMigracaoModeloComando.value = m.comando_template || "";
-  migracaoModeloEditandoId = m.id;
-  btnSalvarMigracaoModelo.textContent = "Salvar edição";
-  btnCancelarEdicaoMigracaoModelo.classList.remove("hidden");
-  inputMigracaoModeloNome.focus();
-}
-
-btnCancelarEdicaoMigracaoModelo.addEventListener("click", resetFormMigracaoModelo);
-
-formMigracaoModelo.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!migracaoConfigBaseUrl) return;
-  const payload = {
-    modelo: inputMigracaoModeloNome.value.trim(),
-    porta: inputMigracaoModeloPorta.value.trim(),
-    comando_template: inputMigracaoModeloComando.value.trim(),
-  };
-  if (!payload.modelo) return;
-  try {
-    const url = migracaoModeloEditandoId
-      ? `${migracaoConfigBaseUrl}/modelos/${migracaoModeloEditandoId}`
-      : `${migracaoConfigBaseUrl}/modelos`;
-    const method = migracaoModeloEditandoId ? "PUT" : "POST";
-    const r = await fetch(url, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao salvar modelo: ${data.error || "falha desconhecida"}`);
-    resetFormMigracaoModelo();
-    await carregarMigracaoModelos();
-    const migracaoModeloStatus = el("migracao-modelo-status");
-    if (data.veiculos_atualizados > 0) {
-      migracaoModeloStatus.textContent = `Comando atualizado em ${data.veiculos_atualizados} veículo(s) já cadastrado(s) com esse modelo.`;
-    } else {
-      migracaoModeloStatus.textContent = "";
-    }
-  } catch (err) {
-    alert(`Erro ao salvar modelo: ${String(err)}`);
-  }
-});
-
-async function excluirMigracaoModelo(id) {
-  if (!migracaoConfigBaseUrl) return;
-  if (!confirm("Excluir este modelo?")) return;
-  try {
-    const r = await fetch(`${migracaoConfigBaseUrl}/modelos/${id}`, { method: "DELETE" });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao excluir: ${data.error || "falha desconhecida"}`);
-    await carregarMigracaoModelos();
-  } catch (err) {
-    alert(`Erro ao excluir: ${String(err)}`);
-  }
 }
 
 // --- VEÍCULOS DO CLIENTE EM MIGRAÇÃO ---

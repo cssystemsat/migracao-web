@@ -4,6 +4,7 @@ import { Modal } from "../../componentes/Modal";
 import { Combobox } from "../../componentes/Combobox";
 import { SelectUsuario, type BuscarUsuarios, type CarregarEstados, type CarregarMunicipios, type Opcao } from "../ficha/informacoes/Campos";
 import { FASES_CLIENTE, MOMENTOS_CLIENTE, PERSONAS_CLIENTE } from "./opcoes";
+import { BarraConfigFicha, CLASSE_COM_BARRA, type AbaConfigFicha, type LateralConfigFicha } from "../config-ficha/BarraConfigFicha";
 
 // Modal "Adicionar cliente" / "Editar cliente" em React (antes
 // templates/modais/implantacao-cliente.html + implantacao.js). Criar mostra
@@ -49,7 +50,7 @@ export type PropsCadastroCliente = {
   // Onboarding/Ongoing já implantado pela regra do backend: o campo trava.
   implantadoTravado: boolean;
   // Barra lateral da engrenagem da Ficha (null = sem barra).
-  lateral: { temMigracao: boolean } | null;
+  lateral: LateralConfigFicha | null;
   queries: { implantador: string; comercial: string; csDaFase: (fase: string) => string };
   acoes: {
     buscarUsuarios: BuscarUsuarios;
@@ -61,7 +62,7 @@ export type PropsCadastroCliente = {
     // Depois de salvar: recarrega a Ficha ou a lista da tela atual.
     salvo: (cliente: { id: number; idcentral: string }, editandoId: number | null) => Promise<void> | void;
     // Barra lateral: troca para o painel de Migração ou de Credenciais.
-    trocarAba: (aba: "migracao" | "credenciais") => void;
+    trocarAba: (aba: AbaConfigFicha) => void;
     fechado: () => void;
   };
 };
@@ -149,21 +150,13 @@ export function ModalCadastroCliente({ props, aoFechar }: { props: PropsCadastro
     }
   }
 
-  const barra = lateral ? (
-    <div className="modal-sidebar-config">
-      <button type="button" className="modal-sidebar-config-item ativo">Implantação</button>
-      {lateral.temMigracao && (
-        <button type="button" className="modal-sidebar-config-item" onClick={() => acoes.trocarAba("migracao")}>Migração</button>
-      )}
-      <button type="button" className="modal-sidebar-config-item" onClick={() => acoes.trocarAba("credenciais")}>Credenciais SSX</button>
-    </div>
-  ) : null;
+  const barra = lateral ? <BarraConfigFicha ativa="implantacao" lateral={lateral} trocar={acoes.trocarAba} /> : null;
 
   return (
     <Modal titulo={editando ? "Editar cliente" : "Adicionar cliente"}
       subtitulo={editando ? "Dados completos do cadastro — alguns campos só o administrador altera." : "Só o IdCentral é obrigatório — complete o resto quando quiser."}
       lateral={barra} aoFechar={aoFechar}
-      className={["modal-implantacao-cliente", lateral && "tem-sidebar-config"].filter(Boolean).join(" ")}>
+      className={["modal-implantacao-cliente", lateral && CLASSE_COM_BARRA].filter(Boolean).join(" ")}>
       <form className="form-migracao form-implantacao-cliente-grid" onSubmit={salvar}>
         <label className="campo-migracao campo-migracao-full">
           <span>Cliente</span>

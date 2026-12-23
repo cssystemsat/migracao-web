@@ -656,3 +656,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       `templates/modais/implantacao-cliente.html`. Seguem em JS os painéis
       de Migração e Credenciais da engrenagem, a importação de clientes e
       a linha do tempo do `implantacao.js`.
+- [x] Engrenagem da Ficha: painéis de Migração e Credenciais SSX *(22/12;
+      `frontend/src/telas/config-ficha/`)*, com a barra lateral comum aos
+      três painéis. Saíram `templates/modais/migracao.html`,
+      `liberar-planilha.html` e `ficha-credencial.html`. Seguem em JS os
+      veículos da migração e a sincronização SSX (`migracao.js`).

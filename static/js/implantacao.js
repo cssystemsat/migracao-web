@@ -169,29 +169,6 @@ async function buscarUsuariosOpcoes(queryString) {
   }
 }
 
-// Popula um <select> (Consultor Comercial, Responsável) com os usuários
-// elegíveis. Responsável atual que não é mais elegível (saiu da carteira ou
-// da fase, foi desativado, ou texto livre antigo) continua aparecendo, com
-// aviso — pra não sumir dado existente nem trocar sem querer.
-async function popularSelectUsuariosPorArea(select, valorAtual, queryString) {
-  select.innerHTML = '<option value="">Selecione...</option>';
-  const usuarios = await buscarUsuariosOpcoes(queryString);
-  usuarios.forEach((u) => {
-    const opt = document.createElement("option");
-    opt.value = u.nome;
-    opt.textContent = u.nome;
-    select.appendChild(opt);
-  });
-  if (valorAtual && !Array.from(select.options).some((o) => o.value === valorAtual)) {
-    const opt = document.createElement("option");
-    opt.value = valorAtual;
-    opt.textContent = `⚠ ${valorAtual} (não elegível)`;
-    opt.title = "Não está mais na carteira desta fase (ou foi desativado). Continua salvo até alguém trocar.";
-    select.appendChild(opt);
-  }
-  select.value = valorAtual || "";
-}
-
 // Modal "Adicionar/Editar cliente" em React desde 2026-12-22
 // (frontend/src/telas/cadastro-cliente/). Mesmo nome e assinatura de antes:
 // `opcoes.estagio` é a fase de vida já marcada ao CRIAR cliente, conforme a
@@ -206,7 +183,7 @@ function abrirModalImplantacaoCliente(cliente, opcoes = {}) {
     estagio: normalizarFase(cliente ? cliente.estagio : opcoes.estagio),
     perfilAdm: USUARIO_PERFIL_ATUAL === "adm",
     implantadoTravado: !!cliente && FASES_SEMPRE_IMPLANTADO.includes(cliente.estagio),
-    lateral: contextoFichaValido ? { temMigracao: !!fichaConfigContexto.migracao } : null,
+    lateral: contextoFichaValido ? lateralConfigFicha() : null,
     queries: { implantador: QUERY_IMPLANTADOR, comercial: QUERY_CONSULTOR_COMERCIAL, csDaFase: queryCsDaFase },
     acoes: {
       buscarUsuarios: buscarUsuariosOpcoes,

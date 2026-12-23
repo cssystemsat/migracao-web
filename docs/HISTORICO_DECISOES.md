@@ -131,6 +131,19 @@ pequenas: o modal fecha com Esc, como os outros modais React; e a cidade
 digitada fora da lista do IBGE não é mais gravada (só com a busca fora do
 ar, em texto livre), como já era na ficha cadastral.
 
+Engrenagem da Ficha: Migração e Credenciais SSX (2026-12-22): os dois
+painéis que faltavam foram para o React, com a barra lateral num
+componente só para os três. O JS antigo continua dono do contexto da
+engrenagem e da troca de painel. O modo "migração solta" do modal (com
+IdCentral e CSM, salvando em `/api/migracao/clientes/<id>`) foi apagado:
+desde a lista única o Controle só traz migração de cliente ("unificado")
+e a rota de escrita desse caminho não existe mais. O payload da migração
+deixou de mandar `idcentral`/`cs`, que a rota ignorava (e que às vezes
+iam com valores de outro cliente aberto antes). Textos, travas, o
+"Liberar edição" da planilha e os modelos de rastreador são os mesmos.
+Mudança pequena: os dois modais fecham com Esc, como os outros modais
+React.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

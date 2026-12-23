@@ -804,9 +804,10 @@ aplicação.
     Também as regras de Implantação usadas pela Ficha e pelos dashboards
     (`IMPLANTACAO_SETORES`, `EVENTO_TAG_*`, `IMPLANTACAO_MARCOS`,
     `clienteAtrasadoNoMarco`); por isso carrega antes da Ficha.
-  - `static/js/migracao.js` — o que a Ficha também usa: modal de
-    configuração da migração (engrenagem; `abrirModalMigracao`,
-    `abrirConfigMigracaoCliente`), modelos de rastreador por cliente,
+  - `static/js/migracao.js` — o que a Ficha também usa: as pontes do
+    modal de configuração da migração (`abrirModalMigracao`,
+    `abrirConfigMigracaoCliente`; o modal é React desde 22/12/2026,
+    `frontend/src/telas/config-ficha/`), `resolverComandoModelo`,
     veículos do cliente em migração (`abrirVeiculosMigracao`,
     `abrirVeiculosCliente`), sincronização com SSX e verificação de
     comunicação, busca/filtro por status dos veículos. O Controle de
@@ -1721,12 +1722,39 @@ de variável (hover, selos).
   (`salvarImplantadoCliente`), `salvo` (descarta o rascunho da ficha
   cadastral e recarrega a Ficha ou a lista da tela), `trocarAba`
   (`mostrarConfigFichaAba`, que fecha o modal com
-  `window.fecharModalCadastroCliente` sem limpar o contexto) e `fechado`
+  `window.fecharModaisConfigFicha` sem limpar o contexto) e `fechado`
   (limpa `fichaConfigContexto`). Salva pelo mesmo `POST /api/clientes` /
   `PUT /api/clientes/<id>`. O `Modal` comum ganhou `subtitulo` e
   `lateral` (a barra precisa ser filha direta do `.modal`). Saíram
   `templates/modais/implantacao-cliente.html` e o
   `criarComboboxPesquisavel` do `nucleo.js` (só esse modal usava).
+- **Engrenagem da Ficha: Migração e Credenciais SSX
+  (`src/telas/config-ficha/`, 2026-12-22):** os três painéis da
+  engrenagem (cadastro, migração e credencial) são modais React com a
+  mesma barra lateral (`BarraConfigFicha.tsx`: Implantação só pra cliente
+  com implantação, Migração só com uma migração, Credenciais sempre). O
+  `ficha.js` continua dono do contexto (`fichaConfigContexto`,
+  `abrirConfigFicha`, `mostrarConfigFichaAba`, `lateralConfigFicha`); trocar
+  de painel chama `window.fecharModaisConfigFicha()` (fecha o aberto sem
+  limpar o contexto) e abre o outro. Fechar ou salvar limpa o contexto.
+  - `ModalConfigMigracao.tsx` (ponte `window.abrirModalConfigMigracao`;
+    props de `abrirModalMigracao`, pelo Controle de Migração, e de
+    `abrirConfigMigracaoCliente`, pela Ficha, no `migracao.js`): campos da
+    migração ativa (`PUT /api/clientes/<id>/migracoes/<id>`, sem
+    idcentral/cs, que a rota ignora), etapa só exibida, link da planilha
+    travado depois de salvo (admin libera com confirmação e o "Criar
+    planilha" manda `substituir: true`) e os modelos de rastreador
+    (`.../modelos`). O caminho da migração "solta"
+    (`/api/migracao/clientes/<id>`, com IdCentral e CSM no modal) saiu: o
+    `GET /api/migracao/clientes` só devolve migração de cliente e não há
+    mais rota de escrita nesse caminho.
+  - `ModalCredencialFicha.tsx` (ponte `window.abrirModalCredencialFicha`;
+    props de `abrirModalFichaCredencial`, `ficha.js`): login e senha da
+    credencial SSX (`PUT /api/ficha/<idcentral>/credencial`), também
+    aberto pelo card da aba Informações.
+  - Saíram `templates/modais/migracao.html`, `liberar-planilha.html` e
+    `ficha-credencial.html`, o `ativarSidebarConfig` e o
+    `popularSelectUsuariosPorArea` (só esses modais usavam).
 - **Ficha do cliente: aba Informações (`src/telas/ficha/informacoes/`,
   2026-12-21, item 7 etapa 7):** ficha cadastral, em leitura por padrão;
   "Editar" põe a página toda em edição e "Salvar alterações" grava pelo

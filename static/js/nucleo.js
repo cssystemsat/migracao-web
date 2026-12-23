@@ -301,19 +301,6 @@ function diasEntre(inicioIso, fimIso) {
   return ini === null || fim === null ? null : ini - fim;
 }
 
-function formatarDataBR(d) {
-  const dd = String(d.getUTCDate()).padStart(2, "0");
-  const mm = String(d.getUTCMonth() + 1).padStart(2, "0");
-  return `${dd}/${mm}/${d.getUTCFullYear()}`;
-}
-
-function formatarHoraBR(d) {
-  const hh = String(d.getUTCHours()).padStart(2, "0");
-  const mi = String(d.getUTCMinutes()).padStart(2, "0");
-  const ss = String(d.getUTCSeconds()).padStart(2, "0");
-  return `${hh}:${mi}:${ss}`;
-}
-
 // data_entrada vem do <input type="date"> como "AAAA-MM-DD" — conta dias
 // corridos até hoje (zera hora dos dois lados pra não variar por horário).
 function diasDesdeEntrada(dataIso) {

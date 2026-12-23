@@ -144,7 +144,7 @@ describe("ModalCadastroCliente", () => {
   });
 
   it("barra lateral da Ficha troca de painel", () => {
-    const p = props({ lateral: { temMigracao: false } });
+    const p = props({ lateral: { temImplantacao: true, temMigracao: false } });
     render(<ModalCadastroCliente props={p} aoFechar={vi.fn()} />);
     expect(screen.queryByText("Migração")).toBeNull();
     fireEvent.click(screen.getByText("Credenciais SSX"));

@@ -256,49 +256,39 @@ function abrirConfigFicha(implantacao, migracao) {
   // uma seu painel, trocados pela mesma sidebar (Implantação/Migração/
   // Credenciais SSX) independente de qual entrada foi clicada. Cliente sem
   // Implantação (tem_implantacao false, nasceu pela tela de Migração) não
-  // tem o que editar em Implantação — a sidebar some esse item (ver
-  // ativarSidebarConfig) e a aba inicial cai em Migração ou Credenciais.
+  // tem o que editar em Implantação — a barra some esse item (ver
+  // lateralConfigFicha) e a aba inicial cai em Migração ou Credenciais.
   if (!implantacao) return;
   fichaConfigContexto = { implantacao, migracao };
   const abaInicial = implantacao.tem_implantacao !== false ? "implantacao" : (migracao ? "migracao" : "credenciais");
   mostrarConfigFichaAba(abaInicial);
 }
 
+// Os três painéis são modais React (cadastro, migração e credencial), cada
+// um com a mesma barra lateral (telas/config-ficha/BarraConfigFicha.tsx).
+// Trocar de painel fecha o atual sem limpar o contexto e abre o outro.
 function mostrarConfigFichaAba(aba) {
   if (!fichaConfigContexto) return;
   const { implantacao, migracao } = fichaConfigContexto;
-  window.fecharModalCadastroCliente?.();
-  overlayMigracao.classList.add("hidden");
-  overlayFichaCredencial.classList.add("hidden");
+  window.fecharModaisConfigFicha?.();
   if (aba === "implantacao") {
-    // Modal React: desenha a própria barra lateral (ver abrirModalImplantacaoCliente).
     abrirModalImplantacaoCliente(implantacao);
   } else if (aba === "migracao") {
     if (!migracao) return;
     abrirConfigMigracaoCliente(implantacao, migracao);
-    ativarSidebarConfig(migracaoSidebarConfig, modalMigracaoEl, "migracao", implantacao, migracao);
   } else {
     const loginAtual = fichaClienteAtual ? fichaClienteAtual.credencial_login : "";
     abrirModalFichaCredencial(implantacao.idcentral, loginAtual || "");
-    ativarSidebarConfig(credencialSidebarConfig, modalFichaCredencialEl, "credenciais", implantacao, migracao);
   }
 }
 
-// implantacao/migracao: dados do cliente, pra decidir quais itens fazem
-// sentido mostrar (ex.: cliente só-migração não tem o que editar em
-// "Implantação"; "Credenciais SSX" fica sempre visível — todo cliente tem
-// IdCentral). Chamado pelos 3 modais de configuração (Implantação, Migração,
-// Credenciais) depois de abertos, pra manterem a mesma sidebar de navegação.
-function ativarSidebarConfig(sidebarEl, modalEl, abaAtiva, implantacao, migracao) {
-  sidebarEl.classList.remove("hidden");
-  modalEl.classList.add("tem-sidebar-config");
-  const itemImplantacao = sidebarEl.querySelector('[data-aba="implantacao"]');
-  if (itemImplantacao) itemImplantacao.classList.toggle("hidden", !implantacao || implantacao.tem_implantacao === false);
-  const itemMigracao = sidebarEl.querySelector('[data-aba="migracao"]');
-  if (itemMigracao) itemMigracao.classList.toggle("hidden", !migracao);
-  sidebarEl.querySelectorAll(".modal-sidebar-config-item").forEach((b) => {
-    b.classList.toggle("ativo", b.dataset.aba === abaAtiva);
-  });
+// Itens da barra lateral: Implantação só pra cliente com implantação
+// (cliente só-migração não tem o que editar ali), Migração só com uma
+// migração; "Credenciais SSX" sempre (todo cliente tem IdCentral).
+function lateralConfigFicha() {
+  if (!fichaConfigContexto) return null;
+  const { implantacao, migracao } = fichaConfigContexto;
+  return { temImplantacao: !!implantacao && implantacao.tem_implantacao !== false, temMigracao: !!migracao };
 }
 
 // Status da Implantação (substitui o antigo card "Implantado: Sim/Não") —
@@ -1347,55 +1337,21 @@ async function carregarFichaCliente(idcentral, aba = fichaAbaAtual || "geral") {
 }
 
 // --- CREDENCIAL SSX DA FICHA (edição, admin-only) ---
-const overlayFichaCredencial = el("overlay-ficha-credencial");
-const modalFichaCredencialEl = el("modal-ficha-credencial");
-const credencialSidebarConfig = el("credencial-sidebar-config");
-const formFichaCredencial = el("form-ficha-credencial");
-const inputFichaCredencialLogin = el("ficha-credencial-login");
-const inputFichaCredencialSenha = el("ficha-credencial-senha");
-let fichaCredencialIdcentralAtual = null;
-
+// Modal React desde 2026-12-22 (telas/config-ficha/ModalCredencialFicha.tsx).
+// Aberto pela engrenagem (com a barra lateral, quando o contexto é deste
+// cliente) e pelo card "Credencial SSX" da aba Informações.
 function abrirModalFichaCredencial(idcentral, loginAtual) {
-  // Sidebar só aparece quando aberto pela engrenagem da Ficha (mostrarConfigFichaAba
-  // chama ativarSidebarConfig logo depois) — nos atalhos diretos (Consulta,
-  // Importação, Visão Geral) fica escondida, igual aos outros 2 modais de config.
-  credencialSidebarConfig.classList.add("hidden");
-  modalFichaCredencialEl.classList.remove("tem-sidebar-config");
-  fichaCredencialIdcentralAtual = idcentral;
-  inputFichaCredencialLogin.value = loginAtual || "";
-  inputFichaCredencialSenha.value = "";
-  overlayFichaCredencial.classList.remove("hidden");
-  inputFichaCredencialLogin.focus();
-}
-
-el("ficha-credencial-modal-fechar").addEventListener("click", () => {
-  overlayFichaCredencial.classList.add("hidden");
-  fichaConfigContexto = null;
-});
-credencialSidebarConfig.querySelectorAll(".modal-sidebar-config-item").forEach((btn) => {
-  btn.addEventListener("click", () => mostrarConfigFichaAba(btn.dataset.aba));
-});
-
-formFichaCredencial.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!fichaCredencialIdcentralAtual) return;
-  const payload = {
-    login: inputFichaCredencialLogin.value.trim(),
-    senha: inputFichaCredencialSenha.value,
+  const contextoFichaValido = !!(fichaConfigContexto && String(fichaConfigContexto.implantacao.idcentral) === String(idcentral));
+  const props = {
+    idcentral,
+    loginAtual: loginAtual || "",
+    lateral: contextoFichaValido ? lateralConfigFicha() : null,
+    acoes: {
+      salvo: () => carregarFichaCliente(idcentral),
+      trocarAba: (aba) => mostrarConfigFichaAba(aba),
+      fechado: () => { fichaConfigContexto = null; },
+    },
   };
-  try {
-    const r = await fetch(`/api/ficha/${encodeURIComponent(fichaCredencialIdcentralAtual)}/credencial`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await parseJsonResponse(r);
-    if (!data.ok) return alert(`Erro ao salvar: ${data.error || "falha desconhecida"}`);
-    overlayFichaCredencial.classList.add("hidden");
-    fichaConfigContexto = null;
-    await carregarFichaCliente(fichaCredencialIdcentralAtual);
-  } catch (err) {
-    alert(`Erro ao salvar: ${String(err)}`);
-  }
-});
+  quandoIlhasReactProntas(() => window.abrirModalCredencialFicha(props));
+}
 
