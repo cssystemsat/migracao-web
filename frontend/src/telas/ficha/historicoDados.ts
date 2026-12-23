@@ -548,6 +548,7 @@ const STATUS_FLAG: Record<string, string> = {
 export const NIVEL_FLAG: Record<string, string> = { yellow: "Yellow", red: "Red", black: "Black" };
 const DESFECHO_FLAG: Record<string, string> = { resolvida: "Resolvida", virou_churn: "Virou churn", cancelada: "Cancelada" };
 export function rotuloStatusFlag(status: string) { return STATUS_FLAG[status] || status; }
+export function rotuloDesfechoFlag(desfecho: string) { return DESFECHO_FLAG[desfecho] || desfecho; }
 const r = (mapa: Record<string, string>, v?: string | null) => mapa[v || ""] || v || "";
 const TITULO_EVENTO_FLAG: Record<string, (e: EventoFlag) => string> = {
   abertura: (e) => `Flag aberta como ${r(NIVEL_FLAG, e.para)}`,

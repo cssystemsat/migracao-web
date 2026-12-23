@@ -201,6 +201,15 @@ novo aberto). Saíram também do `crm.js` o código sem uso
 `FLAG_EVENTO_TITULO`. O que resta no `crm.js` são rótulos e pontes que a
 Ficha (`ficha.js`) e as telas React chamam; saem junto com a Ficha.
 
+Parte estrutural da migração para React (aprovada em 2026-12-23; rodadas em
+`docs/PLANO_MIGRACAO_REACT.md`, "Parte estrutural"): Ficha primeiro (1a
+dados em TS, 1b `TelaFicha`), depois React Router (2a), a casca (2b) e a
+limpeza do `nucleo.js` (3). Decisões: as URLs não mudam; React Router 7 com
+`createBrowserRouter`, por causa do bloqueio de saída com alteração não
+salva; telas passam a ser desmontadas ao sair (filtros guardados no módulo
+continuam, rolagem só onde fizer falta); publicação separada ao fim de cada
+rodada.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

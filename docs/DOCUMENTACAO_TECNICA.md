@@ -856,6 +856,19 @@ aplicação.
     antigos (`fichaRegistrosMudaram`, `invalidarCacheFichaTimeline`,
     `abrirModalFichaChatEvento`, `fecharPainelNotas`), que repassam ao
     React. `ficha-historico.js` e `ficha-historico-dados.js` foram apagados.
+  - `frontend/src/telas/ficha/dadosFicha.ts` (23/12/2026, rodada 1a da
+    parte estrutural) — as mesmas regras do `ficha.js` em funções puras e
+    testadas: dados do cabeçalho (`dadosCabecalho`), da Visão Geral
+    (`flagVisaoGeral`, `contatosVisaoGeral`, `marcosVisaoGeral`,
+    `migracaoVisaoGeral`, `dadosCadastraisVisaoGeral`,
+    `indicadoresVisaoGeral`), das Informações (`valoresCadastro`,
+    `leituraCadastro`, `contatosInformacoes`, `csDaFase`), da Implantação
+    (`resumoImplantacao`) e das abas (`abasDoCliente`, `abaInicial`,
+    `caminhoFicha`, `ABA_POR_SEGMENTO`). Recebem `hoje` para os testes. Ainda
+    não é usado: a `TelaFicha` (rodada 1b) passa a importar daqui e o
+    `ficha.js` sai. Até lá, mudar uma regra = mudar nos dois. Na Ficha o
+    cancelamento é `churn || em_churn` (`clienteCancelado` daqui), diferente
+    do `implantacao/marcos.ts`, que só vê `em_churn` das listas.
   - A aba Churn da Ficha é React desde 22/12/2026
     (`frontend/src/telas/ficha/churn/`: `AbaChurn.tsx` desenha;
     `rascunhoChurn.ts` guarda o rascunho da edição fora do componente,

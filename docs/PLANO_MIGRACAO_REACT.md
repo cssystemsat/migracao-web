@@ -680,3 +680,44 @@ dividido entre dois jeitos de fazer tela por muito tempo.
 - [x] Modal "Novo projeto" *(23/12; `frontend/src/telas/ficha/projetos/`)*,
       a última interface do `crm.js`. Saiu `templates/modais/novo-projeto.html`.
       O `crm.js` ficou com rótulos e pontes que a Ficha usa.
+
+## Parte estrutural (aprovada em 23/12/2026)
+
+Depois das telas, sobram a Ficha (`ficha.js`, `ficha-abas.js`, `urs.js`,
+`health.js` e as pontes de `crm.js`, `implantacao.js` e `migracao.js`), a
+navegação (`navegacao.js`, `inicio.js`), a casca (barra lateral e do topo,
+`usuarios.js`, `ferramentas.js`) e a base (`nucleo.js`). Cada rodada termina
+com testes, documentação, commit e publicação separada (com confirmação).
+
+Decisões:
+- As URLs continuam exatamente as de hoje (links salvos, notificações,
+  e-mails).
+- React Router 7 no modo `createBrowserRouter`, que permite bloquear a saída
+  de uma tela com alteração não salva (a Ficha precisa).
+- Com o roteador, a tela é desmontada ao sair (hoje fica escondida). Os
+  filtros guardados no módulo continuam; a rolagem só é guardada onde fizer
+  falta.
+- Ordem: Ficha primeiro, depois o roteador.
+
+Rodadas:
+- [x] 1a. Dados da Ficha em TypeScript, sem ligar nada: as funções que
+      montam os dados de cada aba saem do `ficha.js` para módulos TS com
+      testes. Feito em 23/12/2026: `frontend/src/telas/ficha/dadosFicha.ts`
+      (+ `dadosFicha.test.ts`), reaproveitando `implantacao/marcos.ts`,
+      `clientes-crm/dados.ts`, `informacoes/cadastro.ts` e os rótulos de
+      flag do `historicoDados.ts`. Ninguém importa ainda; o `ficha.js`
+      continua em uso até a 1b.
+- [ ] 1b. Ficha inteira em React (`TelaFicha`: carregar, cache, abas com o
+      "Mais", URL, aviso de alteração não salva, cabeçalho, engrenagem,
+      lista de flags). Saem `ficha.js`, `ficha-abas.js`, `urs.js`,
+      `health.js`, `migracao.js` e a maior parte de `crm.js` e
+      `implantacao.js`.
+- [ ] 2a. React Router na área de conteúdo, com as mesmas URLs;
+      `irParaTela`/`irParaFicha` viram repasses ao roteador. Saem os
+      containers `templates/telas/*.html` e as ilhas.
+- [ ] 2b. Casca em React: barra lateral, barra do topo, busca global, tema,
+      menu do app e permissões por aba. Saem `navegacao.js`, `inicio.js`,
+      `usuarios.js`, `ferramentas.js` e `partes/sidebar.html`/`topbar.html`.
+- [ ] 3. Limpeza: sai o `nucleo.js`, as pontes `window.*` viram imports, os
+      dados injetados pelo servidor viram um bloco só e o `index.html` fica
+      só com a casca.
