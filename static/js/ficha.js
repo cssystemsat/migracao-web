@@ -938,7 +938,6 @@ function montarMigracaoFichaReact(container) {
       subAbaMudou: (aba) => { fichaMigracaoSubAba = aba; },
       iniciarMigracao: () => iniciarMigracaoNaFicha(implantacao),
       recarregar: (subAba) => recarregarFichaNaMigracao(implantacao.idcentral, subAba),
-      verVeiculos: (migracaoId, titulo, somenteLeitura) => abrirVeiculosCliente(implantacao.id, migracaoId, titulo, !!somenteLeitura),
       abrirInformacoes: (migracao) => abrirConfigMigracaoCliente(implantacao, migracao),
     },
   };

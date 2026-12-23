@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ControleMigracao } from "./ControleMigracao";
 import type { MigracaoControle } from "./dados";
+import { abrirTelaVeiculos } from "./veiculos/TelaVeiculos";
+
+vi.mock("./veiculos/TelaVeiculos", () => ({ abrirTelaVeiculos: vi.fn() }));
 
 const MIGRACOES: MigracaoControle[] = [
   { id: 1, migracao_id: 1, cliente_id: 10, nome: "Acme", idcentral: "100", cs: "Ana", responsavel_operacional: "João",
@@ -39,7 +42,6 @@ afterEach(() => {
   vi.restoreAllMocks();
   delete window.irParaFicha;
   delete window.abrirModalMigracao;
-  delete window.abrirVeiculosMigracao;
 });
 
 describe("ControleMigracao", () => {
@@ -60,15 +62,13 @@ describe("ControleMigracao", () => {
 
   it("clique: Ficha na aba Migração; sem IdCentral, veículos; fora do CRM, o resumo", async () => {
     const ficha = vi.fn();
-    const veiculos = vi.fn();
     window.irParaFicha = ficha;
-    window.abrirVeiculosMigracao = veiculos;
     render(<ControleMigracao />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByRole("button", { name: "Abrir Acme" }));
     expect(ficha).toHaveBeenCalledWith("100", "migracao");
     fireEvent.keyDown(screen.getByRole("button", { name: "Abrir Sem ID" }), { key: "Enter" });
-    expect(veiculos).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }));
+    expect(abrirTelaVeiculos).toHaveBeenCalledWith({ clienteId: 40, migracaoId: 4, titulo: "Sem ID" });
     fireEvent.click(screen.getByRole("button", { name: "Abrir Fora Ltda" }));
     const modal = screen.getByRole("dialog");
     expect(within(modal).getByText(/não está no CRM/)).toBeTruthy();

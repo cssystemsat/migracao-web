@@ -8,6 +8,7 @@ import { nomeBaseDosClaims, postarJson } from "../conversores/dados";
 import { ModalLoginSsx } from "../conversores/Modais";
 import { mensagemDeErro, textoFimJob } from "../jobs";
 import { BarraProgresso, LogMassa, useJobMassa } from "./Progresso";
+import { tornarColunasRedimensionaveis } from "../../../componentes/tabela/colunasRedimensionaveis";
 
 // Central de Importação → Operações em massa (Atalhos): login próprio na SSX
 // (flag desta tela, nunca a da Área de Importação; zera quando a tela é aberta
@@ -29,12 +30,6 @@ const TIPOS: readonly [Tipo, string][] = [
 ];
 const ROTULO_TIPO: Record<string, string> = { cliente: "cliente(s)", veiculo: "veículo(s)", rastreador: "rastreador(es)", simcard: "SIM card(s)" };
 const DICA_SEM_CODIGO = "Não pode ser excluído por esta operação: a SSX exige código de integração pra excluir.";
-
-declare global {
-  interface Window {
-    tornarColunasRedimensionaveis?: (tabela: HTMLTableElement, chave: string, larguraFixa?: Record<number, number>) => void;
-  }
-}
 
 function colunasDo(tipo: Tipo): Coluna<Linha>[] {
   const colunas: Coluna<Linha>[] = [{ id: "nome", rotulo: tipo === "veiculo" ? "Veículo" : "Cadastro", valor: (r) => r.nome }];
@@ -180,7 +175,7 @@ export function Atalhos() {
   // Largura das colunas por arrasto, com a mesma chave de antes.
   useLayoutEffect(() => {
     const tabela = tabelaRef.current?.querySelector<HTMLTableElement>("table");
-    if (tabela) window.tornarColunasRedimensionaveis?.(tabela, "larguraColunas_atalhosExclusao", { 0: 36 });
+    if (tabela) tornarColunasRedimensionaveis(tabela, "larguraColunas_atalhosExclusao", { 0: 36 });
   });
 
   const pill = sessao

@@ -11,6 +11,7 @@ import {
   rotuloEtapa, SEM_RESPONSAVEL, urlAcao, type EstadoControle, type MigracaoControle, type Visao,
 } from "./dados";
 import { BarraNumerosMigracao, QuadroMigracao } from "./KanbanMigracao";
+import { abrirTelaVeiculos } from "./veiculos/TelaVeiculos";
 import { ModalAdicionarMigracao, ModalParalisar } from "./ModaisControle";
 import { ModalForaCrm } from "./ModalForaCrm";
 import { abrirFichaNaMigracao } from "./ponte";
@@ -90,7 +91,8 @@ export function ControleMigracao() {
   const abrir = (c: MigracaoControle) => {
     if (c.fora_crm) setForaCrm(c);
     else if (c.idcentral) abrirFichaNaMigracao(c.idcentral);
-    else window.abrirVeiculosMigracao?.(c); // cliente sem IdCentral não tem Ficha
+    // Cliente sem IdCentral não tem Ficha: abre direto a tela de veículos.
+    else if (c.cliente_id) abrirTelaVeiculos({ clienteId: c.cliente_id, migracaoId: Number(c.migracao_id), titulo: c.nome || "" });
   };
 
   const enviarEtapa = async (c: MigracaoControle, etapa: string, motivo: string) => {

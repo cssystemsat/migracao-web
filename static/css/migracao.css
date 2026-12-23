@@ -1,4 +1,4 @@
-/* migracao.css — Clientes e veículos em migração (static/js/migracao.js).
+/* migracao.css — Clientes e veículos em migração (frontend/src/telas/migracao/).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
 table.tabela-saida th.th-redimensionavel { position: sticky; top: 0; padding-right: 13px; }
@@ -120,8 +120,8 @@ table.tabela-saida th.th-redimensionavel { position: sticky; top: 0; padding-rig
 }
 .veiculo-comando-input:hover, .veiculo-comando-input:focus { background: var(--painel); border-color: var(--cinza-500); }
 
-/* Linha de filtro "contém" por coluna, estilo Excel (ver trFiltros em
-   static/js/migracao.js) — fica embaixo do cabeçalho ordenável. Não acompanha o sticky
+/* Linha de filtro "contém" por coluna, estilo Excel (ver COLUNAS em
+   frontend/src/telas/migracao/veiculos/dadosVeiculos.ts) — fica embaixo do cabeçalho ordenável. Não acompanha o sticky
    da 1ª linha do cabeçalho (ficaria sobreposta nela ao rolar); rola com o
    corpo da tabela mesmo, é a opção mais simples e sem depender de altura
    calculada do cabeçalho de cima. */
@@ -321,15 +321,8 @@ button.kmarcos-stat:hover:not(:disabled) { background: var(--cinza-100); opacity
 .adicionar-migracao-lista { display: flex; flex-direction: column; gap: 6px; max-height: calc(50vh / var(--ui-zoom)); overflow-y: auto; }
 .adicionar-migracao-item-aviso { font-size: 11.5px; font-weight: 600; color: var(--amarelo-escuro); white-space: nowrap; }
 
-/* Tela de veículos aberta pelo Histórico: somente leitura. */
-.veiculos-somente-leitura #veiculos-migracao-verificar-comunicacao,
-.veiculos-somente-leitura #veiculos-migracao-selecionar-todos,
-.veiculos-somente-leitura #veiculos-migracao-enviar-selecionados { display: none; }
-.veiculos-somente-leitura tbody input,
-.veiculos-somente-leitura tbody select,
-.veiculos-somente-leitura tbody textarea,
-.veiculos-somente-leitura tbody button { pointer-events: none; }
-.veiculos-somente-leitura #veiculos-migracao-titulo::after { content: " — somente leitura (migração encerrada)"; font-weight: 400; font-size: 0.8em; color: var(--cinza-500); }
+/* Tela de veículos aberta pelo Histórico: aviso de somente leitura no título. */
+.veiculos-titulo-aviso { font-weight: 400; font-size: 0.8em; color: var(--cinza-500); }
 .kmarcos-stat-parado .kmarcos-stat-valor { color: #b45309; }
 .kmarcos-stat-parado.ativo, .kmarcos-stat-parado.ativo:hover:not(:disabled) { background: #fef3c7; }
 :root[data-theme="dark"] .kmarcos-stat-parado .kmarcos-stat-valor { color: #fbbf24; }

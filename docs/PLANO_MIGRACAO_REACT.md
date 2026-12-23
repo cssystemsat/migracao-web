@@ -668,3 +668,8 @@ dividido entre dois jeitos de fazer tela por muito tempo.
       não abria mais, porque o IdCentral é obrigatório. Saiu
       `templates/modais/implantacao-timeline.html`. Do `implantacao.js`
       sobram só pontes e regras que a Ficha usa.
+- [x] Tela de veículos da migração, com envio de comandos e verificação de
+      comunicação na SSX *(23/12; `frontend/src/telas/migracao/veiculos/`)*.
+      Saiu `templates/modais/veiculos-migracao.html`; o `migracao.js` caiu
+      de 1.197 para cerca de 90 linhas (rótulos de etapa e as pontes do
+      modal de configuração).

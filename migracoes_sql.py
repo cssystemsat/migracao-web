@@ -312,7 +312,7 @@ def listar_veiculos(migracao_id):
 
 # Campo pedido pela tela (ordenação de coluna) -> coluna real do model. Só os
 # campos que a tabela da tela deixa clicar pra ordenar (ver
-# CAMPOS_ORDENACAO_VEICULOS em static/js/migracao.js) entram aqui.
+# COLUNAS em frontend/src/telas/migracao/veiculos/dadosVeiculos.ts) entram aqui.
 _COLUNAS_ORDENACAO_VEICULOS = {
     "status": MigracaoVeiculo.status,
     "migracao_confirmada_ssx": MigracaoVeiculo.migracao_confirmada_ssx,
@@ -329,7 +329,7 @@ _COLUNAS_ORDENACAO_VEICULOS = {
 
 
 # Colunas de texto com caixa de filtro "contém" própria embaixo do cabeçalho
-# (estilo Excel) — ver trFiltros em static/js/migracao.js. Fora daqui: "status" (já tem
+# (estilo Excel) — ver COLUNAS em frontend/src/telas/migracao/veiculos/dadosVeiculos.ts. Fora daqui: "status" (já tem
 # os chips) e "migracao_confirmada_ssx" (booleano, sem texto pra conter).
 _COLUNAS_FILTRAVEIS_POR_COLUNA = {
     "cliente": MigracaoVeiculo.cliente,
@@ -353,7 +353,7 @@ def listar_veiculos_pagina(
     (itens_da_pagina, total_depois_do_filtro).
 
     `filtros_coluna` é {campo: texto} (uma caixa de filtro por coluna, estilo
-    Excel — ver trFiltros em static/js/migracao.js), combinado em E com `busca` (busca
+    Excel — ver COLUNAS em frontend/src/telas/migracao/veiculos/dadosVeiculos.ts), combinado em E com `busca` (busca
     geral) e `status` (chip)."""
     with obter_sessao_leitura() as sessao:
         query = sessao.query(MigracaoVeiculo).filter(MigracaoVeiculo.migracao_id == migracao_id)

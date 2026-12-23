@@ -804,15 +804,14 @@ aplicação.
     linha do tempo do cliente sem IdCentral saiu no mesmo dia. O Controle de Marcos (kanban e lista) é
     React desde 21/12/2026.
     Também as regras de Implantação usadas pela Ficha e pelos dashboards
-    (`IMPLANTACAO_SETORES`, `EVENTO_TAG_*`, `IMPLANTACAO_MARCOS`,
-    `clienteAtrasadoNoMarco`); por isso carrega antes da Ficha.
-  - `static/js/migracao.js` — o que a Ficha também usa: as pontes do
-    modal de configuração da migração (`abrirModalMigracao`,
-    `abrirConfigMigracaoCliente`; o modal é React desde 22/12/2026,
-    `frontend/src/telas/config-ficha/`), `resolverComandoModelo`,
-    veículos do cliente em migração (`abrirVeiculosMigracao`,
-    `abrirVeiculosCliente`), sincronização com SSX e verificação de
-    comunicação, busca/filtro por status dos veículos. O Controle de
+    (`IMPLANTACAO_MARCOS`, `clienteAtrasadoNoMarco`); por isso carrega antes da Ficha.
+  - `static/js/migracao.js` — o que a Ficha também usa: os rótulos de
+    etapa (`MIGRACAO_ETAPA_LABELS`) e as pontes do modal de configuração
+    da migração (`abrirModalMigracao`, `abrirConfigMigracaoCliente`; o
+    modal é React desde 22/12/2026, `frontend/src/telas/config-ficha/`).
+    A tela de veículos (edição, envio de comandos, verificação de
+    comunicação na SSX) é React desde 23/12/2026, em
+    `frontend/src/telas/migracao/veiculos/`. O Controle de
     Migração (Kanban/lista, paralisar, adicionar, cancelar, empresa fora do
     CRM) e o Dashboard de Migração são React desde 21/12/2026 (ver "Telas
     React").
@@ -1677,8 +1676,8 @@ de variável (hover, selos).
   `subAbaMudou` (guarda em `fichaMigracaoSubAba`, que volta para "Ativa"
   ao trocar de cliente), `iniciarMigracao` (`iniciarMigracaoNaFicha`, a
   mesma do cabeçalho), `recarregar(subAba)` (`recarregarFichaNaMigracao`),
-  `verVeiculos` (`abrirVeiculosCliente` do `migracao.js`) e
-  `abrirInformacoes` (`abrirConfigMigracaoCliente`).
+  `abrirInformacoes` (`abrirConfigMigracaoCliente`). "Ver veículos" abre
+  direto a tela React (`abrirTelaVeiculos`, `telas/migracao/veiculos/`).
   - `AbaMigracao.tsx`: migração ativa (dados, resumo por modelo via `GET
     .../resumo-planilha`, "Importar da planilha", cancelar com motivo,
     acesso à plataforma de origem com senha mascarada) e os cards do
@@ -1952,12 +1951,37 @@ de variável (hover, selos).
     vêm da `#tela-dashboard-migracao`) e a lista de cada card em
     `<Tabela>` com busca.
   - Pontes (`ponte.ts`):
-    - Vindas do JS antigo: `window.abrirModalMigracao(c)` (engrenagem) e
-      `window.abrirVeiculosMigracao(c)` (cliente sem IdCentral).
+    - Vindas do JS antigo: `window.abrirModalMigracao(c)` (engrenagem).
+      Cliente sem IdCentral abre direto a tela de veículos
+      (`abrirTelaVeiculos`).
     - Expostas pelo React: `window.recarregarControleMigracao()`. O
       `carregarClientesMigracao()` do JS antigo chama essa ponte depois de
       salvar a configuração ou criar a planilha.
     - A Ficha abre na aba Migração por `irParaFicha(idcentral, "migracao")`.
+  - Tela de veículos (`telas/migracao/veiculos/`, 23/12/2026; antes o
+    overlay `veiculos-migracao` e ~1.100 linhas do `migracao.js`):
+    - `abrirTelaVeiculos({clienteId, migracaoId, titulo, somenteLeitura})`
+      abre em tela cheia (avulsa). Quem abre: "Ver veículos" da aba
+      Migração da Ficha (o Histórico abre em somente leitura) e o Controle
+      de Migração para cliente sem IdCentral.
+    - `dadosVeiculos.ts`: colunas, status, consulta (`GET .../veiculos`
+      com `pagina`, `tamanho=100`, `busca`, `status`, `col_<campo>`,
+      `ordenar_por`/`ordem`), linhas novas (`novo-N`, só na tela e só na
+      página 1), envio de SMS (`POST /api/comando/enviar`) e espera de job.
+    - `TelaVeiculos.tsx`: cada linha é um `memo` com campos controlados.
+      Sair de um campo grava só ele (`PUT .../veiculos/<id>`); Cliente +
+      Veículo gravam a linha inteira (`POST .../veiculos/item`, cria ou
+      renomeia). Escolher o modelo grava equipamento e comando juntos.
+      O servidor recalcula os totais da migração nessas rotas; a tela só
+      relê o resumo (`?pagina=0&tamanho=1`) para os chips e o
+      "migrado/total" por cliente. Selecionar todos e enviar valem para a
+      página carregada.
+    - Verificar comunicação: `POST .../veiculos/verificar-comunicacao`,
+      espera o job em `.../status/<job_id>`, recarrega e usa
+      `status_por_veiculo` como dica de quem ainda não confirmou.
+    - Larguras por arrasto: `componentes/tabela/colunasRedimensionaveis.ts`
+      (chave `larguraColunas_veiculosMigracao`, só a 1ª linha do
+      cabeçalho).
 - **Ferramentas (2026-12-21, etapa 1):** `src/telas/ferramentas/`.
   - Sub-telas montadas pelo `ILHAS_REACT_POR_SUB` do `navegacao.js`, sem
     `key` nova: o estado continua ao voltar para a sub-tela.
@@ -1984,9 +2008,9 @@ de variável (hover, selos).
     `/api/credenciais`), Templates/Categorias e o aviso de baixar com erro.
   - Tabela: `<Tabela>` (tipo B) com células editáveis, a `Paginacao`
     no rodapé (25 a 500 por página) e as colunas "Linha" e "Prob."
-    congeladas. A largura por arrasto continua com o
-    `tornarColunasRedimensionaveis` do `migracao.js`, com as mesmas chaves
-    no localStorage.
+    congeladas. A largura por arrasto usa
+    `componentes/tabela/colunasRedimensionaveis.ts` (antes no
+    `migracao.js`), com as mesmas chaves no localStorage.
   - Containers `#conversor-<tipo>-raiz` (`templates/telas/ferramentas/`).
     Roteador: `ILHAS_REACT_POR_SUB` monta com
     `window.montarTelaConversorPlanilha(container, tipo)`.

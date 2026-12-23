@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataLocalIso } from "../historicoDados";
 import { AbaMigracao, separarMigracoes, type MigracaoFicha, type PropsMigracao } from "./AbaMigracao";
+import { abrirTelaVeiculos } from "../../migracao/veiculos/TelaVeiculos";
+
+vi.mock("../../migracao/veiculos/TelaVeiculos", () => ({ abrirTelaVeiculos: vi.fn() }));
 
 const CLIENTE = { id: 7, idcentral: "123", cliente: "Rastreia Já" };
 const diasAtras = (n: number) => dataLocalIso(Date.now() - n * 86400000);
@@ -46,7 +49,7 @@ function props(extra: Partial<PropsMigracao> = {}): PropsMigracao {
   return {
     implantacao: CLIENTE, migracoes: [ATIVA, CANCELADA, CONCLUIDA], subAba: "ativa",
     acoes: {
-      subAbaMudou: vi.fn(), iniciarMigracao: vi.fn(), recarregar: vi.fn(), verVeiculos: vi.fn(), abrirInformacoes: vi.fn(),
+      subAbaMudou: vi.fn(), iniciarMigracao: vi.fn(), recarregar: vi.fn(), abrirInformacoes: vi.fn(),
     },
     ...extra,
   };
@@ -76,7 +79,7 @@ describe("aba Migração da Ficha", () => {
     expect(chamadas[0].url).toBe("/api/clientes/7/migracoes/30/resumo-planilha");
 
     fireEvent.click(screen.getByRole("button", { name: "Ver veículos" }));
-    expect(p.acoes.verVeiculos).toHaveBeenCalledWith(30, "Rastreia Já");
+    expect(abrirTelaVeiculos).toHaveBeenLastCalledWith({ clienteId: 7, migracaoId: 30, titulo: "Rastreia Já" });
     fireEvent.click(screen.getByRole("button", { name: "Informações da migração" }));
     expect(p.acoes.abrirInformacoes).toHaveBeenCalledWith(ATIVA);
   });
@@ -169,7 +172,7 @@ describe("aba Migração da Ficha", () => {
     expect(within(antiga).getByText("94%")).toBeTruthy();
     expect(within(antiga).getByRole("link", { name: "Planilha usada" }).getAttribute("href")).toBe("https://planilha/10");
     fireEvent.click(within(antiga).getByRole("button", { name: "Ver veículos" }));
-    expect(p.acoes.verVeiculos).toHaveBeenCalledWith(10, "Rastreia Já (Migração 1)", true);
+    expect(abrirTelaVeiculos).toHaveBeenLastCalledWith({ clienteId: 7, migracaoId: 10, titulo: "Rastreia Já (Migração 1)", somenteLeitura: true });
   });
 
   it("trocar de sub-aba avisa o ficha.js", () => {

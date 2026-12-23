@@ -1001,7 +1001,7 @@ VEICULOS_POR_PAGINA_PADRAO = 100
 VEICULOS_POR_PAGINA_MAXIMO = 500
 # Mesma lista de migracoes_sql._COLUNAS_FILTRAVEIS_POR_COLUNA — cada uma vira
 # um query param "col_<campo>" (caixa de filtro "contém" estilo Excel, ver
-# trFiltros em static/js/migracao.js).
+# COLUNAS em frontend/src/telas/migracao/veiculos/dadosVeiculos.ts).
 VEICULOS_COLUNAS_FILTRAVEIS = [
     "cliente", "veiculo", "equipamento", "id_equipamento", "apn", "ls_apn",
     "numero_linha", "comando", "ultima_comunicacao",

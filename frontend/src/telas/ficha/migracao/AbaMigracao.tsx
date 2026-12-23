@@ -3,6 +3,7 @@ import { lerRespostaJson } from "../../../api";
 import { AbasNavegador } from "../../../componentes/Abas";
 import { dataMigracao, diasNaEtapa, ETAPA_ROTULO } from "../../migracao/dados";
 import { ModalFinalizarMigracao } from "./ModalFinalizarMigracao";
+import { abrirTelaVeiculos } from "../../migracao/veiculos/TelaVeiculos";
 
 // Aba Migração da Ficha (antes construirFichaMigracao e companhia no
 // ficha-abas.js). Sub-abas Ativa | Histórico (2026-11-26): só uma migração
@@ -12,7 +13,8 @@ import { ModalFinalizarMigracao } from "./ModalFinalizarMigracao";
 // O ficha.js monta os props pela ponte window.montarMigracaoFicha: guarda a
 // sub-aba aberta (volta para "Ativa" ao trocar de cliente), inicia a
 // migração (mesma ação do cabeçalho), recarrega a Ficha depois de
-// finalizar/cancelar e abre os modais antigos de veículos e de informações.
+// finalizar/cancelar e abre o modal de informações. A tela de veículos é
+// React (telas/migracao/veiculos/) e abre direto daqui.
 
 export type SnapshotEncerramento = {
   plataforma_origem?: string | null;
@@ -52,7 +54,6 @@ export type PropsMigracao = {
     subAbaMudou: (aba: SubAbaMigracao) => void;
     iniciarMigracao: () => Promise<void> | void;
     recarregar: (subAba: SubAbaMigracao) => Promise<void> | void;
-    verVeiculos: (migracaoId: number, titulo: string, somenteLeitura?: boolean) => void;
     abrirInformacoes: (migracao: MigracaoFicha) => void;
   };
 };
@@ -100,7 +101,7 @@ export function AbaMigracao({ implantacao, migracoes, subAba, acoes }: PropsMigr
         { valor: "historico", rotulo: `Histórico${encerradas.length ? ` (${encerradas.length})` : ""}`, icone: "history" },
       ]} />
       {aba === "historico"
-        ? <HistoricoMigracoes implantacao={implantacao} encerradas={encerradas} acoes={acoes} />
+        ? <HistoricoMigracoes implantacao={implantacao} encerradas={encerradas} />
         : ativa
           ? <MigracaoAtiva key={ativa.id} implantacao={implantacao} migracao={ativa} acoes={acoes} />
           : <SemMigracaoAtiva totalHistorico={encerradas.length} acoes={acoes} />}
@@ -214,7 +215,7 @@ function MigracaoAtiva({ implantacao, migracao, acoes }: {
           <InfoItem rotulo="Início" valor={migracao.data_inicio ? dataMigracao(migracao.data_inicio) : null} />
         </div>
         <div className="ficha-acoes">
-          <button type="button" className="btn-secondary" onClick={() => acoes.verVeiculos(migracao.id, implantacao.cliente)}>Ver veículos</button>
+          <button type="button" className="btn-secondary" onClick={() => abrirTelaVeiculos({ clienteId: implantacao.id, migracaoId: migracao.id, titulo: implantacao.cliente })}>Ver veículos</button>
           <button type="button" className="btn-secondary" onClick={() => acoes.abrirInformacoes(migracao)}>Informações da migração</button>
           <button type="button" className="btn-secondary" onClick={abrirPlanilha}>Planilha de Migração</button>
           {migracao.link_planilha && (
@@ -311,8 +312,8 @@ function LinhaAcesso({ rotulo, valor, mascarar }: { rotulo: string; valor?: stri
   );
 }
 
-function HistoricoMigracoes({ implantacao, encerradas, acoes }: {
-  implantacao: ClienteMigracao; encerradas: MigracaoFicha[]; acoes: PropsMigracao["acoes"];
+function HistoricoMigracoes({ implantacao, encerradas }: {
+  implantacao: ClienteMigracao; encerradas: MigracaoFicha[];
 }) {
   if (!encerradas.length) {
     return (
@@ -324,14 +325,14 @@ function HistoricoMigracoes({ implantacao, encerradas, acoes }: {
   return (
     <div className="ficha-migracao-historico">
       {encerradas.map((m, i) => (
-        <CartaoHistorico key={m.id} implantacao={implantacao} migracao={m} numero={encerradas.length - i} acoes={acoes} />
+        <CartaoHistorico key={m.id} implantacao={implantacao} migracao={m} numero={encerradas.length - i} />
       ))}
     </div>
   );
 }
 
-function CartaoHistorico({ implantacao, migracao: m, numero, acoes }: {
-  implantacao: ClienteMigracao; migracao: MigracaoFicha; numero: number; acoes: PropsMigracao["acoes"];
+function CartaoHistorico({ implantacao, migracao: m, numero }: {
+  implantacao: ClienteMigracao; migracao: MigracaoFicha; numero: number;
 }) {
   const snap = m.snapshot_encerramento || null;
   const cancelada = m.status === "cancelada";
@@ -383,7 +384,7 @@ function CartaoHistorico({ implantacao, migracao: m, numero, acoes }: {
       ))}
       <div className="ficha-acoes">
         <button type="button" className="btn-secondary"
-          onClick={() => acoes.verVeiculos(m.id, `${implantacao.cliente} (Migração ${numero})`, true)}>Ver veículos</button>
+          onClick={() => abrirTelaVeiculos({ clienteId: implantacao.id, migracaoId: m.id, titulo: `${implantacao.cliente} (Migração ${numero})`, somenteLeitura: true })}>Ver veículos</button>
         {link && <a className="btn-secondary ficha-migracao-hist-link" href={link} target="_blank" rel="noopener">Planilha usada</a>}
       </div>
     </article>

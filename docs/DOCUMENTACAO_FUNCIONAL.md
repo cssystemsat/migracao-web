@@ -1143,8 +1143,12 @@ conclusão de objetivo.
   cadastrou sozinho. A conferência é feita pela **Verificação de
   comunicação** (só consulta a SSX e marca os veículos da própria
   migração).
-- A planilha de veículos exibe até 100 linhas por página, preservando busca,
-  filtros e seleção entre páginas para reduzir travamentos em bases grandes.
+- A planilha de veículos exibe até 100 linhas por página, preservando busca
+  e filtros entre páginas para reduzir travamentos em bases grandes. A
+  seleção (e o "Enviar" das marcadas) vale para a página aberta.
+- Na planilha de veículos, cada campo grava ao sair da célula; Cliente e
+  Veículo juntos criam ou renomeiam a linha. Escolher o modelo do
+  equipamento preenche e grava o comando do modelo (com a porta).
 - Criação/consulta de planilha de migração no Google Drive por cliente
   (link salvo em `link_planilha`), e importação do que foi preenchido nela.
 - Autenticação na SSX em nome do cliente (sessão de uso avulso ou vinculada

@@ -15,6 +15,7 @@ import {
 } from "./dados";
 import { ModalImportacao, type OrigemConversor } from "../importacao/ModalImportacao";
 import { AvisoBaixarComErro, ModalLoginSsx, ModalReferencias, type EscolhaBaixar, type ItemReferencia } from "./Modais";
+import { tornarColunasRedimensionaveis } from "../../../componentes/tabela/colunasRedimensionaveis";
 
 // Conversor de planilha → layout da SSX (um componente para os 7 tipos,
 // configurado em configs.tsx). React desde 2026-12-21; antes
@@ -22,12 +23,6 @@ import { AvisoBaixarComErro, ModalLoginSsx, ModalReferencias, type EscolhaBaixar
 // as colunas (pela ordem do layout), 3) ajustar, validar e exportar (baixar o
 // arquivo ou importar pela API). A planilha fica no servidor (file_id); toda
 // edição vai para lá e a validação roda de novo.
-
-declare global {
-  interface Window {
-    tornarColunasRedimensionaveis?: (tabela: HTMLTableElement, chave: string, larguraFixa?: Record<number, number>) => void;
-  }
-}
 
 type Mensagem = { erro: boolean; texto: string };
 type Ssx = { login: string; base: string; claims: unknown };
@@ -412,14 +407,12 @@ export function ConversorPlanilha({ config }: { config: ConfigConversor }) {
   }, [destaque]);
 
   // Colunas redimensionáveis por arrasto, com a largura salva no navegador
-  // (tornarColunasRedimensionaveis, static/js/migracao.js; "Linha" e "Prob."
+  // (componentes/tabela/colunasRedimensionaveis.ts; "Linha" e "Prob."
   // têm largura fixa por causa das colunas congeladas). Idempotente: roda a
   // cada renderização para alcançar as linhas novas.
   useLayoutEffect(() => {
     const tabela = areaRef.current?.querySelector<HTMLTableElement>("table");
-    if (tabela && window.tornarColunasRedimensionaveis) {
-      window.tornarColunasRedimensionaveis(tabela, CHAVE_LARGURAS[config.tipo], { 0: 52, 1: 40 });
-    }
+    if (tabela) tornarColunasRedimensionaveis(tabela, CHAVE_LARGURAS[config.tipo], { 0: 52, 1: 40 });
   });
 
   const acoes: AcoesAjuste = { transformar, erro, registros, fileId: fileId || "" };

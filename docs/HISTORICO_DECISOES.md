@@ -159,6 +159,28 @@ de sincronia com o JS saiu) e o `abrirClienteOuFicha`. A busca global e o
 Controle de Marcos abrem direto a Ficha. A linha do tempo do cliente segue
 na aba Histórico da Ficha.
 
+Tela de veículos da migração em React (2026-12-23,
+`frontend/src/telas/migracao/veiculos/`): mesma tabela, filtros, chips,
+paginação no servidor, envio de comandos e verificação de comunicação na
+SSX. A aba Migração da Ficha e o Controle abrem a tela direto (saíram as
+pontes `abrirVeiculosCliente`/`abrirVeiculosMigracao` e o caminho da
+migração "legada" solta, que não existia mais). O redimensionar de colunas
+virou `componentes/tabela/colunasRedimensionaveis.ts`, usado também pelo
+Conversor e pelos Atalhos. Mudanças pequenas:
+- Escolher o modelo do equipamento grava também o comando preenchido. Antes
+  o comando só aparecia na tela e se perdia ao recarregar.
+- Deixou de mandar o `PATCH` de contagens depois de criar ou excluir um
+  veículo: as próprias rotas já recalculam os totais no servidor (a rota
+  continua existindo).
+- Filtro sem resultado mantém a tabela com o cabeçalho e as caixas de
+  filtro (antes a tabela sumia e não dava para apagar o filtro de coluna).
+- As larguras das colunas consideram só a 1ª linha do cabeçalho. Antes as
+  caixas de filtro entravam na soma e a tabela ficava com o dobro da
+  largura.
+- Somente leitura (Histórico): campos travados de verdade (antes só o
+  clique era bloqueado, e dava para digitar pelo teclado; o servidor
+  recusava).
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

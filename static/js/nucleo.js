@@ -1,12 +1,5 @@
 const el = (id) => document.getElementById(id);
 
-// Zoom da interface (html { zoom: var(--ui-zoom) } em static/css/base.css). Medidas da
-// tela (getBoundingClientRect, clientX) vêm já reduzidas; pra virar px de CSS
-// é preciso dividir por este fator.
-function escalaUi() {
-  return parseFloat(getComputedStyle(document.documentElement).zoom) || 1;
-}
-
 // Cola datas em qualquer <input type="date"> da ferramenta (atual ou futuro,
 // via listener no document). O paste nativo do navegador só aceita o texto
 // exatamente no formato de exibição do locale — colar uma data copiada de
