@@ -476,9 +476,9 @@ table.tabela-saida th {
 table.tabela-saida th.th-ordenavel { cursor: pointer; user-select: none; }
 table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
 table.tabela-saida tr:hover td { background: #f0f7ff; }
-/* Cabeçalho das tabelas antigas no mesmo visual do componente Tabela:
-   56px, sem divisória vertical, setinhas nas colunas ordenáveis
-   (aplicarSetaOrdenacao, nucleo.js) e coluna ordenada em azul. */
+/* Cabeçalho das tabelas .tabela-saida no mesmo visual do componente Tabela:
+   56px, sem divisória vertical, setinhas nas colunas ordenáveis e coluna
+   ordenada em azul. */
 table.tabela-saida thead th {
   height: 44px; box-sizing: border-box; vertical-align: middle;
   padding: var(--esp-2) var(--esp-4);

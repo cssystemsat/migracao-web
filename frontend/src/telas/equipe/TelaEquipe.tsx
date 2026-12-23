@@ -11,7 +11,7 @@ import {
 } from "./dados";
 
 // Tela Equipe: sem usuarioId, a grade por setor; com, a página da pessoa.
-// O roteador (static/js/navegacao.js) monta de novo a cada abertura.
+// O roteador (roteador/rotas.tsx) monta de novo a cada abertura.
 
 declare global {
   interface Window {

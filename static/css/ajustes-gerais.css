@@ -11,7 +11,7 @@
      .filtro-check          checkbox com texto
      .filtros-acoes         contador e botões, sempre à direita
    Filtro ativo (≠ "Todos"/vazio) fica em teal e aparece "Limpar filtros"
-   (ver filtrosAtualizarEstado em static/js/nucleo.js).
+   (ver atualizarBarraFiltros em frontend/src/comportamentosPagina.ts).
    ===================================================================== */
 .filtros {
   display: flex;

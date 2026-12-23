@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { definirRoteador } from "../roteador/navegar";
+import { aplicarSessaoSsx, lerSessaoSsx } from "../telas/ferramentas/importacao/sessaoSsx";
 import { Casca } from "./Casca";
 import { definirTituloTela, definirUsuarioNaCasca } from "./estadoCasca";
 import { irParaFicha, reiniciarNavegacaoParaTeste } from "./navegacao";
@@ -52,8 +53,6 @@ beforeEach(() => {
 
 afterEach(() => {
   definirRoteador(null);
-  delete window.lerEstadoAuth;
-  delete window.aplicarEstadoAuth;
   document.body.classList.remove("tela-lista-compacta");
 });
 
@@ -127,9 +126,7 @@ describe("Casca", () => {
   });
 
   it("sair da Importação e Consulta encerra a sessão avulsa", async () => {
-    const aplicar = vi.fn();
-    window.lerEstadoAuth = () => ({ autenticado: true, idcentral: null });
-    window.aplicarEstadoAuth = aplicar;
+    aplicarSessaoSsx(true, null);
     const fetchMock = vi.fn(async () => new Response("{}"));
     vi.stubGlobal("fetch", fetchMock);
     const r = abrir("/ferramentas/importacao-consulta");
@@ -137,7 +134,7 @@ describe("Casca", () => {
     act(() => { void r.navigate("/crm/clientes"); });
     await screen.findByText("tela clientes");
     expect(fetchMock).toHaveBeenCalledWith("/api/logout-avulso", { method: "POST" });
-    expect(aplicar).toHaveBeenCalledWith(false, null);
+    expect(lerSessaoSsx()).toEqual({ autenticado: false, idcentral: null });
     vi.unstubAllGlobals();
   });
 

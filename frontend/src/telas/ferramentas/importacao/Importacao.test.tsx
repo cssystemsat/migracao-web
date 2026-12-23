@@ -4,6 +4,7 @@ import { Atalhos } from "./Atalhos";
 import { CentralImportacao } from "./CentralImportacao";
 import { ImportacaoConsulta } from "./ImportacaoConsulta";
 import { pontuarPar, sugerirMapeamento } from "./mapeamento";
+import { aplicarSessaoSsx } from "./sessaoSsx";
 import { ModalImportacao } from "./ModalImportacao";
 
 function resposta(corpo: unknown, status = 200) {
@@ -24,22 +25,13 @@ const chamadas = (fim: string) => vi.mocked(fetch).mock.calls
   .filter(([u]) => String(u).split("?")[0].endsWith(fim))
   .map(([, init]) => (typeof (init as RequestInit)?.body === "string" ? JSON.parse(String((init as RequestInit).body)) : null));
 
-// Ponte da sessão SSX do nucleo.js (aplicarEstadoAuth/lerEstadoAuth).
-let sessao = { autenticado: false, idcentral: null as string | null };
 beforeEach(() => {
-  sessao = { autenticado: false, idcentral: null };
-  window.lerEstadoAuth = () => sessao;
-  window.aplicarEstadoAuth = (autenticado, idcentral) => {
-    sessao = { autenticado, idcentral: idcentral ?? null };
-    window.dispatchEvent(new CustomEvent("ssx-auth"));
-  };
+  aplicarSessaoSsx(false, null);
   document.body.dataset.usuarioPerfil = "adm";
 });
 afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
-  delete window.lerEstadoAuth;
-  delete window.aplicarEstadoAuth;
   delete window.irParaTela;
   delete window.limparConversorPlanilha;
 });
@@ -90,7 +82,7 @@ describe("Área de Importação e Consulta", () => {
   });
 
   it("vinculado a cliente, Sair encerra só a sessão avulsa; reentrar limpa a Saída", async () => {
-    sessao = { autenticado: true, idcentral: "123" };
+    aplicarSessaoSsx(true, "123");
     const sair = vi.fn(() => ({ ok: true }));
     servidor({ "/api/credenciais": () => CREDENCIAIS, "/api/logout-avulso": sair });
     const { rerender } = render(<ImportacaoConsulta entrada={1} />);

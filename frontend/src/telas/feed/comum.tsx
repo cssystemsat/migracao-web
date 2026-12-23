@@ -2,8 +2,8 @@ import { createContext, useContext, useState, type MouseEvent } from "react";
 import { usePresenca } from "../../presenca";
 import { corAvatar, iniciais, partesComMencoes, type Usuario } from "./dados";
 
-// Ponte para o roteador antigo (static/js/navegacao.js), listada em "Telas
-// React" na DOCUMENTACAO_TECNICA.md. Ausente em teste: a tela segue sem ela.
+// Ponte da casca (casca/navegacao.ts) até a rodada 3b. Ausente em teste: a
+// tela segue sem ela.
 declare global {
   interface Window {
     irParaPerfilEquipe?: (usuarioId: string) => void;

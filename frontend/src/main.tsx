@@ -3,11 +3,11 @@
 // conteúdo (React Router, roteador/rotas.tsx), montados no #app-casca do
 // index.html, com as mesmas URLs de antes. Ficam aqui também as pontes do
 // window que as telas ainda usam (navegação, listas de clientes, modais de
-// tarefa, flag, churn, Radar, transferir carteira): viram imports na rodada 3.
+// tarefa, flag, churn, Radar, transferir carteira): viram imports na rodada 3b.
+// Desde a rodada 3 não há mais JS antigo (static/js/nucleo.js saiu): os
+// comportamentos da página toda estão em comportamentosPagina.ts.
 //
-// Cada tela é baixada só quando aberta (lazy). Este arquivo é type="module" e
-// roda depois do nucleo.js; avisa com o evento "ilhas-react-prontas" quando
-// as pontes já existem.
+// Cada tela é baixada só quando aberta (lazy).
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -15,6 +15,8 @@ import { RouterProvider } from "react-router";
 import "./casca/navegacao";
 import "./casca/listasClientes";
 import "./casca/tema";
+import { iniciarComportamentosPagina } from "./comportamentosPagina";
+import { atualizarSessaoSsx } from "./telas/ferramentas/importacao/sessaoSsx";
 import { definirRoteador } from "./roteador/navegar";
 import { criarRoteador } from "./roteador/rotas";
 import { limparFerramenta } from "./roteador/versoesFerramentas";
@@ -28,11 +30,6 @@ import type { TipoConversor } from "./telas/ferramentas/conversores/configs";
 
 declare global {
   interface Window {
-    // true depois que este arquivo registrou tudo (o JS antigo usa para saber
-    // se as funções abaixo já são as do React, já que algumas têm o mesmo
-    // nome das antigas).
-    ilhasReactProntas?: boolean;
-    atualizarStatus?: () => Promise<void>;
     abrirModalTarefa?: (opcoes?: OpcoesModalTarefa) => Promise<void>;
     abrirDetalhesTarefa?: (tarefa: Tarefa | number | string, aoMudar?: () => void) => Promise<void>;
     abrirCentralTarefas?: (opcoes?: OpcoesCentral) => Promise<void>;
@@ -103,22 +100,18 @@ window.abrirOcorrenciaRadar = async (clienteId, ocorrenciaId, aoMudar) => {
 
 // Em toda página: a presença (quem está online). O sininho é da topbar.
 void import("./presenca").then(({ iniciarPresenca }) => iniciarPresenca());
-// Sessão avulsa da SSX (nucleo.js): estado inicial pelo /api/status.
-void window.atualizarStatus?.();
+// Sessão avulsa da SSX: estado inicial pelo /api/status.
+void atualizarSessaoSsx();
+// Colar data e barras de filtro, na página toda.
+iniciarComportamentosPagina();
 
 // O app: a casca e o roteador substituem o aviso "Tela React não carregada".
-// data-ilha-react: a ordenação automática de tabelas antigas (nucleo.js) não
-// mexe nas tabelas do React.
 const raiz = document.getElementById("app-casca");
 if (raiz) {
   const roteador = criarRoteador();
   definirRoteador(roteador);
   raiz.replaceChildren();
-  raiz.setAttribute("data-ilha-react", "");
   createRoot(raiz).render(<StrictMode><RouterProvider router={roteador} /></StrictMode>);
 }
-
-window.ilhasReactProntas = true;
-window.dispatchEvent(new Event("ilhas-react-prontas"));
 
 export {};

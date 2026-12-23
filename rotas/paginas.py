@@ -97,8 +97,7 @@ def index():
 
 
 # As 3 rotas abaixo servem o mesmo shell de "/" — quem decide o que mostrar é o
-# JS, lendo window.location.pathname (ver "NAVEGAÇÃO PRINCIPAL" em
-# static/js/navegacao.js). É isso que faz o botão Voltar/Avançar do navegador
+# React Router, lendo a URL (frontend/src/roteador/rotas.tsx). É isso que faz o botão Voltar/Avançar do navegador
 # funcionar entre as telas em vez de cair na tela de login. Cada uma tem seu
 # próprio endpoint (em vez de todas empilhadas em "index") pra não confundir
 # os "url_for('paginas.index')" já usados nos redirects de login.

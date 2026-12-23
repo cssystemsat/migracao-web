@@ -2,11 +2,11 @@
 
 Fonte única do catálogo de abas do menu lateral e da regra que decide quais
 abas um usuário vê. Quem usa:
-- rotas/paginas.py: sidebar (Jinja) e o decorator `requer_aba` nas rotas de
-  página;
-- static/js (via window.PERMISSOES_CATALOGO / window.ABAS_LIBERADAS):
-  irParaTela e a árvore de checkboxes (modal de usuário e Configurações →
-  Templates → Perfis de acesso);
+- rotas/paginas.py: dados da lateral (grupos visíveis) e o decorator
+  `requer_aba` nas rotas de página;
+- frontend React (via window.PERMISSOES_CATALOGO / window.ABAS_LIBERADAS):
+  lateral, rotas, irParaTela e a árvore de checkboxes (modal de usuário e
+  Configurações → Templates → Perfis de acesso);
 - rotas/usuarios.py e rotas/perfis_acesso.py: validação do que é salvo.
 
 Formato das permissões (template ou personalizadas do usuário), já pensando na

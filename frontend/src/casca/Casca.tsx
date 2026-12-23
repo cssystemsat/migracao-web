@@ -7,18 +7,7 @@ import { Outlet, useLocation } from "react-router";
 import { Lateral } from "./Lateral";
 import { rotaMudou, estadoNavegacao } from "./navegacao";
 import { Topbar } from "./Topbar";
-
-import "../telas/ferramentas/importacao/sessaoSsx";
-
-// Sair da Área de Importação e Consulta encerra a sessão avulsa da SSX
-// (reforço de interface; quem garante é o backend). /api/logout faz
-// session.clear() (é o "Sair" da ferramenta), por isso o endpoint dedicado.
-function encerrarSessaoAvulsa() {
-  const auth = window.lerEstadoAuth?.();
-  if (!auth?.autenticado || auth.idcentral) return;
-  void fetch("/api/logout-avulso", { method: "POST" }).catch(() => {});
-  window.aplicarEstadoAuth?.(false, null);
-}
+import { encerrarSessaoAvulsa } from "../telas/ferramentas/importacao/sessaoSsx";
 
 export function Casca() {
   const location = useLocation();

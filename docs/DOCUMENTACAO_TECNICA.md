@@ -20,8 +20,8 @@
   `frontend/`. Desde 23/12/2026 o app inteiro é React: a área de conteúdo
   é do React Router (`frontend/src/roteador/`, rodada 2a), com as mesmas
   URLs, e a casca (lateral, topbar, busca global, menu do usuário) também
-  (`frontend/src/casca/`, rodada 2b). Do JS antigo sobra só o
-  `static/js/nucleo.js` (ver "Telas React (frontend/)" abaixo).
+  (`frontend/src/casca/`, rodada 2b). Desde a rodada 3 não há mais JS
+  antigo: `static/js/` ficou vazio (ver "Telas React (frontend/)" abaixo).
 - Existe um componente Angular isolado (`standalone-kml-converter/`) fora
   deste padrão — não faz parte do fluxo normal da aplicação, não acoplar
   funcionalidades novas a ele sem necessidade.
@@ -743,6 +743,12 @@ aplicação.
   `static/script.js` (ver "Divisão do script.js por assunto" e as entradas
   seguintes no `HISTORICO_DECISOES.md`; o registro de cada passo e das
   faixas está em `docs/MAPA_DIVISAO_SCRIPT.md`):
+  - **`static/js/` vazio desde 23/12/2026 (rodada 3):** o `nucleo.js` foi
+    **apagado**. O que ainda valia foi para o React: colar data e barras
+    de filtro em `frontend/src/comportamentosPagina.ts`, a sessão avulsa
+    da SSX em `telas/ferramentas/importacao/sessaoSsx.ts`. A ordenação
+    automática de tabelas saiu (todas as tabelas são React). As
+    descrições abaixo contam como eram os arquivos.
   - `static/js/nucleo.js` — base usada por todas as telas: `el`,
     `escalaUi`, `parseJsonResponse`, `USUARIO_PERFIL_ATUAL`/
     `USUARIO_ID_ATUAL`, ícone da engrenagem, colar data em
@@ -759,9 +765,8 @@ aplicação.
     — não pendurar estado novo de tela nele); situação do
     cliente (`clienteUsaMarcos`, `clienteCancelado`, `diasSemAtividade`,
     `diasEntre`, `diasDesdeEntrada`); datas (`formatarDataBR`,
-    `formatarHoraBR`, `dataLocalIsoDe`, `horaLocalDe`). Desde a rodada 2b
-    é o único arquivo de `static/js/`; parte do que está aqui ficou sem
-    uso e sai na rodada 3. As cores do manual SSX
+    `formatarHoraBR`, `dataLocalIsoDe`, `horaLocalDe`). Da rodada 2b à 3
+    foi o único arquivo de `static/js/`. As cores do manual SSX
     (`CORES_SSX`) ficam no React (`conversores/dados.ts`).
   - **Casca em React desde 23/12/2026 (rodada 2b):** `navegacao.js`,
     `crm.js`, `implantacao.js`, `usuarios.js`, `ferramentas.js` e
@@ -943,10 +948,10 @@ aplicação.
     (`aplicarRotaNaCasca`) antes do React carregar e chama
     `atualizarStatus()`. A tela inicial é do React Router. Carregado por
     último; nada mais entra aqui.
-  - Carregamento desde a rodada 2b: no fim do `<body>` do `index.html`,
-    o `js/nucleo.js` (`<script>` comum, sem build) e depois o build React
-    (`{{ vite_tags() }}`, `type="module"`). Não entra arquivo novo em
-    `static/js/`: código novo é React. Antes eram, nesta ordem,
+  - Carregamento desde a rodada 3: no fim do `<body>` do `index.html`, só
+    o build React (`{{ vite_tags() }}`, `type="module"`). Não entra arquivo
+    em `static/js/`: código novo é React. Na rodada 2b eram o
+    `js/nucleo.js` e o build; antes, nesta ordem,
     `js/nucleo.js`, `js/navegacao.js`, arquivos de tela (`js/crm.js`,
     `js/implantacao.js`, `js/usuarios.js`, `js/ferramentas.js`) e
     `js/inicio.js`, todos no mesmo escopo global.
@@ -1067,9 +1072,14 @@ realmente diferente (ex.: composer de comentário sem borda).
 ## Componente de barra de filtros (2026-12-02)
 
 Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
-"Barra de filtros" em `static/css/ajustes-gerais.css` + helpers em `static/js/nucleo.js`
-(`filtroCampo`, `montarBarraFiltrosToolbar`, `filtrosAtualizarEstado`,
-`filtrosLimpar`).
+"Barra de filtros" em `static/css/ajustes-gerais.css` + o componente
+`BarraFiltros`/`CampoFiltro` (`frontend/src/componentes/Filtros.tsx`). O
+destaque do filtro ativo (`.filtro.ativo`) e o botão "Limpar filtros"
+(`.filtros-limpar`, no começo de `.filtros-acoes`) são da página toda:
+`atualizarBarraFiltros`/`limparBarraFiltros` em
+`frontend/src/comportamentosPagina.ts` (antes no `nucleo.js`). Limpar
+muda cada campo como se a pessoa tivesse mexido, então cada tela refiltra
+pelo próprio `onChange`. O HTML abaixo é o das telas antigas.
 
 ```html
 <div class="filtros">
@@ -1308,6 +1318,11 @@ logo depois da seta.
 - React: usar a `<Tabela>` com `ordem`/`aoOrdenar` e `valor` em cada coluna
   (nada de `<table>` solta em tela React). A seta vem do
   `CabecalhoOrdenavel` (SVG: ⌃⌄ parada, ↑/↓ na ordenada).
+- Desde a rodada 3 (23/12/2026) não há mais tabela antiga: a ordenação
+  automática abaixo saiu com o `nucleo.js`. Duas `<table>` soltas em modal
+  (credenciais da migração, que é um formulário, e o resultado da
+  importação de clientes) ficaram sem ordenação; se precisarem, viram
+  `<Tabela>`. Como era:
 - Tabelas antigas (JS puro): a seta é sempre a de `aplicarSetaOrdenacao(th,
   direcao)` (`static/js/nucleo.js`), igual à do React. Tabela antiga sem
   ordenação própria é ordenada **automaticamente** pelo `nucleo.js`
@@ -2161,8 +2176,9 @@ de variável (hover, selos).
   (`#central-importacao-raiz`, `#importacao-consulta-raiz`, `#atalhos-raiz`).
   - `CentralImportacao.tsx`: os cards; cada um limpa o conversor (ou os
     Atalhos) e chama `window.irParaTela`.
-  - `ImportacaoConsulta.tsx`: login avulso na SSX (sessão no `estado` do
-    `nucleo.js`, lida por `useSessaoSsx` em `sessaoSsx.ts`), importação,
+  - `ImportacaoConsulta.tsx`: login avulso na SSX (sessão no store de
+    `sessaoSsx.ts`, lida por `useSessaoSsx`; estado inicial pelo
+    `/api/status` na partida do app), importação,
     deletar/associar em massa e consultas. A Saída fica dentro da tela,
     com `<Tabela>` paginada (100 por página), Exportar Excel e Limpar; volta
     ao texto inicial a cada entrada na sub-tela. A navegação continua
@@ -2256,24 +2272,23 @@ de variável (hover, selos).
   (`manifest.json` + `assets/` com hash). `static/dist/` e
   `frontend/node_modules/` não vão para o git; o Render gera no deploy.
 - **Como entra no `index.html`:** `{{ vite_tags() }}` (helper
-  `vite_assets.py`, registrado no Jinja pelo `app.py`) logo depois do
-  `js/nucleo.js`. Lê o `static/dist/manifest.json` e devolve o
+  `vite_assets.py`, registrado no Jinja pelo `app.py`) no fim do
+  `<body>`, depois dos dados injetados. Lê o `static/dist/manifest.json` e devolve o
   `<script type="module">` da entrada (mais CSS/preload, se houver). Sem
   manifest devolve vazio; com `VITE_DEV_SERVER` aponta para o Vite.
 - **Partida:** o `main.tsx` importa os módulos da casca (que registram as
   pontes `window.irParaTela`, `irParaFicha`, `aplicarTema`, caches das
-  listas), cria o roteador, monta no `#app-casca` (com `data-ilha-react`,
-  para a ordenação automática do `nucleo.js` não mexer nas tabelas do
-  React), chama `atualizarStatus()` (sessão avulsa da SSX) e registra as
-  pontes dos modais. Como o build é `type="module"`, roda depois do
-  `nucleo.js`; quem precisa de uma ponte espera o evento
-  `ilhas-react-prontas` (`quandoIlhasReactProntas`). Até a rodada 2a cada
-  tela era uma "ilha" (`window.montarTela<Nome>`).
+  listas), lê a sessão avulsa da SSX (`atualizarSessaoSsx`, `/api/status`),
+  liga os comportamentos da página (`iniciarComportamentosPagina`: colar
+  data, barras de filtro), registra as pontes dos modais e monta a casca
+  com o roteador no `#app-casca`. Até a rodada 2a cada tela era uma
+  "ilha" (`window.montarTela<Nome>`); até a 3 havia o evento
+  `ilhas-react-prontas` para o JS antigo.
 - **Peso:** a entrada leva React, React DOM, React Router e a casca
   (~126 KB gzip), que toda tela usa; cada tela desce só quando abre
   (`lazy`).
 - **Fetch:** `api<T>(url, init)` em `src/api.ts` trata a resposta igual ao
-  `parseJsonResponse` do `nucleo.js` (mesmas mensagens: sessão expirada,
+  antigo `parseJsonResponse` do `nucleo.js` (mesmas mensagens: sessão expirada,
   "O servidor demorou para responder…", "Resposta inesperada do
   servidor."). JSON com `{ok: false}` volta como veio.
 - **Visual:** as telas usam as classes e variáveis de `static/css/` (ex.:

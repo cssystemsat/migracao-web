@@ -284,6 +284,27 @@ do usuário) é React (`frontend/src/casca/`). Decisões:
 - As pontes do `window` (`irParaTela`, `irParaFicha`, `aplicarTema` etc.)
   continuam porque as telas chamam por lá; viram imports na rodada 3.
 
+Rodada 3a (2026-12-23): sai o `static/js/nucleo.js`, o último arquivo de
+JS antigo. Decisões:
+- **Colar data e barras de filtro continuam, agora em TypeScript**
+  (`frontend/src/comportamentosPagina.ts`, ligado uma vez no `main.tsx`).
+  Conferido no navegador antes de mexer: o destaque do filtro ativo e o
+  botão "Limpar filtros" injetado pelo `nucleo.js` estavam em uso nas
+  telas React (CRM → Clientes, Controle de Marcos, Flags) e funcionavam.
+  Mantido o mesmo jeito (eventos no document, botão no começo de
+  `.filtros-acoes`), para não mexer em cada tela. Diferença: o checkbox de
+  `.filtro-check` é desmarcado por clique, para o React perceber.
+- **Sessão avulsa da SSX virou store** (`sessaoSsx.ts`), sem as pontes
+  `window.lerEstadoAuth`/`aplicarEstadoAuth`/`atualizarStatus`; o
+  `main.tsx` lê o `/api/status` na partida e a casca encerra a sessão ao
+  sair da Importação e Consulta.
+- **A ordenação automática de tabelas saiu.** Ela só valia para tabelas
+  fora do React; desde a 2b não havia nenhuma, a não ser duas `<table>`
+  soltas em modal (credenciais da migração, um formulário que não deveria
+  ser reordenado, e o resultado da importação de clientes), que perdem a
+  ordenação por clique. Saíram junto o `data-ilha-react` e o evento
+  `ilhas-react-prontas`.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

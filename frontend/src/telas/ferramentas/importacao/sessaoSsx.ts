@@ -1,33 +1,42 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { api } from "../../../api";
 
-// Sessão avulsa da SSX da Área de Importação e Consulta. O estado continua no
-// `estado` do static/js/nucleo.js até a rodada 3: a casca (casca/Casca.tsx)
-// encerra essa sessão ao sair da sub-tela e o main.tsx lê o /api/status
-// (atualizarStatus) ao abrir o app. As duas pontes abaixo ficam no nucleo.js;
-// cada mudança dispara o evento "ssx-auth".
+// Sessão avulsa da SSX da Área de Importação e Consulta (rodada 3; antes o
+// `estado` do static/js/nucleo.js, apagado). O main.tsx lê o /api/status ao
+// abrir o app (atualizarSessaoSsx) e a casca (casca/Casca.tsx) encerra a
+// sessão avulsa ao sair da sub-tela. `idcentral` = cliente ao qual a sessão
+// está vinculada (autenticação pela Ficha); null = avulsa.
 
 export type SessaoSsx = { autenticado: boolean; idcentral: string | null };
 
-declare global {
-  interface Window {
-    aplicarEstadoAuth?: (autenticado: boolean, idcentral?: string | null) => void;
-    lerEstadoAuth?: () => SessaoSsx;
-  }
-}
+let sessao: SessaoSsx = { autenticado: false, idcentral: null };
+const ouvintes = new Set<() => void>();
 
-export const lerSessaoSsx = (): SessaoSsx => window.lerEstadoAuth?.() ?? { autenticado: false, idcentral: null };
+export const lerSessaoSsx = () => sessao;
 
 export function aplicarSessaoSsx(autenticado: boolean, idcentral: string | null = null) {
-  window.aplicarEstadoAuth?.(autenticado, idcentral);
+  sessao = { autenticado: !!autenticado, idcentral: idcentral || null };
+  ouvintes.forEach((f) => f());
 }
 
 export function useSessaoSsx(): SessaoSsx {
-  const [sessao, setSessao] = useState(lerSessaoSsx);
-  useEffect(() => {
-    const atualizar = () => setSessao(lerSessaoSsx());
-    window.addEventListener("ssx-auth", atualizar);
-    atualizar();
-    return () => window.removeEventListener("ssx-auth", atualizar);
-  }, []);
-  return sessao;
+  return useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f); }, lerSessaoSsx);
+}
+
+export async function atualizarSessaoSsx() {
+  try {
+    const d = await api<{ authenticated?: boolean; idcentral?: string | null }>("/api/status");
+    aplicarSessaoSsx(!!d.authenticated, d.idcentral || null);
+  } catch {
+    // Sem status: continua "não autenticado", como antes.
+  }
+}
+
+// Sair da Área de Importação e Consulta encerra a sessão avulsa (reforço de
+// interface; quem garante é o backend). /api/logout faz session.clear() (é o
+// "Sair" da ferramenta), por isso o endpoint dedicado.
+export function encerrarSessaoAvulsa() {
+  if (!sessao.autenticado || sessao.idcentral) return;
+  void fetch("/api/logout-avulso", { method: "POST" }).catch(() => {});
+  aplicarSessaoSsx(false, null);
 }

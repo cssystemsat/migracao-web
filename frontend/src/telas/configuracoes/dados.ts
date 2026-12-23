@@ -2,8 +2,9 @@ import { api } from "../../api";
 
 // Configurações (React desde 2026-12-17; antes em static/js/usuarios.js,
 // config-integracoes.js, contatos.js, health.js e urs.js). A URL e as
-// permissões continuam no roteador (static/js/navegacao.js): ele valida
-// /configuracoes/<painel>/<área>/<aba> e monta esta tela com o que valeu.
+// permissões ficam no roteador (roteador/regras.ts, resolverConfig): ele
+// valida /configuracoes/<painel>/<área>/<aba> e monta esta tela com o que
+// valeu.
 
 export type Painel = "inicio" | "admin" | "integracoes" | "templates" | "contatos" | "health" | "atualizacoes";
 

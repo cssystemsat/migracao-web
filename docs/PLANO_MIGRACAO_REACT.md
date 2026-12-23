@@ -736,4 +736,12 @@ Rodadas:
       `static/js/` sobra só o `nucleo.js`.
 - [ ] 3. Limpeza: sai o `nucleo.js`, as pontes `window.*` viram imports, os
       dados injetados pelo servidor viram um bloco só e o `index.html` fica
-      só com a casca.
+      só com a casca. Em duas partes:
+  - [x] 3a. Sai o `nucleo.js` (23/12/2026). Colar data e barras de filtro
+        foram para `frontend/src/comportamentosPagina.ts`; a sessão avulsa
+        da SSX virou store em `sessaoSsx.ts` (sem `window.lerEstadoAuth`/
+        `aplicarEstadoAuth`/`atualizarStatus`); saíram a ordenação
+        automática de tabelas, o `data-ilha-react` e o evento
+        `ilhas-react-prontas`. `static/js/` ficou vazio.
+  - [ ] 3b. Pontes `window.*` viram imports e os dados injetados viram um
+        bloco só.
