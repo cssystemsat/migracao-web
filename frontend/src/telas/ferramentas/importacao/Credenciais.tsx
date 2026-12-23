@@ -112,7 +112,7 @@ export function ModalCredenciais({ credenciais, aoRecarregar, aoUsar, aoFechar }
             </div>
           )} />
       </div>
-      {erro && <p className="placeholder" style={{ color: "#b91c1c" }} role="alert">Erro: {erro}</p>}
+      {erro && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }} role="alert">Erro: {erro}</p>}
       <h4 className="form-credencial-titulo">Adicionar / editar login</h4>
       <form className="form-credencial" onSubmit={salvar}>
         <input type="text" placeholder="Nome do cliente" aria-label="Nome do cliente" required value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} />

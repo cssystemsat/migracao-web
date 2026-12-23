@@ -3,6 +3,7 @@ import { api, ErroApi } from "../../api";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { AbasSimples, type Aba as OpcaoAba } from "../../componentes/Abas";
 import { EstadoVazio } from "../../componentes/EstadoVazio";
+import { Segmentado } from "../../componentes/Segmentado";
 import { DashboardNps } from "./DashboardNps";
 import { buscarNomesResponsaveis } from "../../responsaveis";
 import {
@@ -125,14 +126,8 @@ export function TelaNps() {
             <h2 className="nps-titulo">Avaliações NPS {PERIODOS[dias].titulo}</h2>
             <p className="nps-subtitulo">{subtitulo}</p>
           </div>
-          <div className="nps-periodo" role="group" aria-label="Período das avaliações">
-            {([30, 90, 365] as Dias[]).map((d) => (
-              <button key={d} type="button" className={`nps-periodo-btn${d === dias ? " ativo" : ""}`}
-                aria-pressed={d === dias} onClick={() => setDias(d)}>
-                {PERIODOS[d].botao}
-              </button>
-            ))}
-          </div>
+          <Segmentado rotulo="Período das avaliações" valor={dias} aoMudar={setDias}
+            opcoes={([30, 90, 365] as Dias[]).map((d) => ({ valor: d, rotulo: PERIODOS[d].botao }))} />
         </div>
         <div className="nps-cartoes">
           {CARTOES.map((c) => (

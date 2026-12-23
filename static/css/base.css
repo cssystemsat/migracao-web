@@ -23,6 +23,23 @@
 }
 
 :root {
+  /* CORES DO CRM (2026-12-23): fonte única, claro aqui e escuro no bloco de
+     baixo. Neutros Slate + seis significados. Os nomes antigos (--cinza-*,
+     --painel, --brand...) são apelidos destas. Tela não define cor própria. */
+  --crm-bg: #FFFFFF;
+  --crm-surface: #F8FAFC;
+  --crm-header: #F8FAFC;
+  --crm-panel: #FFFFFF;
+  --crm-surface-muted: #F1F5F9;
+  --crm-surface-hover: #E2E8F0;
+  --crm-pill-active: #FFFFFF;
+  --crm-border: #E2E8F0;
+  --crm-border-strong: #CBD5E1;
+  --crm-text: #0F172A;
+  --crm-text-secondary: #475569;
+  --crm-text-muted: #64748B;
+  /* Séries de gráfico (barras, linhas, fatias): só para o frontend. Selo,
+     aviso, texto e botão usam as seis cores com significado, abaixo. */
   --azul: #1d4ed8;
   --azul-escuro: #1e3a8a;
   --vermelho: #b91c1c;
@@ -30,24 +47,49 @@
   --violeta-claro: #a78bfa;
   --verde: #15803d;
   --verde-escuro: #166534;
-  /* Botão primário — padrão do Stitch (projeto "Padrão de Botão de
-     Adicionar — CRM", 2026-12-02): teal #009688, raio 8px, 40px. */
-  --brand: #009688;
-  --brand-hover: #00796B;
-  --brand-ring: rgba(20, 168, 153, 0.30);
-  /* Escala dos botões — alinhada aos campos/filtros da plataforma (~32px).
-     Ajustar aqui muda todos os botões de uma vez. */
-  --btn-h: 32px;
-  --btn-h-sm: 26px;
-  --btn-h-lg: 38px;
-  --btn-px: 12px;
-  --btn-px-sm: 9px;
-  --btn-px-lg: 16px;
+  /* As seis cores com significado: -bg, -border e -text andam juntos (selos,
+     avisos); -solid é botão, barra e ponto; -ink é o texto sobre o -solid;
+     marca-accent é filete e ícone. Violeta é só da Migração. No claro, branco
+     sobre sucesso-solid ou atencao-solid fica abaixo de 4,5:1: se houver
+     texto em cima, o fundo é o -text. */
+  --crm-marca-bg: #E6F7F5; --crm-marca-border: #99DFD4; --crm-marca-text: #00695C; --crm-marca-solid: #00796B; --crm-marca-ink: #FFFFFF; --crm-marca-accent: #009688;
+  --crm-info-bg: #EFF6FF; --crm-info-border: #BFDBFE; --crm-info-text: #1D4ED8; --crm-info-solid: #2563EB; --crm-info-ink: #FFFFFF;
+  --crm-sucesso-bg: #F0FDF4; --crm-sucesso-border: #BBF7D0; --crm-sucesso-text: #166534; --crm-sucesso-solid: #16A34A; --crm-sucesso-ink: #FFFFFF;
+  --crm-atencao-bg: #FFFBEB; --crm-atencao-border: #FCD34D; --crm-atencao-text: #92400E; --crm-atencao-solid: #D97706; --crm-atencao-ink: #FFFFFF;
+  --crm-perigo-bg: #FEF2F2; --crm-perigo-border: #FECACA; --crm-perigo-text: #B91C1C; --crm-perigo-solid: #DC2626; --crm-perigo-ink: #FFFFFF;
+  --crm-migracao-bg: #F5F3FF; --crm-migracao-border: #DDD6FE; --crm-migracao-text: #5B21B6; --crm-migracao-solid: #7C3AED; --crm-migracao-ink: #FFFFFF;
+  /* Apelidos antigos da marca. */
+  --brand: var(--crm-marca-solid);
+  --brand-hover: var(--crm-marca-text);
+  --brand-ink: var(--crm-marca-ink);
+  --brand-tint: var(--crm-marca-bg);
+  --brand-tint-hover: #CCEFE9;
+  --brand-tint-borda: var(--crm-marca-border);
+  --brand-tint-texto: var(--crm-marca-text);
+  --brand-ring: color-mix(in srgb, var(--crm-marca-solid) 30%, transparent);
+  /* Perigo (.btn-danger e .btn-danger-outline). */
+  --danger: var(--crm-perigo-solid);
+  --danger-hover: var(--crm-perigo-text);
+  --danger-ink: var(--crm-perigo-ink);
+  --danger-outline-texto: var(--crm-perigo-text);
+  --danger-outline-borda: var(--crm-perigo-border);
+  --danger-outline-hover: var(--crm-perigo-bg);
+  /* Escala dos controles: botões, campos, selects e abas de módulo. Ajustar
+     aqui muda todos de uma vez. */
+  --btn-h: 36px;
+  --btn-h-sm: 28px;
+  --btn-h-lg: 44px;
+  --btn-h-icon: 32px;
+  --btn-px: 14px;
+  --btn-px-sm: 10px;
+  --btn-px-lg: 18px;
   --btn-fs: 13px;
   --btn-fs-sm: 12px;
-  --btn-radius: 6px;
+  --btn-radius: 8px;
   --btn-gap: 6px;
   --btn-icone: 16px;
+  --transicao: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fonte-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
   /* Escala de espaçamento (2026-12-02) — usar SEMPRE estes valores entre
      blocos/campos; nada de 10px/11px/13px soltos em regra nova.
      4 = rótulo↔campo · 8 = itens lado a lado · 12 = entre campos/grupos ·
@@ -62,28 +104,44 @@
   --amarelo-escuro: #854d0e;
   --turquesa: #0f766e;
   --laranja: #c2410c;
-  --cinza-100: #f4f5f7;
-  --cinza-200: #e5e7eb;
-  --cinza-300: #d1d5db;
-  --cinza-500: #6b7280;
-  --cinza-700: #374151;
-  --cinza-900: #111827;
+  /* 100 = superfície discreta · 200 = borda · 300 = borda de campo ·
+     500 = texto apagado · 700 = texto secundário · 900 = texto principal */
+  --cinza-100: #F1F5F9;
+  --cinza-200: var(--crm-border);
+  --cinza-300: var(--crm-border-strong);
+  --cinza-500: var(--crm-text-muted);
+  --cinza-700: var(--crm-text-secondary);
+  --cinza-900: var(--crm-text);
+  --placeholder: #94A3B8;
   --branco: #ffffff;
-  --painel: #ffffff;
-  --fundo-pagina: var(--cinza-100);
-  --radius: 7px;
-  --radius-lg: 8px;
+  /* Fundo de avatar sem foto: o mesmo nos dois temas, com texto branco. */
+  --avatar: #1d4ed8;
+  --painel: var(--crm-panel);
+  --fundo-pagina: var(--crm-bg);
+  /* Cabeçalhos e superfícies secundárias · menus suspensos e o hover deles ·
+     rebaixado (aba navegador inativa, trilho do segmentado) · hover da aba e
+     painel ligado à aba ativa · opção ativa do segmentado. No claro várias coincidem; no escuro cada uma tem seu tom. */
+  --superficie: var(--crm-header);
+  --card: var(--crm-surface);
+  --menu: #ffffff;
+  --menu-hover: #F1F5F9;
+  --rebaixado: var(--crm-surface-muted);
+  --aba-hover: var(--crm-surface-hover);
+  --painel-conectado: var(--crm-panel);
+  --pill-ativo: var(--crm-pill-active);
+  --pill-ativo-borda: transparent;
+  --radius: 8px;
+  --radius-lg: 12px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow-card: 0 2px 10px rgba(15, 23, 42, 0.05), 0 1px 2px rgba(15, 23, 42, 0.04);
   /* Cabeçalho de tabela (Figma, 2026-12-15). Fundo OPACO: o cabeçalho é
-     sticky e, com transparência, as linhas apareceriam por trás ao rolar
-     (#fbfcfd = rgba(248,250,252,0.6) sobre branco). */
-  --tabela-cab-fundo: #f7f9fc;
-  --tabela-cab-borda: #e3e8ef;
-  --tabela-cab-texto: #2b2f36;
-  --tabela-cab-icone: #5c626b;
-  --tabela-cab-ativo: #006496;
-  --tabela-col-divisao: #eef1f5;
+     sticky e, com transparência, as linhas apareceriam por trás ao rolar. */
+  --tabela-cab-fundo: var(--crm-header);
+  --tabela-cab-borda: var(--crm-border);
+  --tabela-cab-texto: var(--crm-text);
+  --tabela-cab-icone: var(--crm-text-muted);
+  --tabela-cab-ativo: var(--crm-marca-text);
+  --tabela-col-divisao: var(--crm-border);
 }
 
 /* Tema escuro — troca as cores de superfície/texto; --branco continua fixo
@@ -91,17 +149,37 @@
    deve escurecer) e cada matiz de destaque ganha uma variante mais clara pra
    manter contraste em cima de fundo escuro. */
 :root[data-theme="dark"] {
-  /* No escuro o hover clareia (Stitch "Add Button Pattern — Dark Mode"). */
-  --brand-hover: #14A899;
-  --brand-ring: rgba(45, 212, 191, 0.50);
-  --painel: #161c2b;
-  --fundo-pagina: #0a0e17;
-  --cinza-100: #212a3d;
-  --cinza-200: #2b3650;
-  --cinza-300: #3a4666;
-  --cinza-500: #8b96b3;
-  --cinza-700: #c3cbe0;
-  --cinza-900: #eef1fa;
+  --crm-bg: #0B1320;
+  --crm-surface: #0F1828;
+  --crm-header: #131F33;
+  --crm-panel: #142033;
+  --crm-surface-muted: #0B1320;
+  --crm-surface-hover: #111C2E;
+  --crm-pill-active: #1C2B42;
+  --crm-border: #1E293B;
+  --crm-border-strong: #334155;
+  --crm-text: #F1F5F9;
+  --crm-text-secondary: #CBD5E1;
+  --crm-text-muted: #94A3B8;
+  /* No escuro a marca é mais clara, o hover clareia e o texto sobre ela é
+     escuro (--brand-ink), nunca branco. */
+  --crm-marca-bg: #0A2A30; --crm-marca-border: #1A5A58; --crm-marca-text: #5EEAD4; --crm-marca-solid: #14B8A6; --crm-marca-ink: #042F2E; --crm-marca-accent: #14B8A6;
+  --crm-info-bg: #14243F; --crm-info-border: #2A4A7A; --crm-info-text: #93C5FD; --crm-info-solid: #60A5FA; --crm-info-ink: #0B1320;
+  --crm-sucesso-bg: #10291F; --crm-sucesso-border: #22543A; --crm-sucesso-text: #86EFAC; --crm-sucesso-solid: #4ADE80; --crm-sucesso-ink: #052E16;
+  --crm-atencao-bg: #2D2616; --crm-atencao-border: #6B5320; --crm-atencao-text: #FCD34D; --crm-atencao-solid: #FBBF24; --crm-atencao-ink: #451A03;
+  --crm-perigo-bg: #2E1A26; --crm-perigo-border: #6B3038; --crm-perigo-text: #FCA5A5; --crm-perigo-solid: #F87171; --crm-perigo-ink: #450A0A;
+  --crm-migracao-bg: #221F3E; --crm-migracao-border: #453A78; --crm-migracao-text: #C4B5FD; --crm-migracao-solid: #A78BFA; --crm-migracao-ink: #1E1B4B;
+  --brand-hover: #2DD4BF;
+  --brand-tint-hover: #0A4541;
+  --brand-ring: color-mix(in srgb, var(--crm-marca-solid) 50%, transparent);
+  --painel: var(--crm-surface);
+  --cinza-100: #142033;
+  --placeholder: #64748B;
+  --menu: #131F33;
+  --menu-hover: #1C2B42;
+  --pill-ativo-borda: #334155;
+  --azul: #60a5fa;
+  --verde: #4ade80;
   --azul-escuro: #60a5fa;
   --vermelho: #f87171;
   --violeta: #c4b5fd;
@@ -114,15 +192,9 @@
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.25);
   color-scheme: dark;
-  --tabela-cab-fundo: #1b2233;
-  --tabela-cab-borda: #2b3650;
-  --tabela-cab-texto: #dde3f0;
-  --tabela-cab-icone: #a3adc6;
-  --tabela-cab-ativo: #5cb8e6;
-  --tabela-col-divisao: #243049;
 }
-:root[data-theme="dark"] .saida-corpo { background: #10151f; }
-:root[data-theme="dark"] table.tabela-saida tr:hover td { background: #1e2a42; }
+:root[data-theme="dark"] .saida-corpo { background: var(--fundo-pagina); }
+:root[data-theme="dark"] table.tabela-saida tr:hover td { background: var(--cinza-100); }
 
 * { box-sizing: border-box; }
 
@@ -136,13 +208,14 @@
    aqui só preenche o que não tinha padrão nenhum antes. */
 input[type="text"], input[type="search"], input[type="date"], input[type="time"], input[type="tel"],
 input[type="number"], input[type="email"], input[type="password"], select {
-  height: 32px;
-  border: 1px solid var(--cinza-200);
-  border-radius: 6px;
+  height: var(--btn-h);
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--btn-radius);
   padding: 0 10px;
   font-size: 0.8rem;
   color: var(--cinza-900);
   background: var(--painel);
+  transition: border-color var(--transicao), background-color var(--transicao), box-shadow var(--transicao);
 }
 /* textarea entra na mesma base (sem ela, caixas de várias linhas sem regra
    própria — ex.: "Problema" ao sinalizar flag na Ficha — ficavam com borda,
@@ -151,8 +224,8 @@ input[type="number"], input[type="email"], input[type="password"], select {
    vale pra todos: sem isso o navegador usa a fonte do sistema nos campos. */
 textarea {
   min-height: 64px;
-  border: 1px solid var(--cinza-200);
-  border-radius: 6px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--btn-radius);
   padding: 8px 10px;
   font-size: 0.8rem;
   line-height: 1.45;
@@ -161,7 +234,16 @@ textarea {
   resize: vertical;
 }
 input, select, textarea { font-family: inherit; }
-input::placeholder, textarea::placeholder { color: var(--cinza-500); }
+input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
+
+/* JetBrains Mono self-hosted (2026-12-23): códigos e IDs, via --fonte-mono. */
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+}
 
 /* Material Symbols self-hosted (2026-12-14): antes vinha do CDN do Google e,
    em redes que bloqueiam fonts.googleapis.com, os ícones apareciam como texto. */
@@ -213,20 +295,19 @@ html, body { height: 100%; }
 body {
   margin: 0;
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--fundo-pagina);
+  color: var(--cinza-900);
   min-height: calc(100vh / var(--ui-zoom));
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
-:root[data-theme="dark"] body { background: var(--fundo-pagina); color: var(--cinza-900); }
 
 /* Scrollbar fina, no padrão do mockup (Tailwind slate) — some por padrão no
    resto do app (ver regra mais abaixo pros elementos que ainda escondem). */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+::-webkit-scrollbar-thumb { background: var(--crm-border-strong); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--crm-text-muted); }
 /* O grid de sidebar/topbar/conteudo é só da tela principal do app (index.html,
    cujo <body> sempre carrega data-usuario-perfil) — sem esse escopo, ele vazava
    pra tela de login (login_app.html, <body> sem esse atributo) e espremia o
@@ -248,8 +329,8 @@ body[data-usuario-perfil] {
    telas "Sistema Unificado de Botões" e "Padrão de Botão de Adicionar").
    Papéis: .btn-primary · .btn-secondary · .btn-danger · .btn-danger-outline
            · .btn-ghost · adicionar (.btn-add-inline, .btn-add-icon)
-   Tamanho/largura são modificadores independentes: .btn-sm (32px),
-   padrão (40px), .btn-lg (48px), .btn-icon (quadrado), .btn-block (100%).
+   Tamanho/largura são modificadores independentes: .btn-sm (28px),
+   padrão (36px), .btn-lg (44px), .btn-icon (32x32), .btn-block (100%).
    Largura automática e margem zero por padrão — .btn-block só quando pedido.
    ===================================================================== */
 
@@ -262,13 +343,13 @@ button {
   padding: 6px 11px;
   font-family: inherit;
   font-size: 0.9rem;
-  background: var(--azul);
-  color: var(--branco);
+  background: var(--crm-marca-solid);
+  color: var(--crm-marca-ink);
   transition: background 0.15s ease, opacity 0.15s ease;
 }
 /* Só botão sem classe nenhuma — botões com estilo próprio (logo do sidebar,
    ícones, abas) definem o próprio hover; antes esta regra vazava neles. */
-button:not([class]):hover:not(:disabled) { background: var(--azul-escuro); }
+button:not([class]):hover:not(:disabled) { background: var(--brand-hover); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Base comum a todos os papéis */
@@ -292,11 +373,8 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   text-decoration: none;
   white-space: nowrap;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              box-shadow 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: background-color var(--transicao), border-color var(--transicao), color var(--transicao),
+              box-shadow var(--transicao), transform var(--transicao);
 }
 :is(.btn, .btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghost, .btn-add-inline, .btn-add-icon):active:not(:disabled) {
   transform: translateY(1px) scale(0.985);
@@ -315,10 +393,11 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 /* Primário — faz/conclui. 1 por tela ou modal. */
 .btn-primary {
   background: var(--brand);
-  color: #fff;
+  color: var(--brand-ink);
+  font-weight: 600;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
-.btn-primary:hover:not(:disabled) { background: var(--brand-hover); box-shadow: 0 4px 10px rgba(0, 150, 136, 0.22); }
+.btn-primary:hover:not(:disabled) { background: var(--brand-hover); box-shadow: 0 4px 10px color-mix(in srgb, var(--crm-marca-solid) 22%, transparent); }
 .btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px var(--brand-ring); }
 
 /* Secundário — navega/auxilia/desiste. */
@@ -332,21 +411,19 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 /* Perigo — destrutiva. */
 .btn-danger {
-  background: #dc2626;
-  color: #fff;
+  background: var(--danger);
+  color: var(--danger-ink);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
-.btn-danger:hover:not(:disabled) { background: #b91c1c; }
-.btn-danger:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px rgba(239, 68, 68, 0.30); }
+.btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+.btn-danger:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px color-mix(in srgb, var(--crm-perigo-solid) 30%, transparent); }
 .btn-danger-outline {
   background: var(--painel);
-  border-color: #fca5a5;
-  color: #b91c1c;
+  border-color: var(--danger-outline-borda);
+  color: var(--danger-outline-texto);
 }
-.btn-danger-outline:hover:not(:disabled) { background: #fef2f2; }
-.btn-danger-outline:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px rgba(239, 68, 68, 0.25); }
-:root[data-theme="dark"] .btn-danger-outline { border-color: #7f1d1d; color: #f87171; }
-:root[data-theme="dark"] .btn-danger-outline:hover:not(:disabled) { background: rgba(239, 68, 68, 0.14); }
+.btn-danger-outline:hover:not(:disabled) { background: var(--danger-outline-hover); }
+.btn-danger-outline:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px color-mix(in srgb, var(--crm-perigo-solid) 25%, transparent); }
 
 /* Ghost — discreta em listas/cards. */
 .btn-ghost {
@@ -366,18 +443,16 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 }
 .btn-add-inline:hover:not(:disabled) { background: var(--cinza-100); }
 .btn-add-icon {
-  background: #E6F7F5;
-  border-color: #99DFD4;
-  color: #00796B;
+  background: var(--brand-tint);
+  border-color: var(--brand-tint-borda);
+  color: var(--brand-tint-texto);
 }
-.btn-add-icon:hover:not(:disabled) { background: #CCEFE9; border-color: #5ec7b8; }
-:root[data-theme="dark"] .btn-add-icon { background: rgba(20, 168, 153, 0.14); border-color: rgba(45, 212, 191, 0.35); color: #5EEAD4; }
-:root[data-theme="dark"] .btn-add-icon:hover:not(:disabled) { background: rgba(20, 168, 153, 0.24); }
+.btn-add-icon:hover:not(:disabled) { background: var(--brand-tint-hover); }
 
 /* Modificadores de tamanho/largura */
 .btn-sm { min-height: var(--btn-h-sm); padding: 0 var(--btn-px-sm); font-size: var(--btn-fs-sm); gap: 4px; }
 .btn-lg { min-height: var(--btn-h-lg); padding: 0 var(--btn-px-lg); border-radius: 8px; font-size: 14px; font-weight: 600; }
-.btn-icon { width: var(--btn-h); min-height: var(--btn-h); height: var(--btn-h); padding: 0; }
+.btn-icon { width: var(--btn-h-icon); min-height: var(--btn-h-icon); height: var(--btn-h-icon); padding: 0; }
 .btn-icon.btn-sm { width: var(--btn-h-sm); min-height: var(--btn-h-sm); height: var(--btn-h-sm); }
 .btn-block { width: 100%; }
 /* Botão logo depois dos campos de um formulário/modal: mantém o respiro que
@@ -392,8 +467,8 @@ td :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghos
   font-size: 0.8rem;
   font-weight: 600;
 }
-.status-off { background: #fee2e2; color: var(--vermelho); }
-.status-on { background: #dcfce7; color: var(--verde-escuro); }
+.status-off { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); box-shadow: inset 0 0 0 1px var(--crm-perigo-border); }
+.status-on { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); box-shadow: inset 0 0 0 1px var(--crm-sucesso-border); }
 
 .hidden { display: none !important; }
 
@@ -414,7 +489,7 @@ td :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghos
 
 .panel {
   background: var(--painel);
-  border-radius: var(--radius);
+  border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   /* Mesmo respiro em todas as telas (junto com o padding do .app-body e o
      gap do .conteudo) — não sobrescrever por tela. */
@@ -427,16 +502,16 @@ td :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghos
      nele. .saida-panel (Kanban/Lista) sobrescreve com flex:1 de propósito. */
   flex-shrink: 0;
 }
-.titulo-implantacao { color: var(--amarelo-escuro); }
-.titulo-migracao { color: var(--violeta); }
-.titulo-dashboard { color: var(--turquesa); }
-.titulo-ferramentas { color: var(--amarelo); }
+.titulo-implantacao { color: var(--crm-atencao-text); }
+.titulo-migracao { color: var(--crm-migracao-text); }
+.titulo-dashboard { color: var(--crm-marca-text); }
+.titulo-ferramentas { color: var(--crm-atencao-text); }
 
 .botoes { display: flex; flex-direction: column; gap: 5px; padding-bottom: 11px; }
-#botoes-implantacao button:not(:disabled):hover { background: #ffedd5; border-color: #fed7aa; }
-#botoes-migracao button:not(:disabled):hover { background: #ede9fe; border-color: #ddd6fe; }
-#botoes-dashboard button:not(:disabled):hover { background: #ccfbf1; border-color: #99f6e4; }
-#botoes-ferramentas button:not(:disabled):hover { background: #fef9c3; border-color: #fef08a; }
+#botoes-implantacao button:not(:disabled):hover { background: var(--cinza-100); border-color: var(--cinza-300); }
+#botoes-migracao button:not(:disabled):hover { background: var(--cinza-100); border-color: var(--cinza-300); }
+#botoes-dashboard button:not(:disabled):hover { background: var(--cinza-100); border-color: var(--cinza-300); }
+#botoes-ferramentas button:not(:disabled):hover { background: var(--cinza-100); border-color: var(--cinza-300); }
 
 /* min-height garante um piso de altura pro painel de Saída — sem isso ele
    encolhe quase a zero (flex:1 puro) quando tem muita coisa acima dele (ex.:
@@ -455,7 +530,7 @@ td :is(.btn-primary, .btn-secondary, .btn-danger, .btn-danger-outline, .btn-ghos
   border: 1px solid var(--cinza-200);
   border-radius: var(--radius);
   padding: 10px;
-  background: #fafafa;
+  background: var(--superficie);
 }
 .placeholder { color: var(--cinza-500); }
 
@@ -475,7 +550,7 @@ table.tabela-saida th {
 }
 table.tabela-saida th.th-ordenavel { cursor: pointer; user-select: none; }
 table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
-table.tabela-saida tr:hover td { background: #f0f7ff; }
+table.tabela-saida tr:hover td { background: var(--cinza-100); }
 /* Cabeçalho das tabelas .tabela-saida no mesmo visual do componente Tabela:
    56px, sem divisória vertical, setinhas nas colunas ordenáveis e coluna
    ordenada em azul. */
@@ -519,9 +594,9 @@ th .seta-ordenacao.ativo { color: var(--tabela-cab-ativo); }
    cai no azul padrão). Label vem ANTES do valor — contexto primeiro, número
    grande depois — e o valor ficou bem maior pra puxar o olho. */
 .stat-tile {
-  background: var(--painel);
+  background: var(--card);
   border: 1px solid var(--cinza-200);
-  border-left: 3px solid var(--tile-accent, var(--azul));
+  border-left: 3px solid var(--tile-accent, var(--crm-info-solid));
   border-radius: 12px;
   box-shadow: var(--shadow);
   padding: 13px;
@@ -549,7 +624,7 @@ th .seta-ordenacao.ativo { color: var(--tabela-cab-ativo); }
    planilha (ver irParaPrimeiroErroConvcli). Sem contorno extra no hover: só
    troca a cor da tarja esquerda (--tile-accent) de azul pra vermelho. */
 .stat-tile-clicavel { cursor: pointer; transition: border-left-color 0.15s ease, transform 0.15s ease; }
-.stat-tile-clicavel:hover { border-left-color: var(--vermelho); transform: translateY(-1px); }
+.stat-tile-clicavel:hover { border-left-color: var(--crm-perigo-solid); transform: translateY(-1px); }
 #btn-di-ir-controle { display: inline-flex; align-items: center; gap: 6px; width: auto; white-space: nowrap; }
 #btn-di-ir-controle .material-symbols-outlined { font-size: 18px; }
 .di-periodo-aviso { flex-basis: 100%; margin: 0; font-size: 0.78rem; }
@@ -567,7 +642,7 @@ th .seta-ordenacao.ativo { color: var(--tabela-cab-ativo); }
 
 .modal {
   background: var(--painel);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   width: 100%;
   max-width: 544px;
   max-height: calc(88vh / var(--ui-zoom));
@@ -623,7 +698,7 @@ th .seta-ordenacao.ativo { color: var(--tabela-cab-ativo); }
   padding: 14px 8px;
   border-right: 1px solid var(--cinza-200);
   background: var(--cinza-100);
-  border-radius: 10px 0 0 10px;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   overflow-y: auto;
 }
 .modal.tem-sidebar-config .modal-header { grid-column: 2; grid-row: 1; }
@@ -641,7 +716,7 @@ th .seta-ordenacao.ativo { color: var(--tabela-cab-ativo); }
   font-weight: 600;
 }
 .modal-sidebar-config-item:hover { background: var(--cinza-200); }
-.modal-sidebar-config-item.ativo { background: var(--azul); color: var(--branco); }
+.modal-sidebar-config-item.ativo { background: var(--crm-marca-solid); color: var(--crm-marca-ink); }
 
 .passo { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 
@@ -684,34 +759,34 @@ table.tabela-credenciais th {
   top: calc(100% + 6px);
   right: 0;
   min-width: 176px;
-  background: var(--painel);
+  background: var(--menu);
   border: 1px solid var(--cinza-200);
   border-radius: var(--radius);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
   overflow: hidden;
   z-index: 60;
 }
-.switch-tema { position: relative; display: inline-block; width: 29px; height: 16px; flex-shrink: 0; }
+.switch-tema { position: relative; display: inline-block; width: 36px; height: 20px; flex-shrink: 0; }
 .switch-tema input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .switch-tema-trilho {
   position: absolute;
   inset: 0;
   background: var(--cinza-300);
   border-radius: 999px;
-  transition: background 0.15s ease;
+  transition: background-color var(--transicao);
 }
 .switch-tema-trilho::before {
   content: "";
   position: absolute;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   left: 2px;
   top: 2px;
   background: var(--branco);
   border-radius: 50%;
-  transition: transform 0.15s ease;
+  transition: transform var(--transicao);
 }
-.switch-tema input:checked + .switch-tema-trilho { background: var(--azul); }
+.switch-tema input:checked + .switch-tema-trilho { background: var(--brand); }
 .switch-tema input:checked + .switch-tema-trilho::before { transform: translateX(16px); }
 .switch-tema input:focus-visible + .switch-tema-trilho { outline: 2px solid var(--brand-ring); outline-offset: 2px; }
 /* Abas simples / sublinhadas (padrão "Abas Simples (Underline)",
@@ -725,16 +800,16 @@ table.tabela-credenciais th {
   display: inline-flex; align-items: center; gap: var(--esp-2); flex-shrink: 0; width: auto; margin: 0 0 -1px; padding: 0 0 var(--esp-3);
   background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: var(--cinza-500);
   font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: pointer;
-  transition: background-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 140ms cubic-bezier(0.2, 0.8, 0.2, 1), color 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: background-color var(--transicao), border-color var(--transicao), color var(--transicao);
 }
 .aba-simples:hover:not(:disabled):not(.ativo) { background: none; color: var(--cinza-900); border-bottom-color: var(--cinza-300); }
-.aba-simples.ativo { color: var(--cinza-900); font-weight: 600; border-bottom-color: var(--brand); }
-.aba-simples:focus-visible { outline: none; border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.aba-simples.ativo { color: var(--cinza-900); font-weight: 600; border-bottom-color: var(--crm-marca-accent); }
+.aba-simples:focus-visible { outline: none; border-radius: 6px 6px 0 0; background: var(--brand-tint); color: var(--brand-tint-texto); }
 .aba-simples:disabled { opacity: 0.45; cursor: not-allowed; }
 .aba-simples-icone { font-size: 17px; line-height: 1; color: var(--cinza-500); }
-.aba-simples.ativo .aba-simples-icone { color: var(--brand); }
+.aba-simples.ativo .aba-simples-icone { color: var(--crm-marca-accent); }
 .abas-simples .aba-contador { padding: 2px 7px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 12px; font-weight: 600; line-height: 1; }
-.aba-simples.ativo .aba-contador { background: color-mix(in srgb, var(--brand) 12%, transparent); color: var(--brand-hover); }
+.aba-simples.ativo .aba-contador { background: var(--brand-tint); color: var(--brand-tint-texto); }
 
 /* Switch com rótulo (frontend/src/componentes/Switch.tsx). */
 .campo-switch { display: flex; align-items: flex-start; gap: var(--esp-2); cursor: pointer; font-size: 0.85rem; }
@@ -752,7 +827,7 @@ table.tabela-credenciais th {
 }
 
 table.tabela-saida tr.linha-clicavel { cursor: pointer; }
-table.tabela-saida tr.linha-clicavel:hover td { background: #ede9fe; }
+table.tabela-saida tr.linha-clicavel:hover td { background: var(--crm-info-bg); }
 
 .form-migracao { display: flex; flex-direction: column; gap: 10px; margin-bottom: 13px; }
 .campo-migracao { display: flex; flex-direction: column; gap: 3px; font-size: 0.85rem; color: var(--cinza-700); }
@@ -788,22 +863,22 @@ table.tabela-saida tr.linha-clicavel:hover td { background: #ede9fe; }
   right: 0;
   max-height: 176px;
   overflow-y: auto;
-  background: var(--painel);
+  background: var(--menu);
   border: 1px solid var(--cinza-300);
   border-radius: var(--radius);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
   z-index: 50;
 }
 .combobox-item { padding: 7px 10px; font-size: 0.86rem; font-weight: 500; line-height: 1.3; color: var(--cinza-900); text-transform: none; letter-spacing: normal; cursor: pointer; }
-.combobox-item:hover { background: var(--cinza-100); color: var(--azul-escuro); }
-.combobox-item.ativo { background: var(--cinza-100); color: var(--azul-escuro); }
+.combobox-item:hover { background: var(--menu-hover); color: var(--crm-marca-text); }
+.combobox-item.ativo { background: var(--menu-hover); color: var(--crm-marca-text); }
 .combobox-item-vazio { color: var(--cinza-500); cursor: default; }
 .combobox-item-vazio:hover { background: none; }
 
 table.tabela-saida th.th-ordenavel { cursor: pointer; user-select: none; }
 table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
 
-.veiculo-cliente-ssx { color: var(--texto-secundario, #6b7280); font-size: 0.85rem; }
+.veiculo-cliente-ssx { color: var(--cinza-500); font-size: 0.85rem; }
 
 .bloco-criar-planilha {
   margin-top: 11px;
@@ -878,7 +953,7 @@ table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
   border-radius: 4px;
   font-size: 12px;
   line-height: 15px;
-  background: #f1f5f9;
+  background: var(--cinza-100);
   color: var(--cinza-900);
 }
 
@@ -904,9 +979,9 @@ table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
   color: var(--cinza-900);
   transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
 }
-.area-card-implantacao { --accent-card: var(--amarelo-escuro); }
-.area-card-migracao { --accent-card: var(--violeta); }
-.area-card-ferramentas { --accent-card: var(--amarelo); }
+.area-card-implantacao { --accent-card: var(--crm-atencao-text); }
+.area-card-migracao { --accent-card: var(--crm-migracao-text); }
+.area-card-ferramentas { --accent-card: var(--crm-atencao-text); }
 .area-card-badge {
   position: absolute;
   top: 14px;
@@ -916,22 +991,32 @@ table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--cinza-200);
-  color: var(--cinza-500);
+  color: var(--cinza-700);
 }
 table.tabela-credenciais th.th-ordenavel { cursor: pointer; user-select: none; }
 table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-100); }
 
-.segmentado { display: inline-flex; background: var(--cinza-100); border-radius: var(--radius); padding: 2px; gap: 2px; }
+.segmentado { display: inline-flex; min-height: var(--btn-h); background: var(--rebaixado); border-radius: var(--btn-radius); padding: 2px; gap: 2px; }
 .segmentado button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
   color: var(--cinza-700);
-  padding: 5px 10px;
-  font-size: 0.82rem;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 500;
   width: auto;
   margin-top: 0;
+  transition: background-color var(--transicao), border-color var(--transicao), color var(--transicao), box-shadow var(--transicao);
 }
-.segmentado button:hover:not(:disabled) { background: none; opacity: 0.75; }
-.segmentado button.ativo { background: var(--painel); color: var(--cinza-900); box-shadow: var(--shadow); font-weight: 700; }
+.segmentado button:hover:not(:disabled):not(.ativo) { background: none; color: var(--cinza-900); }
+.segmentado button.ativo, .segmentado button.ativo:hover { background: var(--pill-ativo); border-color: var(--pill-ativo-borda); color: var(--cinza-900); box-shadow: var(--shadow); font-weight: 600; }
+.segmentado .material-symbols-outlined { font-size: 16px; }
+.segmentado-contador { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--cinza-200); color: var(--cinza-700); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
+.segmentado button.ativo .segmentado-contador { background: var(--brand-tint); color: var(--brand-tint-texto); }
+.segmentado-sm { min-height: var(--btn-h-sm); }
+.segmentado-sm button { padding: 0 10px; font-size: 12px; }
 
 .btn-ver-implantados { width: auto; margin-top: 0; padding: 6px 11px; }
 
@@ -939,27 +1024,26 @@ table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-100); }
 /* Mesma "família" visual do .stat-tile (cantos mais arredondados, sombra
    leve) mas sem aumentar a fonte — aqui são vários fatos pequenos lado a
    lado, não KPIs isolados, e um valor gigante quebraria a grade. */
-.info-item { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 10px; box-shadow: var(--shadow); padding: 10px 11px; }
+.info-item { background: var(--card); border: 1px solid var(--cinza-200); border-radius: 10px; box-shadow: var(--shadow); padding: 10px 11px; }
 .info-item-valor { font-size: 15px; line-height: 20px; font-weight: 600; }
 /* Card "Status" da Implantação — barra colorida à esquerda igual ao
    .stat-tile, pra sinalizar de longe: azul = Iniciar, amarelo = Em
    andamento, vermelho = Atrasado, verde = Concluído (com a data embaixo). */
 .info-item-status { border-left: 3px solid transparent; padding-left: 9px; }
-.info-item-status-azul { border-left-color: var(--azul); }
-.info-item-status-amarelo { border-left-color: var(--amarelo); }
-.info-item-status-vermelho { border-left-color: var(--vermelho); }
-.info-item-status-verde { border-left-color: var(--verde); }
+.info-item-status-azul { border-left-color: var(--crm-info-solid); }
+.info-item-status-amarelo { border-left-color: var(--crm-atencao-solid); }
+.info-item-status-vermelho { border-left-color: var(--crm-perigo-solid); }
+.info-item-status-verde { border-left-color: var(--crm-sucesso-solid); }
 
 .stepper-legenda { margin: -10px 0 16px; font-size: 0.85rem; text-align: center; }
-.stepper-legenda.ok { color: var(--verde-escuro); }
-.stepper-legenda.atrasado { color: var(--vermelho); font-weight: 700; }
+.stepper-legenda.ok { color: var(--crm-sucesso-text); }
+.stepper-legenda.atrasado { color: var(--crm-perigo-text); font-weight: 700; }
 .stepper-legenda.concluido { color: var(--cinza-500); }
 
 /* Aviso de credencial ausente nas abas Consulta/Importação — só ali a falta
    dela bloqueia a ação da tela, então vira alerta de verdade (mesma dupla
    claro/escuro do .status-off, não só texto discreto). */
-.alerta-bloco { display: flex; align-items: center; gap: 6px; background: #fee2e2; border-radius: var(--radius); padding: 8px 11px; margin: 10px 0 0; color: var(--vermelho); font-size: 0.88rem; font-weight: 600; }
-:root[data-theme="dark"] .alerta-bloco { background: #4c1d1d; }
+.alerta-bloco { display: flex; align-items: center; gap: 6px; background: var(--crm-perigo-bg); border-radius: var(--radius); padding: 8px 11px; margin: 10px 0 0; color: var(--crm-perigo-text); font-size: 0.88rem; font-weight: 600; }
 
 input:disabled, select:disabled, textarea:disabled, input.input-travado {
   opacity: 0.6;
@@ -980,10 +1064,10 @@ input:disabled, select:disabled, textarea:disabled, input.input-travado {
   white-space: nowrap;
 }
 .tag-resumo svg { flex-shrink: 0; }
-.tag-etapa { background: #f5f3ff; color: #5b21b6; border-color: transparent; }
-.tag-estagio-implantacao { background: #fffbeb; color: #b45309; border-color: transparent; }
-.tag-estagio-onboarding { background: #f5f3ff; color: #5b21b6; border-color: transparent; }
-.tag-estagio-ongoing { background: #ecfdf5; color: #166534; border-color: transparent; }
+.tag-etapa { background: var(--crm-info-bg); color: var(--crm-info-text); border-color: var(--crm-info-border); }
+.tag-estagio-implantacao { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); border-color: var(--crm-atencao-border); }
+.tag-estagio-onboarding { background: var(--crm-info-bg); color: var(--crm-info-text); border-color: var(--crm-info-border); }
+.tag-estagio-ongoing { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); border-color: var(--crm-sucesso-border); }
 .btn-remover-item-marco {
   width: auto;
   margin-top: 0;
@@ -994,10 +1078,10 @@ input:disabled, select:disabled, textarea:disabled, input.input-travado {
   font-size: 1.1rem;
   line-height: 1;
 }
-.btn-remover-item-marco:hover { color: var(--vermelho); }
+.btn-remover-item-marco:hover { color: var(--crm-perigo-text); }
 
-.tag-implantado { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
-.btn-link-inline { width: auto; margin: 0 0 0 5px; padding: 0; background: none; border: none; color: var(--azul); font: inherit; cursor: pointer; }
+.tag-implantado { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); border-color: var(--crm-sucesso-border); }
+.btn-link-inline { width: auto; margin: 0 0 0 5px; padding: 0; background: none; border: none; color: var(--crm-info-text); font: inherit; cursor: pointer; }
 .btn-link-inline:hover { text-decoration: underline; }
 
 .sidebar-seta { display: inline-block; margin-left: 3px; transition: transform 0.15s; }
@@ -1006,15 +1090,13 @@ input:disabled, select:disabled, textarea:disabled, input.input-travado {
 .decisor-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .decisor-nome { font-weight: 700; font-size: 0.95rem; }
 .decisor-detalhes { font-size: 0.82rem; color: var(--cinza-500); margin-top: 2px; }
-.selo-concluida { background: #ecfdf5; color: var(--verde-escuro); }
-.selo-concluida_pendencias { background: #fffbeb; color: var(--amarelo-escuro); }
-.selo-cancelada { background: var(--cinza-100); color: var(--cinza-500); border: 1px solid var(--cinza-200); }
-:root[data-theme="dark"] .selo-concluida { background: rgba(34, 197, 94, 0.15); color: #86efac; }
-:root[data-theme="dark"] .selo-concluida_pendencias { background: rgba(217, 119, 6, 0.2); color: #fcd34d; }
+.selo-concluida { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); box-shadow: inset 0 0 0 1px var(--crm-sucesso-border); }
+.selo-concluida_pendencias { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); box-shadow: inset 0 0 0 1px var(--crm-atencao-border); }
+.selo-cancelada { background: var(--cinza-100); color: var(--cinza-700); border: 1px solid var(--cinza-200); }
 
 /* "+ Adicionar migração": busca de cliente já cadastrado. */
 .adicionar-migracao-ajuda { margin: 0 0 12px; font-size: 13px; color: var(--cinza-500); line-height: 18px; }
-.credencial-compacta-pendente { color: var(--amarelo-escuro); }
+.credencial-compacta-pendente { color: var(--crm-atencao-text); }
 @keyframes ficha-timeline-detalhe-entrar { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 /* Espaço da barra de rolagem sempre reservado na área de conteúdo
    (2026-12-01): trocar pra uma aba sem scroll (ex.: Financeiro) não
@@ -1027,17 +1109,17 @@ input:disabled, select:disabled, textarea:disabled, input.input-travado {
 .modal-usuario .form-credencial > input, .modal-usuario .form-credencial > select { width: 100%; margin: 0; }
 .btn-icone {
   display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0;
-  border: 1px solid var(--cinza-300); border-radius: var(--radius); background: #fff; color: var(--cinza-700); cursor: pointer;
+  border: 1px solid var(--cinza-300); border-radius: var(--radius); background: var(--painel); color: var(--cinza-700); cursor: pointer;
 }
 .btn-icone svg { width: 14px; height: 14px; }
 
 /* --- Presença (online agora) e usuários ativos — 2026-12-02 --- */
 [data-presenca-id] { position: relative; }
-.proj-selo-planejado { background: #eff6ff; color: #1e40af; }
-.proj-selo-em_andamento { background: #ecfeff; color: #0e7490; }
-.proj-selo-paralisado { background: #fffbeb; color: var(--amarelo-escuro); }
-.proj-selo-concluido { background: #ecfdf5; color: var(--verde-escuro); }
-.proj-selo-cancelado { background: var(--cinza-100); color: var(--cinza-500); border-color: var(--cinza-200); }
+.proj-selo-planejado { background: var(--crm-info-bg); color: var(--crm-info-text); box-shadow: inset 0 0 0 1px var(--crm-info-border); }
+.proj-selo-em_andamento { background: var(--crm-info-bg); color: var(--crm-info-text); box-shadow: inset 0 0 0 1px var(--crm-info-border); }
+.proj-selo-paralisado { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); box-shadow: inset 0 0 0 1px var(--crm-atencao-border); }
+.proj-selo-concluido { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); box-shadow: inset 0 0 0 1px var(--crm-sucesso-border); }
+.proj-selo-cancelado { background: var(--cinza-100); color: var(--cinza-700); border-color: var(--cinza-200); }
 
 /* ===================== Tabela padrão =====================
    Componente único de tabela (React: frontend/src/componentes/Tabela.tsx;
@@ -1080,8 +1162,8 @@ table.tabela thead th[aria-sort="ascending"] .th-ordenavel-botao:hover,
 table.tabela thead th[aria-sort="descending"] .th-ordenavel-botao:hover { color: var(--tabela-cab-ativo); }
 table.tabela thead th.tabela-col-acao { text-transform: uppercase; text-align: right; }
 table.tabela thead input[type="checkbox"] {
-  width: 16px; height: 16px; margin: 0; border: 1px solid #c4c6ce; border-radius: 4px;
-  background: #fff; accent-color: var(--tabela-cab-ativo); vertical-align: middle;
+  width: 16px; height: 16px; margin: 0; border: 1px solid var(--cinza-300); border-radius: 4px;
+  background: var(--painel); accent-color: var(--tabela-cab-ativo); vertical-align: middle;
 }
 table.tabela .num { text-align: right; white-space: nowrap; }
 table.tabela tbody tr:hover > td { background: var(--cinza-100); }
@@ -1132,17 +1214,17 @@ th.th-ordenavel.num .th-ordenavel-conteudo, th.th-com-funil.num .th-ordenavel-co
 .tabela-paginacao-opcao, .tabela-paginacao-botao { min-width: 28px; height: 28px; padding: 0 var(--esp-2); margin: 0;
   border: 1px solid transparent; border-radius: var(--radius-md, 8px); background: none; color: var(--cinza-700);
   font-size: 13px; cursor: pointer; }
-.tabela-paginacao-opcao:hover, .tabela-paginacao-botao:hover:not(:disabled) { background: var(--cinza-100, #f1f3f5); }
-.tabela-paginacao-opcao.ativo, .tabela-paginacao-botao.ativo { border-color: var(--cinza-300, #dee2e6); background: var(--painel, #fff);
+.tabela-paginacao-opcao:hover, .tabela-paginacao-botao:hover:not(:disabled) { background: var(--cinza-100); }
+.tabela-paginacao-opcao.ativo, .tabela-paginacao-botao.ativo { border-color: var(--cinza-300); background: var(--painel);
   color: var(--cinza-900); font-weight: 600; }
 .tabela-paginacao-botao:disabled { opacity: .4; cursor: default; }
 .tabela-paginacao-reticencias { padding: 0 var(--esp-1); color: var(--cinza-500); }
 
 /* Selos curtos dentro da tabela (pendência, status). */
 .selo { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
-.selo-info { background: #e0e7ff; color: #3730a3; }
-.selo-alerta { background: #fef3c7; color: #92400e; }
-.selo-neutro { background: var(--cinza-100); color: var(--cinza-500); }
+.selo-info { background: var(--crm-info-bg); color: var(--crm-info-text); box-shadow: inset 0 0 0 1px var(--crm-info-border); }
+.selo-alerta { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); box-shadow: inset 0 0 0 1px var(--crm-atencao-border); }
+.selo-neutro { background: var(--cinza-100); color: var(--cinza-700); }
 
 /* Variante densa: listas longas, menos respiro. */
 table.tabela.tabela-densa { font-size: 12px; }
@@ -1150,11 +1232,6 @@ table.tabela.tabela-densa td, table.tabela.tabela-densa .th-ordenavel-conteudo,
 table.tabela.tabela-densa thead th:not(.th-ordenavel):not(.th-com-funil) { padding: var(--esp-1) var(--esp-2); }
 table.tabela.tabela-densa thead th { height: auto; }
 table.tabela.tabela-densa .th-ordenavel-conteudo { min-height: 0; }
-
-:root[data-theme="dark"] table.tabela tbody tr:hover > td { background: #1e2a42; }
-:root[data-theme="dark"] .selo-info { background: rgba(129, 140, 248, 0.2); color: #c7d2fe; }
-:root[data-theme="dark"] .selo-alerta { background: rgba(251, 191, 36, 0.18); color: #fcd34d; }
-:root[data-theme="dark"] .selo-neutro { background: var(--cinza-200); color: var(--cinza-500); }
 
 /* Funil de filtro no cabeçalho (FunilColuna.tsx) e painel em portal. */
 th.th-com-funil { padding: 0; }
@@ -1170,14 +1247,14 @@ th.th-com-funil { padding: 0; }
 .tabela-funil.ativo { color: var(--brand); }
 .tabela-funil-painel {
   position: fixed; z-index: 1000; display: flex; flex-direction: column; gap: var(--esp-2);
-  padding: var(--esp-3); background: var(--painel); color: var(--cinza-900);
+  padding: var(--esp-3); background: var(--menu); color: var(--cinza-900);
   border: 1px solid var(--cinza-200); border-radius: var(--radius-lg, 8px); box-shadow: var(--shadow-card);
   font-size: 13px; font-weight: 400; text-align: left;
 }
 .tabela-funil-busca { width: 100%; margin: 0; }
 .tabela-funil-lista { display: flex; flex-direction: column; max-height: 240px; overflow-y: auto; }
 .tabela-funil-opcao { display: flex; align-items: center; gap: var(--esp-2); padding: var(--esp-1) var(--esp-1); border-radius: 4px; cursor: pointer; }
-.tabela-funil-opcao:hover { background: var(--cinza-100); }
+.tabela-funil-opcao:hover { background: var(--menu-hover); }
 .tabela-funil-opcao input { margin: 0; }
 .tabela-funil-rotulo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .tabela-funil-contagem { color: var(--cinza-500); font-variant-numeric: tabular-nums; }

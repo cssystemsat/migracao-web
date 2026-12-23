@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Segmentado, type OpcaoSegmentado } from "../../componentes/Segmentado";
 import { podeOperar } from "../../tarefas/usuario";
 import { acoesChat, ChatLista, ComposerNota } from "./Chat";
 import { dataBR, dataLocalIso, itensPainelAnotacoes } from "./historicoDados";
@@ -10,7 +11,7 @@ import { eventosDe, notasDe, obterEventos, obterNotas, useRegistros } from "./re
 // Hoje ou dos últimos 7 dias (sem chamados, NPS, Radar nem tarefas), com os
 // mesmos registros do Histórico. Classes .painel-notas* (static/css/ficha.css).
 
-const MODOS: [string, string][] = [["hoje", "Hoje"], ["7dias", "7 dias"]];
+const MODOS: OpcaoSegmentado<string>[] = [{ valor: "hoje", rotulo: "Hoje" }, { valor: "7dias", rotulo: "7 dias" }];
 
 export function PainelAnotacoes({ cliente, aoFechar, aoVerHistorico }: {
   cliente: ClienteAcontecimento; aoFechar: () => void; aoVerHistorico: () => void;
@@ -53,7 +54,7 @@ export function PainelAnotacoes({ cliente, aoFechar, aoVerHistorico }: {
   );
 
   let conteudo;
-  if (erro) conteudo = <p className="placeholder" style={{ color: "#b91c1c" }}>{`Erro: ${erro}`}</p>;
+  if (erro) conteudo = <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }}>{`Erro: ${erro}`}</p>;
   else if (carregando) conteudo = <p className="placeholder">Carregando...</p>;
   else if (!itens.eventos.length && !itens.notas.length) {
     const hoje = modo === "hoje";
@@ -91,14 +92,7 @@ export function PainelAnotacoes({ cliente, aoFechar, aoVerHistorico }: {
           </button>
         </div>
         <div className="painel-notas-barra">
-          <div className="ficha-detalhado-filtros" role="tablist" aria-label="Período das anotações">
-            {MODOS.map(([chave, rotulo]) => (
-              <button key={chave} type="button" role="tab" aria-selected={chave === modo}
-                className={`ficha-detalhado-filtro${chave === modo ? " ativo" : ""}`} onClick={() => setModo(chave)}>
-                <span>{rotulo}</span>
-              </button>
-            ))}
-          </div>
+          <Segmentado comoAbas opcoes={MODOS} valor={modo} aoMudar={setModo} rotulo="Período das anotações" />
           {linkHistorico}
         </div>
         <div ref={lista} className="painel-notas-lista">{conteudo}</div>

@@ -172,7 +172,7 @@ export function ConversorKml() {
 
       {(erro || resultado) && (
         <div className="conversor-resultado">
-          {erro && <p className="placeholder" style={{ color: "#b91c1c" }} role="alert">Erro: {erro}</p>}
+          {erro && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }} role="alert">Erro: {erro}</p>}
           {resultado && (
             <>
               <div className="dashboard-tiles">
@@ -181,7 +181,7 @@ export function ConversorKml() {
               </div>
               <p className="placeholder">{resultado.nOk} de {resultado.registros.length} registro(s) válidos para importar.</p>
               {resultado.nPartes > 1 && (
-                <p className="placeholder" style={{ color: "#a16207" }}>
+                <p className="placeholder" style={{ color: "var(--crm-atencao-text)" }}>
                   O SSX importa no máximo {KML_MAX_LINHAS_IMPORTACAO} linhas por arquivo. Os {resultado.registros.length} registro(s) foram
                   divididos em {resultado.nPartes} arquivo(s) de até {KML_TAMANHO_PARTE} cada — importe um de cada vez.
                 </p>

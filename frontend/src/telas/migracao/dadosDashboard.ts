@@ -24,10 +24,10 @@ export type DadosDashboardMigracao = {
 };
 
 export const TILES: { grupo: Situacao; rotulo: string; sub: string; cor: string }[] = [
-  { grupo: "em_andamento", rotulo: "Em andamento", sub: "Ativas, fora de Paralisada", cor: "var(--azul)" },
-  { grupo: "paralisadas", rotulo: "Paralisadas", sub: "Na coluna Paralisada do Kanban", cor: "var(--amarelo-escuro)" },
-  { grupo: "canceladas", rotulo: "Canceladas", sub: "Encerradas como canceladas", cor: "var(--vermelho)" },
-  { grupo: "finalizadas", rotulo: "Finalizadas", sub: "Concluídas (com ou sem pendências)", cor: "var(--verde)" },
+  { grupo: "em_andamento", rotulo: "Em andamento", sub: "Ativas, fora de Paralisada", cor: "var(--crm-info-solid)" },
+  { grupo: "paralisadas", rotulo: "Paralisadas", sub: "Na coluna Paralisada do Kanban", cor: "var(--crm-atencao-solid)" },
+  { grupo: "canceladas", rotulo: "Canceladas", sub: "Encerradas como canceladas", cor: "var(--crm-perigo-solid)" },
+  { grupo: "finalizadas", rotulo: "Finalizadas", sub: "Concluídas (com ou sem pendências)", cor: "var(--crm-sucesso-solid)" },
 ];
 
 export const TITULO_GRUPO: Record<Situacao, string> = {

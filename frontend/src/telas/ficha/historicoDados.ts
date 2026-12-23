@@ -573,7 +573,7 @@ const TITULO_EVENTO_FLAG: Record<string, (e: EventoFlag) => string> = {
 // marcos (abertura, nível, encerramento); Detalhado: todos. A cor segue o
 // nível da flag naquele momento.
 const FLAG_EVENTOS_MARCO = new Set(["abertura", "mudou_nivel", "encerramento"]);
-const FLAG_NIVEL_COR_TIMELINE: Record<string, string> = { yellow: "#EAB308", red: "#DC2626", black: "#111827" };
+const FLAG_NIVEL_COR_TIMELINE: Record<string, string> = { yellow: "var(--crm-atencao-solid)", red: "var(--crm-perigo-solid)", black: "var(--crm-text)" };
 export function sinteticosFlags(flags: FlagFicha[], soMarcos: boolean): Evento[] {
   const eventos: Evento[] = [];
   (flags || []).forEach((f) => {
@@ -586,7 +586,7 @@ export function sinteticosFlags(flags: FlagFicha[], soMarcos: boolean): Evento[]
         id: `sintetico-flag-${e.id}`,
         setor: "CS",
         tag: "",
-        cor: e.tipo === "encerramento" ? "var(--cinza-400)" : (FLAG_NIVEL_COR_TIMELINE[nivel] || "#DC2626"),
+        cor: e.tipo === "encerramento" ? "var(--crm-text-muted)" : (FLAG_NIVEL_COR_TIMELINE[nivel] || "var(--crm-perigo-solid)"),
         titulo: e.tipo === "nota" ? "Nota na flag" : titulo,
         descricao: e.texto || (e.tipo === "abertura" ? f.problema : "") || "",
         data: String(e.data || "").slice(0, 10),
@@ -601,7 +601,7 @@ export function sinteticosFlags(flags: FlagFicha[], soMarcos: boolean): Evento[]
 
 // Uma linha por tarefa: "Criada em X · <último momento> em Y por Z", na data
 // do último momento. Cada passo continua no "Histórico da tarefa".
-const FICHA_TAREFA_COR = "#4F46E5";
+const FICHA_TAREFA_COR = "var(--crm-info-solid)";
 const MOMENTO_TAREFA: Record<string, string> = {
   criada: "Criada", concluida: "Concluída", cancelada: "Cancelada", reaberta: "Reaberta",
   vinculada: "Vinculada ao cliente", desvinculada: "Desvinculada do cliente",

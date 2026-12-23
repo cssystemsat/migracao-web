@@ -152,7 +152,7 @@ describe("ControleMigracao", () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<ControleMigracao />);
     await screen.findByText("Acme");
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar migração" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar migração" }));
     const modal = await screen.findByRole("dialog", { name: "Adicionar migração" });
     const acme = (await within(modal).findByText("Acme")).closest("button")!;
     expect(acme.disabled).toBe(true);
@@ -170,7 +170,7 @@ describe("ControleMigracao", () => {
     document.body.dataset.usuarioPerfil = "visualizacao";
     render(<ControleMigracao />);
     await screen.findByText("Acme");
-    expect(screen.queryByRole("button", { name: "+ Adicionar migração" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Adicionar migração" })).toBeNull();
     expect(screen.getByRole("button", { name: "Abrir Acme" }).getAttribute("draggable")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Lista" }));
     expect(screen.queryByRole("button", { name: /Cancelar a migração/ })).toBeNull();

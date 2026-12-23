@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { api } from "../../api";
 import { invalidarEventos } from "../ficha/registros";
-import { Botao } from "../../componentes/Botao";
+import { Botao, IconeMais } from "../../componentes/Botao";
+import { Segmentado } from "../../componentes/Segmentado";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { abrirCliente, CardApp, type AcoesCard } from "./CardApp";
@@ -176,16 +177,8 @@ export function TelaAppPersonalizado() {
           )}
         </div>
         <div className="app-botoes">
-          <div className="app-alternar" role="tablist" aria-label="Visão">
-            <button type="button" role="tab" aria-selected={visao === "kanban"}
-              className={visao === "kanban" ? "ativo" : ""} onClick={() => setVisao("kanban")}>
-              <span className="material-symbols-outlined" aria-hidden="true">view_kanban</span>Kanban
-            </button>
-            <button type="button" role="tab" aria-selected={visao === "lista"}
-              className={visao === "lista" ? "ativo" : ""} onClick={() => setVisao("lista")}>
-              <span className="material-symbols-outlined" aria-hidden="true">list</span>Lista
-            </button>
-          </div>
+          <Segmentado comoAbas rotulo="Visão" valor={visao} aoMudar={setVisao}
+            opcoes={[{ valor: "kanban", rotulo: "Kanban", icone: "view_kanban" }, { valor: "lista", rotulo: "Lista", icone: "list" }]} />
           <Botao onClick={() => setJanela({ tipo: "pendencias" })}>
             <span className="material-symbols-outlined" aria-hidden="true">assignment_late</span>Gerar pendências
           </Botao>
@@ -194,7 +187,7 @@ export function TelaAppPersonalizado() {
           </Botao>
           {podeEditar && (
             <Botao papel="primary" onClick={() => setJanela({ tipo: "adicionar" })}>
-              <span className="material-symbols-outlined" aria-hidden="true">add</span>Adicionar empresa
+              <IconeMais />Adicionar empresa
             </Botao>
           )}
         </div>

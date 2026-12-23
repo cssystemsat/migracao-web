@@ -41,7 +41,7 @@ function colunasDo(tipo: Tipo): Coluna<Linha>[] {
   }
   colunas.push({
     id: "codigo", rotulo: "Código", valor: (r) => (r.elegivel ? r.codigo : "Sem código de integração"),
-    celula: (r) => (r.elegivel ? r.codigo : <span title={DICA_SEM_CODIGO} style={{ color: "#b45309" }}>Sem código de integração</span>),
+    celula: (r) => (r.elegivel ? r.codigo : <span title={DICA_SEM_CODIGO} style={{ color: "var(--crm-atencao-text)" }}>Sem código de integração</span>),
   });
   return colunas.map((c) => ({
     ...c,
@@ -231,7 +231,7 @@ export function Atalhos() {
             {lista.estado === "inicial" && <p className="placeholder">Selecione um tipo de cadastro acima pra listar os registros da SSX.</p>}
             {lista.estado === "carregando" && <p className="placeholder">Carregando...</p>}
             {lista.estado === "info" && <p className="placeholder">{lista.texto}</p>}
-            {lista.estado === "erro" && <p className="placeholder" style={{ color: "#b91c1c" }}>Erro: {lista.texto}</p>}
+            {lista.estado === "erro" && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }}>Erro: {lista.texto}</p>}
             {lista.estado === "pronta" && !linhas.length && <p className="placeholder">Nenhum registro encontrado na SSX pra esse tipo de cadastro.</p>}
             {lista.estado === "pronta" && linhas.length > 0 && (
               <>
@@ -313,7 +313,7 @@ function ModalExcluir({ texto, fase, erro, pct, status, log, aoConfirmar, aoFech
           </div>
         </div>
         {fase !== "confirmar" && <BarraProgresso pct={pct} status={status} />}
-        {erro && <p className="placeholder" style={{ color: "#b91c1c" }} role="alert">{erro}</p>}
+        {erro && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }} role="alert">{erro}</p>}
         <LogMassa linhas={log} />
         <div className="modal-aviso-erro-acoes">
           {fase === "confirmar" && <button type="button" className="btn-danger" onClick={aoConfirmar}>Excluir</button>}

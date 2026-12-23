@@ -70,7 +70,7 @@ describe("TelaClientesFase", () => {
     await screen.findByText("Acme");
     fireEvent.click(screen.getByText("Acme"));
     expect(ficha).toHaveBeenCalledWith("9");
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar cliente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar cliente" }));
     expect(novo).toHaveBeenCalledWith("ongoing");
     fireEvent.click(screen.getByRole("checkbox", { name: /Selecionar Beta/ }));
     fireEvent.click(screen.getByRole("button", { name: "Transferir responsável (1)" }));
@@ -81,7 +81,7 @@ describe("TelaClientesFase", () => {
     document.body.dataset.usuarioPerfil = "visualizacao";
     render(<TelaClientesFase fase="ongoing" />);
     await screen.findByText("Acme");
-    expect(screen.queryByRole("button", { name: "+ Adicionar cliente" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Adicionar cliente" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 });

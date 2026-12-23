@@ -120,7 +120,7 @@ describe("Configurações → Usuários", () => {
   it("criar: área sugere o template; sem fase na carteira de CS dá erro", async () => {
     render(<TelaConfiguracoes painel="admin" pode={{ admin: true }} />);
     await screen.findByText("ana");
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar usuário" }));
     const modal = screen.getByRole("dialog");
     fireEvent.change(within(modal).getByLabelText("Login"), { target: { value: "caio" } });
     fireEvent.click(within(modal).getByRole("button", { name: "Senha padrão" }));

@@ -240,7 +240,7 @@ export function TelaFicha() {
   );
 
   let corpo: ReactNode;
-  if (e.erro) corpo = <p className="placeholder" style={{ color: "#b91c1c" }}>{`Erro: ${e.erro}`}</p>;
+  if (e.erro) corpo = <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }}>{`Erro: ${e.erro}`}</p>;
   else if (!dados) corpo = <p className="placeholder">Carregando...</p>;
   else corpo = <Fragment key={`${aba}-${e.montagem}`}>{conteudo}</Fragment>;
 

@@ -9,6 +9,7 @@ import {
 } from "./dados";
 import { abrirEncerrarFlag, abrirNovaFlag, abrirOcorrenciaFlag, irParaFicha } from "../../acoesApp";
 import { useRecarga } from "../../recargas";
+import { IconeMais } from "../../componentes/Botao";
 
 // Página CRM → Flags em React (Fase 4 do docs/PLANO_MIGRACAO_REACT.md,
 // 2026-12-16): o QUADRO de ocorrências. Lê GET /api/flags; arrastar o cartão
@@ -130,7 +131,7 @@ export function TelaFlags() {
             </button>
             {opera && (
               <button type="button" className="btn-primary flags-atualizar" onClick={() => abrirNovaFlag({ aoCriar: recarregar })}>
-                <span className="material-symbols-outlined" aria-hidden="true">add</span>Nova flag
+                <IconeMais />Nova flag
               </button>
             )}
           </div>

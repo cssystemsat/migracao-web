@@ -121,7 +121,7 @@ export function ModalOperacaoMassa({ config, aoFechar }: { config: ConfigMassa; 
       <button type="button" className={config.classeBotao} disabled={!arquivo || rodando} onClick={executar}>
         {rodando ? config.andamento : config.botao}
       </button>
-      {erro && <p className="placeholder" style={{ color: "#b91c1c" }} role="alert">{erro}</p>}
+      {erro && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }} role="alert">{erro}</p>}
       {iniciou && <BarraProgresso pct={job.pct} status={job.status} />}
       <LogMassa linhas={job.log} />
     </Modal>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../../../api";
-import { Botao } from "../../../componentes/Botao";
+import { Botao, IconeMais } from "../../../componentes/Botao";
 import { Tabela, type Coluna } from "../../../componentes/Tabela";
 import type { OrdemTabela } from "../../../componentes/tabela/ordenacao";
 import { limparCacheMencao } from "../../../mencao";
@@ -194,7 +194,7 @@ export function Usuarios() {
           )} />
       )}
       <div className="config-usuarios-botoes">
-        <Botao papel="primary" onClick={() => setModal({ usuario: null, chave: Date.now() })}>+ Adicionar usuário</Botao>
+        <Botao papel="primary" onClick={() => setModal({ usuario: null, chave: Date.now() })}><IconeMais />Adicionar usuário</Botao>
         <Botao onClick={() => setLote(true)}>Adicionar vários de uma vez</Botao>
       </div>
       {modal ? (

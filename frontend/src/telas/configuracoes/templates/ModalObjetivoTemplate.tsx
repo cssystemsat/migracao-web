@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Botao } from "../../../componentes/Botao";
+import { Botao, IconeMais } from "../../../componentes/Botao";
 import { Modal } from "../../../componentes/Modal";
 import { json, mensagem, pedir } from "../dados";
 import { linhasParaItens, nomeDuplicado, type ItemTemplate, type TemplateObjetivo } from "./objetivos";
@@ -79,8 +79,8 @@ export function ModalObjetivoTemplate({ template, todos, aoFechar, aoSalvar }: {
             const l = nova({ texto: "" });
             ultimaAdicionada.current = l.chave;
             setLinhas((ls) => [...ls, l]);
-          }}>+ Adicionar sub-atividade</Botao>
-          <Botao onClick={() => setVarias("")}>+ Adicionar várias de uma vez</Botao>
+          }}><IconeMais />Adicionar sub-atividade</Botao>
+          <Botao onClick={() => setVarias("")}><IconeMais />Adicionar várias de uma vez</Botao>
         </div>
         {varias !== null ? (
           <div className="objetivo-editor-varias">

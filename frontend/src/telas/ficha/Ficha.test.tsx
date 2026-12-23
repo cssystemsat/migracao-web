@@ -220,7 +220,7 @@ describe("Histórico → Detalhado", () => {
     servidor(ROTAS_HISTORICO);
     render(<Historico {...propsHistorico({ wootric: "erro" })} />);
     await waitFor(() => expect(screen.getByText("Reclamou do app")).toBeTruthy());
-    const contador = (rotulo: string) => screen.getByRole("tab", { name: new RegExp(`^${rotulo}`) }).querySelector(".ficha-detalhado-filtro-contador")?.textContent;
+    const contador = (rotulo: string) => screen.getByRole("tab", { name: new RegExp(`^${rotulo}`) }).querySelector(".segmentado-contador")?.textContent;
     // 2 acontecimentos + migração iniciada + 1 nota + 2 do SSXDesk.
     expect(contador("Tudo")).toBe("6");
     expect(contador("Equipe")).toBe("4");

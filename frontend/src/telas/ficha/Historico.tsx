@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { EstadoVazio } from "../../componentes/EstadoVazio";
+import { Segmentado, type OpcaoSegmentado } from "../../componentes/Segmentado";
 import { podeOperar } from "../../tarefas/usuario";
 import { acoesChat, ChatLista, ComposerNota } from "./Chat";
 import { FiltroExcelCheckbox, FiltroExcelUnico } from "./FiltroExcel";
@@ -40,25 +41,7 @@ export type PropsHistorico = {
   wootric: Assincrono<AvaliacaoWootric[]>;
 };
 
-const VISOES: [VisaoHistorico, string][] = [["timeline", "Timeline"], ["detalhado", "Detalhado"]];
-
-// Controle segmentado da Ficha (.ficha-detalhado-filtros); a aba Projetos também usa.
-export function Segmentado<T extends string>({ opcoes, ativa, aoTrocar, rotulo, contadores }: {
-  opcoes: [T, string][]; ativa: T; aoTrocar: (v: T) => void; rotulo: string; contadores?: Partial<Record<T, number>>;
-}) {
-  return (
-    <div className="ficha-detalhado-filtros" role="tablist" aria-label={rotulo}>
-      {opcoes.map(([chave, r]) => (
-        <button key={chave} type="button" role="tab" aria-selected={chave === ativa}
-          className={`ficha-detalhado-filtro${chave === ativa ? " ativo" : ""}`}
-          onClick={() => { if (chave !== ativa) aoTrocar(chave); }}>
-          <span>{r}</span>
-          {contadores && <span className="ficha-detalhado-filtro-contador">{contadores[chave] ?? "–"}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
+const VISOES: OpcaoSegmentado<VisaoHistorico>[] = [{ valor: "timeline", rotulo: "Timeline" }, { valor: "detalhado", rotulo: "Detalhado" }];
 
 function BotaoAtualizar({ aoClicar }: { aoClicar: () => void }) {
   return (
@@ -76,7 +59,7 @@ function Info({ texto }: { texto: string }) {
 }
 
 function Erro({ texto }: { texto: string }) {
-  return <p className="placeholder" style={{ color: "#b91c1c" }}>{`Erro: ${texto}`}</p>;
+  return <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }}>{`Erro: ${texto}`}</p>;
 }
 
 function SemImplantacao({ texto }: { texto: string }) {
@@ -226,8 +209,8 @@ function Detalhado({ props, topo }: { props: PropsHistorico; topo: ReactNode }) 
     <>
       <div className="ficha-historico-topo">
         {topo}
-        <Segmentado opcoes={FICHA_DETALHADO_FILTROS} ativa={tipo} rotulo="Tipo de registro" contadores={contadores}
-          aoTrocar={(t) => mudarFiltros(() => ({ tipo: t }))} />
+        <Segmentado comoAbas valor={tipo} rotulo="Tipo de registro" aoMudar={(t) => { if (t !== tipo) mudarFiltros(() => ({ tipo: t })); }}
+          opcoes={FICHA_DETALHADO_FILTROS.map(([valor, rotulo]) => ({ valor, rotulo, contador: contadores[valor] ?? "–" }))} />
         {comSuporte && (
           <select className={`ficha-historico-select${filtros.categoriaSuporte ? " ativo" : ""}`} aria-label="Tipo no suporte"
             value={filtros.categoriaSuporte} onChange={(e) => mudarFiltros(() => ({ categoriaSuporte: e.target.value }))}>
@@ -291,7 +274,7 @@ export function Historico(props: PropsHistorico) {
     document.getElementById("tela-ficha-cliente")?.classList.remove("ficha-historico-detalhado-ativo");
   }, []);
 
-  const topo = <Segmentado opcoes={VISOES} ativa={visao} aoTrocar={definirVisaoHistorico} rotulo="Visualização do histórico" />;
+  const topo = <Segmentado comoAbas opcoes={VISOES} valor={visao} aoMudar={definirVisaoHistorico} rotulo="Visualização do histórico" />;
   let conteudo: ReactNode;
   if (!props.implantacao) {
     conteudo = (

@@ -11,14 +11,14 @@
 .quebra-string-layout { display: flex; flex-direction: column; gap: 11px; }
 .quebra-string-layout .campo-migracao { gap: 3px; }
 .quebra-string-protocolo-cabecalho { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--cinza-700); }
-.quebra-string-protocolo-auto { color: var(--verde-600, #1a7f4e); font-size: 0.8rem; }
-.quebra-string-layout textarea { padding: 5px 8px; font-size: 0.82rem; font-family: monospace; resize: vertical; }
+.quebra-string-protocolo-auto { color: var(--crm-sucesso-text); font-size: 0.8rem; }
+.quebra-string-layout textarea { padding: 5px 8px; font-size: 0.82rem; font-family: var(--fonte-mono); resize: vertical; }
 .quebra-string-acoes { display: flex; align-items: center; gap: 6px; margin-top: -6px; }
-.quebra-string-acoes select:hover { border-color: #93a4bd; }
+.quebra-string-acoes select:hover { border-color: var(--crm-marca-border); }
 .quebra-string-acoes select:focus-visible {
   outline: none;
-  border-color: var(--azul);
-  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.16);
+  border-color: var(--crm-marca-solid);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--crm-marca-solid) 16%, transparent);
 }
 .quebra-string-acoes select option,
 .quebra-string-acoes select optgroup { color: var(--cinza-900); background: var(--painel); }
@@ -60,7 +60,7 @@
      os vãos até o topo e até o cabeçalho travado, pra as linhas da tabela não
      aparecerem ali ao rolar. */
   box-shadow: 0 -14px 0 0 var(--painel), 0 14px 0 0 var(--painel);
-  font-family: monospace;
+  font-family: var(--fonte-mono);
   font-size: 0.78rem;
   line-height: 1.6;
   word-break: break-all;

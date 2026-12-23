@@ -9,15 +9,6 @@
 .app-filtros, .app-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
 .app-busca { width: 288px; max-width: 100%; }
 .app-botoes .material-symbols-outlined { font-size: var(--btn-icone); }
-.app-alternar { display: inline-flex; border: 1px solid var(--cinza-300); border-radius: var(--btn-radius); overflow: hidden; }
-.app-alternar button {
-  display: inline-flex; align-items: center; gap: 4px; height: var(--btn-h); padding: 0 var(--btn-px);
-  border: 0; background: var(--painel); color: var(--cinza-700); font-size: var(--btn-fs); cursor: pointer;
-}
-.app-alternar button + button { border-left: 1px solid var(--cinza-300); }
-.app-alternar button.ativo { background: var(--cinza-900); color: var(--branco); }
-:root[data-theme="dark"] .app-alternar button.ativo { background: var(--cinza-700); }
-.app-alternar .material-symbols-outlined { font-size: 16px; }
 .app-aviso { margin: 0; }
 
 /* Kanban: 6 colunas lado a lado, ocupando a altura livre até o fim da janela
@@ -39,24 +30,24 @@
   padding: var(--esp-2) var(--esp-3); border-bottom: 1px solid var(--cinza-200);
 }
 .app-coluna-topo h3 { margin: 0; font-size: 0.82rem; font-weight: 700; color: var(--cinza-900); }
-.app-coluna-qtd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--cinza-500); }
+.app-coluna-qtd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.72rem; color: var(--cinza-700); }
 .app-coluna-cards { display: flex; flex-direction: column; gap: var(--esp-2); padding: var(--esp-2); overflow-y: auto; }
-.app-coluna-vazia { margin: var(--esp-4) 0; text-align: center; font-size: 0.78rem; color: var(--cinza-500); }
+.app-coluna-vazia { margin: var(--esp-4) 0; text-align: center; font-size: 0.78rem; color: var(--cinza-700); }
 
 .app-xlsx {
   display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; padding: 2px 6px;
-  border: 1px solid color-mix(in srgb, var(--verde) 45%, transparent); border-radius: 5px;
-  color: var(--verde); font-size: 0.7rem; font-weight: 700; text-decoration: none; background: var(--painel);
+  border: 1px solid color-mix(in srgb, var(--crm-sucesso-solid) 45%, transparent); border-radius: 5px;
+  color: var(--crm-sucesso-text); font-size: 0.7rem; font-weight: 700; text-decoration: none; background: var(--painel);
 }
 .app-xlsx .material-symbols-outlined { font-size: 14px; }
-.app-xlsx:hover { background: color-mix(in srgb, var(--verde) 10%, var(--painel)); }
+.app-xlsx:hover { background: color-mix(in srgb, var(--crm-sucesso-solid) 10%, var(--painel)); }
 .app-xlsx.desabilitado { opacity: 0.45; cursor: default; }
 
 .app-chip {
   padding: 1px 6px; border: 1px solid var(--cinza-300); border-radius: 5px; background: var(--painel);
   color: var(--cinza-700); font-size: 0.7rem; cursor: pointer;
 }
-.app-chip.ativo { border-color: var(--amarelo); background: color-mix(in srgb, var(--amarelo) 14%, var(--painel)); color: var(--amarelo-escuro); font-weight: 700; }
+.app-chip.ativo { border-color: var(--crm-atencao-solid); background: color-mix(in srgb, var(--crm-atencao-solid) 14%, var(--painel)); color: var(--crm-atencao-text); font-weight: 700; }
 
 /* Card */
 .app-card {
@@ -66,9 +57,9 @@
 }
 .app-card[draggable="false"] { cursor: default; }
 .app-card:active { cursor: grabbing; }
-.app-card-formulario { border-color: color-mix(in srgb, var(--vermelho) 35%, var(--cinza-200)); }
-.app-card-recusado_loja { border-left: 3px solid var(--vermelho); }
-.app-card-app_entregue { border-left: 3px solid var(--verde); }
+.app-card-formulario { border-color: color-mix(in srgb, var(--crm-perigo-solid) 35%, var(--cinza-200)); }
+.app-card-recusado_loja { border-left: 3px solid var(--crm-perigo-solid); }
+.app-card-app_entregue { border-left: 3px solid var(--crm-sucesso-solid); }
 .app-card-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--esp-1); }
 .app-card-titulo { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--cinza-900); line-height: 1.3; }
 /* Card ligado a cliente: clique abre a Ficha (nome vira link). */
@@ -84,19 +75,19 @@
 }
 .app-card-icone .material-symbols-outlined { font-size: 18px; }
 .app-card-icone:hover { background: var(--cinza-100); color: var(--cinza-900); }
-.app-card-excluir:hover { color: var(--vermelho); }
+.app-card-excluir:hover { color: var(--crm-perigo-text); }
 
 .app-card-info { margin: 0; display: grid; gap: 1px; font-size: 0.74rem; color: var(--cinza-500); }
 .app-card-info div { display: flex; gap: 4px; }
 .app-card-info dt, .app-card-info dd { margin: 0; }
 .app-card-info dd { color: var(--cinza-700); }
-.app-card-sem-cliente { color: var(--amarelo); font-weight: 600; }
+.app-card-sem-cliente { color: var(--crm-atencao-text); font-weight: 600; }
 .app-vincular-link {
   display: inline-flex; align-items: center; gap: 3px; width: fit-content; padding: 0; border: 0; background: none;
-  color: var(--amarelo); font: inherit; font-weight: 600; text-decoration: underline dotted; cursor: pointer;
+  color: var(--crm-atencao-text); font: inherit; font-weight: 600; text-decoration: underline dotted; cursor: pointer;
 }
 .app-vincular-link .material-symbols-outlined { font-size: 14px; }
-.app-vincular-link:hover { color: var(--amarelo-escuro); text-decoration-style: solid; }
+.app-vincular-link:hover { color: var(--crm-atencao-text); text-decoration-style: solid; }
 .app-tabela .app-vincular-link { display: flex; font-size: 0.7rem; margin-top: 2px; }
 .app-chip-vinculo { display: inline-flex; align-items: center; gap: 4px; height: var(--btn-h); padding: 0 10px; font-size: var(--btn-fs-sm); }
 .app-chip-vinculo .material-symbols-outlined { font-size: 15px; }
@@ -107,8 +98,8 @@
 .app-card-dias { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .app-card-dia { display: flex; flex-direction: column; gap: 1px; padding: 5px 7px; border-radius: 5px; font-size: 0.68rem; }
 .app-card-dia strong { font-size: 0.8rem; }
-.app-card-dia-inicio { background: color-mix(in srgb, var(--laranja) 10%, var(--painel)); color: var(--laranja); }
-.app-card-dia-etapa { background: color-mix(in srgb, var(--azul) 9%, var(--painel)); color: var(--azul); }
+.app-card-dia-inicio { background: color-mix(in srgb, var(--crm-atencao-solid) 10%, var(--painel)); color: var(--crm-atencao-text); }
+.app-card-dia-etapa { background: color-mix(in srgb, var(--crm-info-solid) 9%, var(--painel)); color: var(--crm-info-text); }
 
 .app-card-largo { width: 100%; justify-content: center; }
 .app-card-largo .material-symbols-outlined { font-size: 15px; }
@@ -118,30 +109,30 @@
 }
 
 .app-card-prioridade {
-  width: 100%; border-color: color-mix(in srgb, var(--violeta) 40%, var(--cinza-300));
-  background: color-mix(in srgb, var(--violeta) 6%, var(--painel));
+  width: 100%; border-color: color-mix(in srgb, var(--crm-info-solid) 40%, var(--cinza-300));
+  background: color-mix(in srgb, var(--crm-info-solid) 6%, var(--painel));
 }
 
 .app-card-recusa, .app-card-entrega { display: flex; flex-direction: column; gap: 6px; }
 .app-card-recusa textarea {
-  border-color: color-mix(in srgb, var(--vermelho) 35%, var(--cinza-300));
-  background: color-mix(in srgb, var(--vermelho) 5%, var(--painel)); resize: vertical; font-size: 0.75rem;
+  border-color: color-mix(in srgb, var(--crm-perigo-solid) 35%, var(--cinza-300));
+  background: color-mix(in srgb, var(--crm-perigo-solid) 5%, var(--painel)); resize: vertical; font-size: 0.75rem;
 }
 .app-card-entrega {
-  padding: 6px; border: 1px solid color-mix(in srgb, var(--verde) 30%, var(--cinza-200)); border-radius: 6px;
-  background: color-mix(in srgb, var(--verde) 5%, var(--painel));
+  padding: 6px; border: 1px solid color-mix(in srgb, var(--crm-sucesso-solid) 30%, var(--cinza-200)); border-radius: 6px;
+  background: color-mix(in srgb, var(--crm-sucesso-solid) 5%, var(--painel));
 }
 .app-card-check {
   display: flex; align-items: center; gap: 6px; padding: 4px 7px; border: 1px solid var(--cinza-300); border-radius: 5px;
   background: var(--painel); font-size: 0.75rem; color: var(--cinza-700); cursor: pointer;
 }
 .app-card-check input { margin: 0; }
-.app-card-check-chave { border-color: color-mix(in srgb, var(--amarelo) 55%, var(--cinza-300)); }
+.app-card-check-chave { border-color: color-mix(in srgb, var(--crm-atencao-solid) 55%, var(--cinza-300)); }
 .app-card-check.marcado { font-weight: 600; color: var(--cinza-900); }
-.app-card-check-chave.marcado { background: color-mix(in srgb, var(--amarelo) 10%, var(--painel)); }
+.app-card-check-chave.marcado { background: color-mix(in srgb, var(--crm-atencao-solid) 10%, var(--painel)); }
 .app-card-campo { display: flex; flex-direction: column; gap: 3px; }
-.app-card-campo-rotulo { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 600; color: var(--verde); }
-.app-card-recusa .app-card-campo-rotulo { color: var(--vermelho); }
+.app-card-campo-rotulo { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 600; color: var(--crm-sucesso-text); }
+.app-card-recusa .app-card-campo-rotulo { color: var(--crm-perigo-text); }
 .app-card-campo input { font-size: 0.72rem; }
 .app-card-abrir-link { font-weight: 600; }
 
@@ -173,7 +164,7 @@ table.tabela.app-lista-tabela tbody td { padding-top: var(--esp-3); padding-bott
 .app-form-linha { display: grid; grid-template-columns: 1fr 1fr; gap: var(--esp-3); }
 .app-form-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.78rem; font-weight: 600; color: var(--cinza-700); }
 .app-form-campo input, .app-form-campo select { font-weight: 400; }
-.app-form-dica { font-weight: 400; color: var(--amarelo); }
+.app-form-dica { font-weight: 400; color: var(--crm-atencao-text); }
 .app-form-botoes { display: flex; justify-content: flex-end; gap: var(--esp-2); margin-top: var(--esp-2); }
 
 .app-info-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 0 0 var(--esp-3); }
@@ -194,10 +185,10 @@ table.tabela.app-lista-tabela tbody td { padding-top: var(--esp-3); padding-bott
 .app-dados-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .app-dados-lista li { border: 1px solid var(--cinza-300); border-radius: 6px; background: var(--painel); }
 .app-dados-lista li.feito {
-  border-color: color-mix(in srgb, var(--verde) 40%, var(--cinza-300));
-  background: color-mix(in srgb, var(--verde) 8%, var(--painel));
+  border-color: color-mix(in srgb, var(--crm-sucesso-solid) 40%, var(--cinza-300));
+  background: color-mix(in srgb, var(--crm-sucesso-solid) 8%, var(--painel));
 }
-.app-dados-lista li.feito:not(.app-dados-loja) > label span { text-decoration: line-through; color: var(--verde); }
+.app-dados-lista li.feito:not(.app-dados-loja) > label span { text-decoration: line-through; color: var(--crm-sucesso-text); }
 .app-dados-lista label { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 0.8rem; cursor: pointer; }
 .app-dados-lista small { color: var(--cinza-500); }
 .app-dados-loja-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 10px 10px; }

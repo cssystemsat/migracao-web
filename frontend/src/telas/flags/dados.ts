@@ -34,13 +34,13 @@ export type FlagPonte = {
 // Espelham flags_sql.STATUS_ABERTA + "resolvida" (e o FLAGS_COLUNAS do JS
 // antigo, que o modal da ocorrência continua usando no select de status).
 export const COLUNAS: { chave: string; rotulo: string; cor: string }[] = [
-  { chave: "nova", rotulo: "Nova Flag", cor: "#f59e0b" },
-  { chave: "plano", rotulo: "Plano de ação feito", cor: "#0ea5e9" },
-  { chave: "tratativa", rotulo: "Em tratativa", cor: "#8b5cf6" },
-  { chave: "comercial", rotulo: "Encaminhado ao comercial", cor: "#ea580c" },
-  { chave: "coordenacao_cs", rotulo: "Coordenação/Gerência de CS", cor: "#f43f5e" },
-  { chave: "futuro_churn", rotulo: "Futuro Churn", cor: "#64748b" },
-  { chave: "resolvida", rotulo: "Resolvida", cor: "#10b981" },
+  { chave: "nova", rotulo: "Nova Flag", cor: "var(--crm-atencao-solid)" },
+  { chave: "plano", rotulo: "Plano de ação feito", cor: "var(--crm-info-solid)" },
+  { chave: "tratativa", rotulo: "Em tratativa", cor: "var(--crm-marca-solid)" },
+  { chave: "comercial", rotulo: "Encaminhado ao comercial", cor: "var(--crm-atencao-text)" },
+  { chave: "coordenacao_cs", rotulo: "Coordenação/Gerência de CS", cor: "var(--crm-perigo-solid)" },
+  { chave: "futuro_churn", rotulo: "Futuro Churn", cor: "var(--crm-text-muted)" },
+  { chave: "resolvida", rotulo: "Resolvida", cor: "var(--crm-sucesso-solid)" },
 ];
 // Status aberto que não é coluna (ex.: antigo, de antes da migração) cai aqui.
 export const COLUNA_RESERVA = "tratativa";

@@ -9,6 +9,7 @@ import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
 import { guardarClientesFaseCache } from "../../casca/listasClientes";
 import { useRecarga } from "../../recargas";
+import { IconeMais } from "../../componentes/Botao";
 
 // Lista de clientes de uma fase de vida (hoje só Ongoing → Clientes em
 // Ongoing). React desde 2026-12-21; antes static/js/implantacao.js
@@ -147,7 +148,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
           )}
           {podeOperar() && (
             <button type="button" className="btn-primary crm-clientes-adicionar" onClick={() => abrirModalNovoCliente(fase)}>
-              + Adicionar cliente
+              <IconeMais />Adicionar cliente
             </button>
           )}
         </div>

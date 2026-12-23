@@ -243,24 +243,24 @@ export function DashboardImplantacao() {
       {erro && <p className="placeholder erro">Erro: {erro}</p>}
 
       <div className="dashboard-tiles">
-        <StatTile rotulo="Clientes em implantação (ativos)" valor={v(d.implantacao_ativos)} cor="var(--amarelo-escuro)" />
-        <StatTile rotulo="Implantações iniciadas no período" valor={v(d.implantacoes_iniciadas_periodo)} cor="var(--violeta)" />
+        <StatTile rotulo="Clientes em implantação (ativos)" valor={v(d.implantacao_ativos)} cor="var(--crm-atencao-solid)" />
+        <StatTile rotulo="Implantações iniciadas no período" valor={v(d.implantacoes_iniciadas_periodo)} cor="var(--crm-marca-solid)" />
       </div>
       <div className="dashboard-tiles">
         <StatTile rotulo="Tempo médio de implantação (concluídas)" valor={carregado ? dias(d.tempo_medio_implantacao_dias) : "–"}
-          cor="var(--azul)" sub={d.tempo_medio_implantacao_amostra
+          cor="var(--crm-info-solid)" sub={d.tempo_medio_implantacao_amostra
             ? `${d.tempo_medio_implantacao_amostra} cliente${sufixoPlural(d.tempo_medio_implantacao_amostra)}` : undefined} />
-        <div className="stat-tile stat-tile-destaque" style={{ "--tile-accent": "var(--verde)" } as CSSProperties}>
+        <div className="stat-tile stat-tile-destaque" style={{ "--tile-accent": "var(--crm-sucesso-solid)" } as CSSProperties}>
           <div className="stat-tile-label">TTFV — Time to First Value</div>
           <div className="stat-tile-valor">{carregado ? dias(d.ttfv_tempo_medio_dias) : "–"}</div>
           {carregado && <div className="stat-tile-sub">{textoTtfv(d)}</div>}
         </div>
-        <LinhaClicavel className="stat-tile stat-tile-clicavel" estilo={{ "--tile-accent": "var(--amarelo-escuro)" } as CSSProperties}
+        <LinhaClicavel className="stat-tile stat-tile-clicavel" estilo={{ "--tile-accent": "var(--crm-atencao-solid)" } as CSSProperties}
           aoClicar={() => setLista(LISTA_ATRASADOS)} rotulo={`Objetivos atrasados: ${v(d.total_objetivos_atrasados)}. Ver lista`}>
           <div className="stat-tile-label">Objetivos atrasados (do prazo individual)</div>
           <div className="stat-tile-valor">{v(d.total_objetivos_atrasados)}</div>
         </LinhaClicavel>
-        <LinhaClicavel className="stat-tile stat-tile-clicavel" estilo={{ "--tile-accent": "var(--verde)" } as CSSProperties}
+        <LinhaClicavel className="stat-tile stat-tile-clicavel" estilo={{ "--tile-accent": "var(--crm-sucesso-solid)" } as CSSProperties}
           aoClicar={() => setLista(listaConcluidos(periodo))}
           rotulo={`Implantações concluídas por objetivos: ${v(d.implantacoes_concluidas_por_objetivos)}. Ver lista`}>
           <div className="stat-tile-label">Implantações concluídas (por objetivos)</div>

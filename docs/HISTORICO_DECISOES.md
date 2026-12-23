@@ -6,6 +6,34 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Sistema de design único, claro e escuro (2026-12-23)
+
+Duda enviou a especificação CSS do Systemsat CRM (cores, escala e regras dos
+componentes nos dois modos).
+
+- **Aplicada nas variáveis e componentes que já existiam.** As cores passaram
+  a morar em `--crm-*` (pedido de Duda) e os nomes antigos viraram apelidos,
+  para não haver dois sistemas. O escuro continua em `data-theme="dark"`.
+- **Seis cores com significado + neutros Slate**, no lugar de 185 tons.
+  Decisões de Duda: teal para ação, aba ativa, seleção e filtro ligado; azul
+  só em link e aviso informativo; amarelo e laranja viram uma cor de atenção;
+  violeta só na Migração; botão principal no claro em `#00796B` (o `#009688`
+  não dava contraste com branco e ficou para filetes e ícones).
+- **Verde e âmbar cheios com texto branco** ficam abaixo de 4,5:1 com os tons
+  da paleta. Onde há texto em cima, o fundo usa o tom `-text`.
+- **Exceções:** login, séries de gráfico, avatares, etiquetas do Histórico,
+  WhatsApp e cores dos ícones de conversores.
+- **Substitui decisões anteriores:** controles de 32px (2026-12-02) passam a
+  36px; raio de 6px a 8px; texto das abas navegador de 13px a 12px; switch
+  ligado de azul para a cor da marca.
+- **Mantido por decisão anterior dela:** rótulo do filtro em cima do campo. A
+  especificação mostra "Rótulo: Valor" dentro do select; falta ela confirmar
+  se quer trocar.
+- **Ajuste visual no componente, não na página** (pedido de Duda): os seis
+  alternadores feitos à mão nas telas viraram `<Segmentado>`, e saíram as
+  alturas e cores repetidas por tela que o componente já define.
+- Botão flutuante de celular (48px) não foi criado: nenhuma tela usa.
+
 ## Ficha do cliente em React, uma aba por vez (2026-12-21)
 
 Item 7 do plano. Etapa 1: cabeçalho + Histórico, junto com o painel

@@ -6,6 +6,7 @@ import {
   dataHoraProjeto, ehAdmin, ESTADOS_ETAPA, mudancasVisiveis, podeOperar, requisicaoProjeto, STATUS_ATIVOS,
   type EtapaProjeto, type LogProjeto, type ProjetoFicha,
 } from "./projetosFicha";
+import { IconeMais } from "../../../componentes/Botao";
 
 // Detalhe de um projeto na Ficha: cabeçalho com ações, KPIs, Dados, Etapas
 // e Histórico (log de auditoria). Encerrado (concluído/cancelado) é só
@@ -202,7 +203,7 @@ function EtapasProjeto({ projeto: p, podeEditar, base, executar, ocupado }: Prop
           <input type="text" placeholder="Nome da nova etapa" maxLength={200} aria-label="Nome da nova etapa" required
             value={nome} onChange={(e) => setNome(e.target.value)} />
           <input type="date" aria-label="Data da nova etapa" value={data} onChange={(e) => setData(e.target.value)} />
-          <button type="submit" className="btn-secondary" disabled={ocupado === "nova-etapa"}>+ Adicionar etapa</button>
+          <button type="submit" className="btn-secondary" disabled={ocupado === "nova-etapa"}><IconeMais />Adicionar etapa</button>
         </form>
       )}
     </section>

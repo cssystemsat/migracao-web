@@ -97,7 +97,7 @@ describe("Templates", () => {
     fireEvent.click(screen.getByRole("button", { name: "Criar template de objetivo" }));
     const modal = screen.getByRole("dialog", { name: "Criar template" });
     fireEvent.change(within(modal).getByPlaceholderText("Ex.: Vídeo Telemetria"), { target: { value: "universal" } });
-    fireEvent.click(within(modal).getByRole("button", { name: "+ Adicionar sub-atividade" }));
+    fireEvent.click(within(modal).getByRole("button", { name: "Adicionar sub-atividade" }));
     fireEvent.click(within(modal).getByRole("button", { name: "Salvar template" }));
     expect(await within(modal).findByText("Preencha ou remova as sub-atividades vazias.")).toBeTruthy();
     fireEvent.click(within(modal).getByRole("button", { name: "Excluir sub-atividade" }));
@@ -106,7 +106,7 @@ describe("Templates", () => {
 
     fireEvent.change(within(modal).getByPlaceholderText("Ex.: Vídeo Telemetria"), { target: { value: "Telemetria" } });
     fireEvent.change(within(modal).getByPlaceholderText("Sem prazo padrão"), { target: { value: "10" } });
-    fireEvent.click(within(modal).getByRole("button", { name: "+ Adicionar várias de uma vez" }));
+    fireEvent.click(within(modal).getByRole("button", { name: "Adicionar várias de uma vez" }));
     fireEvent.change(within(modal).getByLabelText("Uma sub-atividade por linha"), { target: { value: "Instalar\nTreinar" } });
     fireEvent.click(within(modal).getByRole("button", { name: "Adicionar linhas" }));
     const inputs = within(modal).getAllByLabelText("Descrição da sub-atividade") as HTMLInputElement[];

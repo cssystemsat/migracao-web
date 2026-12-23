@@ -303,7 +303,7 @@ function ModelosRastreador({ baseUrl }: { baseUrl: string }) {
       <p className="placeholder migracao-modelos-dica">No comando, use <code>{"{porta}"}</code> onde a porta cadastrada deve entrar. Ex.: rastreador <strong>j16</strong>, porta <strong>123456</strong>, comando <code>ip,200.152.62.20,{"{porta}"}</code> → gera <code>ip,200.152.62.20,123456</code> automaticamente sempre que o Equipamento de um veículo for "j16".</p>
 
       <div className="lista-credenciais">
-        {erro ? <p className="placeholder" style={{ color: "#b91c1c" }}>{`Erro: ${erro}`}</p>
+        {erro ? <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }}>{`Erro: ${erro}`}</p>
           : modelos === null ? null
           : modelos.length === 0 ? <p className="placeholder">Nenhum modelo cadastrado ainda.</p>
           : (

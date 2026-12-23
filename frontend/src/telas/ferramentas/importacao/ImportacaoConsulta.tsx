@@ -171,7 +171,7 @@ export function ImportacaoConsulta({ entrada }: { entrada: number }) {
         paginacao={{ pagina, porPagina, aoMudarPagina: setPagina, aoMudarPorPagina: (n) => { setPorPagina(n); setPagina(1); }, tamanhos: [50, 100, 250, 500] }} />
     );
   } else {
-    corpo = <p className="placeholder" style={saida.tipo === "erro" ? { color: "#b91c1c" } : undefined}>
+    corpo = <p className="placeholder" style={saida.tipo === "erro" ? { color: "var(--crm-perigo-text)" } : undefined}>
       {saida.tipo === "erro" ? `Erro: ${saida.texto}` : saida.texto}
     </p>;
   }

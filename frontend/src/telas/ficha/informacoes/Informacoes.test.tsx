@@ -205,7 +205,7 @@ describe("aba Informações da Ficha", () => {
   it("endereço de correspondência: adicionar e remover (remover apaga os campos)", () => {
     render(<AbaInformacoes {...props()} />);
     editar();
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar endereço de correspondência" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar endereço de correspondência" }));
     const sec = screen.getByText("Endereço de correspondência").closest("section")!;
     fireEvent.change(within(sec).getAllByRole("textbox")[1], { target: { value: "Rua B" } });
     expect(estadoCadastro().valores.corresp_logradouro).toBe("Rua B");

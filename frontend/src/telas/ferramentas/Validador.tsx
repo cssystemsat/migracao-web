@@ -136,7 +136,7 @@ export function ModalValidador({ aoFechar }: { aoFechar: () => void }) {
         <span>Confira se a ordem das colunas bate com o layout oficial da SSX (a validação usa a ORDEM das colunas, não o nome do cabeçalho)</span>
       </div>
       {colunas.length > 0 && campos.length > 0 && (
-        <p className="placeholder" style={colunas.length === campos.length ? undefined : { color: "#b91c1c" }}>
+        <p className="placeholder" style={colunas.length === campos.length ? undefined : { color: "var(--crm-perigo-text)" }}>
           Sua planilha tem {colunas.length} coluna(s); o layout de {tituloTipo} tem {campos.length}.
         </p>
       )}
@@ -148,7 +148,7 @@ export function ModalValidador({ aoFechar }: { aoFechar: () => void }) {
             <div key={c.chave} className="mapa-linha">
               <span className="campo-nome" style={{ flex: "0 0 34px" }}>{i + 1}</span>
               <span className="campo-nome" title={c.chave}>{c.rotulo}{marcador}</span>
-              <span className="campo-nome" style={semColuna ? { color: "#b91c1c" } : undefined}>
+              <span className="campo-nome" style={semColuna ? { color: "var(--crm-perigo-text)" } : undefined}>
                 {semColuna ? "→ (sem coluna nessa posição)" : `→ ${colunas[i]}`}
               </span>
             </div>
@@ -161,7 +161,7 @@ export function ModalValidador({ aoFechar }: { aoFechar: () => void }) {
       </button>
 
       <div className="conversor-resultado">
-        {erro && <p className="placeholder" style={{ color: "#b91c1c" }} role="alert">Erro: {erro}</p>}
+        {erro && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }} role="alert">Erro: {erro}</p>}
         {resultado && (
           <>
             <div className="dashboard-tiles">

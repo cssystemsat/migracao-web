@@ -352,7 +352,7 @@ export function Cabecalho(props: PropsCabecalho) {
         </div>
       </div>
       <div className="ficha-header-badges">
-        {migracao && <span className="badge-tipo com-migracao">Migração</span>}
+        {migracao && <span className="tag-resumo tag-migracao">Migração</span>}
         {tags.length > 0 && <div className="ficha-tags-resumo">{tags}</div>}
         {impl && <span className="ficha-tags-resumo ficha-tags-radar"><TagsRadar key={impl.id} clienteId={impl.id} /></span>}
       </div>

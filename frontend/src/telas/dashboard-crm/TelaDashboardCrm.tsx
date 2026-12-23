@@ -57,10 +57,10 @@ export function TelaDashboardCrm() {
   return (
     <>
       <div className="dashboard-tiles crm-dash-tiles">
-        <StatTile rotulo="Clientes ativos" cor="var(--azul)" valor={dados?.total ?? "–"} />
-        <StatTile rotulo="Valor total em contrato" cor="var(--verde)" moeda
+        <StatTile rotulo="Clientes ativos" cor="var(--crm-info-solid)" valor={dados?.total ?? "–"} />
+        <StatTile rotulo="Valor total em contrato" cor="var(--crm-sucesso-solid)" moeda
           valor={dados ? formatarMoedaBRL(dados.valor_contrato_total) : null} />
-        <StatTile rotulo="Ticket médio" cor="var(--violeta)" valor={ticket == null ? "–" : formatarMoedaBRL(ticket)}
+        <StatTile rotulo="Ticket médio" cor="var(--crm-marca-solid)" valor={ticket == null ? "–" : formatarMoedaBRL(ticket)}
           sub="Valor em contrato ÷ clientes ativos" />
       </div>
 

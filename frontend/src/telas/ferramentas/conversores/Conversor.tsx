@@ -16,6 +16,7 @@ import {
 import { ModalImportacao, type OrigemConversor } from "../importacao/ModalImportacao";
 import { AvisoBaixarComErro, ModalLoginSsx, ModalReferencias, type EscolhaBaixar, type ItemReferencia } from "./Modais";
 import { tornarColunasRedimensionaveis } from "../../../componentes/tabela/colunasRedimensionaveis";
+import { IconeMais } from "../../../componentes/Botao";
 
 // Conversor de planilha → layout da SSX (um componente para os 7 tipos,
 // configurado em configs.tsx). React desde 2026-12-21; antes
@@ -430,7 +431,7 @@ export function ConversorPlanilha({ config }: { config: ConfigConversor }) {
 
       {!camposMapeados.length && mensagem && (
         <div className="conversor-resultado">
-          <p className="placeholder" style={mensagem.erro ? { color: "#b91c1c" } : undefined} role={mensagem.erro ? "alert" : "status"}>
+          <p className="placeholder" style={mensagem.erro ? { color: "var(--crm-perigo-text)" } : undefined} role={mensagem.erro ? "alert" : "status"}>
             {mensagem.erro ? `Erro: ${mensagem.texto}` : mensagem.texto}
           </p>
         </div>
@@ -518,7 +519,7 @@ export function ConversorPlanilha({ config }: { config: ConfigConversor }) {
               </>
             )}
             {mensagem && (
-              <p className="placeholder" style={mensagem.erro ? { color: "#b91c1c" } : undefined} role={mensagem.erro ? "alert" : "status"}>
+              <p className="placeholder" style={mensagem.erro ? { color: "var(--crm-perigo-text)" } : undefined} role={mensagem.erro ? "alert" : "status"}>
                 {mensagem.erro ? `Erro: ${mensagem.texto}` : mensagem.texto}
               </p>
             )}
@@ -539,7 +540,7 @@ export function ConversorPlanilha({ config }: { config: ConfigConversor }) {
             <div className="convcli-tabela-rodape">
               <div className="convcli-tabela-cabecalho">
                 <div className="convcli-tabela-cabecalho-esquerda">
-                  <button type="button" className="btn-add-inline" onClick={adicionarLinha}>+ Adicionar linha</button>
+                  <button type="button" className="btn-add-inline" onClick={adicionarLinha}><IconeMais />Adicionar linha</button>
                   <button type="button" className="btn-secondary" onClick={limparVazias}>🧹 Limpar linhas vazias</button>
                 </div>
                 {registros.length > 0 && (

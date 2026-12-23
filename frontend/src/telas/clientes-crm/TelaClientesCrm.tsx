@@ -13,6 +13,7 @@ import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 import { abrirTransferirCarteira, irParaFicha } from "../../acoesApp";
 import { guardarClientesCrmCache } from "../../casca/listasClientes";
 import { useRecarga } from "../../recargas";
+import { IconeMais } from "../../componentes/Botao";
 
 // CRM → Clientes (React desde 2026-12-17; antes static/js/crm.js). Todos os
 // clientes ativos (quem está em churn fica na página Churn), com os filtros na
@@ -186,7 +187,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
           {podeOperar() && (
             <button type="button" className="btn-primary crm-clientes-adicionar"
               onClick={() => abrirModalNovoCliente(filtros.etapa || "onboarding")}>
-              + Adicionar cliente
+              <IconeMais />Adicionar cliente
             </button>
           )}
         </div>

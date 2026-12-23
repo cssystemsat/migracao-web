@@ -89,7 +89,7 @@ describe("PainelTarefas modo equipe", () => {
   it("Nova tarefa já vem com a pessoa como responsável e o link abre a Central pela pessoa", async () => {
     render(<><ModaisTarefas /><PainelTarefas modo="equipe" usuarioId="u2" nome="Bruno Lima" /></>);
     await screen.findByText("Recebi do Bruno");
-    fireEvent.click(screen.getByRole("button", { name: "+ Nova tarefa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nova tarefa" }));
     let pedido = lerPilha().at(-1);
     expect(pedido?.tipo === "form" && pedido.opcoes.responsavelId).toBe("u2");
     fireEvent.click(screen.getByRole("button", { name: "Ver todas as tarefas entre vocês" }));

@@ -13,6 +13,7 @@ import {
 import { ModalEscolherCliente } from "./ModalEscolherCliente";
 import { abrirModalNovoProjeto } from "../ficha/projetos/ModalNovoProjeto";
 import { abrirProjetoNaFicha } from "../ficha/tela/estadoFicha";
+import { IconeMais } from "../../componentes/Botao";
 
 // CRM → Projetos (React desde 2026-12-17; antes static/js/crm.js): todos os
 // projetos de todos os clientes, com KPIs do que está filtrado. Clicar no
@@ -91,20 +92,20 @@ export function TelaProjetosCrm() {
         </CampoFiltro>
         {podeOperar() && (
           <div className="filtros-acoes">
-            <button type="button" className="btn-primary" onClick={() => setEscolhendo(true)}>+ Novo projeto</button>
+            <button type="button" className="btn-primary" onClick={() => setEscolhendo(true)}><IconeMais />Novo projeto</button>
           </div>
         )}
       </BarraFiltros>
       <div className="churn-conteudo">
         {erro && <p className="feed-erro" role="status">{erro}</p>}
         <div className="churn-kpis proj-crm-kpis">
-          <CartaoKpi rotulo="Projetos filtrados" valor={projetos ? kpis.total : "–"} cor="var(--azul)" />
-          <CartaoKpi rotulo="Em andamento" valor={projetos ? kpis.andamento : "–"} cor="#0e7490" />
-          <CartaoKpi rotulo="Paralisados" valor={projetos ? kpis.paralisados : "–"} cor="var(--amarelo-escuro)" />
-          <CartaoKpi rotulo="Concluídos" valor={projetos ? kpis.concluidos : "–"} cor="var(--verde-escuro)" />
-          <CartaoKpi rotulo="Sem movimentação" valor={projetos ? kpis.semMovimentacao : "–"} cor="var(--vermelho)"
+          <CartaoKpi rotulo="Projetos filtrados" valor={projetos ? kpis.total : "–"} cor="var(--crm-info-text)" />
+          <CartaoKpi rotulo="Em andamento" valor={projetos ? kpis.andamento : "–"} cor="var(--crm-marca-text)" />
+          <CartaoKpi rotulo="Paralisados" valor={projetos ? kpis.paralisados : "–"} cor="var(--crm-atencao-text)" />
+          <CartaoKpi rotulo="Concluídos" valor={projetos ? kpis.concluidos : "–"} cor="var(--crm-sucesso-text)" />
+          <CartaoKpi rotulo="Sem movimentação" valor={projetos ? kpis.semMovimentacao : "–"} cor="var(--crm-perigo-text)"
             info={<Dica rotulo="Sobre sem movimentação">Projetos ativos sem nenhuma mudança há mais de {diasSemMov} dias.</Dica>} />
-          <CartaoKpi rotulo="Prazo vencido" valor={projetos ? kpis.vencidos : "–"} cor="var(--vermelho)" />
+          <CartaoKpi rotulo="Prazo vencido" valor={projetos ? kpis.vencidos : "–"} cor="var(--crm-perigo-text)" />
         </div>
         <div className="proj-grade">
           {!projetos ? (!erro && <p className="placeholder">Carregando...</p>)
@@ -112,7 +113,7 @@ export function TelaProjetosCrm() {
               <div className="ficha-painel proj-crm-vazio">
                 {lista.length
                   ? <EstadoVazio titulo="Nenhum projeto com esses filtros" texto="Mude ou limpe os filtros." />
-                  : <EstadoVazio titulo="Nenhum projeto cadastrado" texto="Use “+ Novo projeto” ou a aba Projetos da Ficha do cliente." />}
+                  : <EstadoVazio titulo="Nenhum projeto cadastrado" texto="Use “Novo projeto” ou a aba Projetos da Ficha do cliente." />}
               </div>
             ) : filtrados.map((p) => <CardProjeto key={p.id} projeto={p} aoAbrir={abrir} />)}
         </div>

@@ -4,6 +4,7 @@ import {
   adicionarObjetivos, estadoObjetivos, novoId, objetivoDeTemplate, obterTemplatesObjetivo, previsaoConclusao,
   type TemplateObjetivo,
 } from "./objetivos";
+import { IconeMais } from "../../../componentes/Botao";
 
 // Modal "Adicionar Novo Objetivo" (aba Implantação da Ficha): um ou mais
 // templates, ou um objetivo do zero. Mesmo visual do template antigo
@@ -140,7 +141,7 @@ export function ModalAdicionarObjetivo({ aoFechar }: { aoFechar: () => void }) {
               {estadoTexto && <p className="placeholder objetivo-adicionar-templates-estado" role="status">{estadoTexto}</p>}
               <div className="objetivo-adicionar-rodape">
                 <button type="button" className="btn-primary" disabled={qtd === 0} onClick={aplicarTemplates}>
-                  <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                  <IconeMais />
                   <span className="objetivo-adicionar-aplicar-texto">
                     {qtd > 1 ? `Aplicar ${qtd} templates selecionados` : "Aplicar template selecionado"}
                   </span>
@@ -163,7 +164,7 @@ export function ModalAdicionarObjetivo({ aoFechar }: { aoFechar: () => void }) {
               {previsao && <p className="placeholder">{previsao}</p>}
               <div className="objetivo-adicionar-rodape">
                 <button type="submit" className="btn-primary">
-                  <span className="material-symbols-outlined" aria-hidden="true">add</span>
+                  <IconeMais />
                   Adicionar objetivo
                 </button>
               </div>

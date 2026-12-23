@@ -83,7 +83,7 @@ export function ModalImportarClientes({ aoImportar, aoFechar }: { aoImportar: ()
                     <td>{l.dados?.idcentral || "-"}</td>
                     <td>{l.dados?.cliente || "-"}</td>
                     <td>{rotuloEtapa(l.dados?.etapa)}</td>
-                    <td style={l.erro ? { color: "#b91c1c" } : undefined}>{l.erro ? `Erro: ${l.erro}` : "Pronto"}</td>
+                    <td style={l.erro ? { color: "var(--crm-perigo-text)" } : undefined}>{l.erro ? `Erro: ${l.erro}` : "Pronto"}</td>
                   </tr>
                 ))}
               </tbody>

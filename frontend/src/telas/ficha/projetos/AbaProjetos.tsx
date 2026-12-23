@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { EstadoVazio } from "../../../componentes/EstadoVazio";
 import { CardProjeto } from "../../projetos-crm/CardProjeto";
-import { Segmentado } from "../Historico";
+import { Segmentado } from "../../../componentes/Segmentado";
 import { DetalheProjeto } from "./DetalheProjeto";
 import { podeOperar, type ProjetoFicha, type VisaoProjetos } from "./projetosFicha";
+import { IconeMais } from "../../../componentes/Botao";
 
 // Aba Projetos da Ficha (antes construirFichaProjetos e companhia no
 // ficha-abas.js): seletor [Ativos | Histórico (N)] (troca de visualização,
@@ -50,10 +51,10 @@ export function AbaProjetos({ implantacao, projetos, visao: visaoInicial, aberto
   return (
     <div className="proj-ficha">
       <div className="proj-ficha-topo">
-        <Segmentado rotulo="Projetos ativos ou histórico" ativa={nav.visao}
-          aoTrocar={(v) => navegar({ visao: v, abertoId: null })}
-          opcoes={[["ativos", "Ativos"], ["historico", `Histórico${encerrados.length ? ` (${encerrados.length})` : ""}`]]} />
-        {podeOperar() && <button type="button" className="btn-primary" onClick={acoes.novoProjeto}>+ Novo projeto</button>}
+        <Segmentado rotulo="Projetos ativos ou histórico" comoAbas valor={nav.visao}
+          aoMudar={(v) => { if (v !== nav.visao) navegar({ visao: v, abertoId: null }); }}
+          opcoes={[{ valor: "ativos", rotulo: "Ativos" }, { valor: "historico", rotulo: `Histórico${encerrados.length ? ` (${encerrados.length})` : ""}` }]} />
+        {podeOperar() && <button type="button" className="btn-primary" onClick={acoes.novoProjeto}><IconeMais />Novo projeto</button>}
       </div>
       {visiveis.length ? (
         <div className="proj-grade">

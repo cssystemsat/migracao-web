@@ -17,6 +17,7 @@ import { BarraNumeros, QuadroMarcos } from "./KanbanMarcos";
 import { dataBr, type ClienteMarcos } from "./marcos";
 import { guardarImplantacaoClientesCache } from "../../casca/listasClientes";
 import { useRecarga } from "../../recargas";
+import { IconeMais } from "../../componentes/Botao";
 
 // Onboarding → Controle de Marcos (React desde 2026-12-21; antes
 // static/js/implantacao.js, mostrarTabelaImplantacaoClientes). Kanban dos 5
@@ -164,7 +165,7 @@ export function ControleMarcos() {
         {operar && (
           <div className="filtros-acoes">
             <button type="button" className="btn-primary" onClick={() => abrirModalNovoCliente("onboarding")}>
-              + Adicionar cliente
+              <IconeMais />Adicionar cliente
             </button>
             <button type="button" className="btn-secondary" onClick={() => abrirModalImportarClientes(recarregar)}>
               Importar planilha

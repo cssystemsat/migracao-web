@@ -82,10 +82,10 @@ describe("TelaClientesCrm", () => {
     novo.mockClear();
     render(<TelaClientesCrm filtrosIniciais={{}} />);
     await screen.findByText("Acme");
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar cliente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar cliente" }));
     expect(novo).toHaveBeenLastCalledWith("onboarding");
     fireEvent.change(select("Etapa"), { target: { value: "ongoing" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar cliente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar cliente" }));
     expect(novo).toHaveBeenLastCalledWith("ongoing");
   });
 
@@ -93,7 +93,7 @@ describe("TelaClientesCrm", () => {
     document.body.dataset.usuarioPerfil = "visualizacao";
     render(<TelaClientesCrm filtrosIniciais={{}} />);
     await screen.findByText("Acme");
-    expect(screen.queryByRole("button", { name: "+ Adicionar cliente" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Adicionar cliente" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Transferir responsável" })).toBeNull();
   });
 

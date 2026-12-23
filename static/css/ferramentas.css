@@ -1,8 +1,8 @@
 /* ferramentas.css — Ferramentas: cards, login SSX, importação, comandos, operações em massa, validador e os conversores de planilha (telas React em frontend/src/telas/ferramentas/).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
-:root[data-theme="dark"] .status-off { background: #4c1d1d; }
-:root[data-theme="dark"] .status-on { background: #14532d; }
+:root[data-theme="dark"] .status-off { background: var(--crm-perigo-bg); }
+:root[data-theme="dark"] .status-on { background: var(--crm-sucesso-bg); }
 
 /* Vive dentro de Ferramentas Auxiliares (não mais na topbar), então usa o
    tamanho padrão dos outros formulários — o encolhimento anterior era só
@@ -27,28 +27,28 @@
   background: var(--cinza-100);
 }
 
-.titulo-autenticacao { color: var(--verde-escuro); }
-.titulo-consultas { color: var(--azul); }
-.titulo-import { color: var(--vermelho); }
-#botoes-consultas button:hover:not(:disabled) { background: #dbeafe; border-color: #bfdbfe; }
-#botoes-import button:not(:disabled):hover { background: #fee2e2; border-color: #fecaca; }
+.titulo-autenticacao { color: var(--crm-sucesso-text); }
+.titulo-consultas { color: var(--crm-info-text); }
+.titulo-import { color: var(--crm-perigo-text); }
+#botoes-consultas button:hover:not(:disabled) { background: var(--cinza-100); border-color: var(--cinza-300); }
+#botoes-import button:not(:disabled):hover { background: var(--cinza-100); border-color: var(--cinza-300); }
 
 .log-linha {
-  font-family: "Consolas", "Courier New", monospace;
+  font-family: var(--fonte-mono);
   font-size: 0.82rem;
   white-space: pre-wrap;
   padding: 2px 0;
   border-bottom: 1px dashed var(--cinza-200);
-  color: var(--vermelho);
+  color: var(--crm-perigo-text);
 }
 
 .resumo-final {
   margin-top: 8px;
   padding: 8px 10px;
   border-radius: var(--radius);
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: var(--verde-escuro);
+  background: var(--crm-sucesso-bg);
+  border: 1px solid var(--crm-sucesso-border);
+  color: var(--crm-sucesso-text);
   font-weight: 600;
 }
 
@@ -60,12 +60,12 @@
    criar divisórias verticais extras entre as colunas do meio. Azul mais
    claro/fino que o --azul padrão, de propósito, pra ficar suave. */
 table.convcli-tabela tr.convcli-linha-destacada td {
-  border-top: 2px solid #93c5fd;
-  border-bottom: 2px solid #93c5fd;
+  border-top: 2px solid var(--crm-marca-border);
+  border-bottom: 2px solid var(--crm-marca-border);
   transition: border-color 0.4s ease;
 }
-table.convcli-tabela tr.convcli-linha-destacada td:first-child { border-left: 2px solid #93c5fd; }
-table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2px solid #93c5fd; }
+table.convcli-tabela tr.convcli-linha-destacada td:first-child { border-left: 2px solid var(--crm-marca-border); }
+table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2px solid var(--crm-marca-border); }
 /* Modais de login da SSX (Conversor de Clientes/Veículos) podem ser abertos
    por cima de OUTRO modal já aberto (ex.: o modal "Templates" chamando
    "Verificar cadastro na SSX") — sem login/senha visível e clicável, a
@@ -96,13 +96,12 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
   border-bottom: 1px solid var(--cinza-200);
 }
 .convvei-templates-lista li:last-child { border-bottom: none; }
-.convvei-templates-lista li.convvei-templates-faltando { background: #fef2f2; color: #991b1b; }
-:root[data-theme="dark"] .convvei-templates-lista li.convvei-templates-faltando { background: #3b1a1a; color: #fca5a5; }
+.convvei-templates-lista li.convvei-templates-faltando { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); box-shadow: inset 0 0 0 1px var(--crm-perigo-border); }
 .passo-num {
   width: 18px; height: 18px;
   border-radius: 50%;
-  background: var(--azul);
-  color: var(--branco);
+  background: var(--crm-info-solid);
+  color: var(--crm-info-ink);
   font-size: 0.75rem;
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
@@ -131,7 +130,7 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
   border-bottom: 1px solid var(--cinza-200);
 }
 .mapa-linha:last-child { border-bottom: none; }
-.mapa-linha .campo-nome { flex: 1; font-size: 0.85rem; font-family: "Consolas", monospace; }
+.mapa-linha .campo-nome { flex: 1; font-size: 0.85rem; font-family: var(--fonte-mono); }
 .mapa-linha select { flex: 1; padding: 5px; border-radius: var(--radius); border: 1px solid var(--cinza-300); }
 
 .progresso-container { margin-top: 13px; }
@@ -145,7 +144,7 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
 .progresso-bar {
   height: 100%;
   width: 0%;
-  background: var(--verde);
+  background: var(--crm-sucesso-solid);
   transition: width 0.2s ease;
 }
 .progresso-info {
@@ -158,7 +157,7 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
 
 .senha-mascarada {
   cursor: pointer;
-  font-family: "Consolas", monospace;
+  font-family: var(--fonte-mono);
   color: var(--cinza-500);
   user-select: none;
 }
@@ -187,8 +186,8 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #fef3c7;
-  color: var(--amarelo-escuro);
+  background: var(--crm-atencao-bg);
+  color: var(--crm-atencao-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -196,7 +195,6 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
   font-weight: 700;
   font-style: normal;
 }
-:root[data-theme="dark"] .modal-aviso-erro-icone { background: #78350f; }
 .modal-aviso-erro-titulo { margin: 0 0 5px; font-size: 1.05rem; }
 .modal-aviso-erro-texto { margin: 0; color: var(--cinza-700); line-height: 1.5; font-size: 0.92rem; }
 .modal-aviso-erro-acoes { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
@@ -266,7 +264,7 @@ table.convcli-tabela tr.convcli-linha-destacada td:last-child { border-right: 2p
   border: 1px solid var(--cinza-200);
   border-radius: var(--radius);
   padding: 4px 6px;
-  font-family: "Consolas", monospace;
+  font-family: var(--fonte-mono);
   font-size: 0.76rem;
   margin-bottom: 4px;
   word-break: break-all;
@@ -463,30 +461,27 @@ table.convcli-tabela { font-size: 0.82rem; }
 table.convcli-tabela th, table.convcli-tabela td { padding: 4px 6px; vertical-align: top; white-space: normal; }
 table.convcli-tabela input { width: 100%; padding: 3px 5px; font-size: 0.8rem; border: 1px solid transparent; border-radius: 4px; }
 table.convcli-tabela input:hover, table.convcli-tabela input:focus { border-color: var(--cinza-300); background: var(--painel); }
-table.convcli-tabela tr.conversor-edicao-linha-erro td { background: #fef2f2; }
-:root[data-theme="dark"] table.convcli-tabela tr.conversor-edicao-linha-erro td { background: #3b1a1a; }
+table.convcli-tabela tr.conversor-edicao-linha-erro td { background: var(--crm-perigo-bg); }
 
 /* Duplicata na SSX: destaque no PRÓPRIO campo (texto vermelho + borda), não
    só no ícone da linha — passar o mouse mostra qual cliente já existe com
    esse valor (ver title setado em montarLinhaConvcli). */
 table.convcli-tabela input.convcli-campo-duplicado {
-  color: var(--vermelho);
+  color: var(--crm-perigo-text);
   font-weight: 600;
-  border-color: var(--vermelho);
-  background: #fef2f2;
+  border-color: var(--crm-perigo-solid);
+  background: var(--crm-perigo-bg);
 }
-:root[data-theme="dark"] table.convcli-tabela input.convcli-campo-duplicado { background: #3b1a1a; }
 
 /* Duplicata só dentro da PRÓPRIA planilha (não confirmada na SSX) — mesmo
    destaque por campo, mas amarelo: é um aviso mais leve que o vermelho
    acima (pode ser coincidência, não bloqueia nada). */
 table.convcli-tabela input.convcli-campo-duplicado-planilha {
-  color: var(--amarelo);
+  color: var(--crm-atencao-text);
   font-weight: 600;
-  border-color: var(--amarelo);
-  background: #fffbeb;
+  border-color: var(--crm-atencao-solid);
+  background: var(--crm-atencao-bg);
 }
-:root[data-theme="dark"] table.convcli-tabela input.convcli-campo-duplicado-planilha { background: #3f2f0a; }
 
 /* Rodapé fixo da área de trabalho — não rola, não encolhe (flex-shrink:0):
    "Por página" fica logo abaixo da tabela, "Baixar arquivo" por último.
@@ -581,8 +576,7 @@ table.convcli-tabela td.convcli-td-acoes { text-align: center; }
   line-height: 1.4;
   background: transparent;
 }
-.convcli-btn-excluir-linha:hover { background: #fee2e2; }
-:root[data-theme="dark"] .convcli-btn-excluir-linha:hover { background: #4a1f1f; }
+.convcli-btn-excluir-linha:hover { background: var(--crm-perigo-bg); }
 #convcli-downloads {
   background: var(--painel);
   padding: 6px 8px;
@@ -591,8 +585,7 @@ table.convcli-tabela td.convcli-td-acoes { text-align: center; }
 #convcli-downloads button { padding: 5px 11px; font-size: 0.85rem; }
 .conversor-edicao-por-pagina { display: flex; align-items: center; gap: 5px; font-size: 0.82rem; font-weight: 600; }
 .conversor-edicao-por-pagina select { width: auto; padding: 3px 5px; }
-table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #fef2f2; }
-:root[data-theme="dark"] table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #3b1a1a; }
+table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: var(--crm-perigo-bg); }
 .conversor-cor-mini-grupo { display: flex; flex-wrap: wrap; gap: 2px; max-width: 120px; }
 .conversor-cor-mini {
   width: 14px; height: 14px; padding: 0; border-radius: 50%;
@@ -600,14 +593,14 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
   color: rgba(0, 0, 0, 0.4); flex-shrink: 0;
 }
 .conversor-cor-mini:hover:not(:disabled) { border-color: var(--cinza-500); }
-.conversor-cor-mini.selecionada { border-color: var(--azul); box-shadow: 0 0 0 1px var(--branco) inset, 0 0 0 2px var(--azul); }
-.conversor-cor-mini-nenhuma.selecionada { background: #dbeafe; }
+.conversor-cor-mini.selecionada { border-color: var(--crm-marca-solid); box-shadow: 0 0 0 1px var(--branco) inset, 0 0 0 2px var(--crm-marca-solid); }
+.conversor-cor-mini-nenhuma.selecionada { background: var(--crm-marca-bg); }
 .conversor-edicao-paginacao { display: flex; align-items: center; gap: 10px; margin: 8px 0 0; font-size: 0.85rem; }
 .conversor-edicao-paginacao:empty { display: none; }
 .conversor-edicao-paginacao button { width: auto; }
-.conversor-edicao-feedback-sucesso { background: #ecfdf3; color: var(--verde-escuro); border-color: #bbf7d0; }
-.conversor-edicao-feedback-erro { background: #fef2f2; color: var(--vermelho); border-color: #fecaca; }
-.conversor-edicao-feedback-info { background: #eff6ff; color: var(--azul); border-color: #bfdbfe; }
+.conversor-edicao-feedback-sucesso { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); border-color: var(--crm-sucesso-border); }
+.conversor-edicao-feedback-erro { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); border-color: var(--crm-perigo-border); }
+.conversor-edicao-feedback-info { background: var(--crm-info-bg); color: var(--crm-info-text); border-color: var(--crm-info-border); }
 .conversor-resultado h4 { margin: 11px 0 6px; font-size: 0.85rem; color: var(--cinza-700); }
 .conversor-downloads { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .conversor-downloads button { width: auto; }
@@ -634,10 +627,10 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
 .conversor-resultado table:is(.tabela-saida, .tabela) td.conversor-mensagens { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 208px; }
 .conversor-resultado table:is(.tabela-saida, .tabela) td.conversor-codigo { white-space: normal; overflow-wrap: anywhere; min-width: 120px; max-width: 192px; }
 .conversor-cor-swatch.selecionada {
-  border-color: var(--azul);
-  box-shadow: 0 0 0 2px var(--branco) inset, 0 0 0 3px var(--azul);
+  border-color: var(--crm-marca-solid);
+  box-shadow: 0 0 0 2px var(--branco) inset, 0 0 0 3px var(--crm-marca-solid);
 }
-.conversor-cor-swatch-nenhuma.selecionada { border-color: var(--azul); box-shadow: none; background: #dbeafe; }
+.conversor-cor-swatch-nenhuma.selecionada { border-color: var(--crm-marca-solid); box-shadow: none; background: var(--crm-marca-bg); }
 
 /* Títulos que agora estão na topbar — escondidos dentro das telas (o
    subtítulo, quando tem, continua). Minha conta e Ficha mantêm o próprio
@@ -656,7 +649,7 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
 /* :not(:disabled) pra ganhar do button:hover geral (fundo azul escurecia o card todo). */
 .area-card:hover:not(:disabled) {
   background: var(--painel);
-  border-color: var(--accent-card, var(--azul));
+  border-color: var(--accent-card, var(--crm-marca-solid));
   transform: translateY(-2px);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.1), 0 2px 6px rgba(0, 0, 0, 0.06);
 }
@@ -678,8 +671,8 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
   width: 30px;
   height: 30px;
   border-radius: 10px;
-  color: var(--accent-card, var(--azul));
-  background: color-mix(in srgb, var(--accent-card, var(--azul)) 14%, transparent);
+  color: var(--accent-card, var(--crm-info-text));
+  background: color-mix(in srgb, var(--accent-card, var(--crm-info-solid)) 14%, transparent);
 }
 .area-card-icone svg { width: 16px; height: 16px; }
 .area-card-seta {
@@ -691,18 +684,18 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
   transform: translate(-4px, 4px);
   transition: opacity 0.15s ease, transform 0.15s ease, color 0.15s ease;
 }
-.area-card:hover .area-card-seta { opacity: 1; transform: translate(0, 0); color: var(--accent-card, var(--azul)); }
+.area-card:hover .area-card-seta { opacity: 1; transform: translate(0, 0); color: var(--accent-card, var(--crm-marca-text)); }
 .area-card:disabled { cursor: not-allowed; opacity: 0.6; }
 
 /* Cards da "Central de Importação SSX" (sub-tela aberta pelo card
    "Central de Importação SSX" de Ferramentas Auxiliares) — cada tipo de
    planilha tem sua própria cor, igual ao padrão dos cards de Ferramentas. */
-.card-central-clientes { --accent-card: var(--azul); }
-.card-central-veiculos { --accent-card: var(--laranja); }
-.card-central-rastreadores { --accent-card: var(--turquesa); }
-.card-central-simcards { --accent-card: var(--violeta); }
-.card-central-uo { --accent-card: var(--verde); }
-.card-central-colaboradores { --accent-card: var(--amarelo); }
+.card-central-clientes { --accent-card: var(--crm-info-text); }
+.card-central-veiculos { --accent-card: var(--crm-atencao-text); }
+.card-central-rastreadores { --accent-card: var(--crm-marca-text); }
+.card-central-simcards { --accent-card: var(--crm-info-text); }
+.card-central-uo { --accent-card: var(--crm-sucesso-text); }
+.card-central-colaboradores { --accent-card: var(--crm-atencao-text); }
 .card-central-clientes .area-card-titulo,
 .card-central-veiculos .area-card-titulo,
 .card-central-rastreadores .area-card-titulo,
@@ -726,19 +719,19 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  background: #f0fdf4;
-  color: var(--verde-escuro);
-  border: 1px solid #bbf7d0;
+  background: var(--crm-sucesso-bg);
+  color: var(--crm-sucesso-text);
+  border: 1px solid var(--crm-sucesso-border);
 }
-.card-central-areas-planilha { --accent-card: var(--verde-escuro); }
-.card-central-areas-kml { --accent-card: var(--vermelho); }
+.card-central-areas-planilha { --accent-card: var(--crm-sucesso-text); }
+.card-central-areas-kml { --accent-card: var(--crm-marca-text); }
 .card-central-areas-planilha .area-card-titulo,
 .card-central-areas-kml .area-card-titulo { color: var(--accent-card); }
 .card-central-areas-planilha,
 .card-central-areas-kml { padding-right: 26px; }
-.card-central-viagens { --accent-card: var(--azul-escuro); }
-.card-central-abastecimento { --accent-card: var(--amarelo-escuro); }
-.card-central-atalhos { --accent-card: var(--turquesa); }
+.card-central-viagens { --accent-card: var(--crm-info-text); }
+.card-central-abastecimento { --accent-card: var(--crm-atencao-text); }
+.card-central-atalhos { --accent-card: var(--crm-marca-text); }
 .card-central-viagens .area-card-titulo,
 .card-central-abastecimento .area-card-titulo,
 .card-central-atalhos .area-card-titulo { color: var(--accent-card); }
@@ -757,12 +750,12 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
 .card-ferr-quebrastring,
 .card-ferr-validador,
 .card-ferr-sync-planilha { padding-right: 26px; }
-.card-ferr-importacao { --accent-card: var(--vermelho); }
-.card-ferr-comandos { --accent-card: var(--turquesa); }
-.card-ferr-conversor { --accent-card: var(--laranja); }
-.card-ferr-quebrastring { --accent-card: var(--verde-escuro); }
-.card-ferr-validador { --accent-card: var(--amarelo-escuro); }
-.card-ferr-sync-planilha { --accent-card: var(--violeta); }
+.card-ferr-importacao { --accent-card: var(--crm-marca-text); }
+.card-ferr-comandos { --accent-card: var(--crm-marca-text); }
+.card-ferr-conversor { --accent-card: var(--crm-atencao-text); }
+.card-ferr-quebrastring { --accent-card: var(--crm-sucesso-text); }
+.card-ferr-validador { --accent-card: var(--crm-atencao-text); }
+.card-ferr-sync-planilha { --accent-card: var(--crm-info-text); }
 .card-config-usuarios .area-card-titulo,
 .card-config-templates .area-card-titulo,
 .card-config-integracoes .area-card-titulo { color: var(--accent-card); }
@@ -816,9 +809,9 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
   transition: background 0.15s ease, color 0.15s ease;
 }
 .atalhos-operacao-card:first-child { border-left: none; }
-.atalhos-operacao-card:hover:not(:disabled) { background: var(--cinza-100); color: var(--azul); }
+.atalhos-operacao-card:hover:not(:disabled) { background: var(--cinza-100); color: var(--crm-marca-text); }
 .atalhos-operacao-card:disabled { cursor: not-allowed; opacity: 0.55; }
-.atalhos-operacao-card-ativo { background: var(--cinza-100); color: var(--azul); }
+.atalhos-operacao-card-ativo { background: var(--cinza-100); color: var(--crm-info-text); }
 .atalhos-operacao-icone { width: 21px; height: 21px; }
 .atalhos-operacao-label { font-size: 0.85rem; font-weight: 600; }
 
@@ -884,7 +877,7 @@ table.conversor-edicao-tabela tr.conversor-edicao-linha-erro td { background: #f
 /* Fim de job com "erro" ou "interrompido" (servidor reiniciou no meio) — ver
    useJobMassa em frontend/src/telas/ferramentas/importacao/Progresso.tsx. */
 .resumo-final-erro {
-  background: #fef2f2;
-  border-color: #fecaca;
-  color: var(--vermelho);
+  background: var(--crm-perigo-bg);
+  border-color: var(--crm-perigo-border);
+  color: var(--crm-perigo-text);
 }

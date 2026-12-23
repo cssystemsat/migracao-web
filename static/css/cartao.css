@@ -2,15 +2,14 @@
    Base visual = .ficha-painel; espaçamentos só pela escala --esp-*. */
 
 .cartao {
-  background: var(--painel);
+  background: var(--card);
   border: 1px solid var(--cinza-200);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   padding: var(--esp-4);
   min-width: 0;
 }
-.cartao-alerta { background: #fef2f2; border-color: #fecaca; }
-:root[data-theme="dark"] .cartao-alerta { background: rgba(185, 28, 28, 0.12); border-color: rgba(185, 28, 28, 0.45); }
+.cartao-alerta { background: var(--crm-perigo-bg); border-color: var(--crm-perigo-border); }
 
 /* Topo: título + contador à esquerda; direita e ações empurradas pro fim. */
 .cartao-topo {
@@ -74,9 +73,9 @@
 }
 .cartao-metrica-grande .cartao-metrica-valor { font-size: 2.25rem; line-height: 1; font-weight: 700; }
 .cartao-metrica-rotulo { font-size: 0.75rem; color: var(--cinza-500); }
-.cartao-metrica-bom .cartao-metrica-valor { color: var(--verde-escuro); }
-.cartao-metrica-atencao .cartao-metrica-valor { color: var(--amarelo); }
-.cartao-metrica-ruim .cartao-metrica-valor { color: var(--vermelho); }
+.cartao-metrica-bom .cartao-metrica-valor { color: var(--crm-sucesso-text); }
+.cartao-metrica-atencao .cartao-metrica-valor { color: var(--crm-atencao-text); }
+.cartao-metrica-ruim .cartao-metrica-valor { color: var(--crm-perigo-text); }
 
 /* Itens de lista. */
 .cartao-item {
@@ -87,7 +86,7 @@
 }
 .cartao-item:first-child { border-top: 0; padding-top: 0; }
 .cartao-item-clicavel { cursor: pointer; }
-.cartao-item-clicavel:hover .cartao-item-titulo { color: var(--azul); }
+.cartao-item-clicavel:hover .cartao-item-titulo { color: var(--crm-info-text); }
 .cartao-item-textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cartao-item-titulo { font-weight: 500; color: var(--cinza-900); overflow-wrap: anywhere; }
 .cartao-item-sub { font-size: 0.8rem; color: var(--cinza-500); }
@@ -96,7 +95,7 @@
 /* Link de rodapé/atalho. */
 .cartao-link {
   width: auto; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
-  font: inherit; font-size: 0.85rem; font-weight: 500; color: var(--azul);
+  font: inherit; font-size: 0.85rem; font-weight: 500; color: var(--crm-info-text);
 }
 .cartao-link:hover { text-decoration: underline; }
 

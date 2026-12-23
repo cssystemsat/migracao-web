@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Card, EstadoCard, ItemLista, LinkCard, Metrica, Metricas, SecaoCard } from "../../componentes/Card";
+import { Segmentado } from "../../componentes/Segmentado";
 import { dataCurta, formatarNumero } from "../evolucao-ficha/dados";
 import type { PeriodoUrs } from "../evolucao-ficha/dados";
 import {
@@ -153,12 +154,8 @@ export function CardUrs({ estado, crescimento, periodo, aoTrocarPeriodo }: {
       ) : null}
       {com ? (
         <SecaoCard titulo="Crescimento da base x real" direita={
-          <span className="vg-periodos" role="group" aria-label="Período">
-            {PERIODOS_URS.map((p) => (
-              <button key={p} type="button" className={p === periodo ? "ativo" : undefined} aria-pressed={p === periodo}
-                onClick={() => { if (p !== periodo) aoTrocarPeriodo(p); }}>{rotuloPeriodo(p)}</button>
-            ))}
-          </span>
+          <Segmentado pequeno rotulo="Período" valor={periodo} aoMudar={(p) => { if (p !== periodo) aoTrocarPeriodo(p); }}
+            opcoes={PERIODOS_URS.map((p) => ({ valor: p, rotulo: rotuloPeriodo(p) }))} />
         }>
           <Crescimento c={crescimento} />
         </SecaoCard>

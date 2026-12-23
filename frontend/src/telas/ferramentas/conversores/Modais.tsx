@@ -56,7 +56,7 @@ export function ModalLoginSsx({ texto, aoFechar, aoEntrar }: {
         </select>
         <input type="text" placeholder="Login" aria-label="Login" autoComplete="username" required value={login} onChange={(e) => setLogin(e.target.value)} />
         <input type="password" placeholder="Senha" aria-label="Senha" autoComplete="current-password" required value={senha} onChange={(e) => setSenha(e.target.value)} />
-        {erro && <p className="placeholder" style={{ color: "#b91c1c" }} role="alert">Erro: {erro}</p>}
+        {erro && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }} role="alert">Erro: {erro}</p>}
         <button type="submit" className="btn-primary btn-block" disabled={entrando}>{entrando ? "Entrando..." : "Entrar"}</button>
       </form>
     </Modal>

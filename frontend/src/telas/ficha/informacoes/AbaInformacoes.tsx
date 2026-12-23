@@ -9,6 +9,7 @@ import {
   type Opcao,
 } from "./Campos";
 import { CardCredencial, CardDocumentos, Completude, ContatosRapidos, type ContatoRapido, type Documentos } from "./Lateral";
+import { IconeMais } from "../../../componentes/Botao";
 
 // Aba Informações da Ficha: ficha cadastral no formato CRM/ERP, em leitura
 // por padrão; "Editar" põe a página toda em modo edição (decisão da
@@ -187,7 +188,7 @@ export function AbaInformacoes(p: PropsInformacoes) {
             </Secao>
           ) : editando ? (
             <button type="button" className="btn-secondary ficha-cad-corresp-adicionar" onClick={() => abrirCorrespondencia(true)}>
-              + Adicionar endereço de correspondência
+              <IconeMais />Adicionar endereço de correspondência
             </button>
           ) : null}
 

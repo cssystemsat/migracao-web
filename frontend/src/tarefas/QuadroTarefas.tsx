@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type DragEvent } from "react";
-import { Botao } from "../componentes/Botao";
+import { Botao, IconeMais } from "../componentes/Botao";
 import { Combobox, type OpcaoCombobox } from "../componentes/Combobox";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../componentes/Filtros";
 import { abrirDetalhesTarefa, abrirModalTarefa, motivoBloqueioMover, moverTarefa } from "./acoes";
@@ -15,10 +15,10 @@ import { useTarefas } from "./useTarefas";
 // outros veem o motivo no hover. Visual do kanban das Flags (flags-*).
 
 const COLUNAS: { valor: EstadoTarefa; rotulo: string; cor: string }[] = [
-  { valor: "pendente", rotulo: "Pendentes", cor: "#3b82f6" },
-  { valor: "andamento", rotulo: "Em andamento", cor: "#f59e0b" },
-  { valor: "concluida", rotulo: "Concluídas", cor: "#16a34a" },
-  { valor: "cancelada", rotulo: "Canceladas", cor: "#94a3b8" },
+  { valor: "pendente", rotulo: "Pendentes", cor: "var(--crm-info-solid)" },
+  { valor: "andamento", rotulo: "Em andamento", cor: "var(--crm-marca-solid)" },
+  { valor: "concluida", rotulo: "Concluídas", cor: "var(--crm-sucesso-solid)" },
+  { valor: "cancelada", rotulo: "Canceladas", cor: "var(--crm-text-muted)" },
 ];
 
 const porPrazo = (a: Tarefa, b: Tarefa) => (a.data_limite || "").localeCompare(b.data_limite || "");
@@ -72,7 +72,7 @@ export function QuadroTarefas({ recarga = 0 }: { recarga?: number }) {
               {estado.tipo === "ok" ? `${visiveis.length} de ${tarefas.length} tarefas` : "–"}
             </span>
             <Botao papel="secondary" onClick={recarregar}>Atualizar</Botao>
-            <Botao papel="primary" onClick={() => abrirModalTarefa()}>+ Nova tarefa</Botao>
+            <Botao papel="primary" onClick={() => abrirModalTarefa()}><IconeMais />Nova tarefa</Botao>
           </div>
         </BarraFiltros>
         <div className="flags-legenda">

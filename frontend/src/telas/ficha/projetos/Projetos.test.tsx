@@ -72,12 +72,12 @@ describe("aba Projetos da Ficha", () => {
     const { unmount } = render(<AbaProjetos {...p} />);
     expect(screen.getByText("Nenhum projeto ativo")).toBeTruthy();
     expect(screen.getByText("Os projetos encerrados (1) estão em Histórico.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "+ Novo projeto" }));
+    fireEvent.click(screen.getByRole("button", { name: "Novo projeto" }));
     expect(p.acoes.novoProjeto).toHaveBeenCalled();
     unmount();
     document.body.dataset.usuarioPerfil = "visualizacao";
     render(<AbaProjetos {...p} />);
-    expect(screen.queryByRole("button", { name: "+ Novo projeto" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Novo projeto" })).toBeNull();
   });
 
   it("detalhe: KPIs, voltar e histórico do projeto", async () => {
@@ -134,7 +134,7 @@ describe("aba Projetos da Ficha", () => {
     await waitFor(() => expect(escritas()).toHaveLength(2));
 
     fireEvent.change(screen.getByLabelText("Nome da nova etapa"), { target: { value: "Entregar" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar etapa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar etapa" }));
     await waitFor(() => expect(escritas()).toHaveLength(3));
     expect(escritas()[2]).toMatchObject({ metodo: "POST", corpo: { nome: "Entregar", data: "" } });
     expect(p.acoes.recarregar).toHaveBeenCalledTimes(3);
@@ -162,7 +162,7 @@ describe("aba Projetos da Ficha", () => {
     render(<AbaProjetos {...p} />);
     expect((screen.getByLabelText("Estado atual") as HTMLSelectElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: "Salvar dados" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "+ Adicionar etapa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Adicionar etapa" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Excluir" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Reabrir" }));
     await waitFor(() => expect(p.acoes.recarregar).toHaveBeenCalled());

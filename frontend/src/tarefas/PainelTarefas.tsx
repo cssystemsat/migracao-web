@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Botao } from "../componentes/Botao";
+import { Botao, IconeMais } from "../componentes/Botao";
 import { Card, LinkCard, SecaoCard } from "../componentes/Card";
 import { abrirCentralTarefas, abrirDetalhesTarefa, abrirModalTarefa, alternarConclusao } from "./acoes";
 import { TODOS_STATUS } from "./CentralTarefas";
@@ -80,7 +80,7 @@ export function PainelTarefas({ recarga = 0, ...opcoes }: OpcoesPainelTarefas & 
 
   return (
     <Card titulo="Tarefas" contador={estado.tipo === "ok" ? total : null} className={`tarefas-painel tarefas-painel-${opcoes.modo}`}
-      acoes={<Botao papel="primary" tamanho="sm" onClick={novaTarefa}>+ Nova tarefa</Botao>}
+      acoes={<Botao papel="primary" tamanho="sm" onClick={novaTarefa}><IconeMais />Nova tarefa</Botao>}
       rodape={rodape ?? undefined}>
       {opcoes.modo === "ficha"
         ? lista(secoes[0], todas.length ? "Nenhuma tarefa pendente." : "Nenhuma tarefa.")

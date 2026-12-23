@@ -41,19 +41,19 @@
 .filtro .combobox-pesquisavel input {
   width: auto;
   min-width: 150px;
-  height: 32px;
+  height: var(--btn-h);
   margin: 0;
   padding: 0 10px;
-  border: 1px solid var(--cinza-200);
-  border-radius: 6px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--btn-radius);
   background-color: var(--painel);
   color: var(--cinza-900);
   font-family: inherit;
   font-size: 13px;
   box-shadow: none;
-  transition: border-color .15s, background-color .15s;
+  transition: border-color var(--transicao), background-color var(--transicao), box-shadow var(--transicao);
 }
-.filtro > select:hover, .filtro > input:hover { border-color: var(--cinza-300); }
+.filtro > select:hover, .filtro > input:hover { border-color: var(--placeholder); }
 .filtro > select:focus, .filtro > input:focus, .filtro .combobox-pesquisavel input:focus {
   outline: none;
   border-color: var(--brand);
@@ -71,20 +71,20 @@
 /* Filtro ativo */
 .filtro.ativo > select, .filtro.ativo > input {
   border-color: var(--brand);
-  background-color: rgba(0, 150, 136, 0.06);
-  color: var(--brand-hover);
+  background-color: var(--brand-tint);
+  color: var(--brand-tint-texto);
   font-weight: 500;
 }
-.filtro.ativo .filtro-rotulo { color: var(--brand-hover); }
+.filtro.ativo .filtro-rotulo { color: var(--brand-tint-texto); }
 
 /* Chips (opções rápidas) */
-.filtro-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 32px; }
+.filtro-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: var(--btn-h); }
 .filtro-chip {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: auto;
-  height: 28px;
+  height: var(--btn-h-sm);
   margin: 0;
   padding: 0 10px;
   border: 1px solid var(--cinza-200);
@@ -96,10 +96,10 @@
   font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color .15s, border-color .15s, color .15s;
+  transition: background-color var(--transicao), border-color var(--transicao), color var(--transicao);
 }
 .filtro-chip:hover:not(.ativo) { background: var(--cinza-100); color: var(--cinza-900); }
-.filtro-chip.ativo { background: var(--brand); border-color: var(--brand); color: #fff; }
+.filtro-chip.ativo { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
 
 /* Gráficos com seleção (frontend/src/componentes/Graficos.tsx): barra ou
    ponto vira botão. Foco visível em volta da forma (o <g> do SVG não tem
@@ -133,8 +133,8 @@
 }
 
 /* Variação de KPI (Variacao.tsx): cor + seta + sinal (a cor não é o único sinal). */
-.variacao-piora { color: var(--vermelho); }
-.variacao-melhora { color: var(--verde-escuro); }
+.variacao-piora { color: var(--crm-perigo-text); }
+.variacao-melhora { color: var(--crm-sucesso-text); }
 .variacao-neutro, .variacao-igual { color: var(--cinza-700); }
 
 /* Filtros ativos: "Filtros: [Rótulo: valor ×] … Limpar filtros"
@@ -146,14 +146,14 @@
 .filtros-ativos-rotulo { font-weight: 600; color: var(--cinza-500); }
 .filtro-ativo-chip {
   display: inline-flex; align-items: center; gap: var(--esp-1);
-  height: 26px; padding: 0 var(--esp-1) 0 var(--esp-3);
-  border: 1px solid var(--cinza-200); border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700);
+  height: var(--btn-h-sm); padding: 0 var(--esp-1) 0 var(--esp-3);
+  border: 1px solid var(--cinza-200); border-radius: 999px; background: var(--rebaixado); color: var(--cinza-700);
 }
 .filtro-ativo-chip strong { font-weight: 600; color: var(--cinza-900); }
 .filtro-ativo-remover {
   display: inline-flex; align-items: center; justify-content: center;
   width: 20px; height: 20px; margin: 0; padding: 0;
-  border: 0; border-radius: 50%; background: transparent; color: var(--cinza-500);
+  border: 0; border-radius: 50%; background: transparent; color: var(--cinza-700);
   font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
 }
 .filtro-ativo-remover:hover { background: var(--cinza-200); color: var(--cinza-900); }
@@ -169,10 +169,10 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
+  height: var(--btn-h);
   padding: 0 10px;
-  border: 1px solid var(--cinza-200);
-  border-radius: 6px;
+  border: 1px solid var(--cinza-300);
+  border-radius: var(--btn-radius);
   background: var(--painel);
   color: var(--cinza-700);
   font-size: 13px;
@@ -180,26 +180,26 @@
   cursor: pointer;
 }
 .filtro-check input { margin: 0; accent-color: var(--brand); }
-.filtro-check.ativo { border-color: var(--brand); color: var(--brand-hover); background: rgba(0, 150, 136, 0.06); }
+.filtro-check.ativo { border-color: var(--brand); color: var(--brand-tint-texto); background: var(--brand-tint); }
 
 /* Contador e ações à direita */
 .filtros-acoes { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .filtros-limpar { color: var(--brand-hover); }
-.filtros-limpar:hover:not(:disabled) { background: rgba(0, 150, 136, 0.08); color: var(--brand-hover); }
+.filtros-limpar:hover:not(:disabled) { background: var(--brand-tint); color: var(--brand-tint-texto); }
 @media (max-width: 700px) {
   .filtro, .filtro-busca > input, .filtro-busca-larga > input { width: 100%; }
   .filtro > select, .filtro > input { width: 100%; }
   .filtros-acoes { margin-left: 0; }
 }
-/* Alinhamento: todo controle dentro de .filtro tem exatamente 32px, assim
+/* Alinhamento: todo controle dentro de .filtro tem exatamente --btn-h, assim
    rótulos e campos ficam na mesma linha (o segmentado Kanban/Lista era mais
    baixo e empurrava o rótulo pra baixo). */
 .filtros { align-items: flex-end; }
 .filtro > select, .filtro > input, .filtro > .segmentado, .filtro > .filtro-chips,
-.filtro .combobox-pesquisavel input { height: 32px; min-height: 32px; box-sizing: border-box; }
-.filtro > .segmentado { align-items: stretch; padding: 3px; border-radius: 6px; }
-.filtro > .segmentado button { display: inline-flex; align-items: center; height: auto; padding: 0 12px; font-size: 13px; border-radius: 4px; }
-.filtros-acoes { align-self: flex-end; min-height: 32px; }
+.filtro .combobox-pesquisavel input { height: var(--btn-h); min-height: var(--btn-h); box-sizing: border-box; }
+.filtro > .segmentado { align-items: stretch; padding: 2px; border-radius: var(--btn-radius); }
+.filtro > .segmentado button { display: inline-flex; align-items: center; height: auto; padding: 0 12px; font-size: 13px; border-radius: 6px; }
+.filtros-acoes { align-self: flex-end; min-height: var(--btn-h); }
 
 /* --- Espaçamento padrão das barras de filtro (2026-12-02) --- */
 .filtros { gap: var(--esp-3); margin: 0 0 var(--esp-4); }

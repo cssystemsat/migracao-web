@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api";
-import { Botao } from "../../componentes/Botao";
+import { Botao, IconeMais } from "../../componentes/Botao";
 import { Segmentado } from "../../componentes/Segmentado";
 import { abrirModalTarefa, concluirRapido } from "../../tarefas/acoes";
 import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
@@ -127,7 +127,7 @@ export function TelaMeuPainel({ agora = new Date() }: { agora?: Date }) {
           <h2 className="meu-painel-saudacao">{saudacao(agora)}{nome ? `, ${nome}` : ""}</h2>
           <p className="meu-painel-data">{dataPorExtenso(agora)}</p>
         </div>
-        <Botao papel="primary" onClick={() => abrirModalTarefa()}>+ Nova tarefa</Botao>
+        <Botao papel="primary" onClick={() => abrirModalTarefa()}><IconeMais />Nova tarefa</Botao>
       </header>
 
       {estado.tipo === "carregando" && <p className="placeholder">Carregando…</p>}

@@ -5,6 +5,7 @@ import {
   nomeCompletoMarco, progressoMarco, removerExtra, resumoMarco, salvarMarcos, textoConclusaoMarco, textoPrazoMarco, useMarcos,
   type ClienteMarcosFicha, type ItemChecklist, type Rascunho,
 } from "./marcosFicha";
+import { IconeMais } from "../../../componentes/Botao";
 
 // Aba Onboarding da Ficha: lista dos 5 marcos à esquerda e o checklist do
 // marco escolhido à direita. Mesmas classes do template antigo
@@ -145,7 +146,7 @@ function AdicionarExtra({ marco }: { marco: string }) {
     return (
       <div className="marco-adicionar">
         <button type="button" className="btn-add-inline btn-sm" onClick={() => { setTexto(""); setAberto(true); }}>
-          + Adicionar item só para este cliente
+          <IconeMais />Adicionar item só para este cliente
         </button>
       </div>
     );

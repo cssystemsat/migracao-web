@@ -107,7 +107,7 @@ describe("ControleMarcos", () => {
     fireEvent.change(select, { target: { value: "Caio" } });
     expect(screen.queryByText("Beta")).toBeNull();
     fireEvent.change(select, { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar cliente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar cliente" }));
     expect(novo).toHaveBeenCalledWith("onboarding");
   });
 
@@ -115,7 +115,7 @@ describe("ControleMarcos", () => {
     document.body.dataset.usuarioPerfil = "visualizacao";
     render(<ControleMarcos />);
     await screen.findByText("Acme");
-    expect(screen.queryByRole("button", { name: "+ Adicionar cliente" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Adicionar cliente" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Importar planilha" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Lista" }));
     expect(screen.queryByRole("button", { name: /Editar/ })).toBeNull();

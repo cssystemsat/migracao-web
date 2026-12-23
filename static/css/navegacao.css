@@ -23,7 +23,7 @@
   gap: 6px;
   min-width: 0;
 }
-:root[data-theme="dark"] .topbar { background: rgba(22, 28, 43, 0.9); }
+:root[data-theme="dark"] .topbar { background: rgba(19, 31, 51, 0.9); }
 
 /* Topbar mais enxuta — o espaço ao lado da sidebar em altura total é menor
    do que a largura cheia de antes, então os elementos do topo (login,
@@ -44,7 +44,7 @@
 /* Com foto, a troca de fundo do hover nem aparece — o anel é o que sinaliza. */
 .topbar .btn-engrenagem-usuario:hover,
 .topbar .btn-engrenagem-usuario:focus-visible {
-  box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px var(--azul);
+  box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px var(--crm-marca-solid);
   transform: scale(1.06);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -58,7 +58,7 @@
 .app-usuario-menu { position: relative; }
 
 /* Botões de ícone soltos da topbar (tema). */
-.topbar-icone-btn { width: 28px; height: 28px; padding: 0; background: none; border: none; border-radius: 4px; color: #475569; display: flex; align-items: center; justify-content: center; position: relative; }
+.topbar-icone-btn { width: 28px; height: 28px; padding: 0; background: none; border: none; border-radius: 4px; color: var(--cinza-700); display: flex; align-items: center; justify-content: center; position: relative; }
 .topbar-icone-btn:hover:not(:disabled) { background: var(--cinza-100); color: var(--cinza-900); }
 .topbar-icone-btn .material-symbols-outlined { font-size: 20px; }
 .topbar-icone-btn:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -97,7 +97,7 @@
   box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px var(--azul);
 }
 .topbar-usuario-texto { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; }
-.topbar-usuario-texto .topbar-usuario-nome { font-size: 12px; line-height: 15px; font-weight: 500; color: #0f172a; }
+.topbar-usuario-texto .topbar-usuario-nome { font-size: 12px; line-height: 15px; font-weight: 500; color: var(--cinza-900); }
 @media (max-width: 700px) {
   .topbar-usuario-texto { display: none; }
 }
@@ -111,8 +111,8 @@
   font-size: 0.85rem;
 }
 .app-usuario-badge {
-  background: var(--azul);
-  color: var(--branco);
+  background: var(--crm-info-solid);
+  color: var(--crm-info-ink);
   font-size: 0.7rem;
   font-weight: 600;
   padding: 2px 6px;
@@ -132,7 +132,7 @@
   text-decoration: none;
   cursor: pointer;
 }
-.app-menu-item:hover { background: var(--cinza-100); }
+.app-menu-item:hover { background: var(--menu-hover); }
 
 .app-menu-tema { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: default; }
 
@@ -146,14 +146,14 @@
 .topbar-marca-icone .material-symbols-outlined { font-size: 18px; }
 .topbar-marca-nome { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--cinza-900); white-space: nowrap; }
 
-.topbar-divisor { width: 1px; height: 20px; background: #e2e8f0; flex-shrink: 0; }
+.topbar-divisor { width: 1px; height: 20px; background: var(--cinza-300); flex-shrink: 0; }
 .topbar-divisor-sm { height: 16px; }
 
 /* Breadcrumb — "Clientes / <nome do cliente>" só aparece na Ficha (ver
    atualizarTituloTopbar); nas outras telas é só o nome da tela mesmo. */
 .topbar-breadcrumb { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; line-height: 20px; }
 .topbar-breadcrumb-raiz { color: var(--cinza-700); text-decoration: none; white-space: nowrap; }
-.topbar-breadcrumb-raiz:hover { color: var(--azul); text-decoration: underline; }
+.topbar-breadcrumb-raiz:hover { color: var(--crm-info-text); text-decoration: underline; }
 .topbar-breadcrumb-sep { color: var(--cinza-500); }
 .topbar-breadcrumb-atual { font-size: 16px; font-weight: 600; color: var(--cinza-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 
@@ -161,9 +161,10 @@
 @media (max-width: 900px) {
   .topbar-busca { display: none; }
 }
-.topbar-busca input::placeholder { color: #94a3b8; }
-.topbar-busca input:focus { background: var(--painel); outline: none; box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15); }
-.topbar-busca-icone { position: absolute; left: 14px; top: 5px; color: #94a3b8; pointer-events: none; }
+:root[data-theme="dark"] .topbar-busca input { background: var(--fundo-pagina); }
+.topbar-busca input::placeholder { color: var(--placeholder); }
+.topbar-busca input:focus { background: var(--painel); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--crm-marca-solid) 15%, transparent); }
+.topbar-busca-icone { position: absolute; left: 14px; top: 5px; color: var(--cinza-500); pointer-events: none; }
 .topbar-busca-atalho {
   position: absolute;
   right: 8px;
@@ -177,8 +178,8 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
-  color: #94a3b8;
-  background: #fff;
+  color: var(--cinza-500);
+  background: var(--painel);
   border: none;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   border-radius: 2px;
@@ -188,9 +189,9 @@
 .topbar-busca input:focus ~ .topbar-busca-atalho { display: none; }
 
 /* Lista de resultados da busca global (ir para o cliente). */
-.busca-global-resultados { position: absolute; top: calc(100% + 5px); left: 0; right: 0; min-width: 224px; max-height: 288px; overflow-y: auto; background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); padding: 3px; z-index: 60; }
+.busca-global-resultados { position: absolute; top: calc(100% + 5px); left: 0; right: 0; min-width: 224px; max-height: 288px; overflow-y: auto; background: var(--menu); border: 1px solid var(--cinza-200); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15); padding: 3px; z-index: 60; }
 .topbar .busca-global-item { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; margin: 0; padding: 6px 8px; border: none; border-radius: 6px; background: transparent; color: var(--cinza-900); text-align: left; cursor: pointer; font-size: 0.82rem; }
-.topbar .busca-global-item.ativo, .topbar .busca-global-item:hover:not(:disabled) { background: var(--cinza-100); opacity: 1; }
+.topbar .busca-global-item.ativo, .topbar .busca-global-item:hover:not(:disabled) { background: var(--menu-hover); opacity: 1; }
 .busca-global-nome { font-weight: 600; }
 .busca-global-meta { font-size: 0.7rem; color: var(--cinza-500); }
 .busca-global-vazio { padding: 8px; font-size: 0.8rem; color: var(--cinza-500); }
@@ -277,11 +278,9 @@
   transition: background 0.12s, color 0.12s;
 }
 .sidebar-item:hover:not(:disabled) { background: var(--cinza-100); }
-.sidebar-item.ativo { background: #eff6ff; color: #2563eb; font-weight: 600; }
-:root[data-theme="dark"] .sidebar-item.ativo { background: rgba(37, 99, 235, 0.18); color: #93c5fd; }
+.sidebar-item.ativo { background: var(--crm-marca-bg); color: var(--crm-marca-text); font-weight: 600; }
 .sidebar-item-icone { flex-shrink: 0; font-size: 15px; width: 15px; text-align: center; color: var(--cinza-700); }
-.sidebar-item.ativo .sidebar-item-icone { color: #2563eb; }
-:root[data-theme="dark"] .sidebar-item.ativo .sidebar-item-icone { color: #93c5fd; }
+.sidebar-item.ativo .sidebar-item-icone { color: var(--crm-marca-text); }
 .sidebar-item-texto { white-space: nowrap; }
 .sidebar-grupo { display: flex; flex-direction: column; gap: 1px; }
 .sidebar-grupo-toggle {
@@ -304,9 +303,9 @@
 .sidebar-grupo-toggle:hover:not(:disabled) { background: var(--cinza-100); }
 .sidebar-grupo-toggle.ativo { color: var(--cinza-900); }
 .sidebar-grupo-toggle .sidebar-item-icone { font-size: 18px; width: 18px; }
-.sidebar-grupo-seta { margin-left: auto; font-size: 18px; color: #94a3b8; transition: transform 0.15s ease; }
+.sidebar-grupo-seta { margin-left: auto; font-size: 18px; color: var(--cinza-500); transition: transform 0.15s ease; }
 .sidebar-grupo-toggle[aria-expanded="false"] .sidebar-grupo-seta { transform: rotate(-90deg); }
-.sidebar-subnav { display: flex; flex-direction: column; gap: 1px; margin: 0 12px 3px 38px; padding-left: 10px; border-left: 2px solid #e8eef6; }
+.sidebar-subnav { display: flex; flex-direction: column; gap: 1px; margin: 0 12px 3px 38px; padding-left: 10px; border-left: 2px solid var(--crm-info-border); }
 :root[data-theme="dark"] .sidebar-subnav { border-left-color: var(--cinza-200); }
 .sidebar-subitem { width: 100%; margin: 0; height: 32px; padding: 4px 8px; gap: 10px; }
 .sidebar-subitem .sidebar-item-icone { font-size: 15px; }
@@ -317,7 +316,7 @@
 /* nowrap+overflow sempre ligados (não só quando .recolhida) — a sidebar
    anima a largura em 0.3s, então sem isso o texto quebra em 2 linhas no
    meio da transição (largura ainda estreita) e só vira 1 linha no final. */
-.sidebar-secao-titulo { padding: 4px 8px; margin: 0 12px; font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.33px; color: #94a3b8; white-space: nowrap; overflow: hidden; }
+.sidebar-secao-titulo { padding: 4px 8px; margin: 0 12px; font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.33px; color: var(--cinza-500); white-space: nowrap; overflow: hidden; }
 #sidebar-raiz > .sidebar-secao-titulo { margin-top: 12px; }
 /* Recolhido: o texto do rótulo some, mas o espaço de uma linha continua lá —
    senão os ícones de "Navegação geral" colam direto embaixo dos de

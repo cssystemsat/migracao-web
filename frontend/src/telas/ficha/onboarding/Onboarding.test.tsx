@@ -106,7 +106,7 @@ describe("aba Onboarding", () => {
     expect(estadoMarcos().alterado).toBe(true);
     expect(within(botaoMarco(2)).getByText("2/3")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button", { name: "+ Adicionar item só para este cliente" }));
+    fireEvent.click(screen.getByRole("button", { name: "Adicionar item só para este cliente" }));
     const campo = screen.getByLabelText("Novo item só para este cliente");
     fireEvent.change(campo, { target: { value: "Ligar pro gestor" } });
     fireEvent.submit(campo.closest("form")!);

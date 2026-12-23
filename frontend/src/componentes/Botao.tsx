@@ -17,3 +17,9 @@ export function Botao({ papel = "secondary", tamanho, carregando, className, typ
     .join(" ");
   return <button type={type} className={classes} disabled={carregando || resto.disabled} {...resto} />;
 }
+
+// Ícone de "+" dos botões de adicionar/criar: sempre este, nunca um "+"
+// digitado no texto. O nome acessível do botão fica só com o texto.
+export function IconeMais() {
+  return <span className="material-symbols-outlined" aria-hidden="true">add</span>;
+}

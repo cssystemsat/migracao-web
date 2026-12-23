@@ -199,7 +199,7 @@ export function DashboardMigracao() {
       <h2 className="mig-dash-titulo">Tempo médio de migração</h2>
       <div className="dashboard-tiles mig-dash-tiles mig-dash-tiles-unico">
         {tile(tempo.rotulo, dados ? tempo.valor : "–",
-          dados ? tempo.sub : "Data final − data inicial das finalizadas no ano", "var(--azul)", abrirTempo)}
+          dados ? tempo.sub : "Data final − data inicial das finalizadas no ano", "var(--crm-info-solid)", abrirTempo)}
       </div>
       {/* Área própria de gráficos (2026-12-15): os próximos entram como mais um .mig-graf-card. */}
       <h2 className="mig-dash-titulo mig-dash-titulo-secao">Gráficos</h2>

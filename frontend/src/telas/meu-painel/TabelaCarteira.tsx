@@ -11,6 +11,7 @@ import {
   colunaContato, colunaUrs, compararTempo, faseEPapel, selos, textoUrgencia, valorContato, type LinhaCarteira,
 } from "./dados";
 import { abrirCaminhoApp, abrirOcorrenciaFlag } from "../../acoesApp";
+import { IconeMais } from "../../componentes/Botao";
 
 // Tabela da Minha carteira (2026-12-14), na Tabela padrão do sistema:
 // Urgência | Cliente | Último contato | Health | URs 30d | Atenção. Todas
@@ -109,7 +110,7 @@ function CelulaAtencao({ linha: l, aoMudar, aoVerNaSemana }: {
           {!l.cancelado && (
             <button type="button" className="btn-secondary btn-sm" aria-haspopup="dialog"
               aria-label={`Nova tarefa para ${l.cliente}`}
-              onClick={() => abrirModalTarefa({ clienteId: l.cliente_id, clienteNome: l.cliente, aoSalvar: aoMudar })}>+ Tarefa</button>
+              onClick={() => abrirModalTarefa({ clienteId: l.cliente_id, clienteNome: l.cliente, aoSalvar: aoMudar })}><IconeMais />Tarefa</button>
           )}
           {l.contato && <BotaoContato item={l.contato} aoMudar={aoMudar} />}
         </span>

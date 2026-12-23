@@ -17,6 +17,7 @@ import { ModalForaCrm } from "./ModalForaCrm";
 import { abrirFichaNaMigracao } from "./ponte";
 import { abrirModalMigracaoControle } from "../config-ficha/abrirConfig";
 import { useRecarga } from "../../recargas";
+import { IconeMais } from "../../componentes/Botao";
 
 // Migração → Controle de Migração (React desde 2026-12-21; antes
 // static/js/migracao.js, mostrarTabelaMigracao no painel de Saída). Kanban das
@@ -162,7 +163,7 @@ export function ControleMigracao() {
         tituloLinha={(c) => (c.fora_crm ? "Empresa fora do CRM — ver a migração" : "Abrir a Ficha do cliente na aba Migração")}
         className="tabela-migracao"
         vazio={migracoes.length ? "Nenhuma migração encontrada com esses filtros."
-          : "Nenhuma migração ativa. Clique em \"+ Adicionar migração\" pra começar."}
+          : "Nenhuma migração ativa. Clique em \"Adicionar migração\" pra começar."}
         acao={operar ? (c) => (
           <span className="acoes-credencial">
             {/* Configuração completa (veículos, modelos...) só existe para cliente do CRM. */}
@@ -207,7 +208,7 @@ export function ControleMigracao() {
         </CampoFiltro>
         {operar && (
           <div className="filtros-acoes">
-            <button type="button" className="btn-primary" onClick={() => setAdicionando(true)}>+ Adicionar migração</button>
+            <button type="button" className="btn-primary" onClick={() => setAdicionando(true)}><IconeMais />Adicionar migração</button>
           </div>
         )}
       </BarraFiltros>

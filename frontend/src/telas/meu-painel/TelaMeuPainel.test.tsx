@@ -252,7 +252,7 @@ describe("TelaMeuPainel", () => {
     expect(screen.getByRole("heading", { name: /^Hoje/ })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /Minha carteira/ })).toBeNull();
     expect(screen.getByRole("group", { name: "Resumo" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "+ Nova tarefa" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nova tarefa" })).toBeInTheDocument();
     // "Outras tarefas" saiu da Carteira: tarefa sem cliente vive na Semana.
     expect(await screen.findByText("Ligar")).toBeInTheDocument();
     // Uma tarefa só na seção: sem o cabeçalho "Sem cliente / outros clientes".
@@ -426,7 +426,7 @@ describe("TelaMeuPainel", () => {
     simular(carteira([]));
     render(<TelaMeuPainel agora={MANHA} />);
     expect(await screen.findByText("Nenhum cliente na sua carteira.")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "+ Nova tarefa" }));
+    fireEvent.click(screen.getByRole("button", { name: "Nova tarefa" }));
     expect(await screen.findByRole("dialog", { name: "Nova tarefa" })).toBeInTheDocument();
   });
 });

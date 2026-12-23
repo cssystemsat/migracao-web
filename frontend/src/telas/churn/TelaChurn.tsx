@@ -384,7 +384,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
             )}
 
             <div className="churn-kpis">
-              <CartaoKpi cor="var(--vermelho)" rotulo={`Cancelamentos · ${periodoTexto}`} valor={kpis.cancelamentos}
+              <CartaoKpi cor="var(--crm-perigo-text)" rotulo={`Cancelamentos · ${periodoTexto}`} valor={kpis.cancelamentos}
                 info={
                   <Dica rotulo="Sobre cancelamentos">
                     Cancelamentos com saída no período, até hoje.
@@ -395,7 +395,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                 {linhasComparacao((k) => k.cancelamentos, "ruim", String, ["cancelamento", "cancelamentos"])}
                 {futuros > 0 && <div className="churn-kpi-secundario">+{futuros} prevista{futuros > 1 ? "s" : ""} (ainda não conta{futuros > 1 ? "m" : ""})</div>}
               </CartaoKpi>
-              <CartaoKpi cor="var(--violeta)" rotulo={tituloTaxa} valor={rotuloTaxa.valor} sub={rotuloTaxa.sub}
+              <CartaoKpi cor="var(--crm-atencao-text)" rotulo={tituloTaxa} valor={rotuloTaxa.valor} sub={rotuloTaxa.sub}
                 info={
                   <Dica rotulo="Sobre a taxa de churn">
                     Taxa de churn = cancelados ÷ base ativa no início do período. Calculada a partir de {corte}; antes,
@@ -409,7 +409,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                 }>
                 {linhasTaxa}
               </CartaoKpi>
-              <CartaoKpi cor="var(--laranja)" rotulo="Receita mensal perdida" valor={formatarMoeda(kpis.totalBoletos)}
+              <CartaoKpi cor="var(--crm-atencao-text)" rotulo="Receita mensal perdida" valor={formatarMoeda(kpis.totalBoletos)}
                 info={
                   <Dica rotulo="Sobre a receita mensal perdida">
                     Soma do valor mensal do boleto dos clientes que cancelaram no período. Quem não tem boleto
@@ -421,7 +421,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                   <div className="churn-kpi-secundario">{plural(kpis.semBoleto, "sem boleto", "sem boleto")} (conta{kpis.semBoleto > 1 ? "m" : ""} R$ 0)</div>
                 )}
               </CartaoKpi>
-              <CartaoKpi cor="var(--azul)" rotulo="Tempo médio de casa" valor={`${kpis.mediaTempo} meses`}
+              <CartaoKpi cor="var(--crm-info-text)" rotulo="Tempo médio de casa" valor={`${kpis.mediaTempo} meses`}
                 info={
                   <Dica rotulo="Sobre o tempo médio de casa">
                     Média do tempo entre a entrada e a saída dos clientes que cancelaram no período. A comparação

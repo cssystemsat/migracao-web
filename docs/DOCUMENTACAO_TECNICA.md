@@ -997,6 +997,59 @@ aplicação.
   produção com erro "Invalid database id (default)". Não atualizar essas
   libs sem testar a aplicação de ponta a ponta.
 
+## Sistema de design (2026-12-23)
+
+Especificação visual única do CRM, com modo claro (`:root`) e escuro
+(`:root[data-theme="dark"]`). Tudo sai das variáveis no topo de
+`static/css/base.css`; regra nova usa a variável, nunca a cor direta.
+
+As cores moram nas variáveis `--crm-*`. Os nomes antigos (`--cinza-*`,
+`--painel`, `--superficie`, `--brand*`, `--danger*`...) são apelidos delas.
+
+| Neutros (Slate) | Claro | Escuro | Apelido |
+|---|---|---|---|
+| `--crm-bg` | `#FFFFFF` | `#0B1320` | `--fundo-pagina` |
+| `--crm-surface` | `#F8FAFC` | `#0F1828` | `--card` (cards, KPIs) |
+| `--crm-header` | `#F8FAFC` | `#131F33` | `--superficie` |
+| `--crm-panel` | `#FFFFFF` | `#142033` | `--painel-conectado` |
+| `--crm-surface-muted` | `#F1F5F9` | `#0B1320` | `--rebaixado` |
+| `--crm-surface-hover` | `#E2E8F0` | `#111C2E` | `--aba-hover` |
+| `--crm-pill-active` | `#FFFFFF` | `#1C2B42` | `--pill-ativo` |
+| `--crm-border` / `-strong` | `#E2E8F0` / `#CBD5E1` | `#1E293B` / `#334155` | `--cinza-200` / `-300` |
+| `--crm-text` / `-secondary` / `-muted` | `#0F172A` / `#475569` / `#64748B` | `#F1F5F9` / `#CBD5E1` / `#94A3B8` | `--cinza-900` / `-700` / `-500` |
+
+`--painel` (modais, campos, lateral) é `#FFFFFF` no claro e `#0F1828` no
+escuro. Texto `-muted` só sobre branco ou `#F8FAFC`; sobre cinza, usar
+`-secondary`.
+
+| Significado | Quando usar |
+|---|---|
+| `--crm-marca-*` (teal) | ação principal, aba ativa, seleção, filtro ligado, foco |
+| `--crm-info-*` (azul) | link e aviso informativo; nunca seleção |
+| `--crm-sucesso-*` (verde) | no prazo, concluído, melhora |
+| `--crm-atencao-*` (âmbar) | pendência, yellow flag; une amarelo e laranja |
+| `--crm-perigo-*` (vermelho) | erro, atraso, red flag, ação destrutiva |
+| `--crm-migracao-*` (violeta) | só o módulo e a etapa de Migração |
+
+Cada um tem `-bg`, `-border` e `-text` (selo e aviso usam os três juntos),
+`-solid` (botão, barra, ponto) e `-ink` (texto sobre o `-solid`). A marca tem
+ainda `-accent`, para filete e ícone. No claro, branco sobre `sucesso-solid`
+(3,3:1) ou `atencao-solid` (3,2:1) não atinge 4,5:1: se houver texto em cima,
+o fundo é o `-text`.
+
+**Fora do padrão, de propósito:** login, séries de gráfico (`--azul`,
+`--violeta`, `--mig-serie-*`, `.fase-*`), avatares (`--avatar`), etiquetas do
+Histórico, verde do WhatsApp, black flag e as 13 cores de ícone dos
+conversores.
+
+- Alturas: `--btn-h` 36px, `--btn-h-sm` 28px, `--btn-h-lg` 44px,
+  `--btn-h-icon` 32px. São px de CSS: na tela aparecem em 90%
+  (`--ui-zoom`).
+- Raios: `--radius`/`--btn-radius` 8px (controles), `--radius-lg` 12px
+  (cards e painéis), 999px (switch, chip, contador).
+- Transição: `--transicao` (150ms). Código e IDs: `--fonte-mono`
+  (JetBrains Mono, em `static/fonts/`).
+
 ## Componentes de abas (2026-12-01; dois estilos desde 2026-12-16)
 Dois componentes React (`frontend/src/componentes/Abas.tsx`). As versões do
 JS antigo (`construirAbasNavegador`/`construirAbasSimples` no `ficha.js`)
@@ -1007,19 +1060,23 @@ Não criar barra de abas à mão — mudança de visual vai no componente e vale
 para todos.
 
 - **Navegador / fichário:** `<AbasNavegador>`; classes `.ficha-subabas-navegador`/`.ficha-subaba`
-  (`ficha.css`). Altura 38px, texto 13px e ícone 17px (mesmos de antes do redesenho), 4px entre abas, inativas em cinza com borda,
-  ativa branca "colada" no painel com filete superior de 2px em `--brand`,
+  (`ficha.css`). Altura 36px, texto 12px e ícone 17px, 4px entre abas, inativas em cinza com borda,
+  ativa branca "colada" no painel com filete superior de 2px em `--crm-marca-accent`,
   foco por teclado em teal suave, contador em pílula âmbar. **Onde:** Ficha
   do cliente (abas de módulo e as subabas de dentro dela) e as que já o
   usavam (área API de Configurações).
 - **Simples / sublinhadas:** `<AbasSimples>`; classes `.abas-simples`/`.aba-simples` (`base.css`).
-  24px entre abas, sublinhado de 2px em `--brand` na ativa, ícone na cor da
+  24px entre abas, sublinhado de 2px em `--crm-marca-accent` na ativa, ícone na cor da
   marca, contador em pílula (teal na ativa). **Onde:** telas CRM → NPS
   (Notas | Indicadores) e Contatos (Lista | Cobertura de Base).
 - **Parâmetros:** `abas` = `{valor, rotulo, icone?, contador?, desabilitada?}`, mais
   `valor`, `aoMudar`, `rotulo` (aria-label) e `idPainel` (aria-controls). No
   React, setas/Home/End trocam de aba (pulando a desabilitada) e só a ativa
   entra no Tab.
+- **Alternador (segmentado):** sempre `<Segmentado>`
+  (`frontend/src/componentes/Segmentado.tsx`), com `icone`, `contador` e
+  `pequeno` opcionais. Histórico, Projetos, Anotações, NPS, App
+  Personalizado e Visão geral tinham o seu à mão até 2026-12-23.
 - O `Segmentado comoAbas` fica para alternâncias pequenas dentro de um
   cartão (ex.: mapa do Dashboard CRM).
 
@@ -1029,6 +1086,9 @@ Padrão único vindo do Stitch (projeto 2870052751203256181, tela "Sistema
 Unificado de Botões — Systemsat CRM"). Definido no topo de
 `static/css/base.css` (bloco "Sistema Unificado de Botões"). Todo botão novo
 usa **um papel + modificadores**, nunca classe de cor avulsa.
+
+O "+" dos botões de adicionar/criar é o `<IconeMais />` (`Botao.tsx`), nunca
+um "+" digitado no texto (padrão confirmado por Duda em 2026-12-23).
 
 | Papel | Quando usar |
 |---|---|
@@ -1040,20 +1100,20 @@ usa **um papel + modificadores**, nunca classe de cor avulsa.
 | `.btn-add-inline` | "+ Adicionar …" dentro de listas/detalhes. O "+ Adicionar" principal de uma tela é `.btn-primary` com ícone. |
 | `.btn-add-icon` | Adicionar só com ícone (usar com `.btn-icon`). |
 
-Modificadores: `.btn-sm` (26px), padrão 32px, `.btn-lg` (38px), `.btn-icon`
+Modificadores: `.btn-sm` (28px), padrão 36px, `.btn-lg` (44px), `.btn-icon` 32px
 (quadrado), `.btn-block` (largura total — login e modais estreitos). Todos os
-papéis já trazem a base (Inter 13px, raio 6px, `width: auto`, `margin: 0`,
+papéis já trazem a base (Inter 13px, raio 8px, `width: auto`, `margin: 0`,
 estados de hover/foco/clique/desabilitado); `.carregando` mostra cursor de
 espera.
 
 Escala centralizada em variáveis no `:root` (`--btn-h`, `--btn-h-sm`,
 `--btn-h-lg`, `--btn-px*`, `--btn-fs*`, `--btn-radius`, `--btn-icone`).
-O Stitch desenhou em 40px; reduzido para 32px (2026-12-02) para ficar na
+Padrão de 36px desde 2026-12-23 (antes 32px; ver "Sistema de design"), a
 mesma altura dos campos e filtros da plataforma — mudar a escala é só mexer
 nessas variáveis, nunca em regra de contexto.
 
 - Botão direto dentro de `<form>`/`.modal-body` ganha `margin-top: 13px`
-  automático; dentro de `<td>` fica compacto (26px).
+  automático; dentro de `<td>` fica compacto (28px).
 - Removidas: `.btn-aviso-risco`, `.btn-aviso-erro-cancelar`,
   `.btn-adicionar-linha`, `.btn-adicionar-inline`, `.btn-documento-remover`.
 - Ainda existem estilos de contexto antigos (`.xxx .btn-primary { padding… }`)
@@ -1063,8 +1123,8 @@ nessas variáveis, nunca em regra de contexto.
 
 Topo de `static/css/base.css`: uma regra-base de elemento para `input` de texto
 (text/search/date/tel/number/email/password), `select` e `textarea` — borda
-`--cinza-200`, raio 6px, fonte 0.8rem herdada do app (`font-family: inherit`),
-fundo `--painel`. `input`/`select` têm 32px de altura; `textarea` tem altura
+`--cinza-300`, raio 8px, fonte 0.8rem herdada do app (`font-family: inherit`),
+fundo `--painel`. `input`/`select` têm 36px de altura (`--btn-h`); `textarea` tem altura
 livre (mín. 64px, redimensiona só na vertical). Campo novo não precisa de CSS
 próprio para ter o visual padrão; regra de contexto só para o que for
 realmente diferente (ex.: composer de comentário sem borda).
@@ -1092,7 +1152,7 @@ pelo próprio `onChange`. O HTML abaixo é o das telas antigas.
 ```
 
 - Rótulo sempre **em cima** do campo (decisão da usuária), em maiúsculas
-  pequenas; campos com 32px (mesma escala dos botões). Opção vazia dos selects
+  pequenas; campos com 36px (mesma escala dos botões). Opção vazia dos selects
   é só "Todos"/"Todas" — o rótulo já diz do quê.
 - Filtro ativo (select ≠ opção vazia, busca preenchida, checkbox marcado)
   fica em teal e aparece "Limpar filtros" (`.btn-ghost`) no início de

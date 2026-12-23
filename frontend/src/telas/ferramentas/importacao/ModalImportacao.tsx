@@ -167,7 +167,7 @@ export function ModalImportacao({ tipo, origem, aoFechar, aoErroOrigem }: {
           </div>
         ))}
       </div>
-      {erro && <p className="placeholder" style={{ color: "#b91c1c" }} role="alert">Erro: {erro}</p>}
+      {erro && <p className="placeholder" style={{ color: "var(--crm-perigo-text)" }} role="alert">Erro: {erro}</p>}
       {iniciou && <BarraProgresso pct={job.pct} status={job.status} />}
       <LogMassa linhas={job.log} />
       <button type="button" className="btn-primary" disabled={!botao.ativo} onClick={iniciar}>{botao.texto}</button>

@@ -109,7 +109,7 @@ describe("TelaProjetosCrm", () => {
     const novo = vi.mocked(abrirModalNovoProjeto);
     render(<TelaProjetosCrm />);
     await screen.findByText("Troca de rastreadores");
-    fireEvent.click(screen.getByRole("button", { name: "+ Novo projeto" }));
+    fireEvent.click(screen.getByRole("button", { name: "Novo projeto" }));
     const item = await screen.findByRole("button", { name: /Delta/ });
     expect(screen.getByText("IdCentral 50 · Onboarding · 1 projeto ativo")).toBeTruthy();
     expect(screen.queryByText("Churnado")).toBeNull();
@@ -125,6 +125,6 @@ describe("TelaProjetosCrm", () => {
     document.body.dataset.usuarioPerfil = "visualizacao";
     render(<TelaProjetosCrm />);
     await screen.findByText("Troca de rastreadores");
-    expect(screen.queryByRole("button", { name: "+ Novo projeto" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Novo projeto" })).toBeNull();
   });
 });
