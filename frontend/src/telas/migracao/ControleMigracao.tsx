@@ -15,6 +15,7 @@ import { abrirTelaVeiculos } from "./veiculos/TelaVeiculos";
 import { ModalAdicionarMigracao, ModalParalisar } from "./ModaisControle";
 import { ModalForaCrm } from "./ModalForaCrm";
 import { abrirFichaNaMigracao } from "./ponte";
+import { abrirModalMigracaoControle } from "../config-ficha/abrirConfig";
 
 // Migração → Controle de Migração (React desde 2026-12-21; antes
 // static/js/migracao.js, mostrarTabelaMigracao no painel de Saída). Kanban das
@@ -169,7 +170,7 @@ export function ControleMigracao() {
             {/* Configuração completa (veículos, modelos...) só existe para cliente do CRM. */}
             {!c.fora_crm && (
               <button type="button" className="btn-engrenagem btn-engrenagem-icone" title="Configurar CS, plataforma, percentual..."
-                aria-label={`Configurar a migração de ${c.nome || "cliente"}`} onClick={() => window.abrirModalMigracao?.(c)}>
+                aria-label={`Configurar a migração de ${c.nome || "cliente"}`} onClick={() => abrirModalMigracaoControle(c)}>
                 <IconeEngrenagem />
               </button>
             )}

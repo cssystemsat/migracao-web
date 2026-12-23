@@ -707,11 +707,15 @@ Rodadas:
       `clientes-crm/dados.ts`, `informacoes/cadastro.ts` e os rótulos de
       flag do `historicoDados.ts`. Ninguém importa ainda; o `ficha.js`
       continua em uso até a 1b.
-- [ ] 1b. Ficha inteira em React (`TelaFicha`: carregar, cache, abas com o
+- [x] 1b. Ficha inteira em React (`TelaFicha`: carregar, cache, abas com o
       "Mais", URL, aviso de alteração não salva, cabeçalho, engrenagem,
       lista de flags). Saem `ficha.js`, `ficha-abas.js`, `urs.js`,
       `health.js`, `migracao.js` e a maior parte de `crm.js` e
-      `implantacao.js`.
+      `implantacao.js`. Feito em 23/12/2026: `frontend/src/telas/ficha/tela/`
+      (`estadoFicha.ts`, `TelaFicha.tsx`, `BarraAbasFicha.tsx`,
+      `ModalListaFlags.tsx`) e `config-ficha/abrirConfig.ts`. Ficaram no
+      `navegacao.js`, até a 2a, os shims `podeSairDaAbaFicha`,
+      `idcentralFichaAberta`, `fecharPainelNotas` e `nomeCurtoEtapaBusca`.
 - [ ] 2a. React Router na área de conteúdo, com as mesmas URLs;
       `irParaTela`/`irParaFicha` viram repasses ao roteador. Saem os
       containers `templates/telas/*.html` e as ilhas.

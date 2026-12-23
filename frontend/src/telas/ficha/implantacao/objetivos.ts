@@ -196,8 +196,7 @@ function reiniciar(cliente: ClienteObjetivos) {
   definir({ clienteId: cliente.id, rascunho: rascunhoDoCliente(cliente), alterado: false, erro: false, emEdicao: new Set() });
 }
 
-// Sair da aba Implantação (podeSairDaAbaFicha, pelo shim
-// confirmarDescartarObjetivosImplantacao do ficha.js).
+// Sair da aba Implantação (podeSair da Ficha, tela/estadoFicha.ts).
 export function podeSairObjetivos() {
   if (estado.salvando) {
     alert("Aguarde o salvamento dos objetivos de Implantação terminar.");
@@ -359,20 +358,10 @@ export function obterTemplatesObjetivo(): Promise<TemplateObjetivo[]> {
   return templatesReq;
 }
 
-// Configurações → Templates avisa por window.limparCacheObjetivosTemplates.
+// Configurações → Templates avisa quando um template muda.
 export function limparTemplatesObjetivo() {
   templates = null;
 }
-
-// Pontes para o JS antigo: podeSairDaAbaFicha (shim
-// confirmarDescartarObjetivosImplantacao) e Configurações → Templates (shim
-// limparCacheObjetivosTemplates), ambos no ficha.js.
-declare global {
-  interface Window {
-    objetivosFicha?: { podeSair: () => boolean; limparTemplates: () => void };
-  }
-}
-window.objetivosFicha = { podeSair: podeSairObjetivos, limparTemplates: limparTemplatesObjetivo };
 
 // Para os testes.
 export function zerarObjetivos() {

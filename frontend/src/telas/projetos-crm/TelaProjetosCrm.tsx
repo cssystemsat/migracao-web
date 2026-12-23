@@ -12,19 +12,13 @@ import {
 } from "./dados";
 import { ModalEscolherCliente } from "./ModalEscolherCliente";
 import { abrirModalNovoProjeto } from "../ficha/projetos/ModalNovoProjeto";
+import { abrirProjetoNaFicha } from "../ficha/tela/estadoFicha";
 
 // CRM → Projetos (React desde 2026-12-17; antes static/js/crm.js): todos os
 // projetos de todos os clientes, com KPIs do que está filtrado. Clicar no
 // cartão abre a Ficha na aba Projetos com o projeto aberto (sem modal de
 // detalhe duplicado). "+ Novo projeto": escolher o cliente (React) e depois o
-// modal "Novo projeto", que segue no JS antigo porque a Ficha também usa.
-
-declare global {
-  interface Window {
-    // static/js/crm.js: marca o projeto a abrir e vai para a Ficha.
-    abrirProjetoDoCrm?: (projeto: Projeto) => void;
-  }
-}
+// modal "Novo projeto" (o mesmo da Ficha).
 
 // Filtros guardados enquanto a página está aberta (como os selects antigos).
 let filtrosGuardados: FiltrosProjetos = { ...FILTROS_VAZIOS };
@@ -61,7 +55,7 @@ export function TelaProjetosCrm() {
   const mudar = (campo: keyof FiltrosProjetos) => (valor: string) => setFiltros((f) => ({ ...f, [campo]: valor }));
   const comAtual = (opcoes: string[], atual: string) => (atual && !opcoes.includes(atual) ? [...opcoes, atual] : opcoes);
 
-  const abrir = (p: Projeto) => { if (p.cliente) window.abrirProjetoDoCrm?.(p); };
+  const abrir = (p: Projeto) => { if (p.cliente) abrirProjetoNaFicha(p); };
   const escolher = (c: ClienteEscolha) => {
     setEscolhendo(false);
     abrirModalNovoProjeto(c, (projeto, cliente) => abrir({ ...projeto, cliente: cliente as ClienteEscolha }));

@@ -3,6 +3,7 @@ import { api } from "../../api";
 import { abrirAvulso } from "../../ilhas";
 import { Modal } from "../../componentes/Modal";
 import { podeOperar } from "../../responsaveis";
+import { irParaAbaChurn } from "../ficha/tela/estadoFicha";
 import { hojeIso } from "./dados";
 
 // Registro de churn (cancelamento) do cliente em React (2026-12-16). Modal
@@ -12,12 +13,11 @@ import { hojeIso } from "./dados";
 // ("tipo") é do servidor: mostrada, nunca enviada.
 //
 // window.abrirFormularioChurn(clienteId, { aoSalvar, somenteSeAtivo }) —
-// mesma assinatura da função antiga do static/js/crm.js. Pontes do JS antigo
-// usadas aqui: irParaAbaChurn (cliente já cancelado) e churnMarcarNoCache.
+// mesma assinatura da função antiga do static/js/crm.js. Cliente já cancelado
+// vai para a aba Churn (irParaAbaChurn); churnMarcarNoCache é do JS antigo.
 
 declare global {
   interface Window {
-    irParaAbaChurn?: (idcentral: string) => void;
     churnMarcarNoCache?: (clienteId: number, emChurn: boolean) => void;
   }
 }
@@ -101,7 +101,7 @@ export async function abrirFormularioChurn(clienteId: number, { aoSalvar, soment
   }
   if (dados.churn) {
     // Já cancelado: vindo da flag não faz nada; do resto, vai pra aba Churn.
-    if (!somenteSeAtivo) window.irParaAbaChurn?.(dados.cliente.idcentral);
+    if (!somenteSeAtivo) irParaAbaChurn(dados.cliente.idcentral);
     return;
   }
   if (!podeOperar()) return;

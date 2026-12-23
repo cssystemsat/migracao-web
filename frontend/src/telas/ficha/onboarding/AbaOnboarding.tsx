@@ -8,8 +8,8 @@ import {
 
 // Aba Onboarding da Ficha: lista dos 5 marcos à esquerda e o checklist do
 // marco escolhido à direita. Mesmas classes do template antigo
-// telas/ficha-marcos-reserva.html (implantacao.css). O ficha.js monta pela
-// ponte window.montarOnboardingFicha, que inicia o rascunho antes de desenhar.
+// telas/ficha-marcos-reserva.html (implantacao.css). A Ficha inicia o
+// rascunho (iniciarMarcos) antes de desenhar.
 
 export type PropsOnboarding = {
   implantacao: ClienteMarcosFicha | null;

@@ -5,6 +5,7 @@ import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { buscarNomesResponsaveis, limparCacheResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import { emImplantacao, type ClienteCrm } from "../clientes-crm/dados";
+import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 
 // Lista de clientes de uma fase de vida (hoje só Ongoing → Clientes em
 // Ongoing). React desde 2026-12-21; antes static/js/implantacao.js
@@ -148,7 +149,7 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
             </button>
           )}
           {podeOperar() && (
-            <button type="button" className="btn-primary crm-clientes-adicionar" onClick={() => window.abrirModalNovoCliente?.(fase)}>
+            <button type="button" className="btn-primary crm-clientes-adicionar" onClick={() => abrirModalNovoCliente(fase)}>
               + Adicionar cliente
             </button>
           )}

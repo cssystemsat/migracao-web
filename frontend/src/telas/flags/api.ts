@@ -15,3 +15,16 @@ export async function flagApi(url: string, metodo = "GET", corpo?: unknown) {
   if (!data.ok) throw new Error(data.error || "Falha na operação.");
   return data;
 }
+
+// Retira uma flag encerrada do quadro (POST /api/flags/<id>/retirar-quadro).
+// true = retirou (quem chamou atualiza a sua tela); a flag continua na Ficha.
+export async function flagsRetirarDoQuadro(f: { id: number; cliente?: { nome?: string | null } | null }) {
+  if (!confirm(`Retirar a flag de ${f.cliente ? f.cliente.nome : "este cliente"} do quadro agora?\n\nEla continua guardada na Ficha do cliente.`)) return false;
+  try {
+    await flagApi(`/api/flags/${f.id}/retirar-quadro`, "POST");
+    return true;
+  } catch (e) {
+    alert((e as Error).message);
+    return false;
+  }
+}

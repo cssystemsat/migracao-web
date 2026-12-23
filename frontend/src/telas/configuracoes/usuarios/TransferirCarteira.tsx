@@ -26,7 +26,6 @@ export type OpcoesTransferir = {
 declare global {
   interface Window {
     abrirTransferirCarteira?: (opcoes: OpcoesTransferir) => void;
-    limparCacheResponsaveisFiltro?: () => void; // filtros por responsável do JS antigo (crm.js)
   }
 }
 
@@ -95,7 +94,6 @@ export function FormTransferir({ tipo: tipoInicial = "csm", origemId = null, ori
       if (!d.ok) { setErro(d.error || "Falha ao transferir."); return; }
       window.alert(`${d.transferidos.length} cliente(s) transferido(s) para ${d.destino.nome}.`);
       limparCacheResponsaveis();
-      window.limparCacheResponsaveisFiltro?.();
       aoConcluir?.();
       aoTerminar?.();
       if (vivo.current) { setMotivo(""); setRodada((r) => r + 1); }

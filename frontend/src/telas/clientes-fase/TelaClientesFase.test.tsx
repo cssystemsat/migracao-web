@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaClientesFase, type ClienteFase } from "./TelaClientesFase";
+import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+
+vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
 
 const CLIENTES: ClienteFase[] = [
   { id: 1, cliente: "Beta", idcentral: "10", estagio: "ongoing", csm: "Ana", vendedor: "Rui", momento: "Expansão", tem_implantacao: false },
@@ -23,7 +26,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.irParaFicha;
-  delete window.abrirModalNovoCliente;
   delete window.abrirTransferirCarteira;
   delete window.guardarClientesFaseCache;
 });
@@ -62,10 +64,10 @@ describe("TelaClientesFase", () => {
 
   it("linha abre a Ficha; Adicionar abre o modal na fase; admin seleciona para transferir", async () => {
     const ficha = vi.fn();
-    const novo = vi.fn();
+    const novo = vi.mocked(abrirModalNovoCliente);
+    novo.mockClear();
     const transferir = vi.fn();
     window.irParaFicha = ficha;
-    window.abrirModalNovoCliente = novo;
     window.abrirTransferirCarteira = transferir;
     render(<TelaClientesFase fase="ongoing" />);
     await screen.findByText("Acme");

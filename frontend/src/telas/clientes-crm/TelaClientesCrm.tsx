@@ -9,21 +9,21 @@ import {
   filtrarClientes, FILTROS_VAZIOS, ordemEtapa, responsavelExibido, rotuloEtapa,
   type ClienteCrm, type FiltrosClientes,
 } from "./dados";
+import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 
 // CRM → Clientes (React desde 2026-12-17; antes static/js/crm.js). Todos os
 // clientes ativos (quem está em churn fica na página Churn), com os filtros na
 // barra antiga, a Tabela padrão e, só para admin, o modo "Transferir
 // responsável" (checkbox por linha). Peças que seguem no JS antigo, chamadas
-// pelo window: modal de novo cliente, modal de transferência e a Ficha.
+// pelo window: modal de transferência e a Ficha.
 
 declare global {
   interface Window {
     irParaFicha?: (idcentral: string) => void;
-    abrirModalNovoCliente?: (estagio: string) => void;
     // Recarrega a lista mantendo filtros (o JS antigo chama depois de salvar
     // o modal de cliente: recarregarListaClientesTelaAtual).
     recarregarClientesCrm?: () => void;
-    // Abas da Ficha conhecidas sem esperar a API (ficha.js, abasFichaConhecidas).
+    // Abas da Ficha conhecidas sem esperar a API (abasConhecidas, ficha/tela/estadoFicha.ts).
     guardarClientesCrmCache?: (lista: ClienteCrm[]) => void;
   }
 }
@@ -189,7 +189,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
           )}
           {podeOperar() && (
             <button type="button" className="btn-primary crm-clientes-adicionar"
-              onClick={() => window.abrirModalNovoCliente?.(filtros.etapa || "onboarding")}>
+              onClick={() => abrirModalNovoCliente(filtros.etapa || "onboarding")}>
               + Adicionar cliente
             </button>
           )}

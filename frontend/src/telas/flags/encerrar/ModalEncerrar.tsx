@@ -4,6 +4,7 @@ import { Modal } from "../../../componentes/Modal";
 import { abrirFormularioChurn } from "../../churn/ModalRegistrarChurn";
 import { NIVEL_ROTULO, type FlagPonte } from "../dados";
 import { flagApi } from "../api";
+import { aposChurnVindoDaFlag } from "../../ficha/tela/estadoFicha";
 import type { FlagDetalhe } from "../detalhe/tipos";
 
 // Encerrar flag em React (2026-12-16) — caminho único: quadro (soltar em
@@ -11,12 +12,6 @@ import type { FlagDetalhe } from "../detalhe/tipos";
 // (flag, aoEncerrar) tem a mesma assinatura da função antiga do crm.js.
 // "Virou churn" só fica na flag; em seguida abre o registro do cancelamento
 // do cliente (dá pra fechar sem registrar; cliente já cancelado: não abre).
-
-declare global {
-  interface Window {
-    aposChurnVindoDaFlag?: (clienteId: number) => void;
-  }
-}
 
 const DESFECHOS = [
   { valor: "resolvida", rotulo: "Resolvida" },
@@ -42,7 +37,7 @@ export function ModalEncerrar({ flag: f, aoEncerrar, aoFechar }: {
       aoEncerrar?.(flag!);
       const clienteId = flag!.cliente_id;
       if (desfecho === "virou_churn" && clienteId) {
-        void abrirFormularioChurn(clienteId, { aoSalvar: () => window.aposChurnVindoDaFlag?.(clienteId), somenteSeAtivo: true });
+        void abrirFormularioChurn(clienteId, { aoSalvar: () => aposChurnVindoDaFlag(clienteId), somenteSeAtivo: true });
       }
     } catch (err) {
       setErro((err as Error).message);

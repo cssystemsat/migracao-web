@@ -13,7 +13,7 @@ import { BarraConfigFicha, CLASSE_COM_BARRA, type AbaConfigFicha, type LateralCo
 // e pela engrenagem da Ficha (aí com a barra lateral Implantação/Migração/
 // Credenciais SSX, cujos outros dois painéis ainda são do JS antigo).
 //
-// O JS antigo (abrirModalImplantacaoCliente, implantacao.js) monta os props:
+// abrirModalImplantacaoCliente (config-ficha/abrirConfig.ts) monta os props:
 // perfil, contexto da Ficha e as ações que recarregam a Ficha ou a lista.
 
 export type ClienteCadastro = {

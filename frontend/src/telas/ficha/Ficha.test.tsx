@@ -4,7 +4,7 @@ import { Cabecalho, type PropsCabecalho } from "./Cabecalho";
 import { Historico, type PropsHistorico } from "./Historico";
 import { dataLocalIso } from "./historicoDados";
 import { abrirModalAcontecimento } from "./ModalAcontecimento";
-import { definirVisaoHistorico, zerarRegistros } from "./registros";
+import { definirVisaoHistorico, registrosMudaram, zerarRegistros } from "./registros";
 
 function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -310,9 +310,9 @@ describe("modal Novo acontecimento", () => {
     await waitFor(() => expect(chamadas("/api/clientes/7/eventos/1", "PUT")).toHaveLength(1));
   });
 
-  it("a ponte do JS antigo recarrega os acontecimentos", async () => {
+  it("registrosMudaram recarrega os acontecimentos", async () => {
     servidor(ROTAS_HISTORICO);
-    await window.registrosFicha!.mudaram(7);
+    await registrosMudaram(7);
     expect(chamadas("/api/clientes/7/eventos", "GET")).toHaveLength(1);
     void HOJE;
   });

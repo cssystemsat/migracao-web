@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaProjetosCrm } from "./TelaProjetosCrm";
 import type { Projeto } from "./dados";
 import { abrirModalNovoProjeto } from "../ficha/projetos/ModalNovoProjeto";
+import { abrirProjetoNaFicha } from "../ficha/tela/estadoFicha";
 
 vi.mock("../ficha/projetos/ModalNovoProjeto", () => ({ abrirModalNovoProjeto: vi.fn() }));
+vi.mock("../ficha/tela/estadoFicha", () => ({ abrirProjetoNaFicha: vi.fn() }));
 
 const PROJETOS: Projeto[] = [
   {
@@ -51,7 +53,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  delete window.abrirProjetoDoCrm;
 });
 
 describe("TelaProjetosCrm", () => {
@@ -92,8 +93,8 @@ describe("TelaProjetosCrm", () => {
   });
 
   it("clique e Enter no cartão abrem o projeto na Ficha", async () => {
-    const abrir = vi.fn();
-    window.abrirProjetoDoCrm = abrir;
+    const abrir = vi.mocked(abrirProjetoNaFicha);
+    abrir.mockClear();
     render(<TelaProjetosCrm />);
     const cartao = (await screen.findByText("Troca de rastreadores")).closest("article")!;
     fireEvent.click(cartao);
@@ -103,9 +104,9 @@ describe("TelaProjetosCrm", () => {
   });
 
   it("+ Novo projeto: escolhe o cliente (sem churn) e abre o modal; ao criar, abre o projeto", async () => {
-    const abrir = vi.fn();
+    const abrir = vi.mocked(abrirProjetoNaFicha);
+    abrir.mockClear();
     const novo = vi.mocked(abrirModalNovoProjeto);
-    window.abrirProjetoDoCrm = abrir;
     render(<TelaProjetosCrm />);
     await screen.findByText("Troca de rastreadores");
     fireEvent.click(screen.getByRole("button", { name: "+ Novo projeto" }));

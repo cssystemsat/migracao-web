@@ -73,7 +73,7 @@ def _config_pode():
 def _abas_ficha_do_cliente(cliente):
     """Quais abas opcionais da Ficha o cliente tem — derivado do cadastro
     (tem_implantacao/fase_entrada) e de ter ou já ter tido migração. MESMA
-    regra de abasFichaDoCliente / clienteUsaMarcos em static/js/ficha.js e static/js/nucleo.js."""
+    regra de abasDoCliente em frontend/src/telas/ficha/dadosFicha.ts."""
     tem_implantacao = cliente.get("tem_implantacao", True) is not False
     return {
         "idcentral": cliente["idcentral"],

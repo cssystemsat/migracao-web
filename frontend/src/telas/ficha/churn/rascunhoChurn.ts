@@ -9,8 +9,7 @@ import { api } from "../../../api";
 //
 // O rascunho vive aqui, fora do componente (a aba é redesenhada por outros
 // motivos e o que foi digitado não pode sumir). Sair da aba com alteração não
-// salva pede confirmação: podeSairDaAbaFicha (ficha.js) chama
-// window.churnFicha.podeSair().
+// salva pede confirmação (podeSairChurn, chamado pela Ficha ao trocar de aba).
 
 export type ChurnFicha = {
   data_saida?: string | null;
@@ -166,14 +165,6 @@ export async function salvarChurn(aoSalvo: () => void) {
     definir({ salvando: false, erro: (err as Error).message });
   }
 }
-
-// Ponte para o JS antigo (podeSairDaAbaFicha).
-declare global {
-  interface Window {
-    churnFicha?: { podeSair: () => boolean };
-  }
-}
-window.churnFicha = { podeSair: podeSairChurn };
 
 // Só para os testes.
 export function zerarRascunhoChurn() {

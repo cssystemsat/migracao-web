@@ -4,9 +4,8 @@ import type { ClienteObjetivos, Objetivo } from "./objetivos";
 import { PainelObjetivos } from "./PainelObjetivos";
 
 // Aba Implantação da Ficha (antes construirFichaImplantacao no ficha.js e os
-// painéis no ficha-abas.js). O ficha.js monta os props (status, etapa,
-// implantador já calculados pelas regras de lá) pela ponte
-// window.montarImplantacaoFicha, que inicia o rascunho dos objetivos
+// painéis no ficha-abas.js). A TelaFicha monta os props (status, etapa e
+// implantador de dadosFicha.ts) e inicia o rascunho dos objetivos
 // (iniciarObjetivos) antes de desenhar.
 
 export type ClienteImplantacao = ClienteObjetivos & { descricao_implantacao?: string | null };

@@ -12,8 +12,7 @@ import { definirVisaoHistorico, notasDe, obterNotas, useRegistros } from "./regi
 // lápis, contato ativo, Anotações, "⋯" e "Adicionar"; embaixo as tags
 // (Cancelado, Migração, Momento, Persona, flag, Atrasado, Radar). Fica fora
 // do conteúdo que troca a cada aba. As regras de marco e atraso e as ações
-// que abrem telas antigas vêm do JS da Ficha (static/js/ficha.js,
-// montarCabecalhoFichaReact).
+// vêm da TelaFicha (tela/TelaFicha.tsx, dadosFicha.ts).
 
 export type ImplantacaoCabecalho = {
   id: number;
@@ -40,7 +39,7 @@ export type AcoesCabecalho = {
 export type PropsCabecalho = {
   implantacao: ImplantacaoCabecalho | null;
   migracao: { nome?: string; idcentral?: string | number } | null;
-  // Regras da jornada de Implantação (ficha.js): só quem usa marcos.
+  // Regras da jornada de Implantação (dadosFicha.ts): só quem usa marcos.
   usaMarcos: boolean;
   atrasado: boolean;
   diasAtraso: number | null;

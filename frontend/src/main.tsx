@@ -7,8 +7,6 @@
 // type="module" e roda depois dos <script> comuns; por isso avisa com o
 // evento "ilhas-react-prontas" quando as funções já existem.
 
-import type { OpcoesEvolucao } from "./telas/evolucao-ficha/SecaoEvolucao.montar";
-import type { PropsVisaoGeral } from "./telas/visao-geral/tipos";
 import type { OpcoesCentral } from "./tarefas/CentralTarefas";
 import type { OpcoesModalTarefa } from "./tarefas/modais";
 import type { OpcoesPainelTarefas } from "./tarefas/PainelTarefas";
@@ -17,21 +15,6 @@ import type { OpcoesChurn } from "./telas/churn/ModalRegistrarChurn";
 import type { OpcoesNovaFlag } from "./telas/flags/nova/ModalNovaFlag";
 import type { PropsConfiguracoes } from "./telas/configuracoes/TelaConfiguracoes";
 import type { TipoConversor } from "./telas/ferramentas/conversores/configs";
-import type { PropsCabecalho } from "./telas/ficha/Cabecalho";
-import type { PropsHistorico } from "./telas/ficha/Historico";
-import type { PropsImplantacao } from "./telas/ficha/implantacao/AbaImplantacao";
-import type { PropsOnboarding } from "./telas/ficha/onboarding/AbaOnboarding";
-import type { PropsMigracao } from "./telas/ficha/migracao/AbaMigracao";
-import type { PropsProjetos } from "./telas/ficha/projetos/AbaProjetos";
-import type { PropsFinanceiro } from "./telas/ficha/financeiro/AbaFinanceiro";
-import type { PropsInformacoes } from "./telas/ficha/informacoes/AbaInformacoes";
-import type { PropsChurn } from "./telas/ficha/churn/AbaChurn";
-import type { PropsCadastroCliente } from "./telas/cadastro-cliente/ModalCadastroCliente";
-import type { PropsConfigMigracao } from "./telas/config-ficha/ModalConfigMigracao";
-import type { PropsCredencialFicha } from "./telas/config-ficha/ModalCredencialFicha";
-import type { AoCriarProjeto, ClienteNovoProjeto } from "./telas/ficha/projetos/ModalNovoProjeto";
-import type { ClienteAcontecimento, OpcoesAcontecimento } from "./telas/ficha/ModalAcontecimento";
-import type { Evento } from "./telas/ficha/historicoDados";
 
 type MontarTela = (container: Element) => Promise<void>;
 
@@ -79,24 +62,7 @@ declare global {
     montarTelaConfiguracoes?: (container: Element, props: PropsConfiguracoes) => Promise<void>;
     desmontarTelaConfiguracoes?: (container: Element) => Promise<void>;
     montarTelaDashboard?: MontarTela;
-    montarSecaoEvolucao?: (container: Element, opcoes: OpcoesEvolucao) => Promise<void>;
-    montarVisaoGeral?: (container: Element, props: PropsVisaoGeral) => Promise<void>;
-    montarCabecalhoFicha?: (container: Element, props: PropsCabecalho | null) => Promise<void>;
-    montarHistoricoFicha?: (container: Element, props: PropsHistorico) => Promise<void>;
-    montarImplantacaoFicha?: (container: Element, props: PropsImplantacao) => Promise<void>;
-    montarOnboardingFicha?: (container: Element, props: PropsOnboarding) => Promise<void>;
-    montarMigracaoFicha?: (container: Element, props: PropsMigracao) => Promise<void>;
-    montarProjetosFicha?: (container: Element, props: PropsProjetos) => Promise<void>;
-    montarFinanceiroFicha?: (container: Element, props: PropsFinanceiro) => Promise<void>;
-    montarInformacoesFicha?: (container: Element, props: PropsInformacoes) => Promise<void>;
-    montarChurnFicha?: (container: Element, props: PropsChurn) => Promise<void>;
-    montarAcoesFicha?: (container: Element) => Promise<void>;
-    abrirModalCadastroCliente?: (props: PropsCadastroCliente) => Promise<void>;
-    abrirModalConfigMigracao?: (props: PropsConfigMigracao) => Promise<void>;
-    abrirModalCredencialFicha?: (props: PropsCredencialFicha) => Promise<void>;
-    abrirModalNovoProjeto?: (cliente: ClienteNovoProjeto, aoCriar?: AoCriarProjeto) => Promise<void>;
-    fecharModaisConfigFicha?: () => void;
-    abrirModalAcontecimento?: (cliente: ClienteAcontecimento, evento?: Evento | null, opcoes?: OpcoesAcontecimento) => Promise<void>;
+    abrirTelaFicha?: (idcentral: string, aba?: string) => Promise<void>;
     abrirFormularioChurn?: (clienteId: number, opcoes?: OpcoesChurn) => Promise<void>;
     abrirOcorrenciaRadar?: (clienteId: number, ocorrenciaId: string, aoMudar?: () => void) => Promise<void>;
   }
@@ -313,93 +279,11 @@ window.montarTelaDashboard = async (container) => {
   montarDashboard(container);
 };
 
-// Seção "Evolução" da Visão Geral da Ficha (static/js/ficha.js).
-window.montarSecaoEvolucao = async (container, opcoes) => {
-  const { montarSecaoEvolucao } = await import("./telas/evolucao-ficha/SecaoEvolucao.montar");
-  montarSecaoEvolucao(container, opcoes);
-};
-
-// Visão Geral da Ficha inteira (static/js/ficha.js, montarVisaoGeralReact).
-window.montarVisaoGeral = async (container, props) => {
-  const { montarVisaoGeral } = await import("./telas/visao-geral/VisaoGeral.montar");
-  montarVisaoGeral(container, props);
-};
-
-// Ficha do cliente: cabeçalho e abas Histórico, Implantação, Onboarding, Migração, Projetos, Financeiro e Informações (static/js/ficha.js).
-window.montarCabecalhoFicha = async (container, props) => {
-  const { montarCabecalhoFicha } = await import("./telas/ficha/Ficha.montar");
-  montarCabecalhoFicha(container, props);
-};
-window.montarHistoricoFicha = async (container, props) => {
-  const { montarHistoricoFicha } = await import("./telas/ficha/Ficha.montar");
-  montarHistoricoFicha(container, props);
-};
-window.montarImplantacaoFicha = async (container, props) => {
-  const { montarImplantacaoFicha } = await import("./telas/ficha/Ficha.montar");
-  montarImplantacaoFicha(container, props);
-};
-window.montarOnboardingFicha = async (container, props) => {
-  const { montarOnboardingFicha } = await import("./telas/ficha/Ficha.montar");
-  montarOnboardingFicha(container, props);
-};
-window.montarMigracaoFicha = async (container, props) => {
-  const { montarMigracaoFicha } = await import("./telas/ficha/Ficha.montar");
-  montarMigracaoFicha(container, props);
-};
-window.montarProjetosFicha = async (container, props) => {
-  const { montarProjetosFicha } = await import("./telas/ficha/Ficha.montar");
-  montarProjetosFicha(container, props);
-};
-window.montarFinanceiroFicha = async (container, props) => {
-  const { montarFinanceiroFicha } = await import("./telas/ficha/Ficha.montar");
-  montarFinanceiroFicha(container, props);
-};
-window.montarInformacoesFicha = async (container, props) => {
-  const { montarInformacoesFicha } = await import("./telas/ficha/Ficha.montar");
-  montarInformacoesFicha(container, props);
-};
-window.montarChurnFicha = async (container, props) => {
-  const { montarChurnFicha } = await import("./telas/ficha/Ficha.montar");
-  montarChurnFicha(container, props);
-};
-window.montarAcoesFicha = async (container) => {
-  const { montarAcoesFicha } = await import("./telas/ficha/Ficha.montar");
-  montarAcoesFicha(container);
-};
-// Modais de configuração do cliente, com a barra lateral da engrenagem da
-// Ficha (Implantação / Migração / Credenciais SSX). Os props vêm do JS
-// antigo: abrirModalImplantacaoCliente (implantacao.js),
-// abrirConfigMigracaoCliente/abrirModalMigracao (migracao.js) e
-// abrirModalFichaCredencial (ficha.js). fecharModaisConfigFicha fecha o que
-// estiver aberto sem limpar o contexto (troca de painel pela barra).
-const fecharesConfigFicha = new Set<() => void>();
-window.abrirModalCadastroCliente = async (props) => {
-  const modulo = await import("./telas/cadastro-cliente/ModalCadastroCliente");
-  fecharesConfigFicha.add(modulo.fecharModalCadastroCliente);
-  modulo.abrirModalCadastroCliente(props);
-};
-window.abrirModalConfigMigracao = async (props) => {
-  const modulo = await import("./telas/config-ficha/ModalConfigMigracao");
-  fecharesConfigFicha.add(modulo.fecharModalConfigMigracao);
-  modulo.abrirModalConfigMigracao(props);
-};
-window.abrirModalCredencialFicha = async (props) => {
-  const modulo = await import("./telas/config-ficha/ModalCredencialFicha");
-  fecharesConfigFicha.add(modulo.fecharModalCredencialFicha);
-  modulo.abrirModalCredencialFicha(props);
-};
-
-// "Novo projeto" pela Ficha (aba Projetos e menu Adicionar; ficha-abas.js).
-window.abrirModalNovoProjeto = async (cliente, aoCriar) => {
-  const { abrirModalNovoProjeto } = await import("./telas/ficha/projetos/ModalNovoProjeto");
-  abrirModalNovoProjeto(cliente, aoCriar);
-};
-window.fecharModaisConfigFicha = () => fecharesConfigFicha.forEach((f) => f());
-// Modal "Novo acontecimento" (Ficha e Linha do tempo da Implantação, pela
-// função abrirModalFichaChatEvento do ficha.js).
-window.abrirModalAcontecimento = async (cliente, evento, opcoes) => {
-  const { abrirModalAcontecimento } = await import("./telas/ficha/ModalAcontecimento");
-  abrirModalAcontecimento(cliente, evento, opcoes);
+// Ficha do cliente inteira (telas/ficha/tela/): o roteador antigo
+// (navegacao.js) chama ao abrir /cliente/<IdCentral>.
+window.abrirTelaFicha = async (idcentral, aba) => {
+  const { abrirTelaFicha } = await import("./telas/ficha/tela/TelaFicha.montar");
+  await abrirTelaFicha(idcentral, aba);
 };
 
 // Módulo de tarefas (frontend/src/tarefas/). Substituiu as funções de mesmo

@@ -1,6 +1,6 @@
-// Dados da Visão Geral da Ficha (ilha React, 2026-12-08). O JS da Ficha
-// (static/js/ficha.js, propsVisaoGeralReact) continua dono das regras e dos
-// carregamentos: entrega aqui os dados prontos para mostrar ("view models") e
+// Dados da Visão Geral da Ficha (React desde 2026-12-08). A TelaFicha
+// (regras em ficha/dadosFicha.ts, carregamentos em ficha/tela/estadoFicha.ts)
+// entrega aqui os dados prontos para mostrar ("view models") e
 // as ações. Estados assíncronos: null = carregando, "erro" = falhou.
 import type { PeriodoUrs } from "../evolucao-ficha/dados";
 export type Assincrono<T> = T | null | "erro";

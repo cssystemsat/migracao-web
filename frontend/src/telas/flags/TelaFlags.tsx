@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type DragEvent } from "react";
 import { api, ErroApi } from "../../api";
+import { flagsRetirarDoQuadro } from "./api";
 import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { buscarNomesResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import {
@@ -12,10 +13,9 @@ import {
 // muda o status (PUT /api/flags/<id>/status); soltar em Resolvida abre o
 // encerramento. Os modais (também React: detalhe/, encerrar/, nova/) são
 // abertos pelas funções do window, as mesmas que a Ficha, o Histórico e o
-// Meu painel usam: abrirOcorrenciaFlag, abrirEncerrarFlag, abrirNovaFlag;
-// flagsRetirarDoQuadro segue no JS antigo (static/js/crm.js).
+// Meu painel usam: abrirOcorrenciaFlag, abrirEncerrarFlag, abrirNovaFlag.
 // Enquanto montada, a tela registra window.recarregarQuadroFlags (usado pelo
-// aposChurnVindoDaFlag do JS antigo).
+// aposChurnVindoDaFlag, telas/ficha/tela/estadoFicha.ts).
 
 declare global {
   interface Window {
@@ -23,7 +23,6 @@ declare global {
     abrirOcorrenciaFlag?: (flagId: number, opcoes?: { aoMudar?: () => void }) => void;
     abrirEncerrarFlag?: (flag: FlagPonte, aoEncerrar?: () => void) => void;
     abrirNovaFlag?: (opcoes?: { aoCriar?: () => void }) => void;
-    flagsRetirarDoQuadro?: (flag: FlagPonte) => Promise<boolean>;
     recarregarQuadroFlags?: () => void;
   }
 }
@@ -105,7 +104,7 @@ export function TelaFlags() {
   }
 
   async function retirar(f: FlagQuadro) {
-    if (await window.flagsRetirarDoQuadro?.(f)) setFlags((lista) => lista.filter((x) => x.id !== f.id));
+    if (await flagsRetirarDoQuadro(f)) setFlags((lista) => lista.filter((x) => x.id !== f.id));
   }
 
   return (

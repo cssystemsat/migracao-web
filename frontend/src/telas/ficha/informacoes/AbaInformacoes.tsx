@@ -12,11 +12,10 @@ import { CardCredencial, CardDocumentos, Completude, ContatosRapidos, type Conta
 
 // Aba Informações da Ficha: ficha cadastral no formato CRM/ERP, em leitura
 // por padrão; "Editar" põe a página toda em modo edição (decisão da
-// usuária, sem lápis por seção). O ficha.js monta os props pela ponte
-// window.montarInformacoesFicha: valores do cadastro, textos já calculados
-// pelas regras de lá (fase, flag, situação, indicadores...), listas do modal
-// de cadastro e as ações que continuam no JS antigo (usuários por carteira,
-// estados/cidades, "implantado", recarregar a Ficha, credencial).
+// usuária, sem lápis por seção). A TelaFicha monta os props: valores do
+// cadastro, textos já calculados em dadosFicha.ts (fase, flag, situação,
+// indicadores...), listas do modal de cadastro e as ações (usuários por
+// carteira, estados/cidades, "implantado", recarregar a Ficha, credencial).
 
 export type LeituraCadastro = {
   faseVida: string;

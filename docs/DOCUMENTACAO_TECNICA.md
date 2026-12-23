@@ -778,17 +778,25 @@ aplicação.
     em si é React desde 2026-12-16), formulário de churn/cancelamento (usado também pela Ficha e pelo
     "Virou churn"), a ponte
     `abrirProjetoDoCrm` e o clique do botão Projetos da sidebar (a página
-    CRM → Projetos é React desde 2026-12-17). Ficam fora: Flag na Ficha e a tag
-    "Cancelado em" (vão para o `ficha.js`), o estado da aba Projetos da
-    Ficha (`requisicaoProjeto`, `ficha-abas.js`), os dashboards de
-    Implantação/Onboarding e a lista Onboarding/Ongoing.
+    CRM → Projetos é React desde 2026-12-17). Desde 23/12/2026 (rodada 1b,
+    Ficha em React) sobrou só o cache da lista da CRM → Clientes
+    (`crmClientesCache`, `guardarClientesCrmCache`, `carregarClientesCrm`),
+    a ponte `abrirClientesCrmFiltrados` e o clique de Projetos da sidebar.
+    Os componentes de flag, churn e `desfazerChurn` são React importados
+    direto.
   - `static/js/dashboard.js` — **apagado em 2026-12-23**: o Dashboard
     inicial (indicadores, Modo TV, flags da carteira, veículos por status,
     coluna lateral e a lista dos KPIs) é React em
     `frontend/src/telas/dashboard/` (ver "Telas React"). Os dashboards de
     Implantação, Onboarding e CRM já eram React.
-  - `static/js/implantacao.js` — o que a Ficha e outras telas ainda usam:
-    a ponte do modal do cliente (`abrirModalImplantacaoCliente` monta os
+  - `static/js/implantacao.js` — **desde 23/12/2026 (rodada 1b)** só os
+    caches das listas de clientes (Controle de Marcos e Onboarding/Ongoing:
+    `carregarImplantacaoClientes`, `guardarImplantacaoClientesCache`,
+    `guardarClientesFaseCache`, `recarregarListaClientesTelaAtual`,
+    `churnMarcarNoCache`) e `window.listasClientesConhecidas` (a Ficha abre
+    com as abas certas sem esperar a API). O resto foi para
+    `frontend/src/telas/config-ficha/abrirConfig.ts` e
+    `frontend/src/telas/ficha/dadosFicha.ts`. Antes: a ponte do modal do cliente (`abrirModalImplantacaoCliente` monta os
     props do modal React, `frontend/src/telas/cadastro-cliente/`, desde
     22/12/2026), estados/municípios (`carregarEstadosBrasil`,
     `municipiosDoEstado`), "implantado" (`salvarImplantadoCliente`), listas
@@ -804,7 +812,8 @@ aplicação.
     React desde 21/12/2026.
     Também as regras de Implantação usadas pela Ficha e pelos dashboards
     (`IMPLANTACAO_MARCOS`, `clienteAtrasadoNoMarco`); por isso carrega antes da Ficha.
-  - `static/js/migracao.js` — o que a Ficha também usa: os rótulos de
+  - `static/js/migracao.js` — **apagado em 23/12/2026** (rodada 1b): a
+    engrenagem da migração está em `config-ficha/abrirConfig.ts`. Antes, o que a Ficha também usava: os rótulos de
     etapa (`MIGRACAO_ETAPA_LABELS`) e as pontes do modal de configuração
     da migração (`abrirModalMigracao`, `abrirConfigMigracaoCliente`; o
     modal é React desde 22/12/2026, `frontend/src/telas/config-ficha/`).
@@ -842,7 +851,33 @@ aplicação.
     limpa conversor/Atalhos ao abrir pelo menu). Todas as sub-telas são
     React desde 21/12/2026 (ver "Telas React"); Viagens e Abastecimento
     ainda são só o aviso "Em construção" do template.
-  - `static/js/ficha.js` — estrutura da Ficha do Cliente: abrir
+  - **Ficha do Cliente em React desde 23/12/2026 (rodada 1b):**
+    `frontend/src/telas/ficha/tela/`. `estadoFicha.ts` é o store (cliente
+    aberto, cache por IdCentral, aba, abas do cliente, cargas em segundo
+    plano de chamados/Wootric/URs/Health, visão da aba Projetos, sub-aba da
+    Migração) com `carregarFicha`, `irParaAba`, `podeSair` (rascunhos de
+    objetivos, marcos, cadastro e churn) e as ações que mexem na Ficha toda.
+    `TelaFicha.tsx` desenha cabeçalho, barra de abas (`BarraAbasFicha.tsx`,
+    com o "Mais ▾" medido por ResizeObserver) e a aba aberta, montando os
+    props com `dadosFicha.ts`. `ModalListaFlags.tsx` substituiu o overlay
+    `#overlay-flag-lista`. A entrada é `window.abrirTelaFicha(idcentral,
+    aba)` (`TelaFicha.montar.tsx`, monta uma vez em `#tela-ficha-cliente`,
+    que agora é uma `<section>` vazia); o `navegacao.js` chama por
+    `quandoIlhasReactProntas`. Para o roteador antigo a Ficha expõe
+    `window.fichaReact` (`podeSair`, `idcentral`, `aba`, `mostrarAba`); os
+    shims `podeSairDaAbaFicha`, `idcentralFichaAberta`, `fecharPainelNotas`
+    e `nomeCurtoEtapaBusca` ficaram no `navegacao.js` até a rodada 2a. Os
+    stores das abas não ficam mais em `window` (`churnFicha`,
+    `objetivosFicha`, `marcosFicha`, `registrosFicha`, `cadastroFicha`
+    saíram): quem precisa importa. A engrenagem (contexto e barra lateral
+    dos três modais, credencial SSX, "implantado", estados/municípios,
+    usuários por área, novo cliente, engrenagem do Controle de Migração)
+    está em `frontend/src/telas/config-ficha/abrirConfig.ts`. Apagados:
+    `ficha.js`, `ficha-abas.js`, `urs.js`, `health.js`, `migracao.js`,
+    `templates/modais/flag-lista.html` e as pontes
+    `window.montar*Ficha`/`montarVisaoGeral`/`montarSecaoEvolucao`. As
+    descrições abaixo e nas seções de cada aba contam como era até então.
+  - `static/js/ficha.js` — **apagado em 23/12/2026.** Era a estrutura da Ficha do Cliente: abrir
     (`carregarFichaCliente`/`fichaClienteAtual`), abas (`mostrarFichaAba`,
     `podeSairDaAbaFicha`, overflow "Mais ▾"), Visão geral e seus slots
     (a da ficha sem cadastro, só Migração, ainda é JS) e o modal da
@@ -864,22 +899,21 @@ aplicação.
     `indicadoresVisaoGeral`), das Informações (`valoresCadastro`,
     `leituraCadastro`, `contatosInformacoes`, `csDaFase`), da Implantação
     (`resumoImplantacao`) e das abas (`abasDoCliente`, `abaInicial`,
-    `caminhoFicha`, `ABA_POR_SEGMENTO`). Recebem `hoje` para os testes. Ainda
-    não é usado: a `TelaFicha` (rodada 1b) passa a importar daqui e o
-    `ficha.js` sai. Até lá, mudar uma regra = mudar nos dois. Na Ficha o
+    `caminhoFicha`, `ABA_POR_SEGMENTO`). Recebem `hoje` para os testes.
+    Usado pela `TelaFicha` desde a rodada 1b (o `ficha.js` saiu). Na Ficha o
     cancelamento é `churn || em_churn` (`clienteCancelado` daqui), diferente
     do `implantacao/marcos.ts`, que só vê `em_churn` das listas.
   - A aba Churn da Ficha é React desde 22/12/2026
     (`frontend/src/telas/ficha/churn/`: `AbaChurn.tsx` desenha;
     `rascunhoChurn.ts` guarda o rascunho da edição fora do componente,
-    salva pelo `PUT /api/clientes/<id>/churn` e expõe
-    `window.churnFicha.podeSair()`). O `ficha.js` monta com
-    `montarChurnFichaReact` e passa as ações que mexem na Ficha toda
-    (recarregar, `desfazerChurn` do `crm.js`, abrir a flag de origem). A
+    salva pelo `PUT /api/clientes/<id>/churn` e exporta `podeSairChurn`).
+    A `TelaFicha` monta e passa as ações que mexem na Ficha toda
+    (recarregar, `desfazerChurn`, abrir a flag de origem). A
     lista de motivos vem do `GET /api/clientes/<id>/churn` (o `<select>` do
     modal antigo, de onde o JS lia, não existia mais). CSS continua em
     `static/css/ficha-churn.css`. `static/js/ficha-churn.js` foi apagado.
-  - `static/js/ficha-abas.js` — o estado que sobrou das abas Projetos (visão, projeto aberto, `requisicaoProjeto`,
+  - `static/js/ficha-abas.js` — **apagado em 23/12/2026** (estado em
+    `ficha/tela/estadoFicha.ts`). Era o estado que sobrou das abas Projetos (visão, projeto aberto, `requisicaoProjeto`,
     recarregar depois de uma escrita) e Migração (sub-aba aberta, iniciar
     migração, recarregar a Ficha na aba). O desenho das abas Implantação,
     Migração e Projetos é React desde 21/12/2026
@@ -894,17 +928,16 @@ aplicação.
   - Carregados no fim do `<body>` do `index.html` como `<script>` comuns
     (sem `type="module"`, sem build), nesta ordem: `js/nucleo.js`,
     `js/navegacao.js`, arquivos de tela (`js/crm.js`,
-    `js/implantacao.js`, `js/migracao.js`,
-    `js/usuarios.js`, `js/ferramentas.js`, `js/ficha.js`,
-    `js/ficha-abas.js`), `js/inicio.js`. Arquivo de tela novo entra antes
+    `js/implantacao.js`, `js/usuarios.js`, `js/ferramentas.js`),
+    `js/inicio.js`. Arquivo de tela novo entra antes
     do `js/inicio.js`, depois dos arquivos que ele usa no carregamento. Todos dividem o mesmo escopo global, então uma função de
     um arquivo chama a de outro pelo nome, sem import.
   - **Regra da ordem:** código que roda ao carregar o arquivo (listener
     registrado no topo, `const x = el(...)`, IIFE, chamada solta) só pode
     usar nomes de arquivos carregados **antes**. Dentro de função chamada
     depois (clique, resposta de `fetch`), pode usar qualquer arquivo — ex.:
-    `irParaFicha` no `navegacao.js` chama `podeSairDaAbaFicha`, que está no
-    `ficha.js`.
+    `irParaTela` no `navegacao.js` chama `recarregarListaClientesTelaAtual`,
+    que está no `implantacao.js`.
   - **Nome no topo é único entre todos os arquivos:** `let`/`const`
     repetido em outro arquivo derruba o arquivo inteiro (SyntaxError);
     `function` repetida não dá erro, a do arquivo carregado depois vence
@@ -945,7 +978,8 @@ aplicação.
 Dois componentes React (`frontend/src/componentes/Abas.tsx`). As versões do
 JS antigo (`construirAbasNavegador`/`construirAbasSimples` no `ficha.js`)
 saíram em 2026-12-21, quando ficaram sem uso. A barra de módulos da Ficha
-(`templates/telas/ficha-cliente.html`) é HTML fixo com as mesmas classes.
+é React desde 23/12/2026 (`ficha/tela/BarraAbasFicha.tsx`), com as mesmas
+classes do HTML fixo que existia em `templates/telas/ficha-cliente.html`.
 Não criar barra de abas à mão — mudança de visual vai no componente e vale
 para todos.
 
@@ -1592,8 +1626,9 @@ de variável (hover, selos).
     Geral) e o Meu painel recarregam ao ouvir. Chamar `montarPainelTarefas`
     /`montarQuadroTarefas` de novo no mesmo container recarrega sem
     desmontar.
-- **Visão Geral da Ficha (`src/telas/visao-geral/`, 2026-12-09):** ponte
-  sem duplicar regra. O `ficha.js` continua carregando e decidindo
+- **Visão Geral da Ficha (`src/telas/visao-geral/`, 2026-12-09):** desde
+  23/12/2026 os props vêm da `TelaFicha` (`dadosFicha.ts` +
+  `estadoFicha.ts`); o texto a seguir descreve a ponte anterior. O `ficha.js` continuava carregando e decidindo
   (chamados, Wootric, Health, URs, flag, marcos, dados cadastrais) e monta
   *view models* em `propsVisaoGeralReact()` (`flagVisaoGeralVM`,
   `contatosVisaoGeralVM`, `marcosVisaoGeralVM`,
@@ -2244,7 +2279,9 @@ de variável (hover, selos).
 
 - **Front:** ilha React `frontend/src/telas/evolucao-ficha/` (Recharts, a
   mesma lib do resto), montada por `window.montarSecaoEvolucao(container,
-  {clienteId, periodoUrs, recargaHealth})` em `static/js/ficha.js`
+  {clienteId, periodoUrs, recargaHealth})` em `static/js/ficha.js` (desde
+  23/12/2026 a `VisaoGeral` renderiza direto, com período e recarga do
+  `ficha/tela/estadoFicha.ts`)
   (`montarFichaEvolucao`). A Visão Geral é redesenhada a cada troca de aba:
   `SecaoEvolucao.montar.tsx` desmonta a raiz do container anterior
   (`desmontarIlha`). Período das URs = `fichaUrsPeriodo` de `static/js/urs.js`

@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TelaClientesCrm } from "./TelaClientesCrm";
 import type { ClienteCrm } from "./dados";
+import { abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+
+vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
 
 const CLIENTES: ClienteCrm[] = [
   { id: 1, cliente: "Acme", idcentral: "10", estado: "MG", csm: "Ana", vendedor: "Rui", estagio: "ongoing", tem_implantacao: false, data_entrada: "2026-01-05" },
@@ -29,7 +32,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.irParaFicha;
-  delete window.abrirModalNovoCliente;
   delete window.abrirTransferirCarteira;
 });
 
@@ -77,8 +79,8 @@ describe("TelaClientesCrm", () => {
   });
 
   it("Adicionar cliente usa a etapa do filtro (sem filtro, Onboarding)", async () => {
-    const novo = vi.fn();
-    window.abrirModalNovoCliente = novo;
+    const novo = vi.mocked(abrirModalNovoCliente);
+    novo.mockClear();
     render(<TelaClientesCrm filtrosIniciais={{}} />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByRole("button", { name: "+ Adicionar cliente" }));

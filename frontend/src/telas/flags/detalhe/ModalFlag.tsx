@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { flagApi } from "../api";
+import { flagApi, flagsRetirarDoQuadro } from "../api";
 import { Modal } from "../../../componentes/Modal";
 import { podeOperar } from "../../../responsaveis";
 import { DESFECHO_ROTULO, NIVEL_ROTULO } from "../dados";
@@ -15,8 +15,8 @@ import { carregarPessoas, ListaPessoas } from "../pessoas";
 // aberto por window.abrirOcorrenciaFlag (ponte.tsx) a partir do quadro de
 // Flags, da Ficha (Histórico, aba Churn), do Meu painel e do sininho.
 // Mesmas regras do modal antigo do static/js/crm.js. Encerrar é a ponte
-// window.abrirEncerrarFlag (React, encerrar/); "retirar do quadro" continua
-// no JS antigo (window.flagsRetirarDoQuadro).
+// window.abrirEncerrarFlag (React, encerrar/); "retirar do quadro" é o
+// flagsRetirarDoQuadro de ../api.
 
 type Painel = null | "data" | "acompanhantes" | "notificar";
 
@@ -143,7 +143,7 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
   }
 
   async function retirar() {
-    if (!(await window.flagsRetirarDoQuadro?.(f))) return;
+    if (!(await flagsRetirarDoQuadro(f))) return;
     aoFechar();
     aoMudar?.(f);
   }

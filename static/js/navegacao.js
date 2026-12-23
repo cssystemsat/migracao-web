@@ -281,6 +281,22 @@ const FICHA_ABAS = ["churn", "geral", "implantacao", "marcos", "ongoing", "migra
 // "padrao" = nenhuma aba pedida (/cliente/<id> sem segmento, ou aberta de uma
 // lista): a Ficha escolhe — Churn pra cliente cancelado, senão Visão geral.
 const FICHA_ABA_PADRAO = "padrao";
+
+// --- Pontes com a Ficha (React desde 2026-12-23, frontend/src/telas/ficha/tela/) ---
+// Antes do módulo da Ficha carregar não há Ficha aberta (nem rascunho a perder).
+function podeSairDaAbaFicha() {
+  return window.fichaReact ? window.fichaReact.podeSair() : true;
+}
+function idcentralFichaAberta() {
+  return window.fichaReact ? window.fichaReact.idcentral() : null;
+}
+function fecharPainelNotas() {
+  window.dispatchEvent(new Event("ficha:fechar-anotacoes"));
+}
+// "Marco 2" (sem o prazo) na busca global; "Marcos concluídos" no fim.
+function nomeCurtoEtapaBusca(etapa) {
+  return etapa === "concluido" ? "Marcos concluídos" : String(etapa).replace("marco-", "Marco ");
+}
 const FICHA_ABA_POR_SEGMENTO = {
   churn: "churn",
   "visao-geral": "geral",
@@ -458,6 +474,9 @@ let fichaOrigem = FICHA_ORIGEM_PADRAO;
 // para o "Clientes" do breadcrumb voltar com os mesmos filtros.
 let fichaOrigemBusca = "";
 
+// A Ficha (React) grava a origem no histórico do navegador ao trocar de aba.
+window.origemFichaAtual = () => fichaOrigem;
+
 function telaNavDestacadaNaFicha() {
   return NAV_BOTOES[fichaOrigem] ? fichaOrigem : FICHA_ORIGEM_PADRAO;
 }
@@ -576,7 +595,7 @@ async function renderizarBuscaGlobal() {
     nome.textContent = c.cliente || "(sem nome)";
     const meta = document.createElement("span");
     meta.className = "busca-global-meta";
-    const etapa = c.implantado ? "Implantado" : nomeCurtoEtapaImplantacao(c.etapa || "marco-1");
+    const etapa = c.implantado ? "Implantado" : nomeCurtoEtapaBusca(c.etapa || "marco-1");
     meta.textContent = [c.idcentral ? `ID ${c.idcentral}` : "sem IdCentral", etapa].join(" · ");
     item.appendChild(nome);
     item.appendChild(meta);
@@ -672,7 +691,7 @@ const TITULO_TOPBAR_POR_SUB = {
 // Auxiliares fica no "Voltar" do sidebar.
 // "Clientes / <algo>" (breadcrumb) só faz sentido na Ficha — nas outras
 // telas o nome sozinho já basta. Na Ficha, o nome real do cliente
-// (ex.: "FOCUS (#837)") chega depois via carregarFichaCliente; até lá fica
+// (ex.: "FOCUS (#837)") chega depois, pela Ficha (React); até lá fica
 // o rótulo genérico "Ficha do cliente".
 const topbarBreadcrumbRaiz = el("topbar-breadcrumb-raiz");
 const topbarBreadcrumbSep = el("topbar-breadcrumb-sep");
@@ -707,7 +726,7 @@ function irParaTela(tela, opcoes) {
   const novoSub2Config = subAreaConfigValida(novoSubConfig, opcoes.sub2);
   const novoSub3Config = abaApiValida(novoSubConfig, novoSub2Config, opcoes.sub3);
   const abaFichaSolicitada = tela === "ficha"
-    ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (fichaAbaAtual || "geral"))
+    ? (FICHA_SEGMENTO_POR_ABA[opcoes.sub] || opcoes.sub === FICHA_ABA_PADRAO ? opcoes.sub : (window.fichaReact?.aba() || "geral"))
     : null;
   const estadoHistoricoAtual = history.state;
   const indiceHistoricoApp = Number.isInteger(estadoHistoricoAtual?.indiceHistoricoApp)
@@ -839,7 +858,7 @@ function irParaTela(tela, opcoes) {
   // Equipe (React): grade ou, com usuarioId, a página da pessoa.
   if (tela === "equipe") quandoIlhasReactProntas(() => window.montarTelaEquipe(el("equipe-raiz"), opcoes.usuarioId));
   if (tela === "quadro-tarefas") quandoIlhasReactProntas(() => window.montarQuadroTarefas(el("tela-quadro-tarefas")));
-  if (tela === "ficha") carregarFichaCliente(opcoes.idcentral, abaFichaSolicitada);
+  if (tela === "ficha") quandoIlhasReactProntas(() => window.abrirTelaFicha(String(opcoes.idcentral), abaFichaSolicitada));
   if (tela === "minha-conta") montarIlhaReact("MinhaConta", "minha-conta-raiz");
   if (tela === "notificacoes") montarIlhaReact("Notificacoes", "notificacoes-raiz");
   if (tela === "configuracoes") mostrarConfigPainel(novoSubConfig, novoSub2Config, novoSub3Config);
@@ -849,7 +868,7 @@ function irParaTela(tela, opcoes) {
 // Controle de Migração abre na aba Migração (2026-12-14).
 function irParaFicha(idcentral, aba = FICHA_ABA_PADRAO) {
   if (!idcentral) return;
-  if (telaNavAtual === "ficha" && fichaClienteAtual?.idcentral !== String(idcentral) && !podeSairDaAbaFicha()) return;
+  if (telaNavAtual === "ficha" && idcentralFichaAberta() !== String(idcentral) && !podeSairDaAbaFicha()) return;
   // Origem = a tela de onde veio (qualquer uma da lateral, ou Minha conta);
   // de outra Ficha, mantém a origem dela; sem tela conhecida, CRM → Clientes.
   const origem = telaNavAtual === "ficha" ? fichaOrigem
@@ -983,10 +1002,10 @@ window.addEventListener("popstate", (e) => {
   const sub = resolvido.tela === "ficha" ? (resolvido.sub || estado.sub) : estado.sub;
   if (resolvido.tela === "ficha"
     && telaNavAtual === "ficha"
-    && fichaClienteAtual?.idcentral === resolvido.idcentral) {
+    && idcentralFichaAberta() === resolvido.idcentral) {
     fichaOrigem = estado.origem || fichaOrigem;
     if (typeof estado.origemBusca === "string") fichaOrigemBusca = estado.origemBusca;
-    mostrarFichaAba(sub || "geral", { semHistorico: true });
+    window.fichaReact.mostrarAba(sub || "geral", { semHistorico: true });
     return;
   }
   irParaTela(

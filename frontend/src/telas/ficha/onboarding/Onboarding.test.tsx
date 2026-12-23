@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataLocalIso } from "../historicoDados";
 import { AbaOnboarding, type PropsOnboarding } from "./AbaOnboarding";
 import {
-  concluidosNoRascunho, estadoMarcos, iniciarMarcos, rascunhoInicial, zerarMarcos, type ClienteMarcosFicha,
+  concluidosNoRascunho, estadoMarcos, iniciarMarcos, podeSairMarcos, rascunhoInicial, zerarMarcos, type ClienteMarcosFicha,
 } from "./marcosFicha";
 
 const CHECKLIST = {
@@ -164,11 +164,11 @@ describe("aba Onboarding", () => {
     act(() => iniciarMarcos(cliente({ id: 8 })));
     expect(estadoMarcos().marco).toBe("marco-2");
 
-    expect(window.marcosFicha?.podeSair()).toBe(true);
+    expect(podeSairMarcos()).toBe(true);
     fireEvent.click(screen.getByLabelText("Primeiro relatório"));
     const confirmar = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    expect(window.marcosFicha?.podeSair()).toBe(false);
-    expect(window.marcosFicha?.podeSair()).toBe(true);
+    expect(podeSairMarcos()).toBe(false);
+    expect(podeSairMarcos()).toBe(true);
     expect(confirmar).toHaveBeenCalledWith("Há alterações nos marcos que ainda não foram salvas. Descartar?");
     expect(estadoMarcos().rascunho!.feitos.has("m2-a")).toBe(true);
   });

@@ -23,7 +23,7 @@ import {
 // - Detalhado: tudo em formato de chat (acontecimentos, notas, tarefas,
 //   chamados e atendimentos, Radar, NPS, flags e migração), com tipo,
 //   setor, tags, período e, com registro do Suporte, Chamado/Atendimento.
-// Os dados do SSXDesk e da Wootric chegam do JS da Ficha (static/js/ficha.js,
+// Os dados do SSXDesk e da Wootric chegam da Ficha (tela/estadoFicha.ts,
 // carregados em segundo plano); o resto, de ./registros.
 
 export type ImplantacaoHistorico = ClienteAcontecimento & {

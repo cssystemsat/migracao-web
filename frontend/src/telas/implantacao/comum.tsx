@@ -3,7 +3,6 @@ import type { ClienteMarcos } from "./marcos";
 
 declare global {
   interface Window {
-    abrirModalImplantacaoCliente?: (cliente: ClienteMarcos) => void;
     // O JS antigo chama depois de salvar o modal de cliente, importar etc.
     recarregarControleMarcos?: () => void;
     // Cache da lista no JS antigo (Ficha e busca global da topbar).

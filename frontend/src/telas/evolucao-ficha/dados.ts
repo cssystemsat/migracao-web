@@ -2,7 +2,7 @@
 // puras, testadas em dados.test.ts. Rotas: /api/clientes/<id>/evolucao/*.
 
 // "7" | "30" | "90" | "tudo": o MESMO período do bloco de crescimento do card
-// "URs" (static/js/urs.js, fichaUrsPeriodo) — um seletor só para os dois.
+// "URs" (ficha/tela/estadoFicha.ts, período das URs) — um seletor só para os dois.
 export type PeriodoUrs = 7 | 30 | 90 | "tudo";
 
 export type PontoUrs = {

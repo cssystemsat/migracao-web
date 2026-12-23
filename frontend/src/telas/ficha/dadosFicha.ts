@@ -1,10 +1,8 @@
 // Regras da Ficha do cliente em TypeScript (rodada 1a da parte estrutural,
 // docs/PLANO_MIGRACAO_REACT.md). Funções puras, testadas em dadosFicha.test.ts:
 // montam os dados que cada aba recebe (cabeçalho, Visão Geral, Informações,
-// Implantação) e quais abas o cliente tem. Espelho do static/js/ficha.js
-// (propsCabecalhoReact, propsVisaoGeralReact, propsInformacoesReact,
-// propsImplantacaoReact, abasFichaDoCliente…), que continua em uso até a
-// TelaFicha em React (rodada 1b): até lá, mudar um = mudar o outro.
+// Implantação) e quais abas o cliente tem. Vieram do static/js/ficha.js
+// (apagado na rodada 1b; quem usa é a TelaFicha, ficha/tela/).
 // As ações (abrir modal, trocar de aba, recarregar) não entram aqui.
 
 import { emImplantacao, responsavelExibido } from "../clientes-crm/dados";
@@ -45,8 +43,8 @@ export type ClienteFicha = ClienteMarcos & {
 
 export type MigracaoFicha = {
   id?: number;
-  status?: string;
-  etapa?: string;
+  status?: string | null;
+  etapa?: string | null;
   plataforma_origem?: string | null;
   percentual_migracao?: number | string | null;
 };

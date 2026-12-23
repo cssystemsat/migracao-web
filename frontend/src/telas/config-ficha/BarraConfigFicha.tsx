@@ -1,6 +1,6 @@
 // Barra lateral da engrenagem da Ficha (Implantação / Migração / Credenciais
-// SSX), igual nos três modais de configuração. Quem troca de painel é o JS
-// antigo (mostrarConfigFichaAba, ficha.js), dono do contexto da engrenagem.
+// SSX), igual nos três modais de configuração. Quem troca de painel é
+// mostrarConfigFichaAba (abrirConfig.ts), dono do contexto da engrenagem.
 // Mesmas classes de antes (.modal-sidebar-config, static/css/base.css): o
 // modal precisa da classe .tem-sidebar-config para a grade de duas colunas.
 

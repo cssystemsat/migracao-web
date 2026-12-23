@@ -10,9 +10,8 @@ import { abrirTelaVeiculos } from "../../migracao/veiculos/TelaVeiculos";
 // ativa por cliente; ao finalizar (formulário) ou cancelar (motivo) ela vira
 // um card no Histórico com os números congelados no encerramento
 // (snapshot_encerramento, gravado pelo backend) e não muda mais.
-// O ficha.js monta os props pela ponte window.montarMigracaoFicha: guarda a
-// sub-aba aberta (volta para "Ativa" ao trocar de cliente), inicia a
-// migração (mesma ação do cabeçalho), recarrega a Ficha depois de
+// A TelaFicha monta os props (tela/estadoFicha.ts): guarda a sub-aba aberta
+// (volta para "Ativa" ao trocar de cliente), inicia a migração (mesma ação do cabeçalho), recarrega a Ficha depois de
 // finalizar/cancelar e abre o modal de informações. A tela de veículos é
 // React (telas/migracao/veiculos/) e abre direto daqui.
 

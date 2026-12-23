@@ -11,8 +11,8 @@ import {
 // Aba Churn da Ficha em React (antes static/js/ficha-churn.js). Mostra o
 // cancelamento, edita inline (data de saída, motivo, detalhe, motivos por
 // área, boleto) e desfaz. Registrar um cancelamento novo continua no modal
-// curto (window.abrirFormularioChurn). Montada por montarChurnFichaReact
-// (ficha.js); as ações que mexem na Ficha toda continuam no JS antigo.
+// curto (window.abrirFormularioChurn). Montada pela TelaFicha, que passa as
+// ações que mexem na Ficha toda (recarregar, desfazer, abrir a flag).
 
 export type FlagOrigemChurn = { id: number; desfecho?: string | null; aberta_em?: string | null };
 

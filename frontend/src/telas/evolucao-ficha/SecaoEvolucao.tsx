@@ -5,7 +5,7 @@ import { GraficoUrs } from "./GraficoUrs";
 
 // Seção "Evolução" da Visão Geral da Ficha (abaixo dos cards): gráficos
 // empilhados, um por bloco, cada um carregando sozinho do seu endpoint.
-// `recargaHealth` muda quando o score do dia é recalculado (static/js/health.js).
+// `recargaHealth` muda quando o score do dia é recalculado (carregarHealth, ficha/tela/estadoFicha.ts).
 export function SecaoEvolucao({ clienteId, periodoUrs, recargaHealth = 0 }: {
   clienteId: number; periodoUrs: PeriodoUrs; recargaHealth?: number;
 }) {

@@ -1,9 +1,7 @@
 // Regras dos marcos (Marco 1 a 5) para as telas React do grupo Onboarding:
 // Controle de Marcos e Dashboard de Onboarding. Funções puras, testadas em
-// marcos.test.ts. São espelho do JS antigo, que a Ficha continua usando
-// (static/js/implantacao.js: clienteAtrasadoNoMarco, clienteParado,
-// motivoAtrasoAtual, MOTIVOS_ATRASO; static/js/nucleo.js: diasDesdeEntrada,
-// diasSemAtividade, clienteCancelado, clienteUsaMarcos): mudar um = mudar o outro.
+// marcos.test.ts. Antes espelho do static/js/implantacao.js e nucleo.js; a
+// Ficha (ficha/dadosFicha.ts) tem as regras dela de atraso e cancelamento.
 // Ids, prazos e nomes dos marcos vêm do backend (marcos_implantacao.py,
 // window.IMPLANTACAO_MARCOS_REGRAS no index.html).
 
@@ -55,7 +53,7 @@ export const ETAPA_ROTULO: Record<Etapa, string> = {
 };
 export const ETAPAS_ORDEM: Etapa[] = ["marco-1", "marco-2", "marco-3", "marco-4", "marco-5", "concluido"];
 
-// "Marco 1 (7 dias)" -> "Marco 1" (nomeCurtoEtapaImplantacao do ficha.js).
+// "Marco 1 (7 dias)" -> "Marco 1" (antes nomeCurtoEtapaImplantacao do ficha.js).
 export const nomeCurtoEtapa = (etapa?: string | null) =>
   (ETAPA_ROTULO[etapa as Etapa] || etapa || "").replace(/\s*\([^)]*\)\s*$/, "");
 

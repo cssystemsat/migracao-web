@@ -2,6 +2,9 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ControleMarcos } from "./ControleMarcos";
 import type { ClienteMarcos } from "./marcos";
+import { abrirModalImplantacaoCliente, abrirModalNovoCliente } from "../config-ficha/abrirConfig";
+
+vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
 
 const CLIENTES: ClienteMarcos[] = [
   { id: 1, cliente: "Acme", idcentral: "10", data_entrada: "2020-01-01", etapa: "marco-1", flag: "Red Flag",
@@ -31,8 +34,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.irParaFicha;
-  delete window.abrirModalNovoCliente;
-  delete window.abrirModalImplantacaoCliente;
   delete window.guardarImplantacaoClientesCache;
 });
 
@@ -79,8 +80,8 @@ describe("ControleMarcos", () => {
   });
 
   it("Lista: colunas, IdCentral ordena como número, editar chama o modal antigo", async () => {
-    const editar = vi.fn();
-    window.abrirModalImplantacaoCliente = editar;
+    const editar = vi.mocked(abrirModalImplantacaoCliente);
+    editar.mockClear();
     render(<ControleMarcos />);
     await screen.findByText("Acme");
     fireEvent.click(screen.getByRole("button", { name: "Lista" }));
@@ -98,8 +99,8 @@ describe("ControleMarcos", () => {
   });
 
   it("filtro de responsável aceita CS ou implantador; Adicionar abre o modal em Onboarding", async () => {
-    const novo = vi.fn();
-    window.abrirModalNovoCliente = novo;
+    const novo = vi.mocked(abrirModalNovoCliente);
+    novo.mockClear();
     render(<ControleMarcos />);
     await screen.findByText("Acme");
     await screen.findByRole("option", { name: "Caio" });

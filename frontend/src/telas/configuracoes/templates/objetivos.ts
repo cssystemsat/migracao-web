@@ -1,17 +1,12 @@
 // Templates de objetivos de implantação (GET/POST/PUT/DELETE
 // /api/objetivos-templates): copiados para a Ficha do cliente.
+import { limparTemplatesObjetivo } from "../../ficha/implantacao/objetivos";
+
 export type ItemTemplate = { id?: number | string | null; texto: string };
 export type TemplateObjetivo = { id: number; nome: string; prazo_dias?: number | null; universal?: boolean; itens: ItemTemplate[] };
 
-declare global {
-  interface Window {
-    // Ponte para o JS antigo (implantacao.js): a Ficha guarda os templates
-    // em cache; depois de mudar um, ela busca de novo.
-    limparCacheObjetivosTemplates?: () => void;
-  }
-}
-
-export const avisarFicha = () => window.limparCacheObjetivosTemplates?.();
+// A Ficha guarda os templates em cache; depois de mudar um, ela busca de novo.
+export const avisarFicha = () => limparTemplatesObjetivo();
 
 // "Uma sub-atividade por linha": linhas vazias saem.
 export const linhasParaItens = (texto: string): ItemTemplate[] =>

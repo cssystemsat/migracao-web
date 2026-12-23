@@ -1,8 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AbaChurn, type PropsChurn } from "./AbaChurn";
-import { diasAte, estadoChurn, mesesDeCasa, pendenciasChurn, podeSairChurn, zerarRascunhoChurn } from "./rascunhoChurn";
-import { montarChurnFicha } from "../Ficha.montar";
+import { descartarSeOutroCliente, diasAte, estadoChurn, mesesDeCasa, pendenciasChurn, podeSairChurn, zerarRascunhoChurn } from "./rascunhoChurn";
 
 const CHURN = {
   data_saida: "2026-11-20", motivo_cancelamento: "Preço", motivo_detalhe: "Achou caro",
@@ -160,16 +159,14 @@ describe("AbaChurn", () => {
     expect(confirmar).toHaveBeenCalledWith("Há alterações no cancelamento que ainda não foram salvas. Descartar?");
     fireEvent.click(screen.getByText("Cancelar"));
     expect(screen.getByText("Editar")).toBeTruthy();
-    expect(window.churnFicha?.podeSair()).toBe(true);
+    expect(podeSairChurn()).toBe(true);
   });
 
-  it("rascunho de outro cliente é descartado ao montar", () => {
-    const container = document.createElement("div");
-    document.body.appendChild(container);
+  it("rascunho de outro cliente é descartado ao abrir a aba", () => {
     render(<AbaChurn {...props()} />);
     fireEvent.click(screen.getByText("Editar"));
     expect(estadoChurn().clienteId).toBe(7);
-    montarChurnFicha(container, props({ id: 8 }));
+    descartarSeOutroCliente(8);
     expect(estadoChurn().clienteId).toBeNull();
   });
 });

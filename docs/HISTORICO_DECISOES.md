@@ -210,6 +210,24 @@ salva; telas passam a ser desmontadas ao sair (filtros guardados no módulo
 continuam, rolagem só onde fizer falta); publicação separada ao fim de cada
 rodada.
 
+Rodada 1b (2026-12-23): a Ficha inteira é React (`ficha/tela/`). Decisões:
+- **Um store da Ficha (`estadoFicha.ts`) em vez de pontes.** Os stores das
+  abas (churn, objetivos, marcos, registros, cadastro) deixaram de ficar em
+  `window`; quem precisa importa. Para o roteador antigo fica só
+  `window.fichaReact` e `window.abrirTelaFicha`, até a rodada 2a.
+- **Mesmo comportamento do `ficha.js`:** a aba da URL vale mais que a aba
+  pedida ao abrir; cache por IdCentral com as abas já conhecidas pelas
+  listas; trocar de aba com rascunho pede confirmação; Projetos guarda a
+  visão e o projeto aberto (`?projeto=`).
+- **A engrenagem virou módulo (`config-ficha/abrirConfig.ts`)**, importado
+  pela Ficha, CRM → Clientes, Onboarding/Ongoing, Controle de Marcos e
+  Controle de Migração, em vez das funções globais do `ficha.js`,
+  `implantacao.js` e `migracao.js`.
+- **Lista de flags virou modal React** (`ModalListaFlags.tsx`); saiu o
+  overlay `templates/modais/flag-lista.html`.
+- `crm.js` e `implantacao.js` ficaram só com os caches das listas, que o
+  roteador antigo ainda usa; saem com a 2a/2b.
+
 Ambiente de testes (2026-12-22): a suíte do Vitest às vezes falhava
 inteira ("Vitest failed to find the current suite", no `setup.ts`). Causa:
 com a pasta aberta como `c:\...` (letra minúscula, como o VS Code abre) o

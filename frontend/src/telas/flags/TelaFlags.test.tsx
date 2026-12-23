@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { flag } from "./fabricaTeste";
 import { TelaFlags } from "./TelaFlags";
 
+vi.mock("./api", async (original) => ({ ...(await original<typeof import("./api")>()), flagsRetirarDoQuadro: vi.fn(async () => true) }));
+
 const FLAGS = [
   flag({ id: 1, status: "nova", dias_em_flag: 12, prazo: "2020-01-01" }, { nome: "Acme" }),
   flag({ id: 2, status: "plano", nivel: "red", flag: "Red Flag" }, { nome: "Beta", csm: "Ana", implantador: "Caio" }),
@@ -86,7 +88,6 @@ describe("TelaFlags", () => {
     window.abrirOcorrenciaFlag = ocorrencia;
     window.irParaFicha = ficha;
     window.abrirNovaFlag = nova;
-    window.flagsRetirarDoQuadro = vi.fn(async () => true);
     render(<TelaFlags />);
     await screen.findByText("Acme");
     expect(typeof window.recarregarQuadroFlags).toBe("function");

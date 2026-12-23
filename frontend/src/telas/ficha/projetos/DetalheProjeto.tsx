@@ -16,7 +16,7 @@ type Executar = (chave: string, fn: () => Promise<unknown>, antes?: () => void) 
 const textoPrazo = (p: ProjetoFicha) => (p.prazo ? dataBr(p.prazo) || p.prazo : "Sem prazo");
 const dataSimples = (iso?: string | null) => dataBr(iso) || iso || "";
 
-// `navegar` troca a tela (voltar à lista); `avisar` só guarda no ficha.js
+// `navegar` troca a tela (voltar à lista); `avisar` só guarda na Ficha
 // onde a aba deve reabrir depois do recarregar (reabrir, excluir).
 export function DetalheProjeto({ clienteId, projeto: p, navegar, avisar, recarregar }: {
   clienteId: number;
@@ -30,7 +30,7 @@ export function DetalheProjeto({ clienteId, projeto: p, navegar, avisar, recarre
   const base = `/api/clientes/${clienteId}/projetos/${p.id}`;
   const [ocupado, setOcupado] = useState<string | null>(null);
 
-  // Escreve, avisa o ficha.js da navegação (se mudar) e recarrega a aba.
+  // Escreve, avisa a Ficha da navegação (se mudar) e recarrega a aba.
   // Erro: alert com a mensagem e o botão volta a funcionar.
   const executar: Executar = async (chave, fn, antes) => {
     setOcupado(chave);

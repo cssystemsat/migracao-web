@@ -8,8 +8,8 @@ import { podeOperar, type ProjetoFicha, type VisaoProjetos } from "./projetosFic
 // Aba Projetos da Ficha (antes construirFichaProjetos e companhia no
 // ficha-abas.js): seletor [Ativos | Histórico (N)] (troca de visualização,
 // não sub-aba — regra de 2026-12-04), cartões e o detalhe de um projeto.
-// O ficha.js guarda a visão e o projeto aberto (fichaProjetosVisao /
-// fichaProjetoAbertoId: o "Novo projeto" e o CRM → Projetos abrem um projeto
+// A Ficha guarda a visão e o projeto aberto (tela/estadoFicha.ts,
+// `projetos`: o "Novo projeto" e o CRM → Projetos abrem um projeto
 // por eles, e a URL ?projeto=<id> acompanha). Depois de cada escrita
 // `acoes.recarregar` relê os projetos e redesenha a aba.
 

@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { abrirFormularioChurn, ModalRegistrarChurn } from "../../churn/ModalRegistrarChurn";
 import { ModalEncerrar } from "./ModalEncerrar";
+import { irParaAbaChurn } from "../../ficha/tela/estadoFicha";
+
+vi.mock("../../ficha/tela/estadoFicha", () => ({ irParaAbaChurn: vi.fn(), aposChurnVindoDaFlag: vi.fn() }));
 
 let chamadas: { url: string; metodo: string; corpo?: unknown }[];
 let churnExistente: unknown = null;
@@ -89,11 +92,11 @@ describe("registro de churn", () => {
 
   it("cliente já cancelado: vai pra aba Churn, ou não faz nada vindo da flag", async () => {
     churnExistente = { tipo: "Ongoing" };
-    window.irParaAbaChurn = vi.fn();
+    vi.mocked(irParaAbaChurn).mockClear();
     await abrirFormularioChurn(9, { somenteSeAtivo: true });
-    expect(window.irParaAbaChurn).not.toHaveBeenCalled();
+    expect(irParaAbaChurn).not.toHaveBeenCalled();
     await abrirFormularioChurn(9);
-    expect(window.irParaAbaChurn).toHaveBeenCalledWith("123");
+    expect(irParaAbaChurn).toHaveBeenCalledWith("123");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 

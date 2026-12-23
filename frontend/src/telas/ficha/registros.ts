@@ -234,18 +234,6 @@ export function mudarFiltros(f: (atual: EstadoFiltros) => Partial<EstadoFiltros>
 export function lerRascunho(chave: string) { return tela.rascunhos.get(chave) || ""; }
 export function gravarRascunho(chave: string, texto: string) { tela.rascunhos.set(chave, texto); }
 
-// Pontes para o JS antigo (static/js/ficha.js mantém funções de mesmo nome
-// que repassam para cá): a Linha do tempo da Implantação, os Projetos e o
-// App Personalizado mudam acontecimentos fora da Ficha.
-declare global {
-  interface Window {
-    registrosFicha?: {
-      invalidar: (clienteId: number) => void;
-      mudaram: (clienteId: number, opcoes?: { recarregarNotas?: boolean }) => Promise<void>;
-    };
-  }
-}
-window.registrosFicha = { invalidar: invalidarEventos, mudaram: registrosMudaram };
 window.addEventListener("tarefas:mudou", tarefasMudaram);
 
 // Só para os testes.

@@ -1,12 +1,7 @@
-import type { MigracaoControle } from "./dados";
-
-// Pontes entre as telas React de Migração e o JS antigo (static/js/migracao.js,
-// que monta os props do modal de configuração, usado também pela Ficha).
+// Pontes entre as telas React de Migração e o JS antigo (navegacao.js).
 
 declare global {
   interface Window {
-    // Engrenagem: modal de configuração (CS, plataforma, planilha, modelos de rastreador).
-    abrirModalMigracao?: (c: MigracaoControle) => void;
     // O JS antigo chama depois de salvar a configuração ou criar a planilha.
     recarregarControleMigracao?: () => void;
   }

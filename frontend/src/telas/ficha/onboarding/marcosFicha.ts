@@ -235,7 +235,7 @@ export function marcarManual(marco: string, marcado: boolean) {
   });
 }
 
-// Sair da aba (podeSairDaAbaFicha, pelo shim confirmarDescartarMarcos).
+// Sair da aba (podeSair da Ficha, tela/estadoFicha.ts).
 export function podeSairMarcos() {
   if (!estado.alterado) return true;
   if (!confirm("Há alterações nos marcos que ainda não foram salvas. Descartar?")) return false;
@@ -243,7 +243,7 @@ export function podeSairMarcos() {
   return true;
 }
 
-// Salva e pede ao ficha.js para recarregar a Ficha (cabeçalho, alertas,
+// Salva e pede à Ficha para recarregar (cabeçalho, alertas,
 // etapa), que volta para esta aba no mesmo marco.
 export async function salvarMarcos(recarregar: () => unknown) {
   const { cliente, rascunho } = estado;
@@ -268,13 +268,6 @@ export async function salvarMarcos(recarregar: () => unknown) {
     definir({ salvando: false });
   }
 }
-
-declare global {
-  interface Window {
-    marcosFicha?: { podeSair: () => boolean };
-  }
-}
-window.marcosFicha = { podeSair: podeSairMarcos };
 
 // Para os testes.
 export function zerarMarcos() {

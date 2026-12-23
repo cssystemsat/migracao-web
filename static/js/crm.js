@@ -1,173 +1,12 @@
-// --- CRM → NPS --- virou tela React (frontend/src/telas/nps/, Fase 4 do
-// docs/PLANO_MIGRACAO_REACT.md, 2026-12-16); o roteador monta com montarIlhaReact.
-
-// --- FLAGS — componentes de flag compartilhados (2026-12-05) ---
-// O quadro CRM → Flags e TODOS os modais da flag (detalhe, encerrar, nova
-// flag) e o registro de churn viraram React (frontend/src/telas/flags/ e
-// telas/churn/, 2026-12-16), com as mesmas funções globais de antes
-// (registradas no main.tsx). Aqui ficam só os rótulos que a Ficha e o
-// Histórico usam, o retirar do quadro (flagsRetirarDoQuadro) e as pontes
-// de churn que os modais React chamam.
-// Colunas desde 2026-12-10 (espelham flags_sql.STATUS_ABERTA + "resolvida";
-// aqui só alimentam FLAGS_STATUS_ROTULO, e a tela React tem a mesma lista em
-// frontend/src/telas/flags/dados.ts).
-const FLAGS_COLUNAS = [
-  ["nova", "Nova Flag", "#f59e0b"],
-  ["plano", "Plano de ação feito", "#0ea5e9"],
-  ["tratativa", "Em tratativa", "#8b5cf6"],
-  ["comercial", "Encaminhado ao comercial", "#ea580c"],
-  ["coordenacao_cs", "Coordenação/Gerência de CS", "#f43f5e"],
-  ["futuro_churn", "Futuro Churn", "#64748b"],
-  ["resolvida", "Resolvida", "#10b981"],
-];
-// Status que saíram do quadro: só rótulo, para o histórico antigo das flags.
-const FLAGS_STATUS_ANTIGOS = { escalonar: "Precisa escalonar", fora_setor: "Fora do setor" };
-const FLAGS_STATUS_ROTULO = { ...FLAGS_STATUS_ANTIGOS, ...Object.fromEntries(FLAGS_COLUNAS.map(([v, r]) => [v, r])) };
-const FLAGS_NIVEL_ROTULO = { yellow: "Yellow", red: "Red", black: "Black" };
-const FLAGS_DESFECHO_ROTULO = { resolvida: "Resolvida", virou_churn: "Virou churn", cancelada: "Cancelada" };
-
-// "12d" ou "~12d" quando a data de abertura é aproximada (flags migradas).
-function flagDiasTexto(f) {
-  return `${f.data_aproximada ? "~" : ""}${f.dias_em_flag}d`;
-}
-
-function flagDataBR(iso, comHora = false) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  const data = d.toLocaleDateString("pt-BR");
-  return comHora ? `${data} ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : data;
-}
-
-function flagBadge(nivel) {
-  const b = document.createElement("span");
-  b.className = `flags-badge flags-badge-${nivel}`;
-  b.textContent = FLAGS_NIVEL_ROTULO[nivel] || nivel;
-  return b;
-}
-
-async function flagApi(url, metodo = "GET", corpo) {
-  const opcoes = { method: metodo };
-  if (corpo !== undefined) {
-    opcoes.headers = { "Content-Type": "application/json" };
-    opcoes.body = JSON.stringify(corpo);
-  }
-  const data = await parseJsonResponse(await fetch(url, opcoes));
-  if (!data.ok) throw new Error(data.error || "Falha na operação.");
-  return data;
-}
-
-// Retira uma flag encerrada do quadro (POST /api/flags/<id>/retirar-quadro).
-// Devolve true se retirou (quem chamou atualiza a sua tela); a flag continua
-// na Ficha. Usado pelo modal da ocorrência e pelo quadro React.
-async function flagsRetirarDoQuadro(f) {
-  if (!confirm(`Retirar a flag de ${f.cliente ? f.cliente.nome : "este cliente"} do quadro agora?\n\nEla continua guardada na Ficha do cliente.`)) return false;
-  try {
-    await flagApi(`/api/flags/${f.id}/retirar-quadro`, "POST");
-    return true;
-  } catch (e) {
-    alert(e.message);
-    return false;
-  }
-}
-
-// --- Detalhe da flag ----------------------------------------------------------
-// O modal da ocorrência (abrirOcorrenciaFlag), com anexos e visualizador de
-// imagem, virou React em 2026-12-16 (frontend/src/telas/flags/detalhe/). O
-// main.tsx registra window.abrirOcorrenciaFlag com a mesma assinatura, então
-// a Ficha, o Histórico e o sininho chamam igual. Os títulos dos eventos de
-// flag estão no frontend/src/telas/ficha/historicoDados.ts.
-
-// --- Encerrar flag e registrar churn ---------------------------------------------
-// Viraram React em 2026-12-16: window.abrirEncerrarFlag
-// (frontend/src/telas/flags/encerrar/) e window.abrirFormularioChurn
-// (frontend/src/telas/churn/ModalRegistrarChurn.tsx), mesmas assinaturas.
-// Ficam aqui as pontes que eles chamam: irParaAbaChurn, churnMarcarNoCache e
-// aposChurnVindoDaFlag; e o desfazer churn / recarga da Ficha.
-
-// Leva pra aba Churn da Ficha do cliente (já aberta ou não).
-function irParaAbaChurn(idcentral) {
-  if (!idcentral) return;
-  const atual = fichaClienteAtual;
-  const naFicha = !el("tela-ficha-cliente").classList.contains("hidden");
-  if (naFicha && atual && String(atual.idcentral) === String(idcentral)) {
-    if (fichaAbaAtual !== "churn" && !podeSairDaAbaFicha()) return;
-    mostrarFichaAba("churn");
-    return;
-  }
-  irParaTela("ficha", { idcentral: String(idcentral), sub: "churn" });
-}
-
-// Listas ativas filtram por em_churn: acerta o cache sem recarregar tudo.
-function churnMarcarNoCache(clienteId, emChurn) {
-  const c = implantacaoClientesCache.find((x) => x.id === clienteId);
-  if (c) c.em_churn = emChurn;
-}
-
-async function desfazerChurn(clienteId, nomeCliente, aoDesfazer) {
-  if (!confirm(`Desfazer o cancelamento de "${nomeCliente}"?\n\nO cliente volta a ser ativo. A flag encerrada como "virou churn" não reabre.`)) return;
-  try {
-    await flagApi(`/api/clientes/${clienteId}/churn`, "DELETE");
-    churnMarcarNoCache(clienteId, false);
-    if (aoDesfazer) aoDesfazer();
-  } catch (e) {
-    alert(e.message);
-  }
-}
-
-// Depois de registrar/editar/desfazer na Ficha: recarrega a ficha. Registrar
-// e editar abrem na aba Churn; desfazer passa "geral" (a aba Churn some).
-function fichaRecarregarAposChurn(aba = "churn") {
-  const atual = fichaClienteAtual;
-  if (!atual || !atual.idcentral) return;
-  fichaClienteCache.delete(atual.idcentral);
-  if (aba !== fichaAbaAtual) atualizarUrlAbaFicha(aba, true);
-  carregarFichaCliente(atual.idcentral, aba);
-}
-
-// Vindo da flag (quadro de Flags ou Ficha): recarrega só a tela que está
-// aberta — a Ficha nunca é recarregada em segundo plano (mexe em título/rota).
-function aposChurnVindoDaFlag(clienteId) {
-  if (!el("tela-flags-crm").classList.contains("hidden")) {
-    // Quadro React: registra a recarga enquanto está montado.
-    if (window.recarregarQuadroFlags) window.recarregarQuadroFlags();
-    return;
-  }
-  const atual = fichaClienteAtual;
-  if (!el("tela-ficha-cliente").classList.contains("hidden") && atual && atual.implantacao && atual.implantacao.id === clienteId) {
-    fichaRecarregarAposChurn();
-  }
-}
-
-// --- CRM: lista de Clientes (todos os estágios) ---
-// O Dashboard CRM é React (frontend/src/telas/dashboard-crm/).
+// --- CRM ---
+// O Dashboard CRM, Clientes, Churn, NPS, Flags e Projetos são telas React
+// (frontend/src/telas/). Os modais de flag e de churn e as pontes que eles
+// usavam aqui (retirar do quadro, ir para a aba Churn, desfazer churn) são
+// React desde 2026-12-23 (frontend/src/telas/flags/api.ts e
+// telas/ficha/tela/estadoFicha.ts). Aqui ficam o cache da lista de CRM →
+// Clientes e as pontes que o roteador antigo usa.
 
 let crmClientesCache = [];
-
-// Filtros por responsável (2026-12-05): além dos valores da própria tela,
-// entram quem tem carteira hoje e quem já foi responsável (auditoria).
-// Uma busca por tipo por carregamento de página.
-const nomesFiltroResponsaveisCache = {};
-function buscarNomesFiltroResponsaveis(tipo) {
-  if (!nomesFiltroResponsaveisCache[tipo]) {
-    nomesFiltroResponsaveisCache[tipo] = fetch(`/api/responsaveis-filtro?tipo=${encodeURIComponent(tipo)}`)
-      .then(parseJsonResponse)
-      .then((d) => (d.ok ? d.nomes || [] : []))
-      .catch(() => {
-        delete nomesFiltroResponsaveisCache[tipo];
-        return [];
-      });
-  }
-  return nomesFiltroResponsaveisCache[tipo];
-}
-
-// Depois de Transferir carteira (React, usuarios/TransferirCarteira.tsx).
-function limparCacheResponsaveisFiltro() {
-  delete nomesFiltroResponsaveisCache.cs;
-  delete nomesFiltroResponsaveisCache.comercial;
-}
-
-// A tabela é React (frontend/src/telas/clientes-crm/, 2026-12-17). Aqui
-// ficam as pontes que o JS antigo usa.
 
 // Ponte React -> antigo: cliques do Dashboard CRM (React) abrem CRM > Clientes
 // filtrada. Tudo opcional; o que não vier limpa o filtro. `estagio` vazio =
@@ -180,8 +19,8 @@ window.abrirClientesCrmFiltrados = ({ uf = "", estagio = "", csm = "", vendedor 
   irParaTela("clientes-crm");
 };
 
-// A tela React guarda aqui a lista carregada: abasFichaConhecidas (ficha.js)
-// usa para mostrar as abas da Ficha sem esperar a API.
+// A tela React guarda aqui a lista carregada: a Ficha (React) usa para mostrar
+// as abas sem esperar a API (window.listasClientesConhecidas, implantacao.js).
 window.guardarClientesCrmCache = (lista) => { crmClientesCache = lista || []; };
 
 // Abre/recarrega a tela (roteador) ou só recarrega a lista mantendo os
@@ -195,20 +34,4 @@ function carregarClientesCrm() {
   montarIlhaReact("ClientesCrm", "clientes-crm-raiz");
 }
 
-// --- CRM: Churn --- virou tela React (frontend/src/telas/churn/, Fase 3 do
-// docs/PLANO_MIGRACAO_REACT.md); o roteador monta com montarIlhaReact.
-
-// --- CRM → Projetos --- virou tela React (frontend/src/telas/projetos-crm/,
-// 2026-12-17), com o "escolher cliente" do "+ Novo projeto". Aqui fica a
-// ponte que abre o projeto na Ficha (fichaProjetoPendente é do ficha-abas.js).
-// O modal "Novo projeto" é React desde 2026-12-23
-// (frontend/src/telas/ficha/projetos/ModalNovoProjeto.tsx).
-function abrirProjetoDoCrm(p) {
-  if (!p.cliente) return;
-  fichaProjetoPendente = p.id;
-  irParaTela("ficha", { idcentral: p.cliente.idcentral, origem: "projetos-crm", sub: "projetos" });
-}
-window.abrirProjetoDoCrm = abrirProjetoDoCrm;
-
 NAV_BOTOES["projetos-crm"]?.addEventListener("click", () => irParaTela("projetos-crm"));
-

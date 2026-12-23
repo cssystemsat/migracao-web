@@ -12,6 +12,7 @@ import {
   valorIdcentral, type EstadoControle, type Visao,
 } from "./controle";
 import { abrirCliente } from "./comum";
+import { abrirModalImplantacaoCliente, abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 import { BarraNumeros, QuadroMarcos } from "./KanbanMarcos";
 import { dataBr, type ClienteMarcos } from "./marcos";
 
@@ -132,7 +133,7 @@ export function ControleMarcos() {
           <span className="acoes-credencial">
             <button type="button" className="btn-engrenagem btn-engrenagem-icone" title="Editar cliente"
               aria-label={`Editar ${c.cliente || c.idcentral || "cliente"}`}
-              onClick={() => window.abrirModalImplantacaoCliente?.(c)}>
+              onClick={() => abrirModalImplantacaoCliente(c)}>
               <IconeEngrenagem />
             </button>
             <button type="button" className="btn-engrenagem btn-excluir" title="Excluir cliente"
@@ -163,7 +164,7 @@ export function ControleMarcos() {
         </CampoFiltro>
         {operar && (
           <div className="filtros-acoes">
-            <button type="button" className="btn-primary" onClick={() => window.abrirModalNovoCliente?.("onboarding")}>
+            <button type="button" className="btn-primary" onClick={() => abrirModalNovoCliente("onboarding")}>
               + Adicionar cliente
             </button>
             <button type="button" className="btn-secondary" onClick={() => abrirModalImportarClientes(recarregar)}>

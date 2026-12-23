@@ -128,7 +128,7 @@ export function abrirCorrespondencia(aberto: boolean) {
   });
 }
 
-// Antes de sair da aba ou da Ficha (podeSairDaAbaFicha, ficha.js).
+// Antes de sair da aba ou da Ficha (podeSair, tela/estadoFicha.ts).
 export function podeSairCadastro() {
   if (estado.clienteId === null) return true;
   if (estado.salvando) {
@@ -175,16 +175,9 @@ export async function salvarCadastro(
   }
 }
 
-declare global {
-  interface Window {
-    cadastroFicha?: { podeSair: () => boolean; descartar: (clienteId: number) => void };
-  }
+// O modal de cadastro salvou: vence um rascunho aberto do mesmo cliente.
+export function descartarCadastro(clienteId: number) {
+  if (estado.clienteId === clienteId) definir(VAZIO);
 }
-// Pontes: sair da aba (shim confirmarDescartarFichaCadastro) e o modal de
-// cadastro, que vence um rascunho aberto do mesmo cliente.
-window.cadastroFicha = {
-  podeSair: podeSairCadastro,
-  descartar: (clienteId) => { if (estado.clienteId === clienteId) definir(VAZIO); },
-};
 
 export function zerarCadastro() { estado = VAZIO; }

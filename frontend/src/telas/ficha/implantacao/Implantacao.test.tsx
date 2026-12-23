@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataLocalIso } from "../historicoDados";
 import { AbaImplantacao, type ClienteImplantacao, type PropsImplantacao } from "./AbaImplantacao";
 import {
-  aplicarIdsReais, estadoObjetivos, iniciarObjetivos, previsaoConclusao, resumoProgresso, zerarObjetivos, type Objetivo,
+  aplicarIdsReais, estadoObjetivos, iniciarObjetivos, podeSairObjetivos, previsaoConclusao, resumoProgresso, zerarObjetivos, type Objetivo,
 } from "./objetivos";
 
 function resposta(corpo: unknown, status = 200) {
@@ -337,14 +337,14 @@ describe("aba Implantação", () => {
     expect((screen.getByLabelText('Marcar objetivo "Treinar equipe" como concluído') as HTMLInputElement).disabled).toBe(true);
   });
 
-  it("ponte para o JS antigo: sair com alteração pendente pergunta e descarta", () => {
+  it("sair com alteração pendente pergunta e descarta", () => {
     servidor(ROTAS);
     abrir();
-    expect(window.objetivosFicha?.podeSair()).toBe(true);
+    expect(podeSairObjetivos()).toBe(true);
     fireEvent.click(screen.getByLabelText('Marcar "Executar" como concluída'));
     const confirmar = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    expect(window.objetivosFicha?.podeSair()).toBe(false);
-    expect(window.objetivosFicha?.podeSair()).toBe(true);
+    expect(podeSairObjetivos()).toBe(false);
+    expect(podeSairObjetivos()).toBe(true);
     expect(confirmar).toHaveBeenCalledWith("Há alterações nos objetivos de Implantação que ainda não foram salvas. Descartar?");
     expect(estadoObjetivos().alterado).toBe(false);
     expect(estadoObjetivos().rascunho[0].itens[1].feito).toBe(false);

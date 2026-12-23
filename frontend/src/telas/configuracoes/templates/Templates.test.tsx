@@ -4,6 +4,9 @@ import { ArvoreAbas } from "../ArvoreAbas";
 import { abasDePermissoes, abasPadrao, permissoesDeAbas, type Catalogo } from "../permissoes";
 import { TelaConfiguracoes } from "../TelaConfiguracoes";
 import { linhasParaItens, nomeDuplicado } from "./objetivos";
+import { limparTemplatesObjetivo } from "../../ficha/implantacao/objetivos";
+
+vi.mock("../../ficha/implantacao/objetivos", () => ({ limparTemplatesObjetivo: vi.fn() }));
 
 const CATALOGO: Catalogo = {
   grupos: [{ chave: "crm", rotulo: "CRM", icone: "groups" }],
@@ -26,7 +29,6 @@ beforeEach(() => {
   window.PERMISSOES_CATALOGO = CATALOGO;
   window.EQUIPE_REGRAS = { areas: ["CS", "Comercial"] };
   window.irParaTela = vi.fn();
-  window.limparCacheObjetivosTemplates = vi.fn();
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const chave = `${init?.method || "GET"} ${String(url)}`;
     const corpo = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -41,7 +43,6 @@ afterEach(() => {
   delete window.PERMISSOES_CATALOGO;
   delete window.EQUIPE_REGRAS;
   delete window.irParaTela;
-  delete window.limparCacheObjetivosTemplates;
 });
 
 describe("regras de permissão e de objetivos", () => {
@@ -119,7 +120,7 @@ describe("Templates", () => {
       nome: "Telemetria", prazo_dias: 10, itens: [{ id: null, texto: "Treinar" }, { id: null, texto: "Instalar" }],
     });
     expect(screen.getByText("Telemetria")).toBeTruthy();
-    expect(window.limparCacheObjetivosTemplates).toHaveBeenCalled();
+    expect(limparTemplatesObjetivo).toHaveBeenCalled();
   });
 
   it("perfis: edita com aviso de quem segue, duplica e mostra quem usa ao excluir", async () => {

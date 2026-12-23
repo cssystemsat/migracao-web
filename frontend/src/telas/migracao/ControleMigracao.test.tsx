@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ControleMigracao } from "./ControleMigracao";
 import type { MigracaoControle } from "./dados";
 import { abrirTelaVeiculos } from "./veiculos/TelaVeiculos";
+import { abrirModalMigracaoControle } from "../config-ficha/abrirConfig";
 
 vi.mock("./veiculos/TelaVeiculos", () => ({ abrirTelaVeiculos: vi.fn() }));
+vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), abrirModalImplantacaoCliente: vi.fn(), abrirModalMigracaoControle: vi.fn() }));
 
 const MIGRACOES: MigracaoControle[] = [
   { id: 1, migracao_id: 1, cliente_id: 10, nome: "Acme", idcentral: "100", cs: "Ana", responsavel_operacional: "João",
@@ -41,7 +43,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete window.irParaFicha;
-  delete window.abrirModalMigracao;
 });
 
 describe("ControleMigracao", () => {
@@ -109,8 +110,8 @@ describe("ControleMigracao", () => {
   });
 
   it("Lista: colunas, engrenagem abre o modal antigo e a lixeira cancela", async () => {
-    const config = vi.fn();
-    window.abrirModalMigracao = config;
+    const config = vi.mocked(abrirModalMigracaoControle);
+    config.mockClear();
     vi.spyOn(window, "confirm").mockReturnValue(true);
     vi.spyOn(window, "prompt").mockReturnValue("Sem tempo");
     render(<ControleMigracao />);

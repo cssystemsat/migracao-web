@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { api } from "../../api";
+import { invalidarEventos } from "../ficha/registros";
 import { Botao } from "../../componentes/Botao";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
@@ -28,15 +29,11 @@ type Janela =
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-declare global {
-  interface Window { invalidarCacheFichaTimeline?: (clienteId: unknown) => void }
-}
-
-// A Ficha (ficha-historico.js) guarda em memória a Timeline do último cliente
-// aberto. Toda ação do kanban pode gerar acontecimento lá: limpa esse cache
-// pra Ficha buscar de novo e mostrar o evento na hora.
+// A Ficha guarda em memória os acontecimentos do cliente aberto. Toda ação do
+// kanban pode gerar acontecimento lá: limpa esse cache pra Ficha buscar de
+// novo e mostrar o evento na hora.
 function limparTimelineDaFicha(...ids: (number | null | undefined)[]) {
-  for (const id of ids) if (id != null) window.invalidarCacheFichaTimeline?.(id);
+  for (const id of ids) if (id != null) invalidarEventos(id);
 }
 const MARGEM_INFERIOR = 16;
 

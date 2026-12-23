@@ -94,13 +94,6 @@ function formatarMoedaBRL(valor) {
   return (Number(valor) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-function formatarDataBRSimples(iso) {
-  const partes = String(iso || "").split("-");
-  if (partes.length !== 3) return null;
-  const [ano, mes, dia] = partes;
-  return `${dia}/${mes}/${ano}`;
-}
-
 // --- Barra de filtros padrão (2026-12-02) — ver bloco "Barra de filtros"
 // em static/css/ajustes-gerais.css. Só visual: cada tela mantém os próprios filtros.
 function filtroCampo(rotulo, controle) {
@@ -194,28 +187,12 @@ document.addEventListener("change", (e) => filtrosAtualizarEstado(e.target.close
   }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
 })();
 
-// Fase de vida: só Onboarding -> Ongoing desde 2026-12-01 (Implantação virou
-// trilha paralela). "implantacao" de dado antigo é lido como Onboarding.
-const CRM_ESTAGIO_ORDEM = ["onboarding", "ongoing"];
-const CRM_ESTAGIO_LABELS = { onboarding: "Onboarding", ongoing: "Ongoing" };
-function normalizarFase(estagio) {
-  return CRM_ESTAGIO_LABELS[estagio] ? estagio : "onboarding";
-}
-// Exibição (decisão da usuária, 2026-12-01): enquanto a implantação está em
-// andamento, a fase mostrada é "Implantação" (sobrepõe Onboarding) e o
-// responsável mostrado é o implantador. No banco a fase continua Onboarding.
+// Enquanto a implantação está em andamento, o responsável mostrado é o
+// implantador (decisão da usuária, 2026-12-01). As outras regras de fase e de
+// marcos estão em TypeScript (frontend/src/telas/ficha/dadosFicha.ts e
+// telas/implantacao/marcos.ts).
 function emImplantacao(c) {
   return !!c && c.tem_implantacao !== false && !c.implantado;
-}
-function chaveFaseExibida(c) {
-  return emImplantacao(c) ? "implantacao" : normalizarFase(c && c.estagio);
-}
-function faseExibida(c) {
-  return emImplantacao(c) ? "Implantação" : CRM_ESTAGIO_LABELS[normalizarFase(c && c.estagio)];
-}
-function responsavelExibido(c) {
-  if (!c) return "";
-  return emImplantacao(c) ? (c.implantador || c.csm || "") : (c.csm || "");
 }
 // Minúsculo e sem acento — "sao joao" acha "São João".
 function normalizarBusca(texto) {
@@ -260,52 +237,6 @@ async function atualizarStatus() {
   const r = await fetch("/api/status");
   const data = await parseJsonResponse(r);
   aplicarEstadoAuth(data.authenticated, data.idcentral || null);
-}
-
-// Quem usa o plano de marcos (Marco 1 a 5): cliente que passou pela
-// Implantação, ou que ENTROU DIRETO em Onboarding (usa os 5 marcos, com prazo
-// contado da data de entrada — decisão da usuária em 2026-11-26). Quem entrou
-// direto em Ongoing, ou existe só por causa da Migração, não usa marcos: sem
-// aba Marcos e fora de todo KPI de marco/atraso.
-function clienteUsaMarcos(c) {
-  return !!c && (c.tem_implantacao !== false || c.fase_entrada === "onboarding");
-}
-
-// Cliente cancelado (churn): `em_churn` nas listas (/api/clientes), `churn`
-// na Ficha (/api/ficha). Cancelado nunca está atrasado — em nenhum lugar do
-// sistema (decisão da usuária, 2026-12-05).
-function clienteCancelado(c) {
-  return !!(c && (c.em_churn || c.churn));
-}
-
-function diasSemAtividade(c) {
-  const ultima = [c.ultima_acao_data, c.marcos_atualizado_em, c.data_entrada]
-    .filter((d) => /^\d{4}-\d{2}-\d{2}/.test(d || ""))
-    .map((d) => d.slice(0, 10))
-    .sort()
-    .pop();
-  return ultima ? diasDesdeEntrada(ultima) : null;
-}
-
-// Dias entre duas datas ISO (YYYY-MM-DD); null se alguma for inválida.
-function diasEntre(inicioIso, fimIso) {
-  const ini = diasDesdeEntrada(inicioIso);
-  const fim = diasDesdeEntrada(fimIso);
-  return ini === null || fim === null ? null : ini - fim;
-}
-
-// data_entrada vem do <input type="date"> como "AAAA-MM-DD" — conta dias
-// corridos até hoje (zera hora dos dois lados pra não variar por horário).
-function diasDesdeEntrada(dataIso) {
-  const partes = String(dataIso || "").split("-");
-  if (partes.length !== 3) return null;
-  const [ano, mes, dia] = partes.map(Number);
-  const data = new Date(ano, mes - 1, dia);
-  if (Number.isNaN(data.getTime())) return null;
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  data.setHours(0, 0, 0, 0);
-  return Math.round((hoje - data) / 86400000);
 }
 
 // "AAAA-MM-DD" no fuso do navegador — é o que agrupa o comentário sob o

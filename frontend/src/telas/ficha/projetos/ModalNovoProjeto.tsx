@@ -6,7 +6,7 @@ import type { Projeto } from "../../projetos-crm/dados";
 
 // "Novo projeto" do cliente (antes templates/modais/novo-projeto.html +
 // static/js/crm.js). Abre pela aba Projetos e pelo menu Adicionar da Ficha
-// (ponte window.abrirModalNovoProjeto, chamada pelo ficha-abas.js) e pelo
+// (tela/estadoFicha.ts, novoProjeto) e pelo
 // CRM → Projetos depois de escolher o cliente. O projeto nasce com 3 etapas
 // padrão; o resto se preenche no detalhe.
 
