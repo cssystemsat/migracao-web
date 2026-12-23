@@ -113,22 +113,10 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
 .crm-mapa-legenda { font-size: 0.75rem; color: var(--cinza-500, #6b7280); text-align: center; margin-top: 8px; }
 .crm-mapa-legenda a { color: inherit; }
 
-/* Tela Churn — barra de filtros escura (estilo do dashboard de referência
-   interno) + cards de KPI e gráficos. Desde a Fase 3 (06/12/2026) a tela é
+/* Tela Churn — cards de KPI e gráficos. Desde a Fase 3 (06/12/2026) a tela é
    React (frontend/src/telas/churn/) e os gráficos são Recharts, com as cores
    e textos por variável daqui. */
 .churn-panel { padding: 0; }
-.churn-topbar {
-  background: var(--painel);
-  border: 1px solid var(--cinza-200);
-  border-radius: var(--radius) var(--radius) 0 0;
-  padding: 10px 16px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 14px;
-}
-
 .churn-conteudo { padding: 16px; }
 .churn-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .churn-kpi-card { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 14px; }
@@ -368,18 +356,14 @@ button.nps-dash-item:hover { background: var(--cinza-100); }
 /* --- Página Flags (2026-12-01) --- */
 #tela-flags-crm { display: flex; flex-direction: column; gap: var(--esp-4); }
 #tela-flags-crm.hidden { display: none; }
-.flags-topo { background: var(--painel); border: 1px solid var(--cinza-200); border-radius: 12px; padding: var(--esp-3) var(--esp-4); }
 .flags-problemas { flex: 1 1 260px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--cinza-200); border-radius: 10px; }
 .flags-problemas > .material-symbols-outlined { color: var(--crm-perigo-text); font-size: 20px; }
 .flags-problemas div { display: flex; flex-direction: column; }
 .flags-problemas strong { font-size: 0.92rem; color: var(--cinza-900); }
 .flags-problemas small { font-size: 0.75rem; color: var(--cinza-500); }
 .flags-atualizar .material-symbols-outlined { font-size: 18px; }
-/* Barra de filtros das Flags numa linha só: selects mais estreitos (os
-   valores são curtos — "Todas", "Todos", nome de CSM) e Atualizar só ícone. */
-#tela-flags-crm .filtro > select { min-width: 120px; }
 .flags-atualizar-icone { width: var(--btn-h); padding: 0; justify-content: center; }
-.flags-legenda { display: flex; justify-content: space-between; gap: var(--esp-3); margin-top: var(--esp-3); padding-top: var(--esp-2); border-top: 1px solid var(--cinza-100); font-size: 0.72rem; color: var(--cinza-500); }
+.flags-legenda { display: flex; justify-content: space-between; gap: var(--esp-3); margin-top: var(--esp-2); font-size: 0.72rem; color: var(--cinza-500); }
 .flags-legenda > span:only-child { margin-left: auto; }
 /* 7 colunas desde 2026-12-10 (colunas do quadro de Flags). */
 .flags-board { display: grid; grid-template-columns: repeat(7, minmax(200px, 1fr)); gap: 12px; overflow-x: auto; align-items: stretch; min-height: 0; }
@@ -470,28 +454,8 @@ button.nps-dash-item:hover { background: var(--cinza-100); }
   border: 1px solid var(--cinza-200); border-radius: 999px;
   font-size: 12px; color: var(--cinza-500); white-space: nowrap;
 }
-/* Churn: a barra já é um painel colado no conteúdo — sem margem extra. */
-.churn-topbar.filtros { margin: 0; }
-/* Barra dentro de um painel/moldura: o painel já dá o respiro. */
-.flags-topo > .filtros, .churn-topbar.filtros { margin-bottom: 0; }
+.flags-topo > .barra-filtros { margin-bottom: 0; }
 .churn-conteudo { padding: var(--esp-4); }
-/* Período: atalho + intervalo "de mês/ano até mês/ano" numa linha (quebra
-   inteiro em tela estreita). */
-.churn-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
-.churn-periodo-intervalo, .churn-mes-ano { display: inline-flex; align-items: center; gap: var(--esp-1); white-space: nowrap; }
-.churn-periodo-intervalo { gap: var(--esp-2); }
-/* Mesmo visual do .filtro > select (ajustes-gerais.css), aqui um nível abaixo. */
-.churn-periodo select {
-  width: auto; height: var(--btn-h); margin: 0; padding: 0 10px; box-sizing: border-box;
-  border: 1px solid var(--cinza-300); border-radius: var(--btn-radius); background-color: var(--painel); color: var(--cinza-900);
-  font-family: inherit; font-size: 13px;
-}
-.churn-periodo > select { min-width: 150px; }
-.churn-periodo select:hover:not(:disabled) { border-color: var(--placeholder); }
-.churn-periodo select:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-ring); }
-.churn-periodo select:disabled { opacity: .6; cursor: not-allowed; }
-.churn-periodo-texto { font-size: 12px; color: var(--cinza-500); }
-
 /* Quadro de tarefas e Flags ocupam toda a altura disponível (2026-12-02): a tela
    vira coluna flex, o board estica (flex: 1) e cada coluna rola por dentro. */
 #tela-quadro-tarefas:not(.hidden), #tela-flags-crm:not(.hidden) { display: flex; flex-direction: column; gap: var(--esp-4); flex: 1 1 auto; min-height: 0; }
@@ -511,9 +475,6 @@ button.nps-dash-item:hover { background: var(--cinza-100); }
 /* CRM → Projetos: 6 KPIs numa linha em 1366px; vazio ocupa a grade toda. */
 .proj-crm-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: var(--esp-5); }
 .proj-grade > .proj-crm-vazio { grid-column: 1 / -1; margin-bottom: 0; }
-/* Filtros + "Novo projeto" numa linha só em 1366px com a lateral aberta. */
-#tela-projetos-crm .filtro-busca > input { width: 220px; }
-#tela-projetos-crm .filtro select { width: 140px; }
 /* A tabela da Churn já fica dentro de um cartão: a moldura não repete a borda. */
 .churn-grafico-card > .tabela-moldura { border: 0; border-radius: 0; background: none; }
 

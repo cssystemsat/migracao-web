@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../componentes/CampoCalendario";
 import { useState } from "react";
 import { atalhosPrazo } from "./datas";
 import { hojeSP } from "./status";
@@ -33,9 +34,9 @@ export function CampoPrazo({ valor, aoMudar, id, hoje = hojeSP(), invalido, desc
           onClick={() => setEscolher(true)}>Escolher data</button>
       </div>
       {escolher && (
-        <input type="date" id={id} aria-label="Prazo" value={valor}
+        <CampoCalendario id={id} rotulo="Prazo" valor={valor}
           aria-invalid={invalido || undefined} aria-describedby={descritoPor}
-          onChange={(e) => aoMudar(e.target.value)} />
+          aoMudar={aoMudar} />
       )}
     </div>
   );

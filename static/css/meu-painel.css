@@ -187,7 +187,6 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
 /* Menu de prazo (MenuPrazo.tsx) */
 .menu-prazo { position: relative; }
 .menu-prazo-lista { right: 0; left: auto; min-width: 160px; padding: var(--esp-1); z-index: 30; }
-.menu-prazo-lista input[type="date"] { width: 100%; }
 
 /* Aba Semana (2026-12-14, AbaSemana.tsx): duas colunas — "Hoje" (mais
    larga) e "Próximos dias"; empilham em tela estreita (Hoje primeiro).

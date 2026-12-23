@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
 import { AbasSimples, type Aba } from "../../componentes/Abas";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import {
   useFiltrosTabela, VALOR_VAZIO, type DefFiltro, type ValoresFiltro,
@@ -196,24 +196,14 @@ function Lista({ visiveis, filtros, responsaveis, aoMudar, ordem, aoMudarOrdem, 
   return (
     <>
       <BarraFiltros>
-        <CampoFiltro rotulo="Buscar">
-          <input type="search" placeholder="Nome ou IdCentral…" value={um("busca")}
-            onChange={(e) => mudarUm("busca")(e.target.value)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Responsável">
-          <SelectFiltro valor={um("responsavel")} aoMudar={mudarUm("responsavel")} placeholder="Todos"
-            rotuloAcessivel="Responsável"
-            opcoes={[...responsaveis, { valor: VALOR_VAZIO, rotulo: "Sem responsável" }]} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Grupo">
-          <SelectFiltro valor={um("grupo")} aoMudar={mudarUm("grupo")} placeholder="Todos" rotuloAcessivel="Grupo"
-            opcoes={GRUPOS.map((g) => ({ valor: g, rotulo: ROTULO_GRUPO[g] }))} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Status">
-          <select value={um("status")} onChange={(e) => mudarUm("status")(e.target.value)} aria-label="Status">
-            {FILTROS_STATUS.map((s) => <option key={s.valor} value={s.valor}>{s.rotulo}</option>)}
-          </select>
-        </CampoFiltro>
+        <BuscaFiltro rotulo="Buscar" placeholder="Nome ou IdCentral…" valor={um("busca")}
+          aoMudar={mudarUm("busca")} />
+        <SelectFiltro rotulo="Responsável" valor={um("responsavel")} aoMudar={mudarUm("responsavel")} placeholder="Todos"
+          opcoes={[...responsaveis, { valor: VALOR_VAZIO, rotulo: "Sem responsável" }]} />
+        <SelectFiltro rotulo="Grupo" valor={um("grupo")} aoMudar={mudarUm("grupo")} placeholder="Todos"
+          opcoes={GRUPOS.map((g) => ({ valor: g, rotulo: ROTULO_GRUPO[g] }))} />
+        <SelectFiltro rotulo="Status" valor={um("status")} aoMudar={mudarUm("status")}
+          opcoes={FILTROS_STATUS.map((s) => ({ valor: s.valor, rotulo: s.rotulo }))} />
       </BarraFiltros>
       <div className="contatos-topo-lista">
         <SwitchOrdem ordem={modo ?? "urgencia"} marcado={modo}
@@ -263,13 +253,8 @@ function Supervisao({ aoAbrirResponsavel }: { aoAbrirResponsavel: (r: string, g:
   return (
     <>
       <BarraFiltros>
-        <CampoFiltro rotulo="Semana">
-          <select value={dados.semana_inicio} onChange={(e) => setSemana(e.target.value)} aria-label="Semana">
-            {semanasRecentes(dados.semana_atual).map((s) => (
-              <option key={s} value={s}>{rotuloSemana(s, dados.semana_atual)}</option>
-            ))}
-          </select>
-        </CampoFiltro>
+        <SelectFiltro rotulo="Semana" valor={dados.semana_inicio} aoMudar={setSemana} padrao={dados.semana_atual}
+          opcoes={semanasRecentes(dados.semana_atual).map((s) => ({ valor: s, rotulo: rotuloSemana(s, dados.semana_atual) }))} />
       </BarraFiltros>
       <p className="contatos-aviso">
         Metas: em dia {metas.em_dia}% · semana {metas.semana}% · mês {metas.mes}%.

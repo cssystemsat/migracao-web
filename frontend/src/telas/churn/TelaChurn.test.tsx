@@ -172,10 +172,8 @@ describe("TelaChurn", () => {
     render(<TelaChurn hoje={new Date(2027, 0, 15)} />);
     await screen.findByText("Cancelamentos · Esse ano");
     fireEvent.change(screen.getByLabelText("Período"), { target: { value: "ultimos3" } });
-    expect(screen.getByLabelText("Mês (de)")).toHaveValue("11");
-    expect(screen.getByLabelText("Ano (de)")).toHaveValue("2026");
-    expect(screen.getByLabelText("Mês (até)")).toHaveValue("1");
-    expect(screen.getByLabelText("Ano (até)")).toHaveValue("2027");
+    expect(screen.getByLabelText("Mês inicial")).toHaveValue("Nov 2026");
+    expect(screen.getByLabelText("Mês final")).toHaveValue("Jan 2027");
     // Beta (nov/2026) e Futuro (dez/2026) entram.
     expect(screen.getByRole("cell", { name: cliente("Beta") })).toBeInTheDocument();
     expect(screen.queryByText("Alfa")).not.toBeInTheDocument();

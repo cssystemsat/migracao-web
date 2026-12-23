@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useEffect, useRef, type ReactNode } from "react";
 import { podeOperar } from "../../../responsaveis";
 import { formatarMoedaBRL } from "../../dashboard-crm/dados";
@@ -207,9 +208,12 @@ function CampoTexto({ campo, rascunho, rotulo, placeholder }: {
 function CampoEntrada({ campo, tipo, rascunho, rotulo }: {
   campo: CampoChurn; tipo: "date" | "number"; rascunho: EstadoChurn; rotulo: string;
 }) {
-  const numero = tipo === "number" ? { min: "0", step: "0.01", placeholder: "0,00" } : {};
+  if (tipo === "date") {
+    return <CampoCalendario rotulo={rotulo} data-campo={campo} valor={rascunho.valores![campo]} disabled={rascunho.salvando}
+      aoMudar={(v) => mudarCampo(campo, v)} />;
+  }
   return (
-    <input type={tipo} aria-label={rotulo} data-campo={campo} {...numero}
+    <input type={tipo} aria-label={rotulo} data-campo={campo} min="0" step="0.01" placeholder="0,00"
       value={rascunho.valores![campo]} disabled={rascunho.salvando} onChange={(e) => mudarCampo(campo, e.target.value)} />
   );
 }

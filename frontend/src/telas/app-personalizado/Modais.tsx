@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../api";
 import { Botao } from "../../componentes/Botao";
@@ -144,7 +145,7 @@ export function ModalAdicionar({ aoFechar, aoCriar }: {
             </label>
           </div>
           <label className="app-form-campo"><span>Data de início</span>
-            <input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+            <CampoCalendario valor={inicio} aoMudar={setInicio} />
           </label>
           <Erro texto={erro} />
           <div className="app-form-botoes">
@@ -212,7 +213,7 @@ export function ModalEditar({ card, etapas, aoFechar, aoSalvar, aoMover }: {
         </div>
         <div className="app-form-linha">
           <label className="app-form-campo"><span>Data de início</span>
-            <input type="date" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+            <CampoCalendario valor={inicio} aoMudar={setInicio} />
           </label>
           <label className="app-form-campo"><span>Coluna</span>
             <select value={etapa} onChange={(e) => setEtapa(e.target.value)}>

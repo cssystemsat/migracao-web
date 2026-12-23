@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CampoFiltro, Chip } from "../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, CampoFiltro, Chip, SelectFiltro } from "../componentes/Filtros";
 import { Modal } from "../componentes/Modal";
 import { abrirDetalhesTarefa, alternarConclusao } from "./acoes";
 import { ESTADOS, estadoTarefa, type EstadoTarefa } from "./status";
@@ -48,6 +48,10 @@ export function envolvePessoa(t: Tarefa, pessoa: string) {
   return t.responsavel_id === pessoa || t.criado_por === pessoa;
 }
 
+// O escolhido continua na lista mesmo quando não está nas tarefas carregadas.
+const comAtual = (opcoes: { valor: string; rotulo: string }[], atual: string | null, nome: string) =>
+  (atual && !opcoes.some((o) => o.valor === atual) ? [{ valor: atual, rotulo: nome }, ...opcoes] : opcoes);
+
 export function CentralTarefas({ opcoes, aoFechar }: { opcoes: OpcoesCentral; aoFechar: () => void }) {
   const eu = usuarioAtualId();
   const [visao, setVisao] = useState<VisaoCentral>(opcoes.visao ?? "minhas");
@@ -66,7 +70,7 @@ export function CentralTarefas({ opcoes, aoFechar }: { opcoes: OpcoesCentral; ao
   const nomePessoa = pessoa?.nome || (pessoa && (tarefas.find((t) => t.responsavel_id === pessoa.id)?.responsavel_nome
     || tarefas.find((t) => t.criado_por === pessoa.id)?.criado_por_nome)) || "…";
 
-  // Clientes das tarefas carregadas, para o select (quando não há chip).
+  // Clientes das tarefas carregadas, para o select da barra.
   const clientes = useMemo(() => {
     const mapa = new Map<number, string>();
     tarefas.forEach((t) => { if (t.cliente_id && t.cliente_nome) mapa.set(t.cliente_id, t.cliente_nome); });
@@ -91,6 +95,9 @@ export function CentralTarefas({ opcoes, aoFechar }: { opcoes: OpcoesCentral; ao
   const contagem = (v: VisaoCentral) => filtradas.filter((t) => daVisao(t, v, eu)).length;
   const visiveis = filtradas.filter((t) => daVisao(t, visao, eu));
 
+  const statusNoPadrao = status.size === STATUS_PADRAO.length && STATUS_PADRAO.every((s) => status.has(s));
+  const textoStatus = status.size === ESTADOS.length ? "Todos"
+    : ESTADOS.filter((e) => status.has(e.valor)).map((e) => e.rotulo).join(", ") || "Nenhum";
   const alternarStatus = (s: EstadoTarefa) => setStatus((atual) => {
     const novo = new Set(atual);
     if (novo.has(s)) novo.delete(s); else novo.add(s);
@@ -108,55 +115,20 @@ export function CentralTarefas({ opcoes, aoFechar }: { opcoes: OpcoesCentral; ao
         ))}
       </div>
 
-      <div className="filtros tarefas-central-filtros">
-        <CampoFiltro rotulo="Status" comoLabel={false}>
-          <div className="tarefas-central-chips">
+      <BarraFiltros>
+        <CampoFiltro rotulo="Status" ativo={statusNoPadrao ? null : textoStatus} aoLimpar={() => setStatus(new Set(STATUS_PADRAO))}>
+          <div className="filtro-chips">
             {ESTADOS.map((e) => <Chip key={e.valor} ativo={status.has(e.valor)} onClick={() => alternarStatus(e.valor)}>{e.rotulo}</Chip>)}
           </div>
         </CampoFiltro>
-        {!cliente ? (
-          <CampoFiltro rotulo="Cliente">
-            <select value="" onChange={(e) => {
-              const id = Number(e.target.value);
-              if (id) setCliente({ id, nome: clientes.find(([c]) => c === id)?.[1] ?? "" });
-            }}>
-              <option value="">Todos</option>
-              {clientes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-            </select>
-          </CampoFiltro>
-        ) : null}
-        {!pessoa ? (
-          <CampoFiltro rotulo="Pessoa">
-            <select value="" onChange={(e) => {
-              const id = e.target.value;
-              if (id) setPessoa({ id, nome: pessoas.find(([p]) => p === id)?.[1] ?? "" });
-            }}>
-              <option value="">Todas</option>
-              {pessoas.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-            </select>
-          </CampoFiltro>
-        ) : null}
-        <CampoFiltro rotulo="Buscar" className="filtro-busca">
-          <input type="search" value={busca} placeholder="Título da tarefa" onChange={(e) => setBusca(e.target.value)} />
-        </CampoFiltro>
-      </div>
-
-      {cliente || pessoa ? (
-        <div className="tarefas-central-ativos" aria-label="Filtros aplicados">
-          {cliente ? (
-            <button type="button" className="tarefas-central-chip-filtro" onClick={() => setCliente(null)}
-              aria-label={`Remover filtro Cliente: ${nomeCliente}`}>
-              Cliente: {nomeCliente} <span aria-hidden="true">×</span>
-            </button>
-          ) : null}
-          {pessoa ? (
-            <button type="button" className="tarefas-central-chip-filtro" onClick={() => setPessoa(null)}
-              aria-label={`Remover filtro Pessoa: ${nomePessoa}`}>
-              Pessoa: {nomePessoa} <span aria-hidden="true">×</span>
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+        <SelectFiltro rotulo="Cliente" placeholder="Todos" valor={cliente ? String(cliente.id) : ""}
+          opcoes={comAtual(clientes.map(([id, nome]) => ({ valor: String(id), rotulo: nome })), cliente && String(cliente.id), nomeCliente)}
+          aoMudar={(v) => setCliente(v ? { id: Number(v), nome: clientes.find(([c]) => c === Number(v))?.[1] ?? "" } : null)} />
+        <SelectFiltro rotulo="Pessoa" placeholder="Todas" valor={pessoa?.id ?? ""}
+          opcoes={comAtual(pessoas.map(([id, nome]) => ({ valor: id, rotulo: nome })), pessoa && pessoa.id, nomePessoa)}
+          aoMudar={(v) => setPessoa(v ? { id: v, nome: pessoas.find(([p]) => p === v)?.[1] ?? "" } : null)} />
+        <BuscaFiltro rotulo="Buscar" valor={busca} aoMudar={setBusca} placeholder="Título da tarefa" />
+      </BarraFiltros>
 
       <div className="tarefas-central-lista">
         <TarefaLista estado={estado.tipo === "ok" ? { tipo: "ok", tarefas: visiveis } : estado} agrupar

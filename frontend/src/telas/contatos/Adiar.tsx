@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Botao } from "../../componentes/Botao";
 import { adiarCliente, cancelarAdiamento, listarAdiados } from "./api";
@@ -77,8 +78,8 @@ export function BotaoAdiar({ item, hoje, aoAdiar, compacto }: {
                 aria-pressed={ate === data} onClick={() => setAte(data)}>{rotulo}</button>
             );
           })}
-          <input type="date" aria-label="Escolher data" min={somarDias(hoje, 1)} max={somarDias(hoje, 180)}
-            value={ate} onChange={(e) => setAte(e.target.value)} />
+          <CampoCalendario rotulo="Escolher data" min={somarDias(hoje, 1)} max={somarDias(hoje, 180)}
+            valor={ate} aoMudar={setAte} />
         </div>
         <input type="text" className="contato-nota-input" placeholder="Motivo (obrigatório)" maxLength={MOTIVO_MAX}
           aria-label="Motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)}

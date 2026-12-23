@@ -102,7 +102,7 @@ describe("aba Onboarding", () => {
   it("marcar item pela linha carimba hoje; manual conclui; extra entra e sai", () => {
     abrir();
     fireEvent.click(screen.getByText("Reunião de valor"));
-    expect((screen.getByLabelText("Data de finalização de Reunião de valor") as HTMLInputElement).value).toBe(HOJE);
+    expect((screen.getByLabelText("Data de finalização de Reunião de valor") as HTMLInputElement).value).toBe(HOJE.split("-").reverse().join("/"));
     expect(estadoMarcos().alterado).toBe(true);
     expect(within(botaoMarco(2)).getByText("2/3")).toBeTruthy();
 

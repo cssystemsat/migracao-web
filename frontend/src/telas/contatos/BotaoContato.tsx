@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../../api";
@@ -285,9 +286,9 @@ function ModalContato({ estado, hoje, inicial, comHistorico, aoEnviar, aoDesfaze
             <button type="button" className={`btn-secondary btn-sm${atalho === "escolher" ? " ativo" : ""}`}
               onClick={() => { tocado.current = true; setEscolher(true); }}>Escolher</button>
             {atalho === "escolher" && (
-              <input type="date" className="contato-data-input" aria-label="Data do contato" autoFocus={escolher}
-                min={somarDias(hoje, -JANELA_DIAS)} max={hoje} value={valores.data}
-                onChange={(e) => mudar({ data: e.target.value })} />
+              <CampoCalendario className="contato-data-input" rotulo="Data do contato" autoFocus={escolher}
+                min={somarDias(hoje, -JANELA_DIAS)} max={hoje} valor={valores.data}
+                aoMudar={(data) => mudar({ data })} />
             )}
           </div>
         </div>

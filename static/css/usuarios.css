@@ -34,7 +34,6 @@
 
 /* Página "Notificações" (/notificacoes) — reaproveita .notif-item. */
 .notif-pagina { max-width: 760px; margin: 0 auto; }
-.notif-pagina-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--esp-3); margin-bottom: var(--esp-4); flex-wrap: wrap; }
 .notif-pagina-grupo { margin-bottom: 14px; border: 1px solid var(--cinza-200); border-radius: calc(var(--radius) + 2px); overflow: hidden; background: var(--painel); }
 .notif-pagina-grupo-titulo {
   padding: 8px 13px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;

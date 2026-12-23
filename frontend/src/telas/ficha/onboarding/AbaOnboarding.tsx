@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { marcoAtrasado, regrasMarcos, type Marco } from "../../implantacao/marcos";
 import {
@@ -88,8 +89,8 @@ function PainelMarco({ cliente, rascunho, marco, cancelado, recarregar }: {
         {concluido && (
           <label className="marco-data-conclusao" title="Data de finalização do marco — em branco, vira a data de hoje ao salvar">
             <span>Finalizado em</span>
-            <input type="date" className="marco-item-data" aria-label="Finalizado em" value={rascunho.concluidosEm[marco] || ""}
-              onChange={(e) => mudarRascunho((r) => ({ ...r, concluidosEm: { ...r.concluidosEm, [marco]: e.target.value } }))} />
+            <CampoCalendario className="marco-item-data" rotulo="Finalizado em" valor={rascunho.concluidosEm[marco] || ""}
+              aoMudar={(d) => mudarRascunho((r) => ({ ...r, concluidosEm: { ...r.concluidosEm, [marco]: d } }))} />
           </label>
         )}
       </div>
@@ -121,9 +122,9 @@ function LinhaItem({ item, marco, rascunho }: { item: ItemChecklist; marco: stri
       <input type="checkbox" checked={feito} aria-label={item.texto} onChange={(e) => alternarItem(item.id, e.target.checked)} />
       <span>{item.texto}</span>
       {feito && (
-        <input type="date" className="marco-item-data" title="Data de finalização deste item" aria-label={`Data de finalização de ${item.texto}`}
-          value={rascunho.datas[item.id] || ""}
-          onChange={(e) => mudarRascunho((r) => ({ ...r, datas: { ...r.datas, [item.id]: e.target.value } }))} />
+        <CampoCalendario className="marco-item-data" title="Data de finalização deste item" rotulo={`Data de finalização de ${item.texto}`}
+          valor={rascunho.datas[item.id] || ""}
+          aoMudar={(d) => mudarRascunho((r) => ({ ...r, datas: { ...r.datas, [item.id]: d } }))} />
       )}
       {item.extra && <span className="tag-resumo tag-persona">Só deste cliente</span>}
       {item.extra && (

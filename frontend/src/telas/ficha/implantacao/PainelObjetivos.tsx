@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { lerRespostaJson } from "../../../api";
 import { abrirAvulso } from "../../../ilhas";
@@ -173,9 +174,9 @@ function CartaoObjetivo({ item, podeEditar }: { item: Objetivo; podeEditar: bool
             }} />
           Objetivo concluído
           <span className="ficha-objetivo-data-resumo">{textoConclusao(item)}</span>
-          <input type="date" className="ficha-objetivo-data-conclusao" value={item.concluido_em || ""} disabled={!podeEditar}
-            aria-label={`Data de conclusão de "${item.nome}"`}
-            onChange={(e) => mudar((o) => ({ ...o, concluido_em: e.target.value || "" }))} />
+          <CampoCalendario className="ficha-objetivo-data-conclusao" valor={item.concluido_em || ""} disabled={!podeEditar}
+            rotulo={`Data de conclusão de "${item.nome}"`}
+            aoMudar={(d) => mudar((o) => ({ ...o, concluido_em: d }))} />
         </label>
         <label className="ficha-objetivo-prazo ficha-objetivo-edicao">
           Prazo (dias)
@@ -418,7 +419,7 @@ function FormNovoImpedimento({ item, aoCriar }: { item: Objetivo; aoCriar: () =>
       </select>
       <input type="text" maxLength={2000} placeholder="Descrição do impedimento..." aria-label="Descrição do impedimento"
         value={descricao} onChange={(e) => setDescricao(e.target.value)} />
-      <input type="date" aria-label="Data de início do impedimento" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
+      <CampoCalendario rotulo="Data de início do impedimento" valor={dataInicio} aoMudar={setDataInicio} />
       <button type="submit" className="btn-add-inline btn-sm" disabled={enviando}>Registrar impedimento</button>
     </form>
   );

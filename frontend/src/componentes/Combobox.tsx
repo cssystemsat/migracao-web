@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 // Combobox pesquisável (versão React do antigo criarComboboxPesquisavel do
 // nucleo.js, mesmas classes .combobox-*). Digita e filtra sem acento nem
@@ -11,7 +11,7 @@ export type OpcaoCombobox = { valor: string; rotulo: string };
 const normalizar = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const LIMITE = 200;
 
-export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, desabilitado, className }: {
+export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, desabilitado, className, rotuloAcessivel }: {
   opcoes: OpcaoCombobox[];
   valor: string;
   aoMudar: (valor: string, texto: string) => void;
@@ -21,6 +21,7 @@ export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, de
   desabilitado?: boolean;
   // Classe extra no contêiner (ex.: .ficha-cad-combo).
   className?: string;
+  rotuloAcessivel?: string; // quando não há <label> ligado pelo id
 }) {
   const idLista = useId();
   const rotuloDo = (v: string) => opcoes.find((o) => o.valor === v)?.rotulo ?? "";
@@ -29,8 +30,13 @@ export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, de
   const [ativo, setAtivo] = useState(0);
 
   // Opções que chegam depois (carga assíncrona) mostram o rótulo do valor.
+  // Valor limpo por fora ("Limpar filtros") apaga o texto; quando foi a
+  // digitação que o zerou, o texto fica.
+  const ultimo = useRef(valor);
   useEffect(() => {
     if (valor) setTexto(rotuloDo(valor));
+    else if (ultimo.current) setTexto("");
+    ultimo.current = valor;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [valor, opcoes]);
 
@@ -44,6 +50,7 @@ export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, de
   const escolher = (o: OpcaoCombobox) => {
     setTexto(o.rotulo);
     setAberta(false);
+    ultimo.current = o.valor;
     aoMudar(o.valor, o.rotulo);
   };
 
@@ -52,12 +59,13 @@ export function Combobox({ opcoes, valor, aoMudar, placeholder, id, invalido, de
     setAberta(true);
     setAtivo(0);
     const exata = opcoes.find((o) => normalizar(o.rotulo) === normalizar(t.trim()));
-    aoMudar(exata?.valor ?? "", t);
+    ultimo.current = exata?.valor ?? "";
+    aoMudar(ultimo.current, t);
   };
 
   return (
     <div className={["combobox-pesquisavel", className].filter(Boolean).join(" ")}>
-      <input id={id} type="text" role="combobox" autoComplete="off" value={texto} placeholder={placeholder}
+      <input id={id} aria-label={rotuloAcessivel} type="text" role="combobox" autoComplete="off" value={texto} placeholder={placeholder}
         disabled={desabilitado} aria-expanded={aberta} aria-controls={idLista} aria-autocomplete="list" aria-invalid={invalido || undefined}
         aria-activedescendant={aberta && filtradas[ativo] ? `${idLista}-${ativo}` : undefined}
         // Só o foco não abre a lista (o modal foca o 1º campo ao abrir, e o

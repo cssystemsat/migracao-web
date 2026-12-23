@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { dataBr } from "../../clientes-crm/dados";
 import { ROTULO_STATUS } from "../../projetos-crm/dados";
@@ -165,7 +166,7 @@ function DadosProjeto({ projeto: p, podeEditar, base, executar, ocupado }: Props
         </Campo>
         <Campo rotulo="Quantidade de placas"><input type="number" min={0} disabled={ro} value={v.qtd_placas} onChange={mudar("qtd_placas")} /></Campo>
         <Campo rotulo="Hardware"><input type="text" maxLength={200} disabled={ro} value={v.hardware} onChange={mudar("hardware")} /></Campo>
-        <Campo rotulo="Prazo"><input type="date" disabled={ro} value={v.prazo} onChange={mudar("prazo")} /></Campo>
+        <Campo rotulo="Prazo"><CampoCalendario disabled={ro} valor={v.prazo} aoMudar={(d) => mudar("prazo")({ target: { value: d } })} /></Campo>
         <Campo rotulo="O que falta" largo><textarea rows={3} disabled={ro} value={v.o_que_falta} onChange={mudar("o_que_falta")} /></Campo>
         {/* "Por que parou" só aparece quando faz sentido (paralisado, ou já tem texto). */}
         <Campo rotulo={paralisado ? "Por que parou *" : "Por que parou"} largo oculto={!paralisado && !v.motivo_parado.trim()}>
@@ -202,7 +203,7 @@ function EtapasProjeto({ projeto: p, podeEditar, base, executar, ocupado }: Prop
         <form className="proj-etapa-nova" onSubmit={adicionar}>
           <input type="text" placeholder="Nome da nova etapa" maxLength={200} aria-label="Nome da nova etapa" required
             value={nome} onChange={(e) => setNome(e.target.value)} />
-          <input type="date" aria-label="Data da nova etapa" value={data} onChange={(e) => setData(e.target.value)} />
+          <CampoCalendario rotulo="Data da nova etapa" valor={data} aoMudar={setData} />
           <button type="submit" className="btn-secondary" disabled={ocupado === "nova-etapa"}><IconeMais />Adicionar etapa</button>
         </form>
       )}
@@ -224,7 +225,7 @@ function LinhaEtapa({ etapa: e, numero, podeEditar, base, executar, ocupado }: {
       <select aria-label="Estado da etapa" disabled={ro} value={v.estado} onChange={mudar("estado")}>
         {ESTADOS_ETAPA.map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
       </select>
-      <input type="date" aria-label="Data da etapa" disabled={ro} value={v.data} onChange={mudar("data")} />
+      <CampoCalendario rotulo="Data da etapa" disabled={ro} valor={v.data} aoMudar={(d) => mudar("data")({ target: { value: d } })} />
       <input type="text" className="proj-etapa-obs" placeholder="Observação" aria-label="Observação" disabled={ro} value={v.observacao} onChange={mudar("observacao")} />
       {podeEditar ? (
         <>

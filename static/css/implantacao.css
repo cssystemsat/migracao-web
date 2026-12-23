@@ -109,7 +109,7 @@
 .marco-linha:last-child { border-bottom: none; }
 .marco-linha input[type="checkbox"] { width: 14px; height: 14px; flex-shrink: 0; }
 .marco-linha span:first-of-type { flex: 1; }
-.marco-linha.feito span:first-of-type { text-decoration: line-through; color: var(--cinza-500); }
+.marco-linha.feito > span:first-of-type { text-decoration: line-through; color: var(--cinza-500); }
 
 /* Checklist de um marco (painel dentro do modal do cliente, aberto pelo
    submenu Marcos do sidebar). */
@@ -118,9 +118,8 @@
 .marco-resumo.concluido { color: var(--crm-sucesso-text); }
 .marco-resumo.atrasado { color: var(--crm-perigo-text); }
 .marco-linha.marco-manual { border-top: 1px solid var(--cinza-200); border-bottom: none; color: var(--cinza-700); }
-.marco-item-data {
-  width: auto;
-  flex: 0 0 auto;
+.marco-item-data { width: 122px; flex: 0 0 auto; }
+.marco-item-data > input {
   padding: 3px 6px;
   font-size: 0.78rem;
   border: 1px solid var(--cinza-300);

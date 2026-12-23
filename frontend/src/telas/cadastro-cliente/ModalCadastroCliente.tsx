@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { useEffect, useState, type FormEvent } from "react";
 import { abrirAvulso } from "../../ilhas";
 import { Modal } from "../../componentes/Modal";
@@ -179,7 +180,7 @@ export function ModalCadastroCliente({ props, aoFechar }: { props: PropsCadastro
         )}
         <label className="campo-migracao">
           <span>Data de entrada</span>
-          <input type="date" value={v.data_entrada} onChange={(e) => mudar({ data_entrada: e.target.value })} />
+          <CampoCalendario valor={v.data_entrada} aoMudar={(d) => mudar({ data_entrada: d })} />
         </label>
         <label className="campo-migracao">
           <span>Implantador</span>

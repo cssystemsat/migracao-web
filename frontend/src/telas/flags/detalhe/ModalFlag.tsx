@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { flagApi, flagsRetirarDoQuadro } from "../api";
 import { Modal } from "../../../componentes/Modal";
@@ -193,7 +194,7 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
         {painel === "data" && (
           <div className="flag-correcao-data">
             <label className="flags-campo"><span>Data real de abertura</span>
-              <input type="date" value={dataAbertura} onChange={(e) => setDataAbertura(e.target.value)} /></label>
+              <CampoCalendario valor={dataAbertura} aoMudar={setDataAbertura} /></label>
             <div className="form-credencial-botoes">
               <button type="button" className="btn-secondary btn-sm" onClick={async () => {
                 if (await acao(() => flagApi(`/api/flags/${f.id}/data-abertura`, "PUT", { data: dataAbertura }))) setPainel(null);
@@ -218,8 +219,8 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
             <textarea rows={3} maxLength={4000} placeholder="O que vai ser feito..." disabled={!pode} value={campos.plano}
               onChange={(e) => setCampos({ ...campos, plano: e.target.value })} /></label>
           <label className="flags-campo flag-campo-prazo"><span>Prazo (opcional)</span>
-            <input type="date" disabled={!pode} value={campos.prazo}
-              onChange={(e) => setCampos({ ...campos, prazo: e.target.value })} /></label>
+            <CampoCalendario disabled={!pode} valor={campos.prazo}
+              aoMudar={(prazo) => setCampos({ ...campos, prazo })} /></label>
           <div className="form-credencial-botoes"><button type="submit" className="btn-primary" disabled={!pode}>Salvar</button></div>
         </form>
 

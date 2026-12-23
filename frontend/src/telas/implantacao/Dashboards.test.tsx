@@ -64,10 +64,15 @@ describe("DashboardImplantacao", () => {
   it("trocar o período busca de novo com as datas", async () => {
     render(<DashboardImplantacao />);
     await screen.findByText("12");
-    fireEvent.click(screen.getByRole("button", { name: "Ano atual" }));
+    fireEvent.change(screen.getByLabelText("Período"), { target: { value: "ano" } });
     const ano = new Date().getFullYear();
     await vi.waitFor(() => expect(urls).toContain(`/api/dashboard-implantacao?de=${ano}-01-01&ate=${ano}-12-31`));
-    fireEvent.click(screen.getByRole("button", { name: "Tudo" }));
+    // Mexer numa data vira "Personalizado" e mantém a outra ponta.
+    fireEvent.change(screen.getByLabelText("Data inicial do período"), { target: { value: `10/02/${ano}` } });
+    await vi.waitFor(() => expect(urls).toContain(`/api/dashboard-implantacao?de=${ano}-02-10&ate=${ano}-12-31`));
+    expect(screen.getByLabelText("Período")).toHaveValue("custom");
+    fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(screen.getByLabelText("Período")).toHaveValue("tudo");
   });
 
   it("ranking abre a lista do objetivo; clicar no cliente fecha e abre a Ficha", async () => {

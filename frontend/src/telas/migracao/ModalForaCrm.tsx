@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { Fragment, useState, type FormEvent } from "react";
 import { api, ErroApi } from "../../api";
 import { Modal } from "../../componentes/Modal";
@@ -112,7 +113,7 @@ export function ModalForaCrm({ c, ativa, aoFechar, aoMudar }: {
             </label>
           )}
           <label className="campo-migracao">Data de término
-            <input type="date" required value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
+            <CampoCalendario required valor={dataFim} aoMudar={setDataFim} />
           </label>
           <div className="form-credencial-botoes">
             <button type="button" className="btn-secondary" onClick={voltar}>Voltar</button>

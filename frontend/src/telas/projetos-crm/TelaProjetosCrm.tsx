@@ -3,7 +3,7 @@ import { api, ErroApi } from "../../api";
 import { CartaoKpi } from "../../componentes/Cartoes";
 import { Dica } from "../../componentes/Dica";
 import { EstadoVazio } from "../../componentes/EstadoVazio";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { buscarNomesResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import { CardProjeto } from "./CardProjeto";
 import {
@@ -64,39 +64,23 @@ export function TelaProjetosCrm() {
 
   return (
     <>
-      <BarraFiltros className="churn-topbar">
-        <CampoFiltro rotulo="Busca" className="filtro-busca">
-          <input type="search" placeholder="Projeto ou cliente..." value={filtros.busca}
-            onChange={(e) => mudar("busca")(e.target.value)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Fase do cliente">
-          <SelectFiltro valor={filtros.fase} aoMudar={mudar("fase")} placeholder="Todas"
-            opcoes={comAtual(opcoesDistintas(lista.map(faseDoProjeto)), filtros.fase)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="CSM">
-          <SelectFiltro valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos"
-            opcoes={comAtual(opcoesDistintas(lista.map(responsavelDoProjeto), nomesCs), filtros.csm)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Comercial">
-          <SelectFiltro valor={filtros.comercial} aoMudar={mudar("comercial")} placeholder="Todos"
-            opcoes={comAtual(opcoesDistintas(lista.map((p) => p.cliente?.vendedor), nomesComercial), filtros.comercial)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Status">
-          <select value={filtros.status} onChange={(e) => mudar("status")(e.target.value)}>
-            <option value="">Todos</option>
-            {OPCOES_STATUS.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
-            <optgroup label="Alertas">
-              {OPCOES_ALERTA.map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
-            </optgroup>
-          </select>
-        </CampoFiltro>
-        {podeOperar() && (
-          <div className="filtros-acoes">
-            <button type="button" className="btn-primary" onClick={() => setEscolhendo(true)}><IconeMais />Novo projeto</button>
-          </div>
-        )}
-      </BarraFiltros>
       <div className="churn-conteudo">
+        <BarraFiltros acoes={podeOperar() && (
+          <>
+            <button type="button" className="btn-primary" onClick={() => setEscolhendo(true)}><IconeMais />Novo projeto</button>
+          </>
+        )}>
+          <BuscaFiltro rotulo="Busca" placeholder="Projeto ou cliente..." valor={filtros.busca}
+            aoMudar={mudar("busca")} />
+          <SelectFiltro rotulo="Fase do cliente" valor={filtros.fase} aoMudar={mudar("fase")} placeholder="Todas"
+            opcoes={comAtual(opcoesDistintas(lista.map(faseDoProjeto)), filtros.fase)} />
+          <SelectFiltro rotulo="CSM" valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos"
+            opcoes={comAtual(opcoesDistintas(lista.map(responsavelDoProjeto), nomesCs), filtros.csm)} />
+          <SelectFiltro rotulo="Comercial" valor={filtros.comercial} aoMudar={mudar("comercial")} placeholder="Todos"
+            opcoes={comAtual(opcoesDistintas(lista.map((p) => p.cliente?.vendedor), nomesComercial), filtros.comercial)} />
+          <SelectFiltro rotulo="Status" valor={filtros.status} aoMudar={mudar("status")} placeholder="Todos"
+            opcoes={[...OPCOES_STATUS, { grupo: "Alertas", opcoes: OPCOES_ALERTA }]} />
+        </BarraFiltros>
         {erro && <p className="feed-erro" role="status">{erro}</p>}
         <div className="churn-kpis proj-crm-kpis">
           <CartaoKpi rotulo="Projetos filtrados" valor={projetos ? kpis.total : "–"} cor="var(--crm-info-text)" />

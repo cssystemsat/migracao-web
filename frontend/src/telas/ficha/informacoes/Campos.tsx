@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useEffect, useState, type ReactNode } from "react";
 import { Combobox } from "../../../componentes/Combobox";
 import { formatarCep, formatarCnpj, mudarCampos, type ValoresCadastro } from "./cadastro";
@@ -80,8 +81,10 @@ export function Campo({ campo, valores, editando, buscarUsuarios, aoMudarCampo }
     );
   } else if (campo.tipo === "textarea") {
     controle = <textarea id={id} className="ficha-cad-input" rows={2} value={valor} onChange={(e) => mudar(e.target.value)} />;
+  } else if (campo.tipo === "data") {
+    controle = <CampoCalendario id={id} valor={valor} aoMudar={mudar} />;
   } else {
-    const tipo = { data: "date", moeda: "number", tel: "tel" }[campo.tipo as string] || "text";
+    const tipo = { moeda: "number", tel: "tel" }[campo.tipo as string] || "text";
     const mascara = campo.mascara ? MASCARAS[campo.mascara] : null;
     controle = (
       <input id={id} className="ficha-cad-input" type={tipo} value={valor} placeholder={campo.placeholder}

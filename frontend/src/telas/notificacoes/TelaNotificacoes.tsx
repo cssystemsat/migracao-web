@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { EstadoVazio } from "../../componentes/EstadoVazio";
-import { CampoFiltro, Chip } from "../../componentes/Filtros";
+import { BarraFiltros, CampoFiltro } from "../../componentes/Filtros";
+import { Segmentado } from "../../componentes/Segmentado";
 import { agruparPorDia, buscarNotificacoes, LIMITE_PAGINA, marcarTodasLidas, type FiltroNotificacoes, type Notificacao } from "./dados";
 import { abrirNotificacao, atualizarSininho, definirTotalNaoLidas } from "./estado";
 import { ItemNotificacao } from "./ItemNotificacao";
@@ -96,15 +97,12 @@ export function TelaNotificacoes() {
 
   return (
     <div className="notif-pagina">
-      <div className="notif-pagina-topo">
-        <CampoFiltro rotulo="Mostrar" comoLabel={false}>
-          <div className="notif-pagina-filtros filtro-chips" role="group" aria-label="Filtrar notificações">
-            <Chip ativo={filtro === "todas"} onClick={() => trocarFiltro("todas")}>Todas</Chip>
-            <Chip ativo={filtro === "nao_lidas"} onClick={() => trocarFiltro("nao_lidas")}>Não lidas</Chip>
-          </div>
+      <BarraFiltros acoes={<button type="button" className="btn-secondary" onClick={() => void lerTodas()}>Marcar todas como lidas</button>}>
+        <CampoFiltro rotulo="Mostrar" ativo={filtro === "nao_lidas" ? "Não lidas" : null} aoLimpar={() => trocarFiltro("todas")}>
+          <Segmentado rotulo="Filtrar notificações" valor={filtro} aoMudar={trocarFiltro}
+            opcoes={[{ valor: "todas", rotulo: "Todas" }, { valor: "nao_lidas", rotulo: "Não lidas" }]} />
         </CampoFiltro>
-        <button type="button" className="btn-secondary" onClick={() => void lerTodas()}>Marcar todas como lidas</button>
-      </div>
+      </BarraFiltros>
       {erro ? <p className="feed-erro">{erro}</p> : null}
       <div className="notif-pagina-lista">
         {!lista ? <p className="placeholder">Carregando notificações...</p> : null}

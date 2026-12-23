@@ -26,13 +26,34 @@ componentes nos dois modos).
 - **Substitui decisões anteriores:** controles de 32px (2026-12-02) passam a
   36px; raio de 6px a 8px; texto das abas navegador de 13px a 12px; switch
   ligado de azul para a cor da marca.
-- **Mantido por decisão anterior dela:** rótulo do filtro em cima do campo. A
-  especificação mostra "Rótulo: Valor" dentro do select; falta ela confirmar
-  se quer trocar.
+- **Rótulo do filtro em cima do campo:** confirmado por Duda no padrão de
+  filtros (entrada "Filtros de página como componentes").
 - **Ajuste visual no componente, não na página** (pedido de Duda): os seis
   alternadores feitos à mão nas telas viraram `<Segmentado>`, e saíram as
   alturas e cores repetidas por tela que o componente já define.
 - Botão flutuante de celular (48px) não foi criado: nenhuma tela usa.
+
+## Filtros de página como componentes (2026-12-23)
+
+Pedido de Duda, com o "Padrão de Filtros de Página". Detalhes em
+`docs/DOCUMENTACAO_TECNICA.md`, "Componente de barra de filtros".
+
+- **O comportamento é da barra, não da tela:** contador, chips, destaque e
+  "Limpar filtros" ficaram iguais em todas. Saiu a versão que mexia no HTML
+  por fora (`comportamentosPagina.ts`).
+- **Botões da tela sobem para o cabeçalho** dos filtros; no card ficam só os
+  filtros.
+- **Período** é um bloco só (atalho + intervalo). No Dashboard de Implantação
+  as datas aplicam na hora, sem botão "Aplicar"; mexer numa vira
+  "Personalizado".
+- **Data se escolhe no calendário ou digitando**, com o mesmo campo no sistema
+  todo (Duda não gostou das listas de mês e ano). No Churn o calendário é de
+  meses, porque a tela é mensal. O "colar data" da página toda virou parte do
+  campo, e `comportamentosPagina.ts` saiu.
+- **"Só as que acompanho" e "Sem empresa ligada"** viraram liga/desliga.
+- **Central de tarefas:** cliente e pessoa escolhidos continuam no select,
+  além do chip; Status conta como filtro quando difere de Pendente + Em
+  andamento.
 
 ## Dashboard inicial só com os indicadores (2026-12-23)
 

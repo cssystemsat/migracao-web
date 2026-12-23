@@ -171,7 +171,7 @@
 .ficha-objetivo-feito.marcado { border-color: var(--crm-sucesso-border); background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); }
 .ficha-objetivo-feito input[type="checkbox"] { width: 14px; height: 14px; flex-shrink: 0; cursor: pointer; }
 .ficha-objetivo-prazo { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--cinza-500); }
-.ficha-objetivo-data-conclusao,
+.ficha-objetivo-data-conclusao > input,
 .ficha-objetivo-prazo input {
   box-sizing: border-box;
   height: 26px;
@@ -184,6 +184,8 @@
   font-size: 12px;
 }
 .ficha-objetivo-prazo input { width: 60px; }
+.ficha-objetivo-data-conclusao { width: 118px; }
+.ficha-impedimento-form .campo-calendario { width: 130px; }
 .ficha-objetivo-data-resumo { color: inherit; font-size: 0.76rem; font-weight: 500; }
 .ficha-objetivo.editando { padding-top: 14px; padding-bottom: 14px; }
 
@@ -222,8 +224,7 @@
 .ficha-impedimento-acoes { margin-top: 6px; }
 .ficha-impedimento-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .ficha-impedimento-form select,
-.ficha-impedimento-form input[type="text"],
-.ficha-impedimento-form input[type="date"] {
+.ficha-impedimento-form input[type="text"] {
   box-sizing: border-box;
   height: 30px;
   padding: 2px 8px;
@@ -401,7 +402,7 @@
 .proj-etapa { display: grid; grid-template-columns: 28px minmax(160px, 1.3fr) 150px 150px minmax(160px, 2fr) auto auto; align-items: center; gap: var(--esp-2); padding: var(--esp-2) 0; border-top: 1px solid var(--cinza-200); }
 .proj-etapa:first-of-type { border-top: none; }
 .proj-etapa input, .proj-etapa select { width: 100%; margin: 0; }
-.proj-etapa button { width: auto; margin: 0; }
+.proj-etapa > button { width: auto; margin: 0; }
 .proj-etapa-num { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 0.75rem; font-weight: 600; }
 .proj-etapa.estado-em_andamento .proj-etapa-num { background: var(--crm-info-bg); color: var(--crm-info-text); }
 .proj-etapa.estado-concluido .proj-etapa-num { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); }
@@ -409,7 +410,8 @@
 .proj-etapa-excluir .material-symbols-outlined { font-size: 18px; }
 .proj-etapa-quando { font-size: 0.75rem; color: var(--cinza-500); grid-column: span 2; }
 .proj-etapa-nova { display: grid; grid-template-columns: minmax(200px, 1fr) 160px auto; gap: var(--esp-2); margin-top: var(--esp-3); padding-top: var(--esp-3); border-top: 1px dashed var(--cinza-200); }
-.proj-etapa-nova input, .proj-etapa-nova button { width: auto; margin: 0; }
+.proj-etapa-nova input, .proj-etapa-nova > button { margin: 0; }
+.proj-etapa-nova > button { width: auto; }
 .proj-etapa-nova input[type="text"] { width: 100%; }
 @media (max-width: 900px) {
   .proj-etapa { grid-template-columns: 28px 1fr 1fr; }

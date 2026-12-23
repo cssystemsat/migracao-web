@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../componentes/CampoCalendario";
 import { useEffect, useRef, useState } from "react";
 import { mudarPrazo } from "./acoes";
 import { proximaSexta, somarDias } from "./datas";
@@ -35,8 +36,8 @@ export function MenuPrazo({ tarefa, hoje = hojeSP() }: { tarefa: Tarefa; hoje?: 
           <button type="button" role="menuitem" className="app-menu-item" onClick={() => aplicar(somarDias(hoje, 1))}>Amanhã</button>
           <button type="button" role="menuitem" className="app-menu-item" onClick={() => aplicar(proximaSexta(hoje))}>Sexta</button>
           {escolher
-            ? <input type="date" aria-label="Nova data do prazo" autoFocus defaultValue={tarefa.data_limite || hoje}
-                onChange={(e) => e.target.value && aplicar(e.target.value)} />
+            ? <CampoCalendario rotulo="Nova data do prazo" autoFocus valor={tarefa.data_limite || hoje}
+                aoMudar={(d) => d && aplicar(d)} />
             : <button type="button" role="menuitem" className="app-menu-item" onClick={() => setEscolher(true)}>Escolher data</button>}
         </div>
       )}

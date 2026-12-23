@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { definirTituloTela } from "../../casca/estadoCasca";
 import { api } from "../../api";
-import { BarraFiltros, CampoFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro } from "../../componentes/Filtros";
 import { usePresenca } from "../../presenca";
 import { PainelTarefas } from "../../tarefas/PainelTarefas";
 import { iniciais } from "../feed/dados";
@@ -63,10 +63,9 @@ function ListaEquipe() {
 
   return (
     <>
-      <BarraFiltros className="equipe-busca">
-        <CampoFiltro rotulo="Buscar" className="filtro-busca filtro-busca-larga">
-          <input type="search" placeholder="Nome ou setor" value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </CampoFiltro>
+      <BarraFiltros>
+        <BuscaFiltro rotulo="Buscar" placeholder="Nome ou setor" valor={busca}
+          aoMudar={setBusca} />
       </BarraFiltros>
       {erro ? <p className="feed-erro">{erro}</p> : null}
       <div className="equipe-setores">

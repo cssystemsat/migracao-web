@@ -54,26 +54,29 @@ export function QuadroTarefas({ recarga = 0 }: { recarga?: number }) {
     if (t) void moverTarefa(t, destino);
   };
 
+  const nomePessoa = (id: string) => (id ? pessoas.find((p) => p.valor === id)?.rotulo ?? id : null);
+
   return (
     <>
       <div className="flags-topo">
-        <BarraFiltros className="flags-filtros">
-          <CampoFiltro rotulo="Área">
-            <SelectFiltro valor={area} aoMudar={setArea} opcoes={areas} placeholder="Todas" />
-          </CampoFiltro>
-          <CampoFiltro rotulo="Responsável" className="quadro-tarefas-filtro-pessoa">
-            <Combobox opcoes={pessoas} valor={responsavel} placeholder="Todos — digite um nome" aoMudar={(v) => setResponsavel(v)} />
-          </CampoFiltro>
-          <CampoFiltro rotulo="Criada por" className="quadro-tarefas-filtro-pessoa">
-            <Combobox opcoes={pessoas} valor={criador} placeholder="Todos — digite um nome" aoMudar={(v) => setCriador(v)} />
-          </CampoFiltro>
-          <div className="filtros-acoes">
+        <BarraFiltros acoes={(
+          <>
             <span className="flags-contagem filtros-contagem" aria-live="polite">
               {estado.tipo === "ok" ? `${visiveis.length} de ${tarefas.length} tarefas` : "–"}
             </span>
             <Botao papel="secondary" onClick={recarregar}>Atualizar</Botao>
             <Botao papel="primary" onClick={() => abrirModalTarefa()}><IconeMais />Nova tarefa</Botao>
-          </div>
+          </>
+        )}>
+          <SelectFiltro rotulo="Área" valor={area} aoMudar={setArea} opcoes={areas} placeholder="Todas" />
+          <CampoFiltro rotulo="Responsável" className="quadro-tarefas-filtro-pessoa"
+            ativo={nomePessoa(responsavel)} aoLimpar={() => setResponsavel("")}>
+            <Combobox rotuloAcessivel="Responsável" opcoes={pessoas} valor={responsavel} placeholder="Todos — digite um nome" aoMudar={(v) => setResponsavel(v)} />
+          </CampoFiltro>
+          <CampoFiltro rotulo="Criada por" className="quadro-tarefas-filtro-pessoa"
+            ativo={nomePessoa(criador)} aoLimpar={() => setCriador("")}>
+            <Combobox rotuloAcessivel="Criada por" opcoes={pessoas} valor={criador} placeholder="Todos — digite um nome" aoMudar={(v) => setCriador(v)} />
+          </CampoFiltro>
         </BarraFiltros>
         <div className="flags-legenda">
           <span>Só tarefas marcadas como públicas</span>

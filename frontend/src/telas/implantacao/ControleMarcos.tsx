@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { abrirModalImportarClientes } from "./ModalImportarClientes";
 import { api, ErroApi } from "../../api";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { IconeEngrenagem } from "../../componentes/IconeEngrenagem";
 import { Segmentado } from "../../componentes/Segmentado";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
@@ -148,30 +148,25 @@ export function ControleMarcos() {
 
   return (
     <div className="saida-view">
-      <BarraFiltros className="migracao-toolbar implantacao-toolbar saida-view-toolbar">
+      <BarraFiltros className="saida-view-toolbar" acoes={operar && (
+        <>
+          <button type="button" className="btn-primary" onClick={() => abrirModalNovoCliente("onboarding")}>
+            <IconeMais />Adicionar cliente
+          </button>
+          <button type="button" className="btn-secondary" onClick={() => abrirModalImportarClientes(recarregar)}>
+            Importar planilha
+          </button>
+        </>
+      )}>
         {/* Só filtra esta tela; a busca da topbar é "ir para o cliente". */}
-        <CampoFiltro rotulo="Filtrar" className="filtro-busca">
-          <input type="search" placeholder="Nome ou IdCentral…" value={estado.busca}
-            onChange={(e) => mudar({ busca: e.target.value })} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Responsável">
-          <SelectFiltro valor={estado.responsavel} aoMudar={(v) => mudar({ responsavel: v })} placeholder="Todos"
-            opcoes={opcoesResponsavel} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Visualização" comoLabel={false}>
+        <BuscaFiltro rotulo="Filtrar" placeholder="Nome ou IdCentral…" valor={estado.busca}
+          aoMudar={(v) => mudar({ busca: v })} />
+        <SelectFiltro rotulo="Responsável" valor={estado.responsavel} aoMudar={(v) => mudar({ responsavel: v })} placeholder="Todos"
+          opcoes={opcoesResponsavel} />
+        <CampoFiltro rotulo="Visualização">
           <Segmentado<Visao> rotulo="Visualização" valor={estado.visao} aoMudar={(v) => mudar({ visao: v })}
-            opcoes={[{ valor: "kanban", rotulo: "Kanban" }, { valor: "lista", rotulo: "Lista" }]} />
+            opcoes={[{ valor: "kanban", rotulo: "Kanban", icone: "view_kanban" }, { valor: "lista", rotulo: "Lista", icone: "list" }]} />
         </CampoFiltro>
-        {operar && (
-          <div className="filtros-acoes">
-            <button type="button" className="btn-primary" onClick={() => abrirModalNovoCliente("onboarding")}>
-              <IconeMais />Adicionar cliente
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => abrirModalImportarClientes(recarregar)}>
-              Importar planilha
-            </button>
-          </div>
-        )}
       </BarraFiltros>
       {erro && clientes.length > 0 && <p className="placeholder erro">Erro: {erro}</p>}
       <div className="saida-view-corpo">{corpo}</div>

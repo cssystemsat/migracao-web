@@ -192,7 +192,6 @@
 /* O container do combobox é um <span> filho de .flags-select — anula o estilo
    de rótulo (.flags-select > span: maiúsculas, 0.72rem, cinza) que vazava
    pro campo e pra lista de nomes. */
-.quadro-tarefas-filtro-pessoa .combobox-pesquisavel input { min-width: 180px; }
 .quadro-tarefas-filtro-pessoa .combobox-lista { min-width: 220px; }
 [data-presenca-id].esta-online::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 28%; height: 28%; min-width: 8px; min-height: 8px; border-radius: 50%; background: var(--crm-sucesso-solid); border: 2px solid var(--painel); box-sizing: border-box; }
 .feed-online { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 600; color: var(--cinza-700); padding: 4px 10px; border-radius: 999px; background: var(--cinza-100); cursor: default; }

@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { BarraFiltros, BuscaFiltro, CampoFiltro } from "../../../componentes/Filtros";
 import { api } from "../../../api";
 import { abrirAvulso } from "../../../ilhas";
 import { CabecalhoOrdenavel } from "../../../componentes/CabecalhoOrdenavel";
@@ -476,13 +477,9 @@ export function TelaVeiculos({ clienteId, migracaoId, titulo, somenteLeitura = f
           </div>
         </div>
         <div className="modal-body">
-          <div className="veiculos-migracao-filtros filtros">
-            <label className="filtro filtro-busca filtro-busca-larga">
-              <span className="filtro-rotulo">Buscar</span>
-              <input type="search" placeholder="Cliente, veículo ou equipamento..." value={busca} onChange={(e) => setBusca(e.target.value)} />
-            </label>
-            <div className="filtro">
-              <span className="filtro-rotulo">Status</span>
+          <BarraFiltros>
+            <BuscaFiltro rotulo="Buscar" placeholder="Cliente, veículo ou equipamento..." valor={busca} aoMudar={setBusca} />
+            <CampoFiltro rotulo="Status" ativo={consulta.status || null} aoLimpar={() => mudarConsulta({ status: "" })}>
               <div className="veiculos-migracao-chips filtro-chips">
                 {chips.map(([valor, rotulo, qtd]) => (
                   <button key={rotulo} type="button" aria-pressed={consulta.status === valor}
@@ -492,8 +489,8 @@ export function TelaVeiculos({ clienteId, migracaoId, titulo, somenteLeitura = f
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
+            </CampoFiltro>
+          </BarraFiltros>
           <div className="veiculos-migracao-corpo" ref={tabelaRef}>
             {carga === "carregando" ? <p className="placeholder">Carregando...</p>
               : typeof carga === "object" && !linhas.length ? (

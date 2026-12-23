@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { useState, type FormEvent } from "react";
 import { api } from "../../api";
 import { abrirAvulso } from "../../ilhas";
@@ -64,7 +65,7 @@ export function ModalRegistrarChurn({ dados, aoSalvar, aoFechar }: {
         <p className="flag-encerrar-cliente">{cliente.idcentral ? `${cliente.nome} · IdCentral ${cliente.idcentral}` : cliente.nome}</p>
         <div className="usuario-grade">
           <label className="flags-campo"><span>Data de saída</span>
-            <input type="date" required value={dataSaida} onChange={(e) => setDataSaida(e.target.value)} /></label>
+            <CampoCalendario required valor={dataSaida} aoMudar={setDataSaida} /></label>
           <label className="flags-campo"><span>Fase (automática)</span>
             <input type="text" className="input-travado" readOnly tabIndex={-1} value={dados.fase || ""} /></label>
         </div>

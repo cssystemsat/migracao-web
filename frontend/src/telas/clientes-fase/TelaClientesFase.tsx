@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { buscarNomesResponsaveis, limparCacheResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
@@ -134,20 +134,8 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
 
   return (
     <div className="crm-clientes-tela">
-      <BarraFiltros className="crm-clientes-filtros">
-        <CampoFiltro rotulo="Buscar" className="filtro-busca">
-          <input type="search" className="crm-clientes-busca" placeholder="Nome ou IdCentral..." value={filtros.busca}
-            onChange={(e) => mudar("busca")(e.target.value)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="CS">
-          <SelectFiltro valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos os CS"
-            opcoes={opcoesDistintas([...daFase.map((c) => c.csm), filtros.csm], nomesCs)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Comercial">
-          <SelectFiltro valor={filtros.vendedor} aoMudar={mudar("vendedor")} placeholder="Todos os comerciais"
-            opcoes={opcoesDistintas([...daFase.map((c) => c.vendedor), filtros.vendedor], nomesComercial)} />
-        </CampoFiltro>
-        <div className="filtros-acoes">
+      <BarraFiltros acoes={(
+        <>
           {admin && <BotaoModoTransferir ativo={modoTransferir} aoAlternar={alternarModo} />}
           {admin && marcados.size > 0 && (
             <button type="button" className="btn-secondary" onClick={transferir}>
@@ -159,7 +147,14 @@ export function TelaClientesFase({ fase }: { fase: Fase }) {
               <IconeMais />Adicionar cliente
             </button>
           )}
-        </div>
+        </>
+      )}>
+        <BuscaFiltro rotulo="Buscar" placeholder="Nome ou IdCentral..." valor={filtros.busca}
+          aoMudar={mudar("busca")} />
+        <SelectFiltro rotulo="CS" valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos os CS"
+          opcoes={opcoesDistintas([...daFase.map((c) => c.csm), filtros.csm], nomesCs)} />
+        <SelectFiltro rotulo="Comercial" valor={filtros.vendedor} aoMudar={mudar("vendedor")} placeholder="Todos os comerciais"
+          opcoes={opcoesDistintas([...daFase.map((c) => c.vendedor), filtros.vendedor], nomesComercial)} />
       </BarraFiltros>
       {erro && <p className="placeholder erro">{erro}</p>}
       <Tabela

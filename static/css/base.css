@@ -206,7 +206,7 @@
    precisa de algo diferente (ex.: .filtro-lista input tira a borda porque o
    wrapper já desenha uma; .churn-filtro-campo ajusta o rótulo em cima) — isso
    aqui só preenche o que não tinha padrão nenhum antes. */
-input[type="text"], input[type="search"], input[type="date"], input[type="time"], input[type="tel"],
+input[type="text"], input[type="search"], input[type="time"], input[type="tel"],
 input[type="number"], input[type="email"], input[type="password"], select {
   height: var(--btn-h);
   border: 1px solid var(--cinza-300);
@@ -996,7 +996,11 @@ table.tabela-saida th.th-ordenavel:hover { background: var(--cinza-100); }
 table.tabela-credenciais th.th-ordenavel { cursor: pointer; user-select: none; }
 table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-100); }
 
-.segmentado { display: inline-flex; min-height: var(--btn-h); background: var(--rebaixado); border-radius: var(--btn-radius); padding: 2px; gap: 2px; }
+/* Trilho de 36px com 4px de respiro; ícone da opção ativa na cor da marca. */
+.segmentado { display: inline-flex; box-sizing: border-box; min-height: var(--btn-h); padding: 4px; gap: 2px; border-radius: var(--btn-radius); background: rgba(226, 232, 240, 0.75); }
+:root[data-theme="dark"] .segmentado { padding: 3px; border: 1px solid #1E293B; background: #0B1320; }
+.segmentado .material-symbols-outlined { font-size: 14px; }
+.segmentado button.ativo .material-symbols-outlined { color: var(--crm-marca-accent); }
 .segmentado button {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: none;
@@ -1012,7 +1016,6 @@ table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-100); }
 }
 .segmentado button:hover:not(:disabled):not(.ativo) { background: none; color: var(--cinza-900); }
 .segmentado button.ativo, .segmentado button.ativo:hover { background: var(--pill-ativo); border-color: var(--pill-ativo-borda); color: var(--cinza-900); box-shadow: var(--shadow); font-weight: 600; }
-.segmentado .material-symbols-outlined { font-size: 16px; }
 .segmentado-contador { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--cinza-200); color: var(--cinza-700); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 .segmentado button.ativo .segmentado-contador { background: var(--brand-tint); color: var(--brand-tint-texto); }
 .segmentado-sm { min-height: var(--btn-h-sm); }
@@ -1136,7 +1139,7 @@ input:disabled, select:disabled, textarea:disabled, input.input-travado {
   background: var(--cinza-100); border-bottom: 1px solid var(--cinza-200);
   border-radius: var(--radius-lg, 8px) var(--radius-lg, 8px) 0 0;
 }
-.tabela-ferramentas > .filtros, .tabela-ferramentas > .filtros-ativos { margin: 0; }
+.tabela-ferramentas > .barra-filtros { margin: 0; }
 .tabela-contagem { margin: 0; color: var(--cinza-500); font-size: 13px; }
 .tabela-moldura > .tabela-contagem { padding: var(--esp-2) var(--esp-3) 0; }
 

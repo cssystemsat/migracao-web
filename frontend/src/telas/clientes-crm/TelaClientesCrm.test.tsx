@@ -39,7 +39,7 @@ describe("TelaClientesCrm", () => {
     render(<TelaClientesCrm filtrosIniciais={{}} />);
     await screen.findByText("Acme");
     expect(screen.queryByText("Gama")).toBeNull();
-    expect(screen.getByText("2 de 2 clientes")).toBeTruthy();
+    expect(screen.queryByText(/de 2 clientes/)).toBeNull();
     const beta = screen.getByText("Beta").closest("tr")!;
     expect(within(beta).getByText("Implantação")).toBeTruthy();
     expect(within(beta).getByText("Caio")).toBeTruthy();

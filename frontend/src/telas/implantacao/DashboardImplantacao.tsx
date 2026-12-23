@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { BarraFiltros } from "../../componentes/Filtros";
+import { CampoCalendario } from "../../componentes/CampoCalendario";
+import { PeriodoFiltro } from "../../componentes/PeriodoFiltro";
 import { api, ErroApi } from "../../api";
 import { LinhaClicavel } from "./comum";
 import type { Coluna } from "../../componentes/Tabela";
@@ -164,7 +167,6 @@ function listaImpedimentos(filtro: { responsabilidade?: string; categoria?: stri
 export function DashboardImplantacao() {
   const [tipo, setTipo] = useState<TipoPeriodo>(tipoGuardado);
   const [periodo, setPeriodo] = useState<Periodo>(periodoGuardado);
-  const [custom, setCustom] = useState<Periodo>(tipoGuardado === "custom" ? periodoGuardado : { de: null, ate: null });
   const [dados, setDados] = useState<DadosDashboard | null>(null);
   const [erro, setErro] = useState("");
   const [clientes, setClientes] = useState<ClienteMarcos[]>([]);
@@ -202,9 +204,14 @@ export function DashboardImplantacao() {
     setTipo(t);
     if (t !== "custom") setPeriodo(calcularPeriodo(t));
   };
-  const aplicarCustom = () => {
-    if (!custom.de && !custom.ate) return;
-    setPeriodo({ de: custom.de || null, ate: custom.ate || null });
+  // Mexer numa data vira "Personalizado", mantendo a outra ponta (início
+  // depois do fim: troca as duas de lugar, como no Churn).
+  const mudarData = (parcial: Partial<Periodo>) => {
+    setTipo("custom");
+    setPeriodo((p) => {
+      const { de, ate } = { ...p, ...parcial };
+      return de && ate && de > ate ? { de: ate, ate: de } : { de, ate };
+    });
   };
 
   const env = useMemo(() => envelhecimento(clientes), [clientes]);
@@ -220,25 +227,12 @@ export function DashboardImplantacao() {
 
   return (
     <>
-      <div className="di-periodo">
-        <span className="di-periodo-label">Período</span>
-        <div className="di-periodo-botoes" role="group" aria-label="Selecionar período">
-          {PERIODOS.map((p) => (
-            <button key={p.valor} type="button" className={`di-periodo-btn${tipo === p.valor ? " ativo" : ""}`}
-              aria-pressed={tipo === p.valor} onClick={() => escolherTipo(p.valor)}>{p.rotulo}</button>
-          ))}
-        </div>
-        {tipo === "custom" && (
-          <div className="di-periodo-custom">
-            <input type="date" aria-label="Data inicial do período" value={custom.de || ""}
-              onChange={(e) => setCustom((c) => ({ ...c, de: e.target.value || null }))} />
-            <span>até</span>
-            <input type="date" aria-label="Data final do período" value={custom.ate || ""}
-              onChange={(e) => setCustom((c) => ({ ...c, ate: e.target.value || null }))} />
-            <button type="button" className="btn-secondary" onClick={aplicarCustom}>Aplicar</button>
-          </div>
-        )}
-      </div>
+      <BarraFiltros>
+        <PeriodoFiltro valor={tipo} atalhos={PERIODOS} aoMudar={escolherTipo} padrao="tudo"
+          textoAtivo={tipo === "custom" ? "Personalizado" : PERIODOS.find((p) => p.valor === tipo)?.rotulo ?? ""}
+          de={<CampoCalendario rotulo="Data inicial do período" valor={periodo.de || ""} aoMudar={(v) => mudarData({ de: v || null })} />}
+          ate={<CampoCalendario rotulo="Data final do período" valor={periodo.ate || ""} aoMudar={(v) => mudarData({ ate: v || null })} />} />
+      </BarraFiltros>
 
       {erro && <p className="placeholder erro">Erro: {erro}</p>}
 

@@ -81,7 +81,7 @@ describe("registro de churn", () => {
     guardarImplantacaoClientesCache([{ id: 9, em_churn: false }]);
     render(<ModalRegistrarChurn dados={DADOS_CHURN} aoSalvar={aoSalvar} aoFechar={aoFechar} />);
     expect((screen.getByLabelText("Fase (automática)") as HTMLInputElement).value).toBe("Ongoing");
-    expect((screen.getByLabelText("Data de saída") as HTMLInputElement).value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect((screen.getByLabelText("Data de saída") as HTMLInputElement).value).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
     fireEvent.change(screen.getByLabelText("Motivo do cancelamento"), { target: { value: "Preço" } });
     fireEvent.change(screen.getByLabelText("Detalhe do motivo"), { target: { value: "Achou caro" } });
     fireEvent.click(screen.getByRole("button", { name: "Registrar cancelamento" }));

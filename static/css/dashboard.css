@@ -113,14 +113,6 @@
 .stat-tile-sub { font-size: 0.72rem; color: var(--cinza-500); min-height: 1em; }
 
 /* Seletor de período do Dashboard de Implantação. */
-.di-periodo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 13px 0; }
-.di-periodo-label { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); }
-.di-periodo-botoes { display: flex; flex-wrap: wrap; gap: 6px; }
-.di-periodo-btn { width: auto; margin: 0; height: var(--btn-h); padding: 0 12px; border: 1px solid var(--cinza-200); border-radius: var(--btn-radius); background: var(--cinza-100); color: var(--cinza-700); font-size: 0.78rem; font-weight: 700; }
-.di-periodo-btn:hover:not(:disabled) { background: var(--cinza-200); }
-.di-periodo-btn.ativo { background: var(--crm-marca-solid); border-color: var(--crm-marca-solid); color: var(--crm-marca-ink); }
-.di-periodo-custom { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--cinza-700); }
-.di-periodo-custom button { width: auto; margin: 0; padding: 6px 12px; }
 
 .lista-atrasados { display: flex; flex-direction: column; gap: 5px; }
 .lista-atrasados-item {

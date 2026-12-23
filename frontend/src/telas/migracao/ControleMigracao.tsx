@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { IconeEngrenagem } from "../../componentes/IconeEngrenagem";
 import { Segmentado } from "../../componentes/Segmentado";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
@@ -191,26 +191,19 @@ export function ControleMigracao() {
 
   return (
     <div className="saida-view">
-      <BarraFiltros className="migracao-toolbar saida-view-toolbar">
-        <CampoFiltro rotulo="Filtrar" className="filtro-busca">
-          <input type="search" placeholder="Nome ou IdCentral…" value={estado.busca}
-            onChange={(e) => mudar({ busca: e.target.value })} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Responsável">
-          <SelectFiltro valor={responsavel} aoMudar={(v) => mudar({ responsavel: v })} placeholder="Todos" opcoes={opcoesResp} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="CSM">
-          <SelectFiltro valor={estado.cs} aoMudar={(v) => mudar({ cs: v })} placeholder="Todos" opcoes={opcoesCs} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Visualização" comoLabel={false}>
+      <BarraFiltros className="saida-view-toolbar" acoes={operar && (
+        <>
+          <button type="button" className="btn-primary" onClick={() => setAdicionando(true)}><IconeMais />Adicionar migração</button>
+        </>
+      )}>
+        <BuscaFiltro rotulo="Filtrar" placeholder="Nome ou IdCentral…" valor={estado.busca}
+          aoMudar={(v) => mudar({ busca: v })} />
+        <SelectFiltro rotulo="Responsável" valor={responsavel} aoMudar={(v) => mudar({ responsavel: v })} placeholder="Todos" opcoes={opcoesResp} />
+        <SelectFiltro rotulo="CSM" valor={estado.cs} aoMudar={(v) => mudar({ cs: v })} placeholder="Todos" opcoes={opcoesCs} />
+        <CampoFiltro rotulo="Visualização">
           <Segmentado<Visao> rotulo="Visualização" valor={estado.visao} aoMudar={(v) => mudar({ visao: v })}
-            opcoes={[{ valor: "kanban", rotulo: "Kanban" }, { valor: "lista", rotulo: "Lista" }]} />
+            opcoes={[{ valor: "kanban", rotulo: "Kanban", icone: "view_kanban" }, { valor: "lista", rotulo: "Lista", icone: "list" }]} />
         </CampoFiltro>
-        {operar && (
-          <div className="filtros-acoes">
-            <button type="button" className="btn-primary" onClick={() => setAdicionando(true)}><IconeMais />Adicionar migração</button>
-          </div>
-        )}
       </BarraFiltros>
       {erro && migracoes.length > 0 && <p className="placeholder erro">Erro: {erro}</p>}
       <div className="saida-view-corpo">{corpo}</div>

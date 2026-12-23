@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useId, useState, type FormEvent } from "react";
 import { api, ErroApi } from "../../../api";
 import { Modal } from "../../../componentes/Modal";
@@ -67,7 +68,7 @@ export function ModalNovoProjeto({ cliente, aoCriar, aoFechar }: {
         </label>
         <label className="proj-campo">
           <span className="proj-campo-rotulo">Prazo</span>
-          <input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} />
+          <CampoCalendario valor={prazo} aoMudar={setPrazo} />
         </label>
         <label className="proj-campo">
           <span className="proj-campo-rotulo">Quantidade de placas</span>

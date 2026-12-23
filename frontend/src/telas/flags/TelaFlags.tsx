@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type DragEvent } from "react";
 import { api, ErroApi } from "../../api";
 import { flagsRetirarDoQuadro } from "./api";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, SelectFiltro, SwitchFiltro } from "../../componentes/Filtros";
 import { buscarNomesResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import {
   colunaDe, COLUNAS, dataBR, dataSimplesBR, DESFECHO_ROTULO, diasTexto, FASES, filtrar, FILTROS_VAZIOS, FLAGS, NIVEL_ROTULO,
@@ -100,30 +100,8 @@ export function TelaFlags() {
   return (
     <>
       <div className="flags-topo">
-        <BarraFiltros className="flags-filtros">
-          <CampoFiltro rotulo="Buscar" className="filtro-busca filtro-busca-larga">
-            <input type="search" placeholder="Cliente ou IdCentral..." autoComplete="off" value={filtros.busca}
-              onChange={(e) => mudar("busca", e.target.value)} />
-          </CampoFiltro>
-          <CampoFiltro rotulo="Fase">
-            <SelectFiltro valor={filtros.fase} aoMudar={(v) => mudar("fase", v)} placeholder="Todas"
-              opcoes={FASES.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))} />
-          </CampoFiltro>
-          <CampoFiltro rotulo="CSM">
-            <SelectFiltro valor={csm} aoMudar={(v) => mudar("csm", v)} placeholder="Todos" opcoes={opcoesCsm} />
-          </CampoFiltro>
-          <CampoFiltro rotulo="Flag">
-            <SelectFiltro valor={filtros.flag} aoMudar={(v) => mudar("flag", v)} placeholder="Todas"
-              opcoes={FLAGS.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))} />
-          </CampoFiltro>
-          <CampoFiltro rotulo="Persona">
-            <SelectFiltro valor={persona} aoMudar={(v) => mudar("persona", v)} placeholder="Todas" opcoes={opcoesPersona} />
-          </CampoFiltro>
-          <label className="filtro-check" title="Mostrar só as flags que eu acompanho">
-            <input type="checkbox" checked={filtros.acompanho} onChange={(e) => mudar("acompanho", e.target.checked)} />
-            <span>Só as que acompanho</span>
-          </label>
-          <div className="filtros-acoes">
+        <BarraFiltros acoes={(
+          <>
             <span className="flags-contagem filtros-contagem">{carregado ? `${visiveis.length} de ${flags.length} cards` : "–"}</span>
             <button type="button" className="btn-secondary flags-atualizar flags-atualizar-icone" title="Atualizar" aria-label="Atualizar"
               onClick={recarregar}>
@@ -134,7 +112,18 @@ export function TelaFlags() {
                 <IconeMais />Nova flag
               </button>
             )}
-          </div>
+          </>
+        )}>
+          <BuscaFiltro rotulo="Buscar" placeholder="Cliente ou IdCentral..." valor={filtros.busca}
+            aoMudar={(v) => mudar("busca", v)} />
+          <SelectFiltro rotulo="Fase" valor={filtros.fase} aoMudar={(v) => mudar("fase", v)} placeholder="Todas"
+            opcoes={FASES.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))} />
+          <SelectFiltro rotulo="CSM" valor={csm} aoMudar={(v) => mudar("csm", v)} placeholder="Todos" opcoes={opcoesCsm} />
+          <SelectFiltro rotulo="Flag" valor={filtros.flag} aoMudar={(v) => mudar("flag", v)} placeholder="Todas"
+            opcoes={FLAGS.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))} />
+          <SelectFiltro rotulo="Persona" valor={persona} aoMudar={(v) => mudar("persona", v)} placeholder="Todas" opcoes={opcoesPersona} />
+          <SwitchFiltro rotulo="Acompanhamento" texto="Só as que acompanho" ligado={filtros.acompanho}
+            aoMudar={(v) => mudar("acompanho", v)} />
         </BarraFiltros>
         <div className="flags-legenda"><span>Arraste o cartão pra mudar o status</span></div>
       </div>

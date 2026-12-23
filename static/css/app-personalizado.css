@@ -4,12 +4,7 @@
 
 .app-tela { display: flex; flex-direction: column; gap: var(--esp-3); min-height: 0; }
 
-/* Barra do topo: busca + comercial à esquerda, visão e ações à direita. */
-.app-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2); }
-.app-filtros, .app-botoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); }
-.app-busca { width: 288px; max-width: 100%; }
-.app-botoes .material-symbols-outlined { font-size: var(--btn-icone); }
-.app-aviso { margin: 0; }
+.app-aviso, .app-tela > .barra-filtros { margin: 0; }
 
 /* Kanban: 6 colunas lado a lado, ocupando a altura livre até o fim da janela
    (altura calculada no React, useAlturaLivre); cada coluna rola sozinha.

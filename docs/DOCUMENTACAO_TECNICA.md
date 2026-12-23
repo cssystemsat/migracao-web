@@ -744,8 +744,8 @@ aplicação.
   seguintes no `HISTORICO_DECISOES.md`; o registro de cada passo e das
   faixas está em `docs/MAPA_DIVISAO_SCRIPT.md`):
   - **`static/js/` vazio desde 23/12/2026 (rodada 3):** o `nucleo.js` foi
-    **apagado**. O que ainda valia foi para o React: colar data e barras
-    de filtro em `frontend/src/comportamentosPagina.ts`, a sessão avulsa
+    **apagado**. O que ainda valia foi para o React: colar data
+    (hoje em `componentes/CampoCalendario.tsx`), a sessão avulsa
     da SSX em `telas/ferramentas/importacao/sessaoSsx.ts`. A ordenação
     automática de tabelas saiu (todas as tabelas são React). As
     descrições abaixo contam como eram os arquivos.
@@ -1129,42 +1129,52 @@ livre (mín. 64px, redimensiona só na vertical). Campo novo não precisa de CSS
 próprio para ter o visual padrão; regra de contexto só para o que for
 realmente diferente (ex.: composer de comentário sem borda).
 
-## Componente de barra de filtros (2026-12-02)
+## Componente de barra de filtros (2026-12-23)
 
-Padronização **só visual**: cada tela mantém os próprios filtros. Bloco
-"Barra de filtros" em `static/css/ajustes-gerais.css` + o componente
-`BarraFiltros`/`CampoFiltro` (`frontend/src/componentes/Filtros.tsx`). O
-destaque do filtro ativo (`.filtro.ativo`) e o botão "Limpar filtros"
-(`.filtros-limpar`, no começo de `.filtros-acoes`) são da página toda:
-`atualizarBarraFiltros`/`limparBarraFiltros` em
-`frontend/src/comportamentosPagina.ts` (antes no `nucleo.js`). Limpar
-muda cada campo como se a pessoa tivesse mexido, então cada tela refiltra
-pelo próprio `onChange`. O HTML abaixo é o das telas antigas.
+Filtro de página é componente: `frontend/src/componentes/Filtros.tsx` e
+`PeriodoFiltro.tsx`, com o visual no bloco "Barra de filtros" de
+`static/css/ajustes-gerais.css`. A tela só declara os filtros; não escreve
+CSS de filtro nem controla destaque, contador, chips ou "Limpar filtros".
 
-```html
-<div class="filtros">
-  <label class="filtro filtro-busca"><span class="filtro-rotulo">Buscar</span><input type="search"></label>
-  <label class="filtro"><span class="filtro-rotulo">CS</span><select><option value="">Todos</option>…</select></label>
-  <div class="filtro"><span class="filtro-rotulo">Status</span><div class="filtro-chips"><button class="filtro-chip ativo">…</button></div></div>
-  <label class="filtro-check"><input type="checkbox"><span>Só as que eu criei</span></label>
-  <div class="filtros-acoes"><span class="filtros-contagem">12</span> <button class="btn-primary">…</button></div>
-</div>
+```tsx
+<BarraFiltros acoes={<button className="btn-primary">…</button>}>
+  <BuscaFiltro rotulo="Buscar" valor={busca} aoMudar={setBusca} placeholder="Nome" />
+  <SelectFiltro rotulo="CS" valor={cs} aoMudar={setCs} opcoes={opcoes} placeholder="Todos" />
+  <SwitchFiltro rotulo="Acompanhamento" texto="Só as que acompanho" ligado={so} aoMudar={setSo} />
+  <PeriodoFiltro valor={atalho} atalhos={ATALHOS} padrao="esseAno" … de={<CampoCalendario modo="mes" …/>} ate={<CampoCalendario modo="mes" …/>} />
+  <CampoFiltro rotulo="Visualização"><Segmentado …/></CampoFiltro>
+</BarraFiltros>
 ```
 
-- Rótulo sempre **em cima** do campo (decisão da usuária), em maiúsculas
-  pequenas; campos com 36px (mesma escala dos botões). Opção vazia dos selects
-  é só "Todos"/"Todas" — o rótulo já diz do quê.
-- Filtro ativo (select ≠ opção vazia, busca preenchida, checkbox marcado)
-  fica em teal e aparece "Limpar filtros" (`.btn-ghost`) no início de
-  `.filtros-acoes`. Limpar dispara `input`/`change` nos controles, então cada
-  tela refiltra com os handlers que já tinha. Chips e as telas React
-  (Quadro e Central de tarefas, com estado próprio) ficam fora do Limpar.
-- Valores definidos por código são detectados por um MutationObserver que
-  revarre as barras visíveis.
-- Aplicado em: Clientes (CRM e fases), NPS, Flags, Quadro de tarefas, Churn,
-  Equipe, Notificações, Central de tarefas, Veículos da migração e barras de
-  Implantação/Migração. Fora: filtro de coluna estilo Excel das tabelas e as
-  abas Minhas/Delegadas/Todas da Central de tarefas.
+- **Estrutura:** título "Filtros" + contador à esquerda; "Limpar filtros" e as
+  `acoes` da tela (contagem, atualizar, adicionar) à direita; embaixo, o card
+  com os campos e, com 1+ filtro ativo, a linha de chips removíveis.
+- **Rótulo sempre em cima** do campo; controles de 36px; o select tem a
+  largura do texto escolhido, sem "...".
+- **Filtro ativo** = valor diferente do padrão (`placeholder`, ou `padrao`
+  quando não há opção vazia, ex.: Semana em Contatos). Cada filtro avisa a
+  barra por contexto; `CampoFiltro` com controle próprio (Combobox, chips)
+  entra na conta quando recebe `ativo` e `aoLimpar`. Kanban/Lista não é filtro.
+- **Limpar filtros** chama o `aoMudar` de cada filtro ativo, um por vez.
+- **Filtros fora da barra** (Churn, clique nos gráficos): a tela passa
+  `ativos={{ itens, aoRemover, aoLimpar }}`.
+- **Busca:** "/" foca o campo (não vale digitando em outro campo nem com
+  modal por cima); × limpa.
+- O select é o nativo do navegador: a lista aberta segue o sistema.
+- **Usam:** Clientes, Clientes por fase, Contatos, Flags, NPS, Projetos,
+  Churn, Equipe, Quadro e Central de tarefas, Notificações, App
+  Personalizado, controles e Dashboard de Implantação, Controle de Migração e
+  Veículos. Fora: funil de coluna, filtros do Histórico da Ficha e as faixas
+  do Meu painel.
+
+## Campo de data (2026-12-23)
+
+Toda data usa `CampoCalendario` (`frontend/src/componentes/CampoCalendario.tsx`),
+nunca `<input type="date">`: clicar abre o calendário, e dá para digitar
+("05/12/2026", "05122026") ou colar. `modo="mes"` mostra meses ("12/2026",
+"dez 2026"). Só avisa a tela com a data completa; texto inválido ou fora de
+`min`/`max` volta ao valor anterior. O calendário abre em `popover`, por cima
+de modais. Visual em `static/css/ajustes-gerais.css`.
 
 ## Escala de espaçamento (2026-12-02)
 
@@ -1394,12 +1404,12 @@ logo depois da seta.
   `data-sem-ordem`.
 
 **Onde fica cada filtro:** filtro que vale para a tela inteira fica no topo
-da tela (`BarraFiltros` + `FiltrosAtivos`, fora da tabela); filtro que vale
+da tela (`BarraFiltros`, fora da tabela); filtro que vale
 só para a tabela fica em `ferramentas` ou no funil da coluna. Na Churn os
 filtros filtram KPIs, gráficos e tabela, então ficam no topo e só a contagem
 vai em `ferramentas`. Desde a Etapa 2, o funil das colunas da Churn grava no
 mesmo estado de filtros da tela (KPIs e gráficos acompanham) e o filtro
-aplicado aparece no `FiltrosAtivos` do topo.
+aplicado aparece nos chips da `BarraFiltros` (prop `ativos`).
 
 **Filtros da tabela — `src/componentes/tabela/filtros.ts` (2026-12-11):**
 
@@ -1414,7 +1424,7 @@ aplicado aparece no `FiltrosAtivos` do topo.
   mesmo filtro = OU; filtros diferentes = E. `VALOR_VAZIO` = "(vazio)"
   casa com campo vazio.
 - `useFiltrosTabela(defs, {url?})` → `valores`, `mudar(chave, valor|valores)`,
-  `limpar(chave?)`, `definir(valores)`, `ativos` (`ItemFiltroAtivo[]`, para o `FiltrosAtivos`)
+  `limpar(chave?)`, `definir(valores)`, `ativos` (`ItemFiltroAtivo[]`, para a prop `ativos` da `BarraFiltros`)
   e `filtrar(linhas)`. Com `url: true` lê a query ao montar e regrava com
   `replaceState` só os parâmetros dos filtros, **um parâmetro por valor**
   (`?csm=Ana&csm=Pedro`, lido com `getAll`). Funções puras exportadas:
@@ -1446,7 +1456,7 @@ aplicado aparece no `FiltrosAtivos` do topo.
   Cliente, Fase, Persona e Pendência ficam na barra.
 - **Contatos (Etapa 3, 2026-12-11):** a Lista usa `useFiltrosTabela` (sem
   URL): Busca e Status em `BarraFiltrosTabela` dentro de `ferramentas`
-  (junto com o `FiltrosAtivos`), Responsável e Grupo no funil com vários
+  (com os chips na própria barra), Responsável e Grupo no funil com vários
   valores (contagem cruzada: clientes ativos com os outros filtros). Valores
   iniciais (usuário logado, `filtrosIniciais` do painel, clique na
   Supervisão) entram por `definir`, que troca vários filtros de uma vez.
@@ -1720,7 +1730,7 @@ de variável (hover, selos).
   Churn usa, com as classes de `static/css/`: `Botao` (papéis do sistema
   unificado de botões), `BarraFiltros`/`CampoFiltro`/`Chip`/`SelectFiltro`
   (componente `.filtros`; `SelectFiltro` aceita `{valor, rotulo}`),
-  `FiltrosAtivos` (`.filtros-ativos`: chips removíveis + "Limpar filtros"),
+  chips de filtro ativo (`.filtros-ativos`, dentro da `BarraFiltros`),
   `Segmentado` (`.segmentado`; `comoAbas` = tablist com setas, senão
   alternância com `aria-pressed`), `Dica` (ⓘ com balão `.dica`: abre no
   clique/teclado, Esc e clique fora fecham, `aria-describedby`),
@@ -2370,8 +2380,7 @@ de variável (hover, selos).
 - **Partida:** o `main.tsx` importa os módulos da casca (que registram as
   pontes `window.irParaTela`, `irParaFicha`, `aplicarTema`, caches das
   listas), lê a sessão avulsa da SSX (`atualizarSessaoSsx`, `/api/status`),
-  liga os comportamentos da página (`iniciarComportamentosPagina`: colar
-  data, barras de filtro), registra as pontes dos modais e monta a casca
+  liga a presença, registra as pontes dos modais e monta a casca
   com o roteador no `#app-casca`. Até a rodada 2a cada tela era uma
   "ilha" (`window.montarTela<Nome>`); até a 3 havia o evento
   `ilhas-react-prontas` para o JS antigo.

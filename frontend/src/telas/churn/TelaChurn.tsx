@@ -3,14 +3,16 @@ import { api, ErroApi } from "../../api";
 import { Botao } from "../../componentes/Botao";
 import { CartaoGrafico, CartaoKpi } from "../../componentes/Cartoes";
 import { Dica } from "../../componentes/Dica";
-import { BarraFiltros, CampoFiltro, FiltrosAtivos, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { CampoCalendario } from "../../componentes/CampoCalendario";
+import { PeriodoFiltro } from "../../componentes/PeriodoFiltro";
 import { BarrasHorizontais, BarrasVerticais, LinhaMensal } from "../../componentes/Graficos";
 import { Segmentado, type OpcaoSegmentado } from "../../componentes/Segmentado";
 import { LinhaVariacao } from "../../componentes/Variacao";
 import {
   ATALHO_PADRAO, ATALHOS, calcularKpis, calcularTaxa, contarPor, evolucaoMensal, filtrarRegistros, filtroQueTiraTaxa,
   comparacoesDoPeriodo, filtrarExceto, filtrarPorDias, FILTROS_VAZIOS, filtrosAtivos,
-  intervaloEfetivo, mediaMensalDoPeriodo, pendencias, rotuloIntervalo, variacao, type Kpis, type Pendencia, filtrosDaUrl, filtrosParaUrl, formatarMoeda, formatarPercentual, mesIso, MESES_LABELS,
+  intervaloEfetivo, mediaMensalDoPeriodo, pendencias, rotuloIntervalo, variacao, type Kpis, type Pendencia, filtrosDaUrl, filtrosParaUrl, formatarMoeda, formatarPercentual, mesIso,
   mesPorExtenso, opcoesContadas, opcoesFunilChurn, ROTULOS_PENDENCIA, PERIODO_TUDO, periodoDoAtalho, periodoDoIntervalo, porMotivo,
   periodoDoMes, porTempoDeCasa, rotuloPeriodo, saidaFutura, type Atalho, type BaseMensal, type FiltrosCliente, type Periodo,
   type MedidaTendencia, type RegistroChurn, porFase,
@@ -54,25 +56,6 @@ type RespostaBase = BaseMensal & { ok: boolean; error?: string };
 
 function mensagemDeErro(e: unknown) {
   return e instanceof ErroApi || e instanceof Error ? e.message : String(e);
-}
-
-// Mês e ano de uma ponta do intervalo ("de" ou "até").
-function SeletorMesAno({ valor, anos, aoMudar, rotulo, desabilitado }: {
-  valor: string; anos: number[]; aoMudar: (mes: string) => void; rotulo: string; desabilitado: boolean;
-}) {
-  const [ano, mes] = valor.split("-").map(Number);
-  return (
-    <span className="churn-mes-ano">
-      <select aria-label={`Mês (${rotulo})`} value={mes} disabled={desabilitado}
-        onChange={(e) => aoMudar(mesIso(ano, Number(e.target.value)))}>
-        {MESES_LABELS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
-      </select>
-      <select aria-label={`Ano (${rotulo})`} value={ano} disabled={desabilitado}
-        onChange={(e) => aoMudar(mesIso(Number(e.target.value), mes))}>
-        {anos.map((a) => <option key={a} value={a}>{a}</option>)}
-      </select>
-    </span>
-  );
 }
 
 export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
@@ -184,7 +167,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
     return Array.from({ length: max - min + 1 }, (_, i) => max - i);
   }, [registros, periodo, hoje]);
 
-  // de/até mostrados com "Tudo": o histórico inteiro (desabilitados).
+  // de/até mostrados com "Tudo": o histórico inteiro.
   const exibido = periodo.de && periodo.ate
     ? { de: periodo.de, ate: periodo.ate }
     : { de: mesIso(anos[anos.length - 1], 1), ate: mesIso(hoje.getFullYear(), hoje.getMonth() + 1) };
@@ -296,47 +279,24 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
 
   return (
     <>
-      <BarraFiltros className="churn-topbar">
-        <CampoFiltro rotulo="Período" className="churn-filtro-campo churn-filtro-periodo" comoLabel={false}>
-          <div className="churn-periodo">
-            <select aria-label="Período" value={periodo.atalho}
-              onChange={(e) => {
-                const atalho = e.target.value as Atalho;
-                if (atalho !== "personalizado") setPeriodo(periodoDoAtalho(atalho, hoje));
-              }}>
-              {ATALHOS.map((a) => <option key={a.valor} value={a.valor}>{a.rotulo}</option>)}
-              <option value="personalizado" disabled={periodo.atalho !== "personalizado"}>Personalizado</option>
-            </select>
-            <span className="churn-periodo-intervalo">
-              <span className="churn-periodo-texto">de</span>
-              <SeletorMesAno rotulo="de" valor={exibido.de} anos={anos} desabilitado={!periodo.de}
-                aoMudar={(de) => setPeriodo(periodoDoIntervalo(de, exibido.ate, hoje))} />
-              <span className="churn-periodo-texto">até</span>
-              <SeletorMesAno rotulo="até" valor={exibido.ate} anos={anos} desabilitado={!periodo.de}
-                aoMudar={(ate) => setPeriodo(periodoDoIntervalo(exibido.de, ate, hoje))} />
-            </span>
-          </div>
-        </CampoFiltro>
-        <CampoFiltro rotulo="Cliente" className="churn-filtro-campo filtro-busca">
-          <input type="search" placeholder="Buscar cliente..." value={filtros.busca}
-            onChange={(e) => mudarFiltro("busca")(e.target.value)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Fase" className="churn-filtro-campo">
-          <SelectFiltro valor={filtros.tipo} aoMudar={mudarFiltro("tipo")} placeholder="Todos"
-            opcoes={opcoesContadas(noPeriodo, "tipo", filtros.tipo)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Persona" className="churn-filtro-campo">
-          <SelectFiltro valor={filtros.persona} aoMudar={mudarFiltro("persona")} placeholder="Todas"
-            opcoes={opcoesContadas(noPeriodo, "persona", filtros.persona)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Pendência" className="churn-filtro-campo">
-          <SelectFiltro valor={filtros.pendencia} aoMudar={mudarFiltro("pendencia")} placeholder="Todas"
-            opcoes={(Object.keys(ROTULOS_PENDENCIA) as Pendencia[]).map((valor) => ({ valor, rotulo: ROTULOS_PENDENCIA[valor] }))} />
-        </CampoFiltro>
-      </BarraFiltros>
-
       <div className="churn-conteudo">
-        <FiltrosAtivos itens={ativos} aoRemover={removerFiltro} aoLimpar={limparFiltros} />
+        <BarraFiltros ativos={{ itens: ativos, aoRemover: removerFiltro, aoLimpar: limparFiltros }}>
+          <PeriodoFiltro<Atalho> valor={periodo.atalho} padrao={ATALHO_PADRAO} textoAtivo={rotuloPeriodo(periodo)}
+            atalhos={[...ATALHOS, { valor: "personalizado", rotulo: "Personalizado", desabilitado: periodo.atalho !== "personalizado" }]}
+            aoMudar={(atalho) => { if (atalho !== "personalizado") setPeriodo(periodoDoAtalho(atalho, hoje)); }}
+            de={<CampoCalendario modo="mes" rotulo="Mês inicial" valor={exibido.de}
+              aoMudar={(de) => setPeriodo(periodoDoIntervalo(de, exibido.ate, hoje))} />}
+            ate={<CampoCalendario modo="mes" rotulo="Mês final" valor={exibido.ate}
+              aoMudar={(ate) => setPeriodo(periodoDoIntervalo(exibido.de, ate, hoje))} />} />
+          <BuscaFiltro rotulo="Cliente" placeholder="Buscar cliente..." valor={filtros.busca}
+            aoMudar={mudarFiltro("busca")} />
+          <SelectFiltro rotulo="Fase" valor={filtros.tipo} aoMudar={mudarFiltro("tipo")} placeholder="Todos"
+            opcoes={opcoesContadas(noPeriodo, "tipo", filtros.tipo)} />
+          <SelectFiltro rotulo="Persona" valor={filtros.persona} aoMudar={mudarFiltro("persona")} placeholder="Todas"
+            opcoes={opcoesContadas(noPeriodo, "persona", filtros.persona)} />
+          <SelectFiltro rotulo="Pendência" valor={filtros.pendencia} aoMudar={mudarFiltro("pendencia")} placeholder="Todas"
+            opcoes={(Object.keys(ROTULOS_PENDENCIA) as Pendencia[]).map((valor) => ({ valor, rotulo: ROTULOS_PENDENCIA[valor] }))} />
+        </BarraFiltros>
         {erro && <p className="feed-erro" role="alert">{erro}</p>}
         {aviso && <p className="feed-erro" role="status">{aviso}</p>}
         {carregando && <p className="placeholder">Carregando cancelamentos…</p>}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { api } from "../../api";
 import { invalidarEventos } from "../ficha/registros";
 import { Botao, IconeMais } from "../../componentes/Botao";
+import { BarraFiltros, BuscaFiltro, CampoFiltro, SelectFiltro, SwitchFiltro } from "../../componentes/Filtros";
 import { Segmentado } from "../../componentes/Segmentado";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
@@ -54,7 +55,11 @@ function useAlturaLivre(ativo: unknown) {
     };
     ajustar();
     window.addEventListener("resize", ajustar);
-    return () => window.removeEventListener("resize", ajustar);
+    // A barra de filtros cresce quando aparecem os chips.
+    const barra = ref.current?.closest(".app-tela")?.querySelector(".barra-filtros");
+    const observador = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(ajustar);
+    if (barra) observador?.observe(barra);
+    return () => { window.removeEventListener("resize", ajustar); observador?.disconnect(); };
   }, [ativo]);
   return ref;
 }
@@ -158,27 +163,8 @@ export function TelaAppPersonalizado() {
 
   return (
     <div className="app-tela">
-      <div className="app-barra">
-        <div className="app-filtros">
-          <input type="search" className="app-busca" placeholder="Buscar cliente…" value={filtros.busca}
-            onChange={(e) => setFiltros({ ...filtros, busca: e.target.value })} aria-label="Buscar cliente" />
-          <select value={filtros.comercial} onChange={(e) => setFiltros({ ...filtros, comercial: e.target.value })}
-            aria-label="Comercial">
-            <option value="">Todos os comerciais</option>
-            {lista.comerciais.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          {(qtdSemVinculo > 0 || soSemVinculo) && (
-            <button type="button" className={`app-chip app-chip-vinculo${soSemVinculo ? " ativo" : ""}`}
-              aria-pressed={soSemVinculo} onClick={() => setSoSemVinculo(!soSemVinculo)}
-              title="Mostrar só os clientes que ainda não estão ligados a uma empresa do cadastro">
-              <span className="material-symbols-outlined" aria-hidden="true">link_off</span>
-              Sem empresa ligada ({qtdSemVinculo})
-            </button>
-          )}
-        </div>
-        <div className="app-botoes">
-          <Segmentado comoAbas rotulo="Visão" valor={visao} aoMudar={setVisao}
-            opcoes={[{ valor: "kanban", rotulo: "Kanban", icone: "view_kanban" }, { valor: "lista", rotulo: "Lista", icone: "list" }]} />
+      <BarraFiltros acoes={(
+        <>
           <Botao onClick={() => setJanela({ tipo: "pendencias" })}>
             <span className="material-symbols-outlined" aria-hidden="true">assignment_late</span>Gerar pendências
           </Botao>
@@ -190,8 +176,19 @@ export function TelaAppPersonalizado() {
               <IconeMais />Adicionar empresa
             </Botao>
           )}
-        </div>
-      </div>
+        </>
+      )}>
+        <BuscaFiltro rotulo="Buscar" placeholder="Buscar cliente…" valor={filtros.busca} aoMudar={(busca) => setFiltros((f) => ({ ...f, busca }))} />
+        <SelectFiltro rotulo="Comercial" placeholder="Todos os comerciais" valor={filtros.comercial} opcoes={lista.comerciais}
+          aoMudar={(comercial) => setFiltros((f) => ({ ...f, comercial }))} />
+        {(qtdSemVinculo > 0 || soSemVinculo) && (
+          <SwitchFiltro rotulo="Vínculo" texto={`Sem empresa ligada (${qtdSemVinculo})`} ligado={soSemVinculo} aoMudar={setSoSemVinculo} />
+        )}
+        <CampoFiltro rotulo="Visualização">
+          <Segmentado comoAbas rotulo="Visão" valor={visao} aoMudar={setVisao}
+            opcoes={[{ valor: "kanban", rotulo: "Kanban", icone: "view_kanban" }, { valor: "lista", rotulo: "Lista", icone: "list" }]} />
+        </CampoFiltro>
+      </BarraFiltros>
       {aviso && <p className="feed-erro app-aviso" role="alert">{aviso}</p>}
 
       {visao === "kanban" ? (

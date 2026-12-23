@@ -216,7 +216,7 @@ table.contatos-lista .contatos-col-contato { width: 1%; }
 .contatos-pop-erro { margin: var(--esp-2) 0 0; color: var(--crm-perigo-text); font-size: 12px; }
 .contatos-adiar-opcoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-bottom: var(--esp-2); }
 .contatos-adiar-opcoes .ativo { border-color: var(--cinza-700); font-weight: 600; }
-.contatos-adiar-opcoes input[type="date"] { flex: 1; min-width: 130px; }
+.contatos-adiar-opcoes .campo-calendario { flex: 1; min-width: 130px; }
 .contatos-adiar-icone .material-symbols-outlined { font-size: 18px; }
 .contatos-painel-linha2 .contatos-adiar-icone { width: 30px; height: 30px; min-height: 30px; }
 .contatos-link-adiados { padding: 0; border: none; background: none; color: var(--cinza-500); font-size: 12px; text-decoration: underline; }

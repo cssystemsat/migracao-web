@@ -75,11 +75,11 @@ describe("CentralTarefas", () => {
   it("filtro inicial de cliente vira chip removível e busca as tarefas do cliente", async () => {
     const dialogo = await abrir({ clienteId: 5, clienteNome: "Rastro Sul", visao: "todas", status: TODOS_STATUS });
     expect(within(dialogo).getByText("De outra pessoa no cliente")).toBeInTheDocument();
-    expect(within(dialogo).queryByRole("combobox", { name: "Cliente" })).toBeNull();
+    expect(within(dialogo).getByRole("combobox", { name: "Cliente" })).toHaveValue("5");
     fireEvent.click(within(dialogo).getByRole("button", { name: "Remover filtro Cliente: Rastro Sul" }));
     await waitFor(() => expect(within(dialogo).queryByText("De outra pessoa no cliente")).toBeNull());
     expect(await within(dialogo).findByText("Delegada à Carla")).toBeInTheDocument();
-    expect(within(dialogo).getByRole("combobox", { name: "Cliente" })).toBeInTheDocument();
+    expect(within(dialogo).getByRole("combobox", { name: "Cliente" })).toHaveValue("");
   });
 
   it("filtro inicial de pessoa: passei + recebi, inclusive encerradas, removível", async () => {
@@ -93,17 +93,17 @@ describe("CentralTarefas", () => {
     expect(within(dialogo).getByText("Delegada à Carla")).toBeInTheDocument();
   });
 
-  it("filtro de Pessoa sem abrir pelo perfil: escolher vira chip e o select some", async () => {
+  it("filtro de Pessoa sem abrir pelo perfil: escolher vira chip e tirar o chip limpa o select", async () => {
     const dialogo = await abrir({ visao: "todas", status: TODOS_STATUS });
     const select = within(dialogo).getByRole("combobox", { name: "Pessoa" });
     expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual(["Todas", "Bruno Lima", "Carla Dias"]);
     fireEvent.change(select, { target: { value: "u2" } });
     expect(within(dialogo).getByRole("button", { name: "Remover filtro Pessoa: Bruno Lima" })).toBeInTheDocument();
-    expect(within(dialogo).queryByRole("combobox", { name: "Pessoa" })).toBeNull();
+    expect(select).toHaveValue("u2");
     expect(within(dialogo).getByText("Delegada ao Bruno")).toBeInTheDocument();
     expect(within(dialogo).queryByText("Delegada à Carla")).toBeNull();
     fireEvent.click(within(dialogo).getByRole("button", { name: "Remover filtro Pessoa: Bruno Lima" }));
-    expect(within(dialogo).getByRole("combobox", { name: "Pessoa" })).toBeInTheDocument();
+    expect(select).toHaveValue("");
   });
 
   it("fecha com Esc", async () => {

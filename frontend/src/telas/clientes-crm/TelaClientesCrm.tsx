@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
-import { BarraFiltros, CampoFiltro, SelectFiltro, type OpcaoSelect } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, SelectFiltro, type OpcaoSelect } from "../../componentes/Filtros";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
 import { buscarNomesResponsaveis, limparCacheResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
@@ -152,25 +152,8 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
 
   return (
     <div className="crm-clientes-tela">
-      <BarraFiltros className="crm-clientes-filtros">
-        <CampoFiltro rotulo="Buscar" className="filtro-busca">
-          <input type="search" placeholder="Nome ou IdCentral..." value={filtros.busca}
-            onChange={(e) => mudar("busca")(e.target.value)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Etapa">
-          <SelectFiltro valor={filtros.etapa} aoMudar={mudar("etapa")} placeholder="Todas as etapas"
-            opcoes={ETAPAS.map((e) => ({ valor: e.valor, rotulo: e.rotulo }))} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Estado">
-          <SelectFiltro valor={filtros.estado} aoMudar={mudar("estado")} placeholder="Todos os estados" opcoes={opcoesEstado} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="CS">
-          <SelectFiltro valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos os responsáveis" opcoes={opcoesCsm} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Comercial">
-          <SelectFiltro valor={filtros.vendedor} aoMudar={mudar("vendedor")} placeholder="Todos os comerciais" opcoes={opcoesVendedor} />
-        </CampoFiltro>
-        <div className="filtros-acoes">
+      <BarraFiltros acoes={(
+        <>
           {admin && (
             <BotaoModoTransferir ativo={modoTransferir} aoAlternar={alternarModo} />
           )}
@@ -185,7 +168,15 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
               <IconeMais />Adicionar cliente
             </button>
           )}
-        </div>
+        </>
+      )}>
+        <BuscaFiltro rotulo="Buscar" placeholder="Nome ou IdCentral..." valor={filtros.busca}
+          aoMudar={mudar("busca")} />
+        <SelectFiltro rotulo="Etapa" valor={filtros.etapa} aoMudar={mudar("etapa")} placeholder="Todas as etapas"
+          opcoes={ETAPAS.map((e) => ({ valor: e.valor, rotulo: e.rotulo }))} />
+        <SelectFiltro rotulo="Estado" valor={filtros.estado} aoMudar={mudar("estado")} placeholder="Todos os estados" opcoes={opcoesEstado} />
+        <SelectFiltro rotulo="CS" valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos os responsáveis" opcoes={opcoesCsm} />
+        <SelectFiltro rotulo="Comercial" valor={filtros.vendedor} aoMudar={mudar("vendedor")} placeholder="Todos os comerciais" opcoes={opcoesVendedor} />
       </BarraFiltros>
       {erro && <p className="placeholder erro">{erro}</p>}
       <Tabela
@@ -201,7 +192,6 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
           aoAlternar: alternarMarcado,
           rotulo: (c) => `Selecionar ${c.cliente || c.idcentral || "cliente"} para transferir responsável`,
         } : undefined}
-        contagem={`${filtrados.length} de ${clientes.length} clientes`}
         className="crm-clientes-lista"
         vazio="Nenhum cliente encontrado com esses filtros."
       />

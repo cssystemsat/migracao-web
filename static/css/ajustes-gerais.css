@@ -2,82 +2,155 @@
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
 /* =====================================================================
-   Barra de filtros — componente único (2026-12-02). Cada tela mantém os
-   próprios filtros; só o visual é padronizado:
-     .filtros               barra (rótulos em cima, alinhada pela base)
-     .filtro                campo: <span class="filtro-rotulo"> + controle
-     .filtro-busca          campo de busca (lupa)
-     .filtro-chips/.filtro-chip   opções rápidas (meses, status, Todas/Não lidas)
-     .filtro-check          checkbox com texto
-     .filtros-acoes         contador e botões, sempre à direita
-   Filtro ativo (≠ "Todos"/vazio) fica em teal e aparece "Limpar filtros"
-   (ver atualizarBarraFiltros em frontend/src/comportamentosPagina.ts).
+   Barra de filtros — componente único (2026-12-23):
+   frontend/src/componentes/Filtros.tsx e PeriodoFiltro.tsx. As telas não têm
+   CSS de filtro próprio; mudança de visual é só aqui.
+     .barra-filtros         título + contador + Limpar + ações, e o card
+     .filtros               linha dos campos, alinhada pela base
+     .filtro                campo: .filtro-rotulo em cima + controle de 36px
+     .filtro.ativo          valor diferente do padrão (cores da marca + ponto)
+     .filtro-controle       moldura do select/busca (chevron, lupa, "/", ×)
+     .filtro-periodo-bloco  período: atalho | intervalo
+     .filtros-ativos        um chip removível por filtro ativo
    ===================================================================== */
-.filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 10px 12px;
-  margin: 0 0 12px;
+:root {
+  --filtro-card: rgba(248, 250, 252, 0.5);
+  --filtro-fundo: #FFFFFF; --filtro-borda: #CBD5E1; --filtro-texto: #334155;
+  --filtro-placeholder: #94A3B8; --filtro-hover: #F8FAFC;
+  --filtro-ativo-fundo: #E6F7F5; --filtro-ativo-borda: rgba(0, 150, 136, 0.45);
+  --filtro-ativo-texto: #00695C; --filtro-ativo-ponto: #009688;
+  --filtro-anel: rgba(20, 184, 166, 0.20);
 }
-.filtro {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  margin: 0;
+:root[data-theme="dark"] {
+  --filtro-card: rgba(20, 32, 51, 0.7);
+  --filtro-fundo: #0B1320; --filtro-borda: #334155; --filtro-texto: #E2E8F0;
+  --filtro-placeholder: #64748B; --filtro-hover: #131F33;
+  --filtro-ativo-fundo: rgba(10, 42, 48, 0.75); --filtro-ativo-borda: rgba(20, 184, 166, 0.45);
+  --filtro-ativo-texto: #5EEAD4; --filtro-ativo-ponto: #2DD4BF;
 }
+.barra-filtros { margin: 0 0 var(--esp-4); }
+.barra-filtros-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); min-height: var(--btn-h); margin-bottom: var(--esp-2); }
+.barra-filtros-titulo { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--crm-text-secondary); }
+.barra-filtros-qtd {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 var(--esp-2);
+  border: 1px solid var(--crm-marca-border); border-radius: 999px;
+  background: var(--crm-marca-bg); color: var(--crm-marca-text); font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.filtros-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2); margin-left: auto; }
+.filtros-acoes .material-symbols-outlined { font-size: var(--btn-icone); }
+.filtros-acoes button { margin: 0; }
+.filtros-acoes button:not(.flags-atualizar-icone, .btn-icone, .btn-icon) { width: auto; }
+.filtros-limpar:disabled { opacity: 0.4; cursor: not-allowed; }
+.barra-filtros-card { padding: 16px; border: 1px solid var(--crm-border); border-radius: var(--radius-lg); background: var(--filtro-card); }
+
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.filtro { display: flex; flex-direction: column; flex: 0 0 auto; gap: 6px; min-width: 0; max-width: 100%; margin: 0; }
 .filtro-rotulo {
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--cinza-500);
-  white-space: nowrap;
+  margin: 0; font-size: 11px; font-weight: 600; line-height: 1.2; letter-spacing: 0.05em;
+  text-transform: uppercase; color: var(--crm-text-muted); white-space: nowrap;
 }
-.filtro > select,
-.filtro > input,
-.filtro .combobox-pesquisavel input {
-  width: auto;
-  min-width: 150px;
-  height: var(--btn-h);
-  margin: 0;
-  padding: 0 10px;
-  border: 1px solid var(--cinza-300);
-  border-radius: var(--btn-radius);
-  background-color: var(--painel);
-  color: var(--cinza-900);
-  font-family: inherit;
-  font-size: 13px;
-  box-shadow: none;
+
+/* Controles: mesma caixa para select, busca, combobox e período. */
+.filtro-controle { position: relative; display: flex; }
+.filtro-controle > select, .filtro-controle > input, .filtro .combobox-pesquisavel input, .filtro-periodo-bloco {
+  box-sizing: border-box; height: var(--btn-h); margin: 0;
+  border: 1px solid var(--filtro-borda); border-radius: var(--btn-radius);
+  background-color: var(--filtro-fundo); color: var(--filtro-texto);
+  font-family: inherit; font-size: 13px; box-shadow: none;
   transition: border-color var(--transicao), background-color var(--transicao), box-shadow var(--transicao);
 }
-.filtro > select:hover, .filtro > input:hover { border-color: var(--placeholder); }
-.filtro > select:focus, .filtro > input:focus, .filtro .combobox-pesquisavel input:focus {
-  outline: none;
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px var(--brand-ring);
+.filtro-controle > input, .filtro .combobox-pesquisavel input { width: 100%; padding: 0 12px; }
+.filtro input::placeholder { color: var(--filtro-placeholder); opacity: 1; }
+.filtro-controle > select:hover, .filtro-controle > input:hover, .filtro .combobox-pesquisavel input:hover { background-color: var(--filtro-hover); }
+.filtro-controle > select:focus, .filtro-controle > input:focus, .filtro .combobox-pesquisavel input:focus,
+.filtro-periodo-bloco:focus-within {
+  outline: none; border-color: var(--crm-marca-accent); box-shadow: 0 0 0 3px var(--filtro-anel);
 }
-.filtro-busca > input {
-  width: 260px;
-  padding-left: 32px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b96b3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: 10px center;
-  background-size: 15px 15px;
+/* Select nativo com a largura do texto escolhido (sem "..."). */
+.filtro-controle > select {
+  appearance: none; field-sizing: content; flex: 1 0 auto; width: auto; min-width: 0; max-width: 320px;
+  padding: 0 32px 0 12px; background-image: none; cursor: pointer;
 }
-.filtro-busca-larga > input { width: 340px; }
-/* Filtro ativo */
-.filtro.ativo > select, .filtro.ativo > input {
-  border-color: var(--brand);
-  background-color: var(--brand-tint);
-  color: var(--brand-tint-texto);
-  font-weight: 500;
+.filtro select option, .filtro select optgroup { background-color: var(--crm-surface); color: var(--crm-text); }
+.filtro-controle:has(> select)::after {
+  content: ""; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px;
+  border: solid var(--crm-text-muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none;
 }
-.filtro.ativo .filtro-rotulo { color: var(--brand-tint-texto); }
 
-/* Chips (opções rápidas) */
+/* Busca */
+.filtro-busca { flex: 1 1 180px; min-width: 180px; }
+.filtro-busca .filtro-controle > input { padding: 0 34px; appearance: none; }
+.filtro-busca input::-webkit-search-cancel-button { display: none; }
+.filtro-lupa.material-symbols-outlined { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); font-size: 16px; color: var(--crm-text-muted); pointer-events: none; }
+.filtro-busca-atalho {
+  position: absolute; right: 9px; top: 50%; transform: translateY(-50%); min-width: 18px; padding: 0 5px; box-sizing: border-box;
+  border: 1px solid var(--crm-border); border-radius: 4px; background: var(--crm-surface-muted); color: var(--crm-text-secondary);
+  font: 500 11px/16px inherit; font-family: inherit; text-align: center; pointer-events: none;
+}
+@media (hover: none) { .filtro-busca-atalho { display: none; } }
+.filtro-busca-limpar {
+  position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; margin: 0; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--crm-text-secondary); font: inherit; font-size: 16px; line-height: 1; cursor: pointer;
+}
+.filtro-busca-limpar:hover { background: var(--crm-surface-hover); }
+
+/* Filtro ativo: cores da marca + ponto de 6px. */
+.filtro.ativo .filtro-controle > select, .filtro.ativo .filtro-controle > input,
+.filtro.ativo .combobox-pesquisavel input, .filtro.ativo .filtro-periodo-bloco {
+  background-color: var(--filtro-ativo-fundo); border-color: var(--filtro-ativo-borda); color: var(--filtro-ativo-texto); font-weight: 500;
+}
+.filtro.ativo .filtro-controle > :focus, .filtro.ativo .combobox-pesquisavel input:focus,
+.filtro.ativo .filtro-periodo-bloco:focus-within { border-color: var(--crm-marca-accent); }
+.filtro.ativo .filtro-lupa { color: var(--filtro-ativo-ponto); }
+.filtro.ativo .filtro-controle::after { border-color: var(--filtro-ativo-texto); }
+.filtro.ativo .filtro-controle:has(> select)::before, .filtro.ativo .combobox-pesquisavel::before {
+  content: ""; position: absolute; z-index: 1; left: 12px; top: calc(var(--btn-h) / 2 - 3px); width: 6px; height: 6px;
+  border-radius: 50%; background: var(--filtro-ativo-ponto); pointer-events: none;
+}
+.filtro.ativo .filtro-controle > select, .filtro.ativo .combobox-pesquisavel input { padding-left: 26px; }
+.filtro .combobox-pesquisavel input { min-width: 200px; }
+
+/* Período: um bloco só, dividido entre atalho e intervalo. */
+.filtro-periodo-bloco { display: flex; align-items: stretch; max-width: 100%; }
+.filtro-periodo-bloco select, .filtro-periodo-bloco input {
+  box-sizing: border-box; height: 100%; min-width: 0; margin: 0; border: 0; border-radius: 7px; box-shadow: none;
+  background: transparent; color: inherit; font: inherit;
+}
+.filtro.ativo .filtro-periodo-bloco .filtro-controle > select { background: transparent; border: 0; }
+.filtro-periodo-bloco .filtro-controle > select:focus { box-shadow: none; }
+.filtro-periodo-intervalo { display: flex; align-items: center; gap: 6px; padding: 0 12px; border-left: 1px solid var(--filtro-borda); white-space: nowrap; }
+.filtro.ativo .filtro-periodo-intervalo { border-left-color: var(--filtro-ativo-borda); }
+.filtro-periodo-intervalo > .material-symbols-outlined { font-size: 16px; color: var(--crm-marca-accent); }
+/* As pontas são <CampoCalendario> sem moldura própria. */
+.filtro-periodo-bloco .campo-calendario { width: auto; height: 24px; }
+.filtro-periodo-bloco .campo-calendario > input { width: 84px; padding: 0 4px; border-radius: 4px; text-align: center; }
+.filtro-periodo-bloco .campo-calendario-mes > input { width: 68px; }
+.filtro-periodo-bloco .campo-calendario > input:hover, .filtro-periodo-bloco .campo-calendario > input[aria-expanded="true"] { background: var(--crm-surface-hover); }
+.filtro-periodo-bloco .campo-calendario > input:focus { outline: none; }
+.filtro-periodo-bloco .campo-calendario > input:focus-visible { outline: 2px solid var(--crm-marca-accent); }
+.filtro-periodo-bloco .campo-calendario::after { display: none; }
+.filtro-periodo-seta { color: var(--crm-text-secondary); }
+
+/* Liga/desliga */
+.filtro-switch .campo-switch { align-items: center; height: var(--btn-h); margin: 0; font-size: 13px; }
+.filtro-switch .campo-switch .switch-tema { margin: 0; }
+.filtro-switch .campo-switch-rotulo { font-weight: 500; color: var(--filtro-texto); white-space: nowrap; }
+.filtro-switch.ativo .campo-switch-rotulo { color: var(--filtro-ativo-texto); }
+
+/* Chips dos filtros ativos, dentro do card */
+.filtros-ativos { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--crm-border); }
+.filtro-ativo-chip {
+  display: inline-flex; align-items: center; gap: 6px; width: auto; max-width: 100%; height: 28px; margin: 0; padding: 0 10px;
+  border: 1px solid var(--crm-marca-border); border-radius: 999px; background: var(--crm-marca-bg); color: var(--crm-marca-text);
+  font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+}
+.filtro-ativo-chip:hover { border-color: var(--crm-marca-accent); background: var(--crm-marca-bg); color: var(--crm-marca-text); }
+.filtro-ativo-chip > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filtro-ativo-chip > span:last-child { font-size: 15px; line-height: 1; }
+.filtro-ativo-chip:focus-visible, .filtro-busca-limpar:focus-visible { outline: 2px solid var(--crm-marca-accent); outline-offset: 1px; }
+
+/* Chips de marcar (opções rápidas) */
 .filtro-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: var(--btn-h); }
 .filtro-chip {
   display: inline-flex;
@@ -100,6 +173,41 @@
 }
 .filtro-chip:hover:not(.ativo) { background: var(--cinza-100); color: var(--cinza-900); }
 .filtro-chip.ativo { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+
+/* Campo de data do sistema (frontend/src/componentes/CampoCalendario.tsx):
+   clicar abre o calendário, e dá para digitar. O campo herda o visual dos
+   inputs de cada lugar; aqui ficam o ícone e o calendário. */
+.campo-calendario { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; }
+.campo-calendario > input { box-sizing: border-box; width: 100%; min-width: 0; padding-right: 30px; }
+.campo-calendario > input:not(:disabled) { cursor: pointer; }
+/* Ícone por CSS: dentro de um <label>, um <span> entraria no texto do rótulo. */
+.campo-calendario::after {
+  content: "calendar_month"; font: 400 16px/1 "Material Symbols Outlined"; font-feature-settings: "liga"; text-transform: none; letter-spacing: normal;
+  position: absolute; right: 9px; color: var(--crm-marca-accent); pointer-events: none;
+}
+.campo-calendario:has(> input:disabled)::after { opacity: 0.4; }
+.calendario {
+  position: fixed; inset: auto; box-sizing: border-box; width: 280px; margin: 0; padding: 12px; overflow: visible; z-index: 10000;
+  border: 1px solid var(--crm-border); border-radius: var(--radius-lg); background: var(--crm-surface); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  color: var(--crm-text); font-size: 13px; font-weight: 400; letter-spacing: normal; text-transform: none; white-space: nowrap; cursor: default;
+}
+.calendario-mes { width: 248px; }
+.calendario.calendario button {
+  display: inline-flex; align-items: center; justify-content: center; width: auto; min-width: 0; height: 32px; min-height: 0; margin: 0; padding: 0;
+  border: 1px solid transparent; border-radius: var(--btn-radius); background: transparent; color: var(--crm-text); font: inherit; cursor: pointer;
+}
+.calendario.calendario button:hover:not(:disabled) { background: var(--crm-surface-hover); }
+.calendario.calendario button:focus-visible { outline: 2px solid var(--crm-marca-accent); outline-offset: 0; }
+.calendario.calendario button:disabled { opacity: 0.35; cursor: not-allowed; }
+.calendario-topo { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--esp-2); }
+.calendario.calendario .calendario-topo button { width: 32px; }
+.calendario-topo .material-symbols-outlined { font-size: 18px; color: var(--crm-text-secondary); }
+.calendario-grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.calendario-mes .calendario-grade { grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.calendario-semana { padding: 4px 0; font-size: 11px; font-weight: 600; text-align: center; color: var(--crm-text-muted); }
+.calendario.calendario button.fora { color: var(--crm-text-muted); }
+.calendario.calendario button.hoje { border-color: var(--crm-marca-border); color: var(--crm-marca-text); font-weight: 600; }
+.calendario.calendario button.escolhido, .calendario.calendario button.escolhido:hover:not(:disabled) { background: var(--crm-marca-solid); color: var(--crm-marca-ink); font-weight: 600; }
 
 /* Gráficos com seleção (frontend/src/componentes/Graficos.tsx): barra ou
    ponto vira botão. Foco visível em volta da forma (o <g> do SVG não tem
@@ -137,76 +245,16 @@
 .variacao-melhora { color: var(--crm-sucesso-text); }
 .variacao-neutro, .variacao-igual { color: var(--cinza-700); }
 
-/* Filtros ativos: "Filtros: [Rótulo: valor ×] … Limpar filtros"
-   (componente FiltrosAtivos, frontend/src/componentes/Filtros.tsx). */
-.filtros-ativos {
-  display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2);
-  margin: 0 0 var(--esp-3); font-size: 12px; color: var(--cinza-700);
-}
-.filtros-ativos-rotulo { font-weight: 600; color: var(--cinza-500); }
-.filtro-ativo-chip {
-  display: inline-flex; align-items: center; gap: var(--esp-1);
-  height: var(--btn-h-sm); padding: 0 var(--esp-1) 0 var(--esp-3);
-  border: 1px solid var(--cinza-200); border-radius: 999px; background: var(--rebaixado); color: var(--cinza-700);
-}
-.filtro-ativo-chip strong { font-weight: 600; color: var(--cinza-900); }
-.filtro-ativo-remover {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 20px; height: 20px; margin: 0; padding: 0;
-  border: 0; border-radius: 50%; background: transparent; color: var(--cinza-700);
-  font: inherit; font-size: 14px; line-height: 1; cursor: pointer;
-}
-.filtro-ativo-remover:hover { background: var(--cinza-200); color: var(--cinza-900); }
-.filtro-ativo-remover:focus-visible, .filtros-ativos-limpar:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.filtros-ativos-limpar {
-  width: auto; margin: 0; padding: 0 var(--esp-1); border: 0; background: transparent;
-  color: var(--brand); font: inherit; font-weight: 600; cursor: pointer;
-}
-.filtros-ativos-limpar:hover { text-decoration: underline; }
-
-/* Checkbox */
-.filtro-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: var(--btn-h);
-  padding: 0 10px;
-  border: 1px solid var(--cinza-300);
-  border-radius: var(--btn-radius);
-  background: var(--painel);
-  color: var(--cinza-700);
-  font-size: 13px;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.filtro-check input { margin: 0; accent-color: var(--brand); }
-.filtro-check.ativo { border-color: var(--brand); color: var(--brand-tint-texto); background: var(--brand-tint); }
-
-/* Contador e ações à direita */
-.filtros-acoes { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.filtros-limpar { color: var(--brand-hover); }
-.filtros-limpar:hover:not(:disabled) { background: var(--brand-tint); color: var(--brand-tint-texto); }
 @media (max-width: 700px) {
-  .filtro, .filtro-busca > input, .filtro-busca-larga > input { width: 100%; }
-  .filtro > select, .filtro > input { width: 100%; }
+  /* Dois por linha; busca, período e o que não cabe em meia ficam com a linha. */
+  .filtro { flex: 1 1 calc(50% - 5px); }
+  .filtro-busca, .filtro-periodo, .filtro-switch { flex-basis: 100%; min-width: 0; }
+  .filtro-controle, .filtro-controle > select { width: 100%; max-width: 100%; }
+  .filtro-periodo-bloco { flex-wrap: wrap; height: auto; }
+  .filtro-periodo-bloco > * { min-height: var(--btn-h); min-width: 0; }
+  .filtro-periodo-intervalo { border-left: 0; }
   .filtros-acoes { margin-left: 0; }
 }
-/* Alinhamento: todo controle dentro de .filtro tem exatamente --btn-h, assim
-   rótulos e campos ficam na mesma linha (o segmentado Kanban/Lista era mais
-   baixo e empurrava o rótulo pra baixo). */
-.filtros { align-items: flex-end; }
-.filtro > select, .filtro > input, .filtro > .segmentado, .filtro > .filtro-chips,
-.filtro .combobox-pesquisavel input { height: var(--btn-h); min-height: var(--btn-h); box-sizing: border-box; }
-.filtro > .segmentado { align-items: stretch; padding: 2px; border-radius: var(--btn-radius); }
-.filtro > .segmentado button { display: inline-flex; align-items: center; height: auto; padding: 0 12px; font-size: 13px; border-radius: 6px; }
-.filtros-acoes { align-self: flex-end; min-height: var(--btn-h); }
-
-/* --- Espaçamento padrão das barras de filtro (2026-12-02) --- */
-.filtros { gap: var(--esp-3); margin: 0 0 var(--esp-4); }
-.filtro { gap: var(--esp-1); }
-.filtros-acoes { gap: var(--esp-2); }
-.filtro-chips { gap: var(--esp-1); }
-.churn-topbar { padding: var(--esp-3) var(--esp-4); gap: var(--esp-3); }
 /* Segmentado: sem contorno preto do navegador depois do clique. */
 .segmentado button:focus { outline: none; }
 .segmentado button:focus-visible { box-shadow: 0 0 0 2px var(--brand-ring); }

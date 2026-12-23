@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
-import { BarraFiltros, CampoFiltro, SelectFiltro } from "../../componentes/Filtros";
+import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { AbasSimples, type Aba as OpcaoAba } from "../../componentes/Abas";
 import { EstadoVazio } from "../../componentes/EstadoVazio";
 import { Segmentado } from "../../componentes/Segmentado";
@@ -139,15 +139,11 @@ export function TelaNps() {
           ))}
         </div>
       </div>
-      <BarraFiltros className="nps-filtros">
-        <CampoFiltro rotulo="Buscar" className="filtro-busca filtro-busca-larga">
-          <input type="search" placeholder="Cliente, IdCentral, e-mail ou comentário..." value={busca}
-            onChange={(e) => setBusca(e.target.value)} />
-        </CampoFiltro>
-        <CampoFiltro rotulo="Responsável">
-          <SelectFiltro valor={responsavelFiltro} aoMudar={setResponsavelFiltro} opcoes={opcoes}
+      <BarraFiltros>
+        <BuscaFiltro rotulo="Buscar" placeholder="Cliente, IdCentral, e-mail ou comentário..." valor={busca}
+          aoMudar={setBusca} />
+        <SelectFiltro rotulo="Responsável" valor={responsavelFiltro} aoMudar={setResponsavelFiltro} opcoes={opcoes}
             placeholder="Todos os responsáveis" />
-        </CampoFiltro>
       </BarraFiltros>
       {erro && <p className="feed-erro">{erro}</p>}
       <div id="nps-painel-aba" role="tabpanel" aria-label={aba === "notas" ? "Notas" : "Indicadores"}>

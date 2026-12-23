@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useRef, useState, type FormEvent } from "react";
 import { lerRespostaJson } from "../../../api";
 import { Modal } from "../../../componentes/Modal";
@@ -78,7 +79,7 @@ export function ModalFinalizarMigracao({ cliente, url, aoFechar, aoFinalizar }: 
         </label>
         <label className="campo-migracao">
           <span>Data de término</span>
-          <input type="date" value={data} onChange={(e) => setData(e.target.value)} />
+          <CampoCalendario valor={data} aoMudar={setData} />
         </label>
         <div className="finalizar-migracao-acoes">
           <button type="button" className="btn-secondary" onClick={aoFechar}>Cancelar</button>

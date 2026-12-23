@@ -1,3 +1,4 @@
+import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { lerRespostaJson } from "../../api";
@@ -169,7 +170,7 @@ export function ModalAcontecimento({ cliente, evento = null, opcoes = {}, aoFech
               <div className="acontecimento-campo">
                 <span className="acontecimento-rotulo">Data e hora <span className="acontecimento-opcional">hora opcional</span></span>
                 <div className="acontecimento-data-hora">
-                  <input type="date" aria-label="Data" value={v.data} onChange={(e) => mudar("data")(e.target.value)} />
+                  <CampoCalendario rotulo="Data" valor={v.data} aoMudar={mudar("data")} />
                   <input type="time" aria-label="Hora (opcional)" value={v.hora} onChange={(e) => mudar("hora")(e.target.value)} />
                 </div>
               </div>
