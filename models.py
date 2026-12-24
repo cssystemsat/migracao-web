@@ -319,6 +319,8 @@ class Cliente(Base):
 
     decisor_nome: Mapped[str] = mapped_column(default="")
     decisor_whatsapp: Mapped[str] = mapped_column(default="")
+    # E-mail do cliente (2026-12-23): preenche os e-mails da aba Ações.
+    email: Mapped[str] = mapped_column(default="", server_default="")
     # Localização do CLIENTE (não do decisor) — nome de coluna corrigido em
     # 2026-11-25 (ver docs/HISTORICO_DECISOES.md); antes se chamava
     # decisor_estado/decisor_cidade por erro de nomenclatura.
@@ -1701,3 +1703,21 @@ class UploadTemporario(Base):
     dados: Mapped[dict | list | None] = mapped_column(JSON_JOBS, nullable=True)
     usuario_id: Mapped[str | None] = mapped_column(nullable=True)
     criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)
+
+
+class MensagemTemplate(Base):
+    """Template pessoal de e-mail ou WhatsApp ("Meus templates", aba Ações da
+    Ficha, 2026-12-23): só quem criou vê, edita e exclui. Regras em
+    mensagem_templates_sql.py. O texto guarda as variáveis ({contato},
+    {empresa}, {usuario}); quem preenche é a tela."""
+
+    __tablename__ = "mensagem_templates"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    usuario_id: Mapped[str] = mapped_column(ForeignKey("usuarios.id", ondelete="CASCADE"), index=True)
+    nome: Mapped[str] = mapped_column()
+    canal: Mapped[str] = mapped_column()  # email | whatsapp
+    assunto: Mapped[str] = mapped_column(default="", server_default="")  # vazio no WhatsApp
+    corpo: Mapped[str] = mapped_column(Text)
+    criado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, onupdate=_agora)

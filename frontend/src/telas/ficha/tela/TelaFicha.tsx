@@ -205,7 +205,7 @@ function conteudoAba(e: EstadoFicha, dados: DadosFicha): ReactNode {
     case "historico":
       return <div id="ficha-historico-raiz" className="ficha-historico-raiz"><Historico {...propsHistorico(e, dados)} /></div>;
     case "acoes":
-      return <div id="ficha-acoes-raiz"><AbaAcoes /></div>;
+      return <div id="ficha-acoes-raiz"><AbaAcoes key={impl?.id ?? "sem"} cliente={impl || null} /></div>;
     default:
       return null;
   }

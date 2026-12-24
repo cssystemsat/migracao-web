@@ -941,9 +941,25 @@ aplicação.
     migração, recarregar a Ficha na aba). O desenho das abas Implantação,
     Migração e Projetos é React desde 21/12/2026
     (`frontend/src/telas/ficha/implantacao/`, `.../migracao/` e
-    `.../projetos/`). A aba Ações e o modal do e-mail de boas-vindas são
-    React desde 22/12/2026 (`frontend/src/telas/ficha/acoes/`); saiu
-    `templates/modais/email-boas-vindas.html`.
+    `.../projetos/`). A aba Ações é React desde 22/12/2026
+    (`frontend/src/telas/ficha/acoes/`); saiu
+    `templates/modais/email-boas-vindas.html`. Desde 23/12/2026 são três
+    arquivos: `mensagens.ts` (lista `MENSAGENS`, textos, marcadores e links,
+    só funções puras), `ModalMensagem.tsx` (modal único, rodapé conforme o
+    canal) e `AbaAcoes.tsx` (percorre a lista). Mensagem nova = um item em
+    `MENSAGENS`. O link da pesquisa de CSAT é a constante `LINK_CSAT`. Um
+    envio pelo Google entra como mais uma ação no rodapé do modal.
+    **Meus templates** (23/12/2026): tabela `mensagem_templates` (migração
+    `b8e4c2d7f1a9`, `usuario_id` → `usuarios`, CASCADE), regras em
+    `mensagem_templates_sql.py`, rotas em `rotas/mensagem_templates.py`
+    (`GET`/`POST /api/mensagem-templates`, `PUT`/`DELETE .../<id>`). O dono
+    vem da sessão; template de outro = 404, inclusive para admin;
+    `visualizacao` = 403; nome repetido = 409. No front: `meusTemplates.ts`
+    (busca e gravação), `ModalMeuTemplate.tsx` (formulário) e, em
+    `mensagens.ts`, `abrirTemplate` (template no formato do `ModalMensagem`)
+    e `mensagemComoTemplate`. Mensagem padrão com `semTemplate` não pode ser
+    copiada. O "⋯" é `componentes/MenuMais.tsx`. Testes:
+    `tests/test_mensagem_templates.py` e `MeusTemplates.test.tsx`.
   - `static/js/inicio.js` — a partida do app: acerta a casca com a URL
     (`aplicarRotaNaCasca`) antes do React carregar e chama
     `atualizarStatus()`. A tela inicial é do React Router. Carregado por
@@ -2602,6 +2618,9 @@ de variável (hover, selos).
   `cnpj`, `endereco_cep/logradouro/numero/complemento/bairro` (o principal
   usa `estado`/`cidade` que já existiam) e `corresp_cep/logradouro/numero/
   complemento/bairro/cidade/estado`.
+- `email` (2026-12-23, migração `a6d3f1b8c5e2`): segue as mesmas regras, no
+  mesmo módulo; um endereço só, com formato validado. Preenche os e-mails da
+  aba Ações (`ctx.email` em `acoes/mensagens.ts`).
 - `documento_endereco.py` (puro): `CAMPOS`, `ROTULOS` (auditoria),
   `cnpj_valido` e `normalizar(data, atual, siglas_uf)`. CNPJ/CEP gravados só
   com dígitos; campo ausente do payload mantém o valor salvo; erro =

@@ -18,7 +18,7 @@ export type ItemMarco = { id: string; texto: string };
 export type ItemChecklist = ItemMarco & { extra: boolean };
 export type ClienteMarcosFicha = {
   id: number;
-  idcentral?: string;
+  idcentral?: string | null;
   data_entrada?: string | null;
   etapa?: string | null;
   marcos_concluidos?: string[] | null;

@@ -10,7 +10,7 @@ export type Opcao = { value: string; label: string };
 export type CampoFicha = {
   chave: string;
   rotulo: string;
-  tipo: "texto" | "data" | "moeda" | "tel" | "textarea" | "select" | "usuario" | "leitura";
+  tipo: "texto" | "data" | "moeda" | "tel" | "email" | "textarea" | "select" | "usuario" | "leitura";
   opcoes?: Opcao[];
   semVazio?: boolean;
   // Campo "usuario": filtro da lista (/api/app-usuarios/opcoes?<query>).
@@ -84,7 +84,7 @@ export function Campo({ campo, valores, editando, buscarUsuarios, aoMudarCampo }
   } else if (campo.tipo === "data") {
     controle = <CampoCalendario id={id} valor={valor} aoMudar={mudar} />;
   } else {
-    const tipo = { moeda: "number", tel: "tel" }[campo.tipo as string] || "text";
+    const tipo = { moeda: "number", tel: "tel", email: "email" }[campo.tipo as string] || "text";
     const mascara = campo.mascara ? MASCARAS[campo.mascara] : null;
     controle = (
       <input id={id} className="ficha-cad-input" type={tipo} value={valor} placeholder={campo.placeholder}

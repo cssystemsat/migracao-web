@@ -32,6 +32,7 @@ export type ClienteFicha = ClienteMarcos & {
   vendedor_whatsapp?: string | null;
   decisor_nome?: string | null;
   decisor_whatsapp?: string | null;
+  email?: string | null;
   valor_unitario_ur?: number | string | null;
   codigo_idcentral?: string | null;
   base_ssx?: string | null;
@@ -307,6 +308,7 @@ export function valoresCadastro(c: ClienteFicha): ValoresCadastro {
     vendedor: c.vendedor || "",
     decisor_nome: c.decisor_nome || "",
     decisor_whatsapp: c.decisor_whatsapp || "",
+    email: c.email || "",
     valor_contrato: Number(c.valor_contrato) ? String(c.valor_contrato) : "",
     valor_unitario_ur: c.valor_unitario_ur === null || c.valor_unitario_ur === undefined ? "" : String(c.valor_unitario_ur),
     objetivo: c.objetivo || "",

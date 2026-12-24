@@ -301,6 +301,10 @@
 /api/login  [POST]  ferramentas.login
 /api/logout  [POST]  ferramentas.logout
 /api/logout-avulso  [POST]  ferramentas.logout_avulso
+/api/mensagem-templates  [GET]  mensagem_templates.listar
+/api/mensagem-templates  [POST]  mensagem_templates.criar
+/api/mensagem-templates/<int:template_id>  [DELETE]  mensagem_templates.excluir
+/api/mensagem-templates/<int:template_id>  [PUT]  mensagem_templates.editar
 /api/meu-painel/carteira  [GET]  meu_painel.minha_carteira
 /api/meu-painel/fila  [GET]  meu_painel.fila_fazer_hoje
 /api/meu-painel/health  [GET]  meu_painel.health_da_carteira

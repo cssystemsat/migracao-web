@@ -98,6 +98,18 @@ class RotaTest(unittest.TestCase):
         with self.SessionLocal() as s:
             self.assertEqual(s.get(Cliente, self.cid).cnpj, "")
 
+    def test_email_grava_valida_e_nao_apaga(self):
+        r = self._put(email=" contato@central.com.br ")
+        self.assertEqual(r.get_json()["cliente"]["email"], "contato@central.com.br")
+        self.assertIn("email", {m["campo"] for m in self.reg.call_args.kwargs["mudancas"]})
+        for ruim in ("contato", "a@b", "a@b.com, c@d.com"):
+            r = self._put(email=ruim)
+            self.assertEqual(r.status_code, 400)
+            self.assertIn("E-mail", r.get_json()["error"])
+        # Formulário que não manda o campo (modal de cadastro) não apaga.
+        self.assertEqual(self._put(objetivo="x").get_json()["cliente"]["email"], "contato@central.com.br")
+        self.assertEqual(self._put(email="").get_json()["cliente"]["email"], "")
+
     def test_payload_sem_os_campos_nao_apaga(self):
         self._put(cnpj=CNPJ_OK, corresp_cidade="Recife")
         r = self._put(objetivo="x")

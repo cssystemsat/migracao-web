@@ -6,6 +6,38 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Templates pessoais na aba Ações (2026-12-23)
+
+Pedido de Duda: cada pessoa cria os próprios templates de e-mail e WhatsApp.
+
+- **Pessoais, só do dono.** Template de outra pessoa responde 404, inclusive
+  para admin, para nem revelar que existe. Compartilhar com a equipe e editar
+  as mensagens padrão pela tela ficaram fora.
+- **Sem auditoria:** é conteúdo pessoal, não uma ação no cliente.
+- **Variáveis trocadas na tela**, numa passada só; o banco guarda o texto com
+  `{contato}`, `{empresa}` e `{usuario}`.
+- **Boas-vindas por e-mail e Conclusão de marco não viram template:** o
+  primeiro tem senha, a segunda depende de campos próprios.
+
+## Mensagens padrão na aba Ações (2026-12-23)
+
+Pedido de Duda: a aba Ações deixa de ter só o e-mail de boas-vindas e passa a
+gerar mensagens padrão por tópico (lista na Documentação Funcional).
+
+- **Textos no código nesta etapa** (`mensagens.ts`). Editar em Configurações →
+  Templates precisa de banco e ficou para depois, assim como o envio pela API
+  do Google (depende do TI) e o registro do envio no Histórico.
+- **Corpo do e-mail fora da URL do Gmail.** O e-mail de boas-vindas tem senha,
+  e a URL fica no histórico do navegador. Por isso a mensagem é copiada e a
+  pessoa cola. Pelo mesmo motivo, nenhum texto de WhatsApp leva senha.
+- **"E-mail do cliente" no cadastro** (pedido seguinte de Duda): coluna nova
+  `clientes.email`, editada em Informações. É do cliente, não do decisor. O
+  modal de cadastro e a planilha não mandam o campo e não o apagam.
+- **E-mail e WhatsApp não são versões do mesmo texto:** cada mensagem tem um
+  canal fixo, sem troca no modal.
+- **Confirmação de pendência em modal, não `window.confirm`:** o navegador pode
+  bloquear a nova aba se o clique for antigo; o "Continuar" é um clique novo.
+
 ## Sistema de design único, claro e escuro (2026-12-23)
 
 Duda enviou a especificação CSS do Systemsat CRM (cores, escala e regras dos

@@ -730,12 +730,40 @@
 .ficha-cad-corresp-acao { margin-left: auto; }
 .ficha-cad-corresp-adicionar { align-self: flex-start; margin-top: var(--esp-2); }
 
-/* Aba Ações (2026-12-08): lista de ações (título + descrição + botão). */
-.ficha-acoes-sub { margin: calc(-1 * var(--esp-2)) 0 var(--esp-4); font-size: 0.85rem; color: var(--cinza-500); }
+/* Aba Ações: mensagens padrão por tópico (ícone do canal, textos e botão). */
+.ficha-acoes-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); margin-bottom: var(--esp-4); }
+.ficha-acoes-topo h3 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.ficha-acoes-sub { margin: var(--esp-1) 0 0; font-size: 0.85rem; color: var(--cinza-500); }
 .ficha-acoes-lista { display: flex; flex-direction: column; }
 .ficha-acoes-item { display: flex; align-items: center; justify-content: space-between; gap: var(--esp-4); padding: var(--esp-3) 0; border-top: 1px solid var(--cinza-200); }
-.ficha-acoes-item:first-child { border-top: 0; padding-top: 0; }
-.ficha-acoes-textos { display: flex; flex-direction: column; gap: var(--esp-1); min-width: 0; }
+.ficha-acoes-item:first-child { border-top: 0; }
+.ficha-acoes-textos { display: flex; flex-direction: column; gap: var(--esp-1); flex: 1; min-width: 0; }
 .ficha-acoes-titulo { font-weight: 600; color: var(--cinza-900); }
 .ficha-acoes-descricao { font-size: 0.85rem; color: var(--cinza-500); }
 .ficha-acoes-item button { width: auto; margin-top: 0; flex-shrink: 0; }
+.ficha-acoes-topico + .ficha-acoes-topico { margin-top: var(--esp-5); }
+.ficha-acoes-topico h4 { margin: 0; padding-bottom: var(--esp-2); border-bottom: 1px solid var(--cinza-200); font-size: 0.85rem; color: var(--cinza-700); }
+.ficha-acoes-aviso { margin: 0; padding: var(--esp-3) 0; }
+.ficha-acoes-descricao.cortada { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-acoes-botoes { display: flex; align-items: center; gap: var(--esp-1); }
+.ficha-acoes-botoes > button { min-width: 136px; }
+.menu-mais { position: relative; display: inline-flex; }
+.menu-mais > button { width: 36px; padding: 0; justify-content: center; }
+.menu-mais .app-menu-dropdown.acima { top: auto; bottom: calc(100% + 6px); }
+.menu-mais .app-menu-dropdown .app-menu-item { width: 100%; max-width: none; white-space: nowrap; }
+.campo-migracao > .segmentado { align-self: flex-start; }
+.meu-template-variaveis { display: flex; flex-wrap: wrap; gap: var(--esp-2); }
+.meu-template-variaveis button { width: auto; margin: 0; }
+.meu-template-previa { display: flex; flex-direction: column; gap: var(--esp-2); max-height: 220px; overflow-y: auto; padding: var(--esp-3); border: 1px solid var(--cinza-200); border-radius: var(--radius); background: var(--cinza-100); color: var(--cinza-900); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ficha-acoes-icone { display: inline-flex; justify-content: center; flex: 0 0 20px; color: var(--cinza-500); }
+.ficha-acoes-icone .material-symbols-outlined { font-size: 20px; }
+.ficha-acoes-icone svg { width: 18px; height: 18px; }
+/* Painel estreito (celular, ou menu lateral aberto): o botão desce para baixo
+   do texto. Mede o painel, não a janela. */
+.ficha-acoes-painel { container-type: inline-size; }
+@container (max-width: 480px) {
+  .ficha-acoes-item { flex-wrap: wrap; gap: var(--esp-2) var(--esp-3); }
+  .ficha-acoes-botoes { flex-direction: row-reverse; }
+  .ficha-acoes-textos { flex-basis: calc(100% - 20px - var(--esp-3)); overflow-wrap: anywhere; }
+  .ficha-acoes-item button { max-width: 100%; height: auto; white-space: normal; }
+}

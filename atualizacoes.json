@@ -2,6 +2,17 @@
   "_leia": "Últimas atualizações (Configurações > Últimas atualizações). Uma entrada por deploy, a mais recente primeiro. 'id' é único e nunca muda (a fase 2, aviso de novidade, vai guardar o último id visto por usuário). Texto para quem usa o sistema, não para dev. Ver docs/DOCUMENTACAO_FUNCIONAL.md.",
   "atualizacoes": [
     {
+      "id": "2026-12-23-mensagens-e-templates",
+      "data": "2026-12-23",
+      "titulo": "Ficha do cliente: mensagens padrão e Meus templates",
+      "itens": [
+        "A aba Ações da Ficha agora gera seis mensagens padrão de e-mail e WhatsApp, separadas por Implantação, Migração e Onboarding, já com os dados do cliente. O sistema não envia: você revisa, copia ou abre o Gmail ou o WhatsApp.",
+        "Em Meus templates, na mesma aba, você cria os seus próprios textos e usa em qualquer cliente. Só você vê os seus.",
+        "No menu \"⋯\" de uma mensagem padrão, Salvar como meu template cria uma cópia sua para ajustar.",
+        "A aba Informações ganhou o campo E-mail do cliente, que já preenche os e-mails da aba Ações."
+      ]
+    },
+    {
       "id": "2026-12-17-telas-react",
       "data": "2026-12-17",
       "titulo": "Clientes, Projetos, Equipe, Notificações, Configurações e Minha conta refeitos",

@@ -164,6 +164,7 @@ export function AbaInformacoes(p: PropsInformacoes) {
             <Campo campo={{ chave: "vendedor", rotulo: "Consultor Comercial", tipo: "usuario", query: p.queries.comercial }} {...comum} />
             <Campo campo={{ chave: "decisor_nome", rotulo: "Nome do Decisor", tipo: "texto" }} {...comum} />
             <Campo campo={{ chave: "decisor_whatsapp", rotulo: "WhatsApp do Decisor", tipo: "tel", placeholder: "(00) 00000-0000" }} {...comum} />
+            <Campo campo={{ chave: "email", rotulo: "E-mail do cliente", tipo: "email", placeholder: "nome@empresa.com" }} {...comum} />
           </Secao>
 
           <Secao titulo="Contrato & momento">

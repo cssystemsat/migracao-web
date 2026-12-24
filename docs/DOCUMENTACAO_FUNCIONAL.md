@@ -933,11 +933,47 @@ não significa implantado; a passagem pra Ongoing é manual).
   cadastro. A coluna `clientes.objetivo` continua no banco, intocada (a
   edição da ficha reenvia o valor salvo).
 - **Aba "Ações" da Ficha** (2026-12-08, URL `/cliente/<id>/acoes`): sempre
-  visível, última aba. Concentra mensagens automáticas, e-mails etc. do
-  cliente, uma linha por ação (título, descrição curta e botão). Por
-  enquanto só tem o **E-mail de boas-vindas** ("Gerar e-mail"), que saiu da
-  aba Implantação. Novas ações entram na lista `ACOES`
-  (`frontend/src/telas/ficha/acoes/AbaAcoes.tsx`; React desde 2026-12-22).
+  visível, última aba. Desde 2026-12-23 é o lugar de gerar **mensagens
+  padrão** para o cliente, por tópico. Cada mensagem tem um canal fixo e
+  texto próprio; o botão da linha abre o modal dela.
+  - **Implantação:** E-mail de boas-vindas (e-mail), Mensagem de boas-vindas
+    (WhatsApp), Orientações sobre a Universidade (WhatsApp), Finalização e
+    CSAT (e-mail). **Migração:** Orientações sobre a migração (e-mail).
+    **Onboarding:** Conclusão de marco (WhatsApp).
+  - **O sistema não envia nada.** Monta o texto; a pessoa revisa, copia e
+    envia. No e-mail: "Copiar e abrir o Gmail" (copia a mensagem e abre só
+    com destinatário e assunto), "Copiar assunto" e "Copiar mensagem". No
+    WhatsApp: "Abrir no WhatsApp" (conversa com o decisor, texto já
+    preenchido) e "Copiar mensagem"; sem WhatsApp do decisor no cadastro,
+    só copiar.
+  - **Preenchimento:** e-mail do cliente (campo "E-mail do cliente" em
+    Informações → Relacionamento; dá para trocar no modal, sem mudar o
+    cadastro), primeiro nome do decisor (sem ele, saudação sem nome), nome
+    do cliente, usuário logado e, na Conclusão de marco, o
+    último marco concluído. Os avanços são opcionais: vazios, o bloco some.
+  - **O que falta** aparece entre colchetes (ex.: `[E-MAIL DO CLIENTE]`), e
+    copiar ou abrir pede confirmação. O destinatário vazio só conta como
+    pendência se o e-mail aparecer no texto (boas-vindas).
+  - **Edição à mão é preservada:** depois dela, mudar um campo só troca o
+    marcador que ainda estiver no texto. "Refazer texto" volta ao padrão.
+  - Nenhum texto padrão de WhatsApp leva senha.
+  - **Meus templates** (2026-12-23), última seção: templates de e-mail ou
+    WhatsApp que cada pessoa cria para si e usa em qualquer cliente. **Só
+    quem criou vê, edita, duplica e exclui**, nem admin vê os dos outros. O
+    perfil de visualização não vê a seção. "Criar template" fica no topo do
+    painel, à direita.
+    - **Campos:** nome (até 100, sem repetir entre os da pessoa), canal,
+      assunto (só e-mail, até 200) e mensagem (até 5.000), com prévia do
+      cliente aberto.
+    - **Variáveis:** `{contato}` (primeiro nome do decisor), `{empresa}` e
+      `{usuario}`. Sem decisor, entra `[NOME DO CONTATO]`, que conta como
+      pendência. Variável desconhecida só gera aviso e fica como está.
+    - **"Salvar como meu template"**, no "⋯" das mensagens padrão, abre o
+      formulário com aquele texto e as variáveis no lugar dos dados. Não
+      existe no E-mail de boas-vindas (tem senha) nem na Conclusão de marco
+      (depende de marco e avanços).
+    - Usar um template abre o mesmo modal das mensagens padrão; o que se muda
+      ali vale só para aquele envio.
 - Sincronizar Planilha lê as abas **Onboarding** e **ongoing** (Onboarding tem
   prioridade; ongoing cria clientes em Ongoing, já implantados, sem trilha de
   implantação). Ver HISTORICO_DECISOES.md.

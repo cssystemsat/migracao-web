@@ -67,6 +67,7 @@ export function corpoSalvar(v: ValoresCadastro, correspAberto: boolean) {
     persona: v.persona,
     decisor_nome: t("decisor_nome"),
     decisor_whatsapp: t("decisor_whatsapp"),
+    email: t("email"),
     estado: v.estado,
     cidade: t("cidade"),
     codigo_idcentral: t("codigo_idcentral"),

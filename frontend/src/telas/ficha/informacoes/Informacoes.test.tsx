@@ -5,7 +5,7 @@ import { completude, corpoSalvar, estadoCadastro, formatarCep, formatarCnpj, pod
 
 const VALORES = {
   cliente: "Rastreia Já", idcentral: "123", codigo_idcentral: "9", base_ssx: "SSX_A", data_entrada: "2026-11-01",
-  persona: "", csm: "Ana", implantador: "Bia", vendedor: "Caio", decisor_nome: "Dani", decisor_whatsapp: "",
+  persona: "", csm: "Ana", implantador: "Bia", vendedor: "Caio", decisor_nome: "Dani", decisor_whatsapp: "", email: "a@b.com",
   valor_contrato: "1500", valor_unitario_ur: "", objetivo: "", momento: "", estado: "RJ", cidade: "Niterói",
   cnpj: "12.345.678/0001-90", endereco_cep: "", endereco_logradouro: "", endereco_numero: "", endereco_complemento: "",
   endereco_bairro: "", corresp_cep: "", corresp_logradouro: "", corresp_numero: "", corresp_complemento: "",
@@ -118,7 +118,7 @@ describe("aba Informações da Ficha", () => {
     fireEvent.change(within(campo("Cliente implantado?")).getByRole("combobox"), { target: { value: "sim" } });
     salvar();
     await waitFor(() => expect(p.acoes.aposSalvar).toHaveBeenCalledWith("123", true));
-    expect(chamadas[0]).toMatchObject({ metodo: "PUT", url: "/api/clientes/7", corpo: { cliente: "Rastreia Mais", cnpj: "11.222.333/0001-44", idcentral: "123" } });
+    expect(chamadas[0]).toMatchObject({ metodo: "PUT", url: "/api/clientes/7", corpo: { cliente: "Rastreia Mais", email: "a@b.com", cnpj: "11.222.333/0001-44", idcentral: "123" } });
     expect(estadoCadastro().clienteId).toBeNull();
   });
 

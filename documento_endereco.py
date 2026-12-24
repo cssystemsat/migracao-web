@@ -1,22 +1,25 @@
-"""CNPJ e endereços do cliente (2026-12-08): limpeza e validação, sem
+"""CNPJ, e-mail e endereços do cliente (2026-12-08): limpeza e validação, sem
 dependência de Flask/banco. Usado por rotas/clientes.editar_cliente.
 
 Regras:
 - Tudo é opcional ("" = não informado).
 - CNPJ e CEP guardados só com dígitos (a tela formata). CNPJ precisa ter 14
   dígitos e dígitos verificadores válidos; CEP, 8 dígitos.
+- E-mail: um endereço só, no formato nome@dominio.
 - Estado da correspondência: sigla de UF válida ou "".
 """
+import re
 
 CAMPOS_TEXTO = (
     "endereco_logradouro", "endereco_numero", "endereco_complemento", "endereco_bairro",
     "corresp_logradouro", "corresp_numero", "corresp_complemento", "corresp_bairro", "corresp_cidade",
 )
 CAMPOS_CEP = ("endereco_cep", "corresp_cep")
-CAMPOS = ("cnpj", *CAMPOS_CEP, *CAMPOS_TEXTO, "corresp_estado")
+CAMPOS = ("cnpj", "email", *CAMPOS_CEP, *CAMPOS_TEXTO, "corresp_estado")
 
 ROTULOS = {
     "cnpj": "CNPJ",
+    "email": "E-mail do cliente",
     "endereco_cep": "CEP",
     "endereco_logradouro": "Logradouro",
     "endereco_numero": "Número",
@@ -69,6 +72,10 @@ def normalizar(data, atual, siglas_uf):
             valor = so_digitos(bruto)
             if valor and not cnpj_valido(valor):
                 raise DocumentoEnderecoErro("CNPJ inválido (confira os 14 dígitos).")
+        elif campo == "email":
+            valor = str(bruto or "").strip()
+            if valor and not re.fullmatch(r"[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+", valor):
+                raise DocumentoEnderecoErro("E-mail do cliente inválido (use um endereço só, ex.: nome@empresa.com).")
         elif campo in CAMPOS_CEP:
             valor = so_digitos(bruto)
             if valor and len(valor) != 8:
