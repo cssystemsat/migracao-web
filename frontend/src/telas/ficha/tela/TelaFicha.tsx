@@ -25,7 +25,7 @@ import {
 } from "../dadosFicha";
 import { BarraAbasFicha } from "./BarraAbasFicha";
 import {
-  abrirTratativa, carregarFicha, cliqueAba, descricaoSalva, desfazerChurn, estadoFicha, flagsAtualizar, iniciarMigracao,
+  abrirTratativa, carregarFicha, cliqueAba, desfazerChurn, estadoFicha, flagsAtualizar, iniciarMigracao,
   irParaAba, mostrarAba, navegouProjetos, novoProjeto, objetivosSalvos, podeSair, recarregarAposChurn, recarregarNaMigracao,
   recarregarProjetos, subAbaMigracaoMudou, trocarPeriodoUrs, useFicha, type DadosFicha, type EstadoFicha,
 } from "./estadoFicha";
@@ -138,7 +138,6 @@ function propsImplantacao(dados: DadosFicha): PropsImplantacao {
     resumo: impl ? resumoImplantacao(impl) : null,
     acoes: {
       irParaOnboarding: () => { if (podeSair()) mostrarAba("marcos"); },
-      descricaoSalva,
       objetivosSalvos,
     },
   };

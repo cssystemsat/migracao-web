@@ -16,7 +16,9 @@ import type { Avaliacao, CrescimentoUrs, Health, Urs } from "../../visao-geral/t
 import type { ChamadoConcluido, FlagFicha } from "../historicoDados";
 import { invalidarEventos } from "../registros";
 import { podeSairChurn, descartarSeOutroCliente as descartarChurnDeOutroCliente } from "../churn/rascunhoChurn";
-import { podeSairObjetivos, iniciarObjetivos, type Objetivo } from "../implantacao/objetivos";
+import { iniciarDescricao, type DescricaoSalva } from "../implantacao/descricao";
+import { iniciarObjetivos, type Objetivo } from "../implantacao/objetivos";
+import { conferirSaidaImplantacao, descartarRascunhosImplantacao } from "../implantacao/saidaImplantacao";
 import { podeSairCadastro, descartarSeOutroCliente as descartarCadastroDeOutroCliente } from "../informacoes/cadastro";
 import { podeSairMarcos, iniciarMarcos, type ClienteMarcosFicha } from "../onboarding/marcosFicha";
 import type { SubAbaMigracao, MigracaoFicha as MigracaoAba } from "../migracao/AbaMigracao";
@@ -154,10 +156,19 @@ export function abasConhecidas(idcentral: string): AbasDoCliente | null {
 }
 
 // Rascunho não salvo (Onboarding, Implantação, Informações, Churn) pede confirmação.
-export function podeSair() {
+// Ao sair do cliente, os da Implantação são conferidos em qualquer aba: o Voltar
+// do navegador troca de aba sem perguntar e o rascunho continua guardado.
+export function podeSair({ doCliente = false } = {}) {
   if (!estado.dados) return true;
+  const implantacao = doCliente || estado.aba === "implantacao";
+  if (implantacao && !conferirSaidaImplantacao(estado.dados.implantacao?.id)) return false;
+  if (!podeSairDaAba()) return false;
+  if (implantacao) descartarRascunhosImplantacao();
+  return true;
+}
+
+function podeSairDaAba() {
   if (estado.aba === "marcos") return podeSairMarcos();
-  if (estado.aba === "implantacao") return podeSairObjetivos();
   if (estado.aba === "informacoes") return podeSairCadastro();
   if (estado.aba === "churn") return podeSairChurn();
   return true;
@@ -167,7 +178,10 @@ export function podeSair() {
 function prepararAba(aba: AbaFicha) {
   const impl = estado.dados?.implantacao;
   if (!impl) return;
-  if (aba === "implantacao") iniciarObjetivos(impl as never, objetivosSalvos);
+  if (aba === "implantacao") {
+    iniciarDescricao(impl, descricaoSalva);
+    iniciarObjetivos(impl as never, objetivosSalvos);
+  }
   if (aba === "marcos") iniciarMarcos(impl as unknown as ClienteMarcosFicha);
   if (aba === "informacoes") descartarCadastroDeOutroCliente(impl.id);
   if (aba === "churn") descartarChurnDeOutroCliente(impl.id);
@@ -366,8 +380,9 @@ function objetivosSalvos(lista: Objetivo[]) {
   mudarImplantacao({ objetivos_implantacao_detalhados: lista });
 }
 
-export function descricaoSalva(texto: string) {
-  mudarImplantacao({ descricao_implantacao: texto } as Partial<ClienteFicha>);
+function descricaoSalva(clienteId: number, descricao: DescricaoSalva) {
+  if (estado.dados?.implantacao?.id === clienteId) mudarImplantacao(descricao);
+  invalidarEventos(clienteId);
 }
 
 export { objetivosSalvos };

@@ -40,6 +40,9 @@ export type ClienteFicha = ClienteMarcos & {
   implantado_por?: string | null;
   projetos_ativos?: number | string | null;
   objetivos_implantacao_detalhados?: Objetivo[] | null;
+  descricao_implantacao?: string | null;
+  descricao_implantacao_por?: string | null;
+  descricao_implantacao_em?: string | null;
 };
 
 export type MigracaoFicha = {

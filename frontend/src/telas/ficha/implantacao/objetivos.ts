@@ -196,16 +196,9 @@ function reiniciar(cliente: ClienteObjetivos) {
   definir({ clienteId: cliente.id, rascunho: rascunhoDoCliente(cliente), alterado: false, erro: false, emEdicao: new Set() });
 }
 
-// Sair da aba Implantação (podeSair da Ficha, tela/estadoFicha.ts).
-export function podeSairObjetivos() {
-  if (estado.salvando) {
-    alert("Aguarde o salvamento dos objetivos de Implantação terminar.");
-    return false;
-  }
-  if (!estado.alterado) return true;
-  if (!confirm("Há alterações nos objetivos de Implantação que ainda não foram salvas. Descartar?")) return false;
-  if (origem) reiniciar(origem);
-  return true;
+// Volta ao que está salvo. Quem pergunta antes é saidaImplantacao.ts.
+export function descartarObjetivos() {
+  if (estado.alterado && origem) reiniciar(origem);
 }
 
 // Toda alteração passa por aqui.

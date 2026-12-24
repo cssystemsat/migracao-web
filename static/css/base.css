@@ -1016,6 +1016,9 @@ table.tabela-credenciais th.th-ordenavel:hover { background: var(--cinza-100); }
 }
 .segmentado button:hover:not(:disabled):not(.ativo) { background: none; color: var(--cinza-900); }
 .segmentado button.ativo, .segmentado button.ativo:hover { background: var(--pill-ativo); border-color: var(--pill-ativo-borda); color: var(--cinza-900); box-shadow: var(--shadow); font-weight: 600; }
+.segmentado button.segmentado-sucesso, .segmentado button.segmentado-sucesso:hover { background: var(--crm-sucesso-bg); border-color: var(--crm-sucesso-border); color: var(--crm-sucesso-text); }
+.segmentado button.segmentado-perigo, .segmentado button.segmentado-perigo:hover { background: var(--crm-perigo-bg); border-color: var(--crm-perigo-border); color: var(--crm-perigo-text); }
+.segmentado button.segmentado-sucesso .material-symbols-outlined, .segmentado button.segmentado-perigo .material-symbols-outlined { color: inherit; }
 .segmentado-contador { min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--cinza-200); color: var(--cinza-700); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 .segmentado button.ativo .segmentado-contador { background: var(--brand-tint); color: var(--brand-tint-texto); }
 .segmentado-sm { min-height: var(--btn-h-sm); }

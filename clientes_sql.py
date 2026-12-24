@@ -9,8 +9,9 @@ planilha de CS. O dropdown da tela manda o NOME (não o id — confirmado em
 static/js/implantacao.js, popularSelectUsuariosPorArea: `opt.value = u.nome`), então
 hoje só o caminho "resolver por nome" é exercido de verdade.
 """
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func
 
@@ -18,9 +19,10 @@ import documento_endereco
 import filtros_sql
 import objetivos_sql
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, ClienteChurn, ClienteProjeto, Migracao, Usuario
+from models import Cliente, ClienteChurn, ClienteProjeto, HistoricoCliente, Migracao, Usuario
 
 
+FUSO_BR = ZoneInfo("America/Sao_Paulo")
 ROTULOS_FASE = {"implantacao": "Implantação", "onboarding": "Onboarding", "ongoing": "Ongoing"}
 
 
@@ -207,6 +209,34 @@ def buscar_cliente_por_idcentral(idcentral):
     with obter_sessao_leitura() as sessao:
         c = sessao.query(Cliente).filter(Cliente.idcentral == idcentral).first()
         return _cliente_para_dict(c) if c else None
+
+
+# Título gravado no histórico a cada mudança da descrição. É também a chave de
+# busca de quem mudou por último: trocar o texto perde o autor das antigas.
+TITULO_DESCRICAO_IMPLANTACAO = "Descrição da implantação atualizada"
+
+
+def autoria_descricao_implantacao(cliente_id):
+    """Quem mudou a descrição da implantação por último e em que dia
+    (AAAA-MM-DD, horário de Brasília). Vem do histórico do cliente; sem
+    registro, os dois voltam vazios. O histórico guarda o login: aqui vale o
+    nome do cadastro, quando há."""
+    with obter_sessao_leitura() as sessao:
+        h = (
+            sessao.query(HistoricoCliente)
+            .filter(HistoricoCliente.cliente_id == str(cliente_id),
+                    HistoricoCliente.titulo == TITULO_DESCRICAO_IMPLANTACAO)
+            .order_by(HistoricoCliente.criado_em.desc(), HistoricoCliente.id.desc())
+            .first()
+        )
+        if not h:
+            return {"descricao_implantacao_por": "", "descricao_implantacao_em": ""}
+        autor = sessao.get(Usuario, h.autor_id) if h.autor_id else None
+        em = h.criado_em if h.criado_em.tzinfo else h.criado_em.replace(tzinfo=timezone.utc)
+        return {
+            "descricao_implantacao_por": (autor.nome_responsavel if autor else "") or h.autor_nome or "",
+            "descricao_implantacao_em": em.astimezone(FUSO_BR).strftime("%Y-%m-%d"),
+        }
 
 
 def _fase_atual_chave(c):

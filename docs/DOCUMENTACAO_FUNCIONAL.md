@@ -1031,29 +1031,63 @@ concluída do checklist. "Primeiro vencimento" também não é mais campo
 nenhum — quando precisar, é sempre `data_entrada + 30 dias`, calculado na
 hora.
 
+### Descrição da implantação (2026-12-23)
+
+Card na aba Implantação da Ficha com o **resumo da reunião de kickoff**: quem
+é o cliente e o que ele quer alcançar. Texto livre, até 4000 caracteres, sem
+modelo nem campos separados.
+
+- **Leitura** (padrão quando há texto): "Atualizada por NOME em DD/MM/AAAA"
+  (dia em Brasília; sem registro no histórico, não aparece) e "Editar". Linha
+  em branco separa parágrafos, quebra simples é mantida e linhas seguidas
+  começando com "- " ou "• " viram lista. Acima de cerca de 10 linhas recolhe,
+  com "Ver tudo" / "Ver menos".
+- **Edição:** o campo cresce com o texto. "Alterações não salvas" só quando o
+  texto mudou; contador a partir de 3500 caracteres. "Cancelar" com alteração
+  pede confirmação. Erro ao salvar aparece no card, sem perder o texto.
+- **Vazio:** convite e botão "Escrever resumo".
+- **Perfil Visualização:** só leitura, sem botões.
+- **Sair da aba ou do cliente** com alteração na descrição, no diagnóstico ou
+  nos objetivos faz uma pergunta só; desistir de sair não perde nada. O Voltar
+  do navegador entre abas não pergunta, mas guarda os rascunhos, e a pergunta
+  vem ao sair do cliente.
+- **Salvar texto igual** não grava nem registra ação. Texto alterado guarda a
+  versão anterior na auditoria; no Histórico da Ficha não aparece o texto.
+
 ### Diagnóstico de prontidão
 
-Painel próprio na aba Implantação da Ficha (fora do card de qualquer
-objetivo, entre as informações gerais e os Objetivos): 6 perguntas sobre as
-condições iniciais do cliente
-(equipamentos, chips, operação definida, clientes próprios, equipe
-disponível pra treinamento, estrutura pra operar), cada uma Sim/Não/Não
-avaliado. Classificação calculada (nunca guardada): "Pronto para iniciar"
-(todas Sim), "Não preparado para iniciar" (todas Não), "Parcialmente
-preparado" (mistura) ou "Não avaliado" (nenhuma respondida ainda) — não
-avaliado não conta como negativo, é só falta de dado. **Nota de 0 a 10**
-(proporção de "Sim" entre as respondidas, campo não avaliado não entra na
-conta) — serve de apoio pro CS num eventual churn, mostrando com um número
-que as condições de entrada já eram frágeis. Campo de observações livre.
-Não é um checklist de tarefas (não tem data de conclusão por pergunta) — é
-uma fotografia das condições do cliente, atualizável a qualquer momento.
+Card "Diagnóstico de Implantação" na aba Implantação da Ficha, entre a
+descrição e os Objetivos (revisto em 2026-12-23): 6 perguntas sobre as
+condições iniciais do cliente (equipamentos, chips, operação definida,
+clientes para iniciar, equipe para treinar, estrutura para operar), cada uma
+Sim/Não/Não avaliado, mais observações livres. Não é um checklist de tarefas:
+é uma fotografia das condições do cliente, atualizável a qualquer momento.
 
-O botão do painel já mostra a nota e a classificação sem precisar abrir
-(carregadas assim que a ficha abre); o formulário fica fechado por padrão e
-recolhe de novo automaticamente depois de salvar. O card "IdCentral/Etapa/
-Implantado/Responsável" no topo da aba também mostra a nota+classificação
-num campo próprio ("Score de implantação"), no lugar de "Última ação"
-(removido desse card — continua disponível na timeline completa).
+- **Classificação** (calculada, nunca guardada): "Pronto para iniciar" (6
+  Sim), "Não preparado para iniciar" (6 Não), "Parcialmente preparado" (as 6
+  respondidas, com mistura), "Avaliação incompleta" (de 1 a 5 respostas, mesmo
+  que haja Não) ou "Não avaliado" (nenhuma). Falta de dado não conta como
+  negativo.
+- **Nota de 0 a 10** (proporção de "Sim"): só com as 6 respostas. Antes disso
+  aparece "X de 6 respondidas". Serve de apoio pro CS num eventual churn,
+  mostrando com um número que as condições de entrada já eram frágeis.
+- **Fechado** (padrão): nota, classificação e as 6 respostas com ícone e texto
+  curto, na ordem Não, Não avaliado, Sim; depois as observações e "Avaliado
+  por NOME em DD/MM/AAAA" (dia em Brasília).
+- **Edição:** uma linha por pergunta, com "X de 6 respondidas" atualizando na
+  hora. Salvar fecha. "Cancelar" com alteração pede confirmação; erro ao salvar
+  aparece no card, sem perder as respostas.
+- **Não avaliado:** convite e "Avaliar cliente"; observações salvas aparecem.
+- **Falha ao carregar:** mensagem e "Tentar de novo", sem permitir editar.
+- **Perfil Visualização:** só leitura.
+- **Sair da aba ou do cliente:** entra na mesma pergunta única da descrição e
+  dos objetivos (ver "Descrição da implantação").
+- **Histórico:** mostra só as respostas alteradas ("Chips: Não → Sim"). A
+  auditoria guarda também as observações, antes e depois. Salvar sem mudança
+  não grava, não registra e não troca o autor nem a data.
+
+O campo "Score de implantação" no topo da aba segue a mesma regra da nota e
+atualiza ao salvar.
 
 ### Impedimentos de objetivo
 

@@ -616,6 +616,7 @@ def obter_ficha_cliente(idcentral):
     if eventos_objetivos_removidos or eventos_marcos_removidos:
         cliente_eventos_sql.recalcular_ultima_acao(implantacao["id"])
     implantacao["objetivos_implantacao_detalhados"] = objetivos
+    implantacao.update(clientes_sql.autoria_descricao_implantacao(implantacao["id"]))
 
     # WhatsApp do CS e do Comercial: usa a FK quando resolvida (sem precisar
     # casar por nome); cai pro casamento por nome só quando não tem FK (CS

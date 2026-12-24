@@ -3,8 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dataLocalIso } from "../historicoDados";
 import { AbaImplantacao, type ClienteImplantacao, type PropsImplantacao } from "./AbaImplantacao";
 import {
-  aplicarIdsReais, estadoObjetivos, iniciarObjetivos, podeSairObjetivos, previsaoConclusao, resumoProgresso, zerarObjetivos, type Objetivo,
+  aplicarIdsReais, estadoObjetivos, iniciarObjetivos, previsaoConclusao, resumoProgresso, zerarObjetivos, type Objetivo,
 } from "./objetivos";
+import { iniciarDescricao, zerarDescricao } from "./descricao";
+import { zerarDiagnostico } from "./diagnostico";
 
 function resposta(corpo: unknown, status = 200) {
   return new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
@@ -31,7 +33,10 @@ const chamadas = (fim: string, metodo = "PUT") => vi.mocked(fetch).mock.calls
 const HOJE = dataLocalIso(Date.now());
 const ESPERA = { timeout: 3000 };
 
-const DIAGNOSTICO = { classificacao: "parcial", nota: 6.5, possui_equipamentos: true, possui_chips: false, observacoes: "ok" };
+const DIAGNOSTICO = {
+  classificacao: "parcial", nota: 6.7, observacoes: "ok", possui_equipamentos: true, possui_chips: false, possui_operacao_definida: true,
+  possui_clientes_proprios: false, equipe_disponivel_treinamento: true, estrutura_para_operar: true,
+};
 const ROTAS: Rotas = {
   "/api/clientes/7/diagnostico-prontidao": () => ({ ok: true, diagnostico: DIAGNOSTICO }),
 };
@@ -50,12 +55,15 @@ function props(extra: Partial<PropsImplantacao> = {}): PropsImplantacao {
   return {
     implantacao: cliente(),
     resumo: { status: { label: "Concluído", cor: "verde", desde: "05/12/2026" }, etapa: "Marco 3", linkOnboarding: true, implantador: "Rita" },
-    acoes: { irParaOnboarding: vi.fn(), descricaoSalva: vi.fn(), objetivosSalvos: vi.fn() },
+    acoes: { irParaOnboarding: vi.fn(), objetivosSalvos: vi.fn() },
     ...extra,
   };
 }
 function abrir(p = props()) {
-  if (p.implantacao) iniciarObjetivos(p.implantacao, p.acoes.objetivosSalvos);
+  if (p.implantacao) {
+    iniciarDescricao(p.implantacao);
+    iniciarObjetivos(p.implantacao, p.acoes.objetivosSalvos);
+  }
   return render(<AbaImplantacao {...p} />);
 }
 const cartao = (nome: string) => screen.getAllByText(nome)[0].closest(".ficha-objetivo") as HTMLElement;
@@ -63,6 +71,8 @@ const cartaoId = (id: number) => document.querySelector(`.ficha-objetivo[data-ob
 
 beforeEach(() => {
   zerarObjetivos();
+  zerarDescricao();
+  zerarDiagnostico();
   document.body.dataset.usuarioPerfil = "adm";
 });
 afterEach(() => {
@@ -109,38 +119,22 @@ describe("aba Implantação", () => {
     expect(screen.getByText("Rita")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Ver onboarding →" }));
     expect(p.acoes.irParaOnboarding).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getAllByText("Nota 6.5/10 — Parcialmente preparado")).toHaveLength(2));
+    expect(await screen.findByText("Nota 6,7/10 — Parcialmente preparado")).toBeTruthy();
   });
 
-  it("descrição salva pelo endpoint próprio e avisa o JS antigo", async () => {
-    servidor({ ...ROTAS, "/descricao-implantacao": (c) => ({ ok: true, descricao_implantacao: c.descricao_implantacao }) });
-    const p = props();
-    abrir(p);
-    fireEvent.change(screen.getByLabelText("Descrição da implantação"), { target: { value: "  Frota pesada  " } });
-    fireEvent.click(within(document.querySelector(".ficha-descricao-implantacao") as HTMLElement).getByRole("button", { name: "Salvar" }));
-    await waitFor(() => expect(p.acoes.descricaoSalva).toHaveBeenCalledWith("Frota pesada"));
-    expect(chamadas("/descricao-implantacao")).toEqual([{ descricao_implantacao: "Frota pesada" }]);
-  });
-
-  it("diagnóstico abre, salva as respostas e fecha de novo", async () => {
+  it("o score do topo acompanha o diagnóstico salvo", async () => {
     servidor({
       ...ROTAS,
-      "PUT /api/clientes/7/diagnostico-prontidao": () => ({ ok: true, diagnostico: { ...DIAGNOSTICO, classificacao: "pronto", nota: 9 } }),
+      "PUT /api/clientes/7/diagnostico-prontidao": (c) => ({ ok: true, diagnostico: { ...c, classificacao: "incompleto", nota: null } }),
     });
     abrir();
-    const botao = await screen.findByRole("button", { name: /Ver\/editar/ });
-    await waitFor(() => expect((botao as HTMLButtonElement).disabled).toBe(false));
-    fireEvent.click(botao);
-    expect(botao.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.change(screen.getByLabelText("Possui chips/SIM cards?"), { target: { value: "true" } });
-    fireEvent.change(screen.getByLabelText("Possui operação definida?"), { target: { value: "false" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar diagnóstico" }));
-    await waitFor(() => expect(botao.getAttribute("aria-expanded")).toBe("false"));
-    expect(screen.getAllByText("Nota 9.0/10 — Pronto para iniciar")).toHaveLength(2);
-    expect(chamadas("/diagnostico-prontidao")[0]).toEqual({
-      observacoes: "ok", possui_equipamentos: true, possui_chips: true, possui_operacao_definida: false,
-      possui_clientes_proprios: null, equipe_disponivel_treinamento: null, estrutura_para_operar: null,
-    });
+    const card = await screen.findByRole("region", { name: "Diagnóstico de Implantação" });
+    fireEvent.click(await within(card).findByRole("button", { name: "Editar" }));
+    const chips = screen.getByRole("group", { name: "Possui chips/SIM cards?" });
+    fireEvent.click(within(chips).getByRole("button", { name: "Não avaliado" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("5 de 6 respondidas — Avaliação incompleta")).toBeTruthy();
+    expect(screen.queryByText(/6,7\/10/)).toBeNull();
   });
 
   it("objetivos: progresso, prazo ajustado e Universal", () => {
@@ -333,20 +327,8 @@ describe("aba Implantação", () => {
     expect(screen.queryByRole("button", { name: /Editar objetivo/ })).toBeNull();
     expect(screen.queryByRole("button", { name: "Adicionar objetivo" })).toBeNull();
     expect(screen.queryByText("Tudo salvo")).toBeNull();
-    expect((screen.getByLabelText("Descrição da implantação") as HTMLTextAreaElement).disabled).toBe(true);
+    expect(screen.getByText("Frota leve")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Editar" })).toBeNull();
     expect((screen.getByLabelText('Marcar objetivo "Treinar equipe" como concluído') as HTMLInputElement).disabled).toBe(true);
-  });
-
-  it("sair com alteração pendente pergunta e descarta", () => {
-    servidor(ROTAS);
-    abrir();
-    expect(podeSairObjetivos()).toBe(true);
-    fireEvent.click(screen.getByLabelText('Marcar "Executar" como concluída'));
-    const confirmar = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-    expect(podeSairObjetivos()).toBe(false);
-    expect(podeSairObjetivos()).toBe(true);
-    expect(confirmar).toHaveBeenCalledWith("Há alterações nos objetivos de Implantação que ainda não foram salvas. Descartar?");
-    expect(estadoObjetivos().alterado).toBe(false);
-    expect(estadoObjetivos().rascunho[0].itens[1].feito).toBe(false);
   });
 });

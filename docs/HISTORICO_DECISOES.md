@@ -6,6 +6,47 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)
+
+Pedido de Duda: o card mostrava só nota e classificação; para saber o que
+faltava era preciso abrir o formulário.
+
+- **Nota só com as 6 respostas.** Antes a nota ignorava o que não foi
+  respondido e um "Sim" sozinho dava 10/10. Com as 6, a conta é a mesma.
+  Clientes com avaliação parcial deixam de exibir nota e passam a "Avaliação
+  incompleta"; nada muda no banco (nota e classificação são calculadas).
+- **"Incompleto" vale mesmo com "Não" entre as respostas:** falta de dado não é
+  julgamento do cliente.
+- **Ordem Não, Não avaliado, Sim:** o que falta vem primeiro.
+- **Respostas anteriores na auditoria**, sem tabela nova. O Histórico da Ficha
+  recebe só as perguntas alteradas; o texto das observações não vai para lá.
+- **Sem mudança, nada é gravado:** senão o "Avaliado por" trocava de nome sem
+  nova avaliação.
+- **Rascunho fora do componente** (`diagnostico.ts`), na conferência única de
+  saída (`saidaImplantacao.ts`).
+- **`Segmentado` ganhou `cor` opcional por opção** (só quando ativa, e sempre
+  com ícone). Quem não usa continua igual.
+
+## Descrição da implantação com leitura e edição (2026-12-23)
+
+Pedido de Duda: o campo é o resumo do kickoff e era um textarea sempre aberto.
+
+- **Texto livre, sem modelo nem campos separados:** muda de cliente para
+  cliente. A formatação (parágrafos e listas) é só na leitura; o banco guarda o
+  que foi digitado e as descrições antigas seguem valendo.
+- **Sem biblioteca de Markdown e sem HTML:** uma função pequena devolve blocos
+  e o React desenha. HTML digitado aparece como texto.
+- **Autor e data vêm do histórico do cliente**, pelo título "Descrição da
+  implantação atualizada", sem coluna nova. Por isso o título é uma constante
+  (`clientes_sql.TITULO_DESCRICAO_IMPLANTACAO`): mudá-lo perde o autor das
+  descrições já salvas. O nome é o do cadastro; o histórico guarda o login.
+- **Versão anterior só na auditoria.** O `registrar_acao` vai com
+  `descricao=""`; sem isso, o texto antigo e o novo iriam inteiros para o
+  Histórico.
+- **Conferir a saída separado de descartar** (`saidaImplantacao.ts`): com dois
+  rascunhos na mesma aba, descartar um e desistir no outro perdia o primeiro.
+  Substitui o `podeSairObjetivos`.
+
 ## Templates pessoais na aba Ações (2026-12-23)
 
 Pedido de Duda: cada pessoa cria os próprios templates de e-mail e WhatsApp.

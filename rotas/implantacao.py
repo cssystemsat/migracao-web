@@ -290,23 +290,32 @@ def salvar_marcos_cliente(cliente_id):
 
 @bp.route("/api/clientes/<int:cliente_id>/descricao-implantacao", methods=["PUT"])
 def salvar_descricao_implantacao_cliente(cliente_id):
-    """Texto livre da aba Implantação da Ficha — descreve o que está sendo
-    implantado para esse cliente. Separado do formulário geral (ver
-    editar_cliente) pra não ser sobrescrito por uma edição comum."""
+    """Texto livre da aba Implantação da Ficha — resumo do kickoff: quem é o
+    cliente e o que ele quer alcançar. Separado do formulário geral (ver
+    editar_cliente) pra não ser sobrescrito por uma edição comum. Texto igual
+    não grava nem registra ação."""
     data = request.get_json(force=True) or {}
     descricao = str(data.get("descricao_implantacao", "")).strip()[:4000]
     doc_atual_dict = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not doc_atual_dict:
         return jsonify(ok=False, error="Cliente não encontrado."), 404
-    clientes_sql.atualizar_cliente(cliente_id, {"descricao_implantacao": descricao})
-    registrar_acao(
-        acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
-        entidade_nome=doc_atual_dict.get("cliente", ""),
-        titulo="Descrição da implantação atualizada",
-        cliente_id=cliente_id, idcentral=doc_atual_dict.get("idcentral", ""),
-        cliente_nome=doc_atual_dict.get("cliente", ""),
-    )
-    return jsonify(ok=True, descricao_implantacao=descricao)
+    anterior = doc_atual_dict.get("descricao_implantacao") or ""
+    if descricao != anterior:
+        clientes_sql.atualizar_cliente(cliente_id, {"descricao_implantacao": descricao})
+        registrar_acao(
+            acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
+            entidade_nome=doc_atual_dict.get("cliente", ""),
+            # A versão anterior fica só na auditoria; descricao="" impede que o
+            # texto inteiro (antigo e novo) apareça no Histórico da Ficha.
+            mudancas=[{"campo": "descricao_implantacao", "rotulo": "Descrição da implantação",
+                       "valor_de": anterior, "valor_para": descricao}],
+            descricao="",
+            titulo=clientes_sql.TITULO_DESCRICAO_IMPLANTACAO,
+            cliente_id=cliente_id, idcentral=doc_atual_dict.get("idcentral", ""),
+            cliente_nome=doc_atual_dict.get("cliente", ""),
+        )
+    return jsonify(ok=True, descricao_implantacao=descricao,
+                   **clientes_sql.autoria_descricao_implantacao(cliente_id))
 
 
 @bp.route("/api/clientes/<int:cliente_id>/motivo-atraso", methods=["PUT"])
@@ -786,7 +795,8 @@ def api_diagnostico_prontidao(cliente_id):
     """Diagnóstico de prontidão (seção 7 do contexto de negócio) — avaliação
     das condições iniciais do cliente, pra antecipar problemas nos primeiros
     30 dias. Não é checklist de tarefas; cada campo é True/False/null (null
-    = não avaliado ainda, diferente de "não possui")."""
+    = não avaliado ainda, diferente de "não possui"). Salvar sem mudança não
+    grava nem registra ação."""
     cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
     if not cliente:
         return jsonify(ok=False, error="Cliente não encontrado."), 404
@@ -811,16 +821,22 @@ def api_diagnostico_prontidao(cliente_id):
         dados["observacoes"] = observacoes
     usuario_nome = session.get("app_usuario_responsavel") or session.get("app_usuario_nome", "")
     try:
-        diagnostico = diagnostico_sql.salvar(cliente_id, dados, usuario_nome=usuario_nome)
+        diagnostico, mudancas = diagnostico_sql.salvar(cliente_id, dados, usuario_nome=usuario_nome)
     except diagnostico_sql.RegistroNaoEncontradoError:
         return jsonify(ok=False, error="Cliente não encontrado."), 404
-    registrar_acao(
-        acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
-        entidade_nome=cliente.get("cliente", ""),
-        titulo="Diagnóstico de Implantação atualizado",
-        cliente_id=cliente_id, idcentral=cliente.get("idcentral", ""),
-        cliente_nome=cliente.get("cliente", ""),
-    )
+    if mudancas:
+        registrar_acao(
+            acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
+            entidade_nome=cliente.get("cliente", ""),
+            mudancas=mudancas,
+            # Histórico da Ficha: só as respostas; o texto das observações fica
+            # na auditoria.
+            descricao="; ".join(f"{m['rotulo']}: {m['valor_de']} → {m['valor_para']}"
+                                for m in mudancas if m["campo"] != "observacoes"),
+            titulo="Diagnóstico de Implantação atualizado",
+            cliente_id=cliente_id, idcentral=cliente.get("idcentral", ""),
+            cliente_nome=cliente.get("cliente", ""),
+        )
     return jsonify(ok=True, diagnostico=diagnostico)
 
 

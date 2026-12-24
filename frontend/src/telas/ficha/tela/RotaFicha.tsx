@@ -31,7 +31,7 @@ export function RotaFicha() {
   // Só ao trocar de cliente ou sair da Ficha; entre abas quem confere é o clique.
   const bloqueio = useBlocker(({ currentLocation, nextLocation }) =>
     rotaFichaDaUrl(currentLocation.pathname)?.idcentral !== rotaFichaDaUrl(nextLocation.pathname)?.idcentral
-    && !podeSair());
+    && !podeSair({ doCliente: true }));
   useEffect(() => {
     if (bloqueio.state === "blocked") bloqueio.reset();
   }, [bloqueio]);

@@ -6,10 +6,11 @@ import { useRef, type KeyboardEvent } from "react";
 //   cada aba a ele por aria-controls).
 // - alternância: botões com aria-pressed, Tab normal.
 // Opção com `icone` (Material Symbols) e/ou `contador` (pílula); `pequeno` =
-// 28px, para cabeçalho de card. Tela nenhuma monta o seu à mão.
+// 28px, para cabeçalho de card; `cor` pinta a opção quando ativa (sempre com
+// ícone: a cor não pode ser a única pista). Tela nenhuma monta o seu à mão.
 
 type Valor = string | number;
-export type OpcaoSegmentado<T extends Valor> = { valor: T; rotulo: string; icone?: string; contador?: number | string };
+export type OpcaoSegmentado<T extends Valor> = { valor: T; rotulo: string; icone?: string; contador?: number | string; cor?: "sucesso" | "perigo" };
 
 export function Segmentado<T extends Valor>({ opcoes, valor, aoMudar, rotulo, comoAbas = false, idPainel, pequeno = false }: {
   opcoes: OpcaoSegmentado<T>[]; valor: T; aoMudar: (v: T) => void; rotulo: string; comoAbas?: boolean; idPainel?: string; pequeno?: boolean;
@@ -34,7 +35,7 @@ export function Segmentado<T extends Valor>({ opcoes, valor, aoMudar, rotulo, co
           <button
             key={o.valor}
             type="button"
-            className={ativo ? "ativo" : undefined}
+            className={ativo ? (o.cor ? `ativo segmentado-${o.cor}` : "ativo") : undefined}
             onClick={() => aoMudar(o.valor)}
             onKeyDown={(e) => aoTeclar(e, i)}
             {...(comoAbas

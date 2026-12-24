@@ -237,24 +237,6 @@
 }
 .ficha-impedimento-form input[type="text"] { flex: 1 1 180px; }
 
-.ficha-diagnostico-corpo { margin-top: 8px; }
-.ficha-diagnostico-form { display: flex; flex-direction: column; gap: 8px; }
-.ficha-diagnostico-classificacao { display: inline-block; align-self: flex-start; margin-left: 8px; padding: 3px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; background: var(--cinza-100); color: var(--cinza-700); }
-.ficha-diagnostico-campo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.82rem; color: var(--cinza-700); }
-.ficha-diagnostico-campo-largo { flex-direction: column; align-items: stretch; }
-.ficha-diagnostico-campo select,
-.ficha-diagnostico-campo textarea {
-  box-sizing: border-box;
-  padding: 4px 8px;
-  border: 1px solid var(--cinza-300);
-  border-radius: 6px;
-  background: var(--painel);
-  color: var(--cinza-900);
-  font: inherit;
-  font-size: 12px;
-}
-.ficha-diagnostico-campo select { min-width: 140px; }
-
 .ficha-objetivo-acoes-edicao { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 0 10px; padding-top: 10px; border-top: 1px solid var(--cinza-200); }
 .ficha-objetivo-acoes-edicao button { width: auto; margin: 0; }
 .ficha-objetivo-acoes-edicao .ficha-objetivo-excluir { border: 1px solid var(--crm-perigo-border); background: var(--painel); color: var(--crm-perigo-text); font-weight: 600; }
@@ -304,23 +286,43 @@
 .objetivo-adicionar-template-topo strong { color: var(--cinza-900); font-size: 13px; font-weight: 600; }
 .objetivo-adicionar-template-prazo { flex: 0 0 auto; padding: 2px 7px; border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 11px; }
 .objetivo-adicionar-template-resumo { color: var(--cinza-500); font-size: 12px; }
-.ficha-descricao-implantacao-textarea {
-  width: 100%;
-  resize: vertical;
-  font: inherit;
-  padding: 8px 10px;
-  border: 1px solid var(--cinza-200);
-  border-radius: var(--radius);
-  margin-bottom: 8px;
-  box-sizing: border-box;
-}
-.ficha-descricao-implantacao-salvar {
-  display: block;
-  width: auto;
-  margin: 0 0 0 auto;
-  padding: 4px 10px;
-  font-size: 0.78rem;
-}
+
+/* Descrição e Diagnóstico da aba Implantação: .cartao com leitura, edição e
+   vazio (.ficha-resumo-* é comum aos dois). Margem igual à do .ficha-painel. */
+.ficha-resumo { margin-bottom: var(--esp-5); }
+.ficha-resumo-editando { border-color: var(--crm-marca-solid); box-shadow: 0 0 0 3px color-mix(in srgb, var(--crm-marca-solid) 10%, transparent); }
+.ficha-descricao-texto { max-width: 75ch; font-size: 15px; line-height: 1.65; color: var(--cinza-900); overflow-wrap: anywhere; }
+.ficha-descricao-texto > * { margin: 0; }
+.ficha-descricao-texto > * + * { margin-top: var(--esp-3); }
+.ficha-descricao-texto p { white-space: pre-wrap; }
+.ficha-descricao-texto ul { padding-left: var(--esp-5); list-style: disc; }
+.ficha-descricao-recolhida { overflow: hidden; -webkit-mask-image: linear-gradient(#000 75%, transparent); mask-image: linear-gradient(#000 75%, transparent); }
+.ficha-descricao-alternar { margin-top: var(--esp-2); }
+.ficha-resumo-campo { display: block; width: 100%; box-sizing: border-box; resize: none; font-size: 15px; line-height: 1.65; }
+.ficha-resumo-campo:focus { outline: none; border-color: var(--crm-marca-solid); box-shadow: 0 0 0 2px var(--brand-ring); }
+.ficha-resumo-erro { margin: var(--esp-2) 0 0; font-size: 13px; color: var(--crm-perigo-text); overflow-wrap: anywhere; }
+.ficha-resumo-rodape { display: flex; flex-wrap: wrap; align-items: center; gap: var(--esp-2) var(--esp-4); margin-top: var(--esp-3); font-size: 12px; color: var(--cinza-500); }
+.ficha-resumo-botoes { display: flex; flex-wrap: wrap; gap: var(--esp-2); margin-left: auto; }
+
+.ficha-diagnostico-nota { font-size: 15px; font-weight: 600; color: var(--cinza-900); font-variant-numeric: tabular-nums; }
+.ficha-resumo .selo { white-space: normal; }
+/* Colunas pela largura do card, não da janela (o menu lateral aberto estreita). */
+.ficha-diagnostico-corpo { container-type: inline-size; }
+.ficha-diagnostico-respostas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); margin: 0; padding: 0; list-style: none; }
+@container (max-width: 640px) { .ficha-diagnostico-respostas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 400px) { .ficha-diagnostico-respostas { grid-template-columns: minmax(0, 1fr); } }
+.ficha-diagnostico-resposta { display: flex; align-items: center; gap: var(--esp-2); min-width: 0; padding: var(--esp-2) var(--esp-3); border: 1px solid var(--cinza-200); border-radius: var(--radius); background: var(--cinza-100); color: var(--cinza-700); font-size: 13px; line-height: 18px; overflow-wrap: anywhere; }
+.ficha-diagnostico-resposta .material-symbols-outlined { flex: none; font-size: 18px; }
+.ficha-diagnostico-resposta-sim { border-color: var(--crm-sucesso-border); background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); }
+.ficha-diagnostico-resposta-nao { border-color: var(--crm-perigo-border); background: var(--crm-perigo-bg); color: var(--crm-perigo-text); }
+.ficha-diagnostico-resposta small { font-size: 12px; }
+.ficha-diagnostico-observacoes { max-width: 75ch; margin: var(--esp-3) 0 0; font-size: 14px; line-height: 1.6; color: var(--cinza-900); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ficha-diagnostico-autor { margin: var(--esp-3) 0 0; font-size: 12px; color: var(--cinza-500); }
+.ficha-diagnostico-form { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ficha-diagnostico-linha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) var(--esp-4); padding: var(--esp-2) 0; border-bottom: 1px solid var(--cinza-200); font-size: 14px; color: var(--cinza-900); }
+.ficha-diagnostico-linha .segmentado { flex-wrap: wrap; max-width: 100%; }
+.ficha-diagnostico-form > label { display: block; margin: var(--esp-3) 0 var(--esp-1); font-size: 13px; font-weight: 600; color: var(--cinza-700); }
+.ficha-diagnostico-form .ficha-resumo-campo { resize: vertical; font-size: 14px; }
 
 /* Aba Migração da Ficha: Ativa | Histórico (2026-11-26). */
 .ficha-migracao-vazia { text-align: center; padding: 32px 20px; }

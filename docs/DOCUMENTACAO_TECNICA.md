@@ -155,12 +155,11 @@
 - **Diagnóstico de prontidão** (`diagnostico_sql.py`, tabela
   `cliente_diagnostico_prontidao`, migração `3c1f3fccee31`): 1:1 com
   `Cliente`, campos booleanos nullable (`None` = não avaliado, diferente de
-  `False`). Classificação (`pronto`/`parcial`/`nao_preparado`/
-  `nao_avaliado`) calculada em `diagnostico_sql._classificar`, nunca
-  persistida. Rota única `GET/PUT /api/clientes/<id>/diagnostico-prontidao`.
-  Renderizado dentro do card do objetivo universal
-  (`construirSecaoDiagnosticoProntidao`), mesmo padrão lazy-load do painel
-  de impedimentos.
+  `False`). Classificação (`pronto`/`parcial`/`nao_preparado`/`incompleto`/
+  `nao_avaliado`) e nota (só com as 6 respostas) calculadas em `diagnostico_sql._classificar`, nunca
+  persistidas. Rota única `GET/PUT /api/clientes/<id>/diagnostico-prontidao`;
+  `salvar` devolve também as mudanças para a auditoria e não grava se nada
+  mudou. Na Ficha: `DiagnosticoImplantacao.tsx` + `diagnostico.ts`.
 
 - **Churn do cliente** (`cliente_churn`, migração `f1c7d3a9e204`): 1:1 com
   `clientes` (`ON DELETE CASCADE`); sem linha = cliente ativo. Guarda só o
@@ -879,7 +878,7 @@ aplicação.
     aberto, cache por IdCentral, aba, abas do cliente, cargas em segundo
     plano de chamados/Wootric/URs/Health, visão da aba Projetos, sub-aba da
     Migração) com `carregarFicha`, `irParaAba`, `podeSair` (rascunhos de
-    objetivos, marcos, cadastro e churn) e as ações que mexem na Ficha toda.
+    descrição, objetivos, marcos, cadastro e churn) e as ações que mexem na Ficha toda.
     `TelaFicha.tsx` desenha cabeçalho, barra de abas (`BarraAbasFicha.tsx`,
     com o "Mais ▾" medido por ResizeObserver) e a aba aberta, montando os
     props com `dadosFicha.ts`. `ModalListaFlags.tsx` substituiu o overlay
@@ -1090,7 +1089,7 @@ para todos.
   React, setas/Home/End trocam de aba (pulando a desabilitada) e só a ativa
   entra no Tab.
 - **Alternador (segmentado):** sempre `<Segmentado>`
-  (`frontend/src/componentes/Segmentado.tsx`), com `icone`, `contador` e
+  (`frontend/src/componentes/Segmentado.tsx`), com `icone`, `contador`, `cor` e
   `pequeno` opcionais. Histórico, Projetos, Anotações, NPS, App
   Personalizado e Visão geral tinham o seu à mão até 2026-12-23.
 - O `Segmentado comoAbas` fica para alternâncias pequenas dentro de um
@@ -1884,10 +1883,16 @@ de variável (hover, selos).
   `mostrarFichaAba`). Props de `propsImplantacaoReact(implantacao)` no
   `ficha.js`: o resumo já calculado (status pelo `statusImplantacaoCard`,
   etapa, atalho para o Onboarding, implantador) e as ações que atualizam o
-  objeto da Ficha depois de salvar (`descricaoSalva`, `objetivosSalvos`).
-  - `AbaImplantacao.tsx`: resumo com o score, descrição (PUT
-    `.../descricao-implantacao`) e o Diagnóstico de prontidão (um GET só
-    alimenta o score e o formulário).
+  objeto da Ficha depois de salvar (`objetivosSalvos`).
+  - `AbaImplantacao.tsx`: resumo do topo e a ordem dos cards.
+  - `DiagnosticoImplantacao.tsx` (2026-12-23): card do diagnóstico.
+    `diagnostico.ts` guarda o salvo e o rascunho; um GET só, ao abrir a aba,
+    alimenta o card e o score do topo.
+  - `DescricaoImplantacao.tsx` (2026-12-23): card da descrição.
+    `descricao.ts` guarda a versão salva e o rascunho (PUT
+    `.../descricao-implantacao`); `textoDescricao.ts` interpreta parágrafos e
+    listas; `saidaImplantacao.ts` confere os rascunhos da descrição, do
+    diagnóstico e dos objetivos antes de sair (`podeSair` do `estadoFicha.ts`).
   - `PainelObjetivos.tsx`: objetivos, sub-atividades, modo de edição e
     impedimentos por objetivo. `ModalAdicionarObjetivo.tsx`: templates ou
     do zero.
