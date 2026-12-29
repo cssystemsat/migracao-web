@@ -58,7 +58,7 @@ describe("DashboardImplantacao", () => {
     expect(screen.getByText("12")).toBeTruthy();
     expect(screen.getByText("60%")).toBeTruthy(); // 6 de 10 objetivos
     expect(screen.getByText("2 de 5")).toBeTruthy();
-    expect(screen.getByText("2 (1 ativo)")).toBeTruthy();
+    expect(screen.getByTitle("Ver impedimentos de responsabilidade Cliente").textContent).toBe("Cliente21 ativo");
   });
 
   it("trocar o período busca de novo com as datas", async () => {
@@ -79,7 +79,7 @@ describe("DashboardImplantacao", () => {
     const ficha = vi.fn();
     vi.mocked(irParaFicha).mockImplementation(ficha as never);
     render(<DashboardImplantacao />);
-    fireEvent.click(await screen.findByRole("button", { name: "Ver clientes com o objetivo Telemetria" }));
+    fireEvent.click(await screen.findByTitle("Ver clientes com o objetivo Telemetria"));
     const dialogo = await screen.findByRole("dialog", { name: 'Clientes com o objetivo "Telemetria"' });
     expect(await within(dialogo).findByText("Atrasado")).toBeTruthy();
     fireEvent.click(within(dialogo).getByText("Acme"));
@@ -89,7 +89,7 @@ describe("DashboardImplantacao", () => {
 
   it("impedimentos por responsabilidade abrem a lista filtrada", async () => {
     render(<DashboardImplantacao />);
-    fireEvent.click(await screen.findByRole("button", { name: "Ver impedimentos de responsabilidade Cliente" }));
+    fireEvent.click(await screen.findByTitle("Ver impedimentos de responsabilidade Cliente"));
     await screen.findByText("Nenhum impedimento encontrado.");
     expect(urls).toContain("/api/dashboard-implantacao/impedimentos?responsabilidade=cliente");
   });
@@ -111,8 +111,8 @@ describe("DashboardOnboarding", () => {
     await screen.findByText("Problema técnico: 1");
     expect(screen.getByText("Nenhum cliente parado no onboarding no momento.")).toBeTruthy();
     expect(screen.queryByText("Ongoing direto")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Abrir Acme" }));
+    fireEvent.click(screen.getByTitle("Abrir Acme"));
     expect(ficha).toHaveBeenCalledWith("10");
-    expect(screen.getByText("1 (100.0%)")).toBeTruthy(); // funil: 1 no Marco 1
+    expect(screen.getByText("1 (100,0%)")).toBeTruthy(); // funil: 1 no Marco 1
   });
 });

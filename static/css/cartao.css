@@ -22,6 +22,7 @@
   margin: 0; margin-right: auto;
   font-size: 15px; line-height: 20px; font-weight: 600; color: var(--cinza-900);
 }
+.cartao-sub { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--cinza-500); }
 .cartao-contador {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 20px; height: 20px; padding: 0 var(--esp-1);

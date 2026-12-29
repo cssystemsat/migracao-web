@@ -131,7 +131,7 @@ export const ROTAS: RouteObject[] = [{
     ...tela("/implantacao/dashboard", "dashboard-implantacao",
       <Painel id="tela-dashboard-implantacao" raiz="dashboard-implantacao-raiz"><DashboardImplantacao /></Painel>),
     ...tela("/onboarding/dashboard", "dashboard-onboarding",
-      <Painel id="tela-dashboard-onboarding" raiz="dashboard-onboarding-raiz" classeRaiz="dashboard-insights"><DashboardOnboarding /></Painel>),
+      <Painel id="tela-dashboard-onboarding" raiz="dashboard-onboarding-raiz"><DashboardOnboarding /></Painel>),
     // "/onboarding": a antiga lista "Clientes em Onboarding" saiu; cai no Controle de Marcos.
     ...tela(["/implantacao", "/onboarding"], "implantacao",
       <Painel id="tela-implantacao" classe="saida-panel" raiz="controle-marcos-raiz" classeRaiz="saida-corpo"><ControleMarcos /></Painel>),

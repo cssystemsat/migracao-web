@@ -11,9 +11,11 @@ import type { CSSProperties, ReactNode } from "react";
 export type VarianteCard = "padrao" | "alerta";
 
 export function Card({
-  titulo, contador, direita, acoes, rodape, variante = "padrao", className, rotulo, children,
+  titulo, sub, contador, direita, acoes, rodape, variante = "padrao", className, rotulo, children,
 }: {
   titulo?: ReactNode;
+  // Linha de apoio embaixo do título (ex.: o que o gráfico conta).
+  sub?: ReactNode;
   contador?: number | null;
   direita?: ReactNode;
   acoes?: ReactNode;
@@ -38,6 +40,7 @@ export function Card({
           ) : null}
           {direita != null ? <div className="cartao-direita">{direita}</div> : null}
           {acoes != null ? <div className="cartao-acoes">{acoes}</div> : null}
+          {sub != null ? <p className="cartao-sub">{sub}</p> : null}
         </header>
       ) : null}
       {children != null ? <div className="cartao-corpo">{children}</div> : null}

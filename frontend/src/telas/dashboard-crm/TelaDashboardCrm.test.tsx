@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const valorDoTile = (rotulo: string) => screen.getByText(rotulo).parentElement!.querySelector(".stat-tile-valor")!;
+const valorDoTile = (rotulo: string) => screen.getByText(rotulo).parentElement!.querySelector(".dash-indicador-valor")!;
 
 async function abrir() {
   const r = render(<TelaDashboardCrm />);
@@ -35,12 +35,10 @@ describe("TelaDashboardCrm", () => {
   it("renderiza tiles, fases e o aviso de sem CS", async () => {
     await abrir();
     expect(valorDoTile("Clientes ativos").textContent).toBe("20");
-    const moeda = valorDoTile("Valor total em contrato") as HTMLElement;
-    expect(moeda.className).toContain("stat-tile-valor-moeda");
-    expect(moeda.title).toBe(moeda.textContent);
+    expect(valorDoTile("Valor total em contrato").textContent).toMatch(/R\$\s*2\.000,00/);
     expect(valorDoTile("Ticket médio").textContent).toMatch(/R\$\s*100,00/);
     expect(screen.getByText("Valor em contrato ÷ clientes ativos")).toBeInTheDocument();
-    expect(screen.getByText("15,0% da carteira")).toBeInTheDocument();
+    expect(screen.getByText("3 (15,0%)")).toBeInTheDocument();
     expect(screen.getByText("6 clientes sem CS definido.")).toBeInTheDocument();
     expect(screen.queryByText(/sem comercial definido/)).toBeNull();
     expect(screen.queryByText("Sem CS definido")).toBeNull();

@@ -1759,17 +1759,21 @@ de variável (hover, selos).
   `.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
   `BarrasVerticais`, `LinhaMensal`; uma série por gráfico, sem eixo duplo,
   cores e textos por variável CSS, então o tema escuro funciona sozinho).
-  `Painel.tsx` (do Dashboard CRM, para os dashboards): `StatTile`
-  (`.stat-tile`, `moeda` usa `.stat-tile-valor-moeda` com `--chars` e
-  `title`), `BarraDistribuicao` (`.status-bar`/`.status-legenda`, antes o
-  `construirBarraDistribuicao` do `dashboard.js`), `RankingSimples`,
-  `FaixaFases`, `BarrasRanking`, `LegendaFases` e `AvisoPainel` (classes
-  `.painel-*` no `dashboard.css`; a cor vem de `--fase-cor`, definida por
-  classe `.fase-<chave>` no CSS do assunto, ex.: `crm.css`). O mapa fica
+  `Painel.tsx`: `BarraDistribuicao` (partes de um total, `.status-*`),
+  `BarrasRanking` (comparar itens), `LegendaFases` e `AvisoPainel` (`.painel-*`
+  no `dashboard.css`; a cor vem de `--fase-cor`, definida por classe
+  `.fase-<chave>` no CSS do assunto, ex.: `crm.css`) e `StatTile`
+  (`.stat-tile`), que é só dos Conversores e do Validador. O mapa fica
   cinza por `filter` no `<img>` do `br.svg` (sem cópia do SVG).
   `/api/dashboard-crm` ganhou `por_csm_fase` = `{nome: {implantacao,
   onboarding, ongoing}}`, com o nome do responsável exibido (implantador em
   implantação, como `responsavelExibido`); as chaves antigas não mudaram.
+- **Padrão dos dashboards das áreas (`src/componentes/Dashboard.tsx`,
+  2026-12-28):** `PaginaDashboard` > `GradeIndicadores` com `Indicador` >
+  `GradePaineis` com `Card` (`sub` = linha embaixo do título). Dentro do
+  `Card`: `Metricas`, `TabelaPainel`, `BarraDistribuicao` ou `BarrasRanking`.
+  CSS `.dash-*` no `dashboard.css`. Dashboard novo de área usa só essas peças;
+  as `.kpi-*` são do Dashboard inicial e do Modo TV.
 - **Card padrão (`src/componentes/Card.tsx`, 2026-12-09):** `Card`
   (`section.cartao`: `.cartao-topo` com título + `.cartao-contador`,
   `.cartao-direita`, `.cartao-acoes`; `.cartao-corpo`; `footer.cartao-rodape`;

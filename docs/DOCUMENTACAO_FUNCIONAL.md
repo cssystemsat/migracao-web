@@ -319,11 +319,19 @@ os outros. Só lê o que já existe — nada novo é gravado.
 - **Modo noturno** (botão ao lado do Modo TV e na barra do Modo TV): alterna
   o tema claro/escuro do app inteiro, o mesmo da barra do topo.
 
+## Padrão dos dashboards das áreas
+
+Desde 2026-12-28, Implantação, Onboarding, Ongoing, Migração e CRM seguem a
+mesma ordem: indicadores no topo (rótulo, número e uma linha de apoio), depois
+painéis com números secundários, tabelas e gráficos. Indicador clicável abre a
+lista; linha de tabela de clientes abre a Ficha. O Dashboard inicial (TV) tem
+visual próprio e fica fora do padrão.
+
 ## Dashboard de Ongoing (`/ongoing/dashboard`)
 
 Desde 2026-12-23, três indicadores com as mesmas contas do Dashboard inicial, só
-com clientes ativos em Ongoing (cache de 5 min). Visual minimalista: bloco cinza
-com rótulo, número e uma linha de apoio. Só o Health tem gráfico (evolução de 90
+com clientes ativos em Ongoing (cache de 5 min). Visual no padrão dos dashboards
+das áreas. Só o Health tem gráfico (evolução de 90
 dias com a meta tracejada), dentro do próprio card:
 
 - **Cobertura de base total:** % dos clientes ativos em Ongoing (de todos os

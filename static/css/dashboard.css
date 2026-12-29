@@ -1,20 +1,6 @@
-/* dashboard.css — Dashboard inicial e Dashboard de Implantação (static/js/dashboard.js).
+/* dashboard.css — Dashboard inicial (.kpi-*, Modo TV) e o padrão dos dashboards das áreas (.dash-*, .painel-*, .status-*).
    Saiu do antigo static/style.css (docs/MAPA_FASE1.md); a ordem das
    regras dentro do arquivo é a do original. */
-/* KPI principal (ex.: TTFV) — mesma tile, só com mais peso visual: borda
-   esquerda mais grossa e um fundo levemente tingido pela --tile-accent. */
-.stat-tile-destaque { border-left-width: 6px; background: color-mix(in srgb, var(--tile-accent, var(--crm-info-solid)) 6%, var(--painel)); }
-.stat-tile-destaque .stat-tile-valor { font-size: 2.8rem; }
-
-.dashboard-secao { margin-bottom: 19px; }
-.dashboard-secao h3 {
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--cinza-700);
-  margin: 0 0 8px;
-}
-
 .status-bar {
   display: flex;
   width: 100%;
@@ -32,8 +18,8 @@
 
 .status-legenda {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 6px var(--esp-5);
   margin-top: 11px;
 }
 .status-legenda-item {
@@ -43,6 +29,12 @@
   font-size: 0.85rem;
   color: var(--cinza-700);
 }
+button.status-legenda-item {
+  width: 100%; margin: 0; padding: var(--esp-1) var(--esp-2); border-radius: 6px; background: none;
+  font: inherit; font-size: 0.85rem; text-align: left;
+}
+button.status-legenda-item:hover { background: var(--cinza-100); }
+button.status-legenda-item:focus-visible { outline: 2px solid var(--brand-ring); }
 .status-legenda-dot {
   width: 8px;
   height: 8px;
@@ -51,104 +43,10 @@
 }
 .status-legenda-valor { margin-left: auto; font-weight: 600; color: var(--cinza-900); }
 
-/* Cards de insight do novo Dashboard (atrasados, funil de marcos, flags,
-   veículos por status) — mesma "receita" visual do card de decisor da Ficha
-   (.ficha-card-decisor), só generalizada pra qualquer conteúdo. */
-.dashboard-insights { display: grid; gap: 13px; margin-bottom: 19px; }
-.insight-card {
-  background: var(--painel);
-  border: 1px solid var(--cinza-200);
-  border-radius: var(--radius);
-  padding: 13px 14px;
-}
-.insight-card h3 {
-  font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--cinza-700);
-  margin: 0 0 10px;
-}
-.stat-tile-valor-alerta { color: var(--crm-perigo-text); }
-
-/* Dashboard de Implantação (sub-tela do grupo Implantação) — resumo dos
-   Objetivos de Implantação (ver objetivos_sql.estatisticas_dashboard_implantacao)
-   e ranking dos objetivos mais usados entre os clientes. */
-.di-objetivos-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
-.di-objetivos-resumo-item { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 8px; background: var(--cinza-100); }
-.di-objetivos-resumo-label { font-size: 0.75rem; color: var(--cinza-500); }
-.di-objetivos-resumo-valor { font-size: 1.4rem; font-weight: 700; color: var(--cinza-900); }
-.di-ranking-titulo { margin: 16px 0 8px; padding-top: 12px; border-top: 1px solid var(--cinza-200); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--cinza-500); font-weight: 600; }
-.di-ranking-titulo:first-of-type { margin-top: 0; padding-top: 0; border-top: none; }
-.di-ranking { display: flex; flex-direction: column; gap: 6px; }
-
-.di-ranking-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 10px; border: 1px solid var(--cinza-200); border-radius: 10px; background: var(--painel); transition: border-color 0.15s ease, background 0.15s ease; }
-.di-ranking-linha:hover { border-color: var(--cinza-300); background: var(--cinza-100); }
-.di-ranking-linha-clicavel { cursor: pointer; }
-.di-ranking-linha-simples { grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) auto; }
-.di-objetivo-universal { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed var(--cinza-200); }
-
-.di-ranking-posicao { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--cinza-100); color: var(--cinza-700); font-size: 0.72rem; font-weight: 700; }
-.di-ranking-linha:nth-child(1) .di-ranking-posicao { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); }
-.di-ranking-linha:nth-child(2) .di-ranking-posicao { background: var(--crm-info-bg); color: var(--cinza-700); }
-.di-ranking-linha:nth-child(3) .di-ranking-posicao { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); }
-
-.di-ranking-corpo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.di-ranking-nome { font-size: 0.86rem; font-weight: 600; color: var(--cinza-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.di-ranking-barra { height: 6px; border-radius: 999px; background: var(--cinza-200); overflow: hidden; }
-.di-ranking-barra-fill { display: block; height: 100%; border-radius: 999px; background: var(--crm-info-solid); transition: width 0.3s ease; }
-.di-ranking-barra-fill.completa { background: var(--crm-sucesso-solid); }
-.di-ranking-barra-fill.tempo { background: var(--crm-atencao-solid); }
-.di-ranking-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.75rem; color: var(--cinza-500); }
-.di-ranking-chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; }
-.di-ranking-chip.atraso { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); box-shadow: inset 0 0 0 1px var(--crm-perigo-border); }
-
-.di-ranking-valor-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
-.di-ranking-valor { font-size: 1rem; font-weight: 700; color: var(--cinza-900); white-space: nowrap; line-height: 1.1; }
-.di-ranking-valor-sub { font-size: 0.72rem; color: var(--cinza-500); white-space: nowrap; }
-
-.di-ranking-vazio { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border: 1px dashed var(--cinza-300); border-radius: 10px; color: var(--cinza-500); font-size: 0.85rem; background: var(--superficie); }
-.di-ranking-vazio .material-symbols-outlined { font-size: 20px; color: var(--cinza-500); flex-shrink: 0; }
-:root[data-theme="dark"] .di-ranking-titulo { border-color: var(--cinza-200); }
-
-.stat-tile-sub { font-size: 0.72rem; color: var(--cinza-500); min-height: 1em; }
-
-/* Seletor de período do Dashboard de Implantação. */
-
-.lista-atrasados { display: flex; flex-direction: column; gap: 5px; }
-.lista-atrasados-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  background: var(--cinza-100);
-}
-.lista-atrasados-item:hover { background: var(--cinza-200); }
-.lista-atrasados-nome { font-weight: 600; }
-.lista-atrasados-etapa { font-size: 0.78rem; font-weight: 400; color: var(--cinza-500); margin-left: 6px; }
-.lista-atrasados-dias { font-size: 0.8rem; font-weight: 700; color: var(--crm-perigo-text); white-space: nowrap; }
-.lista-atrasados-mais { font-size: 0.8rem; color: var(--cinza-500); margin-top: 6px; }
-
 .modal-implantados { max-width: 608px; }
 .modal-implantados.modal-kpi-lista { max-width: min(1100px, 94vw); }
 .tabela-implantados-linha { cursor: pointer; }
 
-.lista-atrasados-motivo { font-size: 0.74rem; font-weight: 500; color: var(--crm-info-text); margin-left: 6px; }
-.lista-atrasados-motivo.sem-motivo { color: var(--cinza-500); font-style: italic; }
-.lista-parados-dias { color: var(--crm-atencao-text); }
-.motivos-resumo { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
-.motivos-resumo-chip { font-size: 0.74rem; font-weight: 600; padding: 2px 6px; border-radius: 999px; background: var(--crm-info-bg); color: var(--crm-info-text); }
-.motivos-resumo-chip.sem-motivo { background: var(--cinza-100); color: var(--cinza-700); }
-
-.tempo-marcos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
-.tempo-marcos-bloco { border: 1px solid var(--cinza-200); border-radius: var(--radius); padding: 8px 10px; }
-.tempo-marcos-bloco.destaque { border-color: var(--crm-marca-solid); background: color-mix(in srgb, var(--crm-marca-solid) 5%, transparent); }
-.tempo-marcos-rotulo { font-size: 0.74rem; color: var(--cinza-500); }
-.tempo-marcos-valor { font-size: 1.15rem; font-weight: 700; color: var(--crm-info-text); margin: 2px 0; }
-.tempo-marcos-detalhe { font-size: 0.7rem; color: var(--cinza-500); }
-.tempo-marcos-aviso { margin: 8px 0 0; font-size: 0.8rem; }
 .ficha-chat-lista > .placeholder, .ficha-chat-lista > .ficha-historico-vazio { margin: auto; }
 
 .ficha-historico-vazio { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; padding: 38px 16px; color: var(--cinza-500); background: var(--superficie); border: 1px dashed var(--cinza-300); border-radius: calc(var(--radius) + 2px); }
@@ -161,37 +59,11 @@
    no crm.css). */
 .stat-tile-sub { font-size: 0.75rem; color: var(--cinza-500); margin-top: var(--esp-1); }
 
-/* FaixaFases: blocos lado a lado, largura proporcional (flex-grow = qtd). */
-.painel-fases { display: flex; flex-wrap: wrap; border: 1px solid var(--cinza-200); border-radius: var(--radius); overflow: hidden; }
-.painel-fase {
-  flex: 1 1 190px;
-  min-width: 190px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--esp-1);
-  padding: var(--esp-4) var(--esp-4) var(--esp-3);
-  border: 0;
-  border-top: 8px solid var(--fase-cor, var(--crm-info-solid));
-  border-right: 1px solid var(--cinza-200);
-  background: var(--painel);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.painel-fase:last-child { border-right: 0; }
-.painel-fase:hover { background: var(--cinza-100); }
-.painel-fase:focus-visible { outline: 2px solid var(--brand-ring); outline-offset: -2px; }
-.painel-fase-nome { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fase-cor, var(--crm-info-text)); }
-.painel-fase-qtd { font-size: 2.5rem; font-weight: 700; line-height: 1; color: var(--cinza-900); }
-.painel-fase-pct { font-size: 0.8rem; color: var(--cinza-500); }
-
 /* BarrasRanking: nome | barra | valor (| extra), linha inteira clicável. */
 .painel-barras { display: flex; flex-direction: column; gap: var(--esp-1); }
 .painel-barra-linha {
   display: grid;
-  grid-template-columns: minmax(80px, 140px) minmax(0, 1fr) 3ch;
+  grid-template-columns: minmax(80px, 180px) minmax(0, 1fr) 4ch;
   align-items: center;
   gap: var(--esp-2);
   padding: var(--esp-1) var(--esp-2);
@@ -202,12 +74,13 @@
   font: inherit;
   font-size: 0.85rem;
   text-align: left;
-  cursor: pointer;
 }
-.painel-barras-extra .painel-barra-linha { grid-template-columns: minmax(32px, 48px) minmax(0, 1fr) 3ch 6ch; }
-.painel-barra-linha:hover { background: var(--cinza-100); }
+button.painel-barra-linha { cursor: pointer; }
+.painel-barras-extra .painel-barra-linha { grid-template-columns: minmax(80px, 180px) minmax(0, 1fr) 4ch 9ch; }
+.painel-barras-extra .crm-mapa-barra { grid-template-columns: minmax(32px, 48px) minmax(0, 1fr) 3ch 6ch; }
+button.painel-barra-linha:hover { background: var(--cinza-100); }
 .painel-barra-linha:focus-visible { outline: 2px solid var(--brand-ring); }
-.painel-barra-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.painel-barra-nome { overflow-wrap: anywhere; }
 .painel-barra-trilho { height: 10px; border-radius: 999px; background: var(--cinza-100); overflow: hidden; }
 .painel-barra-preench { display: flex; height: 100%; gap: 1px; }
 .painel-barra-seg { height: 100%; min-width: 2px; background: var(--fase-cor, var(--crm-info-solid)); }
@@ -472,33 +345,66 @@
 }
 .kpi-sub-valor .kpi-variacao { font-size: 0.65rem; }
 .kpi-card-detalhe { margin: 0; font-size: 0.7rem; color: var(--cinza-500); text-align: center; }
-/* --- Dashboard de Ongoing (2026-12-23) ---------------------------------------
-   Visual minimalista: blocos cinza só com rótulo, número e uma linha de
-   apoio; o Health ocupa a coluna larga, com o gráfico dentro do card. O estilo .kpi-card fica para o
-   Dashboard inicial e o Modo TV. */
-.ongoing-tiles { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: var(--esp-3); }
-.ongoing-tile-health { grid-column: 2; grid-row: 1 / span 2; }
-@media (max-width: 760px) {
-  .ongoing-tiles { grid-template-columns: minmax(0, 1fr); }
-  .ongoing-tile-health { grid-column: auto; grid-row: auto; }
+/* --- Padrão dos dashboards das áreas (2026-12-28) ---------------------------
+   Componentes em frontend/src/componentes/Dashboard.tsx; os painéis são o
+   Card padrão (cartao.css). Indicador minimalista: rótulo, número e uma
+   linha de apoio, sem faixa colorida. O .kpi-card é só do Dashboard inicial. */
+.dash { display: flex; flex-direction: column; gap: var(--esp-4); }
+.dash > .barra-filtros { margin: 0; }
+.dash-indicadores { display: grid; grid-template-columns: repeat(var(--dash-colunas, 4), minmax(0, 1fr)); gap: var(--esp-3); }
+.dash-paineis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--esp-4); }
+@media (max-width: 1100px) { .dash-indicadores { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { .dash-paineis { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .dash-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .dash-indicadores { grid-template-columns: minmax(0, 1fr); } }
+
+.dash-indicador {
+  position: relative; min-width: 0; padding: var(--esp-3) var(--esp-4);
+  background: var(--card); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card); font-size: 13px; color: var(--cinza-700);
 }
-.ongoing-tiles > .placeholder { grid-column: 1 / -1; }
-.ongoing-tile { min-width: 0; padding: var(--esp-3) var(--esp-4); border-radius: var(--radius-lg); background: var(--cinza-100); color: var(--cinza-700); font-size: 13px; }
-.ongoing-tile-rotulo { margin: 0; font-size: 13px; font-weight: 400; color: inherit; }
-.ongoing-tile-valor { display: block; margin: 2px 0; font-size: 24px; font-weight: 500; line-height: 1.3; color: var(--cinza-900); font-variant-numeric: tabular-nums; }
-.ongoing-tile p { margin: 0; }
-button.ongoing-tile-link { width: auto; min-height: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; text-align: left; cursor: pointer; }
-button.ongoing-tile-link:not(.ongoing-tile-valor) { display: inline; margin: 0; font: inherit; color: inherit; }
-button.ongoing-tile-link:hover { background: none; text-decoration: underline; text-underline-offset: 3px; }
-button.ongoing-tile-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-.ongoing-evolucao { margin-top: var(--esp-3); }
-.ongoing-evolucao .kpi-grafico { padding: 0; border: 0; background: none; }
-.ongoing-evolucao .kpi-grafico-cab { display: none; }
-.ongoing-evolucao .kpi-grafico-area { height: 150px; }
-.ongoing-evolucao .kpi-grafico-eixo, .ongoing-evolucao .kpi-grafico-eixo span { font-size: 11px; color: var(--cinza-700); }
-.ongoing-evolucao .kpi-linha { stroke: var(--azul); }
-.ongoing-evolucao .kpi-ponto { background: var(--azul); box-shadow: 0 0 0 2px var(--cinza-100); }
-.ongoing-datas { display: flex; justify-content: space-between; margin-top: var(--esp-2); padding-top: var(--esp-1); border-top: 1px solid var(--cinza-300); font-size: 12px; color: var(--cinza-700); }
+.dash-indicador-rotulo { margin: 0; font-size: 13px; font-weight: 400; color: inherit; }
+.dash-indicador-valor {
+  display: block; margin: 2px 0; font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--cinza-900);
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.dash-indicador-apoio { margin: 0; font-size: 12px; color: var(--cinza-500); }
+button.dash-indicador-botao, button.dash-indicador-link {
+  width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font-family: inherit; text-align: left;
+}
+button.dash-indicador-botao::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); }
+button.dash-indicador-botao:focus-visible { outline: none; }
+button.dash-indicador-botao:focus-visible::after { outline: 2px solid var(--brand); outline-offset: 2px; }
+.dash-indicador-clicavel { transition: border-color var(--transicao), background var(--transicao); }
+.dash-indicador-clicavel:hover { border-color: var(--cinza-300); background: var(--cinza-100); }
+button.dash-indicador-link { position: relative; z-index: 1; display: inline; margin: 0; font-size: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+button.dash-indicador-link:hover { color: var(--cinza-900); }
+button.dash-indicador-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+
+/* Tabela dentro de um painel: a moldura é a do card. */
+.dash .cartao-corpo > .tabela-moldura { border: 0; border-radius: 0; background: none; overflow-x: auto; }
+.dash .cartao-metricas + * { margin-top: var(--esp-4); }
+.dash-nota { margin: var(--esp-3) 0 0; font-size: 12px; color: var(--cinza-500); }
+.dash-pct { display: inline-grid; grid-template-columns: 64px 4.5ch; align-items: center; gap: var(--esp-2); }
+.dash-pct .painel-barra-trilho { height: 6px; }
+.dash-chips { display: flex; flex-wrap: wrap; gap: var(--esp-1); margin-bottom: var(--esp-3); }
+.dash-chip { padding: 2px var(--esp-2); border-radius: 999px; background: var(--cinza-100); color: var(--cinza-700); font-size: 12px; font-weight: 600; }
+
+/* Ongoing: o Health ocupa a coluna larga, com a evolução dentro do cartão. */
+.dash-ongoing { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: var(--esp-3); }
+.dash-ongoing-health { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 760px) {
+  .dash-ongoing { grid-template-columns: minmax(0, 1fr); }
+  .dash-ongoing-health { grid-column: auto; grid-row: auto; }
+}
+.dash-evolucao { margin-top: var(--esp-3); }
+.dash-evolucao .kpi-grafico { padding: 0; border: 0; background: none; }
+.dash-evolucao .kpi-grafico-cab { display: none; }
+.dash-evolucao .kpi-grafico-area { height: 150px; }
+.dash-evolucao .kpi-grafico-eixo, .dash-evolucao .kpi-grafico-eixo span { font-size: 11px; color: var(--cinza-500); }
+.dash-evolucao .kpi-linha { stroke: var(--azul); }
+.dash-evolucao .kpi-ponto { background: var(--azul); box-shadow: 0 0 0 2px var(--card); }
+.dash-evolucao-datas { display: flex; justify-content: space-between; margin-top: var(--esp-2); padding-top: var(--esp-1); border-top: 1px solid var(--cinza-200); font-size: 12px; color: var(--cinza-500); }
 
 /* --- Modo TV (2026-12-16) ----------------------------------------------------
    Só os seis indicadores, ocupando a tela inteira: a tela do Dashboard vira

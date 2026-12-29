@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { api, ErroApi } from "../../api";
+import { Card, EstadoCard } from "../../componentes/Card";
+import { GradeIndicadores, GradePaineis, Indicador, PaginaDashboard } from "../../componentes/Dashboard";
 import { Modal } from "../../componentes/Modal";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
@@ -88,47 +90,47 @@ function GraficoPlataforma({ grupos, aoAbrir }: {
   const f = destaque ? fatias[destaque.i] : null;
 
   return (
-    <div className="mig-graf-card" ref={card}>
-      <h3 className="mig-graf-titulo">Migrações por plataforma de origem</h3>
-      <p className="mig-graf-sub">{sub}</p>
-      <div className={`mig-graf-pizza${destaque ? " destacando" : ""}`}>
-        {!total ? <p className="mig-graf-vazio">Nenhuma migração com plataforma de origem preenchida.</p> : (
-          <>
-            <svg viewBox="0 0 200 200" role="img"
-              aria-label={`Migrações por plataforma de origem: ${fatias.map((x) => `${x.nome} ${x.itens.length}`).join(", ")}`}>
-              {fatias.map((x, i) => (
-                <path key={x.nome} d={caminhos[i]} className={`mig-graf-fatia${destaque?.i === i ? " ativa" : ""}`}
-                  fillRule="evenodd" style={{ fill: x.cor }}
-                  onMouseMove={(ev) => destacar(i, ev)} onMouseLeave={() => destacar(null)} onClick={() => aoAbrir(x)} />
-              ))}
-              <text x="100" y="102" textAnchor="middle" className="mig-graf-centro-valor">{total}</text>
-              <text x="100" y="120" textAnchor="middle" className="mig-graf-centro-rotulo">{total === 1 ? "migração" : "migrações"}</text>
-            </svg>
-            <ul className="mig-graf-legenda">
-              {fatias.map((x, i) => (
-                <li key={x.nome}>
-                  <button type="button" title={`Ver as empresas de ${x.nome}`} className={destaque?.i === i ? "ativa" : undefined}
-                    onMouseEnter={() => destacar(i)} onMouseLeave={() => destacar(null)}
-                    onFocus={() => destacar(i)} onBlur={() => destacar(null)} onClick={() => aoAbrir(x)}>
-                    <span className="mig-graf-cor" style={{ background: x.cor }} />
-                    <span className="mig-graf-nome">{x.nome}</span>
-                    <span className="mig-graf-qtd">{x.itens.length}</span>
-                    <span className="mig-graf-pct">{pct(x.itens.length, total)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
+    <Card titulo="Migrações por plataforma de origem" sub={sub}>
+      <div className="mig-graf" ref={card}>
+        <div className={`mig-graf-pizza${destaque ? " destacando" : ""}`}>
+          {!total ? <p className="mig-graf-vazio">Nenhuma migração com plataforma de origem preenchida.</p> : (
+            <>
+              <svg viewBox="0 0 200 200" role="img"
+                aria-label={`Migrações por plataforma de origem: ${fatias.map((x) => `${x.nome} ${x.itens.length}`).join(", ")}`}>
+                {fatias.map((x, i) => (
+                  <path key={x.nome} d={caminhos[i]} className={`mig-graf-fatia${destaque?.i === i ? " ativa" : ""}`}
+                    fillRule="evenodd" style={{ fill: x.cor }}
+                    onMouseMove={(ev) => destacar(i, ev)} onMouseLeave={() => destacar(null)} onClick={() => aoAbrir(x)} />
+                ))}
+                <text x="100" y="102" textAnchor="middle" className="mig-graf-centro-valor">{total}</text>
+                <text x="100" y="120" textAnchor="middle" className="mig-graf-centro-rotulo">{total === 1 ? "migração" : "migrações"}</text>
+              </svg>
+              <ul className="mig-graf-legenda">
+                {fatias.map((x, i) => (
+                  <li key={x.nome}>
+                    <button type="button" title={`Ver as empresas de ${x.nome}`} className={destaque?.i === i ? "ativa" : undefined}
+                      onMouseEnter={() => destacar(i)} onMouseLeave={() => destacar(null)}
+                      onFocus={() => destacar(i)} onBlur={() => destacar(null)} onClick={() => aoAbrir(x)}>
+                      <span className="mig-graf-cor" style={{ background: x.cor }} />
+                      <span className="mig-graf-nome">{x.nome}</span>
+                      <span className="mig-graf-qtd">{x.itens.length}</span>
+                      <span className="mig-graf-pct">{pct(x.itens.length, total)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        {f && destaque && (
+          <div className="mig-graf-dica" style={{ left: destaque.x, top: destaque.y }}>
+            <strong>{f.nome}</strong>
+            <div>{f.itens.length} {f.itens.length === 1 ? "migração" : "migrações"} · {pct(f.itens.length, total)}</div>
+            {f.detalhe && <div>{f.detalhe}</div>}
+          </div>
         )}
       </div>
-      {f && destaque && (
-        <div className="mig-graf-dica" style={{ left: destaque.x, top: destaque.y }}>
-          <strong>{f.nome}</strong>
-          <div>{f.itens.length} {f.itens.length === 1 ? "migração" : "migrações"} · {pct(f.itens.length, total)}</div>
-          {f.detalhe && <div>{f.detalhe}</div>}
-        </div>
-      )}
-    </div>
+    </Card>
   );
 }
 
@@ -181,37 +183,27 @@ export function DashboardMigracao() {
     }
   };
 
-  const tile = (rotulo: string, valor: string | number, sub: string, cor: string, aoClicar: () => void) => (
-    <button type="button" className="stat-tile stat-tile-clicavel mig-dash-tile" key={rotulo}
-      style={{ "--tile-accent": cor } as CSSProperties} onClick={aoClicar}>
-      <span className="stat-tile-label">{rotulo}</span>
-      <span className="stat-tile-valor">{valor}</span>
-      <span className="stat-tile-sub">{sub}</span>
-    </button>
-  );
-
   return (
-    <>
-      <h2 className="mig-dash-titulo">Quantidade de migrações</h2>
-      <div className="dashboard-tiles mig-dash-tiles">
-        {TILES.map((t) => tile(t.rotulo, dados ? dados.contagens?.[t.grupo] ?? 0 : "–", t.sub, t.cor, () => abrirGrupo(t.grupo)))}
-      </div>
-      <h2 className="mig-dash-titulo">Tempo médio de migração</h2>
-      <div className="dashboard-tiles mig-dash-tiles mig-dash-tiles-unico">
-        {tile(tempo.rotulo, dados ? tempo.valor : "–",
-          dados ? tempo.sub : "Data final − data inicial das finalizadas no ano", "var(--crm-info-solid)", abrirTempo)}
-      </div>
-      {/* Área própria de gráficos (2026-12-15): os próximos entram como mais um .mig-graf-card. */}
-      <h2 className="mig-dash-titulo mig-dash-titulo-secao">Gráficos</h2>
-      <div className="mig-dash-graficos">
+    <PaginaDashboard>
+      {erro && <EstadoCard tipo="erro" texto={erro} />}
+      <GradeIndicadores colunas={5}>
+        {TILES.map((t) => (
+          <Indicador key={t.grupo} rotulo={t.rotulo} valor={dados ? dados.contagens?.[t.grupo] ?? 0 : "–"} apoio={t.sub}
+            aoClicar={dados ? () => abrirGrupo(t.grupo) : undefined} />
+        ))}
+        <Indicador rotulo={tempo.rotulo} valor={dados ? tempo.valor : "–"}
+          apoio={dados ? tempo.sub : "Data final − data inicial das finalizadas no ano"}
+          aoClicar={dados ? abrirTempo : undefined} />
+      </GradeIndicadores>
+      {/* Os próximos gráficos entram como mais um Card na grade. */}
+      <GradePaineis>
         {dados && <GraficoPlataforma grupos={dados.grupos} aoAbrir={abrirPlataforma} />}
-      </div>
-      {erro && <p className="mig-dash-erro placeholder">{erro}</p>}
+      </GradePaineis>
 
       {lista && <ModalListaMigracao lista={lista} aoFechar={() => setLista(null)} aoAbrir={abrirEmpresa} />}
       {foraCrm && (
         <ModalForaCrm c={foraCrm.c} ativa={foraCrm.ativa} aoFechar={() => setForaCrm(null)} aoMudar={recarregar} />
       )}
-    </>
+    </PaginaDashboard>
   );
 }

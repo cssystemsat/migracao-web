@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 
 // Peças dos dashboards (classes de static/css/base.css e dashboard.css).
-// Saíram do Dashboard CRM; o Dashboard de Implantação reaproveita na migração
-// dele. Cor de fase/categoria vem por classe (`fase-<chave>` define --fase-cor
+// Usadas pelos dashboards das áreas junto com Dashboard.tsx; o StatTile é dos
+// Conversores e do Validador (nos dashboards, o cartão é o Indicador). Cor de fase/categoria vem por classe (`fase-<chave>` define --fase-cor
 // no CSS do assunto); inline só o que é dado (largura, flex-grow).
 
 export function StatTile({ rotulo, valor, cor, moeda, sub }: {
@@ -27,24 +27,12 @@ export function StatTile({ rotulo, valor, cor, moeda, sub }: {
   );
 }
 
-// Carteira por fase: um bloco clicável por fase, largura proporcional à
-// quantidade; as faixas coloridas do topo formam juntas a barra de distribuição.
-export type ItemFase = { chave: string; rotulo: string; qtd: number; pctTexto: string };
-
-export function FaixaFases({ itens, aoClicar }: { itens: ItemFase[]; aoClicar?: (chave: string) => void }) {
-  return (
-    <div className="painel-fases">
-      {itens.map((i) => (
-        <button key={i.chave} type="button" className={`painel-fase fase-${i.chave}`}
-          style={{ flexGrow: Math.max(i.qtd, 1) }} onClick={() => aoClicar?.(i.chave)}
-          title={`Ver clientes em ${i.rotulo}`}>
-          <span className="painel-fase-nome">{i.rotulo}</span>
-          <span className="painel-fase-qtd">{i.qtd}</span>
-          <span className="painel-fase-pct">{i.pctTexto} da carteira</span>
-        </button>
-      ))}
-    </div>
-  );
+function LinhaOuBotao({ className, titulo, aoClicar, children }: {
+  className: string; titulo?: string; aoClicar?: () => void; children: ReactNode;
+}) {
+  return aoClicar
+    ? <button type="button" className={className} title={titulo} onClick={aoClicar}>{children}</button>
+    : <div className={className} title={titulo}>{children}</div>;
 }
 
 // Linha de ranking em barra: nome | barra (largura relativa ao maior,
@@ -60,8 +48,8 @@ export function BarrasRanking({ linhas, maior, classeCor, aoClicar, vazio = "Sem
   return (
     <div className={`painel-barras${linhas.some((l) => l.extra != null) ? " painel-barras-extra" : ""}`}>
       {linhas.map((l) => (
-        <button key={l.chave} type="button" className={`painel-barra-linha ${classeCor || ""}`}
-          onClick={() => aoClicar?.(l.chave)} title={l.titulo}>
+        <LinhaOuBotao key={l.chave} className={`painel-barra-linha ${classeCor || ""}`}
+          aoClicar={aoClicar && (() => aoClicar(l.chave))} titulo={l.titulo}>
           <span className="painel-barra-nome">{l.nome}</span>
           <span className="painel-barra-trilho">
             <span className="painel-barra-preench" style={{ width: `${max ? (l.total / max) * 100 : 0}%` }}>
@@ -73,7 +61,7 @@ export function BarrasRanking({ linhas, maior, classeCor, aoClicar, vazio = "Sem
           </span>
           <span className="painel-barra-valor">{l.total}</span>
           {l.extra != null && <span className="painel-barra-extra">{l.extra}</span>}
-        </button>
+        </LinhaOuBotao>
       ))}
     </div>
   );
@@ -101,47 +89,36 @@ export function AvisoPainel({ children, acao, aoClicar }: { children: ReactNode;
   );
 }
 
-// Barra segmentada + legenda "qtd (x.x%)" (antes construirBarraDistribuicao do static/js/dashboard.js).
-export function BarraDistribuicao({ ordem, cores, contagens, total, rotulos }: {
-  ordem: string[]; cores: Record<string, string>; contagens: Record<string, number>; total: number;
-  rotulos?: Record<string, string>;
+// Partes de um total: barra segmentada + legenda "qtd (x,x%)". Sem `cor`, usa
+// a --fase-cor da classe fase-<chave>. Com `aoClicar`, a legenda vira botão.
+export type ItemDistribuicao = { chave: string; rotulo: string; qtd: number; cor?: string; titulo?: string };
+
+export function BarraDistribuicao({ itens, total, aoClicar }: {
+  itens: ItemDistribuicao[]; total: number; aoClicar?: (chave: string) => void;
 }) {
-  const itens = ordem.map((chave) => {
-    const qtd = contagens[chave] || 0;
-    const pct = total ? (qtd / total) * 100 : 0;
-    return { chave, qtd, pct, texto: rotulos?.[chave] || chave };
+  const linhas = itens.map((i) => {
+    const pct = total ? (i.qtd / total) * 100 : 0;
+    const pctTexto = `${pct.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    return { ...i, pct, pctTexto, fundo: i.cor ?? "var(--fase-cor)" };
   });
   return (
     <div>
-      <div className="status-bar">
-        {itens.filter((i) => i.qtd > 0).map((i) => (
-          <div key={i.chave} className="status-bar-seg" title={`${i.texto}: ${i.qtd} (${i.pct.toFixed(1)}%)`}
-            style={{ width: `${i.pct}%`, background: cores[i.chave] }} />
+      <div className="status-bar" aria-hidden="true">
+        {linhas.filter((i) => i.qtd > 0).map((i) => (
+          <div key={i.chave} className={`status-bar-seg fase-${i.chave}`} title={`${i.rotulo}: ${i.qtd} (${i.pctTexto})`}
+            style={{ width: `${i.pct}%`, background: i.fundo }} />
         ))}
       </div>
       <div className="status-legenda">
-        {itens.map((i) => (
-          <div key={i.chave} className="status-legenda-item">
-            <span className="status-legenda-dot" style={{ background: cores[i.chave] }} />
-            <span>{i.texto}</span>
-            <span className="status-legenda-valor">{`${i.qtd} (${i.pct.toFixed(1)}%)`}</span>
-          </div>
+        {linhas.map((i) => (
+          <LinhaOuBotao key={i.chave} className={`status-legenda-item fase-${i.chave}`} titulo={i.titulo}
+            aoClicar={aoClicar && (() => aoClicar(i.chave))}>
+            <span className="status-legenda-dot" style={{ background: i.fundo }} />
+            <span>{i.rotulo}</span>
+            <span className="status-legenda-valor">{`${i.qtd} (${i.pctTexto})`}</span>
+          </LinhaOuBotao>
         ))}
       </div>
-    </div>
-  );
-}
-
-export function RankingSimples({ itens }: { itens: [string, number][] }) {
-  if (!itens.length) return <div className="status-legenda">Sem dados.</div>;
-  return (
-    <div className="status-legenda">
-      {itens.map(([nome, qtd]) => (
-        <div key={nome} className="status-legenda-item">
-          <span>{nome}</span>
-          <span className="status-legenda-valor">{String(qtd)}</span>
-        </div>
-      ))}
     </div>
   );
 }

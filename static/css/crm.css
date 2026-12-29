@@ -34,30 +34,10 @@ table.crm-clientes-tabela .crm-clientes-linha:hover td { background: var(--cinza
 .fase-geral { --fase-cor: var(--brand-hover); }
 .crm-dash-barra-comercial { --fase-cor: var(--azul); }
 
-/* Layout do Dashboard CRM: 3 tiles, faixa de fases, 2 rankings lado a lado. */
-.crm-dash-tiles { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.crm-dash-card { margin-bottom: var(--esp-4); }
-.crm-dash-rankings {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: var(--esp-3);
-  margin-bottom: var(--esp-4);
-}
-
-.crm-mapa-card { grid-column: 1 / -1; }
-.crm-mapa-topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--esp-2);
-  margin-bottom: var(--esp-3);
-}
-.crm-mapa-topo h3 { margin: 0; }
 /* Mapa à esquerda, total + top estados à direita; embaixo no celular. */
 .crm-mapa-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--esp-5); align-items: start; }
 @media (max-width: 900px) { .crm-mapa-corpo { grid-template-columns: 1fr; } }
-.crm-mapa-total { font-size: 2.5rem; font-weight: 700; line-height: 1; color: var(--cinza-900); }
+.crm-mapa-total { font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--cinza-900); }
 .crm-mapa-total-sub { font-size: 0.85rem; color: var(--cinza-500); margin: var(--esp-1) 0 var(--esp-4); }
 .crm-mapa-resto { font-size: 0.8rem; color: var(--cinza-500); margin: var(--esp-3) 0 0; }
 .crm-mapa-wrap {

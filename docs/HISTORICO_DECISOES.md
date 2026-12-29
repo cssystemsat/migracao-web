@@ -128,6 +128,23 @@ Pedido de Duda, com o "Padrão de Filtros de Página". Detalhes em
   além do chip; Status conta como filtro quando difere de Pendente + Em
   andamento.
 
+## Padrão visual único nos dashboards das áreas (2026-12-28)
+
+Pedido de Duda: os dashboards de Implantação, Onboarding, Ongoing, Migração e
+CRM com os mesmos cards, tabelas e gráficos. O Dashboard inicial (`/dashboard`,
+o da TV) fica de fora, com o visual próprio.
+
+- **Base = o visual minimalista do Ongoing (2026-12-23):** rótulo, número e uma
+  linha de apoio, sem faixa colorida, na moldura do card padrão.
+- **Listas viraram a tabela padrão**, ordenável e com páginas acima de 10
+  linhas. No Onboarding, isso substitui o corte em 6 com "+ N outros".
+- **Dois gráficos de quantidade, cada um com um uso:** barra única com legenda
+  para partes de um total (fase, funil, envelhecimento) e barras por linha
+  para comparar itens (CS, comercial, impedimentos). Por isso saíram os blocos
+  grandes de "Carteira por fase" do CRM; clicar na fase segue abrindo a lista.
+- Os números e as regras de cálculo não mudaram. O Onboarding ganhou cards no
+  topo com contagens que a tela já calculava.
+
 ## Dashboard inicial só com os indicadores (2026-12-23)
 
 Pedido de Duda: saem do Dashboard inicial "Seus clientes com queda de

@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api";
-import { AvisoPainel, BarrasRanking, FaixaFases, LegendaFases, StatTile } from "../../componentes/Painel";
+import { Card } from "../../componentes/Card";
+import { GradeIndicadores, GradePaineis, Indicador, PaginaDashboard } from "../../componentes/Dashboard";
+import { AvisoPainel, BarraDistribuicao, BarrasRanking, LegendaFases } from "../../componentes/Painel";
+import { Segmentado } from "../../componentes/Segmentado";
 import {
   ABAS_MAPA, ESTAGIO_LABELS, ESTAGIO_ORDEM, faseExibida, FILTRO_SEM_CSM, FILTRO_SEM_VENDEDOR, formatarMoedaBRL,
-  formatarPct, pct, ranking, rankingCsm, resumoMapa, SEM_COMERCIAL, SEM_CS, separarSem, ticketMedio, topEstados,
+  formatarPct, ranking, rankingCsm, resumoMapa, SEM_COMERCIAL, SEM_CS, separarSem, ticketMedio, topEstados,
   type AbaMapa, type RespostaDashboardCrm,
 } from "./dados";
 import { abrirClientesCrmFiltrados } from "../../acoesApp";
@@ -55,30 +58,25 @@ export function TelaDashboardCrm() {
   const estagioDaAba = aba === "geral" ? "" : aba;
 
   return (
-    <>
-      <div className="dashboard-tiles crm-dash-tiles">
-        <StatTile rotulo="Clientes ativos" cor="var(--crm-info-solid)" valor={dados?.total ?? "–"} />
-        <StatTile rotulo="Valor total em contrato" cor="var(--crm-sucesso-solid)" moeda
-          valor={dados ? formatarMoedaBRL(dados.valor_contrato_total) : null} />
-        <StatTile rotulo="Ticket médio" cor="var(--crm-marca-solid)" valor={ticket == null ? "–" : formatarMoedaBRL(ticket)}
-          sub="Valor em contrato ÷ clientes ativos" />
-      </div>
+    <PaginaDashboard>
+      <GradeIndicadores colunas={3}>
+        <Indicador rotulo="Clientes ativos" valor={dados?.total ?? "–"} />
+        <Indicador rotulo="Valor total em contrato" valor={dados ? formatarMoedaBRL(dados.valor_contrato_total) : "–"} />
+        <Indicador rotulo="Ticket médio" valor={ticket == null ? "–" : formatarMoedaBRL(ticket)}
+          apoio="Valor em contrato ÷ clientes ativos" />
+      </GradeIndicadores>
 
-      <div className="insight-card crm-dash-card">
-        <h3>Carteira por fase</h3>
+      <Card titulo="Carteira por fase">
         {fases && (
-          <FaixaFases
+          <BarraDistribuicao total={total} aoClicar={(f) => abrirClientes({ estagio: f })}
             itens={ESTAGIO_ORDEM.map((f) => ({
-              chave: f, rotulo: ESTAGIO_LABELS[f], qtd: fases[f], pctTexto: formatarPct(pct(fases[f], total)),
-            }))}
-            aoClicar={(f) => abrirClientes({ estagio: f })}
-          />
+              chave: f, rotulo: ESTAGIO_LABELS[f], qtd: fases[f], titulo: `Ver clientes em ${ESTAGIO_LABELS[f]}`,
+            }))} />
         )}
-      </div>
+      </Card>
 
-      <div className="crm-dash-rankings">
-        <div className="insight-card">
-          <h3>Carteira por CS</h3>
+      <GradePaineis>
+        <Card titulo="Carteira por CS">
           {csm.sem > 0 && (
             <AvisoPainel acao="Ver clientes" aoClicar={() => abrirClientes({ csm: FILTRO_SEM_CSM })}>
               {plural(csm.sem, "cliente", "clientes")} sem CS definido.
@@ -94,9 +92,8 @@ export function TelaDashboardCrm() {
               aoClicar={(nome) => abrirClientes({ csm: nome })}
             />
           )}
-        </div>
-        <div className="insight-card">
-          <h3>Carteira por Comercial</h3>
+        </Card>
+        <Card titulo="Carteira por Comercial">
           {comercial.sem > 0 && (
             <AvisoPainel acao="Ver clientes" aoClicar={() => abrirClientes({ vendedor: FILTRO_SEM_VENDEDOR })}>
               {plural(comercial.sem, "cliente", "clientes")} sem comercial definido.
@@ -108,19 +105,12 @@ export function TelaDashboardCrm() {
               aoClicar={(nome) => abrirClientes({ vendedor: nome })}
             />
           )}
-        </div>
-      </div>
+        </Card>
+      </GradePaineis>
 
-      <div className={`insight-card crm-mapa-card fase-${aba}`}>
-        <div className="crm-mapa-topo">
-          <h3>Clientes por estado</h3>
-          <div className="segmentado crm-mapa-abas" role="tablist" aria-label="Filtrar mapa por fase">
-            {ABAS_MAPA.map((a) => (
-              <button key={a} type="button" role="tab" aria-selected={a === aba}
-                className={a === aba ? "ativo" : ""} onClick={() => trocarAba(a)}>{ESTAGIO_LABELS[a]}</button>
-            ))}
-          </div>
-        </div>
+      <Card titulo="Clientes por estado" className={`crm-mapa-card fase-${aba}`}
+        acoes={<Segmentado comoAbas pequeno rotulo="Filtrar mapa por fase" valor={aba} aoMudar={trocarAba}
+          opcoes={ABAS_MAPA.map((a) => ({ valor: a, rotulo: ESTAGIO_LABELS[a] }))} />}>
         <div className="crm-mapa-corpo">
           <div>
             <div className="crm-mapa-wrap">
@@ -164,7 +154,7 @@ export function TelaDashboardCrm() {
             )}
           </div>
         </div>
-      </div>
-    </>
+      </Card>
+    </PaginaDashboard>
   );
 }

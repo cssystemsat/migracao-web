@@ -1,13 +1,15 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api";
+import { EstadoCard } from "../../componentes/Card";
+import { Indicador, LinkIndicador, PaginaDashboard } from "../../componentes/Dashboard";
 import { Grafico } from "../dashboard/CardIndicador";
 import { numero, type CardIndicador } from "../dashboard/indicadores";
 import { ModalListaKpi } from "../dashboard/ModalListaKpi";
 import { irParaFicha } from "../../acoesApp";
 
 // Dashboard de Ongoing: cobertura da base, Health médio e flags só dos clientes
-// em Ongoing (/api/dashboard-ongoing). Visual minimalista (rótulo, número e uma
-// linha de apoio); só o Health tem gráfico, dentro do próprio card.
+// em Ongoing (/api/dashboard-ongoing). Cartões no padrão dos dashboards das áreas
+// (componentes/Dashboard.tsx); só o Health tem gráfico, dentro do próprio card.
 
 type Estado = { cards: CardIndicador[] } | { erro: string } | null;
 type AbrirLista = (card: CardIndicador, chave: string) => void;
@@ -29,7 +31,7 @@ function apoio(card: CardIndicador, aoAbrirLista: AbrirLista): ReactNode {
       <Fragment key={s.rotulo}>
         {i > 0 && ", "}
         {s.lista && s.valor
-          ? <button type="button" className="ongoing-tile-link" title="Ver os clientes" onClick={() => aoAbrirLista(card, s.lista!)}>{texto}</button>
+          ? <LinkIndicador aoClicar={() => aoAbrirLista(card, s.lista!)}>{texto}</LinkIndicador>
           : texto}
       </Fragment>
     );
@@ -38,19 +40,14 @@ function apoio(card: CardIndicador, aoAbrirLista: AbrirLista): ReactNode {
 
 function Bloco({ card, aoAbrirLista }: { card: CardIndicador; aoAbrirLista: AbrirLista }) {
   const valor = `${numero(card.valor)}${card.unidade === "%" && card.valor != null ? "%" : ""}`;
+  const health = card.chave === "health";
+  const abrivel = !card.erro && card.lista && card.valor;
   return (
-    <article className={`ongoing-tile${card.chave === "health" ? " ongoing-tile-health" : ""}`}>
-      <h3 className="ongoing-tile-rotulo">{card.titulo}</h3>
-      {card.erro ? <p>{card.erro}</p> : (
-        <>
-          {card.lista && card.valor
-            ? <button type="button" className="ongoing-tile-valor ongoing-tile-link" title="Ver os clientes" onClick={() => aoAbrirLista(card, card.lista!)}>{valor}</button>
-            : <span className="ongoing-tile-valor">{valor}</span>}
-          <p>{apoio(card, aoAbrirLista)}</p>
-          {card.chave === "health" && <GraficoHealth card={card} />}
-        </>
-      )}
-    </article>
+    <Indicador className={health ? "dash-ongoing-health" : undefined} rotulo={card.titulo}
+      valor={card.erro ? "–" : valor} apoio={card.erro || apoio(card, aoAbrirLista)}
+      aoClicar={abrivel ? () => aoAbrirLista(card, card.lista!) : undefined}>
+      {health && !card.erro && <GraficoHealth card={card} />}
+    </Indicador>
   );
 }
 
@@ -58,10 +55,10 @@ function Bloco({ card, aoAbrirLista }: { card: CardIndicador; aoAbrirLista: Abri
 function GraficoHealth({ card }: { card: CardIndicador }) {
   const serie = card.serie || [];
   return (
-    <div className="ongoing-evolucao">
+    <div className="dash-evolucao">
       <Grafico card={card} />
       {serie.length > 1 && (
-        <div className="ongoing-datas"><span>{serie[0].rotulo}</span><span>{serie[serie.length - 1].rotulo}</span></div>
+        <div className="dash-evolucao-datas"><span>{serie[0].rotulo}</span><span>{serie[serie.length - 1].rotulo}</span></div>
       )}
     </div>
   );
@@ -84,13 +81,13 @@ export function TelaDashboardOngoing() {
 
   const cards = estado && "cards" in estado ? estado.cards : [];
   return (
-    <>
-      <div className="ongoing-tiles" aria-live="polite">
-        {estado === null && <p className="placeholder">Carregando indicadores...</p>}
-        {estado && "erro" in estado && <p className="placeholder">{`Não foi possível carregar os indicadores: ${estado.erro}`}</p>}
+    <PaginaDashboard>
+      <div className="dash-ongoing" aria-live="polite">
+        {estado === null && <EstadoCard tipo="carregando" />}
+        {estado && "erro" in estado && <EstadoCard tipo="erro" texto={`Não foi possível carregar os indicadores: ${estado.erro}`} />}
         {cards.map((c) => <Bloco key={c.chave} card={c} aoAbrirLista={(card, chave) => setLista({ card, chave })} />)}
       </div>
       {lista && <ModalListaKpi card={lista.card} chave={lista.chave} aoFechar={() => setLista(null)} aoAbrirFicha={irParaFicha} />}
-    </>
+    </PaginaDashboard>
   );
 }

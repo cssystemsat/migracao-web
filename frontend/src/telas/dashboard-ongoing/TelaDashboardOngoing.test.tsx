@@ -22,7 +22,7 @@ describe("TelaDashboardOngoing", () => {
     expect(screen.getByText("38 clientes medidos · meta 80")).toBeTruthy();
     expect(container.querySelectorAll("svg")).toHaveLength(1);
     const health = screen.getByRole("heading", { name: "Health score médio" }).closest("article")!;
-    expect(within(health).getByText("81", { selector: ".ongoing-tile-valor" })).toBeTruthy(); // número e gráfico no mesmo card
+    expect(within(health).getByText("81", { selector: ".dash-indicador-valor" })).toBeTruthy(); // número e gráfico no mesmo card
     expect(within(health).getByRole("img", { name: "Evolução de Health score médio" })).toBeTruthy();
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["6 yellow"]); // zero não abre lista
     expect(String(busca.mock.calls[0][0])).toBe("/api/dashboard-ongoing");
