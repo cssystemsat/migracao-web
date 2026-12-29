@@ -13,6 +13,8 @@ from sqlalchemy.orm import sessionmaker
 import app
 import db_sql
 import flags_sql
+import indicadores_dashboard
+import meu_painel_sql
 import notificacoes_sql
 import objetivos_sql
 import rotas.clientes
@@ -170,12 +172,55 @@ class FlagsTest(_Base):
         flags_sql.abrir(self.c1, "black", "de novo", AUTOR)
         self.assertEqual(len(flags_sql.listar_do_cliente(self.c1)), 2)
 
+    def test_dias_viram_a_meia_noite_de_sao_paulo(self):
+        """Entre 21h e meia-noite já é o dia seguinte em UTC: a conta segue o
+        dia de São Paulo e é a mesma na Ficha, na lista, no Meu painel e no
+        Dashboard."""
+        def sp(dia, hora, minuto=0):
+            return datetime(2026, 12, dia, hora, minuto, tzinfo=flags_sql.FUSO_BR).astimezone(timezone.utc)
+
+        fid = flags_sql.abrir(self.c1, "red", "x", AUTOR)["id"]
+        usuario = {"id": "csm", "nome": "Bia"}
+        casos = [
+            (sp(20, 10), sp(22, 20, 59), 2),
+            (sp(20, 10), sp(22, 21), 2),       # em UTC daria 3
+            (sp(20, 10), sp(22, 23, 59), 2),
+            (sp(20, 10), sp(23, 0), 3),        # meia-noite daqui: aí sim vira
+            (sp(20, 23), sp(21, 10), 1),       # aberta às 23h: em UTC daria 0
+            (sp(20, 22), sp(20, 23), 0),
+        ]
+        for aberta, agora, dias in casos:
+            with self.subTest(aberta=aberta, agora=agora), patch.object(flags_sql, "_agora", return_value=agora):
+                with self.SessionLocal() as s:
+                    flag = s.get(Flag, fid)
+                    flag.aberta_em = flag.status_desde = aberta
+                    s.commit()
+                hoje = agora.astimezone(flags_sql.FUSO_BR).date()
+                ficha = flags_sql.listar_do_cliente(self.c1)[0]
+                self.assertEqual((ficha["dias_em_flag"], ficha["dias_no_status"]), (dias, dias))
+                self.assertEqual(flags_sql.resumo_abertas_por_cliente()[self.c1]["dias_em_flag"], dias)
+                linha = next(c for c in meu_painel_sql.carteira(usuario, hoje)["clientes"] if c["flag"])
+                self.assertEqual(linha["flag"]["dias"], dias)
+                item = next(i for i in meu_painel_sql.fila_fazer_hoje(usuario, hoje) if i["origem"] == "flag")
+                self.assertEqual(item["dias"], dias)
+                with self.SessionLocal() as s:
+                    self.assertEqual(indicadores_dashboard._flags_lista(s, [fid], agora)[0]["dias"], dias)
+
+    def test_dias_da_flag_encerrada_a_noite(self):
+        fid = flags_sql.abrir(self.c1, "red", "x", AUTOR)["id"]
+        with self.SessionLocal() as s:
+            flag = s.get(Flag, fid)
+            flag.aberta_em = datetime(2026, 12, 20, 10, tzinfo=flags_sql.FUSO_BR).astimezone(timezone.utc)
+            flag.encerrada_em = datetime(2026, 12, 22, 22, tzinfo=flags_sql.FUSO_BR).astimezone(timezone.utc)
+            s.commit()
+        self.assertEqual(flags_sql.listar_do_cliente(self.c1)[0]["dias_em_flag"], 2)
+
     def test_corrigir_data_e_dias(self):
         f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
         with self.SessionLocal() as s:
             s.get(Flag, f["id"]).data_aproximada = True
             s.commit()
-        dez_dias = (datetime.now(timezone.utc) - timedelta(days=10)).date().isoformat()
+        dez_dias = (datetime.now(flags_sql.FUSO_BR) - timedelta(days=10)).date().isoformat()
         f = flags_sql.corrigir_data_abertura(f["id"], dez_dias, AUTOR)
         self.assertFalse(f["data_aproximada"])
         self.assertEqual(f["dias_em_flag"], 10)
@@ -395,7 +440,7 @@ class FlagsApiTest(_Base):
         self.assertEqual(self.client.put(f"/api/flags/{fid}/nivel", json={"nivel": "red"}).get_json()["flag"]["flag"], "Red Flag")
         r = self.client.put(f"/api/flags/{fid}", json={"plano_acao": "Visita", "prazo": "2027-01-10"})
         self.assertEqual(r.get_json()["flag"]["plano_acao"], "Visita")
-        dia = (datetime.now(timezone.utc) - timedelta(days=5)).date().isoformat()
+        dia = (datetime.now(flags_sql.FUSO_BR) - timedelta(days=5)).date().isoformat()
         self.assertEqual(self.client.put(f"/api/flags/{fid}/data-abertura", json={"data": dia}).get_json()["flag"]["dias_em_flag"], 5)
         r = self.client.put(f"/api/flags/{fid}/acompanhantes", json={"usuario_ids": ["sup-og"]})
         self.assertEqual([a["id"] for a in r.get_json()["flag"]["acompanhantes"]], ["sup-og"])

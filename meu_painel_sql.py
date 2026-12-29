@@ -109,8 +109,7 @@ def fonte_flags(sessao, usuario, hoje):
         .where(Flag.encerrada_em.is_(None), _meus_clientes(usuario), filtros_sql.cliente_ativo())).all()
     itens = []
     for flag, cliente in linhas:
-        aberta = flag.aberta_em.astimezone(FUSO_BR).date() if flag.aberta_em.tzinfo else flag.aberta_em.date()
-        dias = max(0, (hoje - aberta).days)
+        dias = max(0, (hoje - flags_sql.dia_br(flag.aberta_em)).days)
         itens.append(_item(
             nivel="urgente" if dias >= FLAG_DIAS_URGENTE else "prioridade", origem="flag",
             cliente_id=cliente.id, cliente_nome=cliente.cliente, idcentral=cliente.idcentral,
@@ -313,8 +312,8 @@ def carteira(usuario, hoje=None):
         flags = {}
         if ids:
             for f in s.scalars(select(Flag).where(Flag.encerrada_em.is_(None), Flag.cliente_id.in_(ids))):
-                aberta = f.aberta_em.astimezone(FUSO_BR).date() if f.aberta_em.tzinfo else f.aberta_em.date()
-                flags[f.cliente_id] = {"id": f.id, "nivel": f.nivel, "dias": max(0, (hoje - aberta).days)}
+                flags[f.cliente_id] = {"id": f.id, "nivel": f.nivel,
+                                       "dias": max(0, (hoje - flags_sql.dia_br(f.aberta_em)).days)}
         ccfg = contatos_sql.ler_config(s)
         ultimos = contatos_sql._ultimos_contatos(s, ate=hoje)
         adiados = contatos_sql._adiamentos_ativos(s, hoje)

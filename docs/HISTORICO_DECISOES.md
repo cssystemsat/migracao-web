@@ -6,6 +6,14 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Dias da flag contados no horário de São Paulo (2026-12-28)
+
+A Ficha contava em UTC (o dia virava às 21h) e o Meu painel em São Paulo: a
+mesma flag aparecia com 13d em uma tela e 12d na outra. Agora todos os
+lugares que contam dias de flag usam o dia do calendário de São Paulo
+(`flags_sql.dia_br`), inclusive a lista de flags do Dashboard, que contava
+períodos de 24 horas.
+
 ## Tag de status única, começando pelas flags (2026-12-28)
 
 Pedido de Duda: havia mais de 15 estilos de tag, e a mesma flag tinha cor e

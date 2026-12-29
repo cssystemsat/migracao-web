@@ -317,11 +317,11 @@ def contar_niveis(estado):
     return contagem
 
 
-def _flags_lista(s, ids):
+def _flags_lista(s, ids, agora):
     """Linhas da lista rápida (modal): cliente, aberta em, dias, responsável."""
     if not ids:
         return []
-    agora = datetime.now(timezone.utc)
+    hoje = data_local(agora)
     linhas = s.execute(
         select(Flag.id, Flag.aberta_em, Flag.responsavel_nome, Flag.status, Flag.problema,
                Cliente.idcentral, Cliente.cliente)
@@ -329,7 +329,7 @@ def _flags_lista(s, ids):
     itens = [{
         "flag_id": fid, "idcentral": idc or "", "cliente": nome or "(sem nome)",
         "aberta_em": data_local(aberta).isoformat() if aberta else "",
-        "dias": (agora - _utc(aberta)).days if aberta else None,
+        "dias": max(0, (hoje - data_local(aberta)).days) if aberta else None,
         "responsavel": resp or "", "status": status or "", "problema": (problema or "")[:140],
     } for fid, aberta, resp, status, problema, idc, nome in linhas]
     itens.sort(key=lambda i: (-(i["dias"] or 0), i["cliente"].casefold()))
@@ -356,7 +356,7 @@ def card_red_flags(hoje, agora=None, fase=None):
             .where(FlagEvento.tipo.in_(("abertura", "encerramento", "mudou_nivel")),
                    FlagEvento.flag_id.in_(list(niveis_agora)) if niveis_agora else false(),
                    FlagEvento.data > desde)).all()
-        listas = {n: _flags_lista(s, [fid for fid, nv in abertas_agora.items() if nv == n]) for n in NIVEIS_FLAG}
+        listas = {n: _flags_lista(s, [fid for fid, nv in abertas_agora.items() if nv == n], agora) for n in NIVEIS_FLAG}
 
     eventos_rb = [(d, fid, tipo, de) for d, fid, tipo, de, _para in eventos]
     atual = contar_niveis(abertas_agora)
