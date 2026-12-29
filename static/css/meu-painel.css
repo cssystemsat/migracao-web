@@ -1,15 +1,11 @@
 /* Meu painel (2026-12-08) — tela inicial, React em
-   frontend/src/telas/meu-painel/. Cores das etiquetas de nível definidas
-   pela usuária (claro); no escuro, as mesmas famílias com fundo translúcido. */
+   frontend/src/telas/meu-painel/. Cores das etiquetas de nível: sempre o par
+   -bg/-text do mesmo significado, que já muda sozinho no tema escuro. Nunca
+   -solid no fundo e no texto (deixava o texto invisível no claro). */
 :root {
-  --nivel-urgente-bg: var(--crm-perigo-solid); --nivel-urgente-tx: var(--crm-perigo-solid);
-  --nivel-prioridade-bg: var(--crm-atencao-solid); --nivel-prioridade-tx: var(--crm-atencao-solid);
-  --nivel-pendencia-bg: var(--cinza-100); --nivel-pendencia-tx: var(--cinza-300);
-}
-:root[data-theme="dark"] {
-  --nivel-urgente-bg: color-mix(in srgb, var(--crm-perigo-solid) 18%, transparent); --nivel-urgente-tx: var(--crm-perigo-solid);
-  --nivel-prioridade-bg: color-mix(in srgb, var(--crm-atencao-solid) 18%, transparent); --nivel-prioridade-tx: var(--crm-atencao-solid);
-  --nivel-pendencia-bg: rgba(148, 163, 184, 0.18); --nivel-pendencia-tx: var(--cinza-300);
+  --nivel-urgente-bg: var(--crm-perigo-bg); --nivel-urgente-tx: var(--crm-perigo-text);
+  --nivel-prioridade-bg: var(--crm-atencao-bg); --nivel-prioridade-tx: var(--crm-atencao-text);
+  --nivel-pendencia-bg: var(--cinza-100); --nivel-pendencia-tx: var(--cinza-700);
 }
 
 .meu-painel { display: flex; flex-direction: column; gap: var(--esp-5); }
