@@ -3,7 +3,6 @@
    regras dentro do arquivo é a do original. */
 .botoes button { text-align: left; background: var(--cinza-100); color: var(--cinza-900); border: 1px solid var(--cinza-200); }
 .botoes button:hover:not(:disabled) { background: var(--cinza-200); }
-.tag-resumo-bolinha { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 
 /* Timeline da Ficha (aba Histórico) — "Caminho do cliente" em zigue-zague,
    mesmo formato do Acompanhamento de Cliente do kanban_dashboard_dev, mas

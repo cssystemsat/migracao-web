@@ -1,6 +1,8 @@
 import { Modal } from "../../../componentes/Modal";
+import { Tag } from "../../../componentes/Tag";
+import { tagDaFlag } from "../../../statusTag";
 import { abrirAvulso } from "../../../ilhas";
-import { dataBR, DESFECHO_ROTULO, NIVEL_ROTULO } from "../../flags/dados";
+import { dataBR, DESFECHO_ROTULO } from "../../flags/dados";
 import { rotuloStatusFlag, type FlagFicha } from "../historicoDados";
 import { flagDiasTexto } from "../dadosFicha";
 
@@ -30,7 +32,7 @@ export function ModalListaFlags({ cliente, flags, aoEscolher, aoFechar }: {
         {flags.map((f) => (
           <li key={f.id}>
             <button type="button" className="flag-lista-item" onClick={() => { aoFechar(); aoEscolher(f); }}>
-              <span className={`flags-badge flags-badge-${f.nivel}`}>{NIVEL_ROTULO[f.nivel] || f.nivel}</span>
+              <Tag {...tagDaFlag(f.nivel)} />
               <span className="flag-lista-info">
                 <strong>{f.problema}</strong>
                 <small>{`${periodoFlag(f)} · ${estadoFlag(f)}`}</small>

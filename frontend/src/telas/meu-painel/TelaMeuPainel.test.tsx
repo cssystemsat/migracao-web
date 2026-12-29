@@ -72,10 +72,10 @@ describe("dados do Meu painel", () => {
       tarefas: { abertas: 3, atrasadas: 1, atraso_dias: 4, vencem_hoje: 1, proxima: HOJE },
       flag: { id: 1, nivel: "black", dias: 12 }, contato: contato(40), contato_vencido: true, churn_pendente: "motivo e boleto",
     });
-    expect(selos(l).map((s) => [s.texto, s.gravidade])).toEqual([
-      ["tarefa atrasada 4d", "vermelho"], ["tarefa hoje", "amarelo"], ["flag preta 12d", "preto"], ["churn sem motivo/boleto", "amarelo"],
+    expect(selos(l).map((s) => (s.tag ? [s.tag.texto, s.tag.tom] : [s.texto, s.gravidade]))).toEqual([
+      ["tarefa atrasada 4d", "vermelho"], ["tarefa hoje", "amarelo"], ["Black Flag · 12d", "critico"], ["churn sem motivo/boleto", "amarelo"],
     ]);
-    expect(selos(linha("B", { flag: { id: 2, nivel: "yellow", dias: 1 } }))[0].gravidade).toBe("amarelo");
+    expect(selos(linha("B", { flag: { id: 2, nivel: "yellow", dias: 1 } }))[0].tag?.tom).toBe("atencao");
   });
 
   it("cores das colunas Último contato e URs 30d", () => {
@@ -102,9 +102,9 @@ describe("dados do Meu painel", () => {
   });
 
   it("tooltip da urgência: nota, fatores e aviso da Black Flag", () => {
-    const l = linha("A", { urgencia: 45, urgencia_fatores: [{ texto: "tarefa atrasada", pontos: 20 }, { texto: "flag preta", pontos: 25 }],
+    const l = linha("A", { urgencia: 45, urgencia_fatores: [{ texto: "tarefa atrasada", pontos: 20 }, { texto: "Black Flag", pontos: 25 }],
       flag: { id: 1, nivel: "black", dias: 3 } });
-    expect(textoUrgencia(l)).toBe("Nota 45: tarefa atrasada +20 · flag preta +25 (Black Flag: pesa só a flag)");
+    expect(textoUrgencia(l)).toBe("Nota 45: tarefa atrasada +20 · Black Flag +25 (Black Flag: pesa só a flag)");
   });
 });
 

@@ -352,12 +352,10 @@ button.nps-dash-item:hover { background: var(--cinza-100); }
 .flags-coluna-cabecalho span { min-width: 22px; height: 22px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--cinza-200); border-radius: 999px; font-size: 0.72rem; color: var(--cinza-700); }
 .flags-coluna-lista { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
 .flags-vazio { margin: 12px 0; text-align: center; font-size: 0.78rem; color: var(--cinza-400, var(--cinza-500)); }
-.flags-card-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+/* Tag embaixo do nome: ao lado, "Yellow Flag" não cabe com nome comprido. */
+.flags-card-topo { display: flex; flex-direction: column; align-items: flex-start; gap: var(--esp-1); margin-bottom: var(--esp-2); }
 .flags-card-nome { width: auto; margin: 0; padding: 0; background: none; color: var(--cinza-900); font-weight: 600; font-size: 0.86rem; text-align: left; text-transform: uppercase; }
 .flags-card-nome:hover:not(:disabled) { background: none; color: var(--crm-info-text); text-decoration: underline; }
-.flags-badge { flex-shrink: 0; padding: 1px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; }
-.flags-badge-yellow { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); border: 1px solid var(--crm-atencao-border); }
-.flags-badge-black { background: #0f172a; color: #fff; }
 .flags-card-prazo { display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font-size: 0.75rem; font-weight: 600; color: var(--crm-info-text); }
 .flags-card-prazo .material-symbols-outlined { font-size: 15px; }
 .flags-campo { display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; color: var(--cinza-700); }

@@ -6,6 +6,21 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Tag de status única, começando pelas flags (2026-12-28)
+
+Pedido de Duda: havia mais de 15 estilos de tag, e a mesma flag tinha cor e
+texto diferentes em cada tela.
+
+- **Texto da flag igual em todas:** "Yellow Flag", "Red Flag", "Black Flag",
+  com "· Nd" só onde os dias já apareciam (antes "Red" e "flag vermelha 6d").
+  No card da Visão Geral, a tag traz o nome e o título fica "6d em flag".
+  No Meu painel, vale também para a linha expandida e a dica da Urgência.
+- **Seis tons.** `critico` é só da Black Flag; perigo sólido, só de cliente
+  cancelado. "Atrasado" usará perigo normal.
+- **Fase e Migração não entram:** terão cores de categoria, separadas das
+  cores de status.
+- **Migração por etapas:** classe antiga só sai quando ninguém mais a usa.
+
 ## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)
 
 Pedido de Duda: o card mostrava só nota e classificação; para saber o que

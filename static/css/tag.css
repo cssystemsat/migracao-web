@@ -1,0 +1,28 @@
+/* Tag de status (frontend/src/componentes/Tag.tsx), 2026-12-28. Tela fora do
+   React usa as mesmas classes: <span class="tag tag--pequeno tag--perigo">.
+   Um raio só, uma fonte por tamanho, cores só pelas variáveis (já mudam no
+   tema escuro). Qual status usa qual tom: frontend/src/statusTag.ts.
+   Botão de filtro não é tag: é o Chip (.filtro-chip). */
+.tag {
+  display: inline-flex; align-items: center; gap: var(--esp-1); flex-shrink: 0;
+  box-sizing: border-box; width: auto; min-height: 0; margin: 0;
+  border: 1px solid transparent; border-radius: var(--radius-lg);
+  font-family: inherit; font-weight: 600; letter-spacing: normal; text-transform: none; white-space: nowrap;
+}
+.tag--pequeno { height: 20px; padding: 0 var(--esp-2); font-size: 11px; line-height: 18px; }
+.tag--medio { height: 24px; padding: 0 var(--esp-3); font-size: 12px; line-height: 22px; }
+.tag .material-symbols-outlined { font-size: 14px; }
+
+.tag--neutro { background: var(--cinza-100); color: var(--cinza-700); border-color: var(--cinza-200); }
+.tag--info { background: var(--crm-info-bg); color: var(--crm-info-text); border-color: var(--crm-info-border); }
+.tag--sucesso { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); border-color: var(--crm-sucesso-border); }
+.tag--atencao { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); border-color: var(--crm-atencao-border); }
+.tag--perigo { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); border-color: var(--crm-perigo-border); }
+/* Só a Black Flag. No escuro as duas variáveis se invertem sozinhas. */
+.tag--critico { background: var(--cinza-900); color: var(--painel); }
+/* Só com perigo, e por enquanto só para cliente cancelado. */
+.tag--perigo.tag--solido { background: var(--crm-perigo-solid); color: var(--crm-perigo-ink); border-color: transparent; }
+
+button.tag { cursor: pointer; }
+button.tag:hover:not(:disabled) { filter: brightness(0.96); }
+button.tag:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--painel), 0 0 0 4px var(--brand-ring); }

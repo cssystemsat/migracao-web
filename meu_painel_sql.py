@@ -22,6 +22,7 @@ from sqlalchemy import and_, or_, select
 
 import contatos_sql
 import filtros_sql
+import flags_sql
 from db_sql import obter_sessao_leitura
 from models import Cliente, ClienteChurn, Flag, Tarefa
 
@@ -207,9 +208,6 @@ def _papeis(cliente, usuario):
     return papeis
 
 
-NIVEL_FLAG_TXT = {"yellow": "amarela", "red": "vermelha", "black": "preta"}
-
-
 def fatores_urgencia(linha):
     """Fatores que somam na nota de urgência do cliente: [{"texto", "pontos"}].
     Regra da Black Flag (decisão da usuária, 2026-12-14): com flag preta
@@ -227,7 +225,7 @@ def fatores_urgencia(linha):
         fatores.append({"texto": "tarefa urgente", "pontos": PESO_TAREFA_URGENTE})
     flag = linha["flag"]
     if flag:
-        fatores.append({"texto": f"flag {NIVEL_FLAG_TXT.get(flag['nivel'], '')}".strip(),
+        fatores.append({"texto": flags_sql.NIVEL_PARA_CAMPO_CLIENTE.get(flag["nivel"], "flag"),
                         "pontos": PESO_FLAG.get(flag["nivel"], 0)})
     if linha["churn_pendente"]:
         fatores.append({"texto": "churn pendente", "pontos": PESO_CHURN_PENDENTE})

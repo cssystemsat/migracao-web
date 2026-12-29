@@ -162,8 +162,7 @@ export function flagVisaoGeral(c: ClienteFicha): FlagVM | null {
   return {
     tipo: "aberta",
     nivel: aberta.nivel,
-    nivelRotulo: NIVEL_FLAG[aberta.nivel] || aberta.nivel,
-    titulo: `${aberta.flag} · ${flagDiasTexto(aberta)} em flag`,
+    titulo: `${flagDiasTexto(aberta)} em flag`,
     status: `${rotuloStatusFlag(aberta.status)} há ${aberta.dias_no_status}d`,
     problema: aberta.problema || "",
     responsavel: aberta.responsavel_nome || "",

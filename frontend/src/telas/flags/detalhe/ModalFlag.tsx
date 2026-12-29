@@ -2,6 +2,8 @@ import { CampoCalendario } from "../../../componentes/CampoCalendario";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { flagApi, flagsRetirarDoQuadro } from "../api";
 import { Modal } from "../../../componentes/Modal";
+import { Tag } from "../../../componentes/Tag";
+import { tagDaFlag } from "../../../statusTag";
 import { podeOperar } from "../../../responsaveis";
 import { DESFECHO_ROTULO, NIVEL_ROTULO } from "../dados";
 import { ANEXO_ACCEPT, ANEXO_TIPOS, prepararAnexo, tamanhoTexto } from "./anexos";
@@ -152,7 +154,7 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
 
   const titulo = (
     <span className="flag-modal-titulo">
-      <span className={`flags-badge flags-badge-${f.nivel}`}>{NIVEL_ROTULO[f.nivel] || f.nivel}</span>
+      <Tag {...tagDaFlag(f.nivel)} />
       <span>{f.cliente ? f.cliente.nome : "Flag"}</span>
     </span>
   );

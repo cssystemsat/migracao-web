@@ -2,6 +2,7 @@
 // (GET /api/meu-painel/carteira, meu_painel_sql.carteira); aqui só saudação,
 // data, selos, filtros, busca e ordem.
 
+import { tagDaFlag, type StatusTag } from "../../statusTag";
 import type { ItemContato } from "../contatos/dados";
 
 export type ResumoTarefas = {
@@ -56,11 +57,10 @@ export type Carteira = {
 
 // --- Selos (só exceções: tarefa atrasada, tarefa hoje, flag, churn) -------
 // Contato, Health e URs são colunas, não selos.
-export type Gravidade = "vermelho" | "amarelo" | "preto" | "neutro";
-export type Selo = { chave: string; texto: string; gravidade: Gravidade };
+export type Gravidade = "vermelho" | "amarelo" | "neutro";
+// `tag`: já migrado para o componente Tag (só a flag, por enquanto).
+export type Selo = { chave: string; texto: string; gravidade: Gravidade; tag?: undefined } | { chave: string; tag: StatusTag; texto?: undefined };
 
-const NIVEL_FLAG: Record<string, string> = { yellow: "amarela", red: "vermelha", black: "preta" };
-const GRAVIDADE_FLAG: Record<string, Gravidade> = { yellow: "amarelo", red: "vermelho", black: "preto" };
 
 export function selos(l: LinhaCarteira): Selo[] {
   const s: Selo[] = [];
@@ -74,7 +74,7 @@ export function selos(l: LinhaCarteira): Selo[] {
       texto: t.atrasadas > 1 ? `${t.atrasadas} tarefas atrasadas · ${t.atraso_dias}d` : `tarefa atrasada ${t.atraso_dias}d` });
   }
   if (t.vencem_hoje && !t.urgentes) s.push({ chave: "hoje", gravidade: "amarelo", texto: t.vencem_hoje > 1 ? `${t.vencem_hoje} tarefas hoje` : "tarefa hoje" });
-  if (l.flag) s.push({ chave: "flag", gravidade: GRAVIDADE_FLAG[l.flag.nivel] ?? "vermelho", texto: `flag ${NIVEL_FLAG[l.flag.nivel] ?? ""} ${l.flag.dias}d` });
+  if (l.flag) s.push({ chave: "flag", tag: tagDaFlag(l.flag.nivel, `${l.flag.dias}d`) });
   if (l.churn_pendente) s.push({ chave: "churn", gravidade: "amarelo", texto: `churn sem ${l.churn_pendente.replace(" e ", "/")}` });
   return s;
 }

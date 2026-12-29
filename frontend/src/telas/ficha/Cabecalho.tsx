@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Tag } from "../../componentes/Tag";
+import { tagDaFlag } from "../../statusTag";
 import { BotaoContato } from "../contatos/BotaoContato";
 import { flagApi } from "../flags/api";
 import { TagsRadar } from "../radar/TagsRadar";
@@ -52,12 +54,6 @@ export type PropsCabecalho = {
 
 const FLAG_NIVEIS_ORDEM = ["yellow", "red", "black"];
 
-function classeFlagTag(flag: string) {
-  if (flag === "Yellow Flag") return "tag-flag-yellow";
-  if (flag === "Red Flag") return "tag-flag-red";
-  if (flag === "Black Flag") return "tag-flag-black";
-  return "tag-momento";
-}
 const diasFlag = (f: FlagFicha) => `${f.data_aproximada ? "~" : ""}${f.dias_em_flag}d`;
 
 // Menu suspenso do cabeçalho: abre/fecha no botão, clique fora fecha.
@@ -103,10 +99,8 @@ function TagFlag({ implantacao, aoMudar }: { implantacao: ImplantacaoCabecalho; 
     const comCliente = { ...f, cliente: { id: implantacao.id, nome: implantacao.cliente || "", idcentral: implantacao.idcentral } };
     return (
       <span ref={wrap} className="ficha-header-nova-tarefa-wrap ficha-flag-wrap">
-        <button type="button" className={`tag-resumo ${classeFlagTag(f.flag)} ficha-flag-tag`} aria-haspopup="menu" aria-expanded={aberto}
-          title={`${rotuloStatusFlag(f.status)} · ${f.dias_no_status}d no status`} onClick={() => setAberto((x) => !x)}>
-          <span className="tag-resumo-bolinha" /><span>{`${f.flag} · ${diasFlag(f)}`}</span>
-        </button>
+        <Tag {...tagDaFlag(f.nivel, diasFlag(f))} aria-haspopup="menu" aria-expanded={aberto}
+          title={`${rotuloStatusFlag(f.status)} · ${f.dias_no_status}d no status`} aoClicar={() => setAberto((x) => !x)} />
         <div className={`app-menu-dropdown ficha-header-nova-tarefa-menu${aberto ? "" : " hidden"}`} role="menu">
           <ItemMenu aoClicar={() => { setAberto(false); abrirOcorrenciaFlag(f.id, { aoMudar }); }}>Ver tratativa</ItemMenu>
           {pode && FLAG_NIVEIS_ORDEM.filter((n) => n !== f.nivel).map((n) => {

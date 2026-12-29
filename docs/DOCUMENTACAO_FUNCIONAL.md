@@ -174,7 +174,7 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
     contrário mostra primeiro quem está melhor. A posição é **fixa**: ordenar
     por outra coluna, filtrar ou buscar não muda o número. **Tooltip:** a nota e os fatores que somaram
     ("Nota 45: tarefa atrasada +20 · contato vencido +25"), com "(Black
-    Flag: pesa só a flag)" quando houver flag preta. Os fatores vêm do
+    Flag: pesa só a flag)" quando houver Black Flag. Os fatores vêm do
     backend (`meu_painel_sql.fatores_urgencia`, campo `urgencia_fatores`).
   - **Cliente:** nome completo (quebra a linha, abre a Ficha) e, embaixo,
     "Fase · meu papel" (CSM, implantador ou os dois).
@@ -190,8 +190,8 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
     mais vermelho, queda menor âmbar, estável neutro, alta verde; sem
     medição = "sem medição".
   - **Atenção:** selos **só das exceções** — "tarefa atrasada Nd" (ou "N
-    tarefas atrasadas · Nd", vermelho), "tarefa hoje" (âmbar), "flag <nível>
-    Nd" (cor pela gravidade: amarela, vermelha, preta) e "churn sem
+    tarefas atrasadas · Nd", vermelho), "tarefa hoje" (âmbar), a tag
+    da flag ("Red Flag · Nd", igual à da Ficha e à da tela de Flags) e "churn sem
     motivo/boleto" (âmbar). Contato, Health e URs não são selos (são as
     colunas). À direita, as ações **"+ Tarefa"** (abre o modal **Nova
     tarefa** com o cliente fixo — desde 2026-12-14, a pedido da usuária, no
@@ -205,11 +205,11 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
     flag aberta (abre a tratativa); o último contato (quem e nota);
     "Completar churn" quando houver; "Abrir Ficha".
 - **Nota de urgência** (base da coluna Urgência): de 0 a 100 (soma limitada a 100):
-  tarefa atrasada 20 · flag amarela 10, vermelha 25, preta 25 · contato
+  tarefa atrasada 20 · Yellow Flag 10, Red Flag 25, Black Flag 25 · contato
   vencido até 25 (proporcional a dias/prazo, cheio com 2× o prazo; nunca
   contatado = 25) · queda de URs até 15 (a partir de 5%; cheio com 20%) ·
   Health na faixa vermelha 15 · churn pendente 10. **Regra da Black Flag:**
-  com flag preta aberta, contato vencido, queda de URs e Health baixo **não
+  com Black Flag aberta, contato vencido, queda de URs e Health baixo **não
   somam** (a flag já representa o problema) — só a flag e a tarefa
   atrasada; selos e colunas continuam aparecendo. Empate pelo tempo.
   **Tarefa urgente** (2026-12-14) atrasada ou que vence hoje soma **+10**

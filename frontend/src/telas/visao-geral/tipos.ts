@@ -7,7 +7,7 @@ export type Assincrono<T> = T | null | "erro";
 
 export type FlagVM =
   | {
-      tipo: "aberta"; nivel: string; nivelRotulo: string; titulo: string; status: string;
+      tipo: "aberta"; nivel: string; titulo: string; status: string;
       problema: string; responsavel: string; qtdHistorico: number;
     }
   | { tipo: "historico"; texto: string };

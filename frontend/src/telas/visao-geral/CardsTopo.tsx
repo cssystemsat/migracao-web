@@ -1,5 +1,7 @@
 import { Botao } from "../../componentes/Botao";
 import { Card, LinkCard } from "../../componentes/Card";
+import { Tag } from "../../componentes/Tag";
+import { tagDaFlag } from "../../statusTag";
 import type { AcoesVisaoGeral, ContatoVM, FlagVM, MarcosVM, MigracaoVM } from "./tipos";
 
 // Cards do topo da Visão Geral: flag aberta, contatos essenciais e progresso.
@@ -15,9 +17,10 @@ export function CardFlag({ flag, acoes }: { flag: FlagVM; acoes: AcoesVisaoGeral
       </p>
     );
   }
+  const tag = tagDaFlag(flag.nivel);
   return (
-    <Card rotulo={`Flag aberta: ${flag.titulo}`} className={`vg-flag vg-flag-${flag.nivel}`}
-      titulo={<><span className={`flags-badge flags-badge-${flag.nivel}`}>{flag.nivelRotulo}</span>{flag.titulo}</>}
+    <Card rotulo={`Flag aberta: ${tag.texto} · ${flag.titulo}`} className={`vg-flag vg-flag-${flag.nivel}`}
+      titulo={<><Tag {...tag} />{flag.titulo}</>}
       direita={flag.status}
       rodape={
         <>
