@@ -39,10 +39,10 @@ describe("dados NPS", () => {
   });
 
   it("variação: boa, ruim, neutra e zero", () => {
-    expect(variacao(5, "", true)).toEqual({ texto: "↗ +5", classe: "nps-variacao-boa" });
-    expect(variacao(2.25, " p.p.", false)).toEqual({ texto: "↗ +2,3 p.p.", classe: "nps-variacao-ruim" });
-    expect(variacao(-1, " p.p.", null)?.classe).toBe("nps-variacao-neutra");
-    expect(variacao(0.01, "", true)).toEqual({ texto: "= 0", classe: "nps-variacao-neutra" });
+    expect(variacao(5, "", true)).toEqual({ texto: "↗ +5", classe: "variacao-melhora" });
+    expect(variacao(2.25, " p.p.", false)).toEqual({ texto: "↗ +2,3 p.p.", classe: "variacao-piora" });
+    expect(variacao(-1, " p.p.", null)?.classe).toBe("variacao-neutro");
+    expect(variacao(0.01, "", true)).toEqual({ texto: "= 0", classe: "variacao-neutro" });
     expect(variacao(null, "", true)).toBeNull();
   });
 

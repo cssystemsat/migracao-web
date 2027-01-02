@@ -25,8 +25,8 @@ export function LinhaVariacao({ diferenca, percentual, sentido, contra, formatar
     : `${formatar(Math.abs(diferenca))} ${unidade} a ${diferenca > 0 ? "mais" : "menos"} que em ${contra}${pct}`
       + (sentido === "piora" ? ", piora" : sentido === "melhora" ? ", melhora" : "");
   return (
-    <div className={`churn-kpi-comparacao variacao-${sentido}`} aria-label={extenso} role="note">
-      <span aria-hidden="true">{seta} {texto} <span className="churn-kpi-contra">vs {contra}</span></span>
+    <div className={`dash-indicador-comparacao variacao-${sentido}`} aria-label={extenso} role="note">
+      <span aria-hidden="true">{seta} {texto} <span className="dash-indicador-contra">vs {contra}</span></span>
     </div>
   );
 }

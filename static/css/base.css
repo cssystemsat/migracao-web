@@ -62,6 +62,15 @@
      é sempre --crm-atencao-text. Precisa de 3:1: só sobre branco, atencao-bg
      ou --crm-surface. O escuro mantém o tom do texto. */
   --crm-atencao-numero: var(--crm-atencao-solid);
+  /* Card de KPI dos dashboards (componentes Indicador e IndicadorClicavel,
+     CSS .dash-indicador em dashboard.css): caixa e fonte, iguais em todos. */
+  --kpi-fundo: var(--card); --kpi-borda: 1px solid var(--cinza-200); --kpi-raio: var(--radius-lg); --kpi-sombra: var(--shadow-card);
+  --kpi-numero: 28px; --kpi-numero-linha: 32px; --kpi-numero-min: 22px; --kpi-numero-peso: 700;
+  --kpi-rotulo: 13px; --kpi-rotulo-linha: 18px; --kpi-rotulo-peso: 500;
+  --kpi-apoio: 12px; --kpi-apoio-linha: 16px;
+  --kpi-grande-numero: 64px; --kpi-grande-numero-linha: 68px;
+  --kpi-grande-rotulo: 15px; --kpi-grande-rotulo-linha: 22px; --kpi-grande-rotulo-peso: 600;
+  --kpi-grande-apoio: 14px; --kpi-grande-apoio-linha: 20px;
   /* Barra de dias do Dashboard de Implantação: dias sem primeiro valor e a
      faixa clara da listra de impedimento (a outra é --crm-atencao-solid). */
   --impl-sem-valor: #CBD5E1;

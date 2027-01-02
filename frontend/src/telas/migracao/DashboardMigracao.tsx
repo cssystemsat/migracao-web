@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { api, ErroApi } from "../../api";
 import { Card, EstadoCard } from "../../componentes/Card";
-import { GradeIndicadores, GradePaineis, Indicador, PaginaDashboard } from "../../componentes/Dashboard";
+import { GradeIndicadores, GradePaineis, IndicadorClicavel, PaginaDashboard } from "../../componentes/Dashboard";
 import { Modal } from "../../componentes/Modal";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
@@ -188,10 +188,10 @@ export function DashboardMigracao() {
       {erro && <EstadoCard tipo="erro" texto={erro} />}
       <GradeIndicadores colunas={5}>
         {TILES.map((t) => (
-          <Indicador key={t.grupo} rotulo={t.rotulo} valor={dados ? dados.contagens?.[t.grupo] ?? 0 : "–"} apoio={t.sub}
+          <IndicadorClicavel key={t.grupo} rotulo={t.rotulo} tom={t.tom} valor={dados ? dados.contagens?.[t.grupo] ?? 0 : "–"} apoio={t.sub}
             aoClicar={dados ? () => abrirGrupo(t.grupo) : undefined} />
         ))}
-        <Indicador rotulo={tempo.rotulo} valor={dados ? tempo.valor : "–"}
+        <IndicadorClicavel rotulo={tempo.rotulo} valor={dados ? tempo.valor : "–"}
           apoio={dados ? tempo.sub : "Data final − data inicial das finalizadas no ano"}
           aoClicar={dados ? abrirTempo : undefined} />
       </GradeIndicadores>

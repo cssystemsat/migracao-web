@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
 import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { AbasSimples, type Aba as OpcaoAba } from "../../componentes/Abas";
+import { IndicadorClicavel, type TomIndicador } from "../../componentes/Dashboard";
 import { EstadoVazio } from "../../componentes/EstadoVazio";
 import { Segmentado } from "../../componentes/Segmentado";
 import { DashboardNps } from "./DashboardNps";
@@ -35,11 +36,11 @@ const ABAS: OpcaoAba<Aba>[] = [
 ];
 const estadoGuardado = { aba: "notas" as Aba, dias: 30 as Dias, filtro: "nps" as FiltroCartao, responsavel: "", busca: "" };
 
-const CARTOES: { chave: FiltroCartao; rotulo: string; titulo: string; melhorSeSobe: boolean | null }[] = [
+const CARTOES: { chave: FiltroCartao; rotulo: string; tom?: TomIndicador; titulo: string; melhorSeSobe: boolean | null }[] = [
   { chave: "nps", rotulo: "NPS", titulo: "Mostrar todas as avaliações", melhorSeSobe: true },
-  { chave: "detratores", rotulo: "Detratores", titulo: "Mostrar só detratores", melhorSeSobe: false },
-  { chave: "passivos", rotulo: "Passivos", titulo: "Mostrar só passivos", melhorSeSobe: null },
-  { chave: "promotores", rotulo: "Promotores", titulo: "Mostrar só promotores", melhorSeSobe: true },
+  { chave: "detratores", rotulo: "Detratores", tom: "perigo", titulo: "Mostrar só detratores", melhorSeSobe: false },
+  { chave: "passivos", rotulo: "Passivos", tom: "atencao", titulo: "Mostrar só passivos", melhorSeSobe: null },
+  { chave: "promotores", rotulo: "Promotores", tom: "sucesso", titulo: "Mostrar só promotores", melhorSeSobe: true },
 ];
 
 const ROTULO_VAZIO: Record<FiltroCartao, string> = {
@@ -133,7 +134,7 @@ export function TelaNps() {
           {CARTOES.map((c) => (
             <CartaoNps key={c.chave} chave={c.chave} rotulo={c.rotulo}
               titulo={aba === "dashboard" ? (c.chave === "nps" ? "Ver todas as avaliações" : `Ver as avaliações de ${c.rotulo.toLowerCase()}`) : c.titulo}
-              ativo={aba === "notas" && filtro === c.chave}
+              tom={c.tom} selecionado={aba === "notas" ? filtro === c.chave : undefined}
               atual={cartaoAtual} anterior={cartaoAnterior} melhorSeSobe={c.melhorSeSobe} dias={dias}
               aoClicar={() => clicarCartao(c.chave)} />
           ))}
@@ -161,8 +162,8 @@ export function TelaNps() {
   );
 }
 
-function CartaoNps({ chave, rotulo, titulo, ativo, atual, anterior, melhorSeSobe, dias, aoClicar }: {
-  chave: FiltroCartao; rotulo: string; titulo: string; ativo: boolean; atual: Metricas | null;
+function CartaoNps({ chave, rotulo, tom, titulo, selecionado, atual, anterior, melhorSeSobe, dias, aoClicar }: {
+  chave: FiltroCartao; rotulo: string; tom?: TomIndicador; titulo: string; selecionado?: boolean; atual: Metricas | null;
   anterior: Metricas | null; melhorSeSobe: boolean | null; dias: Dias; aoClicar: () => void;
 }) {
   let valor = "–";
@@ -181,19 +182,14 @@ function CartaoNps({ chave, rotulo, titulo, ativo, atual, anterior, melhorSeSobe
       v = variacao(temAnterior && atual.total ? atual[`pct_${cat}`] - anterior![`pct_${cat}`] : null, " p.p.", melhorSeSobe);
     }
   }
+  // No NPS, zero é nota: só não clica quando não há avaliações.
+  const clicavel = chave !== "nps" || !!atual?.total;
   return (
-    <button type="button" className={`nps-cartao nps-cartao-${chave}${ativo ? " nps-cartao-ativo" : ""}`}
-      title={titulo} aria-pressed={ativo} onClick={aoClicar}>
-      <span className="nps-cartao-rotulo">{rotulo}</span>
-      <div className="nps-cartao-linha">
-        <strong>{valor}</strong>
-        <span className={["nps-variacao", v?.classe].filter(Boolean).join(" ")}
-          title={v && !v.texto.startsWith("=") ? `Comparado ${PERIODOS[dias].anterior}` : undefined}>
-          {v?.texto ?? ""}
-        </span>
-      </div>
-      <small>{sub}</small>
-    </button>
+    <IndicadorClicavel rotulo={rotulo} tom={tom} valor={valor} apoio={sub} acao={titulo} selecionado={selecionado}
+      vazio={chave === "nps" ? false : undefined} aoClicar={clicavel ? aoClicar : undefined}
+      complemento={v && (
+        <span className={v.classe} title={v.texto.startsWith("=") ? undefined : `Comparado ${PERIODOS[dias].anterior}`}>{v.texto}</span>
+      )} />
   );
 }
 

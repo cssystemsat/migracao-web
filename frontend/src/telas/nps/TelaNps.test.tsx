@@ -40,15 +40,16 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const cartao = (rotulo: string) => screen.getByText(rotulo, { selector: ".nps-cartao-rotulo" }).closest("button")!;
+const card = (rotulo: string) => screen.getByRole("heading", { name: rotulo }).closest(".dash-indicador")!;
+const cartao = (rotulo: string) => card(rotulo).querySelector("button")!;
 
 describe("TelaNps", () => {
   it("mostra cartões com variação, lista e abre a Ficha", async () => {
     render(<TelaNps />);
     await screen.findByText("Acme");
     expect(screen.getByText("3 avaliações exibidas · mais recentes primeiro.")).toBeTruthy();
-    expect(cartao("NPS").querySelector("strong")!.textContent).toBe("0");
-    expect(cartao("NPS").querySelector(".nps-variacao")!.textContent).toBe("↗ +50");
+    expect(cartao("NPS").textContent).toBe("0");
+    expect(card("NPS").querySelector(".dash-indicador-complemento")!.textContent).toBe("↗ +50");
     expect(screen.getByText("Cliente não encontrado")).toBeTruthy();
     expect(screen.getByText("O cliente não deixou comentário.")).toBeTruthy();
     expect(screen.getByText("Primeira avaliação identificada para este usuário.")).toBeTruthy();
@@ -72,8 +73,8 @@ describe("TelaNps", () => {
     await screen.findByRole("option", { name: "Carla" });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "Bia" } });
     expect(screen.queryByText("Beta")).toBeNull();
-    expect(cartao("NPS").querySelector("strong")!.textContent).toBe("100");
-    expect(cartao("NPS").querySelector(".nps-variacao")!.textContent).toBe("");
+    expect(cartao("NPS").textContent).toBe("100");
+    expect(card("NPS").querySelector(".dash-indicador-complemento")).toBeNull();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
   });
 

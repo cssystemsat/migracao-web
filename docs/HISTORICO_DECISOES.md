@@ -6,6 +6,36 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Cards de KPI dos dashboards: dois componentes (2027-01-02)
+
+Pedido de Duda. Implantação, Onboarding, Ongoing, Migração, CRM, Churn, NPS e
+Projetos usam `Indicador` (não clica) e `IndicadorClicavel`, com a mesma caixa e a
+mesma fonte. Saíram o `CartaoKpi`, os cartões do NPS e os do topo da Implantação.
+Dashboard inicial (Modo TV) e cards de gráfico, tabela e texto ficam de fora.
+
+- **O que cada tom quer dizer, também nos próximos cards:**
+  - `perigo`: problema ou perda;
+  - `atencao`: parado ou perto do limite;
+  - `marca`: em andamento e no ritmo;
+  - `sucesso`: concluído ou meta atingida;
+  - sem tom: contagem, valor ou nota.
+- **Zero em card de problema** (`perigo` ou `atencao`) fica na cor do texto: zero
+  atrasado não é alerta.
+- **Sem lista para abrir, não clica.** Card selecionado continua clicável mesmo
+  zerado, para dar para desfazer o filtro. No NPS, zero é nota: ele só deixa de
+  clicar sem avaliações.
+- **`aria-pressed` só quando filtra a tela.** Na aba Indicadores do NPS o clique
+  troca de aba, então nenhum cartão fica selecionado.
+- **Fundo fixo (TTFV):** o número fica na cor do texto; quem mostra a situação é o
+  fundo.
+- Um teste (`cards-kpi.test.ts`) falha se um dashboard criar card próprio.
+
+## Visual vem de componentes compartilhados (2027-01-02)
+
+Regra de Duda, também no `CLAUDE.md`: mudança pedida em uma tela é feita no
+componente e vale para todas que o usam. Tela não cria estilo próprio; exceção só
+quando Duda pedir explicitamente, registrada aqui.
+
 ## Tom de atenção mais claro no modo claro (2027-01-02)
 
 Pedido de Duda: o texto de atenção estava marrom demais. Só o modo claro mudou.
@@ -18,7 +48,8 @@ Pedido de Duda: o texto de atenção estava marrom demais. Só o modo claro mudo
   `--crm-atencao-text`.** Vale em "travadas por impedimento", no Health âmbar
   (Ficha e Meu painel), em Projetos "Paralisados" (só no número; o rótulo pequeno
   fica no tom do texto) e na nota NPS neutra da Ficha. No Churn não: ali a cor só
-  diferencia os cartões.
+  diferencia os cartões (depois, no mesmo dia, Taxa, Receita e Tempo de casa
+  ficaram sem tom).
 - **Contraste:** o texto precisa de 4,5:1. Se o fundo for mistura de cor e ficar
   abaixo, clareia-se o fundo (`--crm-atencao-bg`), não se escurece o texto.
   Sobre branco, a mistura com o tom cheio pode ir até 10%. O número grande
@@ -45,7 +76,7 @@ fazer. Substitui o conteúdo de `/implantacao/dashboard`; o backend não mudou.
 - **Dois cards no topo, fixos em 90 dias e na equipe toda:** são os números de
   referência, então não mudam com filtro nem período. O período de baixo mexe
   só nos resultados.
-- **Situações são o `Indicador` padrão como filtro** (`tom` + `selecionado`): a
+- **Situações são o card de KPI padrão como filtro** (`tom` + `selecionado`): a
   caixa dos outros dashboards e, com o mouse ou selecionado, a cor da própria
   situação. Teal não quer dizer "selecionado".
 - **Teal é "com valor entregue"; verde, só no card TTFV dentro da meta.**

@@ -359,41 +359,69 @@ button.painel-barra-linha:hover { background: var(--cinza-100); }
 @media (max-width: 760px) { .dash-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 480px) { .dash-indicadores { grid-template-columns: minmax(0, 1fr); } }
 
+/* Card de KPI: Indicador (não clica) e IndicadorClicavel. Medidas em --kpi-*
+   (base.css). Tom = cor do número e, no clicável, do fundo e da borda. */
 .dash-indicador {
-  position: relative; min-width: 0; padding: var(--esp-3) var(--esp-4);
-  background: var(--card); border: 1px solid var(--cinza-200); border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card); font-size: 13px; color: var(--cinza-700);
+  --numero: var(--kpi-numero); --numero-linha: var(--kpi-numero-linha); --apoio: var(--crm-text-muted);
+  --tom-numero: var(--crm-text); --tom-fundo: var(--cinza-100); --tom-borda: var(--cinza-300); --tom-cheio: var(--cinza-500);
+  box-sizing: border-box; position: relative; container-type: inline-size; min-width: 0; padding: var(--esp-3) var(--esp-4);
+  border: var(--kpi-borda); border-radius: var(--kpi-raio); background: var(--kpi-fundo); box-shadow: var(--kpi-sombra);
+  font-size: var(--kpi-apoio); line-height: var(--kpi-apoio-linha); color: var(--apoio);
 }
-.dash-indicador-rotulo { margin: 0; font-size: 13px; font-weight: 400; color: inherit; }
-.dash-indicador-valor {
-  display: block; margin: 2px 0; font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--cinza-900);
-  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+:where(:root[data-theme="dark"]) .dash-indicador { --tom-fundo: var(--crm-pill-active); } /* --cinza-100 quase some no cartão escuro; :where para o tom vencer */
+:root .dash-indicador-atencao { --tom-numero: var(--crm-atencao-numero); --tom-texto: var(--crm-atencao-text); --tom-fundo: var(--crm-atencao-bg); --tom-borda: var(--crm-atencao-border); --tom-cheio: var(--crm-atencao-solid); }
+:root .dash-indicador-perigo { --tom-numero: var(--crm-perigo-text); --tom-texto: var(--crm-perigo-text); --tom-fundo: var(--crm-perigo-bg); --tom-borda: var(--crm-perigo-border); --tom-cheio: var(--crm-perigo-solid); }
+:root .dash-indicador-sucesso { --tom-numero: var(--crm-sucesso-text); --tom-texto: var(--crm-sucesso-text); --tom-fundo: var(--crm-sucesso-bg); --tom-borda: var(--crm-sucesso-border); --tom-cheio: var(--crm-sucesso-solid); }
+:root .dash-indicador-marca { --tom-numero: var(--crm-marca-text); --tom-texto: var(--crm-marca-text); --tom-fundo: var(--crm-marca-bg); --tom-borda: var(--crm-marca-border); --tom-cheio: var(--crm-marca-solid); }
+:root .dash-indicador-info { --tom-numero: var(--crm-info-text); --tom-texto: var(--crm-info-text); --tom-fundo: var(--crm-info-bg); --tom-borda: var(--crm-info-border); --tom-cheio: var(--crm-info-solid); }
+:root .dash-indicador-neutro { --tom-numero: var(--crm-text); }
+/* Sobre fundo colorido, o apoio escurece um tom para manter 4,5:1. */
+.dash-indicador-fundo, .dash-indicador-clicavel:hover { --apoio: var(--crm-text-secondary); border-color: var(--tom-borda); background: var(--tom-fundo); }
+.dash-indicador-clicavel.dash-indicador-selecionado { --apoio: var(--crm-text-secondary); border-color: var(--tom-cheio); background: var(--tom-fundo); }
+.dash-indicador-clicavel { transition: border-color var(--transicao), background var(--transicao); }
+
+.dash-indicador .dash-indicador-rotulo { margin: 0; font-size: var(--kpi-rotulo); line-height: var(--kpi-rotulo-linha); font-weight: var(--kpi-rotulo-peso); color: var(--crm-text); }
+.dash-indicador-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px var(--esp-2); }
+.dash-indicador-topo .dash-indicador-rotulo { flex: 1 1 0; min-width: min-content; }
+.dash-indicador-info { position: relative; z-index: 2; font-size: var(--kpi-rotulo); line-height: var(--kpi-rotulo-linha); color: var(--apoio); }
+.dash-indicador-info .dica-botao { margin: -1px 0; } /* 20px sem empurrar o número */
+.dash-indicador-linha { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--esp-2); margin: 2px 0; }
+/* Valor comprido: a fonte cai com a largura do card, até --kpi-numero-min. */
+.dash-indicador .dash-indicador-valor {
+  width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-family: inherit; text-align: left;
+  font-size: clamp(var(--kpi-numero-min), calc(100cqi / (var(--chars) * 0.6)), var(--numero)); line-height: var(--numero-linha);
+  font-weight: var(--kpi-numero-peso); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tom-numero);
 }
-.dash-indicador-apoio { margin: 0; font-size: 12px; color: var(--cinza-500); }
-button.dash-indicador-botao, button.dash-indicador-link {
-  width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; font-family: inherit; text-align: left;
+button.dash-indicador-valor::after { content: ""; position: absolute; inset: 0; border-radius: var(--kpi-raio); }
+button.dash-indicador-valor:focus-visible { outline: none; }
+button.dash-indicador-valor:focus-visible::after { outline: 2px solid var(--brand); outline-offset: 2px; }
+.dash-indicador-complemento { font-weight: 700; color: var(--tom-texto, var(--apoio)); }
+.dash-indicador-apoio { margin: 0; }
+.dash-indicador-comparacao { margin-top: var(--esp-1); font-weight: 600; }
+.dash-indicador-comparacao ~ .dash-indicador-apoio, .dash-indicador-apoio + .dash-indicador-apoio { margin-top: var(--esp-1); }
+.dash-indicador-contra { font-weight: 400; color: var(--apoio); }
+.dash-indicador-barra { display: flex; align-items: center; gap: 14px; margin-top: auto; padding-top: var(--esp-2); white-space: nowrap; }
+.dash-indicador-barra > :first-child { flex: 1 1 0; min-width: 0; height: 8px; border-radius: 99px; background: var(--tom-borda); overflow: hidden; }
+.dash-indicador-barra > :first-child > span { display: block; height: 100%; border-radius: inherit; background: var(--tom-cheio); }
+
+/* Opção: rótulo ao lado do número. */
+.dash-indicador-lado { display: flex; align-items: center; min-height: 64px; padding: 10px 14px; }
+.dash-indicador-lado .dash-indicador-linha { flex-wrap: nowrap; align-items: center; gap: var(--esp-3); margin: 0; }
+/* Opção: tamanho grande. */
+.dash-indicador-grande {
+  --numero: var(--kpi-grande-numero); --numero-linha: var(--kpi-grande-numero-linha);
+  display: flex; flex-direction: column; gap: 6px; padding: var(--esp-5) 28px;
+  font-size: var(--kpi-grande-apoio); line-height: var(--kpi-grande-apoio-linha);
 }
-button.dash-indicador-botao::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); }
-button.dash-indicador-botao:focus-visible { outline: none; }
-button.dash-indicador-botao:focus-visible::after { outline: 2px solid var(--brand); outline-offset: 2px; }
-.dash-indicador-clicavel, .dash-indicador-filtro { transition: border-color var(--transicao), background var(--transicao); }
-.dash-indicador-clicavel:hover { border-color: var(--cinza-300); background: var(--cinza-100); }
-button.dash-indicador-link { position: relative; z-index: 1; display: inline; margin: 0; font-size: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.dash-indicador-grande .dash-indicador-rotulo { font-size: var(--kpi-grande-rotulo); line-height: var(--kpi-grande-rotulo-linha); font-weight: var(--kpi-grande-rotulo-peso); }
+.dash-indicador-grande .dash-indicador-valor { letter-spacing: -0.03em; }
+.dash-indicador-grande .dash-indicador-linha { gap: 0 var(--esp-4); margin: 0; }
+.dash-indicador-grande .dash-indicador-complemento { font-size: var(--kpi-grande-rotulo); line-height: var(--kpi-grande-rotulo-linha); font-weight: var(--kpi-grande-rotulo-peso); }
+.dash-indicador-grande > .dash-indicador-apoio:last-child { margin-top: auto; padding-top: var(--esp-2); }
+
+button.dash-indicador-link { position: relative; z-index: 1; display: inline; width: auto; min-height: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-family: inherit; text-align: left; font-size: inherit; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 button.dash-indicador-link:hover { color: var(--cinza-900); }
 button.dash-indicador-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-
-/* Indicador como filtro (`selecionado`): parado, a caixa de sempre; com o mouse,
-   fundo e borda do tom; selecionado, o mesmo fundo com a borda no tom cheio. */
-.dash-indicador-filtro { display: flex; align-items: center; gap: var(--esp-3); min-height: 64px; margin: 0; padding: 10px 14px; color: var(--crm-text); text-align: left; }
-.dash-indicador-filtro strong { font-size: 28px; line-height: 32px; font-weight: 700; color: var(--tom-numero); font-variant-numeric: tabular-nums; }
-.dash-indicador-filtro span { font-size: 13px; line-height: 18px; font-weight: 500; }
-.dash-indicador-filtro:hover { border-color: var(--tom-borda); background: var(--tom-fundo); }
-.dash-indicador-filtro[aria-pressed="true"] { border-color: var(--tom-cheio); background: var(--tom-fundo); }
-.dash-indicador-atencao { --tom-numero: var(--crm-atencao-numero); --tom-fundo: var(--crm-atencao-bg); --tom-borda: var(--crm-atencao-border); --tom-cheio: var(--crm-atencao-solid); }
-.dash-indicador-perigo { --tom-numero: var(--crm-perigo-text); --tom-fundo: var(--crm-perigo-bg); --tom-borda: var(--crm-perigo-border); --tom-cheio: var(--crm-perigo-solid); }
-.dash-indicador-marca { --tom-numero: var(--crm-marca-text); --tom-fundo: var(--crm-marca-bg); --tom-borda: var(--crm-marca-border); --tom-cheio: var(--crm-marca-accent); }
-.dash-indicador-neutro { --tom-numero: var(--crm-text); --tom-fundo: var(--cinza-100); --tom-borda: var(--cinza-300); --tom-cheio: var(--cinza-500); }
-:root[data-theme="dark"] .dash-indicador-neutro { --tom-fundo: var(--crm-pill-active); } /* --cinza-100 quase some no cartão escuro */
 
 /* Tabela dentro de um painel: a moldura é a do card. */
 .dash .cartao-corpo > .tabela-moldura { border: 0; border-radius: 0; background: none; overflow-x: auto; }
@@ -406,7 +434,7 @@ button.dash-indicador-link:focus-visible { outline: 2px solid var(--brand); outl
 
 /* Ongoing: o Health ocupa a coluna larga, com a evolução dentro do cartão. */
 .dash-ongoing { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr); gap: var(--esp-3); }
-.dash-ongoing-health { grid-column: 2; grid-row: 1 / span 2; }
+.dash-ongoing-health { display: grid; grid-column: 2; grid-row: 1 / span 2; }
 @media (max-width: 760px) {
   .dash-ongoing { grid-template-columns: minmax(0, 1fr); }
   .dash-ongoing-health { grid-column: auto; grid-row: auto; }
@@ -432,18 +460,6 @@ button.dash-indicador-link:focus-visible { outline: 2px solid var(--brand); outl
 .dimp-parte { gap: 20px; }
 .dimp-inicio { display: flex; flex-direction: column; gap: var(--esp-6); }
 .dimp-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--esp-4); }
-.dimp-card { --barra: var(--crm-border); box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: var(--esp-5) 28px; border: 1px solid var(--crm-border); border-radius: 14px; background: var(--painel); font-size: 14px; line-height: 20px; color: var(--crm-text-secondary); }
-.dimp-card-sucesso { --barra: var(--crm-sucesso-border); --tom: var(--crm-sucesso-text); --cheio: var(--crm-sucesso-solid); border-color: var(--crm-sucesso-border); background: var(--crm-sucesso-bg); }
-.dimp-card-atencao { --barra: var(--crm-atencao-border); --tom: var(--crm-atencao-text); --cheio: var(--crm-atencao-solid); border-color: var(--crm-atencao-border); background: var(--crm-atencao-bg); }
-.dimp .dimp-card h2 { font-size: 15px; line-height: 22px; color: var(--crm-text-secondary); }
-.dimp-card-topo { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--esp-4); font-size: 13px; line-height: 22px; }
-.dimp-card-valor { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--esp-4); }
-.dimp-card-valor em { font-size: 15px; line-height: 22px; font-style: normal; font-weight: 600; color: var(--tom); }
-.dimp-card-numero { font-size: 64px; line-height: 68px; font-weight: 700; letter-spacing: -0.03em; color: var(--crm-text); font-variant-numeric: tabular-nums; }
-.dimp-card-rodape { margin-top: auto; padding-top: var(--esp-2); }
-.dimp-card-meta { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
-.dimp-card .dimp-progresso { flex: 1 1 0; min-width: 0; height: 8px; background: var(--barra); }
-.dimp-card .dimp-progresso > span { background: var(--cheio); }
 .dimp-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-3) var(--esp-5); min-height: var(--btn-h); }
 .dimp-topo .filtro { flex-direction: row; align-items: center; gap: var(--esp-2); }
 .dimp-topo .filtro-rotulo { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--crm-text-secondary); }

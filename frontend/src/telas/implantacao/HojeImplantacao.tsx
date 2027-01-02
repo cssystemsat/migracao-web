@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { irParaFicha } from "../../acoesApp";
 import { EstadoCard } from "../../componentes/Card";
-import { Indicador, type TomIndicador } from "../../componentes/Dashboard";
+import { IndicadorClicavel, type TomIndicador } from "../../componentes/Dashboard";
 import { SelectFiltro } from "../../componentes/Filtros";
 import type { Carga } from "./cargaPainel";
 import {
@@ -13,7 +13,7 @@ import {
 // e o que resolver em cada cliente. CSS: bloco .dimp-* de static/css/dashboard.css.
 
 const POR_VEZ = 10;
-const TOM_SITUACAO: Record<Situacao, TomIndicador> = { travado: "atencao", vencido: "perigo", sem_valor: "neutro", no_ritmo: "marca" };
+const TOM_SITUACAO: Partial<Record<Situacao, TomIndicador>> = { travado: "atencao", vencido: "perigo", no_ritmo: "marca" };
 const LEGENDA = [
   ["sem_valor", "Sem primeiro valor"], ["com_valor", "Com valor entregue"], ["travado", "Impedimento"], ["vencido", "Prazo vencido"],
 ] as const;
@@ -130,7 +130,7 @@ export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
 
       <div className="dimp-situacoes" role="group" aria-label="Filtrar por situação">
         {grupos.map((g) => (
-          <Indicador key={g.situacao} rotulo={rotuloSituacao(g.situacao, meta)} valor={g.todos.length} tom={TOM_SITUACAO[g.situacao]}
+          <IndicadorClicavel key={g.situacao} rotuloAoLado rotulo={rotuloSituacao(g.situacao, meta)} valor={g.todos.length} tom={TOM_SITUACAO[g.situacao]}
             selecionado={filtro.situacao === g.situacao} aoClicar={() => situar(g.situacao)} />
         ))}
       </div>

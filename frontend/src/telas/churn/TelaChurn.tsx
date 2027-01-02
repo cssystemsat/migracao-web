@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
 import { Botao } from "../../componentes/Botao";
-import { CartaoGrafico, CartaoKpi } from "../../componentes/Cartoes";
+import { CartaoGrafico } from "../../componentes/Cartoes";
+import { ApoioIndicador, Indicador } from "../../componentes/Dashboard";
 import { Dica } from "../../componentes/Dica";
 import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { CampoCalendario } from "../../componentes/CampoCalendario";
@@ -260,7 +261,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
   const linhasTaxa = (() => {
     if (!taxa || !taxa.ok || !comparacoes.length) return null;
     if (taxa.mediaMensal === null) {
-      return <div className="churn-kpi-secundario">Sem comparação: o período não tem mês fechado.</div>;
+      return <ApoioIndicador>Sem comparação: o período não tem mês fechado.</ApoioIndicador>;
     }
     const atual = taxa.mediaMensal;
     return comparacoes.map((c) => {
@@ -268,7 +269,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
       const contra = iv ? rotuloIntervalo(iv) : c.rotulo;
       if (!c.taxa || c.taxa.media === null) {
         const porque = c.taxa?.motivo === "antes-do-corte" ? `sem base antes de ${corte}` : "sem taxa";
-        return <div key={c.tipo} className="churn-kpi-secundario">Média mensal vs {contra}: {porque}</div>;
+        return <ApoioIndicador key={c.tipo}>Média mensal vs {contra}: {porque}</ApoioIndicador>;
       }
       return (
         <LinhaVariacao key={c.tipo} {...variacao(atual, c.taxa.media, "ruim")} contra={contra}
@@ -344,7 +345,7 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
             )}
 
             <div className="churn-kpis">
-              <CartaoKpi cor="var(--crm-perigo-text)" rotulo={`Cancelamentos · ${periodoTexto}`} valor={kpis.cancelamentos}
+              <Indicador tom="perigo" rotulo={`Cancelamentos · ${periodoTexto}`} valor={kpis.cancelamentos}
                 info={
                   <Dica rotulo="Sobre cancelamentos">
                     Cancelamentos com saída no período, até hoje.
@@ -353,9 +354,9 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                   </Dica>
                 }>
                 {linhasComparacao((k) => k.cancelamentos, "ruim", String, ["cancelamento", "cancelamentos"])}
-                {futuros > 0 && <div className="churn-kpi-secundario">+{futuros} prevista{futuros > 1 ? "s" : ""} (ainda não conta{futuros > 1 ? "m" : ""})</div>}
-              </CartaoKpi>
-              <CartaoKpi cor="var(--crm-atencao-text)" rotulo={tituloTaxa} valor={rotuloTaxa.valor} sub={rotuloTaxa.sub}
+                {futuros > 0 && <ApoioIndicador>+{futuros} prevista{futuros > 1 ? "s" : ""} (ainda não conta{futuros > 1 ? "m" : ""})</ApoioIndicador>}
+              </Indicador>
+              <Indicador rotulo={tituloTaxa} valor={rotuloTaxa.valor} apoio={rotuloTaxa.sub}
                 info={
                   <Dica rotulo="Sobre a taxa de churn">
                     Taxa de churn = cancelados ÷ base ativa no início do período. Calculada a partir de {corte}; antes,
@@ -368,8 +369,8 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                   </Dica>
                 }>
                 {linhasTaxa}
-              </CartaoKpi>
-              <CartaoKpi cor="var(--crm-atencao-text)" rotulo="Receita mensal perdida" valor={formatarMoeda(kpis.totalBoletos)}
+              </Indicador>
+              <Indicador rotulo="Receita mensal perdida" valor={formatarMoeda(kpis.totalBoletos)}
                 info={
                   <Dica rotulo="Sobre a receita mensal perdida">
                     Soma do valor mensal do boleto dos clientes que cancelaram no período. Quem não tem boleto
@@ -378,10 +379,10 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                 }>
                 {linhasComparacao((k) => k.totalBoletos, "ruim", formatarMoeda, "de receita")}
                 {kpis.semBoleto > 0 && (
-                  <div className="churn-kpi-secundario">{plural(kpis.semBoleto, "sem boleto", "sem boleto")} (conta{kpis.semBoleto > 1 ? "m" : ""} R$ 0)</div>
+                  <ApoioIndicador>{plural(kpis.semBoleto, "sem boleto", "sem boleto")} (conta{kpis.semBoleto > 1 ? "m" : ""} R$ 0)</ApoioIndicador>
                 )}
-              </CartaoKpi>
-              <CartaoKpi cor="var(--crm-info-text)" rotulo="Tempo médio de casa" valor={`${kpis.mediaTempo} meses`}
+              </Indicador>
+              <Indicador rotulo="Tempo médio de casa" valor={`${kpis.mediaTempo} meses`}
                 info={
                   <Dica rotulo="Sobre o tempo médio de casa">
                     Média do tempo entre a entrada e a saída dos clientes que cancelaram no período. A comparação
@@ -390,11 +391,11 @@ export function TelaChurn({ hoje: hojeFixo }: { hoje?: Date }) {
                 }>
                 {linhasComparacao((k) => k.mediaTempo, "neutro", String, ["mês", "meses"])}
                 {kpis.maisAntigo && (
-                  <div className="churn-kpi-secundario">
+                  <ApoioIndicador>
                     Mais antigo: {kpis.maisAntigo.nome} · {kpis.maisAntigo.meses_casa} meses
-                  </div>
+                  </ApoioIndicador>
                 )}
-              </CartaoKpi>
+              </Indicador>
             </div>
 
             <section className="churn-secao" aria-labelledby="churn-titulo-tendencia">

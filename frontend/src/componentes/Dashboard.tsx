@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import { EstadoCard } from "./Card";
 import { Tabela, type Coluna } from "./Tabela";
 import type { OrdemTabela } from "./tabela/ordenacao";
@@ -6,7 +6,7 @@ import type { OrdemTabela } from "./tabela/ordenacao";
 // Padrão dos dashboards das áreas (2026-12-28): Implantação, Onboarding,
 // Ongoing, Migração e CRM. O Dashboard inicial (Modo TV) fica de fora e tem o
 // seu (.kpi-*). Toda tela segue a mesma ordem e as mesmas peças:
-//   1. GradeIndicadores com Indicador (rótulo, número, linha de apoio);
+//   1. GradeIndicadores com Indicador ou IndicadorClicavel (os cards de KPI);
 //   2. GradePaineis com Card (título, `sub`, conteúdo).
 // Dentro do Card: Metricas (números secundários), TabelaPainel (listas),
 // BarraDistribuicao (partes de um total) ou BarrasRanking (comparar itens),
@@ -25,35 +25,92 @@ export function GradePaineis({ children }: { children: ReactNode }) {
   return <div className="dash-paineis">{children}</div>;
 }
 
-// Com `aoClicar`, o número é o botão e a área dele cobre o cartão inteiro; os
-// links da linha de apoio (LinkIndicador) ficam por cima e continuam clicáveis.
-// Com `selecionado` (true ou false), vira filtro: o cartão inteiro é um botão
-// de ligar e desligar, com número e rótulo na mesma linha. `tom` é a cor dele
-// com o mouse em cima e quando selecionado.
-export type TomIndicador = "atencao" | "perigo" | "marca" | "neutro";
-export function Indicador({ rotulo, valor, apoio, aoClicar, tom = "neutro", selecionado, className, children }: {
-  rotulo: string; valor: ReactNode; apoio?: ReactNode; aoClicar?: () => void; tom?: TomIndicador; selecionado?: boolean;
-  className?: string; children?: ReactNode;
-}) {
-  if (selecionado !== undefined) {
-    return (
-      <button type="button" className={["dash-indicador dash-indicador-filtro", `dash-indicador-${tom}`, className].filter(Boolean).join(" ")}
-        aria-pressed={selecionado} onClick={aoClicar}>
-        <strong>{valor}</strong> <span>{rotulo}</span>
-      </button>
-    );
-  }
+// Card de KPI: todo dashboard usa Indicador (não clica) ou IndicadorClicavel.
+// O que cada tom quer dizer (docs/HISTORICO_DECISOES.md, 2027-01-02):
+//   perigo = problema ou perda; atencao = parado ou perto do limite;
+//   marca = em andamento e no ritmo; sucesso = concluído ou meta atingida;
+//   sem tom = contagem, valor ou nota.
+export type TomIndicador = "atencao" | "perigo" | "sucesso" | "marca" | "info";
+
+export type PropsIndicador = {
+  rotulo: string;
+  valor: string | number;
+  tom?: TomIndicador; // cor do número e, no clicável, do fundo e da borda
+  fundo?: TomIndicador; // situação fixa no fundo do card; o número fica na cor do texto
+  apoio?: ReactNode;
+  tamanho?: "grande";
+  rotuloAoLado?: boolean; // rótulo à direita do número, em vez de em cima
+  info?: ReactNode; // à direita do rótulo: Dica ou um texto curto
+  complemento?: ReactNode; // ao lado do número: comparação ou situação
+  barra?: { pct: number; texto: ReactNode }; // quanto da meta foi atingido
+  children?: ReactNode; // comparações (LinhaVariacao), ApoioIndicador ou gráfico
+};
+
+type Botao = { titulo?: string; nome: string; selecionado?: boolean; aoClicar: () => void };
+
+const SEM_VALOR: (string | number)[] = ["", "–", "—"];
+const zerado = (valor: string | number) => valor === 0 || valor === "0";
+
+function Caixa({ rotulo, valor, tom, fundo, apoio, tamanho, rotuloAoLado, info, complemento, barra, children, botao }: PropsIndicador & { botao?: Botao }) {
+  const idRotulo = useId();
+  const grande = tamanho === "grande";
+  const Raiz = grande ? "section" : "article";
+  const Rotulo = rotuloAoLado ? "span" : grande ? "h2" : "h3";
+  // Zero atrasado não é alerta; e "–" não tem situação.
+  const neutro = !!fundo || SEM_VALOR.includes(valor) || (zerado(valor) && (tom === "perigo" || tom === "atencao"));
+  const classes = ["dash-indicador", tom && `dash-indicador-${tom}`, fundo && `dash-indicador-fundo dash-indicador-${fundo}`,
+    neutro && "dash-indicador-neutro", grande && "dash-indicador-grande", rotuloAoLado && "dash-indicador-lado",
+    botao && "dash-indicador-clicavel", botao?.selecionado && "dash-indicador-selecionado"];
+  // --chars: o CSS reduz a fonte quando o valor é comprido (moeda).
+  const numero = { className: "dash-indicador-valor", style: { "--chars": String(valor).length } as CSSProperties };
+  const cabecalho = <Rotulo className="dash-indicador-rotulo" id={idRotulo}>{rotulo}</Rotulo>;
   return (
-    <article className={["dash-indicador", aoClicar && "dash-indicador-clicavel", className].filter(Boolean).join(" ")}>
-      <h3 className="dash-indicador-rotulo">{rotulo}</h3>
-      {aoClicar
-        ? <button type="button" className="dash-indicador-valor dash-indicador-botao" title="Ver a lista"
-            aria-label={`${rotulo}: ${String(valor)}. Ver a lista`} onClick={aoClicar}>{valor}</button>
-        : <span className="dash-indicador-valor">{valor}</span>}
+    <Raiz className={classes.filter(Boolean).join(" ")} aria-labelledby={grande ? idRotulo : undefined}>
+      {!rotuloAoLado && (info ? <div className="dash-indicador-topo">{cabecalho}<span className="dash-indicador-info">{info}</span></div> : cabecalho)}
+      <div className="dash-indicador-linha">
+        {botao
+          ? <button type="button" {...numero} title={botao.titulo} aria-label={botao.nome} aria-pressed={botao.selecionado}
+              onClick={botao.aoClicar}>{valor}</button>
+          : <strong {...numero}>{valor}</strong>}
+        {rotuloAoLado && cabecalho}
+        {complemento && <span className="dash-indicador-complemento">{complemento}</span>}
+      </div>
       {apoio ? <p className="dash-indicador-apoio">{apoio}</p> : null}
       {children}
-    </article>
+      {barra && (
+        <div className="dash-indicador-barra">
+          <span aria-hidden="true"><span style={{ width: `${barra.pct}%` }} /></span>
+          <span>{barra.texto}</span>
+        </div>
+      )}
+    </Raiz>
   );
+}
+
+export function Indicador(props: PropsIndicador) {
+  return <Caixa {...props} />;
+}
+
+// O número é o botão e a área dele cobre o cartão inteiro; os links do apoio
+// (LinkIndicador) e a Dica ficam por cima e continuam clicáveis.
+//   `selecionado` (true ou false): só quando o clique filtra algo na tela.
+//   `acao`: o que o clique faz, no title e para leitor de tela.
+//   `vazio`: não há o que abrir. Padrão: valor zero ou sem valor. Sem
+//   `aoClicar` ou vazio, aparece como o Indicador; selecionado, continua
+//   clicável, para dar para desfazer o filtro.
+export function IndicadorClicavel({ aoClicar, selecionado, acao, vazio, ...props }: PropsIndicador & {
+  aoClicar?: () => void; selecionado?: boolean; acao?: string; vazio?: boolean;
+}) {
+  const { rotulo, valor } = props;
+  const semLista = vazio ?? (zerado(valor) || SEM_VALOR.includes(valor));
+  if (!aoClicar || (semLista && !selecionado)) return <Caixa {...props} />;
+  const titulo = acao ?? (selecionado === undefined ? "Ver a lista" : undefined);
+  return <Caixa {...props} botao={{ titulo, selecionado, aoClicar, nome: titulo ? `${rotulo}: ${valor}. ${titulo}` : `${valor} ${rotulo}` }} />;
+}
+
+// Linha de apoio a mais, embaixo das comparações.
+export function ApoioIndicador({ children }: { children: ReactNode }) {
+  return <p className="dash-indicador-apoio">{children}</p>;
 }
 
 export function LinkIndicador({ children, aoClicar }: { children: ReactNode; aoClicar: () => void }) {

@@ -1,3 +1,4 @@
+import { ApoioIndicador, Indicador } from "../../componentes/Dashboard";
 import type { Carga } from "./cargaPainel";
 import { sufixoPlural } from "./dadosDashboardImplantacao";
 import { textoDias, textoMeta, textoMovimento, type RespostaHoje, type RespostaResultados } from "./dadosPainelImplantacao";
@@ -8,52 +9,35 @@ import { textoDias, textoMeta, textoMovimento, type RespostaHoje, type RespostaR
 function CardClientes({ hoje, resultados }: { hoje: Carga<RespostaHoje>; resultados: Carga<RespostaResultados> }) {
   const impl = resultados.dados?.implantacoes;
   return (
-    <section className="dimp-card" aria-labelledby="dimp-card-clientes">
-      <h2 id="dimp-card-clientes">Clientes em implantação hoje</h2>
-      <strong className="dimp-card-numero">{hoje.dados ? hoje.dados.total : "–"}</strong>
-      {hoje.erro && <span>Não foi possível carregar o total.</span>}
-      <span className="dimp-card-rodape">
+    <Indicador tamanho="grande" rotulo="Clientes em implantação hoje" valor={hoje.dados ? hoje.dados.total : "–"}
+      apoio={hoje.erro && "Não foi possível carregar o total."}>
+      <ApoioIndicador>
         {impl ? textoMovimento(impl.iniciadas, impl.concluidas)
           : resultados.erro ? "Entradas e conclusões indisponíveis agora" : "Carregando…"}
-      </span>
-    </section>
+      </ApoioIndicador>
+    </Indicador>
   );
 }
 
 function CardTtfv({ carga }: { carga: Carga<RespostaResultados> }) {
   const valor = carga.dados?.primeiro_valor;
   const media = valor?.media_dias ?? null;
-  const tom = !valor || media === null ? "" : media <= valor.meta_dias ? " dimp-card-sucesso" : " dimp-card-atencao";
+  const comum = { tamanho: "grande", rotulo: "TTFV, tempo até o primeiro valor", info: "Últimos 90 dias" } as const;
+  if (!valor || media === null) {
+    return (
+      <Indicador {...comum} valor="–" apoio={valor ? "Nenhum cliente chegou ao primeiro valor no período"
+        : carga.erro ? "Não foi possível carregar o TTFV." : "Carregando…"}>
+        {carga.erro && <button type="button" className="dimp-link" onClick={carga.recarregar}>Recarregar TTFV</button>}
+      </Indicador>
+    );
+  }
   return (
-    <section className={`dimp-card${tom}`} aria-labelledby="dimp-card-ttfv">
-      <div className="dimp-card-topo">
-        <h2 id="dimp-card-ttfv">TTFV, tempo até o primeiro valor</h2>
-        <span>Últimos 90 dias</span>
-      </div>
-      {valor && media !== null ? (
-        <>
-          <div className="dimp-card-valor">
-            <strong className="dimp-card-numero">{textoDias(media)}</strong>
-            <em>{textoMeta(media, valor.meta_dias)}</em>
-          </div>
-          <div className="dimp-card-rodape dimp-card-meta">
-            <span className="dimp-progresso" aria-hidden="true">
-              <span style={{ width: `${(valor.clientes_na_meta / Math.max(1, valor.amostra)) * 100}%` }} />
-            </span>
-            <span>{valor.clientes_na_meta} de {valor.amostra} cliente{sufixoPlural(valor.amostra)} na meta</span>
-          </div>
-        </>
-      ) : (
-        <>
-          <strong className="dimp-card-numero">–</strong>
-          <span className="dimp-card-rodape">
-            {valor ? "Nenhum cliente chegou ao primeiro valor no período"
-              : carga.erro ? "Não foi possível carregar o TTFV." : "Carregando…"}
-          </span>
-          {carga.erro && <button type="button" className="dimp-link" onClick={carga.recarregar}>Recarregar TTFV</button>}
-        </>
-      )}
-    </section>
+    <Indicador {...comum} fundo={media <= valor.meta_dias ? "sucesso" : "atencao"} valor={textoDias(media)}
+      complemento={textoMeta(media, valor.meta_dias)}
+      barra={{
+        pct: (valor.clientes_na_meta / Math.max(1, valor.amostra)) * 100,
+        texto: `${valor.clientes_na_meta} de ${valor.amostra} cliente${sufixoPlural(valor.amostra)} na meta`,
+      }} />
   );
 }
 

@@ -51,23 +51,23 @@ describe("Cards do topo", () => {
     await screen.findByText("Dentro da meta de 14");
     await vi.waitFor(() => expect(cardClientes()).toHaveTextContent("hoje49 entraram e 7 concluíram nos últimos 90 dias"));
     expect(cardTtfv()).toHaveTextContent("Últimos 90 dias11 diasDentro da meta de 1410 de 13 clientes na meta");
-    expect(cardTtfv()).toHaveClass("dimp-card-sucesso");
-    expect(cardTtfv().querySelector<HTMLElement>(".dimp-progresso > span")!.style.width).toMatch(/^76\.9/);
+    expect(cardTtfv()).toHaveClass("dash-indicador-fundo", "dash-indicador-sucesso");
+    expect(cardTtfv().querySelector<HTMLElement>(".dash-indicador-barra span > span")!.style.width).toMatch(/^76\.9/);
   });
 
   it("acima da meta: fundo de atenção", async () => {
     result = comValor({ media_dias: 23 });
     render(<DashboardImplantacao />);
     expect(await screen.findByText("9 dias acima da meta de 14")).toBeTruthy();
-    expect(cardTtfv()).toHaveClass("dimp-card-atencao");
+    expect(cardTtfv()).toHaveClass("dash-indicador-fundo", "dash-indicador-atencao");
   });
 
   it("sem dados: fundo neutro, sem barra", async () => {
     result = comValor({ media_dias: null, amostra: 0, clientes_na_meta: 0 });
     render(<DashboardImplantacao />);
     expect(await screen.findByText("Nenhum cliente chegou ao primeiro valor no período")).toBeTruthy();
-    expect(cardTtfv().className).toBe("dimp-card");
-    expect(cardTtfv().querySelector(".dimp-progresso")).toBeNull();
+    expect(cardTtfv()).not.toHaveClass("dash-indicador-fundo");
+    expect(cardTtfv().querySelector(".dash-indicador-barra")).toBeNull();
   });
 
   it("não mudam com o implantador nem com o período, que muda só a parte de baixo", async () => {
@@ -78,7 +78,7 @@ describe("Cards do topo", () => {
     await screen.findByText("Dentro da meta de 14");
     const antes = [cardClientes().textContent, cardTtfv().textContent];
     fireEvent.change(screen.getByLabelText("Implantador"), { target: { value: "__sem__" } });
-    expect(situacao(/travadas/)).toHaveTextContent("1 travadas");
+    expect(situacao(/travadas/)).toHaveAccessibleName("1 travadas por impedimento");
     fireEvent.click(screen.getByRole("button", { name: "12 meses" }));
     const baixo = screen.getByRole("region", { name: "Resultados" });
     expect(await within(baixo).findByText("33 dias")).toBeTruthy();
@@ -101,7 +101,7 @@ describe("Onde agir primeiro", () => {
     render(<DashboardImplantacao />);
     expect(await screen.findByRole("group", { name: "Filtrar por situação" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Onde agir primeiro" })).toBeTruthy();
-    expect(situacao(/travadas/)).toHaveTextContent("2 travadas por impedimento");
+    expect(situacao(/travadas/)).toHaveAccessibleName("2 travadas por impedimento");
     expect(screen.getByRole("img", { name: "148 dias em implantação. Dependência do suporte, Systemsat, parado há 41 dias" })).toBeTruthy();
     expect(screen.getByText("Systemsat, sem data de início")).toBeTruthy();
     expect(screen.queryByText("Em dia")).toBeNull();
@@ -138,12 +138,13 @@ describe("Onde agir primeiro", () => {
   it("implantador muda os números; situação vazia oferece limpar", async () => {
     render(<DashboardImplantacao />);
     await screen.findByText("Travada");
+    fireEvent.click(situacao(/no ritmo/));
     fireEvent.change(screen.getByLabelText("Implantador"), { target: { value: "__sem__" } });
-    expect(situacao(/travadas/)).toHaveTextContent("1 travadas por impedimento");
-    fireEvent.click(situacao(/prazo vencido/));
+    expect(situacao(/travadas/)).toHaveAccessibleName("1 travadas por impedimento");
+    expect(situacao(/no ritmo/)).toHaveAttribute("aria-pressed", "true"); // zerou, mas dá para desfazer
     expect(screen.getByText("Nenhum cliente com este filtro.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
-    expect(situacao(/travadas/)).toHaveTextContent("2 travadas por impedimento");
+    expect(situacao(/travadas/)).toHaveAccessibleName("2 travadas por impedimento");
   });
 
   it("10 por grupo, com Mostrar mais", async () => {
@@ -249,7 +250,7 @@ describe("falha de uma rota não derruba a outra", () => {
     expect(await screen.findByText("Travada")).toBeTruthy();
     expect(await screen.findByText(/Não foi possível carregar os resultados: caiu/)).toBeTruthy();
     expect(cardClientes()).toHaveTextContent("hoje4Entradas e conclusões indisponíveis agora");
-    expect(cardTtfv().className).toBe("dimp-card");
+    expect(cardTtfv()).not.toHaveClass("dash-indicador-fundo");
     falha = "";
     fireEvent.click(screen.getByRole("button", { name: "Recarregar TTFV" }));
     expect(await screen.findByText("Dentro da meta de 14")).toBeTruthy();

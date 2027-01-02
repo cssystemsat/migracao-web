@@ -1758,8 +1758,8 @@ de variável (hover, selos).
   `.th-ordenavel*`), `TabelaChurn` (em `telas/churn/`: linha expansível,
   selos `.selo-churn-prevista/-pendente/-historico`; a ordem vem de
   `ordenarRegistros` em `dados.ts` e fica na URL em `Visao.ordem`),
-  `CartaoKpi` com `info` (o ⓘ) e `children` (linhas abaixo do valor), `CartaoKpi`/`CartaoGrafico` (`.churn-kpi-card`,
-  `.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
+  `Indicador` com `info` (o ⓘ) e `children` (linhas abaixo do valor),
+  `CartaoGrafico` (`.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
   `BarrasVerticais`, `LinhaMensal`; uma série por gráfico, sem eixo duplo,
   cores e textos por variável CSS, então o tema escuro funciona sozinho).
   `Painel.tsx`: `BarraDistribuicao` (partes de um total, `.status-*`),
@@ -1775,9 +1775,11 @@ de variável (hover, selos).
   2026-12-28):** `PaginaDashboard` > `GradeIndicadores` com `Indicador` >
   `GradePaineis` com `Card` (`sub` = linha embaixo do título). Dentro do
   `Card`: `Metricas`, `TabelaPainel`, `BarraDistribuicao` ou `BarrasRanking`.
-  `Indicador` com `selecionado` (desde 2027-01-02) vira filtro: o cartão é um
-  botão com `aria-pressed`, e `tom` (`atencao`, `perigo`, `marca`, `neutro`) dá
-  a cor com o mouse e quando ligado.
+  Cards de KPI (2027-01-02): `Indicador` não clica; `IndicadorClicavel` recebe
+  `aoClicar` e, se filtra a tela, `selecionado`. Opções: `tom`, `fundo`,
+  `tamanho="grande"`, `rotuloAoLado`, `info`, `complemento`, `barra`, `children`.
+  Medidas em `--kpi-*` (`base.css`), CSS `.dash-indicador*`. O número é o botão e
+  cobre o cartão, então links dentro não viram botão dentro de botão.
   CSS `.dash-*` no `dashboard.css`. Dashboard novo de área usa só essas peças;
   as `.kpi-*` são do Dashboard inicial e do Modo TV.
 - **Card padrão (`src/componentes/Card.tsx`, 2026-12-09):** `Card`

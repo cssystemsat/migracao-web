@@ -61,7 +61,7 @@ const cliente = (nome: string) => new RegExp(`^${nome}\\b`);
 const linhaDe = (nome: string) => screen.getByRole("cell", { name: cliente(nome) }).closest("tr")!;
 
 function kpi(rotulo: string) {
-  return screen.getByText(rotulo, { selector: ".churn-kpi-label" }).closest(".churn-kpi-card") as HTMLElement;
+  return screen.getByRole("heading", { name: rotulo }).closest(".dash-indicador") as HTMLElement;
 }
 
 function abrirDica(rotulo: string) {

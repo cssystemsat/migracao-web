@@ -41,7 +41,9 @@ describe("DashboardMigracao", () => {
     render(<DashboardMigracao />);
     await screen.findByText("Tempo médio em 2026");
     expect(within(tile(/^Em andamento/)).getByText("2")).toBeTruthy();
-    expect(within(tile(/^Paralisadas/)).getByText("0")).toBeTruthy();
+    const zerado = screen.getByRole("heading", { name: "Paralisadas" }).closest<HTMLElement>(".dash-indicador")!;
+    expect(within(zerado).getByText("0")).toBeTruthy();
+    expect(within(zerado).queryByRole("button")).toBeNull(); // sem lista para abrir
     expect(within(tile(/^Tempo médio em 2026/)).getByText("40 dias")).toBeTruthy();
     expect(screen.getByText("Base: 1 migração finalizada em 2026")).toBeTruthy();
   });
