@@ -284,13 +284,13 @@ describe("Resultados", () => {
     await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("mar de 2026: 19 dias, 2 de 3 clientes na meta"));
   });
 
-  it("ranking: ordem, 5 com Ver todos e a lista do objetivo", async () => {
+  it("ranking: ordem, 6 com Ver todos e a lista do objetivo", async () => {
     result = resultados({ ranking_objetivos: Array.from({ length: 7 }, (_, i) => (
       { nome: `Obj ${i}`, usados: 10 - i, concluidos: 1, pct_conclusao: 10, atrasados: 0, tempo_medio_dias: i + 1 })) });
     render(<DashboardImplantacao />);
     const nomes = () => within(screen.getByRole("region", { name: "Ranking de objetivos" })).getAllByText(/^Obj \d$/).map((e) => e.textContent);
     await screen.findByText("Obj 0");
-    expect(nomes()).toEqual(["Obj 0", "Obj 1", "Obj 2", "Obj 3", "Obj 4"]);
+    expect(nomes()).toEqual(["Obj 0", "Obj 1", "Obj 2", "Obj 3", "Obj 4", "Obj 5"]);
     fireEvent.click(screen.getByRole("button", { name: "Mais demorados" }));
     expect(nomes()[0]).toBe("Obj 6");
     fireEvent.click(screen.getByRole("button", { name: "Ver todos (7)" }));

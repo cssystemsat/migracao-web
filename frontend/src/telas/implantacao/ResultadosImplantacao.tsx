@@ -16,7 +16,9 @@ import { ModalLista, type DefLista } from "./ModalLista";
 // Dashboard de Implantação, última parte: resultados dos últimos 30 dias, 90 dias ou
 // 12 meses. O período vale só daqui para baixo; as listas que abrem, não.
 
-const PRIMEIROS = 5;
+// Quantos cabem na altura fixa das listas (--itens, no CSS).
+const OBJETIVOS = 6;
+const CAUSAS = 5;
 const VISOES: { valor: VisaoRanking; rotulo: string }[] = [
   { valor: "usados", rotulo: "Mais usados" }, { valor: "demorados", rotulo: "Mais demorados" },
   { valor: "atrasados", rotulo: "Mais atrasados" }, { valor: "menos_concluidos", rotulo: "Menos concluídos" },
@@ -27,12 +29,16 @@ const RANKING_VAZIO: Partial<Record<VisaoRanking, string>> = {
 const RESPONSAVEIS = ["cliente", "systemsat", "terceiro"];
 type Abrir = (l: DefLista<any>) => void;
 
-function VerTodos({ total, aberto, alternar }: { total: number; aberto: boolean; alternar: () => void }) {
-  if (total <= PRIMEIROS) return null;
+// O espaço do botão fica mesmo sem ele.
+function VerTodos({ total, cabem, aberto, alternar }: { total: number; cabem: number; aberto: boolean; alternar: () => void }) {
   return (
-    <button type="button" className="dimp-link" aria-expanded={aberto} onClick={alternar}>
-      {aberto ? "Ver menos" : `Ver todos (${total})`}
-    </button>
+    <div className="dimp-ver-todos">
+      {total > cabem && (
+        <button type="button" className="dimp-link" aria-expanded={aberto} onClick={alternar}>
+          {aberto ? "Ver menos" : `Ver todos (${total})`}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -78,14 +84,15 @@ function Ranking({ lista, abrir }: { lista: ObjetivoRanking[]; abrir: Abrir }) {
   const itens = ordenarRanking(lista, visao);
   const maior = Math.max(1, ...itens.map((i) => i.tempo_medio_dias ?? 0));
   return (
-    <section className="dimp-ranking" aria-label="Ranking de objetivos">
+    <section className={`dimp-ranking dimp-ranking-${visao === "usados" ? "info" : "atencao"}`} aria-label="Ranking de objetivos">
       <div className="dimp-topo">
         <h3>Ranking de objetivos</h3>
         <Segmentado rotulo="Ordenar objetivos" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
       </div>
-      {!itens.length && <EstadoCard tipo="vazio" texto={RANKING_VAZIO[visao] ?? "Nenhum objetivo em andamento ou concluído no período."} />}
-      <ol>
-        {(todos ? itens : itens.slice(0, PRIMEIROS)).map((o, i) => (
+      {/* A chave volta a lista para o começo quando a ordem muda. */}
+      <ol key={visao} className="dimp-lista">
+        {!itens.length && <li><EstadoCard tipo="vazio" texto={RANKING_VAZIO[visao] ?? "Nenhum objetivo em andamento ou concluído no período."} /></li>}
+        {(todos ? itens : itens.slice(0, OBJETIVOS)).map((o, i) => (
           <li key={o.nome}>
             <button type="button" title={`Ver clientes com o objetivo ${o.nome}`} onClick={() => abrir(listaObjetivo(o.nome))}>
               <span className="dimp-posicao">#{i + 1}</span>
@@ -109,7 +116,7 @@ function Ranking({ lista, abrir }: { lista: ObjetivoRanking[]; abrir: Abrir }) {
           </li>
         ))}
       </ol>
-      <VerTodos total={itens.length} aberto={todos} alternar={() => setTodos((t) => !t)} />
+      <VerTodos total={itens.length} cabem={OBJETIVOS} aberto={todos} alternar={() => setTodos((t) => !t)} />
     </section>
   );
 }
@@ -126,18 +133,16 @@ function Causas({ causas, dias, abrir }: { causas: CausaImpedimento[]; dias: Rec
     <section className="dimp-causas" aria-label="O que mais trava">
       <div className="dimp-topo"><h3>O que mais trava</h3></div>
       <p>Dias parados por causa, somando todos os clientes do período.</p>
-      {causas.length > 0 && <BarraDistribuicao semLegenda itens={responsaveis} total={responsaveis.reduce((s, r) => s + r.qtd, 0)} />}
-      {(causas.length > 0 || filtro) && (
-        <div className="dimp-responsaveis" role="group" aria-label="Filtrar por responsável">
-          {responsaveis.map((r) => (
-            <IndicadorClicavel key={r.chave} tamanho="pequeno" tom="info" marcador={r.cor} rotulo={r.rotulo} valor={textoDias(r.qtd)}
-              vazio={!r.qtd} selecionado={filtro === r.chave} aoClicar={() => setFiltro(filtro === r.chave ? "" : r.chave)} />
-          ))}
-        </div>
-      )}
-      {!lista.length && <EstadoCard tipo="vazio" texto="Nenhum dia parado no período." />}
-      <ol>
-        {(todas ? lista : lista.slice(0, PRIMEIROS)).map((c) => {
+      <BarraDistribuicao semLegenda itens={responsaveis} total={responsaveis.reduce((s, r) => s + r.qtd, 0)} />
+      <div className="dimp-responsaveis" role="group" aria-label="Filtrar por responsável">
+        {responsaveis.map((r) => (
+          <IndicadorClicavel key={r.chave} tamanho="pequeno" tom="info" marcador={r.cor} rotulo={r.rotulo} valor={textoDias(r.qtd)}
+            vazio={!r.qtd} selecionado={filtro === r.chave} aoClicar={() => setFiltro(filtro === r.chave ? "" : r.chave)} />
+        ))}
+      </div>
+      <ol key={filtro} className="dimp-lista">
+        {!lista.length && <li><EstadoCard tipo="vazio" texto="Nenhum dia parado no período." /></li>}
+        {(todas ? lista : lista.slice(0, CAUSAS)).map((c) => {
           const responsavel = rotuloResponsabilidade(c.responsabilidade);
           return (
             <li key={`${c.causa}-${c.responsabilidade}`}>
@@ -151,7 +156,7 @@ function Causas({ causas, dias, abrir }: { causas: CausaImpedimento[]; dias: Rec
           );
         })}
       </ol>
-      <VerTodos total={lista.length} aberto={todas} alternar={() => setTodas((t) => !t)} />
+      <VerTodos total={lista.length} cabem={CAUSAS} aberto={todas} alternar={() => setTodas((t) => !t)} />
     </section>
   );
 }
