@@ -267,6 +267,13 @@ class CanceladoForaDosDashboardsTest(_Base):
             s.commit()
         self._registrar(self.impl)  # impl cancelado; onb segue ativo
 
+    def test_objetivo_com_prazo_zero_nao_fica_atrasado(self):
+        antigo = datetime.now(timezone.utc) - timedelta(days=90)
+        with self.SessionLocal() as s:
+            s.add(ClienteObjetivo(cliente_id=self.onb, nome="Sem prazo", prazo_dias=0, criado_em=antigo))
+            s.commit()
+        self.assertEqual([o["objetivo_nome"] for o in objetivos_sql.listar_objetivos_atrasados()], ["Telemetria"])
+
     def test_objetivos_atrasados_e_pendentes_so_de_ativo(self):
         self.assertEqual([o["cliente_id"] for o in objetivos_sql.listar_objetivos_atrasados()], [self.onb])
         est = objetivos_sql.estatisticas_dashboard_implantacao()

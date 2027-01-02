@@ -410,7 +410,7 @@ def listar_objetivos_atrasados():
                 Cliente.tem_implantacao.is_(True),
                 ClienteObjetivo.universal.is_(False),
                 ClienteObjetivo.feito.is_(False),
-                ClienteObjetivo.prazo_dias.isnot(None),
+                ClienteObjetivo.prazo_dias > 0,  # zero = sem prazo
                 filtros_sql.cliente_ativo(),  # cancelado não fica atrasado (2026-12-05)
             )
             .all()
