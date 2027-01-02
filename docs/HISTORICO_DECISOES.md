@@ -6,6 +6,18 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Dashboard de Implantação com a estrutura do Onboarding (2027-01-02)
+
+- Duda não aprovou o piloto com um número principal (TTFV em destaque) nem a
+  versão anterior, de 6 indicadores e 10 painéis. Ficou a estrutura do Dashboard
+  de Onboarding: 4 indicadores, uma barra, tempos médios e painéis em pares.
+- "Por que trava" virou gráfico, sem "Ver todos": são poucos tipos de travamento.
+- O ranking de objetivos mantém o visual antigo (`.di-ranking-*`), a pedido de
+  Duda; não virar tabela.
+- Saíram da tela (seguem na rota): iniciadas e concluídas no período, % de
+  objetivos concluídos, progresso médio, impedimentos por responsabilidade, taxa
+  de ativação e os números do objetivo "Implantação".
+
 ## Dias da flag contados no horário de São Paulo (2026-12-28)
 
 A Ficha contava em UTC (o dia virava às 21h) e o Meu painel em São Paulo: a

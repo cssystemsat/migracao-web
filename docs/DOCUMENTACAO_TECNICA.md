@@ -1782,7 +1782,10 @@ de variável (hover, selos).
   `GradePaineis` com `Card` (`sub` = linha embaixo do título). Dentro do
   `Card`: `Metricas`, `TabelaPainel`, `BarraDistribuicao` ou `BarrasRanking`.
   CSS `.dash-*` no `dashboard.css`. Dashboard novo de área usa só essas peças;
-  as `.kpi-*` são do Dashboard inicial e do Modo TV.
+  as `.kpi-*` são do Dashboard inicial e do Modo TV. A Implantação
+  usa também `BarrasHorizontais` e o ranking `.di-ranking-*`. A rota dela
+  devolve `clientes_para_destravar` e `ranking_objetivos` completo (saiu
+  `objetivos_maior_tempo`); `/impedimentos?status=ativo` lista só os ativos.
 - **Card padrão (`src/componentes/Card.tsx`, 2026-12-09):** `Card`
   (`section.cartao`: `.cartao-topo` com título + `.cartao-contador`,
   `.cartao-direita`, `.cartao-acoes`; `.cartao-corpo`; `footer.cartao-rodape`;

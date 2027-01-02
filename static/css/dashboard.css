@@ -406,6 +406,31 @@ button.dash-indicador-link:focus-visible { outline: 2px solid var(--brand); outl
 .dash-evolucao .kpi-ponto { background: var(--azul); box-shadow: 0 0 0 2px var(--card); }
 .dash-evolucao-datas { display: flex; justify-content: space-between; margin-top: var(--esp-2); padding-top: var(--esp-1); border-top: 1px solid var(--cinza-200); font-size: 12px; color: var(--cinza-500); }
 
+/* Dashboard de Implantação: ranking de objetivos (o resto são peças .dash-*). */
+.di-ranking { display: flex; flex-direction: column; gap: 6px; }
+.di-ranking-linha { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 8px 10px; border: 1px solid var(--cinza-200); border-radius: 10px; background: var(--painel); box-shadow: none; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+.di-ranking-linha:hover:not(:disabled) { border-color: var(--cinza-300); background: var(--cinza-100); }
+.di-ranking-posicao { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; border-radius: 50%; background: var(--cinza-100); color: var(--cinza-700); font-size: 12px; font-weight: 700; }
+.di-ranking-linha:nth-child(1) .di-ranking-posicao { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); }
+.di-ranking-linha:nth-child(2) .di-ranking-posicao { background: var(--crm-info-bg); color: var(--cinza-700); }
+.di-ranking-linha:nth-child(3) .di-ranking-posicao { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); }
+.di-ranking-corpo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.di-ranking-nome { font-size: 13px; font-weight: 600; color: var(--cinza-900); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.di-ranking-barra { height: 6px; border-radius: 999px; background: var(--cinza-200); overflow: hidden; }
+.di-ranking-barra-fill { display: block; height: 100%; border-radius: 999px; background: var(--crm-info-solid); transition: width 0.3s ease; }
+.di-ranking-barra-fill.completa { background: var(--crm-sucesso-solid); }
+.di-ranking-barra-fill.tempo { background: var(--crm-atencao-solid); }
+.di-ranking-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--cinza-500); }
+.di-ranking-chip { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.di-ranking-chip.atraso { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); box-shadow: inset 0 0 0 1px var(--crm-perigo-border); }
+.di-ranking-valor-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex-shrink: 0; }
+.di-ranking-valor { font-size: 1rem; font-weight: 700; color: var(--cinza-900); white-space: nowrap; line-height: 1.1; }
+.di-ranking-valor-sub { font-size: 12px; color: var(--cinza-500); white-space: nowrap; }
+.di-ranking-vazio { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border: 1px dashed var(--cinza-300); border-radius: 10px; color: var(--cinza-500); font-size: 13px; background: var(--superficie); }
+.di-ranking-vazio .material-symbols-outlined { font-size: 20px; color: var(--cinza-500); flex-shrink: 0; }
+.di-ranking-ver { width: auto; min-height: 0; margin: var(--esp-3) 0 0; padding: 0; border: 0; background: none; box-shadow: none; color: var(--crm-marca-text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.di-ranking-ver:hover:not(:disabled) { background: none; color: var(--crm-marca-text); text-decoration: underline; text-underline-offset: 3px; }
+
 /* --- Modo TV (2026-12-16) ----------------------------------------------------
    Só os seis indicadores, ocupando a tela inteira: a tela do Dashboard vira
    uma camada fixa por cima de tudo (menu lateral e barra do topo somem), o

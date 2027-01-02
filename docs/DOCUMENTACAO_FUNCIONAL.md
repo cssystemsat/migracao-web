@@ -726,6 +726,17 @@ pelo Controle de Implantação: camada analítica sobre os processos que já
 existem (Ficha do cliente, Objetivos de Implantação, marcos), sem criar
 controle paralelo.
 
+**Ordem da tela** (2027-01-02, mesma estrutura do Dashboard de Onboarding):
+4 indicadores (clientes em implantação, objetivos atrasados, impedimentos
+ativos, TTFV médio com a meta); a barra "Há quanto tempo estão em implantação";
+os tempos médios (implantação, objetivo, até perceber valor, impedimento); e os
+painéis: "Clientes para destravar" (dias = o maior entre o objetivo mais
+atrasado e o impedimento ativo mais antigo), "Por que trava" (gráfico de barras
+dos impedimentos ativos por tipo; com mais de 6 tipos, os menores viram "Demais
+tipos"), "Ranking de objetivos" ("Mais usados" ou "Mais demorados") e "Perto do
+vencimento sem perceber valor". Os outros números abaixo seguem calculados na
+rota, mas não aparecem na tela.
+
 **Filtro de período** (mês atual/trimestre atual/ano atual/personalizado/tudo)
 no topo da tela. Cada indicador usa a data que faz sentido pra ele —
 implantações iniciadas usa `data_entrada`, objetivos/implantações concluídas

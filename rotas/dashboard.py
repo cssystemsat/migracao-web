@@ -118,7 +118,8 @@ def dashboard_implantacao_impedimentos_filtrados():
     categoria = (request.args.get("categoria") or "").strip() or None
     if responsabilidade and responsabilidade not in impedimentos_sql.RESPONSABILIDADES:
         return jsonify(ok=False, error="Responsabilidade inválida."), 400
-    return jsonify(ok=True, impedimentos=impedimentos_sql.listar_por_filtro(responsabilidade, categoria))
+    so_ativos = request.args.get("status") == "ativo"
+    return jsonify(ok=True, impedimentos=impedimentos_sql.listar_por_filtro(responsabilidade, categoria, so_ativos))
 
 
 @bp.route("/api/dashboard-implantacao/objetivos-atrasados")
@@ -175,5 +176,6 @@ def _carregar_dashboard_implantacao(data_de=None, data_ate=None):
         clientes_atrasados=clientes_atrasados,
         **objetivos,
         impedimentos=impedimentos,
+        clientes_para_destravar=objetivos_sql.clientes_para_destravar(impedimentos["clientes_mais_atrasados"]),
         ativacao=ativacao,
     )

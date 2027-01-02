@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularPeriodo, envelhecimento, queryPeriodo, textoTtfv, textoVencimento } from "./dadosDashboardImplantacao";
+import { calcularPeriodo, detalheDestravar, envelhecimento, motivoDestravar, oQueTrava, queryPeriodo, textoTtfv, textoVencimento, tiposDeTravamento } from "./dadosDashboardImplantacao";
 import { atrasados, clientesDoOnboarding, funil, parados, resumoMotivos, SEM_MOTIVO, tempoNosMarcos } from "./dadosDashboardOnboarding";
 import type { ClienteMarcos } from "./marcos";
 
@@ -17,10 +17,36 @@ describe("Dashboard de Implantação: dados", () => {
 
   it("textos do TTFV e do vencimento", () => {
     expect(textoTtfv({ ok: true, ttfv_meta_dias: 14, ttfv_tempo_medio_dias: null })).toBe("Meta: 14 dias");
-    expect(textoTtfv({ ok: true, ttfv_meta_dias: 14, ttfv_tempo_medio_dias: 9, ttfv_pct_dentro_meta: 80, ttfv_amostra: 1 }))
-      .toBe("Meta: 14 dias · 80% dentro da meta (1 cliente)");
+    expect(textoTtfv({ ok: true, ttfv_meta_dias: 14, ttfv_tempo_medio_dias: 9, ttfv_pct_dentro_meta: 80 }))
+      .toBe("Meta: 14 dias · 80% dentro da meta");
     expect(textoVencimento(-1)).toBe("Vencido há 1 dia");
     expect(textoVencimento(3)).toBe("Vence em 3 dias");
+  });
+
+  it("por que trava: só ativos, do maior pro menor, e o excesso numa barra só", () => {
+    const cat = (categoria: string, ativos: number) => ({ categoria, responsabilidade: "terceiro", total: 9, ativos });
+    expect(tiposDeTravamento([cat("A", 1), cat("Resolvida", 0), cat("Outro", 3)]).map((x) => [x.nome, x.valor]))
+      .toEqual([["Outro (Terceiro)", 3], ["A", 1]]);
+    const seis = [6, 5, 4, 3, 2, 1].map((n) => cat(`T${n}`, n));
+    expect(tiposDeTravamento(seis)).toHaveLength(6);
+    const sete = tiposDeTravamento([...seis, cat("T0", 1)]);
+    expect(sete).toHaveLength(6);
+    expect(sete[5]).toEqual({ nome: "Demais tipos (2)", valor: 2, filtro: {} });
+  });
+
+  it("o que trava: impedimento ativo primeiro, senão o objetivo mais atrasado", () => {
+    const c = { cliente_id: 1, atrasados: 2, maior_atraso_dias: 9, objetivo_mais_atrasado: "Telemetria", impedimentos: [], dias_impedimento: 0 };
+    expect(oQueTrava(c)).toBe("Objetivo atrasado: Telemetria");
+    const impedimentos = [{ categoria: "Falta de retorno", responsabilidade: "cliente" }];
+    expect(oQueTrava({ ...c, impedimentos, dias_impedimento: 3 })).toBe("Falta de retorno (Cliente) · 3 dias de impedimento");
+    expect(oQueTrava({ ...c, impedimentos })).toBe("Falta de retorno (Cliente)");
+    // Linha da tela: o que gerou o maior número de dias.
+    const imp = (dias: number) => ({ ...c, impedimentos, dias_impedimento: dias, maior_impedimento: { ...impedimentos[0], dias } });
+    expect(motivoDestravar(c)).toEqual({ motivo: "Objetivo: Telemetria", dias: 9 });
+    expect(motivoDestravar(imp(9))).toEqual({ motivo: "Objetivo: Telemetria", dias: 9 });
+    expect(motivoDestravar(imp(10))).toEqual({ motivo: "Impedimento: Falta de retorno", dias: 10 });
+    expect(motivoDestravar({ ...imp(0), atrasados: 0, maior_atraso_dias: 0 })).toEqual({ motivo: "Impedimento: Falta de retorno", dias: 0 });
+    expect(detalheDestravar(imp(10))).toContain("2 objetivos atrasados, o maior: Telemetria (9 dias)\nImpedimento ativo: Falta de retorno (Cliente)");
   });
 
   it("envelhecimento: só ativos de Implantação com data, por faixa de dias", () => {
@@ -35,6 +61,7 @@ describe("Dashboard de Implantação: dados", () => {
     ];
     const env = envelhecimento(clientes, HOJE);
     expect(env.total).toBe(3);
+    expect(env.semData).toBe(1);
     expect(env.faixas.map((f) => f.qtd)).toEqual([1, 0, 1, 0, 1]);
   });
 });

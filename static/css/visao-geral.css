@@ -63,8 +63,8 @@
 /* Progresso: marcos em barra de 5 segmentos. */
 .vg-marcos-barra { display: flex; gap: var(--esp-1); }
 .vg-marcos-seg { flex: 1; height: 6px; border-radius: 3px; background: var(--cinza-200); }
-.vg-marcos-seg.feito { background: var(--crm-sucesso-solid); }
-.vg-marcos-seg.atual { background: var(--crm-marca-solid); }
+.vg-marcos-seg.feito { background: var(--brand); }
+.vg-marcos-seg.atual { background: color-mix(in srgb, var(--brand) 45%, var(--painel)); }
 .vg-marcos-seg.atual.atrasado { background: var(--crm-perigo-solid); }
 .vg-marcos-linha {
   display: flex; align-items: baseline; justify-content: space-between; gap: var(--esp-2);

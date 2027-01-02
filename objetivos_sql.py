@@ -294,7 +294,7 @@ def atualizar_checklist_universal_ativacao():
 ITEM_CHECKLIST_PRIMEIRO_VALOR = "Primeiro valor percebido"
 
 
-def estatisticas_dashboard_ativacao(limite_clientes=10, hoje=None):
+def estatisticas_dashboard_ativacao(hoje=None):
     """Bloco "Jornada de ativação e prevenção de churn" do Dashboard (seção
     8.4 do contexto de negócio), recalculado em cima do checklist do
     objetivo universal — a jornada de 30 dias não é mais um controle
@@ -346,7 +346,7 @@ def estatisticas_dashboard_ativacao(limite_clientes=10, hoje=None):
         "clientes_sem_primeiro_valor": total - com_valor,
         "taxa_ativacao_pct": round(com_valor / total * 100) if total else 0,
         "tempo_medio_primeiro_valor_dias": round(sum(tempos_ate_valor) / len(tempos_ate_valor)) if tempos_ate_valor else None,
-        "clientes_proximos_vencimento_sem_valor": proximos_vencimento_sem_valor[:limite_clientes],
+        "clientes_proximos_vencimento_sem_valor": proximos_vencimento_sem_valor,
     }
 
 
@@ -410,7 +410,7 @@ def listar_objetivos_atrasados():
                 Cliente.tem_implantacao.is_(True),
                 ClienteObjetivo.universal.is_(False),
                 ClienteObjetivo.feito.is_(False),
-                ClienteObjetivo.prazo_dias.isnot(None),
+                ClienteObjetivo.prazo_dias > 0,
                 filtros_sql.cliente_ativo(),  # cancelado não fica atrasado (2026-12-05)
             )
             .all()
@@ -431,6 +431,35 @@ def listar_objetivos_atrasados():
         })
     resultado.sort(key=lambda r: r["dias_atraso"], reverse=True)
     return resultado
+
+
+def clientes_para_destravar(clientes_com_impedimento):
+    """Bloco "Clientes para destravar primeiro" do Dashboard de Implantação:
+    uma linha por cliente, juntando os objetivos atrasados e os impedimentos
+    ativos (`clientes_mais_atrasados` de impedimentos_sql). Ordem: o maior
+    número de dias entre o objetivo mais atrasado e o impedimento ativo mais
+    antigo."""
+    def _linha(origem):
+        return {
+            "cliente_id": origem["cliente_id"], "idcentral": origem["idcentral"], "cliente_nome": origem["cliente_nome"],
+            "atrasados": 0, "maior_atraso_dias": 0, "objetivo_mais_atrasado": None,
+            "impedimentos": [], "dias_impedimento": 0, "maior_impedimento": None,
+        }
+
+    por_cliente = {}
+    for objetivo in listar_objetivos_atrasados():  # já vem do maior atraso pro menor
+        linha = por_cliente.setdefault(objetivo["cliente_id"], _linha(objetivo))
+        if not linha["atrasados"]:
+            linha["maior_atraso_dias"] = objetivo["dias_atraso"]
+            linha["objetivo_mais_atrasado"] = objetivo["objetivo_nome"]
+        linha["atrasados"] += 1
+    for cliente in clientes_com_impedimento:
+        linha = por_cliente.setdefault(cliente["cliente_id"], _linha(cliente))
+        linha["impedimentos"] = cliente["categorias"]
+        linha["dias_impedimento"] = cliente["dias"]
+        linha["maior_impedimento"] = cliente["maior_impedimento"]
+    return sorted(por_cliente.values(), reverse=True, key=lambda c: max(
+        c["maior_atraso_dias"], c["maior_impedimento"]["dias"] if c["maior_impedimento"] else 0))
 
 
 def listar_clientes_sem_objetivo_especifico():
@@ -721,11 +750,6 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
             "tempo_medio_dias": round(sum(tempos) / len(tempos)) if tempos else None,
         })
     ranking_objetivos.sort(key=lambda item: item["usados"], reverse=True)
-    objetivos_maior_tempo = sorted(
-        (item for item in ranking_objetivos if item["tempo_medio_dias"] is not None),
-        key=lambda item: item["tempo_medio_dias"],
-        reverse=True,
-    )[:8]
 
     # "Implantação concluída (por objetivos)" — métrica NOVA, só deste
     # dashboard (decisão explícita: não mexe em Cliente.etapa/concluido_em,
@@ -773,8 +797,7 @@ def estatisticas_dashboard_implantacao(data_de=None, data_ate=None):
         "progresso_medio_por_cliente": progresso_medio,
         "tempo_medio_conclusao_objetivo_dias": round(sum(tempos_conclusao) / len(tempos_conclusao)) if tempos_conclusao else None,
         "tempo_mediano_conclusao_objetivo_dias": _mediana(tempos_conclusao),
-        "ranking_objetivos": ranking_objetivos[:8],
-        "objetivos_maior_tempo": objetivos_maior_tempo,
+        "ranking_objetivos": ranking_objetivos,  # lista completa: a tela ordena e pagina
         "implantacoes_concluidas_por_objetivos": implantacoes_concluidas_por_objetivos,
         # Métrica própria do objetivo universal — nunca entra no ranking nem
         # na conclusão "por objetivos" acima (ver comentário no loop).

@@ -1,28 +1,28 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BarraFiltros } from "../../componentes/Filtros";
 import { CampoCalendario } from "../../componentes/CampoCalendario";
 import { PeriodoFiltro } from "../../componentes/PeriodoFiltro";
 import { api, ErroApi } from "../../api";
 import type { Coluna } from "../../componentes/Tabela";
 import { Card, EstadoCard, Metrica, Metricas } from "../../componentes/Card";
+import { GradeIndicadores, GradePaineis, Indicador, PaginaDashboard, TabelaPainel } from "../../componentes/Dashboard";
+import { BarrasHorizontais } from "../../componentes/Graficos";
+import { BarraDistribuicao } from "../../componentes/Painel";
+import { Segmentado } from "../../componentes/Segmentado";
 import {
-  CelulaPct, GradeIndicadores, GradePaineis, Indicador, PaginaDashboard, TabelaPainel,
-} from "../../componentes/Dashboard";
-import { BarraDistribuicao, BarrasRanking } from "../../componentes/Painel";
-import {
-  calcularPeriodo, dias, envelhecimento, pctObjetivosConcluidos, PERIODOS, queryPeriodo, rotuloResponsabilidade,
-  sufixoPlural, textoTtfv, textoVencimento, type DadosDashboard, type ItemRanking, type Periodo, type TipoPeriodo,
+  calcularPeriodo, detalheDestravar, envelhecimento, motivoDestravar, ordenarRanking, PERIODOS, queryPeriodo,
+  sufixoPlural, textoDias, textoTtfv, textoVencimento, tiposDeTravamento, type CategoriaImpedimento,
+  type ClienteDestravar, type ClienteVencimento, type DadosDashboard, type ItemRanking, type Periodo, type TipoPeriodo,
 } from "./dadosDashboardImplantacao";
 import { dataBr, type ClienteMarcos } from "./marcos";
 import { ModalLista, type DefLista } from "./ModalLista";
 import { irParaFicha } from "../../acoesApp";
 import { guardarImplantacaoClientesCache } from "../../casca/listasClientes";
 
-// Onboarding → Dashboard de Implantação (React desde 2026-12-21; antes
-// static/js/dashboard.js, carregarDashboardImplantacao). Visual no padrão dos
-// dashboards das áreas (componentes/Dashboard.tsx). "Objetivos atrasados" e
-// "Implantações concluídas (por objetivos)", rankings e impedimentos abrem
-// listas de detalhamento (ModalLista); clicar num cliente abre a Ficha.
+// Onboarding → Dashboard de Implantação. Mesma estrutura do Dashboard de
+// Onboarding (2027-01-02): 4 indicadores, a barra da carteira, os tempos médios
+// e os painéis em pares. Indicador, barra do gráfico e objetivo do ranking
+// abrem a lista (ModalLista); clicar num cliente abre a Ficha.
 
 // Período (botões e datas) fica guardado enquanto a página está aberta.
 let tipoGuardado: TipoPeriodo = "tudo";
@@ -31,50 +31,107 @@ let periodoGuardado: Periodo = { de: null, ate: null };
 const erroTexto = (e: unknown) => (e instanceof ErroApi || e instanceof Error ? e.message : String(e));
 const traco = (v: unknown) => (v === null || v === undefined || v === "" ? "-" : String(v));
 
-// --- Tabelas dos painéis ------------------------------------------------------
-const colObjetivo: Coluna<ItemRanking> = { id: "nome", rotulo: "Objetivo", valor: (i) => i.nome };
-const COLUNAS_RECORRENTES: Coluna<ItemRanking>[] = [
-  colObjetivo,
-  { id: "usados", rotulo: "Concluídos", valor: (i) => i.usados, celula: (i) => `${i.concluidos} de ${i.usados}`,
-    num: true, sentidoInicial: "desc" },
-  { id: "atrasados", rotulo: "Atrasados", valor: (i) => i.atrasados ?? 0, num: true, sentidoInicial: "desc" },
-  { id: "pct", rotulo: "Conclusão", valor: (i) => i.pct_conclusao ?? 0, celula: (i) => <CelulaPct pct={i.pct_conclusao ?? 0} />,
-    num: true, sentidoInicial: "desc" },
+// --- Painéis ------------------------------------------------------------------
+const nomeCliente = (c: { idcentral?: string; cliente_nome?: string }) => c.cliente_nome || c.idcentral || "(sem nome)";
+const abrirFicha = (c: { idcentral?: string }) => { if (c.idcentral) irParaFicha(c.idcentral); };
+
+const COLUNAS_DESTRAVAR: Coluna<ClienteDestravar>[] = [
+  { id: "cliente", rotulo: "Cliente", valor: nomeCliente },
+  { id: "motivo", rotulo: "Motivo", valor: (c) => motivoDestravar(c).motivo },
+  { id: "dias", rotulo: "Travado há", valor: (c) => motivoDestravar(c).dias, num: true, sentidoInicial: "desc",
+    celula: (c) => { const n = motivoDestravar(c).dias; return n ? textoDias(n) : "–"; } },
 ];
-const COLUNAS_TEMPO: Coluna<ItemRanking>[] = [
-  colObjetivo,
-  { id: "concluidos", rotulo: "Concluídos", valor: (i) => i.concluidos, celula: (i) => `${i.concluidos} de ${i.usados}`,
-    num: true, sentidoInicial: "desc" },
-  { id: "tempo", rotulo: "Tempo médio", valor: (i) => i.tempo_medio_dias, celula: (i) => dias(i.tempo_medio_dias),
-    num: true, sentidoInicial: "desc" },
+const COLUNAS_VENCIMENTO: Coluna<ClienteVencimento>[] = [
+  { id: "cliente", rotulo: "Cliente", valor: nomeCliente },
+  { id: "vencimento", rotulo: "Vencimento", valor: (c) => c.dias_para_vencimento,
+    celula: (c) => textoVencimento(c.dias_para_vencimento), num: true },
 ];
-
-type LinhaCliente = { chave: string; idcentral?: string; nome: string; dias: number };
-
-function TabelaClientes({ linhas, rotuloDias, textoDias, vazio }: {
-  linhas: LinhaCliente[]; rotuloDias: string; textoDias: (dias: number) => string; vazio: string;
-}) {
-  const colunas: Coluna<LinhaCliente>[] = [
-    { id: "nome", rotulo: "Cliente", valor: (l) => l.nome },
-    { id: "dias", rotulo: rotuloDias, valor: (l) => l.dias, celula: (l) => textoDias(l.dias), num: true },
-  ];
-  return (
-    <TabelaPainel linhas={linhas} colunas={colunas} chave={(l) => l.chave} vazio={vazio} rotuloItens="clientes"
-      aoClicarLinha={(l) => { if (l.idcentral) irParaFicha(l.idcentral); }} tituloLinha="Abrir a ficha do cliente" />
-  );
-}
-
-const linhaCliente = (c: { idcentral?: string; cliente_nome?: string }, i: number, dias: number): LinhaCliente =>
-  ({ chave: `${c.idcentral}-${i}`, idcentral: c.idcentral, nome: c.cliente_nome || c.idcentral || "(sem nome)", dias });
 
 // Faixas em ordem de tempo: um tom só, do claro ao escuro.
 const TONS_FAIXA = [30, 47, 64, 82, 100].map((p) => `color-mix(in srgb, var(--azul) ${p}%, var(--painel))`);
 
+// Só impedimentos ativos, uma barra por tipo; clicar na barra abre a lista.
+function GraficoTravamentos({ categorias, abrir }: { categorias: CategoriaImpedimento[]; abrir: (l: DefLista<any>) => void }) {
+  const tipos = tiposDeTravamento(categorias);
+  if (!tipos.length) return <EstadoCard tipo="vazio" texto="Nenhum impedimento ativo no momento." />;
+  return (
+    <BarrasHorizontais itens={tipos} cor="var(--azul)" rotuloValor="Impedimentos ativos" larguraRotulo={190}
+      rotuloAcao="Ver impedimentos ativos"
+      aoSelecionar={(nome) => {
+        const tipo = tipos.find((x) => x.nome === nome);
+        if (tipo) abrir(listaImpedimentosAtivos(tipo.filtro, nome));
+      }} />
+  );
+}
+
+const PRIMEIROS = 5;
+
+// Ranking de objetivos: o visual de antes de 28/12/2026 (classes .di-ranking-*),
+// com as duas listas numa só. "Mais demorados" só tem quem já tem tempo médio.
+type VisaoRanking = "usados" | "demorados";
+const VISOES_RANKING: { valor: VisaoRanking; rotulo: string }[] = [
+  { valor: "usados", rotulo: "Mais usados" },
+  { valor: "demorados", rotulo: "Mais demorados" },
+];
+
+function RankingObjetivos({ lista, estado, aoAbrir }: {
+  lista: ItemRanking[] | null; estado: ReactNode; aoAbrir: (nome: string) => void;
+}) {
+  const [visao, setVisao] = useState<VisaoRanking>("usados");
+  const [todos, setTodos] = useState(false);
+  const tempo = visao === "demorados";
+  const itens = ordenarRanking(lista ?? [], visao);
+  const maiorTempo = tempo ? Math.max(...itens.map((i) => i.tempo_medio_dias || 0), 1) : 0;
+  return (
+    <Card titulo="Ranking de objetivos"
+      acoes={<Segmentado pequeno rotulo="Ordenar o ranking de objetivos" opcoes={VISOES_RANKING} valor={visao} aoMudar={setVisao} />}>
+      {!lista ? estado : (
+        <div className="di-ranking">
+          {!itens.length && (
+            <div className="di-ranking-vazio">
+              <span className="material-symbols-outlined" aria-hidden="true">{tempo ? "schedule" : "checklist"}</span>
+              {tempo ? "Ainda não há objetivos com tempo de conclusão suficiente pra calcular."
+                : "Nenhum objetivo cadastrado nos clientes de Implantação ainda."}
+            </div>
+          )}
+          {(todos ? itens : itens.slice(0, PRIMEIROS)).map((item, i) => {
+            const pct = item.pct_conclusao ?? 0;
+            const largura = tempo ? Math.round(((item.tempo_medio_dias || 0) / maiorTempo) * 100) : pct;
+            const classeBarra = tempo ? " tempo" : pct >= 100 ? " completa" : "";
+            return (
+              <button type="button" key={item.nome} className="di-ranking-linha" title={`Ver clientes com o objetivo ${item.nome}`}
+                onClick={() => aoAbrir(item.nome)}>
+                <span className="di-ranking-posicao">#{i + 1}</span>
+                <span className="di-ranking-corpo">
+                  <span className="di-ranking-nome">{item.nome}</span>
+                  <span className="di-ranking-barra"><span className={`di-ranking-barra-fill${classeBarra}`} style={{ width: `${largura}%` }} /></span>
+                  <span className="di-ranking-meta">
+                    <span>Usado {item.usados}x</span>
+                    {!!item.atrasados && <span className="di-ranking-chip atraso">{item.atrasados} atrasado{sufixoPlural(item.atrasados)}</span>}
+                  </span>
+                </span>
+                <span className="di-ranking-valor-wrap">
+                  <span className="di-ranking-valor">{tempo ? textoDias(item.tempo_medio_dias ?? 0) : `${pct}%`}</span>
+                  <span className="di-ranking-valor-sub">{item.concluidos}/{item.usados} concluídos</span>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {itens.length > PRIMEIROS && (
+        <button type="button" className="di-ranking-ver" aria-expanded={todos} onClick={() => setTodos((t) => !t)}>
+          {todos ? "Ver menos" : `Ver os ${itens.length} objetivos`}
+        </button>
+      )}
+    </Card>
+  );
+}
+
 // --- Listas de detalhamento ---------------------------------------------------
 type LinhaObjetivoCliente = { idcentral?: string; cliente_nome?: string; feito?: boolean; atrasado?: boolean; concluido_em?: string };
 type LinhaAtrasado = { idcentral?: string; cliente_nome?: string; objetivo_nome?: string; prazo_previsto?: string; dias_atraso: number };
-type LinhaConcluido = { idcentral?: string; cliente_nome?: string; total_objetivos?: number; concluido_em?: string };
-type LinhaImpedimento = { idcentral?: string; cliente_nome?: string; objetivo_nome?: string; categoria?: string; status?: string; data_inicio?: string };
+type LinhaImpedimento = { idcentral?: string; cliente_nome?: string; objetivo_nome?: string; categoria?: string; data_inicio?: string };
 
 const colIdcentral = <T extends { idcentral?: string }>(): Coluna<T> =>
   ({ id: "idcentral", rotulo: "IdCentral", valor: (l) => l.idcentral, celula: (l) => traco(l.idcentral) });
@@ -106,30 +163,16 @@ const LISTA_ATRASADOS: DefLista<LinhaAtrasado> = {
     { id: "atraso", rotulo: "Atraso", valor: (l) => l.dias_atraso, celula: (l) => `${l.dias_atraso} dia${sufixoPlural(l.dias_atraso)}`, num: true }],
 };
 
-function listaConcluidos(p: Periodo): DefLista<LinhaConcluido> {
+function listaImpedimentosAtivos(filtro: { responsabilidade?: string; categoria?: string }, rotulo?: string): DefLista<LinhaImpedimento> {
+  const params = new URLSearchParams({ ...filtro, status: "ativo" });
   return {
-    titulo: "Implantações concluídas (por objetivos)",
-    url: `/api/dashboard-implantacao/concluidos-por-objetivos${queryPeriodo(p) || "?"}`,
-    chave: "clientes",
-    colunas: [colIdcentral(), colCliente(),
-      { id: "objetivos", rotulo: "Objetivos", valor: (l) => l.total_objetivos, celula: (l) => traco(l.total_objetivos), num: true },
-      colData("concluido_em", "Concluído em", (l) => l.concluido_em)],
-  };
-}
-
-function listaImpedimentos(filtro: { responsabilidade?: string; categoria?: string }, rotulo: string): DefLista<LinhaImpedimento> {
-  const params = new URLSearchParams();
-  if (filtro.responsabilidade) params.set("responsabilidade", filtro.responsabilidade);
-  if (filtro.categoria) params.set("categoria", filtro.categoria);
-  return {
-    titulo: `Impedimentos — ${rotulo}`,
+    titulo: rotulo ? `Impedimentos ativos — ${rotulo}` : "Impedimentos ativos",
     url: `/api/dashboard-implantacao/impedimentos?${params.toString()}`,
     chave: "impedimentos",
-    vazio: "Nenhum impedimento encontrado.",
+    vazio: "Nenhum impedimento ativo.",
     colunas: [colIdcentral(), colCliente(),
       { id: "objetivo", rotulo: "Objetivo", valor: (l) => l.objetivo_nome, celula: (l) => traco(l.objetivo_nome) },
       { id: "categoria", rotulo: "Categoria", valor: (l) => l.categoria, celula: (l) => traco(l.categoria) },
-      { id: "status", rotulo: "Status", valor: (l) => (l.status === "resolvido" ? "Resolvido" : "Ativo") },
       colData("inicio", "Início", (l) => l.data_inicio)],
   };
 }
@@ -189,13 +232,11 @@ export function DashboardImplantacao() {
   const d: DadosDashboard = dados ?? { ok: false };
   const imp = d.impedimentos || {};
   const ativ = d.ativacao || {};
-  const respEntradas = Object.entries(imp.por_responsabilidade || {});
-  const categorias = imp.ranking_categorias || [];
-  const rotuloCategoria = (c: { categoria: string; responsabilidade: string }) =>
-    `${c.categoria} (${rotuloResponsabilidade(c.responsabilidade)})`;
   const carregado = dados !== null;
   const carregando = erro ? null : <EstadoCard tipo="carregando" />;
   const v = <T,>(x: T | undefined | null) => (carregado && x != null ? x : "–");
+  const amostra = d.tempo_medio_implantacao_amostra ?? 0;
+  const tempo = (x: number | undefined | null) => (x == null ? "–" : textoDias(x));
 
   return (
     <PaginaDashboard>
@@ -208,110 +249,58 @@ export function DashboardImplantacao() {
 
       {erro && <EstadoCard tipo="erro" texto={`Erro: ${erro}`} />}
 
-      <GradeIndicadores colunas={3}>
-        <Indicador rotulo="Clientes em implantação (ativos)" valor={v(d.implantacao_ativos)} />
-        <Indicador rotulo="Implantações iniciadas no período" valor={v(d.implantacoes_iniciadas_periodo)} />
-        <Indicador rotulo="Implantações concluídas (por objetivos)" valor={v(d.implantacoes_concluidas_por_objetivos)}
-          aoClicar={carregado ? () => setLista(listaConcluidos(periodo)) : undefined} />
-        <Indicador rotulo="TTFV — Time to First Value" valor={v(dias(d.ttfv_tempo_medio_dias))}
-          apoio={carregado ? textoTtfv(d) : undefined} />
-        <Indicador rotulo="Tempo médio de implantação (concluídas)" valor={v(dias(d.tempo_medio_implantacao_dias))}
-          apoio={d.tempo_medio_implantacao_amostra
-            ? `${d.tempo_medio_implantacao_amostra} cliente${sufixoPlural(d.tempo_medio_implantacao_amostra)}` : undefined} />
-        <Indicador rotulo="Objetivos atrasados (do prazo individual)" valor={v(d.total_objetivos_atrasados)}
+      <GradeIndicadores colunas={4}>
+        <Indicador rotulo="Clientes em implantação" valor={v(d.implantacao_ativos)} />
+        <Indicador rotulo="Objetivos atrasados" valor={v(d.total_objetivos_atrasados)}
           aoClicar={carregado ? () => setLista(LISTA_ATRASADOS) : undefined} />
+        <Indicador rotulo="Impedimentos ativos" valor={v(imp.total_ativos)}
+          aoClicar={carregado ? () => setLista(listaImpedimentosAtivos({})) : undefined} />
+        <Indicador rotulo="TTFV médio (até o primeiro objetivo)" valor={tempo(d.ttfv_tempo_medio_dias)}
+          apoio={carregado ? textoTtfv(d) : undefined} />
       </GradeIndicadores>
 
+      <Card titulo="Há quanto tempo estão em implantação"
+        sub={env.semData ? `${env.semData} cliente${sufixoPlural(env.semData)} sem data de início fora da conta` : undefined}>
+        {clientes === null ? <EstadoCard tipo="carregando" />
+          : !env.total ? <EstadoCard tipo="vazio" texto="Nenhum cliente ativo com data de início registrada." />
+          : <BarraDistribuicao total={env.total}
+              itens={env.faixas.map((f, i) => ({ chave: String(i), rotulo: f.rotulo, qtd: f.qtd, cor: TONS_FAIXA[i] }))} />}
+      </Card>
+
+      <Card titulo="Tempos médios">
+        <Metricas colunas={4}>
+          <Metrica valor={tempo(d.tempo_medio_implantacao_dias)}
+            rotulo={<>Implantação concluída{amostra ? <><br />{amostra} cliente{sufixoPlural(amostra)}</> : null}</>} />
+          <Metrica valor={tempo(d.tempo_medio_conclusao_objetivo_dias)} rotulo="Conclusão de um objetivo" />
+          <Metrica valor={tempo(ativ.tempo_medio_primeiro_valor_dias)} rotulo="Até o cliente perceber valor" />
+          <Metrica valor={tempo(imp.tempo_medio_resolucao_dias)} rotulo="Resolução de um impedimento" />
+        </Metricas>
+        {!!d.total_objetivos_sem_data_retroativa && (
+          <p className="dash-nota">
+            {d.total_objetivos_sem_data_retroativa} objetivo(s) concluído(s) antes do controle de data — fora das médias de tempo.
+          </p>
+        )}
+      </Card>
+
       <GradePaineis>
-        <Card titulo={'Objetivo "Implantação"'}>
-          <Metricas>
-            <Metrica rotulo="Tempo médio pra implantação" valor={v(dias(d.universal_tempo_medio_dias))} />
-            <Metrica rotulo="Clientes com objetivo concluído" valor={v(`${d.universal_concluidos ?? 0} de ${d.universal_total ?? 0}`)} />
-            <Metrica rotulo="Clientes com objetivo atrasado" valor={v(d.universal_atrasados ?? 0)} />
-          </Metricas>
-        </Card>
-        <Card titulo="Objetivos gerais">
-          <Metricas>
-            <Metrica rotulo="Objetivos concluídos" valor={v(`${pctObjetivosConcluidos(d)}%`)} />
-            <Metrica rotulo="Tempo médio de conclusão" valor={v(dias(d.tempo_medio_conclusao_objetivo_dias))} />
-            <Metrica rotulo="Progresso médio por cliente" valor={v(`${d.progresso_medio_por_cliente ?? 0}%`)} />
-          </Metricas>
-          {!!d.total_objetivos_sem_data_retroativa && (
-            <p className="dash-nota">
-              {d.total_objetivos_sem_data_retroativa} objetivo(s) concluído(s) antes do controle de data — fora das médias de tempo.
-            </p>
-          )}
-        </Card>
-        <Card titulo="Objetivos mais recorrentes">
+        <Card titulo="Clientes para destravar">
           {!carregado ? carregando : (
-            <TabelaPainel linhas={d.ranking_objetivos || []} colunas={COLUNAS_RECORRENTES} chave={(i) => i.nome}
-              aoClicarLinha={(i) => setLista(listaObjetivo(i.nome))} rotuloItens="objetivos"
-              tituloLinha={(i) => `Ver clientes com o objetivo ${i.nome}`}
-              vazio="Nenhum objetivo cadastrado nos clientes de Implantação ainda." />
+            <TabelaPainel linhas={d.clientes_para_destravar || []} colunas={COLUNAS_DESTRAVAR} chave={(c) => String(c.cliente_id)}
+              rotuloItens="clientes" aoClicarLinha={abrirFicha} tituloLinha={detalheDestravar}
+              vazio="Nenhum cliente com objetivo atrasado ou impedimento ativo." />
           )}
         </Card>
-        <Card titulo="Objetivos com maior tempo médio de conclusão">
+        <Card titulo="Por que trava" sub="Impedimentos ativos por tipo">
+          {!carregado ? carregando : <GraficoTravamentos categorias={imp.ranking_categorias || []} abrir={setLista} />}
+        </Card>
+        <RankingObjetivos lista={dados && (d.ranking_objetivos || [])} estado={carregando} aoAbrir={(n) => setLista(listaObjetivo(n))} />
+        <Card titulo="Perto do vencimento sem perceber valor">
           {!carregado ? carregando : (
-            <TabelaPainel linhas={d.objetivos_maior_tempo || []} colunas={COLUNAS_TEMPO} chave={(i) => i.nome}
-              aoClicarLinha={(i) => setLista(listaObjetivo(i.nome))} rotuloItens="objetivos"
-              tituloLinha={(i) => `Ver clientes com o objetivo ${i.nome}`}
-              vazio="Ainda não há objetivos com tempo de conclusão suficiente pra calcular." />
+            <TabelaPainel linhas={ativ.clientes_proximos_vencimento_sem_valor || []} colunas={COLUNAS_VENCIMENTO}
+              chave={(c) => String(c.cliente_id ?? c.idcentral)} rotuloItens="clientes" aoClicarLinha={abrirFicha}
+              tituloLinha={(c) => `Abrir ${nomeCliente(c)}`}
+              vazio="Nenhum cliente perto do vencimento sem ter percebido valor." />
           )}
-        </Card>
-
-        <Card titulo="Impedimentos por responsabilidade">
-          <Metricas colunas={2}>
-            <Metrica rotulo="Impedimentos ativos" valor={v(imp.total_ativos ?? 0)} />
-            <Metrica rotulo="Tempo médio de resolução" valor={v(dias(imp.tempo_medio_resolucao_dias))} />
-          </Metricas>
-          {carregado && (
-            <BarrasRanking vazio="Nenhum impedimento registrado ainda."
-              linhas={respEntradas.some(([, x]) => x.total > 0) ? respEntradas.map(([resp, x]) => ({
-                chave: resp, nome: rotuloResponsabilidade(resp), total: x.total, extra: `${x.ativos} ativo${sufixoPlural(x.ativos)}`,
-                titulo: `Ver impedimentos de responsabilidade ${rotuloResponsabilidade(resp)}`,
-              })) : []}
-              aoClicar={(resp) => setLista(listaImpedimentos({ responsabilidade: resp }, rotuloResponsabilidade(resp)))} />
-          )}
-        </Card>
-        <Card titulo="Maiores categorias de impedimento">
-          {!carregado ? carregando : (
-            <BarrasRanking vazio="Nenhum impedimento registrado ainda."
-              linhas={categorias.map((cat, i) => ({
-                chave: String(i), nome: rotuloCategoria(cat), total: cat.total, titulo: `Ver impedimentos ${rotuloCategoria(cat)}`,
-              }))}
-              aoClicar={(i) => {
-                const cat = categorias[Number(i)];
-                setLista(listaImpedimentos({ responsabilidade: cat.responsabilidade, categoria: cat.categoria }, rotuloCategoria(cat)));
-              }} />
-          )}
-        </Card>
-        <Card titulo="Clientes com mais atraso por impedimento">
-          {!carregado ? carregando : (
-            <TabelaClientes rotuloDias="Impedimento" textoDias={(n) => `${n} dia${sufixoPlural(n)}`}
-              vazio="Nenhum cliente com impedimento ativo no momento."
-              linhas={(imp.clientes_mais_atrasados || []).map((c, i) => linhaCliente(c, i, c.dias))} />
-          )}
-        </Card>
-        <Card titulo="Perto do vencimento sem ter percebido valor">
-          {!carregado ? carregando : (
-            <TabelaClientes rotuloDias="Vencimento" textoDias={textoVencimento}
-              vazio="Nenhum cliente perto do vencimento sem ter percebido valor."
-              linhas={(ativ.clientes_proximos_vencimento_sem_valor || []).map((c, i) => linhaCliente(c, i, c.dias_para_vencimento))} />
-          )}
-        </Card>
-
-        <Card titulo="Ativação e prevenção de churn">
-          <Metricas>
-            <Metrica rotulo="Já perceberam valor" valor={v(`${ativ.clientes_com_primeiro_valor ?? 0} de ${ativ.total_clientes ?? 0}`)} />
-            <Metrica rotulo="Taxa de ativação" valor={v(`${ativ.taxa_ativacao_pct ?? 0}%`)} />
-            <Metrica rotulo="Tempo médio até o 1º valor" valor={v(dias(ativ.tempo_medio_primeiro_valor_dias))} />
-          </Metricas>
-        </Card>
-        <Card titulo="Envelhecimento da carteira" sub="Clientes ativos por tempo em implantação">
-          {clientes === null ? carregando
-            : !env.total ? <EstadoCard tipo="vazio" texto="Nenhum cliente ativo com data de início registrada." />
-            : <BarraDistribuicao total={env.total}
-                itens={env.faixas.map((f, i) => ({ chave: String(i), rotulo: f.rotulo, qtd: f.qtd, cor: TONS_FAIXA[i] }))} />}
         </Card>
       </GradePaineis>
 

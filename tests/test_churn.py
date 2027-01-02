@@ -289,6 +289,56 @@ class CanceladoForaDosDashboardsTest(_Base):
         self.assertEqual(est["total_ativos"], 1)
         self.assertEqual([c["cliente_id"] for c in est["clientes_mais_atrasados"]], [self.onb])
 
+        ativos = impedimentos_sql.listar_por_filtro(so_ativos=True)
+        self.assertEqual([i["idcentral"] for i in ativos], ["c2"])  # a lista bate com o número
+        self.assertEqual(len(impedimentos_sql.listar_por_filtro()), 2)
+
+    def test_clientes_para_destravar_junta_atraso_e_impedimento(self):
+        with self.SessionLocal() as s:
+            so_impedido = ClienteObjetivo(cliente_id=self.ong, nome="App", criado_em=datetime.now(timezone.utc))
+            s.add(so_impedido)
+            s.flush()
+            s.add(ClienteObjetivoImpedimento(cliente_objetivo_id=so_impedido.id, categoria="Outro",
+                                             responsabilidade="terceiro", data_inicio="", status="ativo"))
+            s.commit()
+        est = self.client.get("/api/dashboard-implantacao").get_json()
+        linhas = est["clientes_para_destravar"]
+        self.assertEqual([c["cliente_id"] for c in linhas], [self.onb, self.ong])  # cancelado fora, atraso primeiro
+        self.assertEqual((linhas[0]["atrasados"], linhas[0]["objetivo_mais_atrasado"]), (1, "Telemetria"))
+        self.assertGreater(linhas[0]["maior_atraso_dias"], 70)
+        self.assertEqual(linhas[0]["impedimentos"], [{"categoria": "Infra", "responsabilidade": "cliente"}])
+        self.assertGreater(linhas[0]["dias_impedimento"], 80)
+        self.assertEqual(linhas[0]["maior_impedimento"]["categoria"], "Infra")
+        self.assertEqual((linhas[1]["atrasados"], linhas[1]["dias_impedimento"]), (0, 0))  # sem data ainda aparece
+
+    def test_para_destravar_ordena_pelo_maior_entre_atraso_e_impedimento(self):
+        hoje = datetime.now(timezone.utc)
+        with self.SessionLocal() as s:
+            o = ClienteObjetivo(cliente_id=self.ong, nome="App", criado_em=hoje)
+            s.add(o)
+            s.flush()
+            for categoria, dias in (("Outro", 20), ("Falta de retorno", 200)):
+                s.add(ClienteObjetivoImpedimento(
+                    cliente_objetivo_id=o.id, categoria=categoria, responsabilidade="cliente", status="ativo",
+                    data_inicio=(hoje - timedelta(days=dias)).date().isoformat()))
+            s.commit()
+        linhas = self.client.get("/api/dashboard-implantacao").get_json()["clientes_para_destravar"]
+        self.assertEqual([c["cliente_id"] for c in linhas], [self.ong, self.onb])
+        self.assertEqual(linhas[0]["maior_impedimento"]["categoria"], "Falta de retorno")
+
+    def test_ttfv_conta_dentro_da_meta_e_lista_todos_os_objetivos(self):
+        hoje = datetime.now(timezone.utc).date()
+        with self.SessionLocal() as s:
+            for cid, dias in ((self.onb, 10), (self.ong, 30)):
+                s.get(Cliente, cid).data_entrada = (hoje - timedelta(days=100)).isoformat()
+                s.add(ClienteObjetivo(cliente_id=cid, nome="Primeiro", feito=True,
+                                      concluido_em=(hoje - timedelta(days=100 - dias)).isoformat()))
+            s.add_all([ClienteObjetivo(cliente_id=self.ong, nome=f"Objetivo {i}") for i in range(12)])
+            s.commit()
+        est = objetivos_sql.estatisticas_dashboard_implantacao()
+        self.assertEqual((est["ttfv_pct_dentro_meta"], est["ttfv_amostra"]), (50, 2))
+        self.assertEqual(len(est["ranking_objetivos"]), 15)
+
     def test_migracoes_do_cancelado_nao_contam(self):
         por_status, total = migracoes_sql.contar_por_status(["em_andamento"], "em_andamento")
         self.assertEqual((por_status["em_andamento"], total), (1, 1))

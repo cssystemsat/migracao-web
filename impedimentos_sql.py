@@ -183,10 +183,11 @@ def dias_impedimento_objetivo(impedimentos, hoje=None):
     return sum((fim - inicio).days + 1 for inicio, fim in mesclados)
 
 
-def listar_por_filtro(responsabilidade=None, categoria=None):
+def listar_por_filtro(responsabilidade=None, categoria=None, so_ativos=False):
     """Drill-down dos blocos "Por responsabilidade"/"Maiores categorias" do
     Dashboard — lista os impedimentos (com cliente/objetivo) que batem com o
-    filtro, mais recentes primeiro."""
+    filtro, mais recentes primeiro. `so_ativos`: a mesma conta de
+    `total_ativos` (não resolvidos, sem cliente cancelado)."""
     with db_sql.obter_sessao_leitura() as sessao:
         consulta = (
             sessao.query(
@@ -199,6 +200,8 @@ def listar_por_filtro(responsabilidade=None, categoria=None):
             consulta = consulta.filter(ClienteObjetivoImpedimento.responsabilidade == responsabilidade)
         if categoria:
             consulta = consulta.filter(ClienteObjetivoImpedimento.categoria == categoria)
+        if so_ativos:
+            consulta = consulta.filter(ClienteObjetivoImpedimento.status == "ativo", filtros_sql.cliente_ativo())
         linhas = consulta.order_by(ClienteObjetivoImpedimento.criado_em.desc()).all()
     return [
         {
@@ -211,7 +214,7 @@ def listar_por_filtro(responsabilidade=None, categoria=None):
     ]
 
 
-def estatisticas_dashboard_impedimentos(limite_clientes=10, hoje=None):
+def estatisticas_dashboard_impedimentos(hoje=None):
     """Bloco "Impedimentos e gargalos" do Dashboard de Implantação (seção 8.5
     do contexto de negócio): quantidade ativa, tempo médio de resolução,
     ranking por categoria/responsabilidade e os clientes com mais dias de
@@ -271,17 +274,22 @@ def estatisticas_dashboard_impedimentos(limite_clientes=10, hoje=None):
         ativos = [i for i in info["impedimentos"] if i["status"] == "ativo"]
         if not ativos or info["cliente_id"] in cancelados:
             continue
-        dias = dias_impedimento_objetivo(ativos, hoje=hoje)
-        if dias <= 0:
-            continue
+        dias = dias_impedimento_objetivo(ativos, hoje=hoje)  # 0 = sem data de início válida
         cliente = dias_por_cliente.setdefault(info["cliente_id"], {
             "cliente_id": info["cliente_id"], "idcentral": info["idcentral"],
-            "cliente_nome": info["cliente_nome"], "dias": 0, "objetivos": [],
+            "cliente_nome": info["cliente_nome"], "dias": 0, "objetivos": [], "categorias": [], "maior_impedimento": None,
         })
         cliente["dias"] += dias
         cliente["objetivos"].append({"objetivo_id": objetivo_id, "objetivo_nome": info["objetivo_nome"], "dias": dias})
+        for imp in ativos:
+            categoria = {"categoria": imp["categoria"], "responsabilidade": imp["responsabilidade"]}
+            if categoria not in cliente["categorias"]:
+                cliente["categorias"].append(categoria)
+            dias_imp = dias_impedimento_objetivo([imp], hoje=hoje)
+            if cliente["maior_impedimento"] is None or dias_imp > cliente["maior_impedimento"]["dias"]:
+                cliente["maior_impedimento"] = {**categoria, "dias": dias_imp}
 
-    clientes_mais_atrasados = sorted(dias_por_cliente.values(), key=lambda c: c["dias"], reverse=True)[:limite_clientes]
+    clientes_mais_atrasados = sorted(dias_por_cliente.values(), key=lambda c: c["dias"], reverse=True)
 
     ranking_categorias = sorted(
         (
@@ -289,7 +297,7 @@ def estatisticas_dashboard_impedimentos(limite_clientes=10, hoje=None):
             for (resp, cat), valores in por_categoria.items()
         ),
         key=lambda c: c["total"], reverse=True,
-    )[:10]
+    )
 
     return {
         "total_ativos": total_ativos,

@@ -47,6 +47,15 @@ export type ItemRanking = {
   nome: string; usados: number; concluidos: number; atrasados?: number; pct_conclusao?: number | null; tempo_medio_dias?: number | null;
 };
 
+export type ClienteDestravar = {
+  cliente_id: number; idcentral?: string; cliente_nome?: string;
+  atrasados: number; maior_atraso_dias: number; objetivo_mais_atrasado?: string | null;
+  impedimentos: { categoria: string; responsabilidade: string }[]; dias_impedimento: number;
+  maior_impedimento?: { categoria: string; responsabilidade: string; dias: number } | null;
+};
+export type CategoriaImpedimento = { categoria: string; responsabilidade: string; total: number; ativos: number };
+export type ClienteVencimento = { cliente_id?: number; idcentral?: string; cliente_nome?: string; dias_para_vencimento: number };
+
 export type DadosDashboard = {
   ok: boolean;
   error?: string;
@@ -66,7 +75,6 @@ export type DadosDashboard = {
   progresso_medio_por_cliente?: number;
   total_objetivos_sem_data_retroativa?: number;
   ranking_objetivos?: ItemRanking[];
-  objetivos_maior_tempo?: ItemRanking[];
   universal_tempo_medio_dias?: number | null;
   universal_concluidos?: number;
   universal_total?: number;
@@ -75,30 +83,76 @@ export type DadosDashboard = {
     total_ativos?: number;
     tempo_medio_resolucao_dias?: number | null;
     por_responsabilidade?: Record<string, { total: number; ativos: number }>;
-    ranking_categorias?: { categoria: string; responsabilidade: string; total: number }[];
-    clientes_mais_atrasados?: { idcentral?: string; cliente_nome?: string; dias: number }[];
+    ranking_categorias?: CategoriaImpedimento[];
   };
+  clientes_para_destravar?: ClienteDestravar[];
   ativacao?: {
     clientes_com_primeiro_valor?: number;
     total_clientes?: number;
     taxa_ativacao_pct?: number;
     tempo_medio_primeiro_valor_dias?: number | null;
-    clientes_proximos_vencimento_sem_valor?: { idcentral?: string; cliente_nome?: string; dias_para_vencimento: number }[];
+    clientes_proximos_vencimento_sem_valor?: ClienteVencimento[];
   };
 };
 
-export const dias = (v: number | null | undefined) => (v == null ? "–" : `${v} dias`);
 export const sufixoPlural = (n: number) => (n === 1 ? "" : "s");
 
-// % de objetivos concluídos (0 sem objetivo).
-export const pctObjetivosConcluidos = (d: DadosDashboard) =>
-  (d.total_objetivos ? Math.round(((d.total_objetivos_concluidos || 0) / d.total_objetivos) * 100) : 0);
+export const textoDias = (n: number) => `${n} dia${sufixoPlural(n)}`;
 
 export function textoTtfv(d: DadosDashboard) {
-  const meta = `Meta: ${d.ttfv_meta_dias} dias`;
-  if (d.ttfv_tempo_medio_dias == null) return meta;
-  const n = d.ttfv_amostra || 0;
-  return `${meta} · ${d.ttfv_pct_dentro_meta}% dentro da meta (${n} cliente${sufixoPlural(n)})`;
+  const meta = `Meta: ${textoDias(d.ttfv_meta_dias ?? 0)}`;
+  return d.ttfv_tempo_medio_dias == null ? meta : `${meta} · ${d.ttfv_pct_dentro_meta ?? 0}% dentro da meta`;
+}
+
+// "Por que trava": um item por tipo de impedimento ativo, do maior pro menor.
+// Passando de 6 tipos, os menores somam numa barra só (sem filtro: a lista
+// mostra todos os ativos). "Outro" existe nas três responsabilidades.
+export const MAX_TIPOS_TRAVAMENTO = 6;
+export type TipoTravamento = { nome: string; valor: number; filtro: { responsabilidade?: string; categoria?: string } };
+
+export function tiposDeTravamento(categorias: readonly CategoriaImpedimento[]): TipoTravamento[] {
+  const tipos: TipoTravamento[] = categorias.filter((c) => c.ativos > 0).sort((a, b) => b.ativos - a.ativos).map((c) => ({
+    nome: c.categoria === "Outro" ? `Outro (${rotuloResponsabilidade(c.responsabilidade)})` : c.categoria,
+    valor: c.ativos,
+    filtro: { responsabilidade: c.responsabilidade, categoria: c.categoria },
+  }));
+  if (tipos.length <= MAX_TIPOS_TRAVAMENTO) return tipos;
+  const resto = tipos.slice(MAX_TIPOS_TRAVAMENTO - 1);
+  return [...tipos.slice(0, MAX_TIPOS_TRAVAMENTO - 1),
+    { nome: `Demais tipos (${resto.length})`, valor: resto.reduce((s, x) => s + x.valor, 0), filtro: {} }];
+}
+
+// Ranking de objetivos: a lista completa por uso, ou por tempo médio (só quem tem).
+export function ordenarRanking(lista: readonly ItemRanking[], visao: "usados" | "demorados") {
+  if (visao === "usados") return [...lista].sort((a, b) => b.usados - a.usados);
+  return lista.filter((i) => i.tempo_medio_dias != null).sort((a, b) => b.tempo_medio_dias! - a.tempo_medio_dias!);
+}
+
+// Linha de "Clientes para destravar primeiro": o maior número de dias entre o
+// objetivo mais atrasado e o impedimento ativo mais antigo, e o que o gerou.
+export function motivoDestravar(c: ClienteDestravar) {
+  const imp = c.maior_impedimento;
+  if (imp && imp.dias > c.maior_atraso_dias) return { motivo: `Impedimento: ${imp.categoria}`, dias: imp.dias };
+  if (c.atrasados) return { motivo: `Objetivo: ${c.objetivo_mais_atrasado || "sem nome"}`, dias: c.maior_atraso_dias };
+  return { motivo: `Impedimento: ${imp?.categoria || "sem categoria"}`, dias: imp?.dias ?? 0 };
+}
+
+// Texto do title da linha: tudo o que trava aquele cliente.
+export function detalheDestravar(c: ClienteDestravar) {
+  const partes: string[] = [];
+  if (c.atrasados) {
+    partes.push(`${c.atrasados} objetivo${sufixoPlural(c.atrasados)} atrasado${sufixoPlural(c.atrasados)}, o maior: `
+      + `${c.objetivo_mais_atrasado || "sem nome"} (${textoDias(c.maior_atraso_dias)})`);
+  }
+  if (c.impedimentos.length) partes.push(`Impedimento ativo: ${oQueTrava(c)}`);
+  return [c.cliente_nome || c.idcentral || "(sem nome)", ...partes, "Clique para abrir a ficha"].join("\n");
+}
+
+// Detalhe do que trava: o impedimento ativo; sem impedimento, o objetivo mais atrasado.
+export function oQueTrava(c: ClienteDestravar) {
+  if (!c.impedimentos.length) return `Objetivo atrasado: ${c.objetivo_mais_atrasado || "sem nome"}`;
+  const categorias = c.impedimentos.map((i) => `${i.categoria} (${rotuloResponsabilidade(i.responsabilidade)})`).join(", ");
+  return c.dias_impedimento ? `${categorias} · ${textoDias(c.dias_impedimento)} de impedimento` : categorias;
 }
 
 export function textoVencimento(diasParaVencer: number) {
@@ -117,8 +171,10 @@ export const FAIXAS_ENVELHECIMENTO = [
 ];
 
 export function envelhecimento(clientes: readonly ClienteMarcos[], hoje = new Date()) {
-  const ativos = clientes.filter((c) => c.tem_implantacao !== false && !c.em_churn && !c.implantado && c.data_entrada);
+  const emImplantacao = clientes.filter((c) => c.tem_implantacao !== false && !c.em_churn && !c.implantado);
+  const ativos = emImplantacao.filter((c) => c.data_entrada);
   return {
+    semData: emImplantacao.length - ativos.length,
     total: ativos.length,
     faixas: FAIXAS_ENVELHECIMENTO.map((f) => ({
       rotulo: f.rotulo,
