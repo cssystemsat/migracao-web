@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ComponentProps, type FocusEvent, type KeyboardEvent } from "react";
 import {
-  Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, Rectangle, ReferenceLine,
+  Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Pie, PieChart, Rectangle, ReferenceArea, ReferenceLine,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
   type BarShapeProps, type DotItemDotProps,
 } from "recharts";
@@ -242,11 +242,17 @@ export function BarrasVerticais({ itens, cor, rotuloValor = "Cancelamentos", ...
 // `dominio`: eixo Y fixo (ex.: [-100, 100] no NPS); sem ele, automático.
 // `espacoMinimoX`: espaço mínimo (px) entre rótulos do eixo X; rótulos
 // longos (ex.: "fev de 26") pulam meses em vez de encavalar.
+// `simples`: reta entre os meses, sem eixo Y nem grade, com o valor em cada ponto.
+// `faixa`: fundo destacado entre dois meses (rótulos), incluídos.
+// `detalhe`: frase do balão no lugar de "nome: valor", também no mês sem valor
+// (mouse, ou setas do teclado com o gráfico em foco).
 export function LinhaMensal<T extends { rotulo: string; mes?: string }>({
-  dados: dadosRecebidos, chave, cor, nome, formatar = String, referencia, dominio, espacoMinimoX = 8, ...sel
+  dados: dadosRecebidos, chave, cor, nome, formatar = String, referencia, dominio, espacoMinimoX = 8, simples = false,
+  faixa, detalhe, ...sel
 }: {
   dados: T[]; chave: keyof T & string; cor: string; nome: string; formatar?: (v: number) => string;
   referencia?: { valor: number; rotulo: string }; dominio?: [number, number]; espacoMinimoX?: number;
+  simples?: boolean; faixa?: { de: string; ate: string }; detalhe?: (d: T) => string;
 } & Selecao) {
   const { selecionado, aoSelecionar, rotuloAcao } = sel;
   const dados = useEstavel(dadosRecebidos);
@@ -292,20 +298,43 @@ export function LinhaMensal<T extends { rotulo: string; mes?: string }>({
   return (
     <div ref={roving.raiz} className={aoSelecionar ? "grafico-selecionavel" : undefined}>
       <ResponsiveContainer width="100%" height={240}>
-        <LineChart data={dados} margin={{ top: 10, right: 12, bottom: 4, left: 0 }} accessibilityLayer={!aoSelecionar}>
-          <CartesianGrid vertical={false} stroke={GRADE} strokeDasharray="3 3" />
-          <XAxis dataKey="rotulo" tick={TEXTO_EIXO} axisLine={false} tickLine={false} minTickGap={espacoMinimoX} />
-          <YAxis tick={TEXTO_EIXO} axisLine={false} tickLine={false} width={64}
+        <LineChart data={dados} margin={{ top: 10, right: simples ? 0 : 12, bottom: 4, left: 0 }} accessibilityLayer={!aoSelecionar}>
+          {/* "hidden": no padrão, um arredondamento na borda descarta a faixa inteira em algumas larguras. */}
+          {faixa && <ReferenceArea x1={faixa.de} x2={faixa.ate} ifOverflow="hidden" fill="var(--crm-marca-bg)" fillOpacity={1} radius={6} />}
+          {!simples && <CartesianGrid vertical={false} stroke={GRADE} strokeDasharray="3 3" />}
+          <XAxis dataKey="rotulo" tick={TEXTO_EIXO} axisLine={false} tickLine={false} minTickGap={espacoMinimoX}
+            scale={simples ? "band" : undefined} interval={simples ? 0 : undefined} />
+          <YAxis hide={simples} tick={TEXTO_EIXO} axisLine={false} tickLine={false} width={64}
             tickFormatter={(v: number) => formatar(v)} allowDecimals={chave !== "cancelamentos"}
             domain={dominio} ticks={dominio ? ticksDoDominio(dominio) : undefined} />
-          {referencia && (
+          {referencia && simples && (
+            <ReferenceLine y={referencia.valor} stroke="var(--cinza-700)" strokeDasharray="4 4"
+              label={{ value: referencia.rotulo, position: "insideTopLeft", fill: "var(--cinza-700)", fontSize: 12, fontWeight: 600 }} />
+          )}
+          {referencia && !simples && (
             <ReferenceLine y={referencia.valor} stroke="var(--vermelho)" strokeDasharray="5 4" ifOverflow="extendDomain"
               label={{ value: referencia.rotulo, position: "insideTopRight", fill: "var(--vermelho)", fontSize: 11 }} />
           )}
           <Tooltip {...ESTILO_TOOLTIP} cursor={{ stroke: "var(--cinza-300)" }}
-            formatter={(v) => [typeof v === "number" ? formatar(v) : "—", nome]} />
-          <Line type="monotone" dataKey={chave} name={nome} stroke={cor} strokeWidth={2}
-            dot={ponto} activeDot={aoSelecionar ? false : { r: 5 }} connectNulls={false} isAnimationActive={false} />
+            formatter={(v) => [typeof v === "number" ? formatar(v) : "—", nome]}
+            content={detalhe ? ({ active, label }) => {
+              const d = active ? dados.find((x) => x.rotulo === label) : undefined;
+              return d ? <div className="grafico-balao" role="status">{detalhe(d)}</div> : null;
+            } : undefined} />
+          <Line type={simples ? "linear" : "monotone"} dataKey={chave} name={nome} stroke={cor} strokeWidth={2}
+            dot={ponto} activeDot={aoSelecionar ? false : { r: 5 }} connectNulls={false} isAnimationActive={false}>
+            {simples && (
+              <LabelList dataKey={chave} content={({ x, y, value, index }) => {
+                if (typeof value !== "number" || index === undefined) return null;
+                // Embaixo do ponto quando em cima cruzaria a referência ou a própria linha (vizinhos mais altos).
+                const vizinhos = [dados[index - 1]?.[chave], dados[index + 1]?.[chave]].filter((v) => typeof v === "number");
+                const embaixo = (referencia && value < referencia.valor) || (vizinhos.length > 0 && vizinhos.every((v) => v > value));
+                return (
+                  <text x={Number(x)} y={Number(y) + (embaixo ? 20 : -10)} textAnchor="middle" {...ESTILO_ROTULO}>{formatar(value)}</text>
+                );
+              }} />
+            )}
+          </Line>
         </LineChart>
       </ResponsiveContainer>
     </div>

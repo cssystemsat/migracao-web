@@ -16,6 +16,18 @@ describe("peças dos dashboards das áreas", () => {
     expect(cartao).toHaveBeenCalledOnce();
   });
 
+  it("indicador como filtro: tom, selecionado e clique no cartão inteiro", () => {
+    const clicar = vi.fn();
+    const { rerender } = render(<Indicador rotulo="no ritmo" valor={7} tom="marca" selecionado={false} aoClicar={clicar} />);
+    const botao = screen.getByRole("button", { name: "7 no ritmo" });
+    expect(botao).toHaveAttribute("aria-pressed", "false");
+    expect(botao).toHaveClass("dash-indicador", "dash-indicador-filtro", "dash-indicador-marca");
+    fireEvent.click(botao);
+    expect(clicar).toHaveBeenCalledOnce();
+    rerender(<Indicador rotulo="no ritmo" valor={7} tom="marca" selecionado aoClicar={clicar} />);
+    expect(botao).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("tabela: vazio, ordenação e páginas só acima de 10 linhas", () => {
     const linhas = Array.from({ length: 11 }, (_, i) => ({ id: String(i), dias: i }));
     const props = { colunas: [{ id: "dias", rotulo: "Dias", valor: (l: { id: string; dias: number }) => l.dias, sentidoInicial: "desc" as const }],

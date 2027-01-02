@@ -58,6 +58,10 @@
   --crm-atencao-bg: #FFFBEB; --crm-atencao-border: #FCD34D; --crm-atencao-text: #92400E; --crm-atencao-solid: #D97706; --crm-atencao-ink: #FFFFFF;
   --crm-perigo-bg: #FEF2F2; --crm-perigo-border: #FECACA; --crm-perigo-text: #B91C1C; --crm-perigo-solid: #DC2626; --crm-perigo-ink: #FFFFFF;
   --crm-migracao-bg: #F5F3FF; --crm-migracao-border: #DDD6FE; --crm-migracao-text: #5B21B6; --crm-migracao-solid: #7C3AED; --crm-migracao-ink: #FFFFFF;
+  /* Barra de dias do Dashboard de Implantação: dias sem primeiro valor e a
+     faixa clara da listra de impedimento (a outra é --crm-atencao-solid). */
+  --impl-sem-valor: #CBD5E1;
+  --impl-listra: #FCD34D;
   /* Apelidos antigos da marca. */
   --brand: var(--crm-marca-solid);
   --brand-hover: var(--crm-marca-text);
@@ -169,6 +173,8 @@
   --crm-atencao-bg: #2D2616; --crm-atencao-border: #6B5320; --crm-atencao-text: #FCD34D; --crm-atencao-solid: #FBBF24; --crm-atencao-ink: #451A03;
   --crm-perigo-bg: #2E1A26; --crm-perigo-border: #6B3038; --crm-perigo-text: #FCA5A5; --crm-perigo-solid: #F87171; --crm-perigo-ink: #450A0A;
   --crm-migracao-bg: #221F3E; --crm-migracao-border: #453A78; --crm-migracao-text: #C4B5FD; --crm-migracao-solid: #A78BFA; --crm-migracao-ink: #1E1B4B;
+  --impl-sem-valor: #64748B;
+  --impl-listra: #92400E;
   --brand-hover: #2DD4BF;
   --brand-tint-hover: #0A4541;
   --brand-ring: color-mix(in srgb, var(--crm-marca-solid) 50%, transparent);

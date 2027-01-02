@@ -1717,6 +1717,9 @@ de variável (hover, selos).
   cor por variável CSS, legenda com contagem e %, classes
   `.grafico-rosca-*` em `crm.css`) e, em `LinhaMensal`, `referencia`
   (linha tracejada com rótulo) e `dominio` (eixo Y fixo, 5 marcas).
+  Desde 2027-01-02, também `simples` (reta, sem eixo Y, valor em cada ponto),
+  `faixa` (meses destacados ao fundo) e `detalhe` (frase do balão). Sem elas,
+  nada muda em Churn e NPS.
 - **Gráficos com seleção (2026-12-11):** `BarrasHorizontais`,
   `BarrasVerticais` e `LinhaMensal` aceitam `selecionado`, `aoSelecionar` e
   `rotuloAcao`. Com `aoSelecionar`, cada barra/ponto é um `<g role="button"
@@ -1772,6 +1775,9 @@ de variável (hover, selos).
   2026-12-28):** `PaginaDashboard` > `GradeIndicadores` com `Indicador` >
   `GradePaineis` com `Card` (`sub` = linha embaixo do título). Dentro do
   `Card`: `Metricas`, `TabelaPainel`, `BarraDistribuicao` ou `BarrasRanking`.
+  `Indicador` com `selecionado` (desde 2027-01-02) vira filtro: o cartão é um
+  botão com `aria-pressed`, e `tom` (`atencao`, `perigo`, `marca`, `neutro`) dá
+  a cor com o mouse e quando ligado.
   CSS `.dash-*` no `dashboard.css`. Dashboard novo de área usa só essas peças;
   as `.kpi-*` são do Dashboard inicial e do Modo TV.
 - **Card padrão (`src/componentes/Card.tsx`, 2026-12-09):** `Card`
@@ -2169,14 +2175,26 @@ de variável (hover, selos).
     - Para o JS antigo: `window.guardarImplantacaoClientesCache(lista)`,
       que preenche o cache que a Ficha e a busca global usam.
   - Dashboards:
-    - `dadosDashboardImplantacao.ts` + `DashboardImplantacao.tsx`
-      (`#dashboard-implantacao-raiz`, `GET /api/dashboard-implantacao` com
-      o período).
-    - Novo dashboard, etapa 1 (2027-01-02, ainda sem tela):
-      `GET /api/dashboard-implantacao/hoje` e `/resultados?dias=30|90|365`,
-      em `dashboard_implantacao_sql.py`. Número fixo de consultas, cache de
-      5 min. `trechos` = `[estado, dia_inicio, dia_fim]`, com o dia 0 na
-      entrada e as duas pontas incluídas.
+    - `DashboardImplantacao.tsx` (`#dashboard-implantacao-raiz`, refeito em
+      2027-01-02) busca as duas rotas (`cargaPainel.ts`, `useCarga`) e as
+      entrega às partes:
+      - `CardsImplantacao.tsx`: `/hoje` e `/resultados?dias=90`, sempre;
+      - `HojeImplantacao.tsx`: `GET /api/dashboard-implantacao/hoje`;
+      - `ResultadosImplantacao.tsx`:
+        `GET /api/dashboard-implantacao/resultados?dias=30|90|365`. Com 90,
+        usa a resposta dos cards (uma chamada só).
+      As rotas ficam em `dashboard_implantacao_sql.py`: número fixo de
+      consultas, cache de 5 min. `trechos` = `[estado, dia_inicio, dia_fim]`,
+      com o dia 0 na entrada e as duas pontas incluídas.
+    - `dadosPainelImplantacao.ts`: textos, filtros, ordem e posição da barra
+      (funções puras). `listasImplantacao.ts`: listas que abrem em `ModalLista`.
+      CSS `.dimp-*` em `dashboard.css`; quebra pela largura do conteúdo
+      (`@container`), porque o menu lateral também aperta. Cores novas:
+      `--impl-sem-valor` e `--impl-listra`.
+    - Sem uso na tela desde então: `GET /api/dashboard-implantacao`,
+      `/objetivos-atrasados`, `/concluidos-por-objetivos`, `/sem-objetivo` e
+      quase todo o `dadosDashboardImplantacao.ts` (ficam
+      `rotuloResponsabilidade` e `sufixoPlural`).
     - `dadosDashboardOnboarding.ts` + `DashboardOnboarding.tsx`
       (`#dashboard-onboarding-raiz`: atrasados por motivo, parados, tempo
       nos marcos e funil).

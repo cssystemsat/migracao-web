@@ -6,6 +6,34 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Dashboard de Implantação: tela nova (2027-01-02)
+
+Etapa 2. Pedido de Duda: a tela antiga tinha muitos números e não dizia o que
+fazer. Substitui o conteúdo de `/implantacao/dashboard`; o backend não mudou.
+
+- **Uma página, duas perguntas**, sem abas: o que resolver hoje e se o primeiro
+  valor está saindo mais rápido.
+- **Saíram da tela:** objetivos atrasados, concluídas por objetivos, tempo em
+  implantação por faixa, perto do vencimento, ativação e os números do objetivo
+  universal. As rotas antigas continuam no ar, sem uso na tela.
+- **Textos montados a partir de `motivo`**, não de `detalhe`, porque `dias` muda
+  de sentido: parado, de atraso, além da meta ou que faltam.
+- **Escala fixa de 90 dias na barra:** dá para comparar clientes, e um caso
+  antigo não espreme os outros. Acima disso, corte e total escrito.
+- **Dois cards no topo, fixos em 90 dias e na equipe toda:** são os números de
+  referência, então não mudam com filtro nem período. O período de baixo mexe
+  só nos resultados.
+- **Situações são o `Indicador` padrão como filtro** (`tom` + `selecionado`): a
+  caixa dos outros dashboards e, com o mouse ou selecionado, a cor da própria
+  situação. Teal não quer dizer "selecionado".
+- **Teal é "com valor entregue"; verde, só no card TTFV dentro da meta.**
+- **Avisos de cadastro clicáveis**, para achar e corrigir quem está sem data de
+  entrada, objetivo ou implantador. Ficam à vista com o "No ritmo" recolhido.
+- **Reta entre os meses, não curva:** a curva sugeria altos e baixos que não
+  existem. Mês sem dado interrompe a linha.
+- **Listas de todos os períodos:** as rotas delas não filtram por data, e o
+  título avisa.
+
 ## Dashboard de Implantação: rotas hoje e resultados (2027-01-02)
 
 Etapa 1 do novo dashboard, só backend (`dashboard_implantacao_sql.py`). A tela e

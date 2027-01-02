@@ -27,9 +27,22 @@ export function GradePaineis({ children }: { children: ReactNode }) {
 
 // Com `aoClicar`, o número é o botão e a área dele cobre o cartão inteiro; os
 // links da linha de apoio (LinkIndicador) ficam por cima e continuam clicáveis.
-export function Indicador({ rotulo, valor, apoio, aoClicar, className, children }: {
-  rotulo: string; valor: ReactNode; apoio?: ReactNode; aoClicar?: () => void; className?: string; children?: ReactNode;
+// Com `selecionado` (true ou false), vira filtro: o cartão inteiro é um botão
+// de ligar e desligar, com número e rótulo na mesma linha. `tom` é a cor dele
+// com o mouse em cima e quando selecionado.
+export type TomIndicador = "atencao" | "perigo" | "marca" | "neutro";
+export function Indicador({ rotulo, valor, apoio, aoClicar, tom = "neutro", selecionado, className, children }: {
+  rotulo: string; valor: ReactNode; apoio?: ReactNode; aoClicar?: () => void; tom?: TomIndicador; selecionado?: boolean;
+  className?: string; children?: ReactNode;
 }) {
+  if (selecionado !== undefined) {
+    return (
+      <button type="button" className={["dash-indicador dash-indicador-filtro", `dash-indicador-${tom}`, className].filter(Boolean).join(" ")}
+        aria-pressed={selecionado} onClick={aoClicar}>
+        <strong>{valor}</strong> <span>{rotulo}</span>
+      </button>
+    );
+  }
   return (
     <article className={["dash-indicador", aoClicar && "dash-indicador-clicavel", className].filter(Boolean).join(" ")}>
       <h3 className="dash-indicador-rotulo">{rotulo}</h3>
