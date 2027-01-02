@@ -785,7 +785,8 @@ regra.
 
 Desde 2026-12-01 fica no grupo **Onboarding** do menu, junto com o
 Dashboard de Implantação e o Dashboard de Onboarding (blocos de marcos:
-atraso, onboarding parado, tempo nos marcos, funil). Não há lista separada de
+atraso, onboarding parado, tempo nos marcos, funil — em um tom só, do claro
+ao escuro na ordem dos marcos, e verde em "Marcos concluídos"). Não há lista separada de
 "Clientes em Onboarding": a visão em lista do Controle de Marcos tem a
 coluna "Fase" (Implantação/Onboarding/Ongoing). O Kanban tem
 a coluna "Concluídos" para quem fechou os 5 marcos ("Marcos concluídos" —

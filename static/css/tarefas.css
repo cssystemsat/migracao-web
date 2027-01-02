@@ -59,6 +59,7 @@ button.tarefa-card-titulo:focus-visible { outline: 2px solid var(--brand-ring); 
   color: var(--tarefa-cor, var(--cinza-700));
   background: color-mix(in srgb, var(--tarefa-cor, var(--cinza-500)) 14%, transparent);
 }
+:root:not([data-theme="dark"]) .tarefa-st-hoje .tarefa-pill { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 
 .tarefa-card-descricao {
   margin: 0; font-size: 0.8rem; line-height: 1.4; color: var(--cinza-700);

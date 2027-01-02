@@ -85,7 +85,7 @@ export function TelaProjetosCrm() {
         <div className="churn-kpis proj-crm-kpis">
           <CartaoKpi rotulo="Projetos filtrados" valor={projetos ? kpis.total : "–"} cor="var(--crm-info-text)" />
           <CartaoKpi rotulo="Em andamento" valor={projetos ? kpis.andamento : "–"} cor="var(--crm-marca-text)" />
-          <CartaoKpi rotulo="Paralisados" valor={projetos ? kpis.paralisados : "–"} cor="var(--crm-atencao-text)" />
+          <CartaoKpi rotulo="Paralisados" valor={projetos ? kpis.paralisados : "–"} cor="var(--crm-atencao-text)" corValor="var(--crm-atencao-numero)" />
           <CartaoKpi rotulo="Concluídos" valor={projetos ? kpis.concluidos : "–"} cor="var(--crm-sucesso-text)" />
           <CartaoKpi rotulo="Sem movimentação" valor={projetos ? kpis.semMovimentacao : "–"} cor="var(--crm-perigo-text)"
             info={<Dica rotulo="Sobre sem movimentação">Projetos ativos sem nenhuma mudança há mais de {diasSemMov} dias.</Dica>} />

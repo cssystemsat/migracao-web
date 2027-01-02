@@ -107,6 +107,7 @@ button.painel-barra-linha:hover { background: var(--cinza-100); }
   color: var(--cinza-900);
   font-size: 0.85rem;
 }
+:root:not([data-theme="dark"]) .painel-aviso { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 .painel-aviso-acao {
   border: 0;
   background: none;
@@ -388,7 +389,7 @@ button.dash-indicador-link:focus-visible { outline: 2px solid var(--brand); outl
 .dash-indicador-filtro span { font-size: 13px; line-height: 18px; font-weight: 500; }
 .dash-indicador-filtro:hover { border-color: var(--tom-borda); background: var(--tom-fundo); }
 .dash-indicador-filtro[aria-pressed="true"] { border-color: var(--tom-cheio); background: var(--tom-fundo); }
-.dash-indicador-atencao { --tom-numero: var(--crm-atencao-text); --tom-fundo: var(--crm-atencao-bg); --tom-borda: var(--crm-atencao-border); --tom-cheio: var(--crm-atencao-solid); }
+.dash-indicador-atencao { --tom-numero: var(--crm-atencao-numero); --tom-fundo: var(--crm-atencao-bg); --tom-borda: var(--crm-atencao-border); --tom-cheio: var(--crm-atencao-solid); }
 .dash-indicador-perigo { --tom-numero: var(--crm-perigo-text); --tom-fundo: var(--crm-perigo-bg); --tom-borda: var(--crm-perigo-border); --tom-cheio: var(--crm-perigo-solid); }
 .dash-indicador-marca { --tom-numero: var(--crm-marca-text); --tom-fundo: var(--crm-marca-bg); --tom-borda: var(--crm-marca-border); --tom-cheio: var(--crm-marca-accent); }
 .dash-indicador-neutro { --tom-numero: var(--crm-text); --tom-fundo: var(--cinza-100); --tom-borda: var(--cinza-300); --tom-cheio: var(--cinza-500); }

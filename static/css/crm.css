@@ -253,6 +253,7 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .nps-nota .material-symbols-outlined { font-size: 15px; font-variation-settings: "FILL" 1; }
 .nps-nota-detrator { --nps-cor: var(--nps-detrator); }
 .nps-nota-passivo { --nps-cor: var(--nps-passivo); }
+:root:not([data-theme="dark"]) .nps-nota-passivo { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 .nps-item-texto { margin: 10px 0 0; font-size: 0.88rem; white-space: pre-wrap; }
 .nps-item-texto-vazio { color: var(--cinza-500); }
 .nps-item-anterior { margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--cinza-200); font-size: 0.74rem; color: var(--cinza-500); }
@@ -282,6 +283,7 @@ button.nps-item:hover { border-color: var(--cinza-300); background: var(--cinza-
 .nps-dash-selo-fase { padding: 2px var(--esp-2); font-size: 0.7rem; }
 .nps-dash-nota-promotor { background: color-mix(in srgb, var(--nps-promotor) 12%, transparent); border-color: transparent; color: var(--nps-promotor); }
 .nps-dash-nota-passivo { background: color-mix(in srgb, var(--nps-passivo) 12%, transparent); border-color: transparent; color: var(--nps-passivo); }
+:root:not([data-theme="dark"]) .nps-dash-nota-passivo { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 .nps-dash-nota-detrator { background: color-mix(in srgb, var(--nps-detrator) 12%, transparent); border-color: transparent; color: var(--nps-detrator); }
 .nps-dash-lista {
   list-style: none; margin: 0; padding: var(--esp-2) 0; max-height: 360px; overflow-y: auto;

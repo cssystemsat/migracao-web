@@ -76,6 +76,7 @@
 .cartao-metrica-rotulo { font-size: 0.75rem; color: var(--cinza-500); }
 .cartao-metrica-bom .cartao-metrica-valor { color: var(--crm-sucesso-text); }
 .cartao-metrica-atencao .cartao-metrica-valor { color: var(--crm-atencao-text); }
+.cartao-metrica-grande.cartao-metrica-atencao .cartao-metrica-valor { color: var(--crm-atencao-numero); }
 .cartao-metrica-ruim .cartao-metrica-valor { color: var(--crm-perigo-text); }
 
 /* Itens de lista. */

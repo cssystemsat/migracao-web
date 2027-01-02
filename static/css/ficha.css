@@ -335,7 +335,8 @@
 .ficha-wootric-item.wootric-score-neutro { --wootric-accent: var(--crm-atencao-text); }
 .ficha-wootric-item.wootric-score-detrator { --wootric-accent: var(--crm-perigo-text); }
 .ficha-wootric-score.wootric-score-promotor { color: var(--crm-sucesso-text); }
-.ficha-wootric-score.wootric-score-neutro { color: var(--crm-atencao-text); }
+.ficha-wootric-score.wootric-score-neutro { color: var(--crm-atencao-numero); }
+.wootric-score-neutro .ficha-wootric-score-unidade { color: var(--crm-atencao-text); }
 .ficha-wootric-score.wootric-score-detrator { color: var(--crm-perigo-text); }
 .ficha-wootric-comentario { margin: 8px 0 0; font-size: 0.85rem; color: var(--cinza-700); white-space: pre-wrap; }
 
@@ -638,6 +639,7 @@
 .ficha-subaba:focus-visible .ficha-subaba-icone { color: var(--crm-marca-accent); }
 /* Contador / alerta na aba navegador (pendência sem poluir o rótulo). */
 .ficha-subabas-navegador .aba-contador { padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--crm-atencao-solid) 16%, transparent); color: var(--crm-atencao-text); font-size: 10px; font-weight: 600; line-height: 14px; }
+:root:not([data-theme="dark"]) .ficha-subabas-navegador .aba-contador { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 /* Aba que foi pro "Mais ▾" */
 #ficha-abas .ficha-subaba.ficha-aba-no-mais { display: none; }
 .ficha-abas-mais { position: relative; flex-shrink: 0; display: flex; }
@@ -708,7 +710,7 @@
 .ficha-health-linha { display: flex; align-items: baseline; gap: var(--esp-2); margin-bottom: var(--esp-2); }
 .ficha-health-score { font-size: 40px; line-height: 44px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ficha-health-score.verde { color: var(--crm-sucesso-text); }
-.ficha-health-score.ambar { color: var(--crm-atencao-text); }
+.ficha-health-score.ambar { color: var(--crm-atencao-numero); }
 .ficha-health-score.vermelho { color: var(--crm-perigo-text); }
 .ficha-health-de { font-size: 13px; color: var(--cinza-500); }
 .ficha-health-porque { margin: 0; font-size: 13px; line-height: 20px; color: var(--cinza-700); }

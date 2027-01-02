@@ -76,7 +76,7 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
 .health-painel-media { display: flex; flex-direction: column; align-items: center; gap: var(--esp-1); padding: var(--esp-2) 0 var(--esp-3); }
 .health-painel-media-num { font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--cinza-900); }
 .health-painel-media-num.verde { color: var(--crm-sucesso-text); }
-.health-painel-media-num.ambar { color: var(--crm-atencao-text); }
+.health-painel-media-num.ambar { color: var(--crm-atencao-numero); }
 .health-painel-media-num.vermelho { color: var(--crm-perigo-text); }
 .health-painel-media-legenda { font-size: 12px; color: var(--cinza-500); }
 .health-painel-lados { justify-content: center; }
@@ -86,6 +86,7 @@ button.fazer-hoje-cliente:hover { text-decoration: underline; }
 }
 .health-painel-selo.verde { color: var(--crm-sucesso-text); background: color-mix(in srgb, var(--crm-sucesso-solid) 14%, transparent); }
 .health-painel-selo.ambar { color: var(--crm-atencao-text); background: color-mix(in srgb, var(--crm-atencao-solid) 14%, transparent); }
+:root:not([data-theme="dark"]) .health-painel-selo.ambar { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 .health-painel-selo.vermelho { color: var(--crm-perigo-text); background: color-mix(in srgb, var(--crm-perigo-solid) 14%, transparent); }
 
 /* Minha carteira (2026-12-14, TelaMeuPainel.tsx / TabelaCarteira.tsx), na

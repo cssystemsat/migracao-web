@@ -6,6 +6,28 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Tom de atenção mais claro no modo claro (2027-01-02)
+
+Pedido de Duda: o texto de atenção estava marrom demais. Só o modo claro mudou.
+
+- **`--crm-atencao-text`** passou de `#92400E` para `#B45309`. Fundo, borda e tom
+  cheio continuam iguais. `--amarelo` e `--amarelo-escuro` apontam para ele.
+- **Número grande (24px ou mais, em negrito) em situação de atenção** usa o tom
+  cheio, `#D97706`, pela variável `--crm-atencao-numero` (no escuro ela repete o
+  tom do texto, para nada mudar lá). **Texto pequeno usa sempre
+  `--crm-atencao-text`.** Vale em "travadas por impedimento", no Health âmbar
+  (Ficha e Meu painel), em Projetos "Paralisados" (só no número; o rótulo pequeno
+  fica no tom do texto) e na nota NPS neutra da Ficha. No Churn não: ali a cor só
+  diferencia os cartões.
+- **Contraste:** o texto precisa de 4,5:1. Se o fundo for mistura de cor e ficar
+  abaixo, clareia-se o fundo (`--crm-atencao-bg`), não se escurece o texto.
+  Sobre branco, a mistura com o tom cheio pode ir até 10%. O número grande
+  precisa de 3:1 e não alcança isso sobre `--cinza-100`.
+- **Funil do Onboarding em um tom só**, do claro ao escuro na ordem dos marcos;
+  "Marcos concluídos" continua verde. Os marcos 4 e 5 usavam os dois amarelos,
+  que viraram a mesma cor, e cor diferente por marco não dizia a ordem.
+- As etiquetas "Fricção" e "Financeiro" do Histórico têm cor própria e ficaram.
+
 ## Dashboard de Implantação: tela nova (2027-01-02)
 
 Etapa 2. Pedido de Duda: a tela antiga tinha muitos números e não dizia o que
