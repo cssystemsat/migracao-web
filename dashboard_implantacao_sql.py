@@ -11,10 +11,12 @@ impedimento ou atraso ainda aberto conta até hoje, inclusive.
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
+from sqlalchemy import and_
+
 import db_sql
 import filtros_sql
 from impedimentos_sql import _data_iso
-from models import Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento
+from models import Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento, Tarefa, Usuario
 from objetivos_sql import TTFV_META_DIAS, _ttfv_itens
 
 _FUSO_BR = ZoneInfo("America/Sao_Paulo")
@@ -120,12 +122,16 @@ def _trechos(entrada, hoje, objetivos, impedimentos):
 
 
 def _situacao(dias, objetivos, impedimentos, hoje):
-    """(situação, motivo, detalhe) pela ordem de SITUACOES. `motivo` traz os
-    dados; `detalhe`, a frase pronta."""
+    """(situação, motivo, detalhe, ação) pela ordem de SITUACOES. `motivo` traz
+    os dados; `detalhe`, a frase pronta; `ação`, a que a próxima ação se liga
+    e o texto já escrito no impedimento (None no ritmo, que não mostra)."""
     ativos = [(imp, o) for imp, o in impedimentos if imp.status == "ativo" and not o.feito]
     if ativos:
         # O mais antigo; sem data de início só se não houver outro.
-        imp, objetivo = min(ativos, key=lambda x: (_data_iso(x[0].data_inicio) or date.max, x[0].id))
+        ativos.sort(key=lambda x: (_data_iso(x[0].data_inicio) or date.max, x[0].id))
+        imp, objetivo = ativos[0]
+        # O texto pode estar em outro impedimento ativo: a tarefa se liga a ele.
+        com_texto = next((i for i, _ in ativos if i.proxima_acao.strip()), imp)
         inicio = _data_iso(imp.data_inicio)
         parado = max((hoje - inicio).days + 1, 0) if inicio else None
         quem = _ROTULO_RESPONSABILIDADE.get(imp.responsabilidade, imp.responsabilidade)
@@ -134,28 +140,34 @@ def _situacao(dias, objetivos, impedimentos, hoje):
         if len(ativos) > 1:
             detalhe += f" (e mais {_plural(len(ativos) - 1, 'impedimento')})"
         return "travado", {"causa": imp.categoria, "responsabilidade": imp.responsabilidade,
-                           "objetivo": objetivo.nome, "dias": parado}, detalhe
+                           "objetivo": objetivo.nome, "dias": parado}, detalhe, _acao(
+            com_texto.proxima_acao.strip(), com_texto.categoria, impedimento_id=com_texto.id)
 
-    prazos = sorted(((p, o.nome) for o in objetivos if not o.feito and (p := _previsto(o))))
+    prazos = sorted(((p, o.nome, o.id) for o in objetivos if not o.feito and (p := _previsto(o))))
     if prazos and prazos[0][0] < hoje:
-        previsto, nome = prazos[0]
+        previsto, nome, objetivo_id = prazos[0]
         atraso = (hoje - previsto).days
         return "vencido", {"objetivo": nome, "prazo": previsto.isoformat(), "dias": atraso}, (
-            f"{nome}: vencido há {_plural(atraso, 'dia')}")
+            f"{nome}: vencido há {_plural(atraso, 'dia')}"), _acao(ligada_a=nome, objetivo_id=objetivo_id)
 
     if dias is not None and dias > TTFV_META_DIAS and not any(o.feito for o in objetivos):
         alem = dias - TTFV_META_DIAS
         detalhe = f"Nenhum objetivo concluído: {_plural(alem, 'dia')} além da meta de {TTFV_META_DIAS}"
         if not objetivos:
             detalhe = f"Nenhum objetivo cadastrado: {_plural(alem, 'dia')} além da meta de {TTFV_META_DIAS}"
-        return "sem_valor", {"dias": alem}, detalhe
+        return "sem_valor", {"dias": alem}, detalhe, _acao()
 
     if prazos:
-        previsto, nome = prazos[0]
+        previsto, nome, _ = prazos[0]
         faltam = (previsto - hoje).days
         return "no_ritmo", {"objetivo": nome, "prazo": previsto.isoformat(), "dias": faltam}, (
-            f"Próximo prazo: {nome}, " + (f"em {_plural(faltam, 'dia')}" if faltam else "hoje"))
-    return "no_ritmo", None, "Sem prazo próximo"
+            f"Próximo prazo: {nome}, " + (f"em {_plural(faltam, 'dia')}" if faltam else "hoje")), None
+    return "no_ritmo", None, "Sem prazo próximo", None
+
+
+def _acao(texto="", ligada_a="", impedimento_id=None, objetivo_id=None):
+    return {"tarefa": None, "texto": texto, "ligada_a": ligada_a,
+            "impedimento_id": impedimento_id, "objetivo_id": objetivo_id}
 
 
 def retrato_hoje(hoje=None):
@@ -164,7 +176,10 @@ def retrato_hoje(hoje=None):
     em_implantacao = (Cliente.tem_implantacao.is_(True), Cliente.implantado.is_(False), filtros_sql.cliente_ativo())
     with db_sql.obter_sessao_leitura() as sessao:
         clientes = (
-            sessao.query(Cliente.id, Cliente.idcentral, Cliente.cliente, Cliente.implantador_nome, Cliente.data_entrada)
+            sessao.query(Cliente.id, Cliente.idcentral, Cliente.cliente, Cliente.implantador_nome, Cliente.data_entrada,
+                         Usuario.id.label("implantador_id"))
+            # Só usuário ativo: é quem a tarefa pode ter como responsável.
+            .outerjoin(Usuario, and_(Usuario.id == Cliente.implantador_usuario_id, Usuario.ativo.is_(True)))
             .filter(*em_implantacao).all()
         )
         objetivos = (
@@ -178,7 +193,16 @@ def retrato_hoje(hoje=None):
             .join(ClienteObjetivo, ClienteObjetivo.id == ClienteObjetivoImpedimento.cliente_objetivo_id)
             .join(Cliente, Cliente.id == ClienteObjetivo.cliente_id).filter(*em_implantacao).all()
         )
+        # Próximas ações abertas. De trás para frente: no dicionário abaixo
+        # fica a de prazo mais próximo de cada cliente.
+        tarefas = (
+            sessao.query(Tarefa.id, Tarefa.cliente_id, Tarefa.titulo, Tarefa.responsavel_nome, Tarefa.data_limite)
+            .join(Cliente, Cliente.id == Tarefa.cliente_id).filter(*em_implantacao)
+            .filter(Tarefa.proxima_acao.is_(True), Tarefa.concluida.is_(False))
+            .order_by(Tarefa.data_limite.desc(), Tarefa.id.desc()).all()
+        )
 
+    tarefa_por_cliente = {t.cliente_id: t for t in tarefas}
     objetivos_por_cliente = _por_chave(objetivos, "cliente_id")
     impedimentos_por_objetivo = _por_chave(impedimentos, "cliente_objetivo_id")
     resultado = []
@@ -189,18 +213,23 @@ def retrato_hoje(hoje=None):
         do_cliente = [(imp, o) for o in todos for imp in impedimentos_por_objetivo.get(o.id, [])]
         entrada = _data_iso(c.data_entrada)
         dias = max((hoje - entrada).days, 0) if entrada else None
-        situacao, motivo, detalhe = _situacao(dias, especificos, do_cliente, hoje)
+        situacao, motivo, detalhe, acao = _situacao(dias, especificos, do_cliente, hoje)
+        if acao and (t := tarefa_por_cliente.get(c.id)):
+            # Só o que a linha mostra a todos; os detalhes ficam na tarefa.
+            acao["tarefa"] = {"id": t.id, "titulo": t.titulo, "responsavel": t.responsavel_nome, "prazo": t.data_limite}
         resultado.append({
             "id": c.id,
             "idcentral": c.idcentral,
             "nome": c.cliente,
             "implantador": c.implantador_nome,
+            "implantador_id": c.implantador_id,
             "objetivos_feitos": sum(1 for o in especificos if o.feito),
             "objetivos_total": len(especificos),
             "dias": dias,
             "situacao": situacao,
             "motivo": motivo,
             "detalhe": detalhe,
+            "proxima_acao": acao,
             "trechos": _trechos(entrada, hoje, especificos, do_cliente) if entrada else [],
             # O que a barra não consegue mostrar por falta de data.
             "conclusao_sem_data": any(o.feito and not _data_iso(o.concluido_em) for o in especificos),
@@ -240,7 +269,8 @@ def _primeiro_valor(especificos, entradas, na_janela, hoje):
         "pct_na_meta": round(na_meta / len(tempos) * 100) if tempos else None,
         # Média do próprio mês (o Dashboard inicial usa média móvel de 12 meses).
         # `clientes` vai junto: média de 1 ou 2 clientes engana.
-        "serie": [{"mes": m, "media_dias": _media(por_mes.get(m)), "clientes": len(por_mes.get(m, []))}
+        "serie": [{"mes": m, "media_dias": _media(por_mes.get(m)), "clientes": len(por_mes.get(m, [])),
+                   "na_meta": sum(1 for dias in por_mes.get(m, []) if dias <= TTFV_META_DIAS)}
                   for m in _ultimos_meses(hoje)],
     }
 
@@ -291,9 +321,12 @@ def _ranking_objetivos(especificos, clientes_por_id, cancelados, na_janela, hoje
 
 
 def _causas(impedimentos, objetivos_por_id, clientes_por_id, cancelados, inicio_janela, hoje):
-    """Dias parados dentro da janela por causa. Dias do mesmo cliente e causa
-    que se sobrepõem contam uma vez (conjunto de dias)."""
+    """Dias parados dentro da janela, por causa e por responsável. Dias do mesmo
+    cliente que se sobrepõem contam uma vez em cada causa e uma vez em cada
+    responsável (conjunto de dias); por isso a soma das causas pode passar do
+    total do responsável."""
     dias_por_causa, sem_data = {}, 0
+    por_responsavel = {r: {} for r in _ROTULO_RESPONSABILIDADE}
     for imp in impedimentos:
         objetivo = objetivos_por_id[imp.cliente_objetivo_id]
         cliente = clientes_por_id[objetivo.cliente_id]
@@ -309,12 +342,14 @@ def _causas(impedimentos, objetivos_por_id, clientes_por_id, cancelados, inicio_
         if dias:
             causa = dias_por_causa.setdefault((imp.categoria, imp.responsabilidade), {})
             causa.setdefault(cliente.id, set()).update(dias)
+            por_responsavel.setdefault(imp.responsabilidade, {}).setdefault(cliente.id, set()).update(dias)
     causas = [{
         "causa": causa, "responsabilidade": responsabilidade,
         "dias_parados": sum(len(d) for d in por_cliente.values()), "clientes": len(por_cliente),
     } for (causa, responsabilidade), por_cliente in dias_por_causa.items()]
     causas.sort(key=lambda c: (-c["dias_parados"], c["causa"], c["responsabilidade"]))
-    return causas, sem_data
+    totais = {r: sum(len(d) for d in por_cliente.values()) for r, por_cliente in por_responsavel.items()}
+    return causas, totais, sem_data
 
 
 def resultados(dias=JANELA_PADRAO, hoje=None):
@@ -349,7 +384,7 @@ def resultados(dias=JANELA_PADRAO, hoje=None):
     clientes_por_id = {c.id: c for c in clientes}
     especificos = [o for o in objetivos if not o.universal]
     ranking, objetivos_sem_data = _ranking_objetivos(especificos, clientes_por_id, cancelados, na_janela, hoje)
-    causas, impedimentos_sem_data = _causas(
+    causas, dias_por_responsavel, impedimentos_sem_data = _causas(
         impedimentos, {o.id: o for o in objetivos}, clientes_por_id, cancelados, inicio, hoje)
     return {
         "dias": dias,
@@ -359,6 +394,7 @@ def resultados(dias=JANELA_PADRAO, hoje=None):
         "implantacoes": _implantacoes(clientes, na_janela),
         "ranking_objetivos": ranking,
         "causas_impedimento": causas,
+        "dias_por_responsavel": dias_por_responsavel,
         # Fora das contas acima por falta de data (qualquer época, não só a janela).
         "sem_data": {"objetivos_concluidos": objetivos_sem_data, "impedimentos": impedimentos_sem_data},
     }

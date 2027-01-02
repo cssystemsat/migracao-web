@@ -29,6 +29,10 @@ export type Tarefa = {
   publica: boolean;
   em_andamento: boolean;
   urgencia: Urgencia;
+  // Próxima ação do cliente no Dashboard de Implantação.
+  proxima_acao?: boolean;
+  impedimento_id?: number | null;
+  objetivo_id?: number | null;
   // Só nas listas (GET /api/tarefas, contagem agregada): comentários não
   // removidos. Ausente nas respostas de criar/editar.
   comentarios_qtd?: number;
@@ -62,6 +66,11 @@ export type DadosTarefa = {
   publica?: boolean;
   // Omitido no PUT = mantém a urgência atual; no POST = "normal".
   urgencia?: Urgencia;
+  // Só no POST: marca a tarefa como próxima ação do cliente, ligada a um
+  // impedimento ou a um objetivo dele (opcional).
+  proxima_acao?: true;
+  impedimento_id?: number | null;
+  objetivo_id?: number | null;
 };
 
 // Corpo de POST /api/tarefas/<id>/concluir. Cancelada exige descrição.

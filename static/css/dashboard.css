@@ -407,6 +407,12 @@ button.dash-indicador-valor:focus-visible::after { outline: 2px solid var(--bran
 /* Opção: rótulo ao lado do número. */
 .dash-indicador-lado { display: flex; align-items: center; min-height: 64px; padding: 10px 14px; }
 .dash-indicador-lado .dash-indicador-linha { flex-wrap: nowrap; align-items: center; gap: var(--esp-3); margin: 0; }
+/* Opção: quadradinho com a cor do gráfico, antes do rótulo. */
+.dash-indicador-marcador { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; }
+
+/* Opção: tamanho pequeno. */
+.dash-indicador-pequeno { --numero: var(--kpi-pequeno-numero); --numero-linha: var(--kpi-pequeno-numero-linha); --kpi-numero-min: var(--kpi-pequeno-numero-min); padding: var(--esp-2) 10px; }
+
 /* Opção: tamanho grande. */
 .dash-indicador-grande {
   --numero: var(--kpi-grande-numero); --numero-linha: var(--kpi-grande-numero-linha);
@@ -477,6 +483,8 @@ button.dimp-link:hover { text-decoration: underline; text-underline-offset: 3px;
 .dimp-travado { background: repeating-linear-gradient(135deg, var(--crm-atencao-solid) 0 3px, var(--impl-listra) 3px 6px); }
 
 .dimp-situacoes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--esp-2); }
+.dimp-responsaveis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
+.dimp .dimp-resumo, .dimp .dimp-resultados p { font-size: 13px; line-height: 19px; color: var(--crm-text-secondary); }
 
 .dimp-quadro { border: 1px solid var(--crm-border); border-radius: var(--radius-lg); background: var(--painel); overflow: hidden; padding-bottom: 10px; }
 .dimp-quadro-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) 20px; padding: 14px 20px; }
@@ -484,7 +492,7 @@ button.dimp-link:hover { text-decoration: underline; text-underline-offset: 3px;
 .dimp-legenda { display: flex; flex-wrap: wrap; gap: var(--esp-2) 20px; font-size: 12px; line-height: 16px; color: var(--crm-text-secondary); }
 .dimp-legenda li { display: inline-flex; align-items: center; gap: 6px; }
 .dimp-legenda li > span { width: 18px; height: 10px; border-radius: 3px; }
-.dimp-grade { display: grid; grid-template-columns: 190px minmax(0, 1fr) 250px; gap: 20px; align-items: center; padding: 0 20px; }
+.dimp-grade { display: grid; grid-template-columns: 200px minmax(0, 1fr) 190px 210px; gap: 20px; align-items: center; padding: 0 20px; }
 .dimp-eixo { height: 32px; border-top: 1px solid var(--crm-border); background: var(--crm-header); font-size: 12px; color: var(--crm-text-secondary); }
 .dimp-escala { position: relative; height: 16px; line-height: 16px; white-space: nowrap; }
 .dimp-escala > * { position: absolute; top: 0; transform: translateX(-50%); }
@@ -499,9 +507,15 @@ button.dimp-aviso:hover { border-color: var(--crm-marca-accent); color: var(--cr
 button.dimp-aviso[aria-pressed="true"] { border-color: var(--crm-marca-accent); background: var(--crm-marca-bg); color: var(--crm-marca-text); }
 button.dimp-alternar { align-self: center; margin: -6px 0 -6px auto; }
 button.dimp-mais { margin: var(--esp-1) 20px; }
-button.dimp-linha { width: 100%; min-height: 48px; margin: 0; border-radius: 0; background: none; color: var(--crm-text); text-align: left; }
-button.dimp-linha:hover { background: var(--cinza-100); }
-.dimp button.dimp-linha:focus-visible { outline-offset: -2px; }
+.dimp-linha { min-height: 48px; color: var(--crm-text); }
+.dimp-linha:hover { background: var(--cinza-100); }
+.dimp-linha button { width: 100%; min-height: 44px; margin: 0; padding: 0; border-radius: 4px; background: none; color: inherit; text-align: left; }
+.dimp-linha button:hover { text-decoration: underline; text-underline-offset: 3px; }
+button.dimp-nome { justify-content: center; }
+button.dimp-tarefa { display: flex; align-items: center; gap: 10px; }
+.dimp-tarefa .material-symbols-outlined { flex: none; font-size: 20px; color: var(--crm-text-muted); }
+.dimp .dimp-tarefa-vencida { color: var(--crm-perigo-text); }
+.dimp-linha .dimp-texto button.dimp-link { width: auto; min-height: 0; padding: 2px 0; color: var(--brand); }
 .dimp-texto { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 19px; font-weight: 500; }
 .dimp-texto > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dimp-texto strong { font-size: 14px; font-weight: 600; }
@@ -529,7 +543,6 @@ button.dimp-linha:hover { background: var(--cinza-100); }
 
 .dimp-dupla { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 4fr); align-items: start; gap: 40px; }
 .dimp-ranking, .dimp-causas { gap: var(--esp-4); }
-.dimp-causas > p { font-size: 13px; line-height: 19px; color: var(--crm-text-secondary); }
 .dimp-ranking ol { display: flex; flex-direction: column; gap: var(--esp-2); }
 .dimp-causas ol { display: flex; flex-direction: column; gap: var(--esp-1); margin: 0 calc(-1 * var(--esp-2)); }
 .dimp-ranking li button, .dimp-causas li button { width: 100%; margin: 0; color: var(--crm-text); text-align: left; }
@@ -561,7 +574,7 @@ button.dimp-linha:hover { background: var(--cinza-100); }
   .dimp-situacoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dimp-eixo { display: none; }
   .dimp-grade { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  button.dimp-linha { padding-top: var(--esp-3); padding-bottom: var(--esp-3); }
+  .dimp-linha { padding-top: var(--esp-3); padding-bottom: var(--esp-3); }
   /* Espaço para "148 dias" depois do corte. */
   .dimp-texto > * { white-space: normal; }
   .dimp-barra { height: 36px; margin-right: 32px; }

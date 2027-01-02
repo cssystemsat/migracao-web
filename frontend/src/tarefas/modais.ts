@@ -14,7 +14,10 @@ export type OpcoesModalTarefa = {
   // Responsável já escolhido na tarefa nova (ex.: Nova tarefa no perfil da Equipe).
   responsavelId?: string;
   // Tarefa nova: o que já foi digitado no formulário curto ("mais opções").
-  rascunho?: { titulo?: string; data_limite?: string; urgencia?: Urgencia };
+  rascunho?: { titulo?: string; descricao?: string; data_limite?: string; urgencia?: Urgencia };
+  // Tarefa nova que é a próxima ação do cliente (Dashboard de Implantação),
+  // com o impedimento ou o objetivo que ela resolve. Pede clienteId.
+  proximaAcao?: { ligadaA?: string; impedimentoId?: number | null; objetivoId?: number | null };
   aoSalvar?: () => void;
 };
 

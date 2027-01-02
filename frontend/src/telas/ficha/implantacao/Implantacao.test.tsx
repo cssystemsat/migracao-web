@@ -249,10 +249,14 @@ describe("aba Implantação", () => {
       ...ROTAS,
       "GET /objetivos/1/impedimentos": () => ({ ok: true, impedimentos: lista }),
       "POST /objetivos/1/impedimentos": (c) => {
-        lista = [...lista, { id: 10, categoria: String(c.categoria), responsabilidade: String(c.responsabilidade), status: "ativo", data_inicio: HOJE, descricao: String(c.descricao), proxima_acao: "" }];
+        lista = [...lista, { id: 10, categoria: String(c.categoria), responsabilidade: String(c.responsabilidade), status: "ativo", data_inicio: HOJE, descricao: String(c.descricao), proxima_acao: String(c.proxima_acao) }];
         return { ok: true };
       },
       "/api/impedimentos/categorias": () => ({ ok: true, categorias: { systemsat: ["Atraso logístico"], cliente: ["Equipamento"] } }),
+      "PUT /api/impedimentos/10": (c) => {
+        lista = lista.map((i) => (i.id === 10 ? { ...i, proxima_acao: String(c.proxima_acao) } : i));
+        return { ok: true };
+      },
       "PUT /api/impedimentos/9/resolver": () => {
         lista = lista.map((i) => (i.id === 9 ? { ...i, status: "resolvido", data_resolucao: HOJE } : i));
         return { ok: true };
@@ -272,10 +276,19 @@ describe("aba Implantação", () => {
     await screen.findByRole("option", { name: "Atraso logístico" });
     fireEvent.change(screen.getByLabelText("Categoria do impedimento"), { target: { value: "Atraso logístico" } });
     fireEvent.change(screen.getByLabelText("Descrição do impedimento"), { target: { value: "Correios" } });
+    fireEvent.change(screen.getByLabelText("Próxima ação do impedimento"), { target: { value: " Ligar " } });
     fireEvent.click(screen.getByRole("button", { name: "Registrar impedimento" }));
     expect(await screen.findByText("Atraso logístico — Systemsat")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Impedimentos (2 ativos)" })).toBeTruthy();
-    expect(chamadas("/objetivos/1/impedimentos", "POST")).toEqual([{ responsabilidade: "systemsat", categoria: "Atraso logístico", descricao: "Correios", data_inicio: "" }]);
+    expect(chamadas("/objetivos/1/impedimentos", "POST")).toEqual([{ responsabilidade: "systemsat", categoria: "Atraso logístico", descricao: "Correios", proxima_acao: "Ligar", data_inicio: "" }]);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Editar" }).at(-1)!);
+    const campo = screen.getAllByLabelText("Próxima ação do impedimento")[0];
+    expect(campo).toHaveValue("Ligar");
+    fireEvent.change(campo, { target: { value: "Rastrear" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar impedimento" }));
+    expect(await screen.findByText("Próxima ação: Rastrear")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Salvar impedimento" })).toBeNull();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Marcar como resolvido" })[0]);
     expect(await screen.findByText("Resolvido")).toBeTruthy();

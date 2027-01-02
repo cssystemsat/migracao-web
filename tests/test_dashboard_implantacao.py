@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import dashboard_implantacao_sql as dash
 import db_sql
-from models import Base, Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento, Usuario
+from models import Base, Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento, Tarefa, Usuario
 from rotas import comum
 
 HOJE = date(2026, 12, 20)
@@ -55,13 +55,15 @@ class _Base(unittest.TestCase):
         self.s.commit()
         return o.id
 
-    def impedimento(self, objetivo_id, inicio=None, resolvido=None, causa="Falta de retorno", resp="cliente"):
-        self.s.add(ClienteObjetivoImpedimento(
+    def impedimento(self, objetivo_id, inicio=None, resolvido=None, causa="Falta de retorno", resp="cliente", acao=""):
+        imp = ClienteObjetivoImpedimento(
             cliente_objetivo_id=objetivo_id, categoria=causa, responsabilidade=resp,
             data_inicio="" if inicio is None else dia(inicio),
             status="ativo" if resolvido is None else "resolvido",
-            data_resolucao="" if resolvido is None else dia(resolvido)))
+            data_resolucao="" if resolvido is None else dia(resolvido), proxima_acao=acao)
+        self.s.add(imp)
         self.s.commit()
+        return imp.id
 
     def churn(self, cliente_id, ha):
         self.s.add(ClienteChurn(cliente_id=cliente_id, data_saida=dia(ha)))
@@ -176,6 +178,131 @@ class HojeTest(_Base):
         self.assertEqual(dash._dia_local(datetime(2026, 12, 11, 1)), date(2026, 12, 10))
 
 
+class ProximaAcaoTest(_Base):
+    """Linha do cliente e tarefa marcada, pelas rotas de verdade."""
+
+    def setUp(self):
+        super().setUp()
+        self.s.add_all([Usuario(id=i, usuario=i, usuario_norm=i, senha_hash="x", nome_responsavel=i.title(), ativo=ativo)
+                        for i, ativo in (("ana", True), ("ivo", True), ("ex", False))])
+        self.s.commit()
+        self.client = app.app.test_client()
+        self.entrar("ana")
+
+    def entrar(self, usuario, perfil="analista"):
+        with self.client.session_transaction() as s:
+            s.update(app_ok=True, app_usuario_id=usuario, app_usuario_nome=usuario, app_usuario_perfil=perfil)
+
+    def criar(self, cliente_id, titulo="Cobrar", prazo=0, status=200, **campos):
+        r = self.client.post("/api/tarefas", json={
+            "titulo": titulo, "descricao": "Detalhe", "data_limite": dia(prazo), "responsavel_id": "ivo",
+            "cliente_id": cliente_id, "publica": False, "proxima_acao": True, **campos})
+        self.assertEqual(r.status_code, status, r.get_json())
+        return r.get_json().get("tarefa", {})
+
+    def linha(self, cliente_id):
+        r = self.client.get("/api/dashboard-implantacao/hoje").get_json()
+        return next(c for c in r["clientes"] if c["id"] == cliente_id)
+
+    def tarefa(self, cliente_id):
+        return (self.linha(cliente_id)["proxima_acao"]["tarefa"] or {}).get("titulo")
+
+    def test_tres_estados_e_no_ritmo_sem_nada(self):
+        com_tarefa, com_texto, sem_nada, ritmo = (self.cliente(40) for _ in range(4))
+        i1 = self.impedimento(self.objetivo(com_tarefa, 40), inicio=9, acao="Texto antigo")
+        i2 = self.impedimento(self.objetivo(com_texto, 40), inicio=9, acao=" Cobrar previsão ")
+        vencido = self.objetivo(sem_nada, 40, prazo=10)
+        self.objetivo(ritmo, 40, concluido=1)
+        t = self.criar(com_tarefa, prazo=1, impedimento_id=i1)
+        self.criar(ritmo)
+        self.assertEqual(self.linha(com_tarefa)["proxima_acao"], {
+            "tarefa": {"id": t["id"], "titulo": "Cobrar", "responsavel": "Ivo", "prazo": dia(1)},
+            "texto": "Texto antigo", "ligada_a": "Falta de retorno", "impedimento_id": i1, "objetivo_id": None})
+        self.assertEqual(self.linha(com_texto)["proxima_acao"], {
+            "tarefa": None, "texto": "Cobrar previsão", "ligada_a": "Falta de retorno", "impedimento_id": i2, "objetivo_id": None})
+        self.assertEqual(self.linha(sem_nada)["proxima_acao"], {
+            "tarefa": None, "texto": "", "ligada_a": "Telemetria", "impedimento_id": None, "objetivo_id": vencido})
+        self.assertIsNone(self.linha(ritmo)["proxima_acao"])
+
+    def test_texto_de_outro_impedimento_ativo(self):
+        cid = self.cliente(40)
+        oid = self.objetivo(cid, 40)
+        self.impedimento(oid, inicio=20, causa="Antigo")
+        com_texto = self.impedimento(oid, inicio=5, causa="Novo", acao="Ligar")
+        self.impedimento(oid, inicio=30, resolvido=25, acao="Já resolvido")
+        linha = self.linha(cid)
+        self.assertEqual(linha["motivo"]["causa"], "Antigo")
+        self.assertEqual([linha["proxima_acao"][k] for k in ("texto", "ligada_a", "impedimento_id")], ["Ligar", "Novo", com_texto])
+
+    def test_duas_marcadas_mostra_a_de_prazo_mais_proximo(self):
+        cid = self.cliente(40)  # sem objetivo nenhum
+        self.criar(cid, "Depois", prazo=-9)
+        perto = self.criar(cid, "Antes", prazo=-2)
+        self.criar(cid, "Comum", prazo=5, proxima_acao=False)
+        self.assertEqual(self.tarefa(cid), "Antes")
+        self.client.post(f"/api/tarefas/{perto['id']}/concluir", json={})
+        self.assertEqual(self.tarefa(cid), "Depois")
+
+    def test_concluir_cancelar_reabrir_e_excluir(self):
+        cid = self.cliente(40)
+        self.impedimento(self.objetivo(cid, 40), inicio=9, acao="Texto")
+        tid = self.criar(cid)["id"]
+        for corpo in ({"resultado": "concluida"}, {"resultado": "cancelada", "descricao": "Não deu"}):
+            self.assertEqual(self.client.post(f"/api/tarefas/{tid}/concluir", json=corpo).status_code, 200)
+            self.assertIsNone(self.tarefa(cid))
+            self.assertEqual(self.linha(cid)["proxima_acao"]["texto"], "Texto")
+            self.client.post(f"/api/tarefas/{tid}/reabrir", json={})
+            self.assertEqual(self.tarefa(cid), "Cobrar")
+        self.client.delete(f"/api/tarefas/{tid}")
+        self.assertIsNone(self.tarefa(cid))
+
+    def test_cliente_sem_objetivo_e_implantador(self):
+        sem, ativo, inativo = (self.cliente(20, implantador_usuario_id=u, implantador_nome="Nome") for u in (None, "ivo", "ex"))
+        self.assertEqual(self.linha(sem)["proxima_acao"], {
+            "tarefa": None, "texto": "", "ligada_a": "", "impedimento_id": None, "objetivo_id": None})
+        self.assertEqual([self.linha(c)["implantador_id"] for c in (sem, ativo, inativo)], [None, "ivo", None])
+        self.criar(sem)
+        self.assertEqual(self.tarefa(sem), "Cobrar")
+
+    def test_excluir_impedimento_ou_objetivo_so_tira_a_ligacao(self):
+        cid = self.cliente(40)
+        a, b = self.objetivo(cid, 40, nome="A"), self.objetivo(cid, 40, nome="B")
+        do_imp = self.criar(cid, impedimento_id=self.impedimento(a, inicio=3))["id"]
+        do_obj = self.criar(cid, objetivo_id=b)["id"]
+        for oid in (a, b):
+            self.s.delete(self.s.get(ClienteObjetivo, oid))
+        self.s.commit()
+        for tid in (do_imp, do_obj):
+            t = self.s.get(Tarefa, tid, populate_existing=True)
+            self.assertEqual((t.proxima_acao, t.impedimento_id, t.objetivo_id), (True, None, None))
+
+    def test_ligacao_tem_que_ser_do_cliente(self):
+        cid, outro = self.cliente(40), self.cliente(40)
+        o, do_outro = self.objetivo(cid, 40), self.objetivo(outro, 40)
+        imp_outro = self.impedimento(do_outro, inicio=3)
+        self.criar(cid, status=400, objetivo_id=do_outro)
+        self.criar(cid, status=400, impedimento_id=imp_outro)
+        self.criar(cid, status=400, objetivo_id=o, impedimento_id=imp_outro)
+        self.criar(cid, status=400, objetivo_id="1")
+        self.criar("", status=400)
+
+    def test_editar_mantem_a_marca_e_trocar_de_cliente_desfaz(self):
+        cid, outro = self.cliente(40), self.cliente(40)
+        t = self.criar(cid, objetivo_id=self.objetivo(cid, 40))
+        corpo = {"titulo": "Novo", "data_limite": dia(0), "cliente_id": cid}
+        r = self.client.put(f"/api/tarefas/{t['id']}", json=corpo).get_json()["tarefa"]
+        self.assertEqual((r["proxima_acao"], r["objetivo_id"]), (True, t["objetivo_id"]))
+        r = self.client.put(f"/api/tarefas/{t['id']}", json={**corpo, "cliente_id": outro}).get_json()["tarefa"]
+        self.assertEqual((r["proxima_acao"], r["objetivo_id"]), (False, None))
+
+    def test_visualizacao_ve_a_linha_sem_os_detalhes_e_nao_cria(self):
+        cid = self.cliente(40)
+        self.criar(cid)
+        self.entrar("ex", "visualizacao")
+        self.assertEqual(set(self.linha(cid)["proxima_acao"]["tarefa"]), {"id", "titulo", "responsavel", "prazo"})
+        self.criar(cid, status=403)
+
+
 class ResultadosTest(_Base):
     def test_ajuste_em_massa_sai_pelo_autor_e_nao_pela_data(self):
         self.cliente(50, implantado=True, implantado_em=dia(19), implantado_por="Ajuste em massa (Ana/Lucas)")
@@ -200,9 +327,9 @@ class ResultadosTest(_Base):
         self.assertEqual((v["media_dias"], v["clientes_na_meta"], v["amostra"], v["pct_na_meta"]), (18, 1, 2, 50))
         serie = {m["mes"]: m for m in v["serie"]}
         self.assertEqual((len(v["serie"]), v["serie"][0]["mes"], v["serie"][-1]["mes"]), (12, "2026-01", "2026-12"))
-        self.assertEqual(serie["2026-12"], {"mes": "2026-12", "media_dias": 18, "clientes": 2})
+        self.assertEqual(serie["2026-12"], {"mes": "2026-12", "media_dias": 18, "clientes": 2, "na_meta": 1})
         self.assertEqual(serie["2026-06"]["clientes"], 1)  # fora da janela, mas na série
-        self.assertEqual(serie["2026-03"], {"mes": "2026-03", "media_dias": None, "clientes": 0})
+        self.assertEqual(serie["2026-03"], {"mes": "2026-03", "media_dias": None, "clientes": 0, "na_meta": 0})
 
     def test_sem_dados_e_null_e_nao_zero(self):
         r = dash.resultados(90)
@@ -246,6 +373,17 @@ class ResultadosTest(_Base):
             {"causa": "Falta de retorno", "responsabilidade": "cliente", "dias_parados": 16, "clientes": 2},
             {"causa": "Outro", "responsabilidade": "terceiro", "dias_parados": 1, "clientes": 1},
         ])
+
+    def test_dias_por_responsavel_uma_vez_por_cliente_e_dia(self):
+        cid, outro = self.cliente(100), self.cliente(100)
+        a, b = self.objetivo(cid, 100, nome="A"), self.objetivo(cid, 100, nome="B")
+        self.impedimento(a, inicio=10, resolvido=5, causa="X")                     # 5 dias do cliente
+        self.impedimento(b, inicio=8, resolvido=3, causa="Y")                      # outra causa: +2 no total
+        self.impedimento(b, inicio=10, resolvido=5, causa="Z", resp="systemsat")   # os mesmos dias, outro responsável
+        self.impedimento(self.objetivo(outro, 100), inicio=10, resolvido=9, causa="X")
+        r = dash.resultados(30)
+        self.assertEqual(r["dias_por_responsavel"], {"cliente": 8, "systemsat": 5, "terceiro": 0})
+        self.assertEqual({c["causa"]: c["dias_parados"] for c in r["causas_impedimento"]}, {"X": 6, "Y": 5, "Z": 5})
 
     def test_causa_para_na_conclusao_implantacao_ou_cancelamento(self):
         implantado, cancelado, concluido, sem_fim = (
@@ -317,7 +455,7 @@ class RotasTest(_Base):
         antes = contar(dash.retrato_hoje), contar(dash.resultados)
         popular(10)
         self.assertEqual((contar(dash.retrato_hoje), contar(dash.resultados)), antes)
-        self.assertEqual(antes, (3, 4))
+        self.assertEqual(antes, (4, 4))
 
 
 if __name__ == "__main__":

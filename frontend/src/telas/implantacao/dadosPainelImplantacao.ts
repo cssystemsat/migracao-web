@@ -2,6 +2,7 @@
 // e /resultados (regras no backend, dashboard_implantacao_sql.py). Funções
 // puras, testadas em dadosPainelImplantacao.test.ts.
 
+import { diasAtePrazo } from "../../tarefas/status";
 import { rotuloResponsabilidade, sufixoPlural } from "./dadosDashboardImplantacao";
 
 export type Situacao = "travado" | "vencido" | "sem_valor" | "no_ritmo";
@@ -12,15 +13,24 @@ export type Trecho = [estado: EstadoTrecho, inicio: number, fim: number];
 // (vencido), além da meta (sem_valor) ou que FALTAM (no_ritmo).
 export type Motivo = { causa?: string; responsabilidade?: string; objetivo?: string; prazo?: string; dias: number | null };
 
+// Próxima ação de quem precisa de ação (null no ritmo): a tarefa marcada aberta
+// ou, sem ela, o texto do impedimento. `ligada_a` e os ids são da tarefa a criar.
+export type ProximaAcao = {
+  tarefa: { id: number; titulo: string; responsavel: string; prazo: string } | null;
+  texto: string; ligada_a: string; impedimento_id: number | null; objetivo_id: number | null;
+};
+
 export type ClienteHoje = {
-  id: number; idcentral: string; nome: string; implantador: string;
+  // `implantador_id`: só quando o usuário existe e está ativo.
+  id: number; idcentral: string; nome: string; implantador: string; implantador_id: string | null;
+  proxima_acao: ProximaAcao | null;
   objetivos_feitos: number; objetivos_total: number; dias: number | null;
   situacao: Situacao; motivo: Motivo | null; trechos: Trecho[];
   conclusao_sem_data: boolean; impedimento_sem_data: boolean;
 };
 export type RespostaHoje = { data: string; meta_dias: number; total: number; clientes: ClienteHoje[] };
 
-export type MesPrimeiroValor = { mes: string; media_dias: number | null; clientes: number };
+export type MesPrimeiroValor = { mes: string; media_dias: number | null; clientes: number; na_meta: number };
 export type ObjetivoRanking = {
   nome: string; usados: number; concluidos: number; pct_conclusao: number; atrasados: number; tempo_medio_dias: number | null;
 };
@@ -33,6 +43,8 @@ export type RespostaResultados = {
   implantacoes: { iniciadas: number; concluidas: number; tempo_medio_dias: number | null; ajuste_em_massa: number };
   ranking_objetivos: ObjetivoRanking[];
   causas_impedimento: CausaImpedimento[];
+  // Por responsabilidade. Causas no mesmo cliente e dia contam uma vez aqui.
+  dias_por_responsavel: Record<string, number>;
 };
 
 export const textoDias = (n: number) => `${n} dia${sufixoPlural(n)}`;
@@ -79,6 +91,27 @@ export function descricaoBarra(c: ClienteHoje) {
   const { titulo, sub } = oQueResolver(c);
   return [c.dias === null ? "Sem data de entrada" : `${textoDias(c.dias)} em implantação`, [titulo, sub].filter(Boolean).join(", ")].join(". ");
 }
+
+// --- Hoje: próxima ação -----------------------------------------------------------
+// "12 de 18 clientes precisam de ação, 5 sem próxima ação definida".
+export function textoResumo(clientes: readonly ClienteHoje[]) {
+  const precisam = clientes.filter((c) => c.proxima_acao);
+  const sem = precisam.filter((c) => !c.proxima_acao!.tarefa && !c.proxima_acao!.texto).length;
+  return `${precisam.length} de ${textoClientes(clientes.length)} ${precisam.length === 1 ? "precisa" : "precisam"} de ação`
+    + (precisam.length ? `, ${sem} sem próxima ação definida` : "");
+}
+
+export function textoPrazo(prazo: string, hoje: string): { texto: string; vencido: boolean } {
+  const dias = diasAtePrazo(prazo, hoje);
+  const [ano, mes, dia] = prazo.split("-");
+  if (dias === null) return { texto: "sem prazo", vencido: false };
+  if (dias < 0) return { texto: dias === -1 ? "venceu ontem" : `venceu há ${textoDias(-dias)}`, vencido: true };
+  return { texto: dias === 0 ? "hoje" : dias === 1 ? "amanhã" : `${dia}/${mes}${dias > 300 ? `/${ano}` : ""}`, vencido: false };
+}
+
+// O título da tarefa vai até 200 letras; o texto do impedimento, até 1000.
+export const rascunhoDaAcao = (texto: string) => (texto.length <= 200
+  ? { titulo: texto } : { titulo: `${texto.slice(0, 199)}…`, descricao: texto });
 
 // --- Hoje: avisos de cadastro ---------------------------------------------------
 export type Aviso = "sem_entrada" | "sem_objetivo" | "sem_implantador" | "impedimento_sem_data";
@@ -163,8 +196,11 @@ export type PontoMes = MesPrimeiroValor & { rotulo: string; detalhe: string };
 // Mês sem dado segue null: a linha interrompe, nunca vira zero.
 export const pontosDaSerie = (serie: readonly MesPrimeiroValor[]): PontoMes[] => serie.map((m) => ({
   ...m, rotulo: nomeMes(m.mes),
-  detalhe: `${nomeMes(m.mes)} de ${m.mes.slice(0, 4)}: ${m.media_dias === null ? "sem clientes" : `${textoDias(m.media_dias)}, ${textoClientes(m.clientes)}`}`,
+  detalhe: `${nomeMes(m.mes)} de ${m.mes.slice(0, 4)}: ${m.media_dias === null ? "sem clientes" : `${textoDias(m.media_dias)}, ${m.na_meta} de ${textoClientes(m.clientes)} na meta`}`,
 }));
+// Embaixo do mês: quantos ficaram na meta.
+export const naMetaDoMes = (p: PontoMes): [string, string] =>
+  (p.clientes ? [`${p.na_meta} de ${p.clientes}`, `${p.na_meta}/${p.clientes}`] : ["", ""]);
 
 // Meses que o período escolhido alcança (faixa de fundo do gráfico).
 export function faixaDoPeriodo(pontos: readonly PontoMes[], de: string, ate: string) {
@@ -181,11 +217,14 @@ export const textoMovimento = (entraram: number, concluiram: number) =>
 export const textoAjuste = (n: number) => (n === 1
   ? "1 implantação sem data real ficou fora" : `${n} implantações sem data real ficaram fora`);
 
-export type VisaoRanking = "usados" | "demorados";
-// "Mais demorados" só tem quem já tem tempo médio.
+export type VisaoRanking = "usados" | "demorados" | "atrasados" | "menos_concluidos";
+// "Mais demorados" só tem quem já tem tempo médio; "Mais atrasados", quem tem atraso.
 export function ordenarRanking(lista: readonly ObjetivoRanking[], visao: VisaoRanking) {
-  if (visao === "usados") return [...lista].sort((a, b) => b.usados - a.usados);
-  return lista.filter((i) => i.tempo_medio_dias !== null).sort((a, b) => b.tempo_medio_dias! - a.tempo_medio_dias!);
+  const porUso = [...lista].sort((a, b) => b.usados - a.usados);
+  if (visao === "demorados") return porUso.filter((i) => i.tempo_medio_dias !== null).sort((a, b) => b.tempo_medio_dias! - a.tempo_medio_dias!);
+  if (visao === "atrasados") return porUso.filter((i) => i.atrasados > 0).sort((a, b) => b.atrasados - a.atrasados);
+  if (visao === "menos_concluidos") return porUso.sort((a, b) => a.pct_conclusao - b.pct_conclusao);
+  return porUso;
 }
 
 // Filtros e período ficam guardados enquanto a página está aberta (abrir uma

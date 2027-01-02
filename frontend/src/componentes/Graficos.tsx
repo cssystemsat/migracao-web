@@ -246,13 +246,15 @@ export function BarrasVerticais({ itens, cor, rotuloValor = "Cancelamentos", ...
 // `faixa`: fundo destacado entre dois meses (rótulos), incluídos.
 // `detalhe`: frase do balão no lugar de "nome: valor", também no mês sem valor
 // (mouse, ou setas do teclado com o gráfico em foco).
+// `subEixo`: segunda linha embaixo de cada mês, [texto, versão para tela estreita].
 export function LinhaMensal<T extends { rotulo: string; mes?: string }>({
   dados: dadosRecebidos, chave, cor, nome, formatar = String, referencia, dominio, espacoMinimoX = 8, simples = false,
-  faixa, detalhe, ...sel
+  faixa, detalhe, subEixo, ...sel
 }: {
   dados: T[]; chave: keyof T & string; cor: string; nome: string; formatar?: (v: number) => string;
   referencia?: { valor: number; rotulo: string }; dominio?: [number, number]; espacoMinimoX?: number;
   simples?: boolean; faixa?: { de: string; ate: string }; detalhe?: (d: T) => string;
+  subEixo?: (d: T) => [string, string];
 } & Selecao) {
   const { selecionado, aoSelecionar, rotuloAcao } = sel;
   const dados = useEstavel(dadosRecebidos);
@@ -295,14 +297,27 @@ export function LinhaMensal<T extends { rotulo: string; mes?: string }>({
     );
   };
 
+  const tickDuplo = ({ x, y, width, index }: { x?: number | string; y?: number | string; width?: number | string; index?: number }) => {
+    const d = dados[index ?? -1];
+    if (!d || !subEixo) return <g />;
+    const [longo, curto] = subEixo(d);
+    return (
+      <text x={x} y={Number(y) + 8} textAnchor="middle" {...TEXTO_EIXO}>
+        {d.rotulo}
+        <tspan x={x} dy={17}>{Number(width) / dados.length < 44 ? curto : longo}</tspan>
+      </text>
+    );
+  };
+
   return (
     <div ref={roving.raiz} className={aoSelecionar ? "grafico-selecionavel" : undefined}>
-      <ResponsiveContainer width="100%" height={240}>
+      <ResponsiveContainer width="100%" height={subEixo ? 258 : 240}>
         <LineChart data={dados} margin={{ top: 10, right: simples ? 0 : 12, bottom: 4, left: 0 }} accessibilityLayer={!aoSelecionar}>
           {/* "hidden": no padrão, um arredondamento na borda descarta a faixa inteira em algumas larguras. */}
           {faixa && <ReferenceArea x1={faixa.de} x2={faixa.ate} ifOverflow="hidden" fill="var(--crm-marca-bg)" fillOpacity={1} radius={6} />}
           {!simples && <CartesianGrid vertical={false} stroke={GRADE} strokeDasharray="3 3" />}
-          <XAxis dataKey="rotulo" tick={TEXTO_EIXO} axisLine={false} tickLine={false} minTickGap={espacoMinimoX}
+          <XAxis dataKey="rotulo" tick={subEixo ? tickDuplo : TEXTO_EIXO} height={subEixo ? 48 : undefined}
+            axisLine={false} tickLine={false} minTickGap={espacoMinimoX}
             scale={simples ? "band" : undefined} interval={simples ? 0 : undefined} />
           <YAxis hide={simples} tick={TEXTO_EIXO} axisLine={false} tickLine={false} width={64}
             tickFormatter={(v: number) => formatar(v)} allowDecimals={chave !== "cancelamentos"}

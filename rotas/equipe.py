@@ -10,6 +10,8 @@ from flask import Blueprint, Response, jsonify, request, session
 
 import clientes_sql
 import feed_sql
+import impedimentos_sql
+import objetivos_sql
 import tarefa_comentarios_sql
 import tarefas_sql
 import usuarios_sql
@@ -111,6 +113,27 @@ def _urgencia_ou_erro(data, dados):
     return None
 
 
+def _proxima_acao_ou_erro(data, cliente_id, dados):
+    """Tarefa criada como próxima ação (Dashboard de Implantação): copia a
+    marca e a ligação para `dados`. Precisa de cliente, e o impedimento ou o
+    objetivo tem que ser dele. -> resposta de erro 400 ou None."""
+    if data.get("proxima_acao") is not True:
+        return None
+    if not cliente_id:
+        return jsonify(ok=False, error="A próxima ação precisa de um cliente."), 400
+    ligacao = {c: data[c] for c in ("impedimento_id", "objetivo_id") if data.get(c) is not None}
+    if len(ligacao) > 1 or any(type(v) is not int for v in ligacao.values()):
+        return jsonify(ok=False, error="Ligue a próxima ação a um impedimento ou a um objetivo."), 400
+    if "impedimento_id" in ligacao:
+        contexto = impedimentos_sql.buscar_contexto(ligacao["impedimento_id"])
+        if contexto is None or contexto[0] != cliente_id:
+            return jsonify(ok=False, error="Impedimento não encontrado para este cliente."), 400
+    if "objetivo_id" in ligacao and objetivos_sql.buscar_objetivo_do_cliente(ligacao["objetivo_id"], cliente_id) is None:
+        return jsonify(ok=False, error="Objetivo não encontrado para este cliente."), 400
+    dados.update(ligacao, proxima_acao=True)
+    return None
+
+
 @bp.route("/api/tarefas", methods=["GET"])
 def listar_tarefas():
     """Sempre filtrado no SQL, nunca a tabela inteira — evita ler tarefa de
@@ -165,6 +188,10 @@ def criar_tarefa():
         cliente_dados = clientes_sql.buscar_cliente_por_id(cliente_id)
         if not cliente_dados:
             return jsonify(ok=False, error="Cliente não encontrado."), 404
+
+    erro = _proxima_acao_ou_erro(data, cliente_id, dados)
+    if erro:
+        return erro
 
     responsavel_id = str(data.get("responsavel_id", "")).strip()
     responsavel_dados = usuarios_sql.buscar_usuario_por_id(responsavel_id)
@@ -243,6 +270,9 @@ def editar_tarefa(tarefa_id):
             dados["cliente_id"] = None
             dados["idcentral"] = ""
             dados["cliente_nome"] = ""
+        # A próxima ação é daquele cliente: trocar ou tirar o cliente desfaz.
+        if dados["cliente_id"] != atual["cliente_id"]:
+            dados.update(proxima_acao=False, impedimento_id=None, objetivo_id=None)
 
     tarefa_completa = tarefas_sql.editar_tarefa(tarefa_id, dados)
     mudancas = diff_campos(atual, tarefa_completa, ROTULOS_TAREFA)

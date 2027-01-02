@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { EstadoCard } from "../../componentes/Card";
+import { IndicadorClicavel } from "../../componentes/Dashboard";
 import { LinhaMensal } from "../../componentes/Graficos";
+import { BarraDistribuicao } from "../../componentes/Painel";
 import { Segmentado } from "../../componentes/Segmentado";
 import type { Carga } from "./cargaPainel";
 import { rotuloResponsabilidade, sufixoPlural } from "./dadosDashboardImplantacao";
 import {
-  faixaDoPeriodo, ordenarRanking, PERIODOS, pontosDaSerie, textoAjuste, textoDias,
+  faixaDoPeriodo, naMetaDoMes, ordenarRanking, PERIODOS, pontosDaSerie, textoAjuste, textoDias,
   type CausaImpedimento, type ObjetivoRanking, type Periodo, type RespostaResultados, type VisaoRanking,
 } from "./dadosPainelImplantacao";
 import { listaImpedimentos, listaObjetivo } from "./listasImplantacao";
@@ -17,7 +19,12 @@ import { ModalLista, type DefLista } from "./ModalLista";
 const PRIMEIROS = 5;
 const VISOES: { valor: VisaoRanking; rotulo: string }[] = [
   { valor: "usados", rotulo: "Mais usados" }, { valor: "demorados", rotulo: "Mais demorados" },
+  { valor: "atrasados", rotulo: "Mais atrasados" }, { valor: "menos_concluidos", rotulo: "Menos concluídos" },
 ];
+const RANKING_VAZIO: Partial<Record<VisaoRanking, string>> = {
+  demorados: "Nenhum objetivo concluído com data no período.", atrasados: "Nenhum objetivo atrasado.",
+};
+const RESPONSAVEIS = ["cliente", "systemsat", "terceiro"];
 type Abrir = (l: DefLista<any>) => void;
 
 function VerTodos({ total, aberto, alternar }: { total: number; aberto: boolean; alternar: () => void }) {
@@ -45,7 +52,8 @@ function PrimeiroValor({ dados }: { dados: RespostaResultados }) {
             <LinhaMensal dados={pontos} chave="media_dias" cor="var(--crm-marca-solid)" nome="Até o primeiro valor"
               dominio={[menor - folga, maior + folga]} simples
               faixa={faixaDoPeriodo(pontos, dados.de, dados.ate)} referencia={{ valor: meta, rotulo: `meta ${meta}` }}
-              detalhe={(p) => p.detalhe} />
+              detalhe={(p) => p.detalhe} subEixo={naMetaDoMes} />
+            <p>Abaixo de cada mês, quantos clientes ficaram na meta.</p>
             <ul className="sr-only">{pontos.map((p) => <li key={p.mes}>{p.detalhe}</li>)}</ul>
           </>
         )}
@@ -75,7 +83,7 @@ function Ranking({ lista, abrir }: { lista: ObjetivoRanking[]; abrir: Abrir }) {
         <h3>Ranking de objetivos</h3>
         <Segmentado rotulo="Ordenar objetivos" opcoes={VISOES} valor={visao} aoMudar={setVisao} />
       </div>
-      {!itens.length && <EstadoCard tipo="vazio" texto={demorados ? "Nenhum objetivo concluído com data no período." : "Nenhum objetivo em andamento ou concluído no período."} />}
+      {!itens.length && <EstadoCard tipo="vazio" texto={RANKING_VAZIO[visao] ?? "Nenhum objetivo em andamento ou concluído no período."} />}
       <ol>
         {(todos ? itens : itens.slice(0, PRIMEIROS)).map((o, i) => (
           <li key={o.nome}>
@@ -87,7 +95,9 @@ function Ranking({ lista, abrir }: { lista: ObjetivoRanking[]; abrir: Abrir }) {
                   <span style={{ width: `${demorados ? ((o.tempo_medio_dias ?? 0) / maior) * 100 : o.pct_conclusao}%` }} />
                 </span>
                 <small>
-                  Usado {o.usados}x
+                  <span>Usado {o.usados}x</span>
+                  {o.tempo_medio_dias !== null && <span>{textoDias(o.tempo_medio_dias)} em média</span>}
+                  <span>{o.usados - o.concluidos} em andamento</span>
                   {o.atrasados > 0 && <span className="dimp-atrasados">{o.atrasados} atrasado{sufixoPlural(o.atrasados)}</span>}
                 </small>
               </span>
@@ -104,13 +114,27 @@ function Ranking({ lista, abrir }: { lista: ObjetivoRanking[]; abrir: Abrir }) {
   );
 }
 
-function Causas({ lista, abrir }: { lista: CausaImpedimento[]; abrir: Abrir }) {
+function Causas({ causas, dias, abrir }: { causas: CausaImpedimento[]; dias: Record<string, number>; abrir: Abrir }) {
   const [todas, setTodas] = useState(false);
-  const maior = Math.max(1, ...lista.map((c) => c.dias_parados));
+  const [filtro, setFiltro] = useState("");
+  const lista = causas.filter((c) => !filtro || c.responsabilidade === filtro);
+  const maior = Math.max(1, ...causas.map((c) => c.dias_parados));
+  const responsaveis = RESPONSAVEIS.map((r) => ({
+    chave: r, rotulo: rotuloResponsabilidade(r), qtd: dias[r] ?? 0, cor: `var(--impl-resp-${r})`,
+  }));
   return (
     <section className="dimp-causas" aria-label="O que mais trava">
       <div className="dimp-topo"><h3>O que mais trava</h3></div>
       <p>Dias parados por causa, somando todos os clientes do período.</p>
+      {causas.length > 0 && <BarraDistribuicao semLegenda itens={responsaveis} total={responsaveis.reduce((s, r) => s + r.qtd, 0)} />}
+      {(causas.length > 0 || filtro) && (
+        <div className="dimp-responsaveis" role="group" aria-label="Filtrar por responsável">
+          {responsaveis.map((r) => (
+            <IndicadorClicavel key={r.chave} tamanho="pequeno" tom="info" marcador={r.cor} rotulo={r.rotulo} valor={textoDias(r.qtd)}
+              vazio={!r.qtd} selecionado={filtro === r.chave} aoClicar={() => setFiltro(filtro === r.chave ? "" : r.chave)} />
+          ))}
+        </div>
+      )}
       {!lista.length && <EstadoCard tipo="vazio" texto="Nenhum dia parado no período." />}
       <ol>
         {(todas ? lista : lista.slice(0, PRIMEIROS)).map((c) => {
@@ -144,7 +168,7 @@ export function ResultadosImplantacao({ carga, periodo, aoMudarPeriodo }: {
         <PrimeiroValor dados={dados} />
         <div className="dimp-dupla">
           <Ranking lista={dados.ranking_objetivos} abrir={setLista} />
-          <Causas lista={dados.causas_impedimento} abrir={setLista} />
+          <Causas causas={dados.causas_impedimento} dias={dados.dias_por_responsavel} abrir={setLista} />
         </div>
       </div>
     );

@@ -1,12 +1,15 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { irParaFicha } from "../../acoesApp";
 import { EstadoCard } from "../../componentes/Card";
 import { IndicadorClicavel, type TomIndicador } from "../../componentes/Dashboard";
 import { SelectFiltro } from "../../componentes/Filtros";
+import { abrirDetalhesTarefa, abrirModalTarefa } from "../../tarefas/acoes";
+import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
+import { podeOperar } from "../../tarefas/usuario";
 import type { Carga } from "./cargaPainel";
 import {
-  FILTRO_SEM_IMPLANTADOR, SEM_IMPLANTADOR, agrupar, avisosDoGrupo, blocosDaBarra, descricaoBarra, FILTRO_VAZIO, fimDoDia, memoria, opcoesImplantador, oQueResolver,
-  rotuloSituacao, subCliente, textoDiasCliente, type ClienteHoje, type FiltroHoje, type RespostaHoje, type Situacao,
+  FILTRO_SEM_IMPLANTADOR, SEM_IMPLANTADOR, agrupar, avisosDoGrupo, blocosDaBarra, descricaoBarra, doImplantador, FILTRO_VAZIO, fimDoDia, memoria, opcoesImplantador, oQueResolver,
+  rascunhoDaAcao, rotuloSituacao, subCliente, textoDiasCliente, textoPrazo, textoResumo, type ClienteHoje, type FiltroHoje, type RespostaHoje, type Situacao,
 } from "./dadosPainelImplantacao";
 
 // Dashboard de Implantação, "Onde agir primeiro": quem está em implantação hoje
@@ -36,23 +39,57 @@ function Barra({ c, meta }: { c: ClienteHoje; meta: number }) {
   );
 }
 
-function Linha({ c, meta }: { c: ClienteHoje; meta: number }) {
+// Três estados: tarefa marcada aberta, só o texto do impedimento, ou nada.
+function Proxima({ c, hoje }: { c: ClienteHoje; hoje: string }) {
+  const acao = c.proxima_acao;
+  if (!acao) return <span />;
+  if (acao.tarefa) {
+    const { id, titulo, responsavel, prazo } = acao.tarefa;
+    const { texto, vencido } = textoPrazo(prazo, hoje);
+    return (
+      <button type="button" className="dimp-tarefa" title={`Abrir a tarefa: ${titulo}`} onClick={() => void abrirDetalhesTarefa(id, undefined, c.id)}>
+        <span className="material-symbols-outlined" aria-hidden="true">check_box_outline_blank</span>
+        <span className="dimp-texto">
+          <span>{titulo}</span>
+          <small className={vencido ? "dimp-tarefa-vencida" : undefined}>{[responsavel, texto].filter(Boolean).join(" · ")}</small>
+        </span>
+      </button>
+    );
+  }
+  const criar = () => abrirModalTarefa({
+    clienteId: c.id, clienteNome: c.nome, responsavelId: c.implantador_id ?? "", rascunho: rascunhoDaAcao(acao.texto),
+    proximaAcao: { ligadaA: acao.ligada_a, impedimentoId: acao.impedimento_id, objetivoId: acao.objetivo_id },
+  });
+  return (
+    <span className="dimp-texto">
+      {acao.texto && <span title={acao.texto}>{acao.texto}</span>}
+      {podeOperar()
+        ? <button type="button" className="dimp-link" aria-label={`${acao.texto ? "Criar tarefa" : "Definir próxima ação"} para ${c.nome}`} onClick={criar}>
+            {acao.texto ? "Criar tarefa" : "Definir próxima ação"}
+          </button>
+        : !acao.texto && <small>Não definida</small>}
+    </span>
+  );
+}
+
+function Linha({ c, meta, hoje }: { c: ClienteHoje; meta: number; hoje: string }) {
   const { titulo, sub } = oQueResolver(c);
   return (
-    <li>
-      <button type="button" className="dimp-grade dimp-linha" title={`Abrir a ficha de ${c.nome}`} onClick={() => irParaFicha(c.idcentral)}>
-        <span className="dimp-texto"><strong>{c.nome}</strong><small>{subCliente(c)}</small></span>
-        <Barra c={c} meta={meta} />
-        <span className="dimp-texto dimp-resolver"><span>{titulo}</span>{sub && <small>{sub}</small>}</span>
+    <li className="dimp-grade dimp-linha">
+      <button type="button" className="dimp-texto dimp-nome" title={`Abrir a ficha de ${c.nome}`} onClick={() => irParaFicha(c.idcentral)}>
+        <strong>{c.nome}</strong><small>{subCliente(c)}</small>
       </button>
+      <Barra c={c} meta={meta} />
+      <span className="dimp-texto"><span title={titulo}>{titulo}</span>{sub && <small>{sub}</small>}</span>
+      <Proxima c={c} hoje={hoje} />
     </li>
   );
 }
 
 type Grupo = ReturnType<typeof agrupar>[number];
 
-function GrupoSituacao({ grupo, meta, filtro, filtrar }: {
-  grupo: Grupo; meta: number; filtro: FiltroHoje; filtrar: (f: Partial<FiltroHoje>) => void;
+function GrupoSituacao({ grupo, meta, hoje, filtro, filtrar }: {
+  grupo: Grupo; meta: number; hoje: string; filtro: FiltroHoje; filtrar: (f: Partial<FiltroHoje>) => void;
 }) {
   const { situacao, todos, visiveis } = grupo;
   const [limite, setLimite] = useState(POR_VEZ);
@@ -80,7 +117,7 @@ function GrupoSituacao({ grupo, meta, filtro, filtrar }: {
           </button>
         )}
       </div>
-      {aberto && <ul>{visiveis.slice(0, limite).map((c) => <Linha key={c.id} c={c} meta={meta} />)}</ul>}
+      {aberto && <ul>{visiveis.slice(0, limite).map((c) => <Linha key={c.id} c={c} meta={meta} hoje={hoje} />)}</ul>}
       {aberto && visiveis.length > limite && (
         <button type="button" className="dimp-link dimp-mais" onClick={() => setLimite((n) => n + POR_VEZ)}>
           Mostrar mais {visiveis.length - limite > POR_VEZ ? `${POR_VEZ} de ${visiveis.length - limite}` : visiveis.length - limite}
@@ -91,7 +128,12 @@ function GrupoSituacao({ grupo, meta, filtro, filtrar }: {
 }
 
 export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
-  const { dados, erro, recarregar } = carga;
+  const { dados, erro, recarregar, atualizar } = carga;
+  // Criar, concluir, reabrir ou excluir uma tarefa muda a linha do cliente.
+  useEffect(() => {
+    window.addEventListener(EVENTO_TAREFAS_MUDOU, atualizar);
+    return () => window.removeEventListener(EVENTO_TAREFAS_MUDOU, atualizar);
+  }, [atualizar]);
   const [filtro, setFiltro] = useState<FiltroHoje>(memoria.filtro);
   const filtrar = (f: Partial<FiltroHoje>) => {
     memoria.filtro = { ...filtro, ...f };
@@ -123,7 +165,10 @@ export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
   return (
     <section className="dimp-parte" aria-label="Onde agir primeiro">
       <div className="dimp-topo">
-        <h2>Onde agir primeiro</h2>
+        <div>
+          <h2>Onde agir primeiro</h2>
+          {clientes.length > 0 && <p className="dimp-resumo">{textoResumo(doImplantador(clientes, filtro.implantador))}</p>}
+        </div>
         <SelectFiltro rotulo="Implantador" placeholder="Todos" valor={filtro.implantador} opcoes={opcoes}
           aoMudar={(implantador) => filtrar({ implantador, aviso: null })} />
       </div>
@@ -146,16 +191,17 @@ export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
           <div className="dimp-grade dimp-eixo" aria-hidden="true">
             <span>Cliente</span>
             <span className="dimp-escala">
-              <span style={em(0)}>Entrada</span>
+              <span style={em(0)}>0</span>
               <strong style={em(fimDoDia(meta))}>meta {meta}</strong>
               {[30, 60, 90].map((n) => <span key={n} style={em(fimDoDia(n))}>{n === 90 ? "90 dias" : n}</span>)}
             </span>
             <span>O que resolver</span>
+            <span>Próxima ação</span>
           </div>
           {comLinhas.map((g) => (
             // A chave reinicia o "Mostrar mais" quando o filtro muda.
             <GrupoSituacao key={`${g.situacao}-${filtro.implantador}-${filtro.situacao}-${filtro.aviso}`}
-              grupo={g} meta={meta} filtro={filtro} filtrar={filtrar} />
+              grupo={g} meta={meta} hoje={dados.data} filtro={filtro} filtrar={filtrar} />
           ))}
           {!comLinhas.length && (
             <div className="dimp-vazio">

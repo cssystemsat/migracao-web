@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   agrupar, avisosDoGrupo, blocosDaBarra, descricaoBarra, faixaDoPeriodo, FILTRO_SEM_IMPLANTADOR, FILTRO_VAZIO, fimDoDia,
-  opcoesImplantador, oQueResolver, ordenarRanking, pontosDaSerie, subCliente, textoAjuste, textoDiasCliente, textoMeta, textoMovimento,
+  opcoesImplantador, oQueResolver, naMetaDoMes, ordenarRanking, rascunhoDaAcao, textoPrazo, textoResumo, pontosDaSerie, subCliente, textoAjuste, textoDiasCliente, textoMeta, textoMovimento,
 } from "./dadosPainelImplantacao";
-import { clienteHoje, resultados, travado } from "./exemplosPainel";
+import { acao, clienteHoje, resultados, travado } from "./exemplosPainel";
 
 const LARGURA_DIA = 82 / 91; // % da barra por dia
 const motivo = (situacao: "vencido" | "sem_valor" | "no_ritmo", dias: number) =>
@@ -97,7 +97,7 @@ describe("resultados", () => {
   it("mês sem dado continua null e diz sem clientes", () => {
     const pontos = pontosDaSerie(resultados().primeiro_valor.serie);
     expect(pontos[4]).toMatchObject({ media_dias: null, rotulo: "jun", detalhe: "jun de 2026: sem clientes" });
-    expect(pontos[0].detalhe).toBe("fev de 2026: 20 dias, 1 cliente");
+    expect(pontos[0].detalhe).toBe("fev de 2026: 20 dias, 0 de 1 cliente na meta");
   });
 
   it("faixa marca os meses que o período alcança", () => {
@@ -116,5 +116,34 @@ describe("resultados", () => {
     const r = resultados().ranking_objetivos;
     expect(ordenarRanking(r, "usados").map((o) => o.nome)).toEqual(["Telemetria", "Relatórios", "Bloqueio"]);
     expect(ordenarRanking(r, "demorados").map((o) => o.nome)).toEqual(["Relatórios", "Telemetria"]);
+    expect(ordenarRanking(r, "atrasados").map((o) => o.nome)).toEqual(["Telemetria"]);
+    expect(ordenarRanking(r, "menos_concluidos").map((o) => o.nome)).toEqual(["Bloqueio", "Relatórios", "Telemetria"]);
+  });
+
+  it("na meta embaixo do mês, vazio sem clientes", () => {
+    const pontos = pontosDaSerie(resultados().primeiro_valor.serie);
+    expect([pontos[0], pontos[1], pontos[4]].map((p) => naMetaDoMes(p)[0])).toEqual(["0 de 1", "2 de 3", ""]);
+  });
+});
+
+describe("próxima ação", () => {
+  it("resumo conta quem precisa de ação e quem não tem tarefa nem texto", () => {
+    const tarefa = { id: 1, titulo: "x", responsavel: "Ana", prazo: "2027-01-02" };
+    const lista = [travado(), travado({ proxima_acao: acao({ texto: "Ligar" }) }), travado({ proxima_acao: acao({ tarefa }) }), clienteHoje()];
+    expect(textoResumo(lista)).toBe("3 de 4 clientes precisam de ação, 1 sem próxima ação definida");
+    expect(textoResumo([travado()])).toBe("1 de 1 cliente precisa de ação, 1 sem próxima ação definida");
+    expect(textoResumo([clienteHoje()])).toBe("0 de 1 cliente precisam de ação");
+  });
+
+  it("prazo", () => {
+    const t = (p: string) => textoPrazo(p, "2027-01-02");
+    expect([t("2027-01-01"), t("2026-12-28")].map((x) => [x.texto, x.vencido])).toEqual([["venceu ontem", true], ["venceu há 5 dias", true]]);
+    expect([t("2027-01-02"), t("2027-01-03"), t("2027-01-05")].map((x) => [x.texto, x.vencido])).toEqual([["hoje", false], ["amanhã", false], ["05/01", false]]);
+  });
+
+  it("texto maior que o título vai inteiro para a descrição", () => {
+    expect(rascunhoDaAcao("Ligar")).toEqual({ titulo: "Ligar" });
+    const r = rascunhoDaAcao("a".repeat(300));
+    expect([r.titulo.length, r.descricao?.length]).toEqual([200, 300]);
   });
 });

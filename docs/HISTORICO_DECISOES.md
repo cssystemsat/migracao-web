@@ -6,6 +6,35 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Dashboard de Implantação: próxima ação (2027-01-02)
+
+Pedido de Duda: a tela dizia o que estava travado, mas não o que fazer nem quem
+faz.
+
+- **A próxima ação é uma tarefa comum com uma marca** (`tarefas.proxima_acao`),
+  não um cadastro novo: aparece também no Meu painel e na Ficha. Com várias
+  marcadas abertas, vale a de prazo mais próximo.
+- **Ligação opcional a um impedimento ou a um objetivo** (`impedimento_id`,
+  `objetivo_id`). Só a ligação não bastaria: há cliente travado sem objetivo
+  nenhum. Excluir o impedimento ou o objetivo só limpa a ligação.
+- **Trocar ou tirar o cliente da tarefa desfaz a marca e a ligação.**
+- **Concluída, cancelada ou excluída, o cliente volta para o texto do impedimento
+  ou para "Definir próxima ação"**, mesmo que continue travado: falta decidir o
+  passo seguinte.
+- **O texto "Próxima ação" do impedimento continua** e vira o título da tarefa.
+  Vale o do impedimento ativo mais antigo que tiver texto.
+- **Responsável vem de `Cliente.implantador_usuario_id`**, nunca do nome em texto.
+  Vazio ou inativo, o campo abre em branco, e não com quem está criando.
+- **Título, responsável e prazo aparecem para todos do dashboard**, mesmo com a
+  tarefa privada, e o formulário avisa. Os detalhes seguem a permissão da tarefa.
+- **Dias por responsável não são a soma das causas:** duas causas do mesmo
+  responsável, no mesmo cliente e dia, contam uma vez. Com responsáveis
+  diferentes, o dia conta para cada um.
+- **"Em andamento" do ranking** são os em jogo no período menos os concluídos.
+- **Card de KPI ganhou `tamanho="pequeno"` e `marcador`** (quadradinho com a cor
+  do gráfico; o número fica na cor do texto). O tamanho grande passou de 64 para
+  48.
+
 ## Cards de KPI dos dashboards: dois componentes (2027-01-02)
 
 Pedido de Duda. Implantação, Onboarding, Ongoing, Migração, CRM, Churn, NPS e

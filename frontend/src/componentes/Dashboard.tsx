@@ -38,7 +38,8 @@ export type PropsIndicador = {
   tom?: TomIndicador; // cor do número e, no clicável, do fundo e da borda
   fundo?: TomIndicador; // situação fixa no fundo do card; o número fica na cor do texto
   apoio?: ReactNode;
-  tamanho?: "grande";
+  tamanho?: "grande" | "pequeno"; // pequeno: vários lado a lado numa coluna estreita
+  marcador?: string; // cor do quadradinho antes do rótulo, igual à do gráfico; o número fica na cor do texto
   rotuloAoLado?: boolean; // rótulo à direita do número, em vez de em cima
   info?: ReactNode; // à direita do rótulo: Dica ou um texto curto
   complemento?: ReactNode; // ao lado do número: comparação ou situação
@@ -51,19 +52,19 @@ type Botao = { titulo?: string; nome: string; selecionado?: boolean; aoClicar: (
 const SEM_VALOR: (string | number)[] = ["", "–", "—"];
 const zerado = (valor: string | number) => valor === 0 || valor === "0";
 
-function Caixa({ rotulo, valor, tom, fundo, apoio, tamanho, rotuloAoLado, info, complemento, barra, children, botao }: PropsIndicador & { botao?: Botao }) {
+function Caixa({ rotulo, valor, tom, fundo, apoio, tamanho, marcador, rotuloAoLado, info, complemento, barra, children, botao }: PropsIndicador & { botao?: Botao }) {
   const idRotulo = useId();
   const grande = tamanho === "grande";
   const Raiz = grande ? "section" : "article";
   const Rotulo = rotuloAoLado ? "span" : grande ? "h2" : "h3";
   // Zero atrasado não é alerta; e "–" não tem situação.
-  const neutro = !!fundo || SEM_VALOR.includes(valor) || (zerado(valor) && (tom === "perigo" || tom === "atencao"));
+  const neutro = !!fundo || !!marcador || SEM_VALOR.includes(valor) || (zerado(valor) && (tom === "perigo" || tom === "atencao"));
   const classes = ["dash-indicador", tom && `dash-indicador-${tom}`, fundo && `dash-indicador-fundo dash-indicador-${fundo}`,
-    neutro && "dash-indicador-neutro", grande && "dash-indicador-grande", rotuloAoLado && "dash-indicador-lado",
+    neutro && "dash-indicador-neutro", tamanho && `dash-indicador-${tamanho}`, rotuloAoLado && "dash-indicador-lado",
     botao && "dash-indicador-clicavel", botao?.selecionado && "dash-indicador-selecionado"];
   // --chars: o CSS reduz a fonte quando o valor é comprido (moeda).
   const numero = { className: "dash-indicador-valor", style: { "--chars": String(valor).length } as CSSProperties };
-  const cabecalho = <Rotulo className="dash-indicador-rotulo" id={idRotulo}>{rotulo}</Rotulo>;
+  const cabecalho = <Rotulo className="dash-indicador-rotulo" id={idRotulo}>{marcador && <span className="dash-indicador-marcador" style={{ background: marcador }} />}{rotulo}</Rotulo>;
   return (
     <Raiz className={classes.filter(Boolean).join(" ")} aria-labelledby={grande ? idRotulo : undefined}>
       {!rotuloAoLado && (info ? <div className="dash-indicador-topo">{cabecalho}<span className="dash-indicador-info">{info}</span></div> : cabecalho)}

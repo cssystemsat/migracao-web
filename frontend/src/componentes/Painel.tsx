@@ -91,10 +91,11 @@ export function AvisoPainel({ children, acao, aoClicar }: { children: ReactNode;
 
 // Partes de um total: barra segmentada + legenda "qtd (x,x%)". Sem `cor`, usa
 // a --fase-cor da classe fase-<chave>. Com `aoClicar`, a legenda vira botão.
+// `semLegenda`: quem usa já mostra os valores ao lado.
 export type ItemDistribuicao = { chave: string; rotulo: string; qtd: number; cor?: string; titulo?: string };
 
-export function BarraDistribuicao({ itens, total, aoClicar }: {
-  itens: ItemDistribuicao[]; total: number; aoClicar?: (chave: string) => void;
+export function BarraDistribuicao({ itens, total, aoClicar, semLegenda }: {
+  itens: ItemDistribuicao[]; total: number; aoClicar?: (chave: string) => void; semLegenda?: boolean;
 }) {
   const linhas = itens.map((i) => {
     const pct = total ? (i.qtd / total) * 100 : 0;
@@ -109,7 +110,7 @@ export function BarraDistribuicao({ itens, total, aoClicar }: {
             style={{ width: `${i.pct}%`, background: i.fundo }} />
         ))}
       </div>
-      <div className="status-legenda">
+      {!semLegenda && <div className="status-legenda">
         {linhas.map((i) => (
           <LinhaOuBotao key={i.chave} className={`status-legenda-item fase-${i.chave}`} titulo={i.titulo}
             aoClicar={aoClicar && (() => aoClicar(i.chave))}>
@@ -118,7 +119,7 @@ export function BarraDistribuicao({ itens, total, aoClicar }: {
             <span className="status-legenda-valor">{`${i.qtd} (${i.pctTexto})`}</span>
           </LinhaOuBotao>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }

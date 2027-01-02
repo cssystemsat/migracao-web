@@ -3,8 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { irParaFicha } from "../../acoesApp";
 import { DashboardImplantacao } from "./DashboardImplantacao";
 import { FILTRO_VAZIO, memoria, type ClienteHoje, type RespostaResultados } from "./dadosPainelImplantacao";
-import { clienteHoje, resultados, travado } from "./exemplosPainel";
+import { avisarTarefasMudou } from "../../tarefas/api";
+import { ModaisTarefas } from "../../tarefas/ModaisTarefas";
+import { limparPilha } from "../../tarefas/modais";
+import { acao, clienteHoje, resultados, travado } from "./exemplosPainel";
 
+const tarefaDoCliente = { id: 50, titulo: "Cobrar retorno", descricao: "Detalhe", data_limite: "2027-01-01", cliente_id: 1, responsavel_nome: "Bruno", urgencia: "normal" };
 const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "Content-Type": "application/json" } });
 
@@ -13,12 +17,17 @@ let result: RespostaResultados;
 let porPeriodo: Record<string, RespostaResultados>;
 let falha: string;
 let urls: string[];
+let criadas: Record<string, unknown>[];
 
 beforeEach(() => {
   memoria.filtro = FILTRO_VAZIO;
   memoria.periodo = 90;
   falha = "";
   urls = [];
+  criadas = [];
+  limparPilha();
+  document.body.dataset.usuarioId = "eu";
+  document.body.dataset.usuarioPerfil = "analista";
   result = resultados();
   porPeriodo = {};
   clientes = [
@@ -27,9 +36,12 @@ beforeEach(() => {
     clienteHoje({ id: 3, nome: "Em dia" }),
     clienteHoje({ id: 4, nome: "Sem entrada", dias: null, trechos: [] }),
   ];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
     const u = String(url);
     urls.push(u);
+    if (u === "/api/tarefas" && init?.method === "POST") { criadas.push(JSON.parse(String(init.body))); return json({ ok: true, tarefa: {} }); }
+    if (u.includes("/api/tarefas")) return json({ ok: true, tarefas: u.includes("cliente_id=1") ? [tarefaDoCliente] : [] });
+    if (u.includes("/opcoes")) return json({ ok: true, usuarios: [{ id: "ana", nome: "Ana" }, { id: "eu", nome: "Eu" }] });
     if (falha && u.includes(falha)) return json({ ok: false, error: "caiu" }, 500);
     if (u.endsWith("/hoje")) return json({ ok: true, data: "2027-01-02", meta_dias: 14, total: clientes.length, clientes });
     if (u.includes("/resultados")) return json({ ok: true, ...(porPeriodo[u.split("dias=")[1]] ?? result) });
@@ -164,6 +176,81 @@ describe("Onde agir primeiro", () => {
   });
 });
 
+describe("Próxima ação", () => {
+  const tarefa = { id: 50, titulo: "Cobrar retorno", responsavel: "Bruno", prazo: "2027-01-01" };
+  const abrir = () => render(<><DashboardImplantacao /><ModaisTarefas /></>);
+
+  it("com tarefa: o que, quem e prazo em vermelho se venceu; clicar abre a tarefa", async () => {
+    clientes = [travado({ id: 1, proxima_acao: acao({ tarefa, texto: "Texto antigo" }) })];
+    abrir();
+    expect(await screen.findByText("Bruno · venceu ontem")).toHaveClass("dimp-tarefa-vencida");
+    expect(screen.queryByText("Texto antigo")).toBeNull();
+    fireEvent.click(screen.getByTitle("Abrir a tarefa: Cobrar retorno"));
+    expect(await within(await screen.findByRole("dialog")).findByText("Detalhe")).toBeTruthy();
+    expect(urls).toContain("/api/tarefas?cliente_id=1");
+  });
+
+  it("com texto: Criar tarefa abre o formulário preenchido e cria ligada ao impedimento", async () => {
+    clientes = [travado({ id: 1, nome: "Rota Livre", proxima_acao: acao({ texto: "Cobrar previsão" }) })];
+    abrir();
+    fireEvent.click(await screen.findByRole("button", { name: "Criar tarefa para Rota Livre" }));
+    const modal = await screen.findByRole("dialog", { name: "Próxima ação de Rota Livre" });
+    expect(within(modal).getByText("Ligada a: Dependência do suporte")).toBeTruthy();
+    expect(within(modal).getByText(/Quem acessa o Dashboard de Implantação vê o título, o responsável e o prazo/)).toBeTruthy();
+    expect(within(modal).getByLabelText("Título")).toHaveValue("Cobrar previsão");
+    await vi.waitFor(() => expect(within(modal).getByLabelText("Responsável")).toHaveValue("ana"));
+    const antes = chamadas("/hoje");
+    fireEvent.click(within(modal).getByRole("button", { name: "Criar tarefa" }));
+    await vi.waitFor(() => expect(criadas).toHaveLength(1));
+    expect(criadas[0]).toMatchObject({ titulo: "Cobrar previsão", cliente_id: 1, responsavel_id: "ana", publica: false,
+      proxima_acao: true, impedimento_id: 7, objetivo_id: null });
+    await vi.waitFor(() => expect(chamadas("/hoje")).toBe(antes + 1));
+  });
+
+  it("sem nada e sem implantador: Definir próxima ação pede o responsável", async () => {
+    clientes = [travado({ id: 1, implantador: "", implantador_id: null })];
+    abrir();
+    expect(await screen.findByText("1 de 1 cliente precisa de ação, 1 sem próxima ação definida")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /^Definir próxima ação/ }));
+    const modal = await screen.findByRole("dialog");
+    await within(modal).findByRole("option", { name: "Ana" });
+    expect(within(modal).getByLabelText("Responsável")).toHaveValue("");
+    fireEvent.change(within(modal).getByLabelText("Título"), { target: { value: "Ligar" } });
+    fireEvent.click(within(modal).getByRole("button", { name: "Criar tarefa" }));
+    expect(await within(modal).findByText("Escolha o responsável.")).toBeTruthy();
+    expect(criadas).toEqual([]);
+  });
+
+  it("no ritmo não mostra, visualização não cria, e o resumo segue o implantador", async () => {
+    document.body.dataset.usuarioPerfil = "visualizacao";
+    clientes = [travado({ id: 1 }), travado({ id: 2, implantador: "", proxima_acao: acao({ texto: "Ligar" }) }), clienteHoje({ id: 3, nome: "Em dia" })];
+    abrir();
+    expect(await screen.findByText("2 de 3 clientes precisam de ação, 1 sem próxima ação definida")).toBeTruthy();
+    expect(screen.getByText("Não definida")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar" }));
+    expect(screen.getByText("Em dia")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Criar tarefa|Definir próxima ação/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Implantador"), { target: { value: "__sem__" } });
+    expect(screen.getByText("1 de 1 cliente precisa de ação, 0 sem próxima ação definida")).toBeTruthy();
+  });
+
+  it("tarefa mudou: atualiza sem esvaziar a tela, e falha mantém o que havia", async () => {
+    clientes = [travado({ id: 1, nome: "Acme", proxima_acao: acao({ tarefa }) })];
+    abrir();
+    await screen.findByText("Cobrar retorno");
+    clientes = [travado({ id: 1, nome: "Acme" })];
+    avisarTarefasMudou();
+    expect(screen.getByText("Acme")).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /^Definir próxima ação/ })).toBeTruthy();
+    falha = "/hoje";
+    const antes = chamadas("/hoje");
+    avisarTarefasMudou();
+    await vi.waitFor(() => expect(chamadas("/hoje")).toBe(antes + 1));
+    expect(screen.getByText("Acme")).toBeTruthy();
+    expect(screen.queryByText(/Não foi possível/)).toBeNull();
+  });
+});
+
 describe("Resultados", () => {
   it("90 dias por padrão; trocar busca de novo só os resultados", async () => {
     render(<DashboardImplantacao />);
@@ -192,9 +279,9 @@ describe("Resultados", () => {
     await screen.findByText("jun de 2026: sem clientes");
     const grafico = container.querySelector<SVGElement>("svg.recharts-surface[tabindex]")!;
     fireEvent.focus(grafico);
-    expect(await screen.findByRole("status")).toHaveTextContent("fev de 2026: 20 dias, 1 cliente");
+    expect(await screen.findByRole("status")).toHaveTextContent("fev de 2026: 20 dias, 0 de 1 cliente na meta");
     fireEvent.keyDown(grafico, { key: "ArrowRight" });
-    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("mar de 2026: 19 dias, 3 clientes"));
+    await vi.waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("mar de 2026: 19 dias, 2 de 3 clientes na meta"));
   });
 
   it("ranking: ordem, 5 com Ver todos e a lista do objetivo", async () => {
@@ -211,6 +298,22 @@ describe("Resultados", () => {
     fireEvent.click(screen.getByTitle("Ver clientes com o objetivo Obj 6"));
     const dialogo = await screen.findByRole("dialog", { name: 'Clientes com o objetivo "Obj 6" (todos os períodos)' });
     expect(await within(dialogo).findByText("Atrasado")).toBeTruthy();
+  });
+
+  it("o que mais trava: total por responsável filtra as causas", async () => {
+    result = resultados({ dias_por_responsavel: { cliente: 88, systemsat: 40, terceiro: 0 }, causas_impedimento: [
+      ...resultados().causas_impedimento, { causa: "Suporte", responsabilidade: "systemsat", dias_parados: 40, clientes: 2 }] });
+    render(<DashboardImplantacao />);
+    const grupo = within(await screen.findByRole("group", { name: "Filtrar por responsável" }));
+    expect(grupo.queryByRole("button", { name: /Terceiro/ })).toBeNull(); // zerado não filtra
+    const systemsat = () => grupo.getByRole("button", { name: "40 dias Systemsat" });
+    fireEvent.click(systemsat());
+    expect(systemsat()).toHaveAttribute("aria-pressed", "true");
+    expect(systemsat().closest("article")).toHaveClass("dash-indicador-selecionado", "dash-indicador-info");
+    expect(screen.getByText("Suporte")).toBeTruthy();
+    expect(screen.queryByText("Equipamento")).toBeNull();
+    fireEvent.click(systemsat());
+    expect(screen.getByText("Equipamento")).toBeTruthy();
   });
 
   it("causa abre os impedimentos com status, dizendo que é de todos os períodos", async () => {
