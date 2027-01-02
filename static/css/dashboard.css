@@ -471,6 +471,8 @@ button.dash-indicador-link:focus-visible { outline: 2px solid var(--brand); outl
 .dimp-topo .filtro-rotulo { font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--crm-text-secondary); }
 .dimp-topo .filtro-controle > select { min-width: 120px; }
 button.dimp-link { align-self: flex-start; width: auto; margin: 0; padding: 6px 0; border-radius: 4px; background: none; color: var(--brand); font-size: 13px; font-weight: 600; }
+/* Os que abrem e fecham (Mostrar, Ver mais, Ver todos) ficam em cinza; os de ação, em teal. */
+button.dimp-link[aria-expanded] { color: var(--cinza-700); }
 button.dimp-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .dimp-tom-travado { --tom: var(--crm-atencao-text); }
@@ -486,7 +488,7 @@ button.dimp-link:hover { text-decoration: underline; text-underline-offset: 3px;
 .dimp-responsaveis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--esp-2); }
 .dimp .dimp-resumo, .dimp .dimp-resultados p { font-size: 13px; line-height: 19px; color: var(--crm-text-secondary); }
 
-.dimp-quadro { border: 1px solid var(--crm-border); border-radius: var(--radius-lg); background: var(--painel); overflow: hidden; padding-bottom: 10px; }
+.dimp-quadro { border: 1px solid var(--crm-border); border-radius: var(--radius-lg); background: var(--painel); overflow: hidden; }
 .dimp-quadro-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--esp-2) 20px; padding: 14px 20px; }
 .dimp .dimp-quadro-topo h3 { font-size: 15px; line-height: 22px; }
 .dimp-legenda { display: flex; flex-wrap: wrap; gap: var(--esp-2) 20px; font-size: 12px; line-height: 16px; color: var(--crm-text-secondary); }
@@ -502,8 +504,14 @@ button.dimp-link:hover { text-decoration: underline; text-underline-offset: 3px;
 .dimp-grupo { border-top: 1px solid var(--cinza-200); }
 .dimp-grupo + .dimp-grupo { border-top-color: var(--cinza-300); }
 .dimp-grupo-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--esp-2); padding: 8px 20px; min-height: 24px; }
+/* Os fundos do IndicadorClicavel selecionado de cada situação. */
+.dimp-tom-travado .dimp-grupo-topo { background: var(--crm-atencao-bg); }
+.dimp-tom-vencido .dimp-grupo-topo { background: var(--crm-perigo-bg); }
+.dimp-tom-sem_valor .dimp-grupo-topo { background: var(--cinza-100); }
+:root[data-theme="dark"] .dimp-tom-sem_valor .dimp-grupo-topo { background: var(--crm-pill-active); }
+.dimp-tom-no_ritmo .dimp-grupo-topo { background: var(--crm-marca-bg); }
 .dimp .dimp-grupo-topo h4 { margin-right: var(--esp-1); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--tom); }
-button.dimp-aviso { width: auto; margin: 0; padding: 1px var(--esp-2); border: 1px solid var(--crm-border-strong); border-radius: 999px; background: none; color: var(--crm-text-secondary); font-size: 12px; line-height: 18px; font-weight: 500; }
+button.dimp-aviso { width: auto; margin: 0; padding: 1px var(--esp-2); border: 1px solid var(--crm-border-strong); border-radius: 999px; background: var(--painel); color: var(--crm-text-secondary); font-size: 12px; line-height: 18px; font-weight: 500; }
 button.dimp-aviso:hover { border-color: var(--crm-marca-accent); color: var(--crm-marca-text); }
 button.dimp-aviso[aria-pressed="true"] { border-color: var(--crm-marca-accent); background: var(--crm-marca-bg); color: var(--crm-marca-text); }
 button.dimp-alternar { align-self: center; margin: -6px 0 -6px auto; }
@@ -526,7 +534,9 @@ button.dimp-nome, button.dimp-tarefa { justify-content: center; }
 .dimp-trecho:first-child { border-radius: 3px 0 0 3px; }
 .dimp-trecho:last-child { border-radius: 0 3px 3px 0; }
 .dimp-trecho:only-child { border-radius: 3px; }
-.dimp-total { position: absolute; top: 15px; padding-left: var(--esp-2); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Fundo para a linha da meta não passar por dentro do texto. */
+.dimp-linha:hover .dimp-total { background: var(--cinza-100); }
+.dimp-total { position: absolute; top: 15px; margin-left: 6px; padding: 0 2px; background: var(--painel); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dimp-sem-barra { display: flex; align-items: center; font-size: 13px; color: var(--crm-text-muted); }
 .dimp-vazio { padding: var(--esp-3) 20px; border-top: 1px solid var(--crm-border); }
 
