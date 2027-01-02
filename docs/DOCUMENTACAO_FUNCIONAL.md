@@ -779,8 +779,8 @@ filtro de implantador nem com o período de baixo.
 - **Ranking de objetivos** (mais usados, mais demorados, mais atrasados ou menos
   concluídos) e **O que mais trava** (dias parados por causa, com o total de
   Cliente, Systemsat e Terceiro; clicar em um deles filtra as causas): 6 objetivos e 5
-  causas, na mesma altura, que não muda com filtro, período ou ordem; com "Ver
-  todos", a lista rola por dentro. Clicar abre a
+  causas, na mesma altura, que não muda com filtro, período ou ordem; "Ver
+  todos" abre a lista para baixo, sem mexer na outra. Clicar abre a
   lista de clientes ou de impedimentos. Essas listas são de **todos os
   períodos**, como diz o título delas, e a de impedimentos inclui os resolvidos.
 

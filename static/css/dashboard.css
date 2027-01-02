@@ -541,18 +541,22 @@ button.dimp-nome, button.dimp-tarefa { justify-content: center; }
 .dimp-numeros dt { font-size: 13px; line-height: 18px; color: var(--crm-text-secondary); }
 .dimp-numeros dd.dimp-nota { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--crm-text-muted); }
 
-.dimp-dupla { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 4fr); gap: 40px; }
-.dimp-ranking, .dimp-causas { gap: var(--esp-4); }
-/* Altura fixa: cabem --itens de altura --item; o resto rola por dentro. */
-.dimp-lista { display: grid; align-content: start; grid-auto-rows: var(--item); gap: var(--vao); flex: 1 0 calc(var(--itens) * (var(--item) + var(--vao)) - var(--vao)); min-height: 0; overflow: hidden auto; }
+.dimp-dupla { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 4fr); gap: 0 40px; }
+/* As duas listas dividem duas linhas: a de cima (.dimp-base) tem a altura da lista
+   fechada, igual nas duas; o resto da lista aberta cresce na de baixo. */
+.dimp-ranking, .dimp-causas { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+.dimp-base { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; }
+.dimp-resto { display: flex; flex-direction: column; gap: var(--esp-4); min-width: 0; min-height: 48px; padding-top: var(--esp-4); }
+.dimp-lista { display: grid; grid-auto-rows: var(--item); gap: var(--vao); }
+/* Sempre --itens linhas, mesmo com menos itens: a altura fechada não muda. */
+.dimp-base .dimp-lista { flex: 1 0 auto; grid-template-rows: repeat(var(--itens), minmax(var(--item), 1fr)); }
 .dimp-lista li { min-width: 0; }
 .dimp-lista li button { height: 100%; }
 .dimp-lista strong, .dimp-causa-topo > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dimp .dimp-lista button:focus-visible { outline-offset: -2px; }
-.dimp-ver-todos { display: flex; min-height: 32px; }
 .dimp-ranking { --itens: 6; --item: 82px; --vao: var(--esp-2); }
 .dimp-causas { --itens: 5; --item: 72px; --vao: var(--esp-1); }
 .dimp-causas ol { margin: 0 calc(-1 * var(--esp-2)); }
+.dimp-resto .dimp-lista { margin-top: calc(var(--vao) - var(--esp-4)); }
 .dimp-ranking-info { --ponto: var(--crm-info-bg); --ponto-texto: var(--crm-info-text); --barra: var(--crm-info-solid); }
 .dimp-ranking-atencao { --ponto: var(--crm-atencao-bg); --ponto-texto: var(--crm-atencao-text); --barra: var(--crm-atencao-solid); }
 .dimp-ranking li button, .dimp-causas li button { width: 100%; margin: 0; color: var(--crm-text); text-align: left; }
@@ -578,6 +582,7 @@ button.dimp-nome, button.dimp-tarefa { justify-content: center; }
   /* Reserva a nota do ajuste em massa, que só aparece em alguns períodos. */
   .dimp-numeros > :nth-child(3) { min-height: 76px; }
   .dimp-dupla { grid-template-columns: minmax(0, 1fr); }
+  .dimp-causas { margin-top: 40px; }
 }
 @container (max-width: 760px) {
   .dimp-situacoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }

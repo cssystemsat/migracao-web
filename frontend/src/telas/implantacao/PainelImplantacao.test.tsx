@@ -343,6 +343,11 @@ describe("Resultados", () => {
     expect(nomes()[0]).toBe("Obj 6");
     fireEvent.click(screen.getByRole("button", { name: "Ver todos (7)" }));
     expect(nomes()).toHaveLength(7);
+    fireEvent.click(screen.getByRole("button", { name: "Menos concluídos" })); // trocar a ordem mantém aberta
+    expect(nomes()).toHaveLength(7);
+    fireEvent.click(screen.getByRole("button", { name: "Ver menos" }));
+    expect(nomes()).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "Ver todos (7)" }));
     fireEvent.click(screen.getByTitle("Ver clientes com o objetivo Obj 6"));
     const dialogo = await screen.findByRole("dialog", { name: 'Clientes com o objetivo "Obj 6" (todos os períodos)' });
     expect(await within(dialogo).findByText("Atrasado")).toBeTruthy();

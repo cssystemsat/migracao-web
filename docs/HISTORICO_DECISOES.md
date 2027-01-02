@@ -34,9 +34,9 @@ faz.
 - **Card de KPI ganhou `tamanho="pequeno"` e `marcador`** (quadradinho com a cor
   do gráfico; o número fica na cor do texto). O tamanho grande passou de 64 para
   48.
-- **Ranking e "O que mais trava" têm altura fixa** (6 objetivos e 5 causas), para a
-  página não pular ao trocar filtro, período ou ordem; "Ver todos" rola por
-  dentro. Nomes compridos cortam com reticências. Sem medalhas: a posição tem a
+- **Fechados, ranking e "O que mais trava" têm altura fixa** (6 objetivos e 5 causas), para a
+  página não pular ao trocar filtro, período ou ordem; "Ver todos" abre a
+  lista para baixo e a página cresce, sem rolagem interna. Nomes compridos cortam com reticências. Sem medalhas: a posição tem a
   cor da barra, azul em "Mais usados" e âmbar nas outras ordens.
 
 ## Cards de KPI dos dashboards: dois componentes (2027-01-02)
