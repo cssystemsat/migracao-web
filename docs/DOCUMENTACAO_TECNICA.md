@@ -1088,6 +1088,15 @@ para todos.
   `valor`, `aoMudar`, `rotulo` (aria-label) e `idPainel` (aria-controls). No
   React, setas/Home/End trocam de aba (pulando a desabilitada) e só a ativa
   entra no Tab.
+- **Tag de status:** sempre `<Tag>` (`frontend/src/componentes/Tag.tsx`, CSS
+  em `static/css/tag.css`, 2026-12-28), com o tom e o texto vindos de
+  `frontend/src/statusTag.ts` (`<Tag {...tagDaFlag(f.nivel)} />`). Tons:
+  neutro, info, sucesso, atencao, perigo e critico (só Black Flag). `solido` só
+  com perigo, para cliente cancelado. `aoClicar` transforma em botão. Fora do
+  React, as mesmas classes (`tag tag--pequeno tag--perigo`). Migradas: só as
+  flags da Ficha, de Flags e do Meu painel; as outras telas ainda têm as
+  classes antigas. Filtro clicável é o `Chip`, não a Tag. Texto de flag montado no
+  Python usa `flags_sql.NIVEL_PARA_CAMPO_CLIENTE`, com os mesmos nomes.
 - **Alternador (segmentado):** sempre `<Segmentado>`
   (`frontend/src/componentes/Segmentado.tsx`), com `icone`, `contador`, `cor` e
   `pequeno` opcionais. Histórico, Projetos, Anotações, NPS, App

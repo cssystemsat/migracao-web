@@ -22,6 +22,7 @@ from sqlalchemy import and_, or_, select
 
 import contatos_sql
 import filtros_sql
+import flags_sql
 from db_sql import obter_sessao_leitura
 from models import Cliente, ClienteChurn, Flag, Tarefa
 
@@ -108,8 +109,7 @@ def fonte_flags(sessao, usuario, hoje):
         .where(Flag.encerrada_em.is_(None), _meus_clientes(usuario), filtros_sql.cliente_ativo())).all()
     itens = []
     for flag, cliente in linhas:
-        aberta = flag.aberta_em.astimezone(FUSO_BR).date() if flag.aberta_em.tzinfo else flag.aberta_em.date()
-        dias = max(0, (hoje - aberta).days)
+        dias = max(0, (hoje - flags_sql.dia_br(flag.aberta_em)).days)
         itens.append(_item(
             nivel="urgente" if dias >= FLAG_DIAS_URGENTE else "prioridade", origem="flag",
             cliente_id=cliente.id, cliente_nome=cliente.cliente, idcentral=cliente.idcentral,
@@ -207,9 +207,6 @@ def _papeis(cliente, usuario):
     return papeis
 
 
-NIVEL_FLAG_TXT = {"yellow": "amarela", "red": "vermelha", "black": "preta"}
-
-
 def fatores_urgencia(linha):
     """Fatores que somam na nota de urgência do cliente: [{"texto", "pontos"}].
     Regra da Black Flag (decisão da usuária, 2026-12-14): com flag preta
@@ -227,7 +224,7 @@ def fatores_urgencia(linha):
         fatores.append({"texto": "tarefa urgente", "pontos": PESO_TAREFA_URGENTE})
     flag = linha["flag"]
     if flag:
-        fatores.append({"texto": f"flag {NIVEL_FLAG_TXT.get(flag['nivel'], '')}".strip(),
+        fatores.append({"texto": flags_sql.NIVEL_PARA_CAMPO_CLIENTE.get(flag["nivel"], "flag"),
                         "pontos": PESO_FLAG.get(flag["nivel"], 0)})
     if linha["churn_pendente"]:
         fatores.append({"texto": "churn pendente", "pontos": PESO_CHURN_PENDENTE})
@@ -315,8 +312,8 @@ def carteira(usuario, hoje=None):
         flags = {}
         if ids:
             for f in s.scalars(select(Flag).where(Flag.encerrada_em.is_(None), Flag.cliente_id.in_(ids))):
-                aberta = f.aberta_em.astimezone(FUSO_BR).date() if f.aberta_em.tzinfo else f.aberta_em.date()
-                flags[f.cliente_id] = {"id": f.id, "nivel": f.nivel, "dias": max(0, (hoje - aberta).days)}
+                flags[f.cliente_id] = {"id": f.id, "nivel": f.nivel,
+                                       "dias": max(0, (hoje - flags_sql.dia_br(f.aberta_em)).days)}
         ccfg = contatos_sql.ler_config(s)
         ultimos = contatos_sql._ultimos_contatos(s, ate=hoje)
         adiados = contatos_sql._adiamentos_ativos(s, hoje)

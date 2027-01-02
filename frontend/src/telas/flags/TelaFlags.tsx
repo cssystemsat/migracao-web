@@ -4,12 +4,14 @@ import { flagsRetirarDoQuadro } from "./api";
 import { BarraFiltros, BuscaFiltro, SelectFiltro, SwitchFiltro } from "../../componentes/Filtros";
 import { buscarNomesResponsaveis, opcoesDistintas, podeOperar } from "../../responsaveis";
 import {
-  colunaDe, COLUNAS, dataBR, dataSimplesBR, DESFECHO_ROTULO, diasTexto, FASES, filtrar, FILTROS_VAZIOS, FLAGS, NIVEL_ROTULO,
+  colunaDe, COLUNAS, dataBR, dataSimplesBR, DESFECHO_ROTULO, diasTexto, FASES, filtrar, FILTROS_VAZIOS, FLAGS,
   ordenarColuna, prazoVencido, type Filtros, type FlagQuadro,
 } from "./dados";
 import { abrirEncerrarFlag, abrirNovaFlag, abrirOcorrenciaFlag, irParaFicha } from "../../acoesApp";
 import { useRecarga } from "../../recargas";
 import { IconeMais } from "../../componentes/Botao";
+import { Tag } from "../../componentes/Tag";
+import { tagDaFlag } from "../../statusTag";
 
 // Página CRM → Flags em React (Fase 4 do docs/PLANO_MIGRACAO_REACT.md,
 // 2026-12-16): o QUADRO de ocorrências. Lê GET /api/flags; arrastar o cartão
@@ -188,7 +190,7 @@ function CartaoFlag({ f, opera, arrastando, aoArrastar, aoAbrir, aoRetirar }: {
           onClick={(e) => { e.stopPropagation(); irParaFicha(f.cliente.idcentral); }}>
           {f.cliente.nome}
         </button>
-        <span className={`flags-badge flags-badge-${f.nivel}`}>{NIVEL_ROTULO[f.nivel] || f.nivel}</span>
+        <Tag {...tagDaFlag(f.nivel)} />
       </div>
       <div className="flags-card-dias">
         {f.aberta ? (

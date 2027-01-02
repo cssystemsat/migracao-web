@@ -179,7 +179,7 @@ class FilaTest(unittest.TestCase):
                          ["tarefa atrasada", "contato vencido", "queda de URs", "health vermelho"])
         self.assertEqual(round(sum(f["pontos"] for f in livre)), 75)
         preta = mp.fatores_urgencia({**base, "flag": {"nivel": "black"}})
-        self.assertEqual([(f["texto"], f["pontos"]) for f in preta], [("tarefa atrasada", 20), ("flag preta", 25)])
+        self.assertEqual([(f["texto"], f["pontos"]) for f in preta], [("tarefa atrasada", 20), ("Black Flag", 25)])
 
 
 class HealthCarteiraTest(unittest.TestCase):

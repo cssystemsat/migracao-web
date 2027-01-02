@@ -119,9 +119,6 @@
 /* Radar (Treinamento), 2026-12-14: discretas, mesmas cores fixas das outras. */
 .tag-radar-suspenso { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); border-color: var(--crm-atencao-border); }
 .tag-radar-risco { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); border-color: var(--crm-perigo-border); }
-.tag-flag-yellow { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); border-color: var(--crm-atencao-border); }
-.tag-flag-red { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); border-color: var(--crm-perigo-border); }
-.tag-flag-black { background: #18181b; color: #ffffff; border-color: transparent; }
 /* Chip sólido, mesmo espírito do selo "Atrasado há N dias" em destaque no
    cabeçalho do cliente — precisa saltar mais aos olhos que o Red Flag (que é
    um estado, não uma contagem correndo). Cor fixa (igual às outras tags). */

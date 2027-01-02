@@ -12,6 +12,8 @@ import {
 } from "./dados";
 import { abrirCaminhoApp, abrirOcorrenciaFlag } from "../../acoesApp";
 import { IconeMais } from "../../componentes/Botao";
+import { Tag } from "../../componentes/Tag";
+import { tagDaFlag } from "../../statusTag";
 
 // Tabela da Minha carteira (2026-12-14), na Tabela padrão do sistema:
 // Urgência | Cliente | Último contato | Health | URs 30d | Atenção. Todas
@@ -22,7 +24,6 @@ import { IconeMais } from "../../componentes/Botao";
 // ("+ Tarefa" e contato) ficam à direita da coluna Atenção e aparecem no
 // hover, no foco do teclado e no toque (CSS).
 
-const NIVEL_FLAG: Record<string, string> = { yellow: "Amarela", red: "Vermelha", black: "Preta" };
 const parar = (e: MouseEvent) => e.stopPropagation();
 
 export function TabelaCarteira({ linhas, ranking, tarefasPorCliente, hoje, ordem, aoOrdenar, aoMudar, aoVerNaSemana, paginacao, rodape }: {
@@ -98,7 +99,7 @@ function CelulaAtencao({ linha: l, aoMudar, aoVerNaSemana }: {
       <div className="carteira-atencao-topo">
         <span className="carteira-selos">
           {lista.length
-            ? lista.map((s) => (SELOS_DE_TAREFA.has(s.chave) && aoVerNaSemana
+            ? lista.map((s) => (s.tag ? <Tag key={s.chave} {...s.tag} /> : SELOS_DE_TAREFA.has(s.chave) && aoVerNaSemana
               ? <button key={s.chave} type="button" className={`carteira-selo selo-${s.gravidade} carteira-selo-link`}
                   title="Ver na Semana" onClick={(e) => { parar(e); aoVerNaSemana(l.cliente_id); }}>{s.texto}</button>
               : <span key={s.chave} className={`carteira-selo selo-${s.gravidade}`}>{s.texto}</span>))
@@ -138,7 +139,7 @@ function Detalhe({ linha: l, tarefas, hoje, aoMudar }: { linha: LinhaCarteira; t
       <div className="carteira-detalhe-rodape">
         {l.flag && (
           <button type="button" className="btn-ghost btn-sm" onClick={() => abrirOcorrenciaFlag(l.flag!.id, { aoMudar })}>
-            Flag {NIVEL_FLAG[l.flag.nivel] ?? ""} aberta há {l.flag.dias}d · abrir
+            {tagDaFlag(l.flag.nivel).texto} aberta há {l.flag.dias}d · abrir
           </button>
         )}
         {c && (

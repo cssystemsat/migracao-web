@@ -101,7 +101,7 @@ describe("flags", () => {
   it("card da flag aberta e linha do histórico", () => {
     expect(flagVisaoGeral(cliente())).toBeNull();
     expect(flagVisaoGeral(cliente({ flags: [flag(), flag({ id: 2, aberta: false })] }))).toEqual({
-      tipo: "aberta", nivel: "red", nivelRotulo: "Red", titulo: "Red Flag · 12d em flag",
+      tipo: "aberta", nivel: "red", titulo: "12d em flag",
       status: "Em tratativa há 3d", problema: "Sem uso", responsavel: "Duda", qtdHistorico: 2,
     });
     expect(flagVisaoGeral(cliente({ flags: [flag({ aberta: false, nivel: "yellow", desfecho: "resolvida" })] }))).toEqual({

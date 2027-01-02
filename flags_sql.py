@@ -16,6 +16,7 @@ Ganchos pra integrações futuras:
   ganchos do caminho inverso (registrar/desfazer churn do cliente).
 """
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func
 
@@ -43,6 +44,9 @@ class FlagErro(Exception):
     """Regra de negócio violada — mensagem pronta pro usuário."""
 
 
+FUSO_BR = ZoneInfo("America/Sao_Paulo")
+
+
 def _agora():
     return datetime.now(timezone.utc)
 
@@ -55,9 +59,13 @@ def _utc(dt):
     return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt
 
 
+def dia_br(dt):
+    """Dia do calendário em São Paulo. Em UTC o dia vira às 21h daqui."""
+    return _utc(dt).astimezone(FUSO_BR).date()
+
+
 def _dias_desde(dt, agora=None):
-    agora = agora or _agora()
-    return max(0, (agora.date() - _utc(dt).astimezone(timezone.utc).date()).days)
+    return max(0, (dia_br(agora or _agora()) - dia_br(dt)).days)
 
 
 def _autor(autor):
@@ -162,7 +170,7 @@ def _flag_para_dict(f, acompanhantes=None, eventos=None, agora=None):
         "caminho": f.caminho,
         "retirada_quadro_em": _utc(f.retirada_quadro_em).isoformat() if f.retirada_quadro_em else None,
         # Dias em flag: até hoje (aberta) ou até o encerramento.
-        "dias_em_flag": max(0, (fim.date() - _utc(f.aberta_em).date()).days),
+        "dias_em_flag": _dias_desde(f.aberta_em, fim),
         "dias_no_status": _dias_desde(f.status_desde, agora) if f.encerrada_em is None else 0,
     }
     if acompanhantes is not None:

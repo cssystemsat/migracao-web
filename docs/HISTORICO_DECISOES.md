@@ -120,6 +120,29 @@ Etapa 1 do novo dashboard, só backend (`dashboard_implantacao_sql.py`). A tela 
   clientes (média de 1 ou 2 engana); mês sem dado é `null`. O Dashboard inicial
   usa média móvel de 12 meses, então os números diferem.
 
+## Dias da flag contados no horário de São Paulo (2026-12-28)
+
+A Ficha contava em UTC (o dia virava às 21h) e o Meu painel em São Paulo: a
+mesma flag aparecia com 13d em uma tela e 12d na outra. Agora todos os
+lugares que contam dias de flag usam o dia do calendário de São Paulo
+(`flags_sql.dia_br`), inclusive a lista de flags do Dashboard, que contava
+períodos de 24 horas.
+
+## Tag de status única, começando pelas flags (2026-12-28)
+
+Pedido de Duda: havia mais de 15 estilos de tag, e a mesma flag tinha cor e
+texto diferentes em cada tela.
+
+- **Texto da flag igual em todas:** "Yellow Flag", "Red Flag", "Black Flag",
+  com "· Nd" só onde os dias já apareciam (antes "Red" e "flag vermelha 6d").
+  No card da Visão Geral, a tag traz o nome e o título fica "6d em flag".
+  No Meu painel, vale também para a linha expandida e a dica da Urgência.
+- **Seis tons.** `critico` é só da Black Flag; perigo sólido, só de cliente
+  cancelado. "Atrasado" usará perigo normal.
+- **Fase e Migração não entram:** terão cores de categoria, separadas das
+  cores de status.
+- **Migração por etapas:** classe antiga só sai quando ninguém mais a usa.
+
 ## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)
 
 Pedido de Duda: o card mostrava só nota e classificação; para saber o que
