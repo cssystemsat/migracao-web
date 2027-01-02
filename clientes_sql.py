@@ -17,6 +17,7 @@ from sqlalchemy import func
 
 import documento_endereco
 import filtros_sql
+import flags_sql
 import objetivos_sql
 import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
@@ -391,11 +392,16 @@ def criar_cliente(campos):
     return resultado
 
 
-def atualizar_cliente(cliente_id, campos):
+def atualizar_cliente(cliente_id, campos, autor=None, motivo="", depois_de_aplicar=None):
     """Seta só os atributos passados em `campos` (dict com os mesmos nomes de
     chave que o dict de retorno usa — ex.: "csm"/"vendedor" como texto,
     resolvidos pra FK internamente). Levanta IdCentralEmUsoError se trocar
-    pra um idcentral de outro cliente."""
+    pra um idcentral de outro cliente.
+
+    Se a edição mudar o responsável principal, a flag aberta acompanha na mesma
+    transação (flags_sql.alinhar_responsavel), com `autor` e `motivo` no evento.
+    `depois_de_aplicar(sessao, cliente)` roda antes disso: é onde a mudança de
+    fase solta o CS que não atende a fase nova, para a flag ter um evento só."""
     with obter_sessao() as sessao:
         alvo = sessao.get(Cliente, cliente_id)
         if not alvo:
@@ -418,7 +424,11 @@ def atualizar_cliente(cliente_id, campos):
                     Cliente.base_ssx == nova_base, Cliente.id != cliente_id).first():
                 raise BaseSsxEmUsoError()
             base_ssx_mudou = nova_base != alvo.base_ssx
+        antes = flags_sql.antes_da_troca(alvo)
         _aplicar_campos(alvo, campos)
+        if depois_de_aplicar:
+            depois_de_aplicar(sessao, alvo)
+        flags_sql.alinhar_responsavel(sessao, alvo, antes, autor, motivo)
         if base_ssx_mudou:
             # Liga as medições de URs já importadas dessa base ao cliente.
             sessao.flush()
@@ -763,7 +773,6 @@ def registrar_churn(cliente_id, campos, usuario_nome="", autor=None):
             churn.registrado_em = datetime.now().isoformat(timespec="seconds")
             churn.registrado_por = usuario_nome or ""
         sessao.add(churn)
-        import flags_sql
         flags_sql.ao_registrar_churn(cliente_id, autor or (None, usuario_nome), _sessao=sessao)
         sessao.flush()
         return _churn_para_dict(churn), novo
@@ -776,7 +785,6 @@ def remover_churn(cliente_id, autor=None):
         if not churn:
             return False
         sessao.delete(churn)
-        import flags_sql
         flags_sql.ao_desfazer_churn(cliente_id, autor, _sessao=sessao)
         return True
 

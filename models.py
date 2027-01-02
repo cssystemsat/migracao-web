@@ -791,7 +791,9 @@ class Flag(Base):
     aberta_por_nome: Mapped[str] = mapped_column(default="", server_default="")
     aberta_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_agora, index=True)
     data_aproximada: Mapped[bool] = mapped_column(default=False, server_default="false")
-    # CSM do cliente, copiado na abertura.
+    # Responsável principal do cliente (responsavel_sql), acompanhado pelas
+    # trocas enquanto a flag está aberta (flags_sql.alinhar_responsavel);
+    # encerrada, fica o da época. Vazio = não havia ninguém.
     responsavel_usuario_id: Mapped[str | None] = mapped_column(
         ForeignKey("usuarios.id", ondelete="SET NULL"), nullable=True
     )
@@ -816,7 +818,8 @@ class Flag(Base):
 class FlagEvento(Base):
     """Linha do tempo da ocorrência. tipo: abertura | mudou_nivel |
     mudou_status | nota | data_corrigida | notificacao | encerramento |
-    churn_desfeito | anexo | anexo_removido (`para` = nome do arquivo).
+    churn_desfeito | anexo | anexo_removido (`para` = nome do arquivo) |
+    responsavel (troca do responsável principal) | retirada_quadro.
     `de`/`para` guardam o valor anterior/novo quando faz
     sentido (nível, status, data)."""
 

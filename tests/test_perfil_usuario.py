@@ -305,8 +305,9 @@ class TransferirCarteiraTest(_BaseSql):
             c = s.get(Cliente, self.on)
             self.assertEqual((c.responsavel_usuario_id, c.csm_nome), (self.bia, "Bia"))
             f = s.scalar(select(Flag))
-            self.assertEqual(f.responsavel_nome, "Bia")
-            self.assertEqual(s.scalar(select(FlagEvento.tipo)), "responsavel")
+            # Em implantação a flag é do implantador: transferir o CS não a leva.
+            self.assertEqual(f.responsavel_nome, "Ana")
+            self.assertEqual(s.scalars(select(FlagEvento)).all(), [])
             h = s.scalar(select(HistoricoCliente).where(HistoricoCliente.cliente_id == self.on))
             self.assertEqual((h.titulo, h.descricao, h.origem), ("CSM: Ana → Bia", "Férias", "Transferência em massa"))
             self.assertEqual(s.scalar(select(Notificacao.usuario_id)), self.bia)
@@ -314,6 +315,11 @@ class TransferirCarteiraTest(_BaseSql):
     def test_implantador_so_implantacao_aberta(self):
         r = self._post(tipo="implantador", origem_id=self.ana, destino_id=self.bia).get_json()
         self.assertEqual([t["idcentral"] for t in r["transferidos"]], ["on"])
+        from models import Flag, FlagEvento
+        with self.SessionLocal() as s:  # e leva a flag aberta
+            self.assertEqual(s.scalar(select(Flag.responsavel_usuario_id)), self.bia)
+            ev = s.scalars(select(FlagEvento)).one()
+            self.assertEqual((ev.tipo, ev.de, ev.para, ev.texto), ("responsavel", "Ana", "Bia", "Transferência de carteira"))
 
     def test_area_cs_so_para_cs(self):
         caio = self._criar(usuario="caio", nome_responsavel="Caio", area="Comercial").get_json()["usuario"]["id"]

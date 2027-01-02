@@ -18,7 +18,7 @@ from werkzeug.security import generate_password_hash
 
 import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, ClienteChurn, LogAuditoria, LogAuditoriaMudanca, Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
+from models import Cliente, ClienteChurn, Flag, LogAuditoria, LogAuditoriaMudanca, Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
 
 
 # --- Atribuições: carteira e supervisão (2026-12-05) -------------------------
@@ -350,6 +350,9 @@ def sincronizar_nome_nos_clientes(sessao, usuario):
     for col_id, col_nome in _PAPEIS_CLIENTE:
         sessao.query(Cliente).filter(col_id == usuario.id).update(
             {col_nome: nome}, synchronize_session=False)
+    # A flag aberta guarda uma cópia do nome (sem evento: é a mesma pessoa).
+    sessao.query(Flag).filter(Flag.responsavel_usuario_id == usuario.id, Flag.encerrada_em.is_(None)).update(
+        {"responsavel_nome": nome}, synchronize_session=False)
 
 
 def nome_exibicao_em_uso(nome, excluir_id=None):

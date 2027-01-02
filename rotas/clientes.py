@@ -34,7 +34,7 @@ from clientes_sql import ROTULOS_FASE
 from rotas.comum import (
     _cache_api_obter, _dados_cliente, _disparar_sync_wootric_em_segundo_plano,
     ESTADOS_BRASIL, FASES_SEMPRE_IMPLANTADO, requer_operador, SIGLAS_ESTADOS_BRASIL,
-    _sou_admin,
+    _sou_admin, _usuario_autor,
 )
 from rotas.implantacao import _sincronizar_eventos_marcos, _sincronizar_eventos_objetivos_pendentes
 
@@ -156,7 +156,8 @@ def _garantir_implantado_por_fase(cliente):
         "implantado_em": time.strftime("%Y-%m-%d"),
         "implantado_por": session.get("app_usuario_responsavel") or session.get("app_usuario_nome", ""),
     }
-    atualizado = clientes_sql.atualizar_cliente(cliente["id"], campos)
+    atualizado = clientes_sql.atualizar_cliente(
+        cliente["id"], campos, autor=_usuario_autor(), motivo="Cliente marcado como implantado")
     registrar_acao(
         acao="editar", entidade_tipo="cliente", entidade_id=cliente["id"],
         entidade_nome=cliente.get("cliente", ""),
@@ -257,8 +258,19 @@ def editar_cliente(cliente_id):
     except documento_endereco.DocumentoEnderecoErro as erro:
         return jsonify(ok=False, error=str(erro)), 400
     mudancas = diff_campos(atual, dados, ROTULOS_CLIENTE)
+    # Mudou de fase e o CSM não atende a fase nova: cliente fica sem CSM
+    # (pendente), na mesma gravação (regra de 2026-12-05).
+    mudou_fase = dados["estagio"] != atual["estagio"]
+    motivo_fase = f"Cliente passou para {ROTULOS_FASE.get(dados['estagio'], dados['estagio'])}"
+    liberados = []
+
+    def _liberar_csm(sessao, alvo):
+        liberados.extend(transferencia_sql.liberar_csm_fora_da_fase([alvo.id], _sessao=sessao))
+
     try:
-        cliente = clientes_sql.atualizar_cliente(cliente_id, dados)
+        cliente = clientes_sql.atualizar_cliente(
+            cliente_id, dados, autor=_usuario_autor(), motivo=motivo_fase if mudou_fase else "",
+            depois_de_aplicar=_liberar_csm if mudou_fase else None)
     except clientes_sql.IdCentralEmUsoError:
         return jsonify(ok=False, error="Já existe um cliente com esse IdCentral."), 400
     except clientes_sql.BaseSsxEmUsoError:
@@ -275,15 +287,11 @@ def editar_cliente(cliente_id):
     auditoria.registrar_trocas_responsavel(
         cliente_id=cliente_id, idcentral=cliente["idcentral"], cliente_nome=cliente["cliente"],
         trocas=[(m["campo"], m["valor_de"], m["valor_para"]) for m in trocas], origem="ficha")
-    # Mudou de fase e o CSM não atende a fase nova: cliente fica sem CSM
-    # (pendente) e a saída vai pro histórico (regra de 2026-12-05).
-    if dados["estagio"] != atual["estagio"]:
-        for lib in transferencia_sql.liberar_csm_fora_da_fase([cliente_id]):
-            auditoria.registrar_trocas_responsavel(
-                cliente_id=cliente_id, idcentral=lib["idcentral"], cliente_nome=lib["cliente"],
-                trocas=[("csm", lib["de"], "")], origem="mudanca_fase",
-                motivo=f"Cliente passou para {ROTULOS_FASE.get(dados['estagio'], dados['estagio'])}")
-            cliente = clientes_sql.buscar_cliente_por_id(cliente_id) or cliente
+    # A saída do CSM que não atende a fase nova vai pro histórico.
+    for lib in liberados:
+        auditoria.registrar_trocas_responsavel(
+            cliente_id=cliente_id, idcentral=lib["idcentral"], cliente_nome=lib["cliente"],
+            trocas=[("csm", lib["de"], "")], origem="mudanca_fase", motivo=motivo_fase)
     cliente = _garantir_implantado_por_fase(cliente)
     # Data de entrada, valor unitário, base SSX e fase mexem no Health Score.
     health_sql.registrar_health_seguro(cliente_id)

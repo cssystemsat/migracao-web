@@ -25,7 +25,7 @@ from clientes_sql import ROTULOS_FASE
 from permissoes import pode_area_config
 from rotas.comum import (
     _dados_cliente, ESTAGIO_CLIENTE_PADRAO, ESTAGIOS_CLIENTE, FASES_SEMPRE_IMPLANTADO,
-    IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_MARCOS, _posso_operar, requer_operador, _usuario_id_sessao,
+    IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_MARCOS, _posso_operar, requer_operador, _usuario_autor, _usuario_id_sessao,
 )
 
 bp = Blueprint("implantacao", __name__)
@@ -870,7 +870,7 @@ def salvar_implantado_cliente(cliente_id):
     titulo = "Cliente marcado como implantado" if implantado else "Cliente desmarcado como implantado"
     if doc_atual_dict.get("estagio") not in ESTAGIOS_CLIENTE:
         campos["estagio"] = ESTAGIO_CLIENTE_PADRAO
-    clientes_sql.atualizar_cliente(cliente_id, campos)
+    clientes_sql.atualizar_cliente(cliente_id, campos, autor=_usuario_autor(), motivo=titulo)
     registrar_acao(
         acao="editar", entidade_tipo="cliente", entidade_id=cliente_id,
         entidade_nome=doc_atual_dict.get("cliente", ""),

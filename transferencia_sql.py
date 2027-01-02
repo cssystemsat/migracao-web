@@ -10,18 +10,18 @@ Regras:
 - Com `origem_id`, só clientes que ainda são dela (não sobrescreve troca
   feita por outra pessoa no meio tempo). Sem origem (seleção nas listas),
   vale o responsável atual de cada cliente.
-- Grava id + nome em texto; CSM: flags ABERTAS do cliente passam pro destino
-  com evento na flag. O registro no histórico e a notificação ficam com
+- Grava id + nome em texto. A flag ABERTA acompanha quando muda o responsável
+  principal (flags_sql.alinhar_responsavel): transferir o implantador leva a
+  flag; transferir o CS de cliente em implantação não. O registro no histórico e a notificação ficam com
   quem chama (app.py), depois do commit.
 """
-from datetime import datetime, timezone
-
 from sqlalchemy import select
 
+import flags_sql
 import responsavel_sql
 import usuarios_sql
 from db_sql import obter_sessao, obter_sessao_leitura
-from models import Cliente, ClienteChurn, Flag, FlagEvento, Usuario
+from models import Cliente, ClienteChurn, Usuario
 
 # tipo -> (coluna id, coluna nome, campo do histórico/auditoria)
 TIPOS = {
@@ -110,40 +110,49 @@ def simular(tipo, destino_id, origem_id=None, cliente_ids=None):
                 "transferiveis": transferiveis, "inelegiveis": inelegiveis}
 
 
-def liberar_csm_fora_da_fase(cliente_ids=None):
+def liberar_csm_fora_da_fase(cliente_ids=None, autor=None, _sessao=None):
     """Cliente ativo cujo CSM não tem carteira na fase atual dele fica SEM CSM
     (pendente pro adm escolher) — regra de 2026-12-05: ao mudar de fase o
     cliente sai da carteira de quem não atende a fase nova. Sem `cliente_ids`
     varre todos (correção única no deploy). Devolve
-    [{cliente_id, idcentral, cliente, de}]; o histórico fica com quem chama."""
+    [{cliente_id, idcentral, cliente, de}]; o histórico fica com quem chama.
+    `_sessao`: a da edição do cliente (clientes_sql.atualizar_cliente), que
+    alinha a flag no fim; sem ela, a flag é alinhada aqui."""
+    if _sessao is None:
+        with obter_sessao() as sessao:
+            return _liberar_csm(sessao, cliente_ids, autor, alinhar_flag=True)
+    return _liberar_csm(_sessao, cliente_ids, autor, alinhar_flag=False)
+
+
+def _liberar_csm(sessao, cliente_ids, autor, alinhar_flag):
     liberados = []
-    with obter_sessao() as sessao:
-        consulta = sessao.query(Cliente).filter(Cliente.responsavel_usuario_id.isnot(None),
-                                                Cliente.id.not_in(select(ClienteChurn.cliente_id)))
-        if cliente_ids is not None:
-            consulta = consulta.filter(Cliente.id.in_([int(i) for i in cliente_ids]))
-        cache = {}
-        for c in consulta.all():
-            uid = c.responsavel_usuario_id
-            if uid not in cache:
-                u = sessao.get(Usuario, uid)
-                cache[uid] = (u, usuarios_sql.atribuicoes_de(sessao, u) if u else {})
-            u, atrib = cache[uid]
-            if u and usuarios_sql.carteira_cobre(_vinculo("csm", c), u.area, atrib):
-                continue
-            liberados.append({"cliente_id": c.id, "idcentral": c.idcentral, "cliente": c.cliente,
-                              "de": c.csm_nome or _nome(u)})
-            c.responsavel_usuario_id = None
-            c.csm_nome = ""
+    consulta = sessao.query(Cliente).filter(Cliente.responsavel_usuario_id.isnot(None),
+                                            Cliente.id.not_in(select(ClienteChurn.cliente_id)))
+    if cliente_ids is not None:
+        consulta = consulta.filter(Cliente.id.in_([int(i) for i in cliente_ids]))
+    cache = {}
+    for c in consulta.all():
+        uid = c.responsavel_usuario_id
+        if uid not in cache:
+            u = sessao.get(Usuario, uid)
+            cache[uid] = (u, usuarios_sql.atribuicoes_de(sessao, u) if u else {})
+        u, atrib = cache[uid]
+        if u and usuarios_sql.carteira_cobre(_vinculo("csm", c), u.area, atrib):
+            continue
+        liberados.append({"cliente_id": c.id, "idcentral": c.idcentral, "cliente": c.cliente,
+                          "de": c.csm_nome or _nome(u)})
+        antes = flags_sql.antes_da_troca(c)
+        c.responsavel_usuario_id = None
+        c.csm_nome = ""
+        if alinhar_flag:
+            flags_sql.alinhar_responsavel(sessao, c, antes, autor, "CS sem carteira na fase do cliente")
     return liberados
 
 
 def aplicar(tipo, destino_id, autor, origem_id=None, cliente_ids=None):
     """Transfere os elegíveis numa transação só. Devolve
     {"transferidos": [{cliente_id, idcentral, cliente, de, para}], "inelegiveis": [...]}."""
-    autor_id, autor_nome = autor
     col_id, col_nome, _ = TIPOS[tipo]
-    agora = datetime.now(timezone.utc)
     with obter_sessao() as sessao:
         destino, atrib, clientes = _carregar(sessao, tipo, destino_id, origem_id, cliente_ids)
         nome_destino = _nome(destino)
@@ -156,17 +165,10 @@ def aplicar(tipo, destino_id, autor, origem_id=None, cliente_ids=None):
                 inelegiveis.append({**_resumo(tipo, c), "motivo": motivo})
                 continue
             de_id, de_nome = getattr(c, col_id), getattr(c, col_nome)
+            antes = flags_sql.antes_da_troca(c)
             setattr(c, col_id, destino.id)
             setattr(c, col_nome, nome_destino)
-            if tipo == "csm":
-                for f in sessao.query(Flag).filter(Flag.cliente_id == c.id, Flag.encerrada_em.is_(None)):
-                    if f.responsavel_usuario_id == destino.id:
-                        continue
-                    sessao.add(FlagEvento(flag_id=f.id, tipo="responsavel", de=f.responsavel_nome or "",
-                                          para=nome_destino, autor_id=autor_id, autor_nome=autor_nome or "",
-                                          data=agora, texto="Transferência de carteira"))
-                    f.responsavel_usuario_id = destino.id
-                    f.responsavel_nome = nome_destino
+            flags_sql.alinhar_responsavel(sessao, c, antes, autor, "Transferência de carteira")
             transferidos.append({"cliente_id": c.id, "idcentral": c.idcentral, "cliente": c.cliente,
                                  "de_id": de_id, "de": de_nome or "", "para": nome_destino})
         return {"destino": {"id": destino.id, "nome": nome_destino},

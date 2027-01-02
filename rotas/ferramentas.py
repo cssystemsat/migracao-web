@@ -33,7 +33,7 @@ from rotas.comum import (
     _dados_cliente, db, IMPLANTACAO_ETAPA_PADRAO, IMPLANTACAO_MARCOS,
     MOMENTO_CLIENTE_OPCOES, _normalizar_texto_planilha, _para_int, _parse_data_planilha,
     _parse_valor_planilha, PERSONA_CLIENTE_OPCOES, requer_operador, resposta_status_job,
-    SIGLAS_ESTADOS_BRASIL, _sou_admin, _usuario_id_sessao,
+    SIGLAS_ESTADOS_BRASIL, _sou_admin, _usuario_autor, _usuario_id_sessao,
 )
 from rotas.implantacao import _etapa_a_partir_dos_marcos, _sincronizar_eventos_marcos
 from rotas.ssx import (
@@ -1129,7 +1129,8 @@ def _aplicar_itens_sync_planilha(itens):
             if mudou_marcos:
                 atual = clientes_sql.buscar_cliente_por_id(item["cliente_id"]) or {}
                 campos.update(_campos_marcos_da_planilha(atual, novo["marcos_concluidos"]))
-            if clientes_sql.atualizar_cliente(item["cliente_id"], campos) is None:
+            if clientes_sql.atualizar_cliente(item["cliente_id"], campos, autor=_usuario_autor(),
+                                              motivo="Sincronizar Planilha") is None:
                 ignorados.append({"idcentral": novo["idcentral"], "cliente": novo["cliente"],
                                    "motivo": "Cliente foi removido nesse meio tempo."})
                 continue

@@ -72,8 +72,8 @@ class FlagsTest(_Base):
         f = flags_sql.abrir(self.c1, "yellow", "Sem uso", AUTOR)
         self.assertEqual(self._cliente(self.c1).flag, "Yellow Flag")
         self.assertEqual(f["status"], "nova")
-        self.assertEqual(f["responsavel_usuario_id"], "csm")
-        self.assertEqual(f["responsavel_nome"], "Bia")
+        # c1 em implantação e sem implantador: nunca cai no CS.
+        self.assertEqual((f["responsavel_usuario_id"], f["responsavel_nome"]), (None, "Sem implantador"))
         self.assertEqual(sorted(a["id"] for a in f["acompanhantes"]), ["csm", "sup-on"])  # inativo fica fora
         self.assertEqual(f["caminho"], "yellow")
         self.assertEqual(self._eventos(f["id"]), ["abertura"])
@@ -273,18 +273,27 @@ class FlagsTest(_Base):
         [na_ficha] = flags_sql.listar_do_cliente(self.c1)
         self.assertEqual([e["tipo"] for e in na_ficha["eventos"]], ["abertura", "encerramento", "retirada_quadro"])
 
-    def test_quadro_mostra_implantador_so_em_implantacao(self):
-        flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+    def test_quadro_mostra_o_responsavel_de_agora_e_o_cs(self):
+        f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)
+        self.assertEqual(flags_sql.listar_quadro()[0]["responsavel_nome"], "Sem implantador")
         with self.SessionLocal() as s:
             c = s.get(Cliente, self.c1)
             c.implantador_nome = "Igor"
             c.estagio, c.tem_implantacao, c.implantado = "onboarding", True, False
             s.commit()
-        self.assertEqual(flags_sql.listar_quadro()[0]["cliente"]["implantador"], "Igor")
+        [q] = flags_sql.listar_quadro()
+        self.assertEqual((q["responsavel_nome"], q["cliente"]["csm"], q["cliente"]["implantador"]), ("Igor", "Bia", "Igor"))
         with self.SessionLocal() as s:
             s.get(Cliente, self.c1).implantado = True  # implantação concluída
             s.commit()
-        self.assertEqual(flags_sql.listar_quadro()[0]["cliente"]["implantador"], "")
+        [q] = flags_sql.listar_quadro()
+        self.assertEqual((q["responsavel_nome"], q["cliente"]["implantador"]), ("Bia", ""))
+        # Encerrada mostra o gravado, mesmo que o responsável do cliente mude.
+        flags_sql.encerrar(f["id"], "ok", "resolvida", AUTOR)
+        with self.SessionLocal() as s:
+            s.get(Flag, f["id"]).responsavel_nome = "Quem era"
+            s.commit()
+        self.assertEqual(flags_sql.listar_quadro()[0]["responsavel_nome"], "Quem era")
 
     def test_colunas_novas_e_antigas(self):
         f = flags_sql.abrir(self.c1, "yellow", "x", AUTOR)

@@ -127,6 +127,50 @@ def sugerir_para_cliente(cliente_id, sessao=None):
         return _consultar(s)
 
 
+# --- Responsável da flag (2027-01-02) ------------------------------------------
+# É o responsável principal do cliente (responsavel_sql). Toda troca, de onde
+# vier (Ficha, "Implantado", fase, planilha, transferência), passa por
+# alinhar_responsavel, na mesma transação da troca no cliente.
+
+def antes_da_troca(cliente):
+    """Tirar ANTES de mudar o cliente, para alinhar_responsavel comparar."""
+    return {"principal": responsavel_sql.responsavel(cliente), "nome": responsavel_sql.nome_exibido(cliente),
+            "csm_id": cliente.responsavel_usuario_id}
+
+
+def gravar_responsavel(sessao, flag, cliente, autor, de_vazio="", texto=""):
+    """Põe na flag aberta o responsável principal de agora. Troca de pessoa vira
+    evento; só ganhar/perder o id ou mudar o nome da mesma pessoa, não."""
+    novo_id, novo_nome = responsavel_sql.responsavel(cliente)
+    velho_id, velho_nome = flag.responsavel_usuario_id, (flag.responsavel_nome or "").strip()
+    flag.responsavel_usuario_id, flag.responsavel_nome = novo_id, novo_nome
+    mesma_pessoa = novo_id == velho_id if novo_id and velho_id else novo_nome == velho_nome
+    if mesma_pessoa:
+        return None
+    return _evento(sessao, flag, "responsavel", autor, de=velho_nome or de_vazio,
+                   para=responsavel_sql.nome_exibido(cliente), texto=texto)
+
+
+def alinhar_responsavel(sessao, cliente, antes, autor=None, texto=""):
+    """Chamar depois de mudar fase, "Implantado", CS ou implantador. Se o
+    responsável principal mudou, a flag aberta vai junto (transferir o CS de um
+    cliente em implantação não mexe nela). CS novo entra como acompanhante;
+    ninguém é removido."""
+    csm_id = cliente.responsavel_usuario_id
+    csm_novo = bool(csm_id) and csm_id != antes["csm_id"]
+    if responsavel_sql.responsavel(cliente) == antes["principal"] and not csm_novo:
+        return
+    flag = sessao.query(Flag).filter(Flag.cliente_id == cliente.id, Flag.encerrada_em.is_(None)).first()
+    if not flag:
+        return
+    if responsavel_sql.responsavel(cliente) != antes["principal"]:
+        gravar_responsavel(sessao, flag, cliente, autor, de_vazio=antes["nome"], texto=texto)
+    if csm_novo and not sessao.get(FlagAcompanhante, (flag.id, csm_id)):
+        usuario = sessao.get(Usuario, csm_id)
+        if usuario and usuario.ativo:
+            sessao.add(FlagAcompanhante(flag_id=flag.id, usuario_id=csm_id))
+
+
 # --- Conversão pra dict -------------------------------------------------------
 
 def _evento_para_dict(e):
@@ -137,8 +181,14 @@ def _evento_para_dict(e):
     }
 
 
-def _flag_para_dict(f, acompanhantes=None, eventos=None, agora=None):
+def _flag_para_dict(f, cliente, acompanhantes=None, eventos=None, agora=None):
+    """Responsável: flag aberta mostra o principal do cliente agora; encerrada,
+    o que ficou gravado (o da época)."""
     agora = agora or _agora()
+    if cliente is not None and f.encerrada_em is None:
+        responsavel = responsavel_sql.responsavel(cliente)[0], responsavel_sql.nome_exibido(cliente)
+    else:
+        responsavel = f.responsavel_usuario_id, f.responsavel_nome
     fim = _utc(f.encerrada_em) or agora
     d = {
         "id": f.id,
@@ -154,8 +204,8 @@ def _flag_para_dict(f, acompanhantes=None, eventos=None, agora=None):
         "aberta_por_nome": f.aberta_por_nome,
         "aberta_em": _utc(f.aberta_em).isoformat(),
         "data_aproximada": bool(f.data_aproximada),
-        "responsavel_usuario_id": f.responsavel_usuario_id,
-        "responsavel_nome": f.responsavel_nome,
+        "responsavel_usuario_id": responsavel[0],
+        "responsavel_nome": responsavel[1],
         "encerrada_em": _utc(f.encerrada_em).isoformat() if f.encerrada_em else None,
         "aberta": f.encerrada_em is None,
         "resolucao": f.resolucao,
@@ -254,7 +304,7 @@ def _resposta(sessao, flag, com_eventos=False):
     if com_eventos:
         eventos = [_evento_para_dict(e) for e in
                    sessao.query(FlagEvento).filter_by(flag_id=flag.id).order_by(FlagEvento.data, FlagEvento.id)]
-    return _flag_para_dict(flag, acompanhantes=acomp, eventos=eventos)
+    return _flag_para_dict(flag, sessao.get(Cliente, flag.cliente_id), acompanhantes=acomp, eventos=eventos)
 
 
 # --- Operações -----------------------------------------------------------------
@@ -277,12 +327,12 @@ def abrir(cliente_id, nivel, problema, autor, plano_acao="", prazo="", acompanha
         if sessao.query(Flag.id).filter(Flag.cliente_id == cliente_id, Flag.encerrada_em.is_(None)).first():
             raise FlagErro("Este cliente já tem uma flag aberta. Mude o nível dela em vez de abrir outra.")
         agora = _agora()
+        responsavel_id, responsavel_nome = responsavel_sql.responsavel(cliente)
         flag = Flag(
             cliente_id=cliente_id, nivel=nivel, status="nova", status_desde=agora,
             problema=problema, plano_acao=(plano_acao or "").strip()[:TEXTO_MAX], prazo=prazo,
             aberta_por_id=autor_id, aberta_por_nome=autor_nome, aberta_em=agora, data_aproximada=False,
-            responsavel_usuario_id=cliente.responsavel_usuario_id, responsavel_nome=cliente.csm_nome or "",
-            caminho=nivel,
+            responsavel_usuario_id=responsavel_id, responsavel_nome=responsavel_nome, caminho=nivel,
         )
         sessao.add(flag)
         sessao.flush()
@@ -618,7 +668,8 @@ def listar_do_cliente(cliente_id):
                       .order_by(FlagEvento.data, FlagEvento.id)):
                 eventos[e.flag_id].append(_evento_para_dict(e))
         agora = _agora()
-        return [_flag_para_dict(f, acompanhantes=acomp[f.id], eventos=eventos[f.id], agora=agora) for f in flags]
+        cliente = sessao.get(Cliente, cliente_id)
+        return [_flag_para_dict(f, cliente, acompanhantes=acomp[f.id], eventos=eventos[f.id], agora=agora) for f in flags]
 
 
 # Encerrada fica no quadro (coluna Resolvida) por 7 dias e depois some só do
@@ -644,14 +695,13 @@ def listar_quadro(dias_resolvidas=DIAS_RESOLVIDA_NO_QUADRO):
         agora = _agora()
         saida = []
         for f, c in linhas:
-            d = _flag_para_dict(f, acompanhantes=acomp[f.id], agora=agora)
+            d = _flag_para_dict(f, c, acompanhantes=acomp[f.id], agora=agora)
             d["cliente"] = {
                 "id": c.id, "nome": c.cliente, "idcentral": c.idcentral, "estagio": c.estagio,
                 "csm": c.csm_nome, "persona": c.persona,
                 # Só em implantação (mesma regra da fase de supervisão);
                 # vazio nas outras fases.
-                "implantador": (c.implantador_nome or "")
-                if fases_supervisao_do_cliente(c)[0] == "implantacao" else "",
+                "implantador": (c.implantador_nome or "") if responsavel_sql.em_implantacao(c) else "",
             }
             saida.append(d)
         return saida
