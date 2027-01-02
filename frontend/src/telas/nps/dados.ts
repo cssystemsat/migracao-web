@@ -102,16 +102,16 @@ export function metricas(avaliacoes: Avaliacao[]): Metricas {
 
 // Variação de um cartão. `melhorSeSobe`: true (NPS/promotores), false
 // (detratores), null (passivos, neutro). Null = sem variação para mostrar.
-export type Variacao = { texto: string; classe: "nps-variacao-boa" | "nps-variacao-ruim" | "nps-variacao-neutra" };
+export type Variacao = { texto: string; classe: "variacao-melhora" | "variacao-piora" | "variacao-neutro" };
 
 export function variacao(delta: number | null, sufixo: string, melhorSeSobe: boolean | null): Variacao | null {
   if (delta === null || Number.isNaN(delta)) return null;
   const arredondado = Math.round(delta * 10) / 10;
-  if (arredondado === 0) return { texto: `= 0${sufixo}`, classe: "nps-variacao-neutra" };
+  if (arredondado === 0) return { texto: `= 0${sufixo}`, classe: "variacao-neutro" };
   const sobe = arredondado > 0;
   const texto = `${sobe ? "↗ +" : "↘ "}${formatarNumero(arredondado)}${sufixo}`;
-  if (melhorSeSobe === null) return { texto, classe: "nps-variacao-neutra" };
-  return { texto, classe: sobe === melhorSeSobe ? "nps-variacao-boa" : "nps-variacao-ruim" };
+  if (melhorSeSobe === null) return { texto, classe: "variacao-neutro" };
+  return { texto, classe: sobe === melhorSeSobe ? "variacao-melhora" : "variacao-piora" };
 }
 
 export function textoMeta(a: Avaliacao) {

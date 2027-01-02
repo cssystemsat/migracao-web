@@ -6,6 +6,120 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Cards de KPI dos dashboards: dois componentes (2027-01-02)
+
+Pedido de Duda. Implantação, Onboarding, Ongoing, Migração, CRM, Churn, NPS e
+Projetos usam `Indicador` (não clica) e `IndicadorClicavel`, com a mesma caixa e a
+mesma fonte. Saíram o `CartaoKpi`, os cartões do NPS e os do topo da Implantação.
+Dashboard inicial (Modo TV) e cards de gráfico, tabela e texto ficam de fora.
+
+- **O que cada tom quer dizer, também nos próximos cards:**
+  - `perigo`: problema ou perda;
+  - `atencao`: parado ou perto do limite;
+  - `marca`: em andamento e no ritmo;
+  - `sucesso`: concluído ou meta atingida;
+  - sem tom: contagem, valor ou nota.
+- **Zero em card de problema** (`perigo` ou `atencao`) fica na cor do texto: zero
+  atrasado não é alerta.
+- **Sem lista para abrir, não clica.** Card selecionado continua clicável mesmo
+  zerado, para dar para desfazer o filtro. No NPS, zero é nota: ele só deixa de
+  clicar sem avaliações.
+- **`aria-pressed` só quando filtra a tela.** Na aba Indicadores do NPS o clique
+  troca de aba, então nenhum cartão fica selecionado.
+- **Fundo fixo (TTFV):** o número fica na cor do texto; quem mostra a situação é o
+  fundo.
+- Um teste (`cards-kpi.test.ts`) falha se um dashboard criar card próprio.
+
+## Visual vem de componentes compartilhados (2027-01-02)
+
+Regra de Duda, também no `CLAUDE.md`: mudança pedida em uma tela é feita no
+componente e vale para todas que o usam. Tela não cria estilo próprio; exceção só
+quando Duda pedir explicitamente, registrada aqui.
+
+## Tom de atenção mais claro no modo claro (2027-01-02)
+
+Pedido de Duda: o texto de atenção estava marrom demais. Só o modo claro mudou.
+
+- **`--crm-atencao-text`** passou de `#92400E` para `#B45309`. Fundo, borda e tom
+  cheio continuam iguais. `--amarelo` e `--amarelo-escuro` apontam para ele.
+- **Número grande (24px ou mais, em negrito) em situação de atenção** usa o tom
+  cheio, `#D97706`, pela variável `--crm-atencao-numero` (no escuro ela repete o
+  tom do texto, para nada mudar lá). **Texto pequeno usa sempre
+  `--crm-atencao-text`.** Vale em "travadas por impedimento", no Health âmbar
+  (Ficha e Meu painel), em Projetos "Paralisados" (só no número; o rótulo pequeno
+  fica no tom do texto) e na nota NPS neutra da Ficha. No Churn não: ali a cor só
+  diferencia os cartões (depois, no mesmo dia, Taxa, Receita e Tempo de casa
+  ficaram sem tom).
+- **Contraste:** o texto precisa de 4,5:1. Se o fundo for mistura de cor e ficar
+  abaixo, clareia-se o fundo (`--crm-atencao-bg`), não se escurece o texto.
+  Sobre branco, a mistura com o tom cheio pode ir até 10%. O número grande
+  precisa de 3:1 e não alcança isso sobre `--cinza-100`.
+- **Funil do Onboarding em um tom só**, do claro ao escuro na ordem dos marcos;
+  "Marcos concluídos" continua verde. Os marcos 4 e 5 usavam os dois amarelos,
+  que viraram a mesma cor, e cor diferente por marco não dizia a ordem.
+- As etiquetas "Fricção" e "Financeiro" do Histórico têm cor própria e ficaram.
+
+## Dashboard de Implantação: tela nova (2027-01-02)
+
+Etapa 2. Pedido de Duda: a tela antiga tinha muitos números e não dizia o que
+fazer. Substitui o conteúdo de `/implantacao/dashboard`; o backend não mudou.
+
+- **Uma página, duas perguntas**, sem abas: o que resolver hoje e se o primeiro
+  valor está saindo mais rápido.
+- **Saíram da tela:** objetivos atrasados, concluídas por objetivos, tempo em
+  implantação por faixa, perto do vencimento, ativação e os números do objetivo
+  universal. As rotas antigas continuam no ar, sem uso na tela.
+- **Textos montados a partir de `motivo`**, não de `detalhe`, porque `dias` muda
+  de sentido: parado, de atraso, além da meta ou que faltam.
+- **Escala fixa de 90 dias na barra:** dá para comparar clientes, e um caso
+  antigo não espreme os outros. Acima disso, corte e total escrito.
+- **Dois cards no topo, fixos em 90 dias e na equipe toda:** são os números de
+  referência, então não mudam com filtro nem período. O período de baixo mexe
+  só nos resultados.
+- **Situações são o card de KPI padrão como filtro** (`tom` + `selecionado`): a
+  caixa dos outros dashboards e, com o mouse ou selecionado, a cor da própria
+  situação. Teal não quer dizer "selecionado".
+- **Teal é "com valor entregue"; verde, só no card TTFV dentro da meta.**
+- **Avisos de cadastro clicáveis**, para achar e corrigir quem está sem data de
+  entrada, objetivo ou implantador. Ficam à vista com o "No ritmo" recolhido.
+- **Reta entre os meses, não curva:** a curva sugeria altos e baixos que não
+  existem. Mês sem dado interrompe a linha.
+- **Listas de todos os períodos:** as rotas delas não filtram por data, e o
+  título avisa.
+
+## Dashboard de Implantação: rotas hoje e resultados (2027-01-02)
+
+Etapa 1 do novo dashboard, só backend (`dashboard_implantacao_sql.py`). A tela e
+`GET /api/dashboard-implantacao` não mudaram; sem migração de banco.
+
+- **Duas perguntas, duas rotas:** `/hoje` (quem está em implantação e o que
+  trava, sem período) e `/resultados?dias=30|90|365` (janela corrida até hoje).
+- **Uma situação por cliente**, nesta ordem: travado, vencido, sem_valor,
+  no_ritmo. A soma das quatro é o total. Impedimento do objetivo universal
+  também trava; prazo e primeiro valor olham só os específicos.
+- **Prazo original**, sem ajuste por impedimento; vence no dia seguinte à data
+  prevista. `criado_em` é convertido de UTC para São Paulo, então pode diferir
+  em 1 dia de `/objetivos-atrasados`.
+- **Falta de data não se inventa:** objetivo feito sem data conta como feito,
+  não gera trecho e liga `conclusao_sem_data`; impedimento ativo sem início
+  trava com `dias: null` e liga `impedimento_sem_data`.
+- **O dia da resolução ou conclusão já conta como liberado**, para o último
+  trecho bater com a situação de hoje. `dias_impedimento_objetivo` (prazo
+  ajustado da Ficha) inclui esse dia e continua assim.
+- **% do ranking:** divide pelos objetivos em jogo na janela (abertos, ou
+  concluídos dentro dela). A rota antiga divide por todos já criados e o % cai
+  conforme o histórico cresce. Aberto de cliente cancelado não entra; atrasado
+  só de cliente ainda em implantação.
+- **Causas:** dias do mesmo cliente e causa não contam em dobro. Param no que
+  vier primeiro: resolução, conclusão do objetivo, implantação, cancelamento.
+- **Ajuste em massa fora das concluídas e do tempo médio:** os 84 clientes de
+  2026-12-01 têm `implantado_em` do dia do ajuste. Reconhecidos por
+  `implantado_por`, nunca pela data, e devolvidos em `ajuste_em_massa`
+  (quantos caem na janela). Os registros não mudaram.
+- **Série do primeiro valor** traz a média do próprio mês e a quantidade de
+  clientes (média de 1 ou 2 engana); mês sem dado é `null`. O Dashboard inicial
+  usa média móvel de 12 meses, então os números diferem.
+
 ## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)
 
 Pedido de Duda: o card mostrava só nota e classificação; para saber o que

@@ -720,91 +720,51 @@ contrário de Implantação/Migração, que olham só o processo específico).
 
 ## Dashboard de Implantação
 
-Sub-tela própria do grupo "Implantação" no sidebar (`/implantacao/dashboard`),
-separada do Dashboard geral (tela inicial). Central de gestão da responsável
-pelo Controle de Implantação: camada analítica sobre os processos que já
-existem (Ficha do cliente, Objetivos de Implantação, marcos), sem criar
-controle paralelo.
+Tela `/implantacao/dashboard` (menu Onboarding), refeita em 2027-01-02. Uma
+página: dois cards, "Onde agir primeiro" e "Estamos entregando valor mais
+rápido?". Se uma rota falhar, o que vem da outra continua na tela.
 
-**Filtro de período** (mês atual/trimestre atual/ano atual/personalizado/tudo)
-no topo da tela. Cada indicador usa a data que faz sentido pra ele —
-implantações iniciadas usa `data_entrada`, objetivos/implantações concluídas
-usam a data de conclusão correspondente; "objetivos atrasados" é sempre um
-corte do presente (hoje vs. data prevista), não é afetado pelo período.
+**Cards do topo:** sempre a equipe toda e os últimos 90 dias. Não mudam com o
+filtro de implantador nem com o período de baixo.
 
-KPIs:
+- **Clientes em implantação hoje:** total, e quantos entraram e concluíram.
+- **TTFV, tempo até o primeiro valor:** média de dias, situação em relação à
+  meta de 14 e quantos clientes ficaram nela. Fundo verde dentro da meta, âmbar
+  acima e neutro sem dados.
 
-- Carteira: clientes em implantação ativos, implantações iniciadas no
-  período. Marco deixou de ser parâmetro de Implantação (passa a ser de
-  Onboarding, ver `docs/HISTORICO_DECISOES.md`) — "implantações concluídas
-  (marcos)" e "clientes com marco atrasado" saíram deste dashboard.
-- **TTFV (Time to First Value)** — KPI principal da responsável por
-  Implantação (tile em destaque, substituiu "Clientes sem objetivo
-  cadastrado"): dias entre `Cliente.data_entrada` e a conclusão do primeiro
-  objetivo ESPECÍFICO do cliente (nunca o universal "Implantação"). Meta:
-  14 dias — mostra também % de clientes dentro da meta. Independente da
-  regra de "implantação concluída" (por marcos ou por todos os objetivos):
-  mede velocidade até o primeiro resultado, não o fim do processo. Origem:
-  `objetivos_sql.estatisticas_dashboard_implantacao`.
-- Tempo e duração: tempo médio de implantação das concluídas (`data_entrada`
-  → `concluido_em` do cliente, só marcos), tempo médio/mediano de conclusão
-  de objetivo, objetivos atrasados (prazo individual vencido), ranking dos
-  objetivos com maior tempo médio de conclusão.
-- Objetivos de Implantação (ligado direto à aba Implantação da Ficha do
-  cliente): total concluído, progresso médio por cliente, ranking dos
-  objetivos mais recorrentes (usados/concluídos/pendentes/atrasados/% de
-  conclusão/tempo médio) — origem:
-  `objetivos_sql.estatisticas_dashboard_implantacao`. Objetivo concluído
-  antes da data de conclusão existir (legado) conta na quantidade mas fica
-  fora das médias de tempo — a tela avisa quantos são.
-- **"Implantação concluída (por objetivos)"**: métrica própria desta tela —
-  cliente com pelo menos 1 objetivo e todos concluídos. É DIFERENTE do
-  "implantado" oficial, que desde 2026-12-01 é só o switch "Implantado"
-  (marcos são do onboarding e não concluem implantação) — ver
-  `docs/HISTORICO_DECISOES.md`.
-- Envelhecimento da carteira: clientes ativos agrupados por dias em
-  implantação (até 15 / 16–30 / 31–60 / 61–90 / mais de 90) — classificação
-  de tempo, não indica atraso por si só.
+**Onde agir primeiro**
 
-**Objetivo universal fora do ranking**: "Ranking dos objetivos mais
-recorrentes", "Objetivos com maior tempo médio de conclusão",
-"Clientes com objetivo cadastrado" e "Implantação concluída (por
-objetivos)" nunca contam o objetivo universal "Implantação" — ele tem
-métrica própria e separada (concluído/atrasados) logo abaixo do ranking,
-sem se misturar com os objetivos específicos contratados.
+- Filtro de implantador (com "Sem implantador") e quatro situações: travadas por impedimento, com prazo vencido, passaram de 14 dias
+  sem primeiro valor e no ritmo. Cada cliente fica em uma só, nessa ordem de
+  prioridade.
+- Clicar numa situação filtra a lista; clicar de novo limpa. Os números seguem
+  o implantador, não a situação clicada.
+- Uma linha por cliente, agrupada por situação. Primeiro quem está há mais dias
+  com o problema; em "No ritmo", o prazo mais próximo. 10 por grupo, com
+  "Mostrar mais". "No ritmo" começa recolhido. Clicar na linha abre a Ficha.
+- **Barra:** um trecho por estado (sem primeiro valor, com valor entregue,
+  impedimento, prazo vencido), do dia da entrada até hoje, em escala fixa de 0 a
+  90 dias, com a meta tracejada. Acima de 90 dias ela corta e mostra um bloco
+  curto com o estado atual. O total de dias está sempre escrito.
+- **Cadastro incompleto:** ao lado do título do grupo aparece quantos clientes
+  estão sem data de entrada, sem objetivo cadastrado, sem implantador ou com
+  impedimento sem data de início. Clicar mostra só eles (e abre o "No ritmo").
 
-**Drill-down dos tiles do topo**: "Objetivos atrasados" e "Implantações
-concluídas (por objetivos)" são clicáveis — abrem a lista correspondente,
-clicar no registro abre a ficha.
+**Estamos entregando valor mais rápido?**
 
-**Drill-down de impedimentos**: clicar numa linha de "Por responsabilidade"
-ou de "Maiores categorias de impedimento" abre um modal com os impedimentos
-daquele filtro (cliente, objetivo, categoria, status, data de início) —
-clicar num registro abre a ficha do cliente.
-
-**Drill-down do ranking de objetivos**: clicar num objetivo do "Ranking dos
-objetivos mais recorrentes" ou de "Objetivos com maior tempo médio de
-conclusão" abre um modal com os clientes que usam aquele objetivo (status:
-concluído/atrasado/em andamento) — clicar no cliente abre a ficha dele
-direto.
-
-**Impedimentos e gargalos** (novo bloco): impedimentos ativos, tempo médio
-de resolução (só impedimentos já resolvidos), ranking por responsabilidade
-(cliente/Systemsat/terceiro) e por categoria, e lista de clientes com mais
-dias de impedimento ATIVO agora (soma por cliente dos dias mesclados de
-cada objetivo com impedimento em aberto — não conta impedimento já
-resolvido, que é histórico, não atraso atual). Clicar num cliente da lista
-abre a ficha dele.
-
-**Ativação e prevenção de churn** (recalculado em cima do checklist, já que
-`cliente_ativacao` não existe mais): taxa de ativação, tempo médio e lista
-de clientes perto do vencimento (`data_entrada + 30 dias`, calculado na
-hora) sem ter marcado a sub-atividade "Primeiro valor percebido" do
-objetivo universal — ver `docs/HISTORICO_DECISOES.md`.
-
-Consulta sem período fica cacheada 5 min (mesmo racional do `/api/dashboard`,
-ver `docs/DOCUMENTACAO_TECNICA.md`), invalidada automaticamente por qualquer
-escrita em `/api/`; consulta com período não é cacheada.
+- Período de 30 dias, 90 dias (padrão) ou 12 meses, que vale só desta parte
+  para baixo.
+- **Até o primeiro valor** (primeira linha ao lado do gráfico): média de dias entre a entrada e o primeiro objetivo
+  específico concluído (nunca o universal "Implantação"), comparada à meta de 14
+  dias. A linha traz sempre os últimos 12 meses, com os meses do período
+  destacados. Mês sem cliente interrompe a linha. A quantidade de clientes do
+  mês aparece com o mouse ou com as setas do teclado.
+- Implantações iniciadas, concluídas e tempo médio da entrada à conclusão. As
+  concluídas pelo ajuste em massa não têm data real: ficam fora, com uma nota.
+- **Ranking de objetivos** (mais usados ou mais demorados) e **O que mais
+  trava** (dias parados por causa): 5 itens, com "Ver todos". Clicar abre a
+  lista de clientes ou de impedimentos. Essas listas são de **todos os
+  períodos**, como diz o título delas, e a de impedimentos inclui os resolvidos.
 
 ### Prazo e conclusão do objetivo (aba Implantação da Ficha do cliente)
 
@@ -825,7 +785,8 @@ regra.
 
 Desde 2026-12-01 fica no grupo **Onboarding** do menu, junto com o
 Dashboard de Implantação e o Dashboard de Onboarding (blocos de marcos:
-atraso, onboarding parado, tempo nos marcos, funil). Não há lista separada de
+atraso, onboarding parado, tempo nos marcos, funil — em um tom só, do claro
+ao escuro na ordem dos marcos, e verde em "Marcos concluídos"). Não há lista separada de
 "Clientes em Onboarding": a visão em lista do Controle de Marcos tem a
 coluna "Fase" (Implantação/Onboarding/Ongoing). O Kanban tem
 a coluna "Concluídos" para quem fechou os 5 marcos ("Marcos concluídos" —

@@ -1717,6 +1717,9 @@ de variável (hover, selos).
   cor por variável CSS, legenda com contagem e %, classes
   `.grafico-rosca-*` em `crm.css`) e, em `LinhaMensal`, `referencia`
   (linha tracejada com rótulo) e `dominio` (eixo Y fixo, 5 marcas).
+  Desde 2027-01-02, também `simples` (reta, sem eixo Y, valor em cada ponto),
+  `faixa` (meses destacados ao fundo) e `detalhe` (frase do balão). Sem elas,
+  nada muda em Churn e NPS.
 - **Gráficos com seleção (2026-12-11):** `BarrasHorizontais`,
   `BarrasVerticais` e `LinhaMensal` aceitam `selecionado`, `aoSelecionar` e
   `rotuloAcao`. Com `aoSelecionar`, cada barra/ponto é um `<g role="button"
@@ -1755,8 +1758,8 @@ de variável (hover, selos).
   `.th-ordenavel*`), `TabelaChurn` (em `telas/churn/`: linha expansível,
   selos `.selo-churn-prevista/-pendente/-historico`; a ordem vem de
   `ordenarRegistros` em `dados.ts` e fica na URL em `Visao.ordem`),
-  `CartaoKpi` com `info` (o ⓘ) e `children` (linhas abaixo do valor), `CartaoKpi`/`CartaoGrafico` (`.churn-kpi-card`,
-  `.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
+  `Indicador` com `info` (o ⓘ) e `children` (linhas abaixo do valor),
+  `CartaoGrafico` (`.churn-grafico-card`) e `Graficos.tsx` (Recharts: `BarrasHorizontais`,
   `BarrasVerticais`, `LinhaMensal`; uma série por gráfico, sem eixo duplo,
   cores e textos por variável CSS, então o tema escuro funciona sozinho).
   `Painel.tsx`: `BarraDistribuicao` (partes de um total, `.status-*`),
@@ -1772,6 +1775,11 @@ de variável (hover, selos).
   2026-12-28):** `PaginaDashboard` > `GradeIndicadores` com `Indicador` >
   `GradePaineis` com `Card` (`sub` = linha embaixo do título). Dentro do
   `Card`: `Metricas`, `TabelaPainel`, `BarraDistribuicao` ou `BarrasRanking`.
+  Cards de KPI (2027-01-02): `Indicador` não clica; `IndicadorClicavel` recebe
+  `aoClicar` e, se filtra a tela, `selecionado`. Opções: `tom`, `fundo`,
+  `tamanho="grande"`, `rotuloAoLado`, `info`, `complemento`, `barra`, `children`.
+  Medidas em `--kpi-*` (`base.css`), CSS `.dash-indicador*`. O número é o botão e
+  cobre o cartão, então links dentro não viram botão dentro de botão.
   CSS `.dash-*` no `dashboard.css`. Dashboard novo de área usa só essas peças;
   as `.kpi-*` são do Dashboard inicial e do Modo TV.
 - **Card padrão (`src/componentes/Card.tsx`, 2026-12-09):** `Card`
@@ -2169,9 +2177,26 @@ de variável (hover, selos).
     - Para o JS antigo: `window.guardarImplantacaoClientesCache(lista)`,
       que preenche o cache que a Ficha e a busca global usam.
   - Dashboards:
-    - `dadosDashboardImplantacao.ts` + `DashboardImplantacao.tsx`
-      (`#dashboard-implantacao-raiz`, `GET /api/dashboard-implantacao` com
-      o período).
+    - `DashboardImplantacao.tsx` (`#dashboard-implantacao-raiz`, refeito em
+      2027-01-02) busca as duas rotas (`cargaPainel.ts`, `useCarga`) e as
+      entrega às partes:
+      - `CardsImplantacao.tsx`: `/hoje` e `/resultados?dias=90`, sempre;
+      - `HojeImplantacao.tsx`: `GET /api/dashboard-implantacao/hoje`;
+      - `ResultadosImplantacao.tsx`:
+        `GET /api/dashboard-implantacao/resultados?dias=30|90|365`. Com 90,
+        usa a resposta dos cards (uma chamada só).
+      As rotas ficam em `dashboard_implantacao_sql.py`: número fixo de
+      consultas, cache de 5 min. `trechos` = `[estado, dia_inicio, dia_fim]`,
+      com o dia 0 na entrada e as duas pontas incluídas.
+    - `dadosPainelImplantacao.ts`: textos, filtros, ordem e posição da barra
+      (funções puras). `listasImplantacao.ts`: listas que abrem em `ModalLista`.
+      CSS `.dimp-*` em `dashboard.css`; quebra pela largura do conteúdo
+      (`@container`), porque o menu lateral também aperta. Cores novas:
+      `--impl-sem-valor` e `--impl-listra`.
+    - Sem uso na tela desde então: `GET /api/dashboard-implantacao`,
+      `/objetivos-atrasados`, `/concluidos-por-objetivos`, `/sem-objetivo` e
+      quase todo o `dadosDashboardImplantacao.ts` (ficam
+      `rotuloResponsabilidade` e `sufixoPlural`).
     - `dadosDashboardOnboarding.ts` + `DashboardOnboarding.tsx`
       (`#dashboard-onboarding-raiz`: atrasados por motivo, parados, tempo
       nos marcos e funil).

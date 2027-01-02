@@ -64,8 +64,8 @@ export function DashboardOnboarding() {
     <PaginaDashboard>
       <GradeIndicadores colunas={4}>
         <Indicador rotulo="Clientes acompanhados por marcos" valor={lista.length} />
-        <Indicador rotulo="Com marco em atraso" valor={atr.length} />
-        <Indicador rotulo="Onboarding parado" valor={par.length} apoio={`Sem atividade há mais de ${DIAS_PARADO} dias`} />
+        <Indicador rotulo="Com marco em atraso" tom="perigo" valor={atr.length} />
+        <Indicador rotulo="Onboarding parado" tom="atencao" valor={par.length} apoio={`Sem atividade há mais de ${DIAS_PARADO} dias`} />
         <Indicador rotulo="TTV médio (até a Quick Win)" valor={tempo.ttv.media === null ? "–" : plural(tempo.ttv.media, "dia")}
           apoio={plural(tempo.ttv.qtd, "cliente")} />
       </GradeIndicadores>

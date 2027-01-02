@@ -238,9 +238,11 @@
 /api/dashboard-crm  [GET]  crm.dashboard_crm_indicadores
 /api/dashboard-implantacao  [GET]  dashboard.dashboard_implantacao_indicadores
 /api/dashboard-implantacao/concluidos-por-objetivos  [GET]  dashboard.dashboard_implantacao_concluidos_por_objetivos
+/api/dashboard-implantacao/hoje  [GET]  dashboard.dashboard_implantacao_hoje
 /api/dashboard-implantacao/impedimentos  [GET]  dashboard.dashboard_implantacao_impedimentos_filtrados
 /api/dashboard-implantacao/objetivo-clientes  [GET]  dashboard.dashboard_implantacao_objetivo_clientes
 /api/dashboard-implantacao/objetivos-atrasados  [GET]  dashboard.dashboard_implantacao_objetivos_atrasados
+/api/dashboard-implantacao/resultados  [GET]  dashboard.dashboard_implantacao_resultados
 /api/dashboard-implantacao/sem-objetivo  [GET]  dashboard.dashboard_implantacao_sem_objetivo
 /api/dashboard-ongoing  [GET]  dashboard.dashboard_ongoing_indicadores
 /api/dashboard/indicadores  [GET]  dashboard.dashboard_cards_indicadores

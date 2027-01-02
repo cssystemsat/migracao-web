@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { api } from "../../api";
 import { EstadoCard } from "../../componentes/Card";
-import { Indicador, LinkIndicador, PaginaDashboard } from "../../componentes/Dashboard";
+import { IndicadorClicavel, LinkIndicador, PaginaDashboard } from "../../componentes/Dashboard";
 import { Grafico } from "../dashboard/CardIndicador";
 import { numero, type CardIndicador } from "../dashboard/indicadores";
 import { ModalListaKpi } from "../dashboard/ModalListaKpi";
@@ -41,14 +41,15 @@ function apoio(card: CardIndicador, aoAbrirLista: AbrirLista): ReactNode {
 function Bloco({ card, aoAbrirLista }: { card: CardIndicador; aoAbrirLista: AbrirLista }) {
   const valor = `${numero(card.valor)}${card.unidade === "%" && card.valor != null ? "%" : ""}`;
   const health = card.chave === "health";
-  const abrivel = !card.erro && card.lista && card.valor;
-  return (
-    <Indicador className={health ? "dash-ongoing-health" : undefined} rotulo={card.titulo}
+  const abrivel = !card.erro && card.lista;
+  const indicador = (
+    <IndicadorClicavel rotulo={card.titulo} tom={card.chave === "red_flags" ? "perigo" : undefined}
       valor={card.erro ? "–" : valor} apoio={card.erro || apoio(card, aoAbrirLista)}
       aoClicar={abrivel ? () => aoAbrirLista(card, card.lista!) : undefined}>
       {health && !card.erro && <GraficoHealth card={card} />}
-    </Indicador>
+    </IndicadorClicavel>
   );
+  return health ? <div className="dash-ongoing-health">{indicador}</div> : indicador;
 }
 
 // Número e evolução do Health no mesmo card.

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { api, ErroApi } from "../../api";
-import { CartaoKpi } from "../../componentes/Cartoes";
+import { Indicador } from "../../componentes/Dashboard";
 import { Dica } from "../../componentes/Dica";
 import { EstadoVazio } from "../../componentes/EstadoVazio";
 import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
@@ -83,13 +83,13 @@ export function TelaProjetosCrm() {
         </BarraFiltros>
         {erro && <p className="feed-erro" role="status">{erro}</p>}
         <div className="churn-kpis proj-crm-kpis">
-          <CartaoKpi rotulo="Projetos filtrados" valor={projetos ? kpis.total : "–"} cor="var(--crm-info-text)" />
-          <CartaoKpi rotulo="Em andamento" valor={projetos ? kpis.andamento : "–"} cor="var(--crm-marca-text)" />
-          <CartaoKpi rotulo="Paralisados" valor={projetos ? kpis.paralisados : "–"} cor="var(--crm-atencao-text)" />
-          <CartaoKpi rotulo="Concluídos" valor={projetos ? kpis.concluidos : "–"} cor="var(--crm-sucesso-text)" />
-          <CartaoKpi rotulo="Sem movimentação" valor={projetos ? kpis.semMovimentacao : "–"} cor="var(--crm-perigo-text)"
+          <Indicador rotulo="Projetos filtrados" valor={projetos ? kpis.total : "–"} />
+          <Indicador rotulo="Em andamento" tom="marca" valor={projetos ? kpis.andamento : "–"} />
+          <Indicador rotulo="Paralisados" tom="atencao" valor={projetos ? kpis.paralisados : "–"} />
+          <Indicador rotulo="Concluídos" tom="sucesso" valor={projetos ? kpis.concluidos : "–"} />
+          <Indicador rotulo="Sem movimentação" tom="atencao" valor={projetos ? kpis.semMovimentacao : "–"}
             info={<Dica rotulo="Sobre sem movimentação">Projetos ativos sem nenhuma mudança há mais de {diasSemMov} dias.</Dica>} />
-          <CartaoKpi rotulo="Prazo vencido" valor={projetos ? kpis.vencidos : "–"} cor="var(--crm-perigo-text)" />
+          <Indicador rotulo="Prazo vencido" tom="perigo" valor={projetos ? kpis.vencidos : "–"} />
         </div>
         <div className="proj-grade">
           {!projetos ? (!erro && <p className="placeholder">Carregando...</p>)

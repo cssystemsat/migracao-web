@@ -1,6 +1,7 @@
 // Dados do Dashboard de Migração (GET /api/migracao/dashboard; 2026-12-15).
 // Funções puras, testadas em dados.test.ts. Vieram do static/js/migracao.js.
 
+import type { TomIndicador } from "../../componentes/Dashboard";
 import { dataMigracao, type MigracaoControle } from "./dados";
 
 export type Situacao = "em_andamento" | "paralisadas" | "canceladas" | "finalizadas";
@@ -23,11 +24,11 @@ export type DadosDashboardMigracao = {
   tempo_medio?: TempoMedio | null;
 };
 
-export const TILES: { grupo: Situacao; rotulo: string; sub: string }[] = [
-  { grupo: "em_andamento", rotulo: "Em andamento", sub: "Ativas, fora de Paralisada" },
-  { grupo: "paralisadas", rotulo: "Paralisadas", sub: "Na coluna Paralisada do Kanban" },
-  { grupo: "canceladas", rotulo: "Canceladas", sub: "Encerradas como canceladas" },
-  { grupo: "finalizadas", rotulo: "Finalizadas", sub: "Concluídas (com ou sem pendências)" },
+export const TILES: { grupo: Situacao; rotulo: string; sub: string; tom: TomIndicador }[] = [
+  { grupo: "em_andamento", rotulo: "Em andamento", sub: "Ativas, fora de Paralisada", tom: "marca" },
+  { grupo: "paralisadas", rotulo: "Paralisadas", sub: "Na coluna Paralisada do Kanban", tom: "atencao" },
+  { grupo: "canceladas", rotulo: "Canceladas", sub: "Encerradas como canceladas", tom: "perigo" },
+  { grupo: "finalizadas", rotulo: "Finalizadas", sub: "Concluídas (com ou sem pendências)", tom: "sucesso" },
 ];
 
 export const TITULO_GRUPO: Record<Situacao, string> = {

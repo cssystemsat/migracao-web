@@ -43,6 +43,7 @@
   color: var(--cinza-700); font-size: 0.7rem; cursor: pointer;
 }
 .app-chip.ativo { border-color: var(--crm-atencao-solid); background: color-mix(in srgb, var(--crm-atencao-solid) 14%, var(--painel)); color: var(--crm-atencao-text); font-weight: 700; }
+:root:not([data-theme="dark"]) .app-chip.ativo { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 
 /* Card */
 .app-card {
@@ -94,6 +95,7 @@
 .app-card-dia { display: flex; flex-direction: column; gap: 1px; padding: 5px 7px; border-radius: 5px; font-size: 0.68rem; }
 .app-card-dia strong { font-size: 0.8rem; }
 .app-card-dia-inicio { background: color-mix(in srgb, var(--crm-atencao-solid) 10%, var(--painel)); color: var(--crm-atencao-text); }
+:root:not([data-theme="dark"]) .app-card-dia-inicio { background: var(--crm-atencao-bg); } /* 4,5:1 no texto de atenção */
 .app-card-dia-etapa { background: color-mix(in srgb, var(--crm-info-solid) 9%, var(--painel)); color: var(--crm-info-text); }
 
 .app-card-largo { width: 100%; justify-content: center; }

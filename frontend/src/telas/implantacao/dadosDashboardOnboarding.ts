@@ -84,12 +84,14 @@ export function funil(lista: readonly ClienteMarcos[]) {
   return contagem;
 }
 
-// Cores do funil (MARCO_COR do dashboard.js): sem vermelho, que já quer dizer problema.
+// Cores do funil: um tom só, do claro ao escuro, na ordem dos marcos (misturado
+// ao fundo do painel, então vale nos dois temas). Verde é só "concluídos".
+const tomMarco = (pct: number) => `color-mix(in srgb, var(--azul) ${pct}%, var(--painel))`;
 export const COR_ETAPA: Record<Etapa, string> = {
-  "marco-1": "var(--azul)",
-  "marco-2": "var(--turquesa)",
-  "marco-3": "var(--violeta)",
-  "marco-4": "var(--amarelo)",
-  "marco-5": "var(--amarelo-escuro)",
+  "marco-1": tomMarco(30),
+  "marco-2": tomMarco(47),
+  "marco-3": tomMarco(64),
+  "marco-4": tomMarco(82),
+  "marco-5": tomMarco(100),
   concluido: "var(--verde)",
 };

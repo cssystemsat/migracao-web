@@ -30,7 +30,7 @@ function resposta(corpo: unknown) {
 }
 
 const kpi = (rotulo: string) =>
-  screen.getByText(rotulo, { selector: ".churn-kpi-label" }).closest(".churn-kpi-card")!.querySelector(".churn-kpi-valor")!.textContent;
+  screen.getByRole("heading", { name: rotulo }).closest(".dash-indicador")!.querySelector(".dash-indicador-valor")!.textContent;
 const select = (rotulo: string) =>
   screen.getByText(rotulo, { selector: ".filtro-rotulo" }).parentElement!.querySelector("select")!;
 

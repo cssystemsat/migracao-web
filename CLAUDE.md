@@ -19,6 +19,13 @@ Antes de executar qualquer tarefa nova neste projeto:
    pedido atual e a documentação existente antes de tomar decisões
    irreversíveis (ex.: apagar dados, remover funcionalidade, mudar schema).
 
+## Visual vem de componentes compartilhados — regra da Duda (2027-01-02)
+
+- Mudança pedida em uma tela é feita no componente (`frontend/src/componentes/`)
+  e vale para todas as telas que o usam.
+- Tela não cria estilo próprio. Exceção só quando a Duda pedir explicitamente, e
+  fica registrada no `docs/HISTORICO_DECISOES.md`.
+
 ## Publicar em produção (push na main) — regra do time (2026-12-15)
 
 O Render publica sozinho tudo o que entra na `main`. Por isso:

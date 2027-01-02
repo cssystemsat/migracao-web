@@ -55,9 +55,26 @@
   --crm-marca-bg: #E6F7F5; --crm-marca-border: #99DFD4; --crm-marca-text: #00695C; --crm-marca-solid: #00796B; --crm-marca-ink: #FFFFFF; --crm-marca-accent: #009688;
   --crm-info-bg: #EFF6FF; --crm-info-border: #BFDBFE; --crm-info-text: #1D4ED8; --crm-info-solid: #2563EB; --crm-info-ink: #FFFFFF;
   --crm-sucesso-bg: #F0FDF4; --crm-sucesso-border: #BBF7D0; --crm-sucesso-text: #166534; --crm-sucesso-solid: #16A34A; --crm-sucesso-ink: #FFFFFF;
-  --crm-atencao-bg: #FFFBEB; --crm-atencao-border: #FCD34D; --crm-atencao-text: #92400E; --crm-atencao-solid: #D97706; --crm-atencao-ink: #FFFFFF;
+  --crm-atencao-bg: #FFFBEB; --crm-atencao-border: #FCD34D; --crm-atencao-text: #B45309; --crm-atencao-solid: #D97706; --crm-atencao-ink: #FFFFFF;
   --crm-perigo-bg: #FEF2F2; --crm-perigo-border: #FECACA; --crm-perigo-text: #B91C1C; --crm-perigo-solid: #DC2626; --crm-perigo-ink: #FFFFFF;
   --crm-migracao-bg: #F5F3FF; --crm-migracao-border: #DDD6FE; --crm-migracao-text: #5B21B6; --crm-migracao-solid: #7C3AED; --crm-migracao-ink: #FFFFFF;
+  /* Número grande (24px ou mais, negrito) em situação de atenção; texto pequeno
+     é sempre --crm-atencao-text. Precisa de 3:1: só sobre branco, atencao-bg
+     ou --crm-surface. O escuro mantém o tom do texto. */
+  --crm-atencao-numero: var(--crm-atencao-solid);
+  /* Card de KPI dos dashboards (componentes Indicador e IndicadorClicavel,
+     CSS .dash-indicador em dashboard.css): caixa e fonte, iguais em todos. */
+  --kpi-fundo: var(--card); --kpi-borda: 1px solid var(--cinza-200); --kpi-raio: var(--radius-lg); --kpi-sombra: var(--shadow-card);
+  --kpi-numero: 28px; --kpi-numero-linha: 32px; --kpi-numero-min: 22px; --kpi-numero-peso: 700;
+  --kpi-rotulo: 13px; --kpi-rotulo-linha: 18px; --kpi-rotulo-peso: 500;
+  --kpi-apoio: 12px; --kpi-apoio-linha: 16px;
+  --kpi-grande-numero: 64px; --kpi-grande-numero-linha: 68px;
+  --kpi-grande-rotulo: 15px; --kpi-grande-rotulo-linha: 22px; --kpi-grande-rotulo-peso: 600;
+  --kpi-grande-apoio: 14px; --kpi-grande-apoio-linha: 20px;
+  /* Barra de dias do Dashboard de Implantação: dias sem primeiro valor e a
+     faixa clara da listra de impedimento (a outra é --crm-atencao-solid). */
+  --impl-sem-valor: #CBD5E1;
+  --impl-listra: #FCD34D;
   /* Apelidos antigos da marca. */
   --brand: var(--crm-marca-solid);
   --brand-hover: var(--crm-marca-text);
@@ -100,8 +117,8 @@
   --esp-4: 16px;
   --esp-5: 24px;
   --esp-6: 32px;
-  --amarelo: #a16207;
-  --amarelo-escuro: #854d0e;
+  --amarelo: var(--crm-atencao-text);
+  --amarelo-escuro: var(--crm-atencao-text);
   --turquesa: #0f766e;
   --laranja: #c2410c;
   /* 100 = superfície discreta · 200 = borda · 300 = borda de campo ·
@@ -169,6 +186,9 @@
   --crm-atencao-bg: #2D2616; --crm-atencao-border: #6B5320; --crm-atencao-text: #FCD34D; --crm-atencao-solid: #FBBF24; --crm-atencao-ink: #451A03;
   --crm-perigo-bg: #2E1A26; --crm-perigo-border: #6B3038; --crm-perigo-text: #FCA5A5; --crm-perigo-solid: #F87171; --crm-perigo-ink: #450A0A;
   --crm-migracao-bg: #221F3E; --crm-migracao-border: #453A78; --crm-migracao-text: #C4B5FD; --crm-migracao-solid: #A78BFA; --crm-migracao-ink: #1E1B4B;
+  --crm-atencao-numero: var(--crm-atencao-text);
+  --impl-sem-valor: #64748B;
+  --impl-listra: #92400E;
   --brand-hover: #2DD4BF;
   --brand-tint-hover: #0A4541;
   --brand-ring: color-mix(in srgb, var(--crm-marca-solid) 50%, transparent);
