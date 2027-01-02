@@ -2172,6 +2172,11 @@ de variável (hover, selos).
     - `dadosDashboardImplantacao.ts` + `DashboardImplantacao.tsx`
       (`#dashboard-implantacao-raiz`, `GET /api/dashboard-implantacao` com
       o período).
+    - Novo dashboard, etapa 1 (2027-01-02, ainda sem tela):
+      `GET /api/dashboard-implantacao/hoje` e `/resultados?dias=30|90|365`,
+      em `dashboard_implantacao_sql.py`. Número fixo de consultas, cache de
+      5 min. `trechos` = `[estado, dia_inicio, dia_fim]`, com o dia 0 na
+      entrada e as duas pontas incluídas.
     - `dadosDashboardOnboarding.ts` + `DashboardOnboarding.tsx`
       (`#dashboard-onboarding-raiz`: atrasados por motivo, parados, tempo
       nos marcos e funil).

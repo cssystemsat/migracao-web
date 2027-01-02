@@ -7,6 +7,7 @@ from datetime import datetime
 from flask import Blueprint, jsonify, request
 
 import clientes_sql
+import dashboard_implantacao_sql
 import impedimentos_sql
 import indicadores_dashboard
 import migracoes_sql
@@ -108,6 +109,24 @@ def dashboard_implantacao_indicadores():
     if data_de is None and data_ate is None:
         return jsonify(**_cache_api_obter("dashboard_implantacao", _carregar_dashboard_implantacao, ttl=300))
     return jsonify(**_carregar_dashboard_implantacao(data_de, data_ate))
+
+
+@bp.route("/api/dashboard-implantacao/hoje")
+def dashboard_implantacao_hoje():
+    """Clientes em implantação agora, com a situação de cada um (sem período)."""
+    return jsonify(ok=True, **_cache_api_obter(
+        "dashboard_implantacao_hoje", dashboard_implantacao_sql.retrato_hoje, ttl=300))
+
+
+@bp.route("/api/dashboard-implantacao/resultados")
+def dashboard_implantacao_resultados():
+    """Resultados dos últimos ?dias=30|90|365 (padrão 90), corridos até hoje."""
+    janelas = {str(d): d for d in dashboard_implantacao_sql.JANELAS_DIAS}
+    dias = janelas.get(request.args.get("dias", str(dashboard_implantacao_sql.JANELA_PADRAO)).strip())
+    if dias is None:
+        return jsonify(ok=False, error=f"Período inválido: use {', '.join(janelas)} dias."), 400
+    return jsonify(ok=True, **_cache_api_obter(
+        f"dashboard_implantacao_resultados_{dias}", lambda: dashboard_implantacao_sql.resultados(dias), ttl=300))
 
 
 @bp.route("/api/dashboard-implantacao/impedimentos")

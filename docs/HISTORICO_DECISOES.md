@@ -6,6 +6,39 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Dashboard de Implantação: rotas hoje e resultados (2027-01-02)
+
+Etapa 1 do novo dashboard, só backend (`dashboard_implantacao_sql.py`). A tela e
+`GET /api/dashboard-implantacao` não mudaram; sem migração de banco.
+
+- **Duas perguntas, duas rotas:** `/hoje` (quem está em implantação e o que
+  trava, sem período) e `/resultados?dias=30|90|365` (janela corrida até hoje).
+- **Uma situação por cliente**, nesta ordem: travado, vencido, sem_valor,
+  no_ritmo. A soma das quatro é o total. Impedimento do objetivo universal
+  também trava; prazo e primeiro valor olham só os específicos.
+- **Prazo original**, sem ajuste por impedimento; vence no dia seguinte à data
+  prevista. `criado_em` é convertido de UTC para São Paulo, então pode diferir
+  em 1 dia de `/objetivos-atrasados`.
+- **Falta de data não se inventa:** objetivo feito sem data conta como feito,
+  não gera trecho e liga `conclusao_sem_data`; impedimento ativo sem início
+  trava com `dias: null` e liga `impedimento_sem_data`.
+- **O dia da resolução ou conclusão já conta como liberado**, para o último
+  trecho bater com a situação de hoje. `dias_impedimento_objetivo` (prazo
+  ajustado da Ficha) inclui esse dia e continua assim.
+- **% do ranking:** divide pelos objetivos em jogo na janela (abertos, ou
+  concluídos dentro dela). A rota antiga divide por todos já criados e o % cai
+  conforme o histórico cresce. Aberto de cliente cancelado não entra; atrasado
+  só de cliente ainda em implantação.
+- **Causas:** dias do mesmo cliente e causa não contam em dobro. Param no que
+  vier primeiro: resolução, conclusão do objetivo, implantação, cancelamento.
+- **Ajuste em massa fora das concluídas e do tempo médio:** os 84 clientes de
+  2026-12-01 têm `implantado_em` do dia do ajuste. Reconhecidos por
+  `implantado_por`, nunca pela data, e devolvidos em `ajuste_em_massa`
+  (quantos caem na janela). Os registros não mudaram.
+- **Série do primeiro valor** traz a média do próprio mês e a quantidade de
+  clientes (média de 1 ou 2 engana); mês sem dado é `null`. O Dashboard inicial
+  usa média móvel de 12 meses, então os números diferem.
+
 ## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)
 
 Pedido de Duda: o card mostrava só nota e classificação; para saber o que
