@@ -6,6 +6,39 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Dashboard de Implantação: próxima ação (2027-01-02)
+
+Pedido de Duda: a tela dizia o que estava travado, mas não o que fazer nem quem
+faz.
+
+- **A próxima ação é uma tarefa comum com uma marca** (`tarefas.proxima_acao`),
+  não um cadastro novo: aparece também no Meu painel e na Ficha. Com várias
+  marcadas abertas, vale a de prazo mais próximo.
+- **Ligação opcional a um impedimento ou a um objetivo** (`impedimento_id`,
+  `objetivo_id`). Só a ligação não bastaria: há cliente travado sem objetivo
+  nenhum. Excluir o impedimento ou o objetivo só limpa a ligação.
+- **Trocar ou tirar o cliente da tarefa desfaz a marca e a ligação.**
+- **Concluída, cancelada ou excluída, o cliente volta para o texto do impedimento
+  ou para "Definir próxima ação"**, mesmo que continue travado: falta decidir o
+  passo seguinte.
+- **O texto "Próxima ação" do impedimento continua** e vira o título da tarefa.
+  Vale o do impedimento ativo mais antigo que tiver texto.
+- **Responsável vem de `Cliente.implantador_usuario_id`**, nunca do nome em texto.
+  Vazio ou inativo, o campo abre em branco, e não com quem está criando.
+- **Quem acessa o dashboard ou a Ficha do cliente vê a tarefa**, mesmo que não seja
+  pública: é a regra de toda tarefa com cliente. O formulário avisa.
+- **Dias por responsável não são a soma das causas:** duas causas do mesmo
+  responsável, no mesmo cliente e dia, contam uma vez. Com responsáveis
+  diferentes, o dia conta para cada um.
+- **"Em andamento" do ranking** são os em jogo no período menos os concluídos.
+- **Card de KPI ganhou `tamanho="pequeno"` e `marcador`** (quadradinho com a cor
+  do gráfico; o número fica na cor do texto). O tamanho grande passou de 64 para
+  48.
+- **Fechados, ranking e "O que mais trava" têm altura fixa** (6 objetivos e 5 causas), para a
+  página não pular ao trocar filtro, período ou ordem; "Ver todos" abre a
+  lista para baixo e a página cresce, sem rolagem interna. Nomes compridos cortam com reticências. Sem medalhas: a posição tem a
+  cor da barra, azul em "Mais usados" e âmbar nas outras ordens.
+
 ## Cards de KPI dos dashboards: dois componentes (2027-01-02)
 
 Pedido de Duda. Implantação, Onboarding, Ongoing, Migração, CRM, Churn, NPS e
@@ -141,6 +174,8 @@ texto diferentes em cada tela.
   cancelado. "Atrasado" usará perigo normal.
 - **Fase e Migração não entram:** terão cores de categoria, separadas das
   cores de status.
+- **"Em andamento" de Projetos é `marca`, não azul** (2027-01-02), como nos cards
+  dos dashboards. Para isso a tag ganhou o sétimo tom, `marca`.
 - **Migração por etapas:** classe antiga só sai quando ninguém mais a usa.
 
 ## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)

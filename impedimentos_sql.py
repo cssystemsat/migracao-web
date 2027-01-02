@@ -115,15 +115,17 @@ def criar_impedimento(cliente_objetivo_id, dados):
 
 def atualizar_impedimento(impedimento_id, dados):
     """Edita os campos descritivos — não usado pra mudar `status`/
-    `data_resolucao` (ver `resolver_impedimento`/`reabrir_impedimento`)."""
+    `data_resolucao` (ver `resolver_impedimento`/`reabrir_impedimento`).
+    -> (antes, depois), para a auditoria dizer o que mudou."""
     with db_sql.obter_sessao() as sessao:
         impedimento = sessao.get(ClienteObjetivoImpedimento, impedimento_id)
         if impedimento is None:
             raise RegistroNaoEncontradoError()
+        antes = _impedimento_dict(impedimento)
         for campo in ("categoria", "responsabilidade", "descricao", "data_inicio", "impacto", "proxima_acao", "responsavel"):
             if campo in dados:
                 setattr(impedimento, campo, dados[campo])
-        return _impedimento_dict(impedimento)
+        return antes, _impedimento_dict(impedimento)
 
 
 def resolver_impedimento(impedimento_id, data_resolucao=None):

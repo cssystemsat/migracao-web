@@ -19,7 +19,7 @@ import health_sql
 import impedimentos_sql
 import objetivos_sql
 import uploads_sql
-from auditoria import registrar_acao
+from auditoria import diff_campos, registrar_acao
 from clientes_sql import ROTULOS_FASE
 
 from permissoes import pode_area_config
@@ -710,6 +710,22 @@ def api_impedimentos_objetivo(cliente_id, objetivo_id):
     return jsonify(ok=True, impedimento=impedimento), 201
 
 
+ROTULOS_IMPEDIMENTO = {
+    "responsabilidade": "Responsabilidade", "categoria": "Categoria", "descricao": "Descrição",
+    "proxima_acao": "Próxima ação", "data_inicio": "Data de início", "impacto": "Impacto", "responsavel": "Responsável",
+}
+
+
+def _impedimento_legivel(impedimento):
+    """Valores como aparecem na Ficha, para o histórico."""
+    data = impedimento["data_inicio"]
+    return {
+        **impedimento,
+        "responsabilidade": impedimento["responsabilidade"].capitalize(),
+        "data_inicio": "/".join(reversed(data.split("-"))) if data else "",
+    }
+
+
 @bp.route("/api/impedimentos/<int:impedimento_id>", methods=["PUT"])
 def api_editar_impedimento(impedimento_id):
     if not _posso_operar():
@@ -723,13 +739,16 @@ def api_editar_impedimento(impedimento_id):
     if erro:
         return jsonify(ok=False, error=erro), 400
     try:
-        impedimento = impedimentos_sql.atualizar_impedimento(impedimento_id, dados)
+        antes, impedimento = impedimentos_sql.atualizar_impedimento(impedimento_id, dados)
     except impedimentos_sql.RegistroNaoEncontradoError:
         return jsonify(ok=False, error="Impedimento não encontrado."), 404
+    mudancas = diff_campos(_impedimento_legivel(antes), _impedimento_legivel(impedimento), ROTULOS_IMPEDIMENTO)
+    if not mudancas:  # salvar sem mudar nada não vai para o histórico
+        return jsonify(ok=True, impedimento=impedimento)
     cliente = clientes_sql.buscar_cliente_por_id(cliente_id)
     registrar_acao(
         acao="editar", entidade_tipo="impedimento", entidade_id=impedimento_id,
-        entidade_nome=f"{impedimento['categoria']} ({objetivo_nome})",
+        entidade_nome=f"{impedimento['categoria']} ({objetivo_nome})", mudancas=mudancas,
         titulo="Impedimento atualizado", cliente_id=cliente_id,
         idcentral=cliente.get("idcentral", "") if cliente else "",
         cliente_nome=cliente.get("cliente", "") if cliente else "",

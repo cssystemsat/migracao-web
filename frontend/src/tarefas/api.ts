@@ -32,7 +32,12 @@ export async function listarTarefas(fonte: FonteTarefas): Promise<Tarefa[]> {
 // Não há GET /api/tarefas/<id>. Quem abre uma tarefa por id (notificação do
 // sininho) costuma ser o responsável ou quem criou (minhas_e_criadas); quem
 // foi marcado num comentário só pode ser marcado em tarefa pública.
-export async function buscarTarefa(id: number): Promise<Tarefa | null> {
+// Com `clienteId`, procura antes nas tarefas da Ficha dele.
+export async function buscarTarefa(id: number, clienteId?: number): Promise<Tarefa | null> {
+  if (clienteId) {
+    const doCliente = (await listarTarefas({ clienteId })).find((t) => t.id === id);
+    if (doCliente) return doCliente;
+  }
   const minhas = await listarTarefas({ visao: "minhas_e_criadas" });
   const achada = minhas.find((t) => t.id === id);
   if (achada) return achada;

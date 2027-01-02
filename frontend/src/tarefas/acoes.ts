@@ -20,11 +20,11 @@ export function abrirModalTarefa(opcoes: OpcoesModalTarefa = {}) {
   empilhar({ tipo: "form", opcoes });
 }
 
-export async function abrirDetalhesTarefa(tarefaOuId: Tarefa | number | string, aoMudar?: () => void) {
+export async function abrirDetalhesTarefa(tarefaOuId: Tarefa | number | string, aoMudar?: () => void, clienteId?: number) {
   let tarefa: Tarefa | null = typeof tarefaOuId === "object" ? tarefaOuId : null;
   if (!tarefa) {
     try {
-      tarefa = await buscarTarefa(Number(tarefaOuId));
+      tarefa = await buscarTarefa(Number(tarefaOuId), clienteId);
     } catch (e) {
       mostrarAviso(mensagem(e), "erro");
       return;

@@ -1,18 +1,21 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { irParaFicha } from "../../acoesApp";
 import { EstadoCard } from "../../componentes/Card";
 import { IndicadorClicavel, type TomIndicador } from "../../componentes/Dashboard";
 import { SelectFiltro } from "../../componentes/Filtros";
+import { abrirDetalhesTarefa, abrirModalTarefa } from "../../tarefas/acoes";
+import { EVENTO_TAREFAS_MUDOU } from "../../tarefas/api";
+import { podeOperar } from "../../tarefas/usuario";
 import type { Carga } from "./cargaPainel";
 import {
-  FILTRO_SEM_IMPLANTADOR, SEM_IMPLANTADOR, agrupar, avisosDoGrupo, blocosDaBarra, descricaoBarra, FILTRO_VAZIO, fimDoDia, memoria, opcoesImplantador, oQueResolver,
-  rotuloSituacao, subCliente, textoDiasCliente, type ClienteHoje, type FiltroHoje, type RespostaHoje, type Situacao,
+  FILTRO_SEM_IMPLANTADOR, SEM_IMPLANTADOR, agrupar, avisosDoGrupo, blocosDaBarra, descricaoBarra, doImplantador, FILTRO_VAZIO, fimDoDia, memoria, opcoesImplantador, oQueResolver,
+  rascunhoDaAcao, rotuloSituacao, subCliente, textoClientes, textoDiasCliente, textoPrazo, textoResumo, type ClienteHoje, type FiltroHoje, type GrupoAberto, type RespostaHoje, type Situacao,
 } from "./dadosPainelImplantacao";
 
 // Dashboard de Implantação, "Onde agir primeiro": quem está em implantação hoje
 // e o que resolver em cada cliente. CSS: bloco .dimp-* de static/css/dashboard.css.
 
-const POR_VEZ = 10;
+const POR_GRUPO = 5;
 const TOM_SITUACAO: Partial<Record<Situacao, TomIndicador>> = { travado: "atencao", vencido: "perigo", no_ritmo: "marca" };
 const LEGENDA = [
   ["sem_valor", "Sem primeiro valor"], ["com_valor", "Com valor entregue"], ["travado", "Impedimento"], ["vencido", "Prazo vencido"],
@@ -36,34 +39,71 @@ function Barra({ c, meta }: { c: ClienteHoje; meta: number }) {
   );
 }
 
-function Linha({ c, meta }: { c: ClienteHoje; meta: number }) {
+// Três estados: tarefa marcada aberta, só o texto do impedimento, ou nada.
+function Proxima({ c, hoje }: { c: ClienteHoje; hoje: string }) {
+  const acao = c.proxima_acao;
+  if (!acao) return <span />;
+  if (acao.tarefa) {
+    const { id, titulo, responsavel, prazo } = acao.tarefa;
+    const { texto, vencido } = textoPrazo(prazo, hoje);
+    return (
+      <button type="button" className="dimp-texto dimp-tarefa" title={`Abrir a tarefa: ${titulo}`} onClick={() => void abrirDetalhesTarefa(id, undefined, c.id)}>
+        <span>{titulo}</span>
+        <small className={vencido ? "dimp-tarefa-vencida" : undefined}>{[responsavel, texto].filter(Boolean).join(" · ")}</small>
+      </button>
+    );
+  }
+  const criar = () => abrirModalTarefa({
+    clienteId: c.id, clienteNome: c.nome, responsavelId: c.implantador_id ?? "", rascunho: rascunhoDaAcao(acao.texto),
+    proximaAcao: { ligadaA: acao.ligada_a, impedimentoId: acao.impedimento_id, objetivoId: acao.objetivo_id },
+  });
+  return (
+    <span className="dimp-texto">
+      {acao.texto && <span title={acao.texto}>{acao.texto}</span>}
+      {podeOperar()
+        ? <button type="button" className="dimp-link" aria-label={`${acao.texto ? "Criar tarefa" : "Definir próxima ação"} para ${c.nome}`} onClick={criar}>
+            {acao.texto ? "Criar tarefa" : "Definir próxima ação"}
+          </button>
+        : !acao.texto && <small>Não definida</small>}
+    </span>
+  );
+}
+
+function Linha({ c, meta, hoje }: { c: ClienteHoje; meta: number; hoje: string }) {
   const { titulo, sub } = oQueResolver(c);
   return (
-    <li>
-      <button type="button" className="dimp-grade dimp-linha" title={`Abrir a ficha de ${c.nome}`} onClick={() => irParaFicha(c.idcentral)}>
-        <span className="dimp-texto"><strong>{c.nome}</strong><small>{subCliente(c)}</small></span>
-        <Barra c={c} meta={meta} />
-        <span className="dimp-texto dimp-resolver"><span>{titulo}</span>{sub && <small>{sub}</small>}</span>
+    <li className="dimp-grade dimp-linha">
+      <button type="button" className="dimp-texto dimp-nome" title={`Abrir a ficha de ${c.nome}`} onClick={() => irParaFicha(c.idcentral)}>
+        <strong>{c.nome}</strong><small>{subCliente(c)}</small>
       </button>
+      <Barra c={c} meta={meta} />
+      <span className="dimp-texto"><span title={titulo}>{titulo}</span>{sub && <small>{sub}</small>}</span>
+      <Proxima c={c} hoje={hoje} />
     </li>
   );
 }
 
 type Grupo = ReturnType<typeof agrupar>[number];
 
-function GrupoSituacao({ grupo, meta, filtro, filtrar }: {
-  grupo: Grupo; meta: number; filtro: FiltroHoje; filtrar: (f: Partial<FiltroHoje>) => void;
+function GrupoSituacao({ grupo, meta, hoje, filtro, filtrar }: {
+  grupo: Grupo; meta: number; hoje: string; filtro: FiltroHoje; filtrar: (f: Partial<FiltroHoje>) => void;
 }) {
   const { situacao, todos, visiveis } = grupo;
-  const [limite, setLimite] = useState(POR_VEZ);
-  const [expandido, setExpandido] = useState(false);
-  // "No ritmo" começa recolhido; filtrar por ele (ou por um aviso dele) abre.
-  const recolhe = situacao === "no_ritmo" && filtro.situacao !== "no_ritmo";
-  const aberto = !recolhe || expandido;
+  // Filtrar pelo grupo (card ou aviso) mostra todos os clientes dele, sem mexer no que estava escolhido.
+  const filtrado = filtro.situacao === situacao;
+  const [grupoAberto, setGrupoAberto] = useState(filtrado ? { oculto: false, todos: true } : memoria.grupos[situacao]);
+  const mudar = (m: Partial<GrupoAberto>) => {
+    const novo = { ...grupoAberto, ...m };
+    memoria.grupos[situacao] = novo;
+    setGrupoAberto(novo);
+  };
+  const { oculto, todos: mostraTodos } = grupoAberto;
+  const nome = rotuloSituacao(situacao, meta);
+  const faltam = visiveis.length - POR_GRUPO;
   return (
-    <section className={`dimp-grupo dimp-tom-${situacao}`} aria-label={maiuscula(rotuloSituacao(situacao, meta))}>
+    <section className={`dimp-grupo dimp-tom-${situacao}`} aria-label={maiuscula(nome)}>
       <div className="dimp-grupo-topo">
-        <h4>{maiuscula(rotuloSituacao(situacao, meta))} ({todos.length})</h4>
+        <h4>{maiuscula(nome)} ({todos.length})</h4>
         {avisosDoGrupo(todos).map((a) => {
           const ativo = filtro.situacao === situacao && filtro.aviso === a.id;
           return (
@@ -74,16 +114,17 @@ function GrupoSituacao({ grupo, meta, filtro, filtrar }: {
             </button>
           );
         })}
-        {recolhe && (
-          <button type="button" className="dimp-link dimp-alternar" aria-expanded={expandido} onClick={() => setExpandido((x) => !x)}>
-            {expandido ? "Ocultar" : "Mostrar"}
+        {!filtrado && (
+          <button type="button" className="dimp-link dimp-alternar" aria-expanded={!oculto}
+            aria-label={`${oculto ? "Mostrar" : "Ocultar"} ${nome}`} onClick={() => mudar({ oculto: !oculto })}>
+            {oculto ? "Mostrar" : "Ocultar"}
           </button>
         )}
       </div>
-      {aberto && <ul>{visiveis.slice(0, limite).map((c) => <Linha key={c.id} c={c} meta={meta} />)}</ul>}
-      {aberto && visiveis.length > limite && (
-        <button type="button" className="dimp-link dimp-mais" onClick={() => setLimite((n) => n + POR_VEZ)}>
-          Mostrar mais {visiveis.length - limite > POR_VEZ ? `${POR_VEZ} de ${visiveis.length - limite}` : visiveis.length - limite}
+      {!oculto && <ul>{(mostraTodos ? visiveis : visiveis.slice(0, POR_GRUPO)).map((c) => <Linha key={c.id} c={c} meta={meta} hoje={hoje} />)}</ul>}
+      {!oculto && !filtrado && faltam > 0 && (
+        <button type="button" className="dimp-link dimp-mais" aria-expanded={mostraTodos} onClick={() => mudar({ todos: !mostraTodos })}>
+          {mostraTodos ? "Ver menos" : `Ver mais ${textoClientes(faltam)}`}
         </button>
       )}
     </section>
@@ -91,7 +132,12 @@ function GrupoSituacao({ grupo, meta, filtro, filtrar }: {
 }
 
 export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
-  const { dados, erro, recarregar } = carga;
+  const { dados, erro, recarregar, atualizar } = carga;
+  // Criar, concluir, reabrir ou excluir uma tarefa muda a linha do cliente.
+  useEffect(() => {
+    window.addEventListener(EVENTO_TAREFAS_MUDOU, atualizar);
+    return () => window.removeEventListener(EVENTO_TAREFAS_MUDOU, atualizar);
+  }, [atualizar]);
   const [filtro, setFiltro] = useState<FiltroHoje>(memoria.filtro);
   const filtrar = (f: Partial<FiltroHoje>) => {
     memoria.filtro = { ...filtro, ...f };
@@ -123,7 +169,10 @@ export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
   return (
     <section className="dimp-parte" aria-label="Onde agir primeiro">
       <div className="dimp-topo">
-        <h2>Onde agir primeiro</h2>
+        <div>
+          <h2>Onde agir primeiro</h2>
+          {clientes.length > 0 && <p className="dimp-resumo">{textoResumo(doImplantador(clientes, filtro.implantador))}</p>}
+        </div>
         <SelectFiltro rotulo="Implantador" placeholder="Todos" valor={filtro.implantador} opcoes={opcoes}
           aoMudar={(implantador) => filtrar({ implantador, aviso: null })} />
       </div>
@@ -146,16 +195,17 @@ export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
           <div className="dimp-grade dimp-eixo" aria-hidden="true">
             <span>Cliente</span>
             <span className="dimp-escala">
-              <span style={em(0)}>Entrada</span>
+              <span style={em(0)}>0</span>
               <strong style={em(fimDoDia(meta))}>meta {meta}</strong>
               {[30, 60, 90].map((n) => <span key={n} style={em(fimDoDia(n))}>{n === 90 ? "90 dias" : n}</span>)}
             </span>
             <span>O que resolver</span>
+            <span>Próxima ação</span>
           </div>
           {comLinhas.map((g) => (
-            // A chave reinicia o "Mostrar mais" quando o filtro muda.
-            <GrupoSituacao key={`${g.situacao}-${filtro.implantador}-${filtro.situacao}-${filtro.aviso}`}
-              grupo={g} meta={meta} filtro={filtro} filtrar={filtrar} />
+            // A chave relê o que estava escolhido quando o filtro liga ou desliga.
+            <GrupoSituacao key={`${g.situacao}-${filtro.situacao}-${filtro.aviso}`}
+              grupo={g} meta={meta} hoje={dados.data} filtro={filtro} filtrar={filtrar} />
           ))}
           {!comLinhas.length && (
             <div className="dimp-vazio">

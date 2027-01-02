@@ -53,6 +53,9 @@ def _tarefa_para_dict(t):
         "publica": bool(t.publica),
         "em_andamento": bool(t.em_andamento),
         "urgencia": t.urgencia or "normal",
+        "proxima_acao": bool(t.proxima_acao),
+        "impedimento_id": t.impedimento_id,
+        "objetivo_id": t.objetivo_id,
     }
 
 

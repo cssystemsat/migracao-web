@@ -11,7 +11,7 @@ historico_cliente) são as que ficam 100% dentro deste banco.
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, LargeBinary, Numeric, Text, UniqueConstraint, text
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, JSON, LargeBinary, Numeric, Text, UniqueConstraint, false, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -1131,6 +1131,18 @@ class Tarefa(Base):
     # Urgência em 3 níveis (2026-12-14): normal | alta | urgente. Ver
     # tarefas_sql.URGENCIAS e HISTORICO_DECISOES (por que não escala 1–10).
     urgencia: Mapped[str] = mapped_column(default="normal", server_default="normal", index=True)
+    # Próxima ação do cliente no Dashboard de Implantação (2027-01-02), com a
+    # ligação opcional ao que a tarefa resolve: um impedimento OU um objetivo.
+    # Excluir um deles só limpa a ligação; a tarefa continua.
+    proxima_acao: Mapped[bool] = mapped_column(default=False, server_default=false())
+    impedimento_id: Mapped[int | None] = mapped_column(
+        ForeignKey("cliente_objetivo_impedimentos.id", ondelete="SET NULL", name="fk_tarefas_impedimento_id"),
+        nullable=True, index=True
+    )
+    objetivo_id: Mapped[int | None] = mapped_column(
+        ForeignKey("cliente_objetivos.id", ondelete="SET NULL", name="fk_tarefas_objetivo_id"),
+        nullable=True, index=True
+    )
 
 
 class TarefaComentario(Base):

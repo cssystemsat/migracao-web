@@ -15,6 +15,7 @@
 
 .tag--neutro { background: var(--cinza-100); color: var(--cinza-700); border-color: var(--cinza-200); }
 .tag--info { background: var(--crm-info-bg); color: var(--crm-info-text); border-color: var(--crm-info-border); }
+.tag--marca { background: var(--crm-marca-bg); color: var(--crm-marca-text); border-color: var(--crm-marca-border); }
 .tag--sucesso { background: var(--crm-sucesso-bg); color: var(--crm-sucesso-text); border-color: var(--crm-sucesso-border); }
 .tag--atencao { background: var(--crm-atencao-bg); color: var(--crm-atencao-text); border-color: var(--crm-atencao-border); }
 .tag--perigo { background: var(--crm-perigo-bg); color: var(--crm-perigo-text); border-color: var(--crm-perigo-border); }

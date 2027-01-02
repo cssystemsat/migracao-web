@@ -302,10 +302,10 @@ function Impedimentos({ item, podeEditar }: { item: Objetivo; podeEditar: boolea
               ? <p className="placeholder">Nenhum impedimento registrado.</p>
               : (
                 <div className="ficha-objetivo-impedimentos-lista">
-                  {carga.lista.map((imp) => <LinhaImpedimento key={imp.id} impedimento={imp} podeEditar={podeEditar} aoMudar={mudou} />)}
+                  {carga.lista.map((imp) => <LinhaImpedimento key={imp.id} item={item} impedimento={imp} podeEditar={podeEditar} aoMudar={mudou} />)}
                 </div>
               )}
-            {podeEditar && <FormNovoImpedimento item={item} aoCriar={mudou} />}
+            {podeEditar && <FormImpedimento item={item} aoSalvar={mudou} />}
           </>
         )}
       </div>
@@ -313,8 +313,11 @@ function Impedimentos({ item, podeEditar }: { item: Objetivo; podeEditar: boolea
   );
 }
 
-function LinhaImpedimento({ impedimento: imp, podeEditar, aoMudar }: { impedimento: Impedimento; podeEditar: boolean; aoMudar: () => Promise<void> }) {
+function LinhaImpedimento({ item, impedimento: imp, podeEditar, aoMudar }: {
+  item: Objetivo; impedimento: Impedimento; podeEditar: boolean; aoMudar: () => Promise<void>;
+}) {
   const [ocupado, setOcupado] = useState(false);
+  const [editando, setEditando] = useState(false);
   const resolvido = imp.status === "resolvido";
   const inicio = imp.data_inicio ? dataOuIso(imp.data_inicio) : "—";
   const fim = imp.data_resolucao ? dataOuIso(imp.data_resolucao) : "em aberto";
@@ -347,8 +350,10 @@ function LinhaImpedimento({ impedimento: imp, podeEditar, aoMudar }: { impedimen
       <p className="ficha-impedimento-datas">{`De ${inicio} até ${fim}`}</p>
       {imp.descricao && <p>{imp.descricao}</p>}
       {imp.proxima_acao && <p className="ficha-impedimento-proxima-acao">{`Próxima ação: ${imp.proxima_acao}`}</p>}
-      {podeEditar && (
+      {editando && <FormImpedimento item={item} impedimento={imp} aoSalvar={aoMudar} aoCancelar={() => setEditando(false)} />}
+      {podeEditar && !editando && (
         <div className="ficha-impedimento-acoes">
+          <button type="button" className="btn-secondary" disabled={ocupado} onClick={() => setEditando(true)}>Editar</button>
           <button type="button" className="btn-secondary" disabled={ocupado} onClick={alternar}>
             {resolvido ? "Reabrir" : "Marcar como resolvido"}
           </button>
@@ -358,14 +363,25 @@ function LinhaImpedimento({ impedimento: imp, podeEditar, aoMudar }: { impedimen
   );
 }
 
-function FormNovoImpedimento({ item, aoCriar }: { item: Objetivo; aoCriar: () => Promise<void> }) {
-  const [responsabilidade, setResponsabilidade] = useState("");
-  const [categorias, setCategorias] = useState<string[]>([]);
-  const [categoria, setCategoria] = useState("");
-  const [descricao, setDescricao] = useState("");
-  const [dataInicio, setDataInicio] = useState("");
+// Registrar um impedimento novo ou, com `impedimento`, editar um que já existe.
+function FormImpedimento({ item, impedimento: imp, aoSalvar, aoCancelar }: {
+  item: Objetivo; impedimento?: Impedimento; aoSalvar: () => Promise<void>; aoCancelar?: () => void;
+}) {
+  const [responsabilidade, setResponsabilidade] = useState(imp?.responsabilidade ?? "");
+  const [categorias, setCategorias] = useState<string[]>(imp ? [imp.categoria] : []);
+  const [categoria, setCategoria] = useState(imp?.categoria ?? "");
+  const [descricao, setDescricao] = useState(imp?.descricao ?? "");
+  const [proximaAcao, setProximaAcao] = useState(imp?.proxima_acao ?? "");
+  const [dataInicio, setDataInicio] = useState(imp?.data_inicio ?? "");
   const [enviando, setEnviando] = useState(false);
   const { clienteId } = useObjetivos();
+
+  useEffect(() => {
+    if (!imp) return;
+    let vivo = true;
+    void obterCategoriasImpedimento().then((todas) => vivo && todas[imp.responsabilidade] && setCategorias(todas[imp.responsabilidade]));
+    return () => { vivo = false; };
+  }, [imp]);
 
   const trocarResponsabilidade = async (valor: string) => {
     setResponsabilidade(valor);
@@ -384,20 +400,26 @@ function FormNovoImpedimento({ item, aoCriar }: { item: Objetivo; aoCriar: () =>
     }
     setEnviando(true);
     try {
-      const resp = await fetch(`/api/clientes/${clienteId}/objetivos/${item.id}/impedimentos`, {
-        method: "POST",
+      const resp = await fetch(imp ? `/api/impedimentos/${imp.id}` : `/api/clientes/${clienteId}/objetivos/${item.id}/impedimentos`, {
+        method: imp ? "PUT" : "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ responsabilidade, categoria, descricao: descricao.trim(), data_inicio: dataInicio || "" }),
+        body: JSON.stringify({
+          responsabilidade, categoria, descricao: descricao.trim(), proxima_acao: proximaAcao.trim(), data_inicio: dataInicio || "",
+        }),
       });
       const data = await lerRespostaJson<{ ok: boolean; error?: string }>(resp);
-      if (!data.ok) { alert(data.error || "Falha ao registrar impedimento."); return; }
-      setResponsabilidade("");
-      setCategoria("");
-      setCategorias([]);
-      setDescricao("");
-      setDataInicio("");
-      await aoCriar();
+      if (!data.ok) { alert(data.error || imp ? "Falha ao salvar impedimento." : "Falha ao registrar impedimento."); return; }
+      if (!imp) {
+        setResponsabilidade("");
+        setCategoria("");
+        setCategorias([]);
+        setDescricao("");
+        setProximaAcao("");
+        setDataInicio("");
+      }
+      aoCancelar?.();
+      await aoSalvar();
     } catch (err) {
       alert(String(err instanceof Error ? err.message : err));
     } finally {
@@ -419,8 +441,11 @@ function FormNovoImpedimento({ item, aoCriar }: { item: Objetivo; aoCriar: () =>
       </select>
       <input type="text" maxLength={2000} placeholder="Descrição do impedimento..." aria-label="Descrição do impedimento"
         value={descricao} onChange={(e) => setDescricao(e.target.value)} />
+      <input type="text" maxLength={1000} placeholder="Próxima ação..." aria-label="Próxima ação do impedimento"
+        value={proximaAcao} onChange={(e) => setProximaAcao(e.target.value)} />
       <CampoCalendario rotulo="Data de início do impedimento" valor={dataInicio} aoMudar={setDataInicio} />
-      <button type="submit" className="btn-add-inline btn-sm" disabled={enviando}>Registrar impedimento</button>
+      <button type="submit" className="btn-add-inline btn-sm" disabled={enviando}>{imp ? "Salvar impedimento" : "Registrar impedimento"}</button>
+      {aoCancelar && <button type="button" className="btn-secondary btn-sm" disabled={enviando} onClick={aoCancelar}>Cancelar</button>}
     </form>
   );
 }

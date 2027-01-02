@@ -18,6 +18,8 @@ import { usuarioAtualId } from "./usuario";
 // ou tarefa que já tem cliente) o switch nasce ligado e o cliente vira tag;
 // desligar avisa que a tarefa sai da Ficha e, ao salvar, desvincula
 // (cliente_id vazio). Nova tarefa nasce privada (Pública desligado, 2026-12-10).
+// Próxima ação (Dashboard de Implantação): é sempre daquele cliente, então a
+// nova não mostra o switch.
 
 // As duas listas mudam pouco: uma carga por página aberta.
 let cacheResponsaveis: Promise<OpcaoUsuario[]> | null = null;
@@ -30,10 +32,11 @@ type Erros = Partial<Record<"titulo" | "data_limite" | "cliente" | "responsavel"
 export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTarefa; aoFechar: () => void }) {
   const id = useId();
   const t = opcoes.tarefa ?? null;
+  const proxima = t ? null : opcoes.proximaAcao ?? null;
   const clienteFixoId = Number(opcoes.clienteId || t?.cliente_id || 0) || null;
 
   const [titulo, setTitulo] = useState(t?.titulo ?? opcoes.rascunho?.titulo ?? "");
-  const [descricao, setDescricao] = useState(t?.descricao ?? "");
+  const [descricao, setDescricao] = useState(t?.descricao ?? opcoes.rascunho?.descricao ?? "");
   // Tarefa nova já nasce com prazo hoje (como o adicionar rápido).
   const hoje = hojeSP();
   const [prazo, setPrazo] = useState(t?.data_limite ?? opcoes.rascunho?.data_limite ?? hoje);
@@ -75,6 +78,7 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
     const dados: DadosTarefa = {
       titulo: titulo.trim(), descricao: descricao.trim(), data_limite: prazo, responsavel_id: responsavel,
       cliente_id: !vincular ? "" : clienteFixoId ?? Number(clienteId), publica, urgencia,
+      ...(proxima && { proxima_acao: true as const, impedimento_id: proxima.impedimentoId ?? null, objetivo_id: proxima.objetivoId ?? null }),
     };
     setSalvando(true);
     try {
@@ -96,13 +100,19 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
   const limpar = (nome: keyof Erros) => erros[nome] && setErros((e) => ({ ...e, [nome]: undefined }));
 
   return (
-    <Modal titulo={t ? "Editar tarefa" : "Nova tarefa"} aoFechar={aoFechar} className="tarefa-modal"
+    <Modal titulo={t ? "Editar tarefa" : proxima ? `Próxima ação de ${clienteNome || "…"}` : "Nova tarefa"}
+      subtitulo={proxima?.ligadaA ? `Ligada a: ${proxima.ligadaA}` : undefined} aoFechar={aoFechar} className="tarefa-modal"
       rodape={<>
         <Botao onClick={aoFechar}>Cancelar</Botao>
-        <Botao papel="primary" type="submit" form={`${id}-form`} carregando={salvando}>Salvar</Botao>
+        <Botao papel="primary" type="submit" form={`${id}-form`} carregando={salvando}>{proxima ? "Criar tarefa" : "Salvar"}</Botao>
       </>}>
       <form id={`${id}-form`} className="tarefa-form" noValidate onSubmit={(e) => { e.preventDefault(); salvar(); }}>
-        <div className="tarefa-form-vinculo">
+        {(proxima || t?.proxima_acao) && (
+          <span className="tarefa-form-ajuda">
+            Quem acessa o Dashboard de Implantação ou a Ficha do cliente vê esta tarefa, mesmo que ela não seja pública.
+          </span>
+        )}
+        {!proxima && <div className="tarefa-form-vinculo">
           <Switch ligado={vincular} aoMudar={(v) => { setVincular(v); limpar("cliente"); }} rotulo="Vincular a um cliente" />
           {vincular ? (
             <div className="campo-migracao">
@@ -118,7 +128,7 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
           ) : clienteFixoId ? (
             <p className="tarefa-form-aviso" role="status">A tarefa não vai mais aparecer na Ficha deste cliente.</p>
           ) : null}
-        </div>
+        </div>}
         <label className="campo-migracao">
           <span>Título</span>
           <input type="text" value={titulo} maxLength={200} {...campo("titulo")}

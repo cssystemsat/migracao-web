@@ -71,10 +71,13 @@
   --kpi-grande-numero: 48px; --kpi-grande-numero-linha: 52px;
   --kpi-grande-rotulo: 14px; --kpi-grande-rotulo-linha: 20px; --kpi-grande-rotulo-peso: 600;
   --kpi-grande-apoio: 13px; --kpi-grande-apoio-linha: 18px;
+  --kpi-pequeno-numero: 18px; --kpi-pequeno-numero-linha: 24px; --kpi-pequeno-numero-min: 15px;
   /* Barra de dias do Dashboard de Implantação: dias sem primeiro valor e a
      faixa clara da listra de impedimento (a outra é --crm-atencao-solid). */
   --impl-sem-valor: #CBD5E1;
   --impl-listra: #FCD34D;
+  /* "O que mais trava": de quem dependem os dias parados. */
+  --impl-resp-cliente: #1E40AF; --impl-resp-systemsat: #3B82F6; --impl-resp-terceiro: #93C5FD;
   /* Apelidos antigos da marca. */
   --brand: var(--crm-marca-solid);
   --brand-hover: var(--crm-marca-text);
@@ -189,6 +192,7 @@
   --crm-atencao-numero: var(--crm-atencao-text);
   --impl-sem-valor: #64748B;
   --impl-listra: #92400E;
+  --impl-resp-cliente: #2563EB; --impl-resp-systemsat: #60A5FA; --impl-resp-terceiro: #BFDBFE;
   --brand-hover: #2DD4BF;
   --brand-tint-hover: #0A4541;
   --brand-ring: color-mix(in srgb, var(--crm-marca-solid) 50%, transparent);

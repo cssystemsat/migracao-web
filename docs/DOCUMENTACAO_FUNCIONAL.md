@@ -740,8 +740,23 @@ filtro de implantador nem com o período de baixo.
 - Clicar numa situação filtra a lista; clicar de novo limpa. Os números seguem
   o implantador, não a situação clicada.
 - Uma linha por cliente, agrupada por situação. Primeiro quem está há mais dias
-  com o problema; em "No ritmo", o prazo mais próximo. 10 por grupo, com
-  "Mostrar mais". "No ritmo" começa recolhido. Clicar na linha abre a Ficha.
+  com o problema; em "No ritmo", o prazo mais próximo. 5 por grupo, com
+  "Ver mais N clientes" e "Ver menos". Clicar no nome abre a Ficha.
+- Cada grupo tem "Ocultar"/"Mostrar"; só o "No ritmo" começa oculto. Oculto, ficam
+  título, quantidade e avisos. Clicar no card da situação ou em um aviso mostra
+  todos os clientes do grupo; tirar o filtro volta ao que estava. A escolha dura enquanto a página
+  estiver aberta.
+- Embaixo do título: quantos clientes precisam de ação (todos fora do "No ritmo")
+  e quantos não têm tarefa nem texto de próxima ação. Segue o implantador.
+- **Próxima ação** (não aparece no "No ritmo"), em um de três estados:
+  - **Com tarefa:** o que fazer, responsável e prazo, em vermelho se venceu.
+    Clicar abre a tarefa. Com mais de uma aberta, a de prazo mais próximo.
+  - **Só o texto do impedimento:** o texto e "Criar tarefa".
+  - **Nada:** "Definir próxima ação".
+  Os dois botões abrem o formulário de tarefa com cliente, texto e implantador
+  preenchidos; sem implantador ativo, o responsável fica em branco. Tarefa
+  concluída, cancelada ou excluída sai da linha; reaberta, volta. Perfil de
+  visualização não vê os botões.
 - **Barra:** um trecho por estado (sem primeiro valor, com valor entregue,
   impedimento, prazo vencido), do dia da entrada até hoje, em escala fixa de 0 a
   90 dias, com a meta tracejada. Acima de 90 dias ela corta e mostra um bloco
@@ -757,12 +772,15 @@ filtro de implantador nem com o período de baixo.
 - **Até o primeiro valor** (primeira linha ao lado do gráfico): média de dias entre a entrada e o primeiro objetivo
   específico concluído (nunca o universal "Implantação"), comparada à meta de 14
   dias. A linha traz sempre os últimos 12 meses, com os meses do período
-  destacados. Mês sem cliente interrompe a linha. A quantidade de clientes do
-  mês aparece com o mouse ou com as setas do teclado.
+  destacados. Mês sem cliente interrompe a linha. Embaixo de cada mês, quantos
+  clientes ficaram na meta ("3 de 5").
 - Implantações iniciadas, concluídas e tempo médio da entrada à conclusão. As
   concluídas pelo ajuste em massa não têm data real: ficam fora, com uma nota.
-- **Ranking de objetivos** (mais usados ou mais demorados) e **O que mais
-  trava** (dias parados por causa): 5 itens, com "Ver todos". Clicar abre a
+- **Ranking de objetivos** (mais usados, mais demorados, mais atrasados ou menos
+  concluídos) e **O que mais trava** (dias parados por causa, com o total de
+  Cliente, Systemsat e Terceiro; clicar em um deles filtra as causas): 6 objetivos e 5
+  causas, na mesma altura, que não muda com filtro, período ou ordem; "Ver
+  todos" abre a lista para baixo, sem mexer na outra. Clicar abre a
   lista de clientes ou de impedimentos. Essas listas são de **todos os
   períodos**, como diz o título delas, e a de impedimentos inclui os resolvidos.
 
@@ -1072,7 +1090,11 @@ O prazo do objetivo nunca é sobrescrito: a Ficha mostra o prazo original
 (`prazo_dias`) e, quando há dias de impedimento, um **prazo ajustado**
 (`prazo_ajustado_dias` = original - dias de impedimento, calculado na hora,
 nunca guardado) ao lado — impedimentos que se sobrepõem no tempo não
-descontam o mesmo dia duas vezes. Toda criação/resolução de impedimento gera
+descontam o mesmo dia duas vezes. O formulário da Ficha registra e edita o
+impedimento, com o campo **Próxima ação**, que aparece no Dashboard de
+Implantação e vira o título da tarefa criada por lá. Editar fica no Histórico da Ficha, com
+quem mudou e o valor antes e depois, e pede a mesma permissão de registrar e
+resolver. Toda criação/resolução de impedimento gera
 auditoria e evento na timeline do cliente (setor "Implantação"), igual à
 conclusão de objetivo.
 
@@ -1293,6 +1315,10 @@ cliente, com histórico permanente.
     pessoa); link "Abrir central de tarefas".
   - Ficha: as 4 primeiras pendentes do cliente, "Ver mais N pendentes" e
     "Ver todas as tarefas do cliente".
+- **Próxima ação** (2027-01-02): tarefa criada pelo Dashboard de Implantação leva
+  uma marca e pode estar ligada a um impedimento ou a um objetivo. Quem
+  acessa o dashboard ou a Ficha do cliente vê a tarefa, mesmo que não seja pública;
+  trocar o cliente da tarefa tira a marca.
 - Toda criação/edição/conclusão gera entrada na linha do tempo do cliente
   vinculado (quando houver) e no log de auditoria.
 
