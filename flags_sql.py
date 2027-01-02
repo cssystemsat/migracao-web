@@ -97,6 +97,16 @@ def fases_supervisao_do_cliente(cliente):
     return [cliente.estagio or "onboarding"]
 
 
+def supervisores_do_cliente(cliente, sessao):
+    """Ids dos supervisores da fase atual do cliente; sem nenhum em
+    Implantação, os do Onboarding (fases_supervisao_do_cliente)."""
+    for fase in fases_supervisao_do_cliente(cliente):
+        ids = sugerir_acompanhantes(fase, sessao)
+        if ids:
+            return ids
+    return []
+
+
 def sugerir_para_cliente(cliente_id, sessao=None):
     """Acompanhantes automáticos (2026-12-11): supervisores da FASE ATUAL DO
     CLIENTE + o CSM responsável + o implantador (só se o cliente estiver em
@@ -105,14 +115,9 @@ def sugerir_para_cliente(cliente_id, sessao=None):
         cliente = s.get(Cliente, cliente_id)
         if not cliente:
             return []
-        fases = fases_supervisao_do_cliente(cliente)
-        ids = []
-        for fase in fases:
-            ids = sugerir_acompanhantes(fase, s)
-            if ids:
-                break
+        ids = supervisores_do_cliente(cliente, s)
         extras = [cliente.responsavel_usuario_id]
-        if "implantacao" in fases:
+        if responsavel_sql.em_implantacao(cliente):
             extras.append(cliente.implantador_usuario_id)
         extras = [e for e in extras if e]
         if extras:

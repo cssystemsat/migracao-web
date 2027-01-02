@@ -325,11 +325,12 @@ def sincronizar_avaliacoes_wootric():
     novas, atualizadas, sem_idcentral, novas_respostas = wootric_sql.upsert_respostas(respostas)
     for resposta in novas_respostas:
         cliente = clientes_sql.buscar_cliente_por_idcentral_wootric(resposta["idcentral"])
-        if cliente and cliente.get("responsavel_usuario_id"):
-            _notificar(
-                cliente["responsavel_usuario_id"], "nps",
-                entidade_tipo="cliente", entidade_id=cliente["id"],
-            )
+        if not cliente:
+            continue
+        destino = wootric_sql.destinatarios_nps(cliente["id"])
+        texto = f"{cliente['cliente']}, sem implantador, respondeu uma avaliação de NPS" if destino["sem_implantador"] else None
+        for usuario_id in destino["ids"]:
+            _notificar(usuario_id, "nps", entidade_tipo="cliente", entidade_id=cliente["id"], texto=texto)
     return {"buscadas": len(respostas), "novas": novas, "atualizadas": atualizadas, "sem_idcentral": sem_idcentral}
 
 

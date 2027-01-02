@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, or_
 
 import filtros_sql
+import flags_sql
 import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, WootricAvaliacao
@@ -205,6 +206,21 @@ def painel_nps(dias=30, agora=None):
     anterior = _metricas_nps(scores_anteriores)
     return {"dias": dias, "atual": atual, "anterior": anterior, "avaliacoes": avaliacoes}
 
+
+
+def destinatarios_nps(cliente_id):
+    """Quem avisar de uma avaliação nova: {"ids", "sem_implantador"}. É o
+    responsável principal (responsavel_sql); em implantação sem implantador, os
+    supervisores da fase (Implantação; sem nenhum, Onboarding), nunca o CS.
+    Responsável sem login não recebe aviso."""
+    with obter_sessao_leitura() as sessao:
+        cliente = sessao.get(Cliente, cliente_id)
+        if not cliente:
+            return {"ids": [], "sem_implantador": False}
+        usuario_id, nome = responsavel_sql.responsavel(cliente)
+        if usuario_id or nome or not responsavel_sql.em_implantacao(cliente):
+            return {"ids": [usuario_id] if usuario_id else [], "sem_implantador": False}
+        return {"ids": flags_sql.supervisores_do_cliente(cliente, sessao), "sem_implantador": True}
 
 
 # Horário de Brasília (sem horário de verão desde 2019): o mês da avaliação é

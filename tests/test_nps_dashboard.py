@@ -10,7 +10,8 @@ from sqlalchemy.orm import sessionmaker
 
 import db_sql
 import wootric_sql
-from models import Base, Cliente, ClienteChurn, WootricAvaliacao
+from models import Base, Cliente, ClienteChurn, Notificacao, Usuario, UsuarioSupervisaoFase, WootricAvaliacao
+from rotas import comum
 
 AGORA = datetime(2026, 12, 16, 12, 0)  # UTC
 
@@ -74,6 +75,55 @@ class DashboardTest(unittest.TestCase):
         self.assertEqual([c["nome"] for c in d["nunca_avaliaram"]], ["Nunca"])
         c = d["nunca_avaliaram"][0]
         self.assertEqual((c["codigo"], c["responsavel"], c["em_implantacao"]), ("200", "Caio", True))
+
+
+class AvisoDeAvaliacaoNovaTest(unittest.TestCase):
+    """Avaliação nova avisa o responsável principal; sem implantador, os
+    supervisores da fase, nunca o CS."""
+
+    def setUp(self):
+        self.engine = create_engine("sqlite:///:memory:", future=True)
+        Base.metadata.create_all(self.engine)
+        self.S = sessionmaker(bind=self.engine, future=True, expire_on_commit=False)
+        p = patch.object(db_sql, "SessionLocal", self.S)
+        p.start()
+        self.addCleanup(p.stop)
+        self.addCleanup(self.engine.dispose)
+        with self.S() as s:
+            s.add_all(Usuario(id=u, usuario=u, usuario_norm=u, senha_hash="x") for u in ("cs", "impl", "sup-i", "sup-o"))
+            s.add(UsuarioSupervisaoFase(usuario_id="sup-i", fase="implantacao"))
+            s.add(UsuarioSupervisaoFase(usuario_id="sup-o", fase="onboarding"))
+            s.add(Cliente(idcentral="c1", cliente="Acme", estagio="onboarding", implantado=False,
+                          responsavel_usuario_id="cs", csm_nome="Cs", implantador_usuario_id="impl", implantador_nome="Impl"))
+            s.commit()
+
+    def _avisados(self, **campos):
+        """Muda o cliente, recebe uma avaliação nova e devolve {usuário: texto}."""
+        with self.S() as s:
+            for k, v in campos.items():
+                setattr(s.query(Cliente).one(), k, v)
+            s.query(Notificacao).delete()
+            s.commit()
+        with patch.object(comum.wootric_api, "buscar_respostas_desde", return_value=[]), \
+                patch.object(comum.wootric_sql, "upsert_respostas", return_value=(1, 0, 0, [{"idcentral": "c1"}])):
+            comum.sincronizar_avaliacoes_wootric()
+        with self.S() as s:
+            return {n.usuario_id: n.texto for n in s.query(Notificacao)}
+
+    def test_avisa_o_responsavel_principal(self):
+        self.assertEqual(self._avisados(), {"impl": "Seu cliente respondeu uma avaliação de NPS"})
+        self.assertEqual(set(self._avisados(implantado=True)), {"cs"})
+
+    def test_sem_implantador_avisa_os_supervisores(self):
+        vago = {"implantador_usuario_id": None, "implantador_nome": ""}
+        self.assertEqual(self._avisados(**vago), {"sup-i": "Acme, sem implantador, respondeu uma avaliação de NPS"})
+        with self.S() as s:  # sem supervisor de Implantação: o do Onboarding
+            s.query(UsuarioSupervisaoFase).filter_by(fase="implantacao").delete()
+            s.commit()
+        self.assertEqual(set(self._avisados(**vago)), {"sup-o"})
+
+    def test_implantador_sem_login_nao_avisa_o_cs(self):
+        self.assertEqual(self._avisados(implantador_usuario_id=None, implantador_nome="De fora"), {})
 
 
 if __name__ == "__main__":
