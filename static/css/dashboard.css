@@ -499,29 +499,29 @@ button.dimp-link:hover { text-decoration: underline; text-underline-offset: 3px;
 .dimp-escala > :first-child { transform: none; }
 .dimp-escala strong { font-weight: 600; color: var(--crm-text); }
 
-.dimp-grupo { border-top: 1px solid var(--crm-border); }
-.dimp-grupo-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--esp-2); padding: 12px 20px 4px; min-height: 24px; }
+.dimp-grupo { border-top: 1px solid var(--cinza-200); }
+.dimp-grupo + .dimp-grupo { border-top-color: var(--cinza-300); }
+.dimp-grupo-topo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--esp-2); padding: 8px 20px; min-height: 24px; }
 .dimp .dimp-grupo-topo h4 { margin-right: var(--esp-1); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--tom); }
 button.dimp-aviso { width: auto; margin: 0; padding: 1px var(--esp-2); border: 1px solid var(--crm-border-strong); border-radius: 999px; background: none; color: var(--crm-text-secondary); font-size: 12px; line-height: 18px; font-weight: 500; }
 button.dimp-aviso:hover { border-color: var(--crm-marca-accent); color: var(--crm-marca-text); }
 button.dimp-aviso[aria-pressed="true"] { border-color: var(--crm-marca-accent); background: var(--crm-marca-bg); color: var(--crm-marca-text); }
 button.dimp-alternar { align-self: center; margin: -6px 0 -6px auto; }
 button.dimp-mais { margin: var(--esp-1) 20px; }
-.dimp-linha { min-height: 48px; color: var(--crm-text); }
+.dimp-linha { min-height: 48px; border-top: 1px solid var(--cinza-200); color: var(--crm-text); }
 .dimp-linha:hover { background: var(--cinza-100); }
 .dimp-linha button { width: 100%; min-height: 44px; margin: 0; padding: 0; border-radius: 4px; background: none; color: inherit; text-align: left; }
 .dimp-linha button:hover { text-decoration: underline; text-underline-offset: 3px; }
-button.dimp-nome { justify-content: center; }
-button.dimp-tarefa { display: flex; align-items: center; gap: 10px; }
-.dimp-tarefa .material-symbols-outlined { flex: none; font-size: 20px; color: var(--crm-text-muted); }
+button.dimp-nome, button.dimp-tarefa { justify-content: center; }
 .dimp .dimp-tarefa-vencida { color: var(--crm-perigo-text); }
 .dimp-linha .dimp-texto button.dimp-link { width: auto; min-height: 0; padding: 2px 0; color: var(--brand); }
 .dimp-texto { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 19px; font-weight: 500; }
 .dimp-texto > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dimp-texto strong { font-size: 14px; font-weight: 600; }
 .dimp-texto small { font-weight: 400; }
-.dimp-barra { position: relative; display: block; height: 48px; }
-.dimp-meta { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--crm-text-muted); }
+/* Sobe 1px, por cima da borda da linha: a linha da meta não falha e a altura não muda. */
+.dimp-barra { position: relative; display: block; height: 48px; margin-top: -1px; }
+.dimp-meta { position: absolute; top: -1px; bottom: 0; border-left: 1px dashed var(--crm-text-muted); }
 .dimp-trecho { position: absolute; top: 18px; height: 12px; }
 .dimp-trecho:first-child { border-radius: 3px 0 0 3px; }
 .dimp-trecho:last-child { border-radius: 0 3px 3px 0; }

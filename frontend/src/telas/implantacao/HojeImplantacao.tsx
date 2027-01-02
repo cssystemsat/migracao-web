@@ -47,12 +47,9 @@ function Proxima({ c, hoje }: { c: ClienteHoje; hoje: string }) {
     const { id, titulo, responsavel, prazo } = acao.tarefa;
     const { texto, vencido } = textoPrazo(prazo, hoje);
     return (
-      <button type="button" className="dimp-tarefa" title={`Abrir a tarefa: ${titulo}`} onClick={() => void abrirDetalhesTarefa(id, undefined, c.id)}>
-        <span className="material-symbols-outlined" aria-hidden="true">check_box_outline_blank</span>
-        <span className="dimp-texto">
-          <span>{titulo}</span>
-          <small className={vencido ? "dimp-tarefa-vencida" : undefined}>{[responsavel, texto].filter(Boolean).join(" · ")}</small>
-        </span>
+      <button type="button" className="dimp-texto dimp-tarefa" title={`Abrir a tarefa: ${titulo}`} onClick={() => void abrirDetalhesTarefa(id, undefined, c.id)}>
+        <span>{titulo}</span>
+        <small className={vencido ? "dimp-tarefa-vencida" : undefined}>{[responsavel, texto].filter(Boolean).join(" · ")}</small>
       </button>
     );
   }
