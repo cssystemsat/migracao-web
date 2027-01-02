@@ -175,7 +175,7 @@ export function ModalFlag({ inicial, aoMudar, aoFechar }: {
     )],
     [f.aberta ? "Dias em flag" : "Duração", `${f.data_aproximada ? "~" : ""}${f.dias_em_flag}d`],
     ...(f.aberta ? [["Dias no status", `${f.dias_no_status}d`] as [string, ReactNode]] : []),
-    ["Responsável (CSM)", f.responsavel_nome || "—"],
+    ["Responsável", f.responsavel_nome || "—"],
     ["Aberta por", f.aberta_por_nome || "—"],
     ...(f.caminho && f.caminho.includes(">") ? [["Caminho", caminhoTexto(f.caminho)] as [string, ReactNode]] : []),
   ];

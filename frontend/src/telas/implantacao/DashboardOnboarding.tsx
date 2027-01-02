@@ -31,6 +31,7 @@ const COLUNAS_PARADOS: Coluna<Parado>[] = [
   { id: "cliente", rotulo: "Cliente", valor: ({ c }) => nomeCliente(c) },
   { id: "etapa", rotulo: "Marco", valor: ({ c }) => nomeCurtoEtapa(c.etapa) },
   { id: "responsavel", rotulo: "Responsável", valor: ({ c }) => responsavelExibido(c), celula: ({ c }) => responsavelExibido(c) || "-" },
+  { id: "cs", rotulo: "CS", valor: ({ c }) => c.csm, celula: ({ c }) => c.csm || "-" },
   { id: "dias", rotulo: "Sem atividade", valor: (l) => l.dias, celula: (l) => plural(l.dias, "dia"), num: true, sentidoInicial: "desc" },
 ];
 

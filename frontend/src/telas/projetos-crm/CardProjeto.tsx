@@ -30,7 +30,7 @@ export function CardProjeto({ projeto: p, aoAbrir }: { projeto: Projeto; aoAbrir
       <dl className="proj-card-info">
         {c && (
           <>
-            <dt>CSM</dt><dd>{vazio(responsavelDoProjeto(p))}</dd>
+            <dt>Responsável</dt><dd>{vazio(responsavelDoProjeto(p))}</dd>
             <dt>Comercial</dt><dd>{vazio(c.vendedor)}</dd>
           </>
         )}

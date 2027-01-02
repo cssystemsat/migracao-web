@@ -8,7 +8,7 @@ vi.mock("./api", async (original) => ({ ...(await original<typeof import("./api"
 
 const FLAGS = [
   flag({ id: 1, status: "nova", dias_em_flag: 12, prazo: "2020-01-01" }, { nome: "Acme" }),
-  flag({ id: 2, status: "plano", nivel: "red", flag: "Red Flag" }, { nome: "Beta", csm: "Ana", implantador: "Caio" }),
+  flag({ id: 2, status: "plano", responsavel_nome: "Caio", nivel: "red", flag: "Red Flag" }, { nome: "Beta", csm: "Ana" }),
   flag({ id: 3, status: "resolvida", aberta: false, desfecho: "virou_churn", encerrada_em: "2026-12-10T10:00:00+00:00" }, { nome: "Gama" }),
 ];
 
@@ -48,11 +48,22 @@ describe("TelaFlags", () => {
     await screen.findByText("Acme");
     expect(screen.getByText("3 de 3 cards")).toBeTruthy();
     expect(within(coluna("Nova Flag")).getByText("Acme")).toBeTruthy();
-    expect(within(coluna("Plano de ação feito")).getByText("Implantador: Caio")).toBeTruthy();
+    expect(within(coluna("Plano de ação feito")).getByText("Responsável: Caio")).toBeTruthy();
+    expect(within(coluna("Plano de ação feito")).getByText("CS (apoio): Ana")).toBeTruthy();
+    expect(within(coluna("Nova Flag")).queryByText(/apoio/)).toBeNull(); // o CS é o responsável
     expect(within(coluna("Resolvida")).getByText("Resolvida · 7 dias")).toBeTruthy();
     expect(within(coluna("Resolvida")).getByText("Virou churn")).toBeTruthy();
     expect(screen.getByText("Prazo: 01/01/2020 (vencido)")).toBeTruthy();
     expect(within(coluna("Em tratativa")).getByText("Nenhuma flag")).toBeTruthy();
+  });
+
+  it("filtra pelo responsável", async () => {
+    render(<TelaFlags />);
+    await screen.findByText("Acme");
+    const select = screen.getByText("Responsável", { selector: ".filtro-rotulo" }).parentElement!.querySelector("select")!;
+    fireEvent.change(select, { target: { value: "Caio" } });
+    expect(screen.getByText("1 de 3 cards")).toBeTruthy();
+    fireEvent.change(select, { target: { value: "" } });
   });
 
   it("filtra por flag e por 'só as que acompanho'", async () => {

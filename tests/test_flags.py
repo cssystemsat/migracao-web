@@ -282,12 +282,11 @@ class FlagsTest(_Base):
             c.estagio, c.tem_implantacao, c.implantado = "onboarding", True, False
             s.commit()
         [q] = flags_sql.listar_quadro()
-        self.assertEqual((q["responsavel_nome"], q["cliente"]["csm"], q["cliente"]["implantador"]), ("Igor", "Bia", "Igor"))
+        self.assertEqual((q["responsavel_nome"], q["cliente"]["csm"]), ("Igor", "Bia"))
         with self.SessionLocal() as s:
             s.get(Cliente, self.c1).implantado = True  # implantação concluída
             s.commit()
-        [q] = flags_sql.listar_quadro()
-        self.assertEqual((q["responsavel_nome"], q["cliente"]["implantador"]), ("Bia", ""))
+        self.assertEqual(flags_sql.listar_quadro()[0]["responsavel_nome"], "Bia")
         # Encerrada mostra o gravado, mesmo que o responsável do cliente mude.
         flags_sql.encerrar(f["id"], "ok", "resolvida", AUTOR)
         with self.SessionLocal() as s:

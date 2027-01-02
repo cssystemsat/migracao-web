@@ -74,7 +74,7 @@ export function TelaProjetosCrm() {
             aoMudar={mudar("busca")} />
           <SelectFiltro rotulo="Fase do cliente" valor={filtros.fase} aoMudar={mudar("fase")} placeholder="Todas"
             opcoes={comAtual(opcoesDistintas(lista.map(faseDoProjeto)), filtros.fase)} />
-          <SelectFiltro rotulo="CSM" valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos"
+          <SelectFiltro rotulo="Responsável" valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos"
             opcoes={comAtual(opcoesDistintas(lista.map(responsavelDoProjeto), nomesCs), filtros.csm)} />
           <SelectFiltro rotulo="Comercial" valor={filtros.comercial} aoMudar={mudar("comercial")} placeholder="Todos"
             opcoes={comAtual(opcoesDistintas(lista.map((p) => p.cliente?.vendedor), nomesComercial), filtros.comercial)} />

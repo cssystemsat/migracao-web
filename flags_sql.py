@@ -703,10 +703,8 @@ def listar_quadro(dias_resolvidas=DIAS_RESOLVIDA_NO_QUADRO):
             d = _flag_para_dict(f, c, acompanhantes=acomp[f.id], agora=agora)
             d["cliente"] = {
                 "id": c.id, "nome": c.cliente, "idcentral": c.idcentral, "estagio": c.estagio,
+                # O CS de agora: na implantação aparece como apoio.
                 "csm": c.csm_nome, "persona": c.persona,
-                # Só em implantação (mesma regra da fase de supervisão);
-                # vazio nas outras fases.
-                "implantador": (c.implantador_nome or "") if responsavel_sql.em_implantacao(c) else "",
             }
             saida.append(d)
         return saida

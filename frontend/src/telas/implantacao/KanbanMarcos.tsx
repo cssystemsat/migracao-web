@@ -79,7 +79,10 @@ function CardMarcos({ c, hoje, aoAbrir }: { c: ClienteMarcos; hoje: Date; aoAbri
           {qtdPlacas !== null && <Linha icone="caminhao"><strong>{qtdPlacas}</strong></Linha>}
         </div>
       )}
-      <Linha icone="pessoa">{responsavelExibido(c) || "Sem responsável"}</Linha>
+      {/* Responsável = quem responde pelo cliente (na implantação, o implantador);
+          CS = quem acompanha os marcos. */}
+      <Linha icone="pessoa">Responsável: {responsavelExibido(c) || "Sem responsável"}</Linha>
+      <Linha icone="pessoa">CS: {c.csm || "Sem CS"}</Linha>
     </div>
   );
 }

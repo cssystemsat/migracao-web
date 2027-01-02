@@ -3,16 +3,18 @@ import { colunaDe, diasTexto, fase, filtrar, FILTROS_VAZIOS, ordenarColuna, praz
 import { flag } from "./fabricaTeste";
 
 describe("dados do quadro de Flags", () => {
-  it("filtra por busca (sem acento, nome ou IdCentral), fase, CSM, flag, persona e acompanho", () => {
+  it("filtra por busca (sem acento, nome ou IdCentral), fase, responsável, flag, persona e acompanho", () => {
     const lista = [
       flag({ id: 1 }, { nome: "São João" }),
-      flag({ id: 2, flag: "Red Flag", acompanhantes: [{ id: "u7", nome: "Eu" }] }, { idcentral: "777", estagio: "", csm: "Ana", persona: "Dono" }),
+      flag({ id: 2, flag: "Red Flag", responsavel_nome: "Caio", acompanhantes: [{ id: "u7", nome: "Eu" }] }, { idcentral: "777", estagio: "", csm: "Ana", persona: "Dono" }),
     ];
     const ids = (f: Partial<typeof FILTROS_VAZIOS>) => filtrar(lista, { ...FILTROS_VAZIOS, ...f }, "u7").map((x) => x.id);
     expect(ids({ busca: "sao" })).toEqual([1]);
     expect(ids({ busca: "777" })).toEqual([2]);
     expect(ids({ fase: "onboarding" })).toEqual([2]); // estágio vazio conta como onboarding
-    expect(ids({ csm: "Bia" })).toEqual([1]);
+    expect(ids({ responsavel: "Bia" })).toEqual([1]);
+    expect(ids({ responsavel: "Caio" })).toEqual([2]);
+    expect(ids({ responsavel: "Ana" })).toEqual([]); // CS de cliente em implantação só apoia
     expect(ids({ flag: "Red Flag" })).toEqual([2]);
     expect(ids({ persona: "Gestor" })).toEqual([1]);
     expect(ids({ acompanho: true })).toEqual([2]);

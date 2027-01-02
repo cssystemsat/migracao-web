@@ -11,7 +11,7 @@ vi.mock("../config-ficha/abrirConfig", () => ({ abrirModalNovoCliente: vi.fn(), 
 
 const CLIENTES: ClienteMarcos[] = [
   { id: 1, cliente: "Acme", idcentral: "10", data_entrada: "2020-01-01", etapa: "marco-1", flag: "Red Flag",
-    implantador: "Caio", ultima_acao_data: "2099-01-01", objetivo: "Telemetria", valor_contrato: 1500 },
+    implantador: "Caio", csm: "Ana", ultima_acao_data: "2099-01-01", objetivo: "Telemetria", valor_contrato: 1500 },
   { id: 2, cliente: "Beta", idcentral: "9", data_entrada: "2099-01-01", etapa: "marco-2", csm: "Ana",
     ultima_acao_data: "2099-01-01", valor_contrato: 0 },
   { id: 3, cliente: "Sem ID", data_entrada: "2099-01-01", etapa: "concluido", ultima_acao_data: "2099-01-01", valor_contrato: 0 },
@@ -52,7 +52,9 @@ describe("ControleMarcos", () => {
     const card = screen.getByRole("button", { name: "Abrir Acme" });
     expect(within(card).getByText("Atrasado")).toBeTruthy();
     expect(within(card).getByText("Red Flag")).toBeTruthy();
-    expect(within(card).getByText("Caio")).toBeTruthy();
+    expect(within(card).getByText("Responsável: Caio")).toBeTruthy();
+    expect(within(card).getByText("CS: Ana")).toBeTruthy();
+    expect(within(screen.getByRole("button", { name: "Abrir Beta" })).getByText("Responsável: Sem implantador")).toBeTruthy();
   });
 
   it("barra de números filtra o board e mostra o filtro ativo", async () => {
@@ -97,13 +99,19 @@ describe("ControleMarcos", () => {
     fireEvent.click(screen.getByRole("button", { name: "Kanban" }));
   });
 
-  it("filtro de responsável aceita CS ou implantador; Adicionar abre o modal em Onboarding", async () => {
+  it("filtros Responsável (implantador) e CS (marcos); Adicionar abre o modal em Onboarding", async () => {
     const novo = vi.mocked(abrirModalNovoCliente);
     novo.mockClear();
     render(<ControleMarcos />);
     await screen.findByText("Acme");
-    await screen.findByRole("option", { name: "Caio" });
-    const select = screen.getByText("Responsável", { selector: ".filtro-rotulo" }).parentElement!.querySelector("select")!;
+    await screen.findAllByRole("option", { name: "Caio" });
+    const filtro = (rotulo: string) => screen.getByText(rotulo, { selector: ".filtro-rotulo" }).parentElement!.querySelector("select")!;
+    fireEvent.change(filtro("CS"), { target: { value: "Ana" } });
+    expect(screen.getByText("Acme")).toBeTruthy();
+    expect(screen.getByText("Beta")).toBeTruthy();
+    expect(screen.queryByText("Sem ID")).toBeNull();
+    fireEvent.change(filtro("CS"), { target: { value: "" } });
+    const select = filtro("Responsável");
     fireEvent.change(select, { target: { value: "Caio" } });
     expect(screen.queryByText("Beta")).toBeNull();
     fireEvent.change(select, { target: { value: "" } });

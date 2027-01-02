@@ -64,12 +64,12 @@ export function TelaFlags() {
   useEffect(() => { filtrosGuardados = filtros; }, [filtros]);
   const mudar = <K extends keyof Filtros>(campo: K, valor: Filtros[K]) => setFiltros((f) => ({ ...f, [campo]: valor }));
 
-  const opcoesCsm = useMemo(() => opcoesDistintas(flags.map((f) => f.cliente.csm), nomesCs), [flags, nomesCs]);
+  const opcoesResponsavel = useMemo(() => opcoesDistintas(flags.map((f) => f.responsavel_nome), nomesCs), [flags, nomesCs]);
   const opcoesPersona = useMemo(() => opcoesDistintas(flags.map((f) => f.cliente.persona)), [flags]);
   // Valor guardado que não existe mais nas opções volta para "todos" (como o select antigo).
-  const csm = filtros.csm && carregado && !opcoesCsm.includes(filtros.csm) ? "" : filtros.csm;
+  const responsavel = filtros.responsavel && carregado && !opcoesResponsavel.includes(filtros.responsavel) ? "" : filtros.responsavel;
   const persona = filtros.persona && carregado && !opcoesPersona.includes(filtros.persona) ? "" : filtros.persona;
-  const visiveis = useMemo(() => filtrar(flags, { ...filtros, csm, persona }, usuarioId), [flags, filtros, csm, persona, usuarioId]);
+  const visiveis = useMemo(() => filtrar(flags, { ...filtros, responsavel, persona }, usuarioId), [flags, filtros, responsavel, persona, usuarioId]);
 
   async function mudarStatus(f: FlagQuadro, status: string) {
     try {
@@ -118,7 +118,7 @@ export function TelaFlags() {
             aoMudar={(v) => mudar("busca", v)} />
           <SelectFiltro rotulo="Fase" valor={filtros.fase} aoMudar={(v) => mudar("fase", v)} placeholder="Todas"
             opcoes={FASES.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))} />
-          <SelectFiltro rotulo="CSM" valor={csm} aoMudar={(v) => mudar("csm", v)} placeholder="Todos" opcoes={opcoesCsm} />
+          <SelectFiltro rotulo="Responsável" valor={responsavel} aoMudar={(v) => mudar("responsavel", v)} placeholder="Todos" opcoes={opcoesResponsavel} />
           <SelectFiltro rotulo="Flag" valor={filtros.flag} aoMudar={(v) => mudar("flag", v)} placeholder="Todas"
             opcoes={FLAGS.map((o) => ({ valor: o.valor, rotulo: o.rotulo }))} />
           <SelectFiltro rotulo="Persona" valor={persona} aoMudar={(v) => mudar("persona", v)} placeholder="Todas" opcoes={opcoesPersona} />
@@ -204,9 +204,9 @@ function CartaoFlag({ f, opera, arrastando, aoArrastar, aoAbrir, aoRetirar }: {
           </>
         )}
       </div>
-      <p className="flags-card-csm">CSM: {f.cliente.csm || f.responsavel_nome || "-"}</p>
-      {/* Cliente em implantação: o implantador também (a API só manda nessa fase). */}
-      {f.cliente.implantador && <p className="flags-card-csm">Implantador: {f.cliente.implantador}</p>}
+      <p className="flags-card-csm">Responsável: {f.responsavel_nome || "-"}</p>
+      {/* Em implantação o responsável é o implantador; o CS aparece como apoio. */}
+      {f.aberta && f.cliente.csm && f.cliente.csm !== f.responsavel_nome && <p className="flags-card-csm">CS (apoio): {f.cliente.csm}</p>}
       {/* Encerrada: sai do quadro na hora, sem esperar os dias da Resolvida. */}
       {!f.aberta && opera && (
         <button type="button" className="flags-card-retirar" title="Retirar do quadro (continua na Ficha do cliente)"

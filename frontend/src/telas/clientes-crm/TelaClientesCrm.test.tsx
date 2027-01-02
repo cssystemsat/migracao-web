@@ -46,15 +46,15 @@ describe("TelaClientesCrm", () => {
     expect(screen.getByText("05/01/2026")).toBeTruthy();
   });
 
-  it("filtros: CS com 'Sem CSM' e nomes com carteira; Comercial", async () => {
+  it("filtros: Responsável com 'Sem CSM' e nomes com carteira; Comercial", async () => {
     render(<TelaClientesCrm filtrosIniciais={{}} />);
     await screen.findByText("Acme");
     await screen.findByRole("option", { name: "Zeca" });
-    expect(within(select("CS")).getByRole("option", { name: "Sem CSM" })).toBeTruthy();
-    fireEvent.change(select("CS"), { target: { value: "__sem_csm__" } });
+    expect(within(select("Responsável")).getByRole("option", { name: "Sem CSM" })).toBeTruthy();
+    fireEvent.change(select("Responsável"), { target: { value: "__sem_csm__" } });
     expect(screen.queryByText("Acme")).toBeNull();
     expect(screen.getByText("Beta")).toBeTruthy();
-    fireEvent.change(select("CS"), { target: { value: "" } });
+    fireEvent.change(select("Responsável"), { target: { value: "" } });
     fireEvent.change(select("Comercial"), { target: { value: "Rui" } });
     expect(screen.queryByText("Beta")).toBeNull();
   });

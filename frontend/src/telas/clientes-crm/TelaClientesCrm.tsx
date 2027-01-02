@@ -175,7 +175,7 @@ export function TelaClientesCrm({ filtrosIniciais }: Props) {
         <SelectFiltro rotulo="Etapa" valor={filtros.etapa} aoMudar={mudar("etapa")} placeholder="Todas as etapas"
           opcoes={ETAPAS.map((e) => ({ valor: e.valor, rotulo: e.rotulo }))} />
         <SelectFiltro rotulo="Estado" valor={filtros.estado} aoMudar={mudar("estado")} placeholder="Todos os estados" opcoes={opcoesEstado} />
-        <SelectFiltro rotulo="CS" valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos os responsáveis" opcoes={opcoesCsm} />
+        <SelectFiltro rotulo="Responsável" valor={filtros.csm} aoMudar={mudar("csm")} placeholder="Todos os responsáveis" opcoes={opcoesCsm} />
         <SelectFiltro rotulo="Comercial" valor={filtros.vendedor} aoMudar={mudar("vendedor")} placeholder="Todos os comerciais" opcoes={opcoesVendedor} />
       </BarraFiltros>
       {erro && <p className="placeholder erro">{erro}</p>}

@@ -3,7 +3,7 @@
 // static/js/implantacao.js). Funções puras, testadas em controle.test.ts.
 
 import {
-  atrasadoNoMarco, clienteParado, ETAPA_ROTULO, FLAGS, placas,
+  atrasadoNoMarco, clienteParado, ETAPA_ROTULO, FLAGS, placas, responsavelExibido,
   type ClienteMarcos, type Etapa, type Flag,
 } from "./marcos";
 
@@ -12,7 +12,8 @@ export type FiltroStatus = "" | "ok" | "atrasado";
 
 export type EstadoControle = {
   busca: string;
-  responsavel: string;
+  responsavel: string; // responsável principal (implantador na implantação)
+  cs: string; // CS que acompanha os marcos, em qualquer fase
   visao: Visao;
   // Barra de números do Kanban ("" / false = sem filtro).
   status: FiltroStatus;
@@ -20,19 +21,20 @@ export type EstadoControle = {
   parado: boolean;
 };
 
-export const ESTADO_INICIAL: EstadoControle = { busca: "", responsavel: "", visao: "kanban", status: "", flag: "", parado: false };
+export const ESTADO_INICIAL: EstadoControle = { busca: "", responsavel: "", cs: "", visao: "kanban", status: "", flag: "", parado: false };
 
 const normalizar = (t?: string | null) => (t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 // Quem aparece no Controle: tem Implantação (cliente criado só pela Migração
 // não passou por marco nenhum) e não está em churn (esse fica na CRM → Churn).
-// Depois, busca (nome ou IdCentral, sem acento) e responsável (CS ou implantador).
-export function clientesDoControle(lista: readonly ClienteMarcos[], e: Pick<EstadoControle, "busca" | "responsavel">) {
+// Depois, busca (nome ou IdCentral, sem acento), responsável principal e CS.
+export function clientesDoControle(lista: readonly ClienteMarcos[], e: Pick<EstadoControle, "busca" | "responsavel" | "cs">) {
   const busca = normalizar(e.busca);
   return lista.filter((c) => {
     if (c.tem_implantacao === false || c.em_churn) return false;
     if (busca && !normalizar(`${c.cliente || ""} ${c.idcentral || ""}`).includes(busca)) return false;
-    if (e.responsavel && c.csm !== e.responsavel && c.implantador !== e.responsavel) return false;
+    if (e.responsavel && responsavelExibido(c) !== e.responsavel) return false;
+    if (e.cs && c.csm !== e.cs) return false;
     return true;
   });
 }

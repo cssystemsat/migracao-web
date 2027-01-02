@@ -14,7 +14,7 @@ import {
 import { abrirCliente } from "./comum";
 import { abrirModalImplantacaoCliente, abrirModalNovoCliente } from "../config-ficha/abrirConfig";
 import { BarraNumeros, QuadroMarcos } from "./KanbanMarcos";
-import { dataBr, type ClienteMarcos } from "./marcos";
+import { dataBr, responsavelExibido, type ClienteMarcos } from "./marcos";
 import { guardarImplantacaoClientesCache } from "../../casca/listasClientes";
 import { useRecarga } from "../../recargas";
 import { IconeMais } from "../../componentes/Botao";
@@ -88,8 +88,10 @@ export function ControleMarcos() {
   const mudar = (parcial: Partial<EstadoControle>) => setEstado((e) => ({ ...e, ...parcial }));
   const doControle = useMemo(() => clientesDoControle(clientes, estado), [clientes, estado]);
   const noBoard = useMemo(() => filtrarBoard(doControle, estado, hoje), [doControle, estado, hoje]);
-  // CS com carteira + quem já foi responsável; valor escolhido que sumiu continua na lista.
-  const opcoesResponsavel = opcoesDistintas(estado.responsavel ? [estado.responsavel] : [], nomesCs);
+  // Quem está na lista + quem tem ou já teve carteira; valor escolhido que sumiu continua.
+  const noControle = useMemo(() => clientesDoControle(clientes, ESTADO_INICIAL), [clientes]);
+  const opcoesResponsavel = opcoesDistintas([...noControle.map(responsavelExibido), estado.responsavel], nomesCs);
+  const opcoesCs = opcoesDistintas([...noControle.map((c) => c.csm), estado.cs], nomesCs);
 
   // 1º clique: crescente; 2º: decrescente; 3º: volta à ordem da API (Última ação).
   const ordenar = (nova: OrdemTabela) => setOrdem((atual) =>
@@ -163,6 +165,9 @@ export function ControleMarcos() {
           aoMudar={(v) => mudar({ busca: v })} />
         <SelectFiltro rotulo="Responsável" valor={estado.responsavel} aoMudar={(v) => mudar({ responsavel: v })} placeholder="Todos"
           opcoes={opcoesResponsavel} />
+        {/* Os marcos são do CS, inclusive na implantação. */}
+        <SelectFiltro rotulo="CS" valor={estado.cs} aoMudar={(v) => mudar({ cs: v })} placeholder="Todos"
+          opcoes={opcoesCs} />
         <CampoFiltro rotulo="Visualização">
           <Segmentado<Visao> rotulo="Visualização" valor={estado.visao} aoMudar={(v) => mudar({ visao: v })}
             opcoes={[{ valor: "kanban", rotulo: "Kanban", icone: "view_kanban" }, { valor: "lista", rotulo: "Lista", icone: "list" }]} />

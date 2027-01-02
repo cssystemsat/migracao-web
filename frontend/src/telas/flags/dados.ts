@@ -18,10 +18,11 @@ export type FlagQuadro = {
   data_aproximada: boolean;
   dias_em_flag: number;
   dias_no_status: number;
+  // Responsável principal do cliente agora (aberta) ou o da época (encerrada).
   responsavel_nome: string | null;
   acompanhantes?: { id: string; nome: string }[]; // id do usuário (texto)
   cliente: {
-    id: number; nome: string; idcentral: string; estagio: string; csm: string | null; persona: string | null; implantador: string;
+    id: number; nome: string; idcentral: string; estagio: string; csm: string | null; persona: string | null;
   };
 };
 
@@ -52,8 +53,8 @@ export const FLAGS = [
   { valor: "Yellow Flag", rotulo: "Yellow" }, { valor: "Red Flag", rotulo: "Red" }, { valor: "Black Flag", rotulo: "Black" },
 ];
 
-export type Filtros = { busca: string; fase: string; csm: string; flag: string; persona: string; acompanho: boolean };
-export const FILTROS_VAZIOS: Filtros = { busca: "", fase: "", csm: "", flag: "", persona: "", acompanho: false };
+export type Filtros = { busca: string; fase: string; responsavel: string; flag: string; persona: string; acompanho: boolean };
+export const FILTROS_VAZIOS: Filtros = { busca: "", fase: "", responsavel: "", flag: "", persona: "", acompanho: false };
 
 function normalizar(t: string | null | undefined) {
   return String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -69,7 +70,7 @@ export function filtrar(flags: FlagQuadro[], f: Filtros, usuarioId: string | nul
   return flags.filter((x) =>
     (!busca || normalizar(x.cliente.nome).includes(busca) || String(x.cliente.idcentral ?? "").includes(busca))
     && (!f.fase || fase(x.cliente.estagio) === f.fase)
-    && (!f.csm || x.cliente.csm === f.csm)
+    && (!f.responsavel || x.responsavel_nome === f.responsavel)
     && (!f.flag || x.flag === f.flag)
     && (!f.persona || x.cliente.persona === f.persona)
     && (!f.acompanho || (x.acompanhantes || []).some((a) => a.id === usuarioId)));
