@@ -33,7 +33,7 @@ let id = 1;
 function linha(cliente: string, extra: Partial<LinhaCarteira> = {}): LinhaCarteira {
   const n = id++;
   return {
-    cliente_id: n, cliente, idcentral: String(n * 10), grupo: "onboarding", papeis: ["csm"], cancelado: false,
+    cliente_id: n, cliente, idcentral: String(n * 10), grupo: "onboarding", papel: "csm", cancelado: false,
     tarefas: SEM_TAREFA, flag: null, contato: contato(3), contato_vencido: false, churn_pendente: "", urs_pct: null,
     health: null, urgencia: 0, atencao: true, ...extra,
   };

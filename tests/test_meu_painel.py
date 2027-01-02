@@ -31,10 +31,10 @@ class FilaTest(unittest.TestCase):
                        Usuario(id="u2", usuario="beto", usuario_norm="beto", senha_hash="x")])
             s.commit()
             s.add_all([
-                Cliente(idcentral="a", cliente="Meu por id", responsavel_usuario_id="u1", csm_nome="Ana"),
-                Cliente(idcentral="b", cliente="Meu por nome", csm_nome="Ana"),
-                Cliente(idcentral="c", cliente="Do Beto", responsavel_usuario_id="u2", csm_nome="Beto"),
-                Cliente(idcentral="d", cliente="Cancelado meu", responsavel_usuario_id="u1", csm_nome="Ana",
+                Cliente(idcentral="a", cliente="Meu por id", implantado=True, responsavel_usuario_id="u1", csm_nome="Ana"),
+                Cliente(idcentral="b", cliente="Meu por nome", implantado=True, csm_nome="Ana"),
+                Cliente(idcentral="c", cliente="Do Beto", implantado=True, responsavel_usuario_id="u2", csm_nome="Beto"),
+                Cliente(idcentral="d", cliente="Cancelado meu", implantado=True, responsavel_usuario_id="u1", csm_nome="Ana",
                         codigo_idcentral="1"),
             ])
             s.commit()
@@ -104,12 +104,63 @@ class FilaTest(unittest.TestCase):
         r = mp.carteira(EU, hoje=HOJE)
         por_nome = {l["cliente"]: l for l in r["clientes"]}
         self.assertEqual(sorted(por_nome), ["Cancelado meu", "Implanto", "Meu por id", "Meu por nome"])
-        self.assertEqual(por_nome["Implanto"]["papeis"], ["implantador"])
+        self.assertEqual(por_nome["Implanto"]["papel"], "implantador")
+        self.assertEqual(por_nome["Meu por id"]["papel"], "csm")
         # cancelado só pela pendência de churn, sem contato
         self.assertTrue(por_nome["Cancelado meu"]["cancelado"])
         self.assertEqual(por_nome["Cancelado meu"]["churn_pendente"], "motivo e boleto")
         self.assertIsNone(por_nome["Cancelado meu"]["contato"])
         self.assertEqual(r["contadores"]["pendencias"], 1)
+
+    def _nomes(self, usuario):
+        return sorted(l["cliente"] for l in mp.carteira(usuario, hoje=HOJE)["clientes"])
+
+    def test_em_implantacao_o_cliente_e_so_do_implantador(self):
+        beto = {"id": "u2", "nome": "Beto", "perfil": "analista"}
+        with self.S() as s:
+            a = s.get(Cliente, self.ids["a"])  # CS: Ana
+            a.implantado, a.implantador_usuario_id, a.implantador_nome = False, "u2", "Beto"
+            s.get(Cliente, self.ids["b"]).implantado = False  # sem implantador
+            s.commit()
+        self._flag("a", 2)
+        self._flag("b", 2)
+        self._tarefa("Da CS", HOJE, cliente="a")
+        self.assertEqual(self._nomes(EU), ["Cancelado meu"])
+        self.assertEqual(self._nomes(beto), ["Do Beto", "Meu por id"])
+        self.assertEqual([i["origem"] for i in mp.fila_fazer_hoje(EU, hoje=HOJE)], ["tarefa"])  # a tarefa segue dela
+        self.assertEqual(mp.carteira(EU, hoje=HOJE)["contadores"]["tarefas_hoje"], 1)
+        self.assertEqual([i["cliente_nome"] for i in mp.fila_fazer_hoje(beto, hoje=HOJE)], ["Meu por id"])
+        # concluir a implantação devolve o cliente para a CS; desfazer volta
+        for implantado, da_ana in ((True, True), (False, False)):
+            with self.S() as s:
+                s.get(Cliente, self.ids["a"]).implantado = implantado
+                s.commit()
+            self.assertEqual("Meu por id" in self._nomes(EU), da_ana)
+            self.assertEqual("Meu por id" in self._nomes(beto), not da_ana)
+
+    def test_cancelado_com_churn_incompleto_fica_com_o_responsavel_principal(self):
+        beto = {"id": "u2", "nome": "Beto", "perfil": "analista"}
+        with self.S() as s:
+            s.add(ClienteChurn(cliente_id=self.ids["d"], data_saida=HOJE.isoformat()))
+            s.commit()
+
+        def mudar(**campos):
+            with self.S() as s:
+                for k, v in campos.items():
+                    setattr(s.get(Cliente, self.ids["d"]), k, v)
+                s.commit()
+
+        def vejo(usuario):
+            na_fila = any(i["origem"] == "churn" for i in mp.fila_fazer_hoje(usuario, hoje=HOJE))
+            self.assertEqual("Cancelado meu" in self._nomes(usuario), na_fila)
+            return na_fila
+
+        mudar(implantado=False, implantador_usuario_id="u2", implantador_nome="Beto")
+        self.assertEqual((vejo(EU), vejo(beto)), (False, True))   # com implantador: dele
+        mudar(implantado=True)
+        self.assertEqual((vejo(EU), vejo(beto)), (True, False))   # implantado: da CS
+        mudar(implantado=False, implantador_usuario_id=None, implantador_nome="")
+        self.assertEqual((vejo(EU), vejo(beto)), (False, False))  # sem implantador: só na página de Churn
 
     def test_carteira_tarefas_flag_contato(self):
         self._tarefa("Atrasada", HOJE - timedelta(days=4), cliente="a")
@@ -201,10 +252,10 @@ class HealthCarteiraTest(unittest.TestCase):
                                estagio="ongoing", implantado=True) for n in nomes])
             s.add_all([
                 Cliente(idcentral="por-nome", cliente="Golf", csm_nome="Ana", estagio="ongoing", implantado=True),
-                Cliente(idcentral="beto", cliente="Do Beto", responsavel_usuario_id="u2", csm_nome="Beto"),
-                Cliente(idcentral="cancelado", cliente="Cancelado", responsavel_usuario_id="u1", csm_nome="Ana"),
-                Cliente(idcentral="sem", cliente="Sem score", responsavel_usuario_id="u1", csm_nome="Ana"),
-                Cliente(idcentral="so-planilha", cliente="Só planilha", responsavel_usuario_id="u1", csm_nome="Ana"),
+                Cliente(idcentral="beto", cliente="Do Beto", implantado=True, responsavel_usuario_id="u2", csm_nome="Beto"),
+                Cliente(idcentral="cancelado", cliente="Cancelado", implantado=True, responsavel_usuario_id="u1", csm_nome="Ana"),
+                Cliente(idcentral="sem", cliente="Sem score", implantado=True, responsavel_usuario_id="u1", csm_nome="Ana"),
+                Cliente(idcentral="so-planilha", cliente="Só planilha", implantado=True, responsavel_usuario_id="u1", csm_nome="Ana"),
             ])
             s.commit()
             self.ids = {c.idcentral: c.id for c in s.scalars(select(Cliente))}
@@ -222,6 +273,16 @@ class HealthCarteiraTest(unittest.TestCase):
         self.assertIsNone(r["media"])
         self.assertIsNone(r["cor_media"])
         self.assertEqual((r["total_com_score"], r["sem_score"], r["piores"], r["melhores"]), (0, 0, [], []))
+
+    def test_em_implantacao_entra_na_media_do_implantador(self):
+        self._reg("alfa", 90)
+        self._reg("bravo", 40)
+        with self.S() as s:
+            c = s.get(Cliente, self.ids["bravo"])
+            c.estagio, c.implantado, c.implantador_usuario_id = "onboarding", False, "u2"
+            s.commit()
+        self.assertEqual(health_sql.health_da_carteira(EU)["media"], 90)
+        self.assertEqual(health_sql.health_da_carteira({"id": "u2", "nome": "Beto"})["media"], 40)
 
     def test_media_ordem_e_filtros(self):
         self._reg("alfa", 90)

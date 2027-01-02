@@ -18,7 +18,7 @@ export type LinhaCarteira = {
   cliente: string;
   idcentral: string;
   grupo: string;
-  papeis: ("csm" | "implantador")[];
+  papel: "csm" | "implantador";
   cancelado: boolean;
   tarefas: ResumoTarefas;
   flag: { id: number; nivel: "yellow" | "red" | "black"; dias: number } | null;
@@ -114,9 +114,7 @@ export const valorContato = (l: LinhaCarteira) => (!l.contato ? null : l.contato
 export const ROTULO_FASE: Record<string, string> = { implantacao: "Implantação", onboarding: "Onboarding", ongoing: "Ongoing" };
 export function faseEPapel(l: LinhaCarteira) {
   if (l.cancelado) return "Cancelado";
-  const papel = l.papeis.includes("csm") && l.papeis.includes("implantador") ? "CSM e implantador"
-    : l.papeis.includes("implantador") ? "implantador" : "CSM";
-  return `${ROTULO_FASE[l.grupo] ?? l.grupo} · ${papel}`;
+  return `${ROTULO_FASE[l.grupo] ?? l.grupo} · ${l.papel === "implantador" ? "implantador" : "CSM"}`;
 }
 
 // --- Faixa de indicadores = filtros da tabela ------------------------------

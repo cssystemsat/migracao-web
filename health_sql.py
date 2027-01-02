@@ -38,7 +38,7 @@ from sqlalchemy.exc import IntegrityError
 import contatos_sql
 import filtros_sql
 import marcos_implantacao
-import meu_painel_sql
+import responsavel_sql
 import urs_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import (
@@ -592,15 +592,15 @@ def score_tem_dados(registro):
 
 def health_da_carteira(usuario, limite=5):
     """Painel "Health Score da sua carteira" (Meu painel, 2026-12-09). Só
-    leitura. Carteira = clientes ATIVOS em que o usuário é o CSM atual (mesma
-    regra de meu_painel_sql._meus_clientes). De cada um vale o registro MAIS
+    leitura. Carteira = clientes ATIVOS em que o usuário é o responsável
+    principal (responsavel_sql). De cada um vale o registro MAIS
     RECENTE de origem "sistema" — "planilha" é só histórico antigo, não entra.
     Fase = a atual do cliente (a do registro pode ter mudado desde então).
     -> {media, cor_media, total_com_score, sem_score, piores, melhores, limites}."""
     cfg = ler_config()
     with obter_sessao_leitura() as sessao:
         clientes = sessao.scalars(select(Cliente).where(
-            meu_painel_sql._meus_clientes(usuario), filtros_sql.cliente_ativo())).all()
+            responsavel_sql.sql_sou_o_responsavel(usuario), filtros_sql.cliente_ativo())).all()
         ultimos = ultimos_scores(sessao, [c.id for c in clientes])
         itens = []
         for c in clientes:

@@ -11,17 +11,20 @@ idcentral, texto, dias, rotulo_tempo, acao_label, acao_url, ref_id}.
 
 Ordem: urgente → prioridade → pendência; dentro do nível, mais dias primeiro.
 
-"Meus clientes" = clientes em que o usuário é o CSM atual (responsavel_usuario_id;
-sem FK, pelo nome csm_nome) — o CSM atual, não a cópia gravada na flag, que
-fica velha quando a carteira é transferida.
+"Meus clientes" = clientes em que o usuário é o responsável principal agora
+(responsavel_sql, 2027-01-02): o implantador em implantação, o CS depois. Sem
+implantador, o cliente não entra no painel de ninguém. As tarefas são sempre de
+quem é responsável por elas, mesmo em cliente de outra carteira.
 """
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import or_, select
 
 import contatos_sql
 import filtros_sql
+import health_sql
+import responsavel_sql
 from db_sql import obter_sessao_leitura
 from models import Cliente, ClienteChurn, Flag, Tarefa
 
@@ -61,15 +64,6 @@ def _url_ficha(idcentral, aba=""):
     return f"/cliente/{idcentral}" + (f"/{aba}" if aba else "")
 
 
-def _meus_clientes(usuario):
-    """Filtro SQL: clientes em que o usuário é o CSM atual."""
-    uid, nome = usuario["id"], (usuario.get("nome") or "").strip()
-    cond = Cliente.responsavel_usuario_id == uid
-    if nome:
-        cond = or_(cond, and_(Cliente.responsavel_usuario_id.is_(None), Cliente.csm_nome == nome))
-    return cond
-
-
 # --- Fontes ------------------------------------------------------------------
 
 def fonte_tarefas(sessao, usuario, hoje):
@@ -105,7 +99,7 @@ def fonte_flags(sessao, usuario, hoje):
     mais = urgente; menos = prioridade."""
     linhas = sessao.execute(
         select(Flag, Cliente).join(Cliente, Cliente.id == Flag.cliente_id)
-        .where(Flag.encerrada_em.is_(None), _meus_clientes(usuario), filtros_sql.cliente_ativo())).all()
+        .where(Flag.encerrada_em.is_(None), responsavel_sql.sql_sou_o_responsavel(usuario), filtros_sql.cliente_ativo())).all()
     itens = []
     for flag, cliente in linhas:
         aberta = flag.aberta_em.astimezone(FUSO_BR).date() if flag.aberta_em.tzinfo else flag.aberta_em.date()
@@ -126,7 +120,7 @@ def fonte_pendencias(sessao, usuario, hoje):
     itens = []
     churns = sessao.execute(
         select(ClienteChurn, Cliente).join(Cliente, Cliente.id == ClienteChurn.cliente_id)
-        .where(_meus_clientes(usuario),
+        .where(responsavel_sql.sql_sou_o_responsavel(usuario),
                or_(ClienteChurn.motivo_cancelamento == "", ClienteChurn.boleto_valor.is_(None)))).all()
     for churn, cliente in churns:
         faltam = [n for n, falta in (("motivo", not churn.motivo_cancelamento), ("boleto", churn.boleto_valor is None)) if falta]
@@ -174,37 +168,6 @@ PESO_QUEDA_URS = 15            # cheio com queda de QUEDA_URS_SATURA % ou mais
 PESO_HEALTH_VERMELHO = 15
 PESO_CHURN_PENDENTE = 10
 QUEDA_URS_MINIMA = 5.0         # % de queda a partir da qual conta (1ª faixa do Health)
-
-
-def _implantador_sou_eu(usuario):
-    uid, nome = usuario["id"], (usuario.get("nome") or "").strip()
-    cond = Cliente.implantador_usuario_id == uid
-    if nome:
-        cond = or_(cond, and_(Cliente.implantador_usuario_id.is_(None), Cliente.implantador_nome == nome))
-    return cond
-
-
-def _sou_csm(cliente, usuario):
-    if cliente.responsavel_usuario_id:
-        return cliente.responsavel_usuario_id == usuario["id"]
-    nome = (usuario.get("nome") or "").strip()
-    return bool(nome) and (cliente.csm_nome or "") == nome
-
-
-def _papeis(cliente, usuario):
-    """Papéis do usuário no cliente: CSM atual sempre; implantador só na fase
-    em que ele é responsável (implantação), a mesma regra do contato ativo
-    (contatos_sql.responsaveis_do_cliente)."""
-    papeis = []
-    if _sou_csm(cliente, usuario):
-        papeis.append("csm")
-    if contatos_sql.grupo_do_cliente(cliente) == "implantacao":
-        uid, nome = usuario["id"], (usuario.get("nome") or "").strip()
-        sou = (cliente.implantador_usuario_id == uid if cliente.implantador_usuario_id
-               else bool(nome) and (cliente.implantador_nome or "") == nome)
-        if sou:
-            papeis.append("implantador")
-    return papeis
 
 
 NIVEL_FLAG_TXT = {"yellow": "amarela", "red": "vermelha", "black": "preta"}
@@ -283,33 +246,28 @@ def _resumo_tarefas(tarefas, hoje):
 def carteira(usuario, hoje=None):
     """-> {clientes: [linha], contadores, hoje}.
 
-    Carteira = clientes ATIVOS em que sou o CSM atual ou o implantador na
-    fase de implantação (pelo id; sem vínculo, pelo nome), mais os meus
-    cancelados com churn incompleto (só para o selo de pendência). Uma
+    Carteira = clientes ATIVOS em que sou o responsável principal
+    (responsavel_sql), mais os meus cancelados com churn incompleto (só para o selo de pendência). Uma
     leitura por fonte para a lista toda (sem consulta por cliente).
     Tarefas: TODAS as minhas abertas do cliente (qualquer prazo)."""
-    import health_sql  # health_sql importa este módulo
     hoje = hoje or hoje_local()
     hcfg = health_sql.ler_config()
     with obter_sessao_leitura() as s:
-        candidatos = s.scalars(select(Cliente).where(or_(_meus_clientes(usuario), _implantador_sou_eu(usuario)))).all()
+        candidatos = s.scalars(select(Cliente).where(responsavel_sql.sql_sou_o_responsavel(usuario))).all()
         churns = {c.cliente_id: c for c in s.scalars(
             select(ClienteChurn).where(ClienteChurn.cliente_id.in_([c.id for c in candidatos])))} if candidatos else {}
         clientes = []
         for c in candidatos:
-            papeis = _papeis(c, usuario)
-            if not papeis:
-                continue
             churn = churns.get(c.id)
             faltam = []
             if churn is not None:
                 faltam = [n for n, f in (("motivo", not churn.motivo_cancelamento),
                                          ("boleto", churn.boleto_valor is None)) if f]
-                if not faltam or "csm" not in papeis:
-                    continue  # cancelado só entra pela pendência de churn (do CSM)
-            clientes.append((c, papeis, faltam, churn is not None))
+                if not faltam:
+                    continue  # cancelado só entra pela pendência de churn
+            clientes.append((c, faltam, churn is not None))
         ids = [c.id for c, *_ in clientes]
-        ativos = [c.id for c, _, _, cancelado in clientes if not cancelado]
+        ativos = [c.id for c, _, cancelado in clientes if not cancelado]
 
         minhas = s.scalars(select(Tarefa).where(Tarefa.responsavel_id == usuario["id"], Tarefa.concluida.is_(False))).all()
         flags = {}
@@ -328,13 +286,13 @@ def carteira(usuario, hoje=None):
         if t.cliente_id:
             por_cliente.setdefault(t.cliente_id, []).append(t)
     linhas = []
-    for c, papeis, faltam, cancelado in clientes:
+    for c, faltam, cancelado in clientes:
         contato = None if cancelado else contatos_sql.item_contato(c, ccfg, hoje, ultimos.get(c.id), adiados.get(c.id))
         vencido = bool(contato) and not contato["adiamento"] and (contato["dias"] is None or contato["dias"] > contato["prazo"])
         reg = scores.get(c.id)
         linha = {
             "cliente_id": c.id, "cliente": c.cliente or "", "idcentral": c.idcentral or "",
-            "grupo": contatos_sql.grupo_do_cliente(c), "papeis": papeis, "cancelado": cancelado,
+            "grupo": contatos_sql.grupo_do_cliente(c), "papel": responsavel_sql.papel_principal(c), "cancelado": cancelado,
             "tarefas": _resumo_tarefas(por_cliente.get(c.id, []), hoje),
             "flag": flags.get(c.id),
             "contato": contato, "contato_vencido": vencido,
