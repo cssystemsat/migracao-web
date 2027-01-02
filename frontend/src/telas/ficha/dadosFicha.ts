@@ -228,7 +228,7 @@ export function contatosVisaoGeral(c: ClienteFicha): ContatoVM[] {
   const impl = emImplantacao(c);
   return [
     { chave: "responsavel", icone: "pessoa", rotulo: impl ? "Implantador" : "CS de onboarding",
-      valor: responsavelExibido(c) || "", vazio: "não definido",
+      valor: (impl ? c.implantador : c.csm) || "", vazio: impl ? "Sem implantador" : "não definido",
       whatsappUrl: impl ? null : linkWhatsapp(c.csm_whatsapp), accent: "azul" },
     { chave: "comercial", icone: "maleta", rotulo: "Comercial", valor: c.vendedor || "", vazio: "não definido",
       whatsappUrl: linkWhatsapp(c.vendedor_whatsapp), accent: "violeta" },

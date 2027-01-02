@@ -1,6 +1,8 @@
 // Regras puras da tela CRM → NPS (sem React), testadas em dados.test.ts.
 // Mesmas regras da tela antiga (static/js/crm.js, seção NPS, até 2026-12-16).
 
+import { emImplantacao as clienteEmImplantacao, responsavelExibido, SEM_IMPLANTADOR } from "../clientes-crm/dados";
+
 export type Dias = 30 | 90 | 365;
 export type Categoria = "detratores" | "passivos" | "promotores";
 export type FiltroCartao = "nps" | Categoria;
@@ -12,6 +14,7 @@ export type ClienteNps = {
   implantador: string;
   tem_implantacao: boolean | null;
   implantado: boolean | null;
+  estagio?: string;
 };
 
 export type Avaliacao = {
@@ -54,16 +57,20 @@ export function classeNota(score: number) {
   return "";
 }
 
-// Mesma regra do resto do app (emImplantacao/responsavelExibido do
-// static/js/nucleo.js): em implantação o responsável é o implantador;
-// depois, o CS.
+// Responsável principal do cliente (clientes-crm/dados.ts); null = avaliação
+// sem cliente cadastrado.
 export function emImplantacao(c: ClienteNps | null) {
-  return !!c && c.tem_implantacao !== false && !c.implantado;
+  return !!c && clienteEmImplantacao(c);
 }
 
 export function responsavel(c: ClienteNps | null) {
-  if (!c) return "";
-  return emImplantacao(c) ? (c.implantador || c.csm || "") : (c.csm || "");
+  return c ? responsavelExibido(c) : "";
+}
+
+// "Implantador: Caio" | "CSM: Bia" | "Sem implantador".
+export function linhaResponsavel(nome: string, implantacao: boolean, rotuloCs = "CSM") {
+  if (nome === SEM_IMPLANTADOR) return nome;
+  return `${implantacao ? "Implantador" : rotuloCs}: ${nome || "Não informado"}`;
 }
 
 export function formatarNumero(valor: number, casas = 1) {
@@ -118,7 +125,7 @@ export function textoMeta(a: Avaliacao) {
   const partes = [`ID central: ${a.idcentral}`];
   if (a.email) partes.push(a.email);
   const resp = responsavel(a.cliente);
-  if (a.cliente && resp) partes.push(`${emImplantacao(a.cliente) ? "Implantador" : "CS"}: ${resp}`);
+  if (a.cliente && resp) partes.push(linhaResponsavel(resp, emImplantacao(a.cliente), "CS"));
   if (a.criado_em) {
     partes.push(`Recebida em ${new Date(a.criado_em).toLocaleString("pt-BR", {
       day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",

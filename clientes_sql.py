@@ -18,6 +18,7 @@ from sqlalchemy import func
 import documento_endereco
 import filtros_sql
 import objetivos_sql
+import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, ClienteChurn, ClienteProjeto, HistoricoCliente, Migracao, Usuario
 
@@ -240,9 +241,8 @@ def autoria_descricao_implantacao(cliente_id):
 
 
 def _fase_atual_chave(c):
-    """"implantacao"/"onboarding"/"ongoing" — mesma regra de
-    fase_atual_do_cliente (flags_sql.fases_supervisao_do_cliente)."""
-    if c.estagio != "ongoing" and c.tem_implantacao is not False and not c.implantado:
+    """"implantacao"/"onboarding"/"ongoing" (responsavel_sql.em_implantacao)."""
+    if responsavel_sql.em_implantacao(c):
         return "implantacao"
     return c.estagio or "onboarding"
 
@@ -483,30 +483,32 @@ def estatisticas_dashboard_crm(valores_estagio, padrao_estagio):
     # andamento aparece como "implantacao", não como Onboarding.
     por_uf = {v: {} for v in ["implantacao", *valores_estagio]}
     por_uf["geral"] = {}
-    for estagio, estado, tem_implantacao, implantado, qtd in linhas_uf:
+    for linha in linhas_uf:
+        estado, qtd = linha.estado, linha[-1]
         if not estado:
             continue
-        if tem_implantacao and not implantado:
+        if responsavel_sql.em_implantacao(linha):
             estagio = "implantacao"
         else:
-            estagio = estagio if estagio in valores_estagio else padrao_estagio
+            estagio = linha.estagio if linha.estagio in valores_estagio else padrao_estagio
         por_uf.setdefault(estagio, {})
         por_uf[estagio][estado] = por_uf[estagio].get(estado, 0) + qtd
         por_uf["geral"][estado] = por_uf["geral"].get(estado, 0) + qtd
 
     # Carteira por CS em fases (mesma fase exibida do mapa). O nome é o
-    # responsável EXIBIDO, igual ao filtro de CS da CRM → Clientes
-    # (responsavelExibido no nucleo.js): em implantação, o implantador (ou o
-    # CS, se não houver). Sem nenhum dos dois, fica de fora (o "sem CS" do
+    # responsável PRINCIPAL (responsavel_sql), igual ao filtro "Responsável" da
+    # CRM → Clientes: em implantação, o implantador ou a linha "Sem
+    # implantador". Fora da implantação e sem CS, fica de fora (o "sem CS" do
     # dashboard vem de por_csm, que é csm_nome vazio, como o filtro "Sem CSM").
     por_csm_fase = {}
-    for estagio, csm, implantador, tem_implantacao, implantado, qtd in linhas_csm:
-        if tem_implantacao and not implantado:
-            fase, nome = "implantacao", (implantador or csm)
-        else:
-            fase, nome = (estagio if estagio in valores_estagio else padrao_estagio), csm
-        if not nome:
+    for linha in linhas_csm:
+        qtd, nome = linha[-1], responsavel_sql.nome_exibido(linha)
+        if nome == responsavel_sql.SEM_RESPONSAVEL:
             continue
+        if responsavel_sql.em_implantacao(linha):
+            fase = "implantacao"
+        else:
+            fase = linha.estagio if linha.estagio in valores_estagio else padrao_estagio
         fases = por_csm_fase.setdefault(nome, {v: 0 for v in ["implantacao", *valores_estagio]})
         fases[fase] = fases.get(fase, 0) + qtd
 
@@ -688,11 +690,9 @@ CHURN_MOTIVOS = (
 
 def fase_atual_do_cliente(cliente):
     """Rótulo da fase do cliente agora ("Implantação"/"Onboarding"/"Ongoing").
-    Mesma regra das flags (flags_sql.fases_supervisao_do_cliente): em
-    implantação (não ongoing, tem_implantacao e não implantado) ->
-    Implantação; senão, o estagio."""
-    import flags_sql  # import local: flags_sql não depende de clientes_sql
-    fase = flags_sql.fases_supervisao_do_cliente(cliente)[0]
+    Em implantação (responsavel_sql.em_implantacao) -> Implantação; senão, o
+    estagio."""
+    fase = _fase_atual_chave(cliente)
     return ROTULOS_FASE.get(fase, fase)
 
 

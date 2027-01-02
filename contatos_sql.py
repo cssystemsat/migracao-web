@@ -42,6 +42,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
 import filtros_sql
+import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 import urs_sql
 from models import (Cliente, ClienteChurn, ContatoAdiamento, ContatoAtivo, ContatoConfig, ContatoCoberturaSemanal,
@@ -162,10 +163,9 @@ def prazo_do_grupo(grupo, cfg):
 # --- Regras puras ----------------------------------------------------------
 
 def grupo_do_cliente(cliente):
-    """implantacao enquanto a implantação não foi concluída; senão o estagio.
-    Mesma regra de flags_sql.fases_supervisao_do_cliente e do emImplantacao
-    do front."""
-    if cliente.estagio != "ongoing" and cliente.tem_implantacao is not False and not cliente.implantado:
+    """implantacao enquanto a implantação não foi concluída
+    (responsavel_sql.em_implantacao); senão o estagio."""
+    if responsavel_sql.em_implantacao(cliente):
         return "implantacao"
     return cliente.estagio if cliente.estagio in GRUPOS else "onboarding"
 

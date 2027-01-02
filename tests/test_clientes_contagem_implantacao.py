@@ -76,8 +76,8 @@ if __name__ == "__main__":
 
 class EstatisticasDashboardCrmTest(unittest.TestCase):
     """por_csm_fase do /api/dashboard-crm: fase exibida (implantação em
-    andamento = "implantacao") e nome = responsável exibido (implantador
-    durante a implantação), igual ao filtro de CS da CRM → Clientes."""
+    andamento = "implantacao") e nome = responsável principal (implantador
+    durante a implantação), igual ao filtro "Responsável" da CRM → Clientes."""
 
     def setUp(self):
         ContarClientesImplantacaoTest.setUp(self)
@@ -101,7 +101,8 @@ class EstatisticasDashboardCrmTest(unittest.TestCase):
         d = clientes_sql.estatisticas_dashboard_crm(["onboarding", "ongoing"], "onboarding")
         self.assertEqual(d["por_csm_fase"], {
             "Igor": {"implantacao": 1, "onboarding": 0, "ongoing": 0},
-            "Bia": {"implantacao": 1, "onboarding": 0, "ongoing": 1},
+            "Sem implantador": {"implantacao": 1, "onboarding": 0, "ongoing": 0},
+            "Bia": {"implantacao": 0, "onboarding": 0, "ongoing": 1},
         })
         # Chaves antigas continuam como eram (csm_nome; vazio = "Sem CS definido").
         self.assertEqual(d["por_csm"], {"Bia": 3, "Sem CS definido": 1})

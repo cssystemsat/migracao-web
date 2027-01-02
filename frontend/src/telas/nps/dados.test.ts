@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  agruparPorCliente, categoria, filtrar, filtrarNuncaAvaliaram, maisAvaliam, menoresMedias, metricas, opcoesResponsavel,
+  agruparPorCliente, categoria, filtrar, filtrarNuncaAvaliaram, linhaResponsavel, maisAvaliam, menoresMedias, metricas, opcoesResponsavel,
   responsavel, rotuloMes, textoAnterior, variacao, type Avaliacao,
 } from "./dados";
 
@@ -19,10 +19,17 @@ describe("dados NPS", () => {
 
   it("responsável: implantador em implantação, CS depois", () => {
     expect(responsavel(cli({ implantado: false }))).toBe("Caio");
-    expect(responsavel(cli({ implantado: false, implantador: "" }))).toBe("Bia");
+    expect(responsavel(cli({ implantado: false, implantador: "" }))).toBe("Sem implantador");
+    expect(responsavel(cli({ implantado: false, estagio: "ongoing" }))).toBe("Bia");
     expect(responsavel(cli())).toBe("Bia");
     expect(responsavel(cli({ tem_implantacao: false, implantado: false }))).toBe("Bia");
     expect(responsavel(null)).toBe("");
+  });
+
+  it("linha do responsável: sem implantador não leva rótulo", () => {
+    expect(linhaResponsavel("Caio", true)).toBe("Implantador: Caio");
+    expect(linhaResponsavel("Bia", false)).toBe("CSM: Bia");
+    expect(linhaResponsavel("Sem implantador", true)).toBe("Sem implantador");
   });
 
   it("filtra por responsável e busca sem acento", () => {

@@ -37,10 +37,14 @@ export type FiltrosClientes = { busca: string; etapa: string; estado: string; cs
 export const FILTROS_VAZIOS: FiltrosClientes = { busca: "", etapa: "", estado: "", csm: "", vendedor: "" };
 
 // Enquanto a implantação está em andamento, a fase mostrada é "Implantação"
-// (sobrepõe Onboarding) e o responsável é o implantador (decisão de
-// 2026-12-01). "implantacao" de dado antigo em `estagio` conta como Onboarding.
-export function emImplantacao(c: ClienteCrm) {
-  return c.tem_implantacao !== false && !c.implantado;
+// (sobrepõe Onboarding). Ongoing nunca está em implantação. "implantacao" de
+// dado antigo em `estagio` conta como Onboarding.
+type CamposResponsavel = {
+  csm?: string | null; implantador?: string | null; estagio?: string | null;
+  tem_implantacao?: boolean | null; implantado?: boolean | null;
+};
+export function emImplantacao(c: CamposResponsavel) {
+  return c.estagio !== "ongoing" && c.tem_implantacao !== false && !c.implantado;
 }
 
 export function etapaExibida(c: ClienteCrm): Etapa {
@@ -50,8 +54,12 @@ export function etapaExibida(c: ClienteCrm): Etapa {
 
 export const rotuloEtapa = (c: ClienteCrm) => ROTULO_ETAPA[etapaExibida(c)];
 
-export function responsavelExibido(c: ClienteCrm) {
-  return (emImplantacao(c) ? c.implantador || c.csm : c.csm) || "";
+// Responsável principal (2027-01-02), mesma regra de responsavel_sql.py no
+// servidor: em implantação, o implantador (sem ele, "Sem implantador", nunca o
+// CS); depois, o CS ("" = sem CS).
+export const SEM_IMPLANTADOR = "Sem implantador";
+export function responsavelExibido(c: CamposResponsavel) {
+  return emImplantacao(c) ? c.implantador || SEM_IMPLANTADOR : c.csm || "";
 }
 
 // "Último boleto" da planilha de CS (só existe depois de Sincronizar

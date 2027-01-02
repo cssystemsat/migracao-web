@@ -4,7 +4,7 @@ import { Botao } from "../../componentes/Botao";
 import { LinhaMensal, Rosca } from "../../componentes/Graficos";
 import { Modal } from "../../componentes/Modal";
 import {
-  agruparPorCliente, categoria, faseNuncaAvaliou, filtrarNuncaAvaliaram, formatarNumero, maisAvaliam, menoresMedias,
+  agruparPorCliente, categoria, faseNuncaAvaliou, filtrarNuncaAvaliaram, formatarNumero, linhaResponsavel, maisAvaliam, menoresMedias,
   META_NPS, rotuloMes, type Avaliacao, type GrupoCliente, type Metricas, type MesNps, type NuncaAvaliou,
 } from "./dados";
 import { irParaFicha } from "../../acoesApp";
@@ -133,10 +133,6 @@ function CartaoDash({ icone, corIcone, titulo, sub, selo, seloMeta, children }: 
 
 function ListaDash({ vazio, children }: { vazio: string; children: ReactNode[] }) {
   return children.length ? <ul className="nps-dash-lista">{children}</ul> : <p className="placeholder nps-dash-vazio">{vazio}</p>;
-}
-
-function linhaResponsavel(responsavel: string, emImplantacao: boolean) {
-  return `${emImplantacao ? "Implantador" : "CSM"}: ${responsavel || "Não informado"}`;
 }
 
 function ItemGrupo({ g, selo, aoAbrir }: { g: GrupoCliente; selo: string; aoAbrir: () => void }) {

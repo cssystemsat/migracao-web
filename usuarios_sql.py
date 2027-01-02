@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, or_, select
 from werkzeug.security import generate_password_hash
 
+import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, ClienteChurn, LogAuditoria, LogAuditoriaMudanca, Usuario, UsuarioCarteiraFase, UsuarioFoto, UsuarioSupervisaoFase
 
@@ -93,11 +94,12 @@ def vinculos_clientes(usuario_ids=None, sessao=None):
                                            Cliente.implantador_usuario_id.in_(ids),
                                            Cliente.vendedor_usuario_id.in_(ids)))
         mapa = {}
-        for cid, idcentral, nome, estagio, tem_impl, implantado, csm_id, impl_id, vend_id in consulta:
+        for linha in consulta:
+            cid, idcentral, nome, estagio, _, _, csm_id, impl_id, vend_id = linha
             base = {"cliente_id": cid, "idcentral": idcentral, "cliente": nome}
             if csm_id:
                 mapa.setdefault(csm_id, []).append({**base, "vinculo": "csm", "fase": estagio or "onboarding"})
-            if impl_id and tem_impl is not False and not implantado:
+            if impl_id and responsavel_sql.em_implantacao(linha):
                 mapa.setdefault(impl_id, []).append({**base, "vinculo": "implantador", "fase": "implantacao"})
             if vend_id:
                 mapa.setdefault(vend_id, []).append({**base, "vinculo": "comercial", "fase": ""})

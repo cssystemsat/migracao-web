@@ -14,8 +14,16 @@ describe("fase e responsável exibidos", () => {
     expect(responsavelExibido(c)).toBe("Caio");
   });
 
-  it("sem implantador durante a implantação cai no CS", () => {
-    expect(responsavelExibido(cli({ tem_implantacao: true, csm: "Ana" }))).toBe("Ana");
+  it("sem implantador durante a implantação fica 'Sem implantador', nunca o CS", () => {
+    expect(responsavelExibido(cli({ tem_implantacao: true, csm: "Ana" }))).toBe("Sem implantador");
+  });
+
+  it("ligar e desligar 'Implantado' troca o responsável; Ongoing nunca está em implantação", () => {
+    const c = cli({ tem_implantacao: true, implantado: false, csm: "Ana", implantador: "Caio" });
+    expect(responsavelExibido(c)).toBe("Caio");
+    expect(responsavelExibido({ ...c, implantado: true })).toBe("Ana");
+    expect(responsavelExibido({ ...c, estagio: "ongoing" })).toBe("Ana");
+    expect(etapaExibida({ ...c, estagio: "ongoing" })).toBe("ongoing");
   });
 
   it("implantado segue a fase do banco; 'implantacao' antigo vira Onboarding", () => {

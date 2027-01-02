@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select
 
+import responsavel_sql
 import usuarios_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, ClienteChurn, Flag, FlagEvento, Usuario
@@ -82,7 +83,7 @@ def _carregar(sessao, tipo, destino_id, origem_id, cliente_ids):
         consulta = consulta.filter(Cliente.id.in_([int(i) for i in cliente_ids]))
     clientes = consulta.order_by(Cliente.cliente).all()
     if tipo == "implantador":
-        clientes = [c for c in clientes if c.tem_implantacao is not False and not c.implantado]
+        clientes = [c for c in clientes if responsavel_sql.em_implantacao(c)]
     atrib = usuarios_sql.atribuicoes_de(sessao, destino)
     return destino, atrib, clientes
 

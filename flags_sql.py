@@ -19,6 +19,7 @@ from datetime import date, datetime, timezone
 
 from sqlalchemy import func
 
+import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import (
     Cliente, ClienteChurn, Flag, FlagAcompanhante, FlagAnexo, FlagEvento, Usuario, UsuarioSupervisaoFase,
@@ -89,9 +90,9 @@ def sugerir_acompanhantes(estagio, sessao=None):
 
 def fases_supervisao_do_cliente(cliente):
     """Fase(s) a consultar, em ordem de preferência (2026-12-05): cliente em
-    implantação (tem_implantacao e não implantado) -> Implantação, e se a
+    implantação (responsavel_sql.em_implantacao) -> Implantação, e se a
     fase não tiver supervisor nenhum, Onboarding; senão, o estagio."""
-    if cliente.estagio != "ongoing" and cliente.tem_implantacao is not False and not cliente.implantado:
+    if responsavel_sql.em_implantacao(cliente):
         return ["implantacao", "onboarding"]
     return [cliente.estagio or "onboarding"]
 

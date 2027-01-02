@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, or_
 
 import filtros_sql
+import responsavel_sql
 from db_sql import obter_sessao, obter_sessao_leitura
 from models import Cliente, WootricAvaliacao
 
@@ -192,8 +193,10 @@ def painel_nps(dias=30, agora=None):
                     "csm": cliente.csm_nome or "",
                     "implantador": cliente.implantador_nome or "",
                     # pra regra "em implantação, o responsável é o implantador"
+                    # (clientes-crm/dados.ts, a mesma de responsavel_sql)
                     "tem_implantacao": cliente.tem_implantacao,
                     "implantado": cliente.implantado,
+                    "estagio": cliente.estagio or "",
                 } if cliente else None,
                 "anterior": {"score": anterior[1], "criado_em": _iso_utc(anterior[0])} if anterior else None,
             })
@@ -243,12 +246,13 @@ def dashboard_nps(meses=12, agora=None):
             codigo = (c.codigo_idcentral or c.idcentral or "").strip()
             if not codigo or codigo in avaliados or (c.idcentral and c.idcentral in avaliados):
                 continue
-            em_implantacao = c.tem_implantacao is not False and not c.implantado
+            em_implantacao = responsavel_sql.em_implantacao(c)
+            responsavel = responsavel_sql.responsavel(c)[1] or (responsavel_sql.SEM_IMPLANTADOR if em_implantacao else "")
             nunca.append({
                 "nome": c.cliente,
                 "idcentral": c.idcentral,
                 "codigo": codigo,
-                "responsavel": (c.implantador_nome or c.csm_nome or "") if em_implantacao else (c.csm_nome or ""),
+                "responsavel": responsavel,
                 "em_implantacao": em_implantacao,
                 "tem_implantacao": c.tem_implantacao,
                 "implantado": c.implantado,
