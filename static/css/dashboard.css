@@ -410,7 +410,7 @@ button.dash-indicador-valor:focus-visible::after { outline: 2px solid var(--bran
 /* Opção: tamanho grande. */
 .dash-indicador-grande {
   --numero: var(--kpi-grande-numero); --numero-linha: var(--kpi-grande-numero-linha);
-  display: flex; flex-direction: column; gap: 6px; padding: var(--esp-5) 28px;
+  display: flex; flex-direction: column; gap: var(--esp-1); padding: var(--esp-4) var(--esp-5);
   font-size: var(--kpi-grande-apoio); line-height: var(--kpi-grande-apoio-linha);
 }
 .dash-indicador-grande .dash-indicador-rotulo { font-size: var(--kpi-grande-rotulo); line-height: var(--kpi-grande-rotulo-linha); font-weight: var(--kpi-grande-rotulo-peso); }

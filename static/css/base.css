@@ -68,9 +68,9 @@
   --kpi-numero: 28px; --kpi-numero-linha: 32px; --kpi-numero-min: 22px; --kpi-numero-peso: 700;
   --kpi-rotulo: 13px; --kpi-rotulo-linha: 18px; --kpi-rotulo-peso: 500;
   --kpi-apoio: 12px; --kpi-apoio-linha: 16px;
-  --kpi-grande-numero: 64px; --kpi-grande-numero-linha: 68px;
-  --kpi-grande-rotulo: 15px; --kpi-grande-rotulo-linha: 22px; --kpi-grande-rotulo-peso: 600;
-  --kpi-grande-apoio: 14px; --kpi-grande-apoio-linha: 20px;
+  --kpi-grande-numero: 48px; --kpi-grande-numero-linha: 52px;
+  --kpi-grande-rotulo: 14px; --kpi-grande-rotulo-linha: 20px; --kpi-grande-rotulo-peso: 600;
+  --kpi-grande-apoio: 13px; --kpi-grande-apoio-linha: 18px;
   /* Barra de dias do Dashboard de Implantação: dias sem primeiro valor e a
      faixa clara da listra de impedimento (a outra é --crm-atencao-solid). */
   --impl-sem-valor: #CBD5E1;
