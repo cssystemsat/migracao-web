@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 import app
 import dashboard_implantacao_sql as dash
 import db_sql
-from models import Base, Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento, Tarefa, Usuario
+from models import Base, Cliente, ClienteChurn, ClienteObjetivo, ClienteObjetivoImpedimento, HistoricoCliente, Tarefa, Usuario
 from rotas import comum
 
 HOJE = date(2026, 12, 20)
@@ -294,6 +294,28 @@ class ProximaAcaoTest(_Base):
         self.assertEqual((r["proxima_acao"], r["objetivo_id"]), (True, t["objetivo_id"]))
         r = self.client.put(f"/api/tarefas/{t['id']}", json={**corpo, "cliente_id": outro}).get_json()["tarefa"]
         self.assertEqual((r["proxima_acao"], r["objetivo_id"]), (False, None))
+
+    def test_editar_impedimento_registra_quem_e_o_que_mudou(self):
+        cid = self.cliente(40)
+        imp = self.impedimento(self.objetivo(cid, 40), inicio=9, acao="Ligar")
+        url = f"/api/impedimentos/{imp}"
+        historico = lambda: self.s.query(HistoricoCliente).filter_by(cliente_id=cid, titulo="Impedimento atualizado").all()
+        self.assertEqual(self.client.put(url, json={"proxima_acao": "Ligar"}).status_code, 200)
+        self.assertEqual(historico(), [])  # nada mudou
+        r = self.client.put(url, json={"proxima_acao": "Cobrar previsão", "data_inicio": "2026-12-01"})
+        self.assertEqual(r.get_json()["impedimento"]["proxima_acao"], "Cobrar previsão")
+        h, = historico()
+        self.assertEqual(h.autor_nome, "ana")
+        self.assertIn("Próxima ação: 'Ligar' → 'Cobrar previsão'", h.descricao)
+        self.assertIn("→ '01/12/2026'", h.descricao)
+        self.assertNotIn("Categoria", h.descricao)
+        # Mesma permissão de registrar, resolver e reabrir.
+        self.entrar("ivo", "visualizacao")
+        oid = self.s.get(ClienteObjetivoImpedimento, imp).cliente_objetivo_id
+        for resposta in (self.client.put(url, json={"proxima_acao": "X"}), self.client.put(f"{url}/resolver", json={}),
+                         self.client.put(f"{url}/reabrir", json={}),
+                         self.client.post(f"/api/clientes/{cid}/objetivos/{oid}/impedimentos", json={})):
+            self.assertEqual(resposta.status_code, 403)
 
     def test_visualizacao_ve_a_linha_sem_os_detalhes_e_nao_cria(self):
         cid = self.cliente(40)

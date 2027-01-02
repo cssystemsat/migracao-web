@@ -517,7 +517,6 @@ button.dimp-aviso[aria-pressed="true"] { border-color: var(--crm-marca-accent); 
 button.dimp-alternar { align-self: center; margin: -6px 0 -6px auto; }
 button.dimp-mais { margin: var(--esp-1) 20px; }
 .dimp-linha { min-height: 48px; border-top: 1px solid var(--cinza-200); color: var(--crm-text); }
-.dimp-linha:hover { background: var(--cinza-100); }
 .dimp-linha button { width: 100%; min-height: 44px; margin: 0; padding: 0; border-radius: 4px; background: none; color: inherit; text-align: left; }
 .dimp-linha button:hover { text-decoration: underline; text-underline-offset: 3px; }
 button.dimp-nome, button.dimp-tarefa { justify-content: center; }
@@ -535,7 +534,6 @@ button.dimp-nome, button.dimp-tarefa { justify-content: center; }
 .dimp-trecho:last-child { border-radius: 0 3px 3px 0; }
 .dimp-trecho:only-child { border-radius: 3px; }
 /* Fundo para a linha da meta não passar por dentro do texto. */
-.dimp-linha:hover .dimp-total { background: var(--cinza-100); }
 .dimp-total { position: absolute; top: 15px; margin-left: 6px; padding: 0 2px; background: var(--painel); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dimp-sem-barra { display: flex; align-items: center; font-size: 13px; color: var(--crm-text-muted); }
 .dimp-vazio { padding: var(--esp-3) 20px; border-top: 1px solid var(--crm-border); }
@@ -544,6 +542,8 @@ button.dimp-nome, button.dimp-tarefa { justify-content: center; }
 .dimp-resultados[aria-busy="true"] { opacity: 0.5; }
 .dimp-valor { display: grid; grid-template-columns: minmax(0, 4fr) minmax(190px, 1fr); align-items: center; gap: var(--esp-5) 40px; }
 .dimp-grafico { position: relative; min-width: 0; }
+/* Faixa do período no gráfico: neutra, não é resultado. --cinza-100 quase some no escuro. */
+:root[data-theme="dark"] .recharts-reference-area path { fill: var(--crm-pill-active); }
 .grafico-balao { padding: 6px 10px; border: 1px solid var(--crm-border); border-radius: 6px; background: var(--menu); color: var(--crm-text); font-size: 12px; white-space: nowrap; }
 .dimp-numeros { display: flex; flex-direction: column; gap: 14px; }
 .dimp-numeros > div { display: flex; flex-direction: column; }

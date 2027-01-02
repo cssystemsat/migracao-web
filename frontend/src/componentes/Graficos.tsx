@@ -314,7 +314,7 @@ export function LinhaMensal<T extends { rotulo: string; mes?: string }>({
       <ResponsiveContainer width="100%" height={subEixo ? 258 : 240}>
         <LineChart data={dados} margin={{ top: 10, right: simples ? 0 : 12, bottom: 4, left: 0 }} accessibilityLayer={!aoSelecionar}>
           {/* "hidden": no padrão, um arredondamento na borda descarta a faixa inteira em algumas larguras. */}
-          {faixa && <ReferenceArea x1={faixa.de} x2={faixa.ate} ifOverflow="hidden" fill="var(--crm-marca-bg)" fillOpacity={1} radius={6} />}
+          {faixa && <ReferenceArea x1={faixa.de} x2={faixa.ate} ifOverflow="hidden" fill="var(--cinza-100)" fillOpacity={1} radius={6} />}
           {!simples && <CartesianGrid vertical={false} stroke={GRADE} strokeDasharray="3 3" />}
           <XAxis dataKey="rotulo" tick={subEixo ? tickDuplo : TEXTO_EIXO} height={subEixo ? 48 : undefined}
             axisLine={false} tickLine={false} minTickGap={espacoMinimoX}

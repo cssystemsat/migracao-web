@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { tagCancelado, tagDaFlag } from "../statusTag";
+import { TAG_PROJETO, tagCancelado, tagDaFlag } from "../statusTag";
 import { Tag } from "./Tag";
 
 describe("Tag", () => {
@@ -29,6 +29,7 @@ describe("Tag", () => {
     expect(tagDaFlag("yellow")).toEqual({ tom: "atencao", texto: "Yellow Flag" });
     expect(tagDaFlag("red", "~6d")).toEqual({ tom: "perigo", texto: "Red Flag · ~6d" });
     expect(tagDaFlag("black")).toEqual({ tom: "critico", texto: "Black Flag" });
+    expect(TAG_PROJETO.em_andamento).toEqual({ tom: "marca", texto: "Em andamento" });
     render(<Tag {...tagCancelado("10/12/2026")} />);
     expect(screen.getByText("Cancelado em 10/12/2026").parentElement).toHaveClass("tag--perigo", "tag--solido");
   });

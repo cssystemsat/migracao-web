@@ -743,8 +743,8 @@ filtro de implantador nem com o período de baixo.
   com o problema; em "No ritmo", o prazo mais próximo. 5 por grupo, com
   "Ver mais N clientes" e "Ver menos". Clicar no nome abre a Ficha.
 - Cada grupo tem "Ocultar"/"Mostrar"; só o "No ritmo" começa oculto. Oculto, ficam
-  título, quantidade e avisos. Clicar no card da situação ou em um aviso mostra o
-  grupo; tirar o filtro volta ao que estava. A escolha dura enquanto a página
+  título, quantidade e avisos. Clicar no card da situação ou em um aviso mostra
+  todos os clientes do grupo; tirar o filtro volta ao que estava. A escolha dura enquanto a página
   estiver aberta.
 - Embaixo do título: quantos clientes precisam de ação (todos fora do "No ritmo")
   e quantos não têm tarefa nem texto de próxima ação. Segue o implantador.
@@ -1092,7 +1092,9 @@ O prazo do objetivo nunca é sobrescrito: a Ficha mostra o prazo original
 nunca guardado) ao lado — impedimentos que se sobrepõem no tempo não
 descontam o mesmo dia duas vezes. O formulário da Ficha registra e edita o
 impedimento, com o campo **Próxima ação**, que aparece no Dashboard de
-Implantação e vira o título da tarefa criada por lá. Toda criação/resolução de impedimento gera
+Implantação e vira o título da tarefa criada por lá. Editar fica no Histórico da Ficha, com
+quem mudou e o valor antes e depois, e pede a mesma permissão de registrar e
+resolver. Toda criação/resolução de impedimento gera
 auditoria e evento na timeline do cliente (setor "Implantação"), igual à
 conclusão de objetivo.
 
@@ -1314,8 +1316,9 @@ cliente, com histórico permanente.
   - Ficha: as 4 primeiras pendentes do cliente, "Ver mais N pendentes" e
     "Ver todas as tarefas do cliente".
 - **Próxima ação** (2027-01-02): tarefa criada pelo Dashboard de Implantação leva
-  uma marca e pode estar ligada a um impedimento ou a um objetivo. Lá, todos veem
-  título, responsável e prazo; trocar o cliente da tarefa tira a marca.
+  uma marca e pode estar ligada a um impedimento ou a um objetivo. Quem
+  acessa o dashboard ou a Ficha do cliente vê a tarefa, mesmo que não seja pública;
+  trocar o cliente da tarefa tira a marca.
 - Toda criação/edição/conclusão gera entrada na linha do tempo do cliente
   vinculado (quando houver) e no log de auditoria.
 

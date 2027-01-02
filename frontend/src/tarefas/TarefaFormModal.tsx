@@ -109,7 +109,7 @@ export function TarefaFormModal({ opcoes, aoFechar }: { opcoes: OpcoesModalTaref
       <form id={`${id}-form`} className="tarefa-form" noValidate onSubmit={(e) => { e.preventDefault(); salvar(); }}>
         {(proxima || t?.proxima_acao) && (
           <span className="tarefa-form-ajuda">
-            Quem acessa o Dashboard de Implantação vê o título, o responsável e o prazo. Os detalhes seguem a visibilidade da tarefa.
+            Quem acessa o Dashboard de Implantação ou a Ficha do cliente vê esta tarefa, mesmo que ela não seja pública.
           </span>
         )}
         {!proxima && <div className="tarefa-form-vinculo">

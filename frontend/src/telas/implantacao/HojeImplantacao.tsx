@@ -89,12 +89,12 @@ function GrupoSituacao({ grupo, meta, hoje, filtro, filtrar }: {
   grupo: Grupo; meta: number; hoje: string; filtro: FiltroHoje; filtrar: (f: Partial<FiltroHoje>) => void;
 }) {
   const { situacao, todos, visiveis } = grupo;
-  // Filtrar pelo grupo (card ou aviso) mostra o grupo, sem mexer no que estava escolhido.
+  // Filtrar pelo grupo (card ou aviso) mostra todos os clientes dele, sem mexer no que estava escolhido.
   const filtrado = filtro.situacao === situacao;
-  const [grupoAberto, setGrupoAberto] = useState(filtrado ? { oculto: false, todos: false } : memoria.grupos[situacao]);
+  const [grupoAberto, setGrupoAberto] = useState(filtrado ? { oculto: false, todos: true } : memoria.grupos[situacao]);
   const mudar = (m: Partial<GrupoAberto>) => {
     const novo = { ...grupoAberto, ...m };
-    if (!filtrado) memoria.grupos[situacao] = novo;
+    memoria.grupos[situacao] = novo;
     setGrupoAberto(novo);
   };
   const { oculto, todos: mostraTodos } = grupoAberto;
@@ -122,7 +122,7 @@ function GrupoSituacao({ grupo, meta, hoje, filtro, filtrar }: {
         )}
       </div>
       {!oculto && <ul>{(mostraTodos ? visiveis : visiveis.slice(0, POR_GRUPO)).map((c) => <Linha key={c.id} c={c} meta={meta} hoje={hoje} />)}</ul>}
-      {!oculto && faltam > 0 && (
+      {!oculto && !filtrado && faltam > 0 && (
         <button type="button" className="dimp-link dimp-mais" aria-expanded={mostraTodos} onClick={() => mudar({ todos: !mostraTodos })}>
           {mostraTodos ? "Ver menos" : `Ver mais ${textoClientes(faltam)}`}
         </button>

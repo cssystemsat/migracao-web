@@ -5,7 +5,7 @@ import type { HTMLAttributes, MouseEvent } from "react";
 // cor nunca é a única informação. Com `aoClicar` vira <button> (Enter, Espaço
 // e foco nativos). Botão de filtro não é tag: usar o Chip (Filtros.tsx).
 
-export type TomTag = "neutro" | "info" | "sucesso" | "atencao" | "perigo" | "critico";
+export type TomTag = "neutro" | "info" | "marca" | "sucesso" | "atencao" | "perigo" | "critico";
 
 // `solido` só existe com perigo (hoje, só cliente cancelado).
 export type AparenciaTag = { tom: "perigo"; solido?: boolean } | { tom: Exclude<TomTag, "perigo">; solido?: never };

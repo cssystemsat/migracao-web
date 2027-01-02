@@ -25,7 +25,7 @@ export const tagCancelado = (data: string): StatusTag => ({ tom: "perigo", solid
 
 export const TAG_PROJETO: Record<StatusProjeto, StatusTag> = {
   planejado: { tom: "info", texto: ROTULO_STATUS.planejado },
-  em_andamento: { tom: "info", texto: ROTULO_STATUS.em_andamento },
+  em_andamento: { tom: "marca", texto: ROTULO_STATUS.em_andamento },
   paralisado: { tom: "atencao", texto: ROTULO_STATUS.paralisado },
   concluido: { tom: "sucesso", texto: ROTULO_STATUS.concluido },
   cancelado: { tom: "neutro", texto: ROTULO_STATUS.cancelado },

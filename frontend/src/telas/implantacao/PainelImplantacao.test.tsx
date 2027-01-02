@@ -185,6 +185,18 @@ describe("Onde agir primeiro", () => {
     expect(nomes()).toHaveLength(5);
   });
 
+  it("com o card ligado aparecem todos, sem Ver mais; sem ele, volta aos 5", async () => {
+    clientes = travados(7);
+    render(<DashboardImplantacao />);
+    await screen.findByText("Cliente 0");
+    fireEvent.click(situacao(/travadas/));
+    expect(nomes()).toHaveLength(7);
+    expect(screen.queryByRole("button", { name: /^Ver (mais|menos)/ })).toBeNull();
+    fireEvent.click(situacao(/travadas/));
+    expect(nomes()).toHaveLength(5);
+    expect(screen.getByRole("button", { name: "Ver mais 2 clientes" })).toBeTruthy();
+  });
+
   it("ocultar deixa título, quantidade e avisos, e vale ao voltar para a tela", async () => {
     const { unmount } = render(<DashboardImplantacao />);
     await screen.findByText("Travada");
@@ -244,7 +256,7 @@ describe("Próxima ação", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Criar tarefa para Rota Livre" }));
     const modal = await screen.findByRole("dialog", { name: "Próxima ação de Rota Livre" });
     expect(within(modal).getByText("Ligada a: Dependência do suporte")).toBeTruthy();
-    expect(within(modal).getByText(/Quem acessa o Dashboard de Implantação vê o título, o responsável e o prazo/)).toBeTruthy();
+    expect(within(modal).getByText(/Quem acessa o Dashboard de Implantação ou a Ficha do cliente vê esta tarefa/)).toBeTruthy();
     expect(within(modal).getByLabelText("Título")).toHaveValue("Cobrar previsão");
     await vi.waitFor(() => expect(within(modal).getByLabelText("Responsável")).toHaveValue("ana"));
     const antes = chamadas("/hoje");

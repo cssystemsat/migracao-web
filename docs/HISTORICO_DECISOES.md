@@ -25,8 +25,8 @@ faz.
   Vale o do impedimento ativo mais antigo que tiver texto.
 - **Responsável vem de `Cliente.implantador_usuario_id`**, nunca do nome em texto.
   Vazio ou inativo, o campo abre em branco, e não com quem está criando.
-- **Título, responsável e prazo aparecem para todos do dashboard**, mesmo com a
-  tarefa privada, e o formulário avisa. Os detalhes seguem a permissão da tarefa.
+- **Quem acessa o dashboard ou a Ficha do cliente vê a tarefa**, mesmo que não seja
+  pública: é a regra de toda tarefa com cliente. O formulário avisa.
 - **Dias por responsável não são a soma das causas:** duas causas do mesmo
   responsável, no mesmo cliente e dia, contam uma vez. Com responsáveis
   diferentes, o dia conta para cada um.
@@ -174,6 +174,8 @@ texto diferentes em cada tela.
   cancelado. "Atrasado" usará perigo normal.
 - **Fase e Migração não entram:** terão cores de categoria, separadas das
   cores de status.
+- **"Em andamento" de Projetos é `marca`, não azul** (2027-01-02), como nos cards
+  dos dashboards. Para isso a tag ganhou o sétimo tom, `marca`.
 - **Migração por etapas:** classe antiga só sai quando ninguém mais a usa.
 
 ## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)
