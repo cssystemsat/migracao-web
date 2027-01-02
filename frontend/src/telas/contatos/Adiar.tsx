@@ -117,7 +117,7 @@ export function LinkAdiados({ quantos, responsavel, aoMudar, alinhar = "direita"
     const marcados = chaveFiltro ? chaveFiltro.split("\n") : null;
     listarAdiados(marcados ? "" : responsavel)
       .then((r) => vivo && setItens(marcados
-        ? r.adiados.filter((i) => i.responsaveis.some((x) => marcados.includes(x)))
+        ? r.adiados.filter((i) => marcados.includes(i.responsavel))
         : r.adiados))
       .catch((e) => vivo && setErro(mensagem(e)));
     return () => { vivo = false; };

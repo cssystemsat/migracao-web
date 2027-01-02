@@ -8,10 +8,10 @@ function json(corpo: unknown, status = 200) {
 }
 
 let proximoId = 1;
-function cliente(nome: string, resp: string[], dias: number | null, nota: number, extra: Record<string, unknown> = {}) {
+function cliente(nome: string, resp: string, dias: number | null, nota: number, extra: Record<string, unknown> = {}) {
   const id = proximoId++;
   return {
-    cliente_id: id, idcentral: `id-${id}`, cliente: nome, csm: resp[0] ?? "", implantador: "", responsaveis: resp,
+    cliente_id: id, idcentral: `id-${id}`, cliente: nome, csm: resp, implantador: "", responsavel: resp,
     grupo: "ongoing", ultimo_contato: dias === null ? null : "2026-11-01", ultimo_por: "Bia", ultima_nota: "ligou",
     ultima_origem: "app", dias, prazo: 10, status: dias === null ? "critico" : dias > 10 ? "vermelho" : "verde",
     em_dia: dias !== null && dias <= 10, adiamento: null,
@@ -25,7 +25,7 @@ const METRICA = (responsavel: string) => ({
   contatados_mes: 2, pct_mes: 50, meta_atingida: false,
 });
 
-function simular(contatos: unknown[], extra: Record<string, unknown> = {}) {
+function simular(contatos: unknown[], extra: Record<string, unknown> = {}, cobertura: Record<string, unknown> = {}) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (entrada) => {
     const url = String(entrada);
     if (url === "/api/contatos") {
@@ -36,20 +36,21 @@ function simular(contatos: unknown[], extra: Record<string, unknown> = {}) {
       return json({ ok: true, adiados: (contatos as { adiamento: unknown }[]).filter((c) => c.adiamento) });
     }
     if (url.startsWith("/api/contatos/cobertura")) {
+      const implantacao = cobertura.fechada ? ["Sem implantador"] : [];
       const grupo = (linhas: string[]) => ({ rotulo: "", linhas: linhas.map(METRICA), total: METRICA("TOTAL") });
-      return json({ ok: true, grupos: { implantacao: grupo([]), onboarding: grupo(["Ana"]), ongoing: grupo(["Bia", "Sem responsável"]) },
+      return json({ ok: true, grupos: { implantacao: grupo(implantacao), onboarding: grupo(["Ana"]), ongoing: grupo(["Bia", "Sem responsável"]) },
         geral: METRICA("Geral"), metas: { em_dia: 90, semana: 25, mes: 90 }, semana_inicio: "2026-12-07",
-        semana_fim: "2026-12-13", semana_atual: "2026-12-07", fechada: false });
+        semana_fim: "2026-12-13", semana_atual: "2026-12-07", fechada: false, ...cobertura });
     }
     return json({ ok: false }, 404);
   });
 }
 
 const LISTA = () => [
-  cliente("Alfa", ["Ana"], 5, 30),
-  cliente("Beta", ["Ana"], null, 80),
-  cliente("Gama", ["Bia"], 20, 50),
-  cliente("Delta", ["Ana", "Caio"], 15, 10),
+  cliente("Alfa", "Ana", 5, 30),
+  cliente("Beta", "Ana", null, 80),
+  cliente("Gama", "Bia", 20, 50),
+  cliente("Delta", "Ana", 15, 10),
 ];
 const nomes = () => screen.getAllByRole("row").slice(1).map((l) => l.querySelector(".contatos-link")?.textContent);
 const filtro = (rotulo: string) => screen.getByRole("combobox", { name: rotulo });
@@ -122,6 +123,28 @@ describe("TelaContatos", () => {
     expect(nomes()).toEqual(["Beta", "Gama", "Delta", "Alfa"]);
   });
 
+  it("sem ninguém cobrado: 'Sem implantador' e 'Sem responsável' filtram a lista", async () => {
+    simular([...LISTA(), cliente("Novo", "Sem implantador", 1, 5), cliente("Solto", "Sem responsável", 1, 5)]);
+    render(<TelaContatos />);
+    await screen.findByText("Alfa");
+    fireEvent.change(filtro("Responsável"), { target: { value: "Sem implantador" } });
+    expect(nomes()).toEqual(["Novo"]);
+    fireEvent.change(filtro("Responsável"), { target: { value: "Sem responsável" } });
+    expect(nomes()).toEqual(["Solto"]);
+  });
+
+  it("semana fechada com foto da regra antiga: aviso e linha Sem implantador que abre a lista", async () => {
+    simular([...LISTA(), cliente("Novo", "Sem implantador", 1, 5, { grupo: "implantacao" })], {},
+      { fechada: true, foto: true, regra_antiga: true });
+    render(<TelaContatos />);
+    await screen.findByText("Alfa");
+    expect(screen.queryByText(/contava para o implantador e para o CS/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Cobertura de Base" }));
+    expect(await screen.findByText(/contava para o implantador e para o CS/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sem implantador" }));
+    expect(nomes()).toEqual(["Novo"]);
+  });
+
   it("nome abre a Ficha; Adiar abre o próprio popover", async () => {
     simular(LISTA());
     render(<TelaContatos />);
@@ -135,8 +158,8 @@ describe("TelaContatos", () => {
 
   it("Adiados: com um responsável, só os dele", async () => {
     const ate = { id: 1, ate: "2026-12-20", motivo: "férias", usuario_nome: "Ana", criado_em: null };
-    const fetch = simular([...LISTA(), cliente("Adiado Ana", ["Ana"], 3, 1, { adiamento: ate }),
-      cliente("Adiado Caio", ["Caio"], 3, 1, { adiamento: ate }), cliente("Adiado Bia", ["Bia"], 3, 1, { adiamento: ate })]);
+    const fetch = simular([...LISTA(), cliente("Adiado Ana", "Ana", 3, 1, { adiamento: ate }),
+      cliente("Adiado Caio", "Caio", 3, 1, { adiamento: ate }), cliente("Adiado Bia", "Bia", 3, 1, { adiamento: ate })]);
     render(<TelaContatos />);
     await screen.findByText("Alfa");
     fireEvent.click(screen.getByRole("button", { name: "Adiados (1)" }));

@@ -1,6 +1,8 @@
 // Regras puras da página Contatos (o cálculo de status/prazo é do backend,
 // contatos_sql.py; aqui só filtro, texto e semanas do seletor).
 
+import { SEM_IMPLANTADOR } from "../clientes-crm/dados";
+
 export type Status = "hoje" | "verde" | "amarelo" | "vermelho" | "critico";
 export type Canal = "ligacao" | "whatsapp" | "email" | "reuniao";
 export type Resultado = "falei" | "sem_resposta";
@@ -18,7 +20,8 @@ export type ItemContato = {
   cliente: string;
   csm: string;
   implantador: string;
-  responsaveis: string[];
+  // Responsável principal, ou "Sem implantador" / "Sem responsável".
+  responsavel: string;
   grupo: Grupo;
   ultimo_contato: string | null;
   ultimo_por: string;
@@ -84,7 +87,14 @@ export type Cobertura = {
   semana_atual: string;
   fechada: boolean;
   foto?: boolean;
+  // Foto de quando a implantação contava para o implantador e para o CS.
+  regra_antiga?: boolean;
 };
+
+// Clientes sem ninguém cobrado: linhas próprias na Cobertura e opções do filtro
+// (responsavel_sql.py).
+export const SEM_RESPONSAVEL = "Sem responsável";
+export const SEM_NINGUEM = [SEM_IMPLANTADOR, SEM_RESPONSAVEL];
 
 export const GRUPOS: Grupo[] = ["implantacao", "onboarding", "ongoing"];
 export const ROTULO_GRUPO: Record<Grupo, string> = {
@@ -113,7 +123,7 @@ export function filtrarItens(itens: ItemContato[], f: Filtros) {
   const status = FILTROS_STATUS.find((s) => s.valor === f.status)?.status ?? [];
   const busca = normalizar(f.busca);
   return itens.filter((i) =>
-    (!f.responsavel || i.responsaveis.includes(f.responsavel))
+    (!f.responsavel || i.responsavel === f.responsavel)
     && (!f.grupo || i.grupo === f.grupo)
     && (!status.length || status.includes(i.status))
     && (!busca || normalizar(i.cliente).includes(busca) || normalizar(i.idcentral).includes(busca)));
@@ -173,8 +183,8 @@ export function gravarOrdem(ordem: Ordem) {
 
 // Ordem da tabela da página. "atraso" (switch Tempo) é uma ordem sem coluna:
 // dias ÷ prazo, Nunca primeiro, desempate por nome — a mesma do backend.
-export type CampoOrdemTabela = "cliente" | "urgencia" | "responsaveis" | "grupo" | "ultimo" | "dias" | "prazo" | "atraso";
-export const CAMPOS_ORDEM_TABELA: CampoOrdemTabela[] = ["cliente", "urgencia", "responsaveis", "grupo", "ultimo", "dias", "prazo", "atraso"];
+export type CampoOrdemTabela = "cliente" | "urgencia" | "responsavel" | "grupo" | "ultimo" | "dias" | "prazo" | "atraso";
+export const CAMPOS_ORDEM_TABELA: CampoOrdemTabela[] = ["cliente", "urgencia", "responsavel", "grupo", "ultimo", "dias", "prazo", "atraso"];
 export type OrdemTabelaContatos = { campo: CampoOrdemTabela; sentido: "asc" | "desc" };
 export const ORDEM_URGENCIA: OrdemTabelaContatos = { campo: "urgencia", sentido: "desc" };
 export const ORDEM_ATRASO: OrdemTabelaContatos = { campo: "atraso", sentido: "desc" };

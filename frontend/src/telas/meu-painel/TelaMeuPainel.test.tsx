@@ -21,7 +21,7 @@ function json(corpo: unknown) {
 
 function contato(dias: number | null, prazo = 15, extra: Partial<ItemContato> = {}): ItemContato {
   return {
-    cliente_id: 0, idcentral: "", cliente: "", csm: "Ana", implantador: "", responsaveis: ["Ana"], grupo: "onboarding",
+    cliente_id: 0, idcentral: "", cliente: "", csm: "Ana", implantador: "", responsavel: "Ana", grupo: "onboarding",
     ultimo_contato: dias === null ? null : "2026-12-01", ultimo_por: "Ana", ultima_nota: "", ultima_origem: "manual",
     dias, prazo, status: "verde", em_dia: dias !== null && dias <= prazo, adiamento: null, ...extra,
   };

@@ -3,7 +3,7 @@ import { modoDaOrdem, ordemDoPainel, ordemTabelaDoLegado, filtrarItens, ordenarP
 
 function item(p: Partial<ItemContato>): ItemContato {
   return {
-    cliente_id: 1, idcentral: "x", cliente: "X", csm: "Ana", implantador: "", responsaveis: ["Ana"],
+    cliente_id: 1, idcentral: "x", cliente: "X", csm: "Ana", implantador: "", responsavel: "Ana",
     grupo: "onboarding", ultimo_contato: null, ultimo_por: "", ultima_nota: "", ultima_origem: null,
     dias: null, prazo: 10, status: "critico", em_dia: false, ...p,
   };
@@ -20,9 +20,9 @@ describe("contatos/dados", () => {
     expect(ordenarPorAtraso(lista).map((i) => i.cliente_id)).toEqual([2, 4, 3, 1]);
   });
 
-  it("filtra por responsável (qualquer carteira), status agrupado e busca sem acento", () => {
+  it("filtra por responsável principal, status agrupado e busca sem acento", () => {
     const lista = [
-      item({ cliente_id: 1, cliente: "São João", responsaveis: ["Beto", "Ana"], status: "amarelo" }),
+      item({ cliente_id: 1, cliente: "São João", responsavel: "Beto", status: "amarelo" }),
       item({ cliente_id: 2, cliente: "Outro", status: "verde" }),
     ];
     expect(filtrarItens(lista, { responsavel: "Beto", grupo: "", status: "", busca: "" })).toHaveLength(1);

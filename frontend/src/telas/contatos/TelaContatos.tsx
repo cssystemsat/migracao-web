@@ -4,7 +4,7 @@ import { AbasSimples, type Aba } from "../../componentes/Abas";
 import { BarraFiltros, BuscaFiltro, SelectFiltro } from "../../componentes/Filtros";
 import { Tabela, type Coluna } from "../../componentes/Tabela";
 import {
-  useFiltrosTabela, VALOR_VAZIO, type DefFiltro, type ValoresFiltro,
+  useFiltrosTabela, type DefFiltro, type ValoresFiltro,
 } from "../../componentes/tabela/filtros";
 import { useOrdemLocal } from "../../componentes/tabela/useOrdem";
 import type { OrdemTabela } from "../../componentes/tabela/ordenacao";
@@ -12,7 +12,7 @@ import { BotaoAdiar, LinkAdiados } from "./Adiar";
 import { BotaoContato } from "./BotaoContato";
 import {
   CAMPOS_ORDEM_TABELA, CHAVE_ORDEM, dataBr, desempateContatos, FILTROS_STATUS, GRUPOS, modoDaOrdem, ORDEM_ATRASO,
-  ORDEM_URGENCIA, ordemTabelaDoLegado, pct, ROTULO_GRUPO, rotuloSemana, semanasRecentes, textoDias,
+  ORDEM_URGENCIA, ordemTabelaDoLegado, pct, ROTULO_GRUPO, rotuloSemana, SEM_NINGUEM, SEM_RESPONSAVEL, semanasRecentes, textoDias,
   type Cobertura, type Filtros, type Grupo, type ItemContato, type LinhaMetrica, type OrdemTabelaContatos,
 } from "./dados";
 import { BadgeUrgencia, ChipsFatores, SwitchOrdem } from "./Urgencia";
@@ -51,7 +51,7 @@ const DEF_STATUS: DefFiltro<ItemContato> = {
 };
 const DEF_RESPONSAVEL: DefFiltro<ItemContato> = {
   chave: "responsavel", rotulo: "Responsável", tipo: "select",
-  casa: (i, v) => (v === VALOR_VAZIO ? !i.responsaveis.length : i.responsaveis.includes(v)),
+  casa: (i, v) => i.responsavel === v,
 };
 const DEF_GRUPO: DefFiltro<ItemContato> = {
   chave: "grupo", rotulo: "Grupo", tipo: "select",
@@ -171,7 +171,7 @@ function Lista({ visiveis, filtros, responsaveis, aoMudar, ordem, aoMudarOrdem, 
     },
     { id: "urgencia", rotulo: "Urgência", num: true, sentidoInicial: "desc", valor: (i) => i.urgencia?.nota ?? 0,
       celula: (i) => <BadgeUrgencia urgencia={i.urgencia} /> },
-    { id: "responsaveis", rotulo: "Responsáveis", valor: (i) => i.responsaveis.join(" · ") || null, celula: (i) => i.responsaveis.join(" · ") },
+    { id: "responsavel", rotulo: "Responsável", valor: (i) => i.responsavel },
     { id: "grupo", rotulo: "Grupo", valor: (i) => ROTULO_GRUPO[i.grupo] },
     {
       id: "ultimo", rotulo: "Último contato", sentidoInicial: "desc", valor: (i) => i.ultimo_contato,
@@ -199,7 +199,7 @@ function Lista({ visiveis, filtros, responsaveis, aoMudar, ordem, aoMudarOrdem, 
         <BuscaFiltro rotulo="Buscar" placeholder="Nome ou IdCentral…" valor={um("busca")}
           aoMudar={mudarUm("busca")} />
         <SelectFiltro rotulo="Responsável" valor={um("responsavel")} aoMudar={mudarUm("responsavel")} placeholder="Todos"
-          opcoes={[...responsaveis, { valor: VALOR_VAZIO, rotulo: "Sem responsável" }]} />
+          opcoes={[...responsaveis, ...SEM_NINGUEM]} />
         <SelectFiltro rotulo="Grupo" valor={um("grupo")} aoMudar={mudarUm("grupo")} placeholder="Todos"
           opcoes={GRUPOS.map((g) => ({ valor: g, rotulo: ROTULO_GRUPO[g] }))} />
         <SelectFiltro rotulo="Status" valor={um("status")} aoMudar={mudarUm("status")}
@@ -261,6 +261,7 @@ function Supervisao({ aoAbrirResponsavel }: { aoAbrirResponsavel: (r: string, g:
         {dados.fechada && (dados.foto
           ? " Semana fechada: carteira, contatados e % em dia são do fechamento; % do mês recalculada até o domingo."
           : " Semana fechada sem foto gravada: números recalculados com a carteira de hoje.")}
+        {dados.regra_antiga && " Nesta semana, cliente em implantação contava para o implantador e para o CS; a % do mês usa a regra atual (só o implantador)."}
       </p>
       <div className="contatos-resumo">
         {GRUPOS.map((g) => <CartaoResumo key={g} titulo={ROTULO_GRUPO[g]} linha={dados.grupos[g].total} metas={metas} />)}
@@ -291,7 +292,7 @@ function colunasMetricas(
   const percentual = (campo: "pct_em_dia" | "pct_semana" | "pct_mes", meta: number) => (l: LinhaMetrica) =>
     <span className={classeMeta(l[campo], meta)}>{pct(l[campo])}</span>;
   return [
-    { id: "responsavel", rotulo: "Responsável", valor: (l) => l.responsavel, celula: (l) => (l !== total && l.responsavel !== "Sem responsável"
+    { id: "responsavel", rotulo: "Responsável", valor: (l) => l.responsavel, celula: (l) => (l !== total && l.responsavel !== SEM_RESPONSAVEL
       ? <button type="button" className="contatos-link" onClick={() => aoAbrir(l)}>{l.responsavel}</button>
       : l.responsavel) },
     { id: "carteira", rotulo: "Carteira", num: true, valor: (l) => l.carteira, sentidoInicial: "desc", celula: (l) => l.carteira },

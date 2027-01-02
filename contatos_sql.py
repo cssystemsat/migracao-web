@@ -18,11 +18,12 @@ Regras (todas aqui, numa fonte só — rotas e telas só leem o resultado):
   quem registrou ou admin edita/exclui, e só registros dentro da janela.
 - Só clientes ativos (sem churn).
 - Grupo do cliente: "implantacao" se a implantação não foi concluída (mesma
-  regra de flags_sql.fases_supervisao_do_cliente); senão o estagio
+  regra de responsavel_sql.em_implantacao); senão o estagio
   (onboarding/ongoing).
-- Carteira: em implantação o cliente está na carteira do Implantador E do CS;
-  nos outros grupos, só na do CS. Responsável = nome (csm_nome /
-  implantador_nome), como no resto do sistema (nem todo CS tem login).
+- Carteira: cada cliente está numa só, a do responsável principal
+  (responsavel_sql, 2027-01-02): em implantação, o implantador; depois, o CS.
+  Responsável = nome (nem todo CS tem login). Sem ninguém, entra na linha
+  "Sem implantador" ou "Sem responsável".
 - Prazo = prazo do grupo (config), se preenchido; senão prazo_padrao_dias.
 - dias = hoje - último contato "falei"; sem registro = "Nunca".
 - Status: hoje (cinza) | verde (dias < 70% do prazo) | amarelo (até o prazo) |
@@ -53,7 +54,11 @@ GRUPOS = ("implantacao", "onboarding", "ongoing")
 ROTULOS_GRUPO = {"implantacao": "Implantação", "onboarding": "Onboarding", "ongoing": "Ongoing"}
 STATUS = ("hoje", "verde", "amarelo", "vermelho", "critico")
 NOTA_MAX = 280
-SEM_RESPONSAVEL = "Sem responsável"
+# Primeira semana fechada já com um responsável por cliente. Nas fotos de antes,
+# o cliente em implantação contava para o implantador e para o CS; elas não são
+# refeitas, e a tela avisa (cobertura -> "regra_antiga"). Ajustar se a mudança
+# for publicada em outra semana.
+PRIMEIRA_SEMANA_REGRA_NOVA = date(2027, 1, 4)
 LIMITE_HISTORICO_MAX = 50
 CANAIS = ("ligacao", "whatsapp", "email", "reuniao")
 ROTULOS_CANAL = {"ligacao": "Ligação", "whatsapp": "WhatsApp", "email": "E-mail", "reuniao": "Reunião"}
@@ -170,18 +175,6 @@ def grupo_do_cliente(cliente):
     return cliente.estagio if cliente.estagio in GRUPOS else "onboarding"
 
 
-def responsaveis_do_cliente(cliente, grupo):
-    """Carteiras em que o cliente está: em implantação, Implantador e CS (os
-    dois); senão só o CS. Sem nenhum -> [SEM_RESPONSAVEL]."""
-    nomes = []
-    candidatos = [cliente.implantador_nome, cliente.csm_nome] if grupo == "implantacao" else [cliente.csm_nome]
-    for nome in candidatos:
-        nome = (nome or "").strip()
-        if nome and nome not in nomes:
-            nomes.append(nome)
-    return nomes or [SEM_RESPONSAVEL]
-
-
 def status_do_contato(dias, prazo):
     """dias None = Nunca."""
     if dias is None:
@@ -259,7 +252,7 @@ def item_contato(c, cfg, hoje, ultimo, adiamento):
         "cliente": c.cliente,
         "csm": c.csm_nome or "",
         "implantador": c.implantador_nome or "",
-        "responsaveis": responsaveis_do_cliente(c, grupo),
+        "responsavel": responsavel_sql.nome_exibido(c),
         "grupo": grupo,
         "ultimo_contato": ultimo.data.isoformat() if ultimo else None,
         "ultimo_por": (ultimo.usuario_nome or "") if ultimo else "",
@@ -298,7 +291,7 @@ def listar(responsavel=None, grupo=None, status=None, busca=None, hoje=None, ord
         cfg = ler_config(s)
         itens = _montar_itens(s, cfg, hoje)
     if responsavel:
-        itens = [i for i in itens if responsavel in i["responsaveis"]]
+        itens = [i for i in itens if i["responsavel"] == responsavel]
     if grupo:
         itens = [i for i in itens if i["grupo"] == grupo]
     if status:
@@ -316,11 +309,8 @@ def _normalizar(texto):
 
 def responsaveis_existentes():
     with obter_sessao_leitura() as s:
-        nomes = set()
-        for c in _clientes_ativos(s):
-            nomes.update(responsaveis_do_cliente(c, grupo_do_cliente(c)))
-    nomes.discard(SEM_RESPONSAVEL)
-    return sorted(nomes, key=str.lower)
+        nomes = {responsavel_sql.nome_exibido(c) for c in _clientes_ativos(s)}
+    return sorted(nomes.difference(responsavel_sql.SEM_NINGUEM), key=str.lower)
 
 
 # --- Registro --------------------------------------------------------------
@@ -492,8 +482,7 @@ def estado_do_cliente(cliente_id, hoje=None, usuario_id=None):
 
 def calcular_metricas(itens, contatados_semana, contatados_mes, cfg):
     """Agrega por grupo e responsável. TOTAL de cada grupo e Geral contam
-    clientes DISTINTOS (cliente em implantação está em duas carteiras, mas
-    conta uma vez no total). -> {"grupos": {g: {"linhas": [...], "total": {...}}},
+    clientes DISTINTOS. -> {"grupos": {g: {"linhas": [...], "total": {...}}},
     "geral": {...}, "metas": {...}}."""
     def _vazio():
         return {"clientes": set(), "em_dia": set(), "semana": set(), "mes": set()}
@@ -504,7 +493,7 @@ def calcular_metricas(itens, contatados_semana, contatados_mes, cfg):
     for item in itens:
         cid = item["cliente_id"]
         alvos = [totais[item["grupo"]], geral] + [
-            por_grupo[item["grupo"]].setdefault(r, _vazio()) for r in item["responsaveis"]]
+            por_grupo[item["grupo"]].setdefault(item["responsavel"], _vazio())]
         for a in alvos:
             a["clientes"].add(cid)
             if item["em_dia"]:
@@ -534,7 +523,7 @@ def calcular_metricas(itens, contatados_semana, contatados_mes, cfg):
             g: {
                 "rotulo": ROTULOS_GRUPO[g],
                 "linhas": sorted((_linha(n, a) for n, a in por_grupo[g].items()),
-                                 key=lambda l: (l["responsavel"] == SEM_RESPONSAVEL, l["responsavel"].lower())),
+                                 key=lambda l: responsavel_sql.ordem_exibicao(l["responsavel"])),
                 "total": _linha("TOTAL", totais[g]),
             } for g in GRUPOS
         },
@@ -547,7 +536,8 @@ def cobertura(semana=None, hoje=None):
     """Métricas da semana (segunda) pedida. Semana atual: calculada na hora.
     Semana fechada: carteira, contatados e % em dia vêm da foto
     (contato_cobertura_semanal); a % do mês é recalculada com a carteira de
-    hoje, até o domingo da semana (a foto não guarda o mês)."""
+    hoje, até o domingo da semana (a foto não guarda o mês). "regra_antiga" =
+    foto de antes de PRIMEIRA_SEMANA_REGRA_NOVA (a tela avisa)."""
     hoje = hoje or hoje_local()
     semana_atual = inicio_semana(hoje)
     semana = inicio_semana(semana or semana_atual)
@@ -566,6 +556,7 @@ def cobertura(semana=None, hoje=None):
             fotos = s.scalars(select(ContatoCoberturaSemanal).where(
                 ContatoCoberturaSemanal.semana_inicio == semana)).all()
             resultado["foto"] = bool(fotos)
+            resultado["regra_antiga"] = bool(fotos) and semana < PRIMEIRA_SEMANA_REGRA_NOVA
             if fotos:
                 _aplicar_foto(resultado, fotos, cfg)
     resultado.update(semana_inicio=semana.isoformat(), semana_fim=fim_semana.isoformat(),
@@ -575,13 +566,20 @@ def cobertura(semana=None, hoje=None):
 
 def _aplicar_foto(resultado, fotos, cfg):
     """Troca carteira/contatados/% em dia pelos números gravados no
-    fechamento. Linhas que não existem mais na carteira de hoje entram só com
-    os números da foto."""
+    fechamento. Só ficam as linhas da foto: quem está na carteira de hoje e
+    não estava nela repetiria clientes já contados em outra linha. Linhas que
+    não existem mais hoje entram só com os números da foto."""
     metas = resultado["metas"]
     for g in GRUPOS:
         bloco = resultado["grupos"][g]
         por_nome = {l["responsavel"]: l for l in bloco["linhas"]}
-        for f in (f for f in fotos if f.grupo == g):
+        do_grupo = [f for f in fotos if f.grupo == g]
+        bloco["linhas"] = [por_nome[f.responsavel] for f in do_grupo if f.responsavel in por_nome]
+        if not do_grupo:  # grupo sem nenhum cliente no fechamento
+            bloco["total"].update(carteira=0, em_dia=0, pct_em_dia=None, contatados_semana=0, pct_semana=None,
+                                  contatados_mes=0, pct_mes=None, meta_atingida=None,
+                                  metas_atingidas=dict.fromkeys(("em_dia", "semana", "mes"), False))
+        for f in do_grupo:
             nome = "TOTAL" if f.responsavel == "TOTAL" else f.responsavel
             linha = bloco["total"] if nome == "TOTAL" else por_nome.get(nome)
             if linha is None:
@@ -594,7 +592,7 @@ def _aplicar_foto(resultado, fotos, cfg):
             linha["metas_atingidas"] = {
                 k: (linha.get(f"pct_{k}") is not None and linha[f"pct_{k}"] >= metas[k]) for k in ("em_dia", "semana", "mes")}
             linha["meta_atingida"] = all(linha["metas_atingidas"].values()) if linha["carteira"] else None
-        bloco["linhas"].sort(key=lambda l: (l["responsavel"] == SEM_RESPONSAVEL, l["responsavel"].lower()))
+        bloco["linhas"].sort(key=lambda l: responsavel_sql.ordem_exibicao(l["responsavel"]))
 
 
 def metricas_do_responsavel(responsavel, hoje=None):
@@ -603,7 +601,7 @@ def metricas_do_responsavel(responsavel, hoje=None):
     hoje = hoje or hoje_local()
     with obter_sessao_leitura() as s:
         cfg = ler_config(s)
-        itens = [i for i in _montar_itens(s, cfg, hoje) if responsavel in i["responsaveis"]]
+        itens = [i for i in _montar_itens(s, cfg, hoje) if i["responsavel"] == responsavel]
         semana = inicio_semana(hoje)
         sem = _contatados_entre(s, semana, hoje)
         mes = _contatados_entre(s, hoje.replace(day=1), hoje)
@@ -623,7 +621,7 @@ def painel_do_responsavel(responsavel, limite=5, hoje=None, ordem="tempo"):
     hoje = hoje or hoje_local()
     with obter_sessao_leitura() as s:
         cfg = ler_config(s)
-        itens = [i for i in _montar_itens(s, cfg, hoje) if responsavel in i["responsaveis"]]
+        itens = [i for i in _montar_itens(s, cfg, hoje) if i["responsavel"] == responsavel]
         sem = _contatados_entre(s, inicio_semana(hoje), hoje)
         mes = _contatados_entre(s, hoje.replace(day=1), hoje)
     m = calcular_metricas(itens, sem, mes, cfg)
@@ -774,7 +772,7 @@ def urs_em_queda_do_responsavel(responsavel, limite=5, hoje=None):
     hoje = hoje or hoje_local()
     with obter_sessao_leitura() as s:
         clientes = [c for c in _clientes_ativos(s)
-                    if responsavel in responsaveis_do_cliente(c, grupo_do_cliente(c))]
+                    if responsavel_sql.nome_exibido(c) == responsavel]
         medicoes = _medicoes_urs_por_cliente(s, [c.id for c in clientes], hoje)
     em_queda = []
     for c in clientes:

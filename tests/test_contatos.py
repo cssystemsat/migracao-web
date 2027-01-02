@@ -1,5 +1,5 @@
-"""Controle de contatos ativos (contatos_sql.py): status/cores, carteira
-dupla na implantação, registro por pessoa por dia (canal/resultado/data),
+"""Controle de contatos ativos (contatos_sql.py): status/cores, um
+responsável por cliente, registro por pessoa por dia (canal/resultado/data),
 "sem resposta", editar/excluir, métricas, foto da semana e importação
 idempotente da planilha antiga."""
 import unittest
@@ -27,17 +27,14 @@ class RegrasTest(unittest.TestCase):
         self.assertEqual(cs.status_do_contato(30, 10), "vermelho")
         self.assertEqual(cs.status_do_contato(31, 10), "critico")
 
-    def test_grupo_e_responsaveis(self):
+    def test_grupo_do_cliente(self):
         c = Cliente(estagio="onboarding", tem_implantacao=True, implantado=False,
                     csm_nome="Ana", implantador_nome="Beto")
         self.assertEqual(cs.grupo_do_cliente(c), "implantacao")
-        self.assertEqual(cs.responsaveis_do_cliente(c, "implantacao"), ["Beto", "Ana"])
         c.implantado = True
         self.assertEqual(cs.grupo_do_cliente(c), "onboarding")
-        self.assertEqual(cs.responsaveis_do_cliente(c, "onboarding"), ["Ana"])
         c2 = Cliente(estagio="ongoing", tem_implantacao=True, implantado=False, csm_nome="")
         self.assertEqual(cs.grupo_do_cliente(c2), "ongoing")
-        self.assertEqual(cs.responsaveis_do_cliente(c2, "ongoing"), [cs.SEM_RESPONSAVEL])
 
     def test_prazo_da_fase_ou_padrao(self):
         cfg = dict(cs.CONFIG_PADRAO, prazo_ongoing_dias=30)
@@ -76,7 +73,23 @@ class BancoTest(unittest.TestCase):
             s.add(ContatoAtivo(cliente_id=self.ids[idc], data=dia, **kw))
             s.commit()
 
-    def test_lista_so_ativos_ordenada_e_carteira_dupla(self):
+    def _sem_ninguem(self):
+        """Um cliente em implantação sem implantador e um implantado sem CS."""
+        with self.S() as s:
+            s.add_all([
+                Cliente(idcentral="i2", cliente="Sem Impl", estagio="onboarding", tem_implantacao=True,
+                        implantado=False, csm_nome="Ana"),
+                Cliente(idcentral="g2", cliente="Sem CS", estagio="ongoing", implantado=True, implantador_nome="Beto"),
+            ])
+            s.commit()
+            self.ids.update({c.idcentral: c.id for c in s.scalars(select(Cliente))})
+
+    def _implantado(self, idc, valor):
+        with self.S() as s:
+            s.get(Cliente, self.ids[idc]).implantado = valor
+            s.commit()
+
+    def test_lista_so_ativos_ordenada_e_um_responsavel_por_cliente(self):
         self._add("o1", HOJE - timedelta(days=12))
         self._add("g1", HOJE - timedelta(days=2))
         itens = cs.listar(hoje=HOJE)
@@ -84,10 +97,29 @@ class BancoTest(unittest.TestCase):
         self.assertEqual(itens[0]["status"], "critico")
         self.assertEqual(itens[1]["status"], "vermelho")
         self.assertEqual([i["idcentral"] for i in cs.listar(responsavel="Beto", hoje=HOJE)], ["i1"])
+        self.assertEqual([i["idcentral"] for i in cs.listar(responsavel="Ana", hoje=HOJE)], ["o1", "g1"])
+        # implantação concluída: passa do implantador para o CS; desfeita, volta
+        self._implantado("i1", True)
+        self.assertEqual(cs.listar(responsavel="Beto", hoje=HOJE), [])
         self.assertEqual(len(cs.listar(responsavel="Ana", hoje=HOJE)), 3)
+        self._implantado("i1", False)
+        self.assertEqual(len(cs.listar(responsavel="Beto", hoje=HOJE)), 1)
         self.assertEqual([i["idcentral"] for i in cs.listar(status="verde,amarelo", hoje=HOJE)], ["g1"])
 
+    def test_sem_implantador_e_sem_responsavel(self):
+        self._sem_ninguem()
+        self.assertEqual([i["idcentral"] for i in cs.listar(responsavel="Sem implantador", hoje=HOJE)], ["i2"])
+        self.assertEqual([i["idcentral"] for i in cs.listar(responsavel="Sem responsável", hoje=HOJE)], ["g2"])
+        self.assertEqual(cs.responsaveis_existentes(), ["Ana", "Beto"])
+        m = cs.cobertura(hoje=HOJE)
+        self.assertEqual([l["responsavel"] for l in m["grupos"]["implantacao"]["linhas"]], ["Beto", "Sem implantador"])
+        self.assertEqual([l["responsavel"] for l in m["grupos"]["ongoing"]["linhas"]], ["Ana", "Sem responsável"])
+        for g in m["grupos"].values():  # ninguém conta duas vezes
+            self.assertEqual(sum(l["carteira"] for l in g["linhas"]), g["total"]["carteira"])
+        self.assertEqual(m["geral"]["carteira"], 5)
+
     def test_painel_do_responsavel(self):
+        self._implantado("i1", True)  # os três são da Ana
         # i1 Nunca, o1 atrasado (12/10), g1 vencendo (8/10 = faltam 2)
         self._add("o1", HOJE - timedelta(days=12))
         self._add("g1", HOJE - timedelta(days=8))
@@ -153,6 +185,11 @@ class BancoTest(unittest.TestCase):
         self.assertEqual(r["total"], 2)
         self.assertEqual(r["sem_medicao"], 0)
         self.assertEqual(cs.urs_em_queda_do_responsavel("Beto", hoje=HOJE)["clientes"], [])  # i1 subiu
+        with self.S() as s:  # i1 em queda: é do implantador, não da CS
+            s.query(UrComunicacao).filter_by(base_ssx="i1", data=HOJE - timedelta(days=1)).one().atualizadas_hoje = 50
+            s.commit()
+        self.assertEqual(cs.urs_em_queda_do_responsavel("Ana", hoje=HOJE)["total"], 2)
+        self.assertEqual(cs.urs_em_queda_do_responsavel("Beto", hoje=HOJE)["total"], 1)
 
     def test_adiar_tira_da_fila_e_contato_encerra(self):
         cid = self.ids["i1"]
@@ -161,19 +198,21 @@ class BancoTest(unittest.TestCase):
         with self.assertRaises(cs.ContatoErro):
             cs.adiar(cid, "u1", "Ana", HOJE, "viajando", hoje=HOJE)
         cs.adiar(cid, "u1", "Ana", HOJE + timedelta(days=3), "viajando", hoje=HOJE)
-        p = cs.painel_do_responsavel("Ana", hoje=HOJE)
-        self.assertNotIn("i1", [i["idcentral"] for i in p["fila"]])
+        # Adiado pela CS, mas a carteira é a do implantador.
+        p = cs.painel_do_responsavel("Beto", hoje=HOJE)
+        self.assertEqual(p["fila"], [])
         self.assertEqual(p["adiados"], 1)
-        self.assertEqual(p["metricas"]["carteira"], 3)  # continua nas métricas
-        self.assertEqual([i["idcentral"] for i in cs.listar_adiados("Ana", hoje=HOJE)], ["i1"])
+        self.assertEqual(p["metricas"]["carteira"], 1)  # continua nas métricas
+        self.assertEqual([i["idcentral"] for i in cs.listar_adiados("Beto", hoje=HOJE)], ["i1"])
+        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
         # volta sozinho no dia `ate`
-        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE + timedelta(days=3)), [])
+        self.assertEqual(cs.listar_adiados("Beto", hoje=HOJE + timedelta(days=3)), [])
         # registrar contato encerra
         cs.registrar(cid, "u1", "Ana", hoje=HOJE)
-        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
+        self.assertEqual(cs.listar_adiados("Beto", hoje=HOJE), [])
         cs.adiar(cid, "u1", "Ana", HOJE + timedelta(days=7), "férias", hoje=HOJE)
         self.assertTrue(cs.cancelar_adiamento(cid))
-        self.assertEqual(cs.listar_adiados("Ana", hoje=HOJE), [])
+        self.assertEqual(cs.listar_adiados("Beto", hoje=HOJE), [])
 
     def test_registrar_upsert_editar_excluir(self):
         cid = self.ids["o1"]
@@ -212,7 +251,7 @@ class BancoTest(unittest.TestCase):
             cs.registrar(self.ids["x1"], "u1", "Ana", hoje=HOJE)
 
     def test_um_registro_por_pessoa_por_dia(self):
-        cid = self.ids["i1"]  # implantação: carteira de Ana e de Beto
+        cid = self.ids["i1"]  # implantação: carteira só do Beto
         cs.registrar(cid, "u1", "Ana", canal="ligacao", nota="CS", hoje=HOJE)
         cs.registrar(cid, "u2", "Beto", canal="whatsapp", nota="implantação", hoje=HOJE)
         hist = cs.historico(cid)
@@ -222,8 +261,8 @@ class BancoTest(unittest.TestCase):
         self.assertEqual(m["grupos"]["implantacao"]["total"]["contatados_semana"], 1)
         self.assertEqual(m["geral"]["contatados_semana"], 1)
         nomes = {l["responsavel"]: l for l in m["grupos"]["implantacao"]["linhas"]}
-        self.assertEqual((nomes["Ana"]["contatados_semana"], nomes["Beto"]["contatados_semana"]), (1, 1))
-        self.assertEqual(cs.painel_do_responsavel("Ana", hoje=HOJE)["contatados_hoje"], 1)
+        self.assertEqual({n: l["contatados_semana"] for n, l in nomes.items()}, {"Beto": 1})
+        self.assertEqual(cs.painel_do_responsavel("Beto", hoje=HOJE)["contatados_hoje"], 1)
         item = next(i for i in cs.listar(hoje=HOJE) if i["cliente_id"] == cid)
         self.assertEqual((item["ultimo_por"], item["ultimo_canal"]), ("Beto", "whatsapp"))  # o mais recente
 
@@ -263,12 +302,14 @@ class BancoTest(unittest.TestCase):
             cs.editar(c["id"], "u1", "ligacao", "falei", HOJE, "", hoje=HOJE)
 
     def test_cobertura_conta_cliente_distinto_no_total(self):
-        self._add("i1", HOJE - timedelta(days=1), usuario_nome="Beto")  # terça, mesma semana
+        self._add("i1", HOJE - timedelta(days=1), usuario_nome="Ana")  # terça, mesma semana
         m = cs.cobertura(hoje=HOJE)
         impl = m["grupos"]["implantacao"]
         nomes = {l["responsavel"]: l for l in impl["linhas"]}
-        self.assertEqual(set(nomes), {"Ana", "Beto"})
-        self.assertEqual(nomes["Ana"]["contatados_semana"], 1)  # contato de Beto conta pra Ana
+        self.assertEqual(set(nomes), {"Beto"})
+        self.assertEqual(nomes["Beto"]["contatados_semana"], 1)  # contato da CS conta pro implantador
+        item = cs.listar(responsavel="Beto", hoje=HOJE)[0]
+        self.assertEqual((item["dias"], item["ultimo_por"]), (1, "Ana"))  # e mostra quem fez
         self.assertEqual(impl["total"]["carteira"], 1)
         self.assertEqual(m["geral"]["carteira"], 3)
         self.assertEqual(m["geral"]["pct_semana"], 33.3)
@@ -285,6 +326,40 @@ class BancoTest(unittest.TestCase):
         m = cs.cobertura(semana=date(2026, 12, 3), hoje=HOJE)
         self.assertTrue(m["fechada"] and m["foto"])
         self.assertEqual(m["semana_inicio"], "2026-11-30")
+
+    def test_semana_fechada_mostra_so_as_linhas_da_foto(self):
+        """Foto da regra antiga (implantador e CS com o mesmo cliente) não é
+        refeita, e quem só existe na carteira de hoje não entra nela."""
+        segunda = date(2026, 11, 30)
+        with self.S() as s:
+            for resp in ("Ana", "Caio", "TOTAL"):
+                s.add(ContatoCoberturaSemanal(semana_inicio=segunda, responsavel=resp, grupo="implantacao",
+                                              total_carteira=1, contatados=1, pct_em_dia_no_fechamento=100))
+            s.commit()
+        self._sem_ninguem()
+        m = cs.cobertura(semana=segunda, hoje=HOJE)
+        impl = m["grupos"]["implantacao"]
+        self.assertEqual([(l["responsavel"], l["carteira"], l["contatados_semana"]) for l in impl["linhas"]],
+                         [("Ana", 1, 1), ("Caio", 1, 1)])  # sem Beto nem "Sem implantador"
+        self.assertEqual(impl["total"]["carteira"], 1)
+        self.assertEqual((m["grupos"]["ongoing"]["linhas"], m["grupos"]["ongoing"]["total"]["carteira"]), ([], 0))
+        self.assertTrue(m["regra_antiga"])
+        cs.fechar_semanas_pendentes(hoje=HOJE)
+        with self.S() as s:
+            self.assertEqual(s.query(ContatoCoberturaSemanal).count(), 3)
+        # semana atual e semana fechada sem foto: sem aviso
+        self.assertFalse(cs.cobertura(hoje=HOJE).get("regra_antiga"))
+        self.assertFalse(cs.cobertura(semana=segunda - timedelta(days=7), hoje=HOJE)["regra_antiga"])
+
+    def test_foto_da_regra_nova_sem_aviso_e_sem_repetir_cliente(self):
+        self._sem_ninguem()
+        hoje = cs.PRIMEIRA_SEMANA_REGRA_NOVA + timedelta(days=8)
+        cs.fechar_semanas_pendentes(hoje=hoje)
+        m = cs.cobertura(semana=cs.PRIMEIRA_SEMANA_REGRA_NOVA, hoje=hoje)
+        self.assertTrue(m["foto"])
+        self.assertFalse(m["regra_antiga"])
+        for g in m["grupos"].values():
+            self.assertEqual(sum(l["carteira"] for l in g["linhas"]), g["total"]["carteira"])
 
     def test_importacao_idempotente(self):
         pares = [("implanta  ltda", date(2026, 11, 1)), ("IMPLANTA LTDA", date(2026, 11, 20)),
