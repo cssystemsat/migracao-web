@@ -32,7 +32,7 @@
   (NPS em pontos, os demais em pontos percentuais). Os cartões também
   filtram a lista: Detratores/Passivos/Promotores mostram só aquela
   categoria, e NPS (ou clicar de novo no ativo) volta pra todas. Cada avaliação mostra
-  nota, comentário, e-mail, ID central, CSM, data e a avaliação anterior do
+  nota, comentário, e-mail, ID central, responsável, data e a avaliação anterior do
   mesmo e-mail (ou "Primeira avaliação identificada para este usuário").
   A Wootric não manda o nome da empresa: o título é o nome do cliente
   quando o ID central bate com um cliente cadastrado (`codigo_idcentral`,
@@ -86,8 +86,21 @@
 - **Fase de vida e Implantação são independentes (2026-12-01).** Fase de
   vida = Onboarding → Ongoing (CS de onboarding, marcos). Implantação =
   trilha paralela com o switch "Implantado" e o campo **Implantador**. O
-  cliente tem dois responsáveis: Implantador e CS de onboarding. Não existe
-  mais a fase "Implantação" (dado antigo é lido como Onboarding).
+  cadastro tem os dois campos, CS e Implantador. Não existe mais a fase
+  "Implantação" (dado antigo é lido como Onboarding).
+- **Responsável principal (2027-01-02).** Cada cliente tem **um** responsável,
+  e a regra é a mesma em todo o sistema:
+  - **em implantação: o implantador.** O CS só apoia e não é cobrado. Sem
+    implantador, o cliente aparece como **"Sem implantador"**, nunca no CS;
+  - **implantação concluída (ou Ongoing): o CS.** O implantador fica só como
+    histórico na Ficha. Sem CS: "Sem responsável".
+  - Ligar ou desligar "Implantado" troca o responsável na hora.
+  - **Exceção: os marcos** continuam sob controle do CS, inclusive na
+    implantação.
+  - Vale para: Contatos, Meu painel, Health Score da carteira, Flags, aviso de
+    NPS, CRM → Clientes, Dashboard CRM, NPS, Projetos e Controle de Marcos.
+    Não muda: Churn, App Personalizado, Radar, API externa, Clientes por fase,
+    Migração e Equipe.
 - **Cliente em Ongoing é sempre implantado.** Ao criar ou
   salvar um cliente em Ongoing, o backend marca "implantado" sozinho (com
   data, quem e registro na auditoria). O switch fica travado em "Sim" em
@@ -143,12 +156,14 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
 - **Abas "Semana | Carteira"** logo abaixo da faixa. **Semana vem primeiro e
   é a que abre por padrão** (pedido da usuária); a escolha fica guardada no
   navegador.
-- **Carteira:** clientes **ativos** em que sou o **CSM atual** ou o
-  **implantador enquanto o cliente está em implantação** (na implantação
-  conta para os dois, a mesma regra do contato ativo). Pelo id do usuário;
-  cliente sem vínculo de id, pelo nome. Entram também os **meus cancelados
-  com churn incompleto** (só pela pendência; sem contato/URs/Health e sem
-  "+ Tarefa").
+- **Carteira:** clientes **ativos** em que sou o **responsável principal**
+  (implantador na implantação, CS depois; ver "Responsável principal"). Pelo
+  id do usuário; cliente sem vínculo de id, pelo nome. Entram também os **meus
+  cancelados com churn incompleto** (só pela pendência; sem contato/URs/Health
+  e sem "+ Tarefa"), pela mesma regra. Cliente em implantação sem implantador
+  não entra no painel de ninguém; a pendência de churn dele fica só na página
+  de Churn. **Tarefas não seguem a carteira:** as minhas aparecem na Semana e
+  nos contadores, mesmo em cliente de outra pessoa.
 - **Tabela única, paginada e ordenável** (2026-12-14, substituiu o "Precisa
   de atenção" com top 10 + "Ver carteira completa" e o switch Urgência |
   Tempo). Título **"Minha carteira · N"**. Todos os clientes da carteira na
@@ -177,7 +192,7 @@ a apagar depois). A "Minha rotina" do kanban antigo não será migrada.
     Flag: pesa só a flag)" quando houver flag preta. Os fatores vêm do
     backend (`meu_painel_sql.fatores_urgencia`, campo `urgencia_fatores`).
   - **Cliente:** nome completo (quebra a linha, abre a Ficha) e, embaixo,
-    "Fase · meu papel" (CSM, implantador ou os dois).
+    "Fase · meu papel" (CSM ou implantador).
   - **Último contato:** "há Nd" / "hoje" / "nunca". Vermelho se passou do
     prazo do grupo; âmbar se faltam 2 dias ou menos ou se nunca houve
     contato; neutro em dia; adiado = "adiado até dd/mm" em cinza.
@@ -360,9 +375,10 @@ contrário de Implantação/Migração, que olham só o processo específico).
   - **Carteira por fase:** um bloco por fase (Implantação, Onboarding,
     Ongoing), largura proporcional à quantidade, com o número e o "% da
     carteira". Em implantação conta como Implantação e sai de Onboarding.
-  - **Carteira por CS:** barra por CS dividida nas 3 fases (top 8). O CS é
-    o responsável exibido, igual ao filtro da CRM → Clientes: durante a
-    implantação, o implantador.
+  - **Carteira por CS:** barra por responsável principal dividida nas 3 fases
+    (top 8), igual ao filtro "Responsável" da CRM → Clientes: durante a
+    implantação, o implantador. Os clientes em implantação sem implantador
+    formam a linha "Sem implantador".
   - **Carteira por Comercial:** barra de uma cor por comercial (top 8).
   - Clientes **sem CS** (CS do cadastro vazio) ou **sem comercial** não
     entram nos rankings: viram um aviso amarelo no topo do card, com "Ver
@@ -889,8 +905,10 @@ não significa implantado; a passagem pra Ongoing é manual).
   Implantação, na lista de implantados e no card da aba Implantação da
   Ficha: mostra sempre o implantador do
   cliente, mesmo depois de implantado — não troca para o CS atual. Sem
-  implantador cadastrado, "-". Os cards do kanban de marcos continuam com o
-  responsável exibido (implantador durante a implantação, CS depois).
+  implantador cadastrado, "-". Os cards do kanban de marcos mostram os dois
+  (2027-01-02): **"Responsável"** (o principal: implantador na implantação) e
+  **"CS"** (quem acompanha os marcos). A barra tem um filtro para cada um, e a
+  tabela "Onboarding parado" do Dashboard de Onboarding, as duas colunas.
 - Importação de clientes em lote por planilha (preview antes de confirmar).
 - Credencial da SSX do cliente, para autenticar operações na plataforma em
   nome dele quando necessário.
@@ -1301,10 +1319,10 @@ cliente, com histórico permanente.
 - **CRM → Projetos** (`/crm/projetos`): todos os projetos de todos os
   clientes. KPIs (sobre a lista filtrada): Projetos filtrados, Em
   andamento, Paralisados, Concluídos, Sem movimentação, Prazo vencido.
-  Filtros: busca (projeto, cliente ou IdCentral), fase do cliente, CSM,
-  Comercial e Status (Todos, Ativos, cada status, e os alertas Sem
-  movimentação / Prazo vencido). Cartão com cliente, fase, CSM,
-  Comercial, prazo (vermelho se vencido), placas, progresso e o selo
+  Filtros: busca (projeto, cliente ou IdCentral), fase do cliente,
+  Responsável (principal), Comercial e Status (Todos, Ativos, cada status, e os alertas Sem
+  movimentação / Prazo vencido). Cartão com cliente, fase,
+  Responsável, Comercial, prazo (vermelho se vencido), placas, progresso e o selo
   "Sem movimentação há N dias". Clicar abre a Ficha na aba Projetos com
   o projeto aberto (não há detalhe duplicado no CRM). "+ Novo projeto"
   pede primeiro o cliente (mesmo padrão do "+ Adicionar migração").
@@ -1697,10 +1715,19 @@ escolhido numa busca pesquisável (nome ou IdCentral). Colunas, na ordem
   o quadro enquanto se digita, por nome do cliente (sem diferenciar acento
   nem maiúscula) ou IdCentral, e soma com os outros filtros.
 - **Cartão enxuto (2026-12-10):** mostra cliente, nível, dias em flag/no
-  status, CSM e prazo. O texto do problema não aparece mais no quadro:
-  fica só no detalhe, que abre ao clicar no cartão. Cliente em
-  implantação (tem implantação e ainda não foi implantado) mostra também
-  o Implantador, abaixo do CSM.
+  status, responsável e prazo. O texto do problema não aparece mais no
+  quadro: fica só no detalhe, que abre ao clicar no cartão. Cliente em
+  implantação mostra também "CS (apoio)", abaixo do responsável.
+- **Responsável da flag (2027-01-02):** é o responsável principal do cliente.
+  O filtro "Responsável" do quadro usa esse nome ("Sem implantador" também).
+  - A flag **aberta** acompanha qualquer troca: edição na Ficha, switch
+    "Implantado", mudança de fase, Sincronizar Planilha e Transferir carteira.
+    Cada troca vira **uma** linha na linha do tempo da flag ("Responsável: de →
+    para"), com quem fez e o motivo.
+  - Transferir o **CS** de cliente em implantação **não** toma a flag;
+    transferir o **implantador** leva.
+  - CS novo entra como acompanhante da flag aberta; ninguém é removido.
+  - Flag **encerrada** mantém o responsável da época.
 - As colunas "Precisa escalonar" e "Fora do setor" saíram em 2026-12-10.
   As flags abertas nelas foram para "Em tratativa", com o registro dessa
   mudança na linha do tempo de cada flag (autor "Sistema"). O histórico
@@ -1750,7 +1777,9 @@ como lidas", no painel e na página). Gera notificação quando:
   Só quando o desfecho muda de verdade (2026-12-10).
 - Uma tarefa sua (responsável) está a 3 dias, a 1 dia, no dia do
   vencimento, ou já passou do prazo sem estar concluída.
-- Um cliente seu (responsável/CSM) responde uma avaliação de NPS (Wootric).
+- Um cliente seu (você é o responsável principal) responde uma avaliação de
+  NPS (Wootric). Cliente em implantação sem implantador: avisa os supervisores
+  da fase Implantação e, se não houver, os de Onboarding; nunca o CS.
 - Alguém te marca com `@` numa publicação ou comentário do Feed.
 - Alguém comenta numa tarefa que você criou ou da qual é responsável, ou te
   marca com `@` num comentário de tarefa — o texto traz o título da tarefa.
@@ -2217,8 +2246,8 @@ contato é uma linha). Substitui o botão de telefone do sistema antigo, que só
 gravava a data do último contato na planilha (colunas K/L).
 
 - **O contato é do cliente, não da pessoa:** registrado por qualquer pessoa
-  da equipe, conta para todas as carteiras em que o cliente está. Guarda quem
-  registrou. **Um registro por pessoa por cliente por dia** (dia de Brasília;
+  da equipe, inclusive o CS na implantação, conta para o responsável. Guarda
+  e mostra quem registrou. **Um registro por pessoa por cliente por dia** (dia de Brasília;
   desde 14/12/2026 — antes era um por cliente por dia): na implantação, CSM
   e implantador registram cada um o seu, com a própria nota. Para status,
   último contato e cobertura o cliente conta uma vez (vale o contato "falei"
@@ -2242,9 +2271,11 @@ gravava a data do último contato na planilha (colunas K/L).
 - **Só clientes ativos** (cliente com churn sai do controle).
 - **Grupo:** Implantação enquanto a implantação não foi concluída; senão a
   fase de vida (Onboarding/Ongoing).
-- **Carteira:** cliente em implantação está na carteira do Implantador **e**
-  do CS; nos outros grupos, só na do CS. Cliente sem nenhum dos dois fica em
-  "Sem responsável".
+- **Carteira:** cada cliente está numa só, a do responsável principal
+  (2027-01-02): implantador na implantação, CS nos outros grupos. Em
+  implantação sem implantador fica em "Sem implantador"; fora dela e sem CS,
+  em "Sem responsável". Vale para lista, filtro, métricas, cobertura, adiados e
+  queda de URs.
 - **Prazo:** prazo do grupo (Configurações), se preenchido; senão o prazo
   padrão (10 dias). Prazo por porte: ainda não.
 - **Dias** = hoje − último contato "falei"; sem registro = "Nunca".
@@ -2309,7 +2340,7 @@ gravava a data do último contato na planilha (colunas K/L).
     navegador (mesma chave de antes; a escolha antiga continua valendo).
   - **Filtros (modelo antigo desde 15/12/2026 — o funil por coluna saiu,
     a pedido):** barra acima da tabela com Buscar (nome/IdCentral),
-    Responsável (inclui "Sem responsável"), Grupo e Status ("Precisam de
+    Responsável (inclui "Sem implantador" e "Sem responsável"), Grupo e Status ("Precisam de
     contato" = amarelo, vermelho e vermelho escuro), um valor por campo
     ("Todos" = sem filtro). Responsável padrão = usuário logado, se ele tem
     carteira; "ver fila completa" do painel e o clique na Cobertura de Base
@@ -2323,9 +2354,9 @@ gravava a data do último contato na planilha (colunas K/L).
     Responsável | Carteira | % em dia | Contatados na semana | % semana |
     % mês | Meta, com linha TOTAL;
   - cards de resumo por grupo e Geral; seletor das últimas 12 semanas;
-  - clicar no responsável abre a lista dele naquele grupo;
-  - TOTAL e Geral contam cliente distinto (cliente em implantação está em
-    duas carteiras, mas conta uma vez no total);
+  - clicar no responsável (ou em "Sem implantador") abre a lista dele naquele
+    grupo;
+  - TOTAL e Geral contam cliente distinto; cada cliente aparece em uma linha só;
   - "Meta: Atingida" = as três métricas na meta ao mesmo tempo; cada
     percentual também fica verde/vermelho contra a sua meta.
 - **Métricas:**
@@ -2339,7 +2370,11 @@ gravava a data do último contato na planilha (colunas K/L).
   Só a última semana fechada; semana que ninguém abriu fica sem foto. Ao ver
   uma semana fechada, carteira/contatados/% em dia vêm da foto; a % do mês é
   recalculada até o domingo daquela semana, com a carteira de hoje. Base para
-  o ranking futuro.
+  o ranking futuro. Aparecem só as linhas da foto.
+  - **Fotos da regra antiga (2027-01-02):** as fotos não são refeitas. Nas
+    semanas fechadas antes da mudança, o cliente em implantação conta para o
+    implantador e para o CS, enquanto a % do mês usa a regra atual. A tela
+    mostra um aviso nessas semanas.
 - **Ordenação Urgência | Tempo** (2026-12-08): controle segmentado na
   página Contatos; padrão Urgência; a escolha fica no navegador. Tempo = Nunca → dias/prazo, decrescente.
     Na página, desde 11/12/2026 o switch convive com a ordenação por coluna

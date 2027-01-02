@@ -6,6 +6,42 @@
 > e do histórico de commits disponíveis — não é exaustivo; complementar
 > sempre que uma decisão permanente for tomada.
 
+## Um responsável principal por cliente (2027-01-02)
+
+Pedido de Duda: na implantação, CS e implantador eram cobrados pelo mesmo
+cliente, e as telas não concordavam sobre quem respondia por ele.
+
+- **Em implantação responde o implantador; depois, o CS.** O CS apoia na
+  implantação e não é cobrado. Sem implantador, aparece "Sem implantador": o
+  vazio precisa ser visto, e não cobrado do CS.
+- **Substitui duas decisões:** "responsável cai no CS se não houver implantador"
+  (2026-12-01, Fase de vida x trilha de Implantação) e "na implantação o
+  cliente está na carteira dos dois" (Contatos e Minha carteira, dezembro de
+  2026).
+- **Marcos são a exceção:** seguem com o CS. Por isso o cartão do kanban e o
+  Dashboard de Onboarding mostram "Responsável" e "CS" separados.
+- **Regra num lugar só:** `responsavel_sql.py` no servidor e
+  `clientes-crm/dados.ts` no front. Saíram as cópias, que divergiam em Ongoing
+  com "Implantado" desligado.
+- **Flag aberta acompanha a troca, encerrada não.** Uma função só
+  (`flags_sql.alinhar_responsavel`), na mesma gravação do cliente e com um
+  evento por troca. Só age quando o responsável muda: salvar outro campo não
+  corrige flag antiga no nome de quem salvou.
+- **Flags abertas antes da regra:** o quadro já mostra o responsável certo
+  (calculado na hora). O valor gravado, que o painel Red flags do Dashboard
+  usa, só muda com o script `alinhar_responsavel_flags`, que simula por padrão.
+- **Fotos de semanas fechadas não são refeitas.** Passam a mostrar só as linhas
+  da foto (antes entravam linhas da carteira de hoje, repetindo clientes). A %
+  do mês continua recalculada com a carteira atual, o que mistura as regras nas
+  semanas antigas; a tela avisa. O corte é
+  `contatos_sql.PRIMEIRA_SEMANA_REGRA_NOVA`: ajustar se a publicação for em
+  outra semana.
+- **Cancelado com churn incompleto** segue a mesma regra no Meu painel. Sem
+  implantador, a pendência fica só na página de Churn.
+- **Não mudou:** cálculo do Health Score, Churn, App Personalizado, Radar, API
+  externa, Clientes por fase, Migração, Equipe e o bloqueio ao desativar
+  usuário.
+
 ## Diagnóstico de Implantação: respostas à vista e nota só completa (2026-12-23)
 
 Pedido de Duda: o card mostrava só nota e classificação; para saber o que
@@ -1781,7 +1817,8 @@ com a publicação.
 Complemento (mesmo dia): **na exibição**, cliente com implantação em
 andamento (`tem_implantacao` e switch desligado) aparece com fase
 "Implantação" (sobrepõe Onboarding) e responsável = implantador (cai no CS
-se não houver implantador). No banco a fase continua Onboarding. Regra
+se não houver implantador: substituído em 2027-01-02 por "Sem implantador").
+No banco a fase continua Onboarding. Regra
 centralizada em `emImplantacao`/`faseExibida`/`responsavelExibido`
 (static/script.js); vale pra CRM (lista, filtros, tiles/barra), Controle de
 Marcos (card, lista, filtro), busca global, dashboards e Ficha.

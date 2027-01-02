@@ -1230,6 +1230,16 @@ mudar a escala, alterar só essa variável.
   `definir_acompanhantes`, `encerrar`, ganchos `ao_registrar_churn` /
   `ao_desfazer_churn`). Ele mantém `clientes.flag` sincronizado na mesma
   transação — não gravar `clientes.flag` em nenhum outro lugar.
+- **Responsável principal (2027-01-02):** regra única em `responsavel_sql.py`
+  (`em_implantacao`, `responsavel`, `nome_exibido`, `papel_principal` e, para
+  consultas, `sql_em_implantacao` e `sql_sou_o_responsavel`). No front,
+  `emImplantacao` e `responsavelExibido` de `telas/clientes-crm/dados.ts`. Não
+  escrever a regra de novo em outro lugar.
+- **Trocar CS, implantador, fase ou "Implantado"** exige alinhar a flag aberta:
+  `antes = flags_sql.antes_da_troca(cliente)`, mudar, e
+  `flags_sql.alinhar_responsavel(sessao, cliente, antes, autor, texto)` na mesma
+  sessão. `clientes_sql.atualizar_cliente` já faz isso (passar `autor` e
+  `motivo`).
 - Erros de regra levantam `flags_sql.FlagErro` (mensagem pronta pra tela).
 - **Status / colunas (2026-12-10):** `flags_sql.STATUS_ABERTA` = `nova`,
   `plano`, `tratativa`, `comercial`, `coordenacao_cs`, `futuro_churn` (+
@@ -1766,8 +1776,9 @@ de variável (hover, selos).
   (`.stat-tile`), que é só dos Conversores e do Validador. O mapa fica
   cinza por `filter` no `<img>` do `br.svg` (sem cópia do SVG).
   `/api/dashboard-crm` ganhou `por_csm_fase` = `{nome: {implantacao,
-  onboarding, ongoing}}`, com o nome do responsável exibido (implantador em
-  implantação, como `responsavelExibido`); as chaves antigas não mudaram.
+  onboarding, ongoing}}`, com o nome do responsável principal
+  (`responsavel_sql.nome_exibido`, inclusive "Sem implantador"); as chaves
+  antigas não mudaram.
 - **Padrão dos dashboards das áreas (`src/componentes/Dashboard.tsx`,
   2026-12-28):** `PaginaDashboard` > `GradeIndicadores` com `Indicador` >
   `GradePaineis` com `Card` (`sub` = linha embaixo do título). Dentro do
