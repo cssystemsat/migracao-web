@@ -48,7 +48,7 @@ export type RespostaResultados = {
 };
 
 export const textoDias = (n: number) => `${n} dia${sufixoPlural(n)}`;
-const textoClientes = (n: number) => `${n} cliente${sufixoPlural(n)}`;
+export const textoClientes = (n: number) => `${n} cliente${sufixoPlural(n)}`;
 
 // --- Hoje: textos -------------------------------------------------------------
 export const SEM_IMPLANTADOR = "Sem implantador";
@@ -227,6 +227,15 @@ export function ordenarRanking(lista: readonly ObjetivoRanking[], visao: VisaoRa
   return porUso;
 }
 
-// Filtros e período ficam guardados enquanto a página está aberta (abrir uma
-// Ficha e voltar não perde a seleção).
-export const memoria: { filtro: FiltroHoje; periodo: Periodo } = { filtro: FILTRO_VAZIO, periodo: 90 };
+// Cada grupo da lista: oculto (só o título) e com todos os clientes à mostra.
+export type GrupoAberto = { oculto: boolean; todos: boolean };
+export const gruposIniciais = (): Record<Situacao, GrupoAberto> => ({
+  travado: { oculto: false, todos: false }, vencido: { oculto: false, todos: false },
+  sem_valor: { oculto: false, todos: false }, no_ritmo: { oculto: true, todos: false },
+});
+
+// Filtros, período e grupos ficam guardados enquanto a página está aberta (abrir
+// uma Ficha e voltar não perde a seleção).
+export const memoria: { filtro: FiltroHoje; periodo: Periodo; grupos: Record<Situacao, GrupoAberto> } = {
+  filtro: FILTRO_VAZIO, periodo: 90, grupos: gruposIniciais(),
+};

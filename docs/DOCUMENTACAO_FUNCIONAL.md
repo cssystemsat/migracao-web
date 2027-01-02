@@ -740,8 +740,12 @@ filtro de implantador nem com o período de baixo.
 - Clicar numa situação filtra a lista; clicar de novo limpa. Os números seguem
   o implantador, não a situação clicada.
 - Uma linha por cliente, agrupada por situação. Primeiro quem está há mais dias
-  com o problema; em "No ritmo", o prazo mais próximo. 10 por grupo, com
-  "Mostrar mais". "No ritmo" começa recolhido. Clicar no nome abre a Ficha.
+  com o problema; em "No ritmo", o prazo mais próximo. 5 por grupo, com
+  "Ver mais N clientes" e "Ver menos". Clicar no nome abre a Ficha.
+- Cada grupo tem "Ocultar"/"Mostrar"; só o "No ritmo" começa oculto. Oculto, ficam
+  título, quantidade e avisos. Clicar no card da situação ou em um aviso mostra o
+  grupo; tirar o filtro volta ao que estava. A escolha dura enquanto a página
+  estiver aberta.
 - Embaixo do título: quantos clientes precisam de ação (todos fora do "No ritmo")
   e quantos não têm tarefa nem texto de próxima ação. Segue o implantador.
 - **Próxima ação** (não aparece no "No ritmo"), em um de três estados:

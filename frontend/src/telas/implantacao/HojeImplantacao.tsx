@@ -9,13 +9,13 @@ import { podeOperar } from "../../tarefas/usuario";
 import type { Carga } from "./cargaPainel";
 import {
   FILTRO_SEM_IMPLANTADOR, SEM_IMPLANTADOR, agrupar, avisosDoGrupo, blocosDaBarra, descricaoBarra, doImplantador, FILTRO_VAZIO, fimDoDia, memoria, opcoesImplantador, oQueResolver,
-  rascunhoDaAcao, rotuloSituacao, subCliente, textoDiasCliente, textoPrazo, textoResumo, type ClienteHoje, type FiltroHoje, type RespostaHoje, type Situacao,
+  rascunhoDaAcao, rotuloSituacao, subCliente, textoClientes, textoDiasCliente, textoPrazo, textoResumo, type ClienteHoje, type FiltroHoje, type GrupoAberto, type RespostaHoje, type Situacao,
 } from "./dadosPainelImplantacao";
 
 // Dashboard de Implantação, "Onde agir primeiro": quem está em implantação hoje
 // e o que resolver em cada cliente. CSS: bloco .dimp-* de static/css/dashboard.css.
 
-const POR_VEZ = 10;
+const POR_GRUPO = 5;
 const TOM_SITUACAO: Partial<Record<Situacao, TomIndicador>> = { travado: "atencao", vencido: "perigo", no_ritmo: "marca" };
 const LEGENDA = [
   ["sem_valor", "Sem primeiro valor"], ["com_valor", "Com valor entregue"], ["travado", "Impedimento"], ["vencido", "Prazo vencido"],
@@ -89,15 +89,21 @@ function GrupoSituacao({ grupo, meta, hoje, filtro, filtrar }: {
   grupo: Grupo; meta: number; hoje: string; filtro: FiltroHoje; filtrar: (f: Partial<FiltroHoje>) => void;
 }) {
   const { situacao, todos, visiveis } = grupo;
-  const [limite, setLimite] = useState(POR_VEZ);
-  const [expandido, setExpandido] = useState(false);
-  // "No ritmo" começa recolhido; filtrar por ele (ou por um aviso dele) abre.
-  const recolhe = situacao === "no_ritmo" && filtro.situacao !== "no_ritmo";
-  const aberto = !recolhe || expandido;
+  // Filtrar pelo grupo (card ou aviso) mostra o grupo, sem mexer no que estava escolhido.
+  const filtrado = filtro.situacao === situacao;
+  const [grupoAberto, setGrupoAberto] = useState(filtrado ? { oculto: false, todos: false } : memoria.grupos[situacao]);
+  const mudar = (m: Partial<GrupoAberto>) => {
+    const novo = { ...grupoAberto, ...m };
+    if (!filtrado) memoria.grupos[situacao] = novo;
+    setGrupoAberto(novo);
+  };
+  const { oculto, todos: mostraTodos } = grupoAberto;
+  const nome = rotuloSituacao(situacao, meta);
+  const faltam = visiveis.length - POR_GRUPO;
   return (
-    <section className={`dimp-grupo dimp-tom-${situacao}`} aria-label={maiuscula(rotuloSituacao(situacao, meta))}>
+    <section className={`dimp-grupo dimp-tom-${situacao}`} aria-label={maiuscula(nome)}>
       <div className="dimp-grupo-topo">
-        <h4>{maiuscula(rotuloSituacao(situacao, meta))} ({todos.length})</h4>
+        <h4>{maiuscula(nome)} ({todos.length})</h4>
         {avisosDoGrupo(todos).map((a) => {
           const ativo = filtro.situacao === situacao && filtro.aviso === a.id;
           return (
@@ -108,16 +114,17 @@ function GrupoSituacao({ grupo, meta, hoje, filtro, filtrar }: {
             </button>
           );
         })}
-        {recolhe && (
-          <button type="button" className="dimp-link dimp-alternar" aria-expanded={expandido} onClick={() => setExpandido((x) => !x)}>
-            {expandido ? "Ocultar" : "Mostrar"}
+        {!filtrado && (
+          <button type="button" className="dimp-link dimp-alternar" aria-expanded={!oculto}
+            aria-label={`${oculto ? "Mostrar" : "Ocultar"} ${nome}`} onClick={() => mudar({ oculto: !oculto })}>
+            {oculto ? "Mostrar" : "Ocultar"}
           </button>
         )}
       </div>
-      {aberto && <ul>{visiveis.slice(0, limite).map((c) => <Linha key={c.id} c={c} meta={meta} hoje={hoje} />)}</ul>}
-      {aberto && visiveis.length > limite && (
-        <button type="button" className="dimp-link dimp-mais" onClick={() => setLimite((n) => n + POR_VEZ)}>
-          Mostrar mais {visiveis.length - limite > POR_VEZ ? `${POR_VEZ} de ${visiveis.length - limite}` : visiveis.length - limite}
+      {!oculto && <ul>{(mostraTodos ? visiveis : visiveis.slice(0, POR_GRUPO)).map((c) => <Linha key={c.id} c={c} meta={meta} hoje={hoje} />)}</ul>}
+      {!oculto && faltam > 0 && (
+        <button type="button" className="dimp-link dimp-mais" aria-expanded={mostraTodos} onClick={() => mudar({ todos: !mostraTodos })}>
+          {mostraTodos ? "Ver menos" : `Ver mais ${textoClientes(faltam)}`}
         </button>
       )}
     </section>
@@ -196,8 +203,8 @@ export function HojeImplantacao({ carga }: { carga: Carga<RespostaHoje> }) {
             <span>Próxima ação</span>
           </div>
           {comLinhas.map((g) => (
-            // A chave reinicia o "Mostrar mais" quando o filtro muda.
-            <GrupoSituacao key={`${g.situacao}-${filtro.implantador}-${filtro.situacao}-${filtro.aviso}`}
+            // A chave relê o que estava escolhido quando o filtro liga ou desliga.
+            <GrupoSituacao key={`${g.situacao}-${filtro.situacao}-${filtro.aviso}`}
               grupo={g} meta={meta} hoje={dados.data} filtro={filtro} filtrar={filtrar} />
           ))}
           {!comLinhas.length && (

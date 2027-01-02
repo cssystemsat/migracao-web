@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { irParaFicha } from "../../acoesApp";
 import { DashboardImplantacao } from "./DashboardImplantacao";
-import { FILTRO_VAZIO, memoria, type ClienteHoje, type RespostaResultados } from "./dadosPainelImplantacao";
+import { FILTRO_VAZIO, gruposIniciais, memoria, type ClienteHoje, type RespostaResultados } from "./dadosPainelImplantacao";
 import { avisarTarefasMudou } from "../../tarefas/api";
 import { ModaisTarefas } from "../../tarefas/ModaisTarefas";
 import { limparPilha } from "../../tarefas/modais";
@@ -22,6 +22,7 @@ let criadas: Record<string, unknown>[];
 beforeEach(() => {
   memoria.filtro = FILTRO_VAZIO;
   memoria.periodo = 90;
+  memoria.grupos = gruposIniciais();
   falha = "";
   urls = [];
   criadas = [];
@@ -143,7 +144,7 @@ describe("Onde agir primeiro", () => {
     fireEvent.click(situacao(/no ritmo/));
     expect(screen.getByText("Travada")).toBeTruthy();
     expect(screen.queryByText("Em dia")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Mostrar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar no ritmo" }));
     expect(screen.getByText("Em dia")).toBeTruthy();
   });
 
@@ -159,14 +160,61 @@ describe("Onde agir primeiro", () => {
     expect(situacao(/travadas/)).toHaveAccessibleName("2 travadas por impedimento");
   });
 
-  it("10 por grupo, com Mostrar mais", async () => {
-    clientes = Array.from({ length: 23 }, (_, i) => travado({ id: i, nome: `Cliente ${i}` }, i));
+  const travados = (n: number) => Array.from({ length: n }, (_, i) => travado({ id: 100 + i, nome: `Cliente ${i}` }, 90 - i));
+  const nomes = () => screen.queryAllByText(/^Cliente \d+$/).map((e) => e.textContent);
+
+  it("5 clientes no grupo: todos à mostra, sem Ver mais", async () => {
+    clientes = travados(5);
     render(<DashboardImplantacao />);
-    const linhas = () => screen.getAllByTitle(/^Abrir a ficha/).length;
-    fireEvent.click(await screen.findByRole("button", { name: "Mostrar mais 10 de 13" }));
-    expect(linhas()).toBe(20);
-    fireEvent.click(screen.getByRole("button", { name: "Mostrar mais 3" }));
-    expect(linhas()).toBe(23);
+    await screen.findByText("Cliente 0");
+    expect(nomes()).toHaveLength(5);
+    expect(screen.queryByRole("button", { name: /^Ver mais/ })).toBeNull();
+  });
+
+  it("6 clientes: os 5 primeiros, Ver mais e Ver menos", async () => {
+    clientes = travados(6);
+    render(<DashboardImplantacao />);
+    const mais = await screen.findByRole("button", { name: "Ver mais 1 cliente" });
+    expect(nomes()).toEqual([0, 1, 2, 3, 4].map((i) => `Cliente ${i}`));
+    expect(mais).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(mais);
+    expect(nomes()).toHaveLength(6);
+    const menos = screen.getByRole("button", { name: "Ver menos" });
+    expect(menos).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(menos);
+    expect(nomes()).toHaveLength(5);
+  });
+
+  it("ocultar deixa título, quantidade e avisos, e vale ao voltar para a tela", async () => {
+    const { unmount } = render(<DashboardImplantacao />);
+    await screen.findByText("Travada");
+    const ocultar = screen.getByRole("button", { name: "Ocultar travadas por impedimento" });
+    expect(ocultar).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(ocultar);
+    expect(screen.queryByText("Travada")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Travadas por impedimento (2)" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "1 sem implantador" })).toBeTruthy();
+    expect(situacao(/travadas/)).toHaveAccessibleName("2 travadas por impedimento");
+    unmount();
+    render(<DashboardImplantacao />);
+    const mostrar = await screen.findByRole("button", { name: "Mostrar travadas por impedimento" });
+    expect(mostrar).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(mostrar);
+    expect(screen.getByText("Travada")).toBeTruthy();
+  });
+
+  it("card e aviso mostram o grupo oculto, sem Ocultar; tirar o filtro volta ao que estava", async () => {
+    render(<DashboardImplantacao />);
+    await screen.findByText("Travada");
+    fireEvent.click(screen.getByRole("button", { name: "Ocultar travadas por impedimento" }));
+    for (const alvo of [() => situacao(/travadas/), () => screen.getByRole("button", { name: "1 sem implantador" })]) {
+      fireEvent.click(alvo());
+      expect(screen.getByText("Sem dono")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /^(Ocultar|Mostrar) / })).toBeNull();
+      fireEvent.click(alvo());
+      expect(screen.queryByText("Sem dono")).toBeNull();
+      expect(screen.getByRole("button", { name: "Mostrar travadas por impedimento" })).toBeTruthy();
+    }
   });
 
   it("sem clientes", async () => {
@@ -227,7 +275,7 @@ describe("Próxima ação", () => {
     abrir();
     expect(await screen.findByText("2 de 3 clientes precisam de ação, 1 sem próxima ação definida")).toBeTruthy();
     expect(screen.getByText("Não definida")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Mostrar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar no ritmo" }));
     expect(screen.getByText("Em dia")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Criar tarefa|Definir próxima ação/ })).toBeNull();
     fireEvent.change(screen.getByLabelText("Implantador"), { target: { value: "__sem__" } });
