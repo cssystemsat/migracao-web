@@ -26,6 +26,22 @@ Antes de executar qualquer tarefa nova neste projeto:
 - Tela não cria estilo próprio. Exceção só quando a Duda pedir explicitamente, e
   fica registrada no `docs/HISTORICO_DECISOES.md`.
 
+## Como testar — regra da Duda (2027-01-02)
+
+- **Durante o trabalho:** só os testes dos arquivos que mudaram e a checagem de
+  tipos.
+- **Só visual (CSS, cor, texto):** sem testes de backend. Um print do que mudou
+  basta.
+- **Só frontend:** não rodar o backend. **Só backend:** não rodar o frontend.
+- **Suíte completa:** uma vez, antes de push ou de juntar na `react-migracao` ou
+  na `main`. Numa junção de vários passos, uma vez no final, depois do último
+  commit.
+- **Algo usado em muitas telas** (componente base, login, permissões, banco):
+  rodar também os testes de quem usa.
+- **Teste que falha sem relação com a mudança:** repetir só ele, não a suíte.
+- **Prints:** só das telas que mudaram, em um modo. Claro e escuro só se mexeu em
+  cor.
+
 ## Publicar em produção (push na main) — regra do time (2026-12-15)
 
 O Render publica sozinho tudo o que entra na `main`. Por isso:
